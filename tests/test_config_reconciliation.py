@@ -6,7 +6,9 @@ from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components import persistent_notification
 from homeassistant.components.http.const import KEY_HASS_USER
+from homeassistant.core import callback
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
@@ -35,6 +37,31 @@ async def runtime(hass, hass_admin_user):
     value = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
     hass.data[DOMAIN] = value
     return value
+
+
+@pytest.fixture
+def notices(hass):
+    """Record every persistent notification Core adds, updates or removes, with its message."""
+    seen: list[tuple[str, str, str]] = []
+
+    @callback
+    def _record(update_type, notifications):
+        for notification_id, notification in notifications.items():
+            seen.append((update_type, notification_id, notification["message"]))
+
+    persistent_notification.async_register_callback(hass, _record)
+    return seen
+
+
+def _shown(seen) -> list[tuple[str, str, str]]:
+    """The notifications Core added or updated, in order."""
+    return [item for item in seen if item[0] in (persistent_notification.UpdateType.ADDED,
+                                                  persistent_notification.UpdateType.UPDATED)]
+
+
+def _removed(seen) -> list[tuple[str, str, str]]:
+    """The notifications Core removed, in order."""
+    return [item for item in seen if item[0] == persistent_notification.UpdateType.REMOVED]
 
 
 _REL = "reconciliation/example.yaml"
@@ -85,28 +112,25 @@ async def test_matching_state_clears_without_command_or_notification(hass, runti
     runtime.config_recovery.leave(next_id)
 
 
-async def test_native_approval_restores_saved_blueprint_and_dismisses_notification(hass, runtime):
+async def test_native_approval_restores_saved_blueprint_and_dismisses_notification(hass, runtime, notices):
     rid, path = await interrupted(hass, runtime)
-    with patch("homeassistant.components.persistent_notification.async_create") as notify, patch(
-        "homeassistant.components.persistent_notification.async_dismiss"
-    ) as dismiss:
-        await reconcile_configurations(hass, runtime)
-        await reconcile_configurations(hass, runtime)
-        notify.assert_called_once()
-        approval_id = runtime.config_recovery.get(rid)["approval_id"]
-        assert f"/phoenix-mcp/approvals/{approval_id}" in notify.call_args.kwargs["message"]
-        approval = get_approval(runtime.store, approval_id)
-        assert is_recovery_approval(approval, runtime)
-        assert approval.diff["summary_key"] == "diff.configuration_recovery.restore"
-        response = await _approve_approval(hass, request(), approval_id)
-        assert response.status == 200, response.body
-        assert get_approval(runtime.store, approval_id).status == "approved", response.body
-        assert path.read_text() == SAVED
-        assert runtime.config_recovery.get(rid)["phase"] == "reviewed"
-        assert dismiss.called
-        await _approve_approval(hass, request(), approval_id)
-        assert path.read_text() == SAVED
-        assert len(runtime.config_recovery.records()) == 2
+    await reconcile_configurations(hass, runtime)
+    await reconcile_configurations(hass, runtime)
+    assert len(_shown(notices)) == 1
+    approval_id = runtime.config_recovery.get(rid)["approval_id"]
+    assert f"/phoenix-mcp/approvals/{approval_id}" in _shown(notices)[0][2]
+    approval = get_approval(runtime.store, approval_id)
+    assert is_recovery_approval(approval, runtime)
+    assert approval.diff["summary_key"] == "diff.configuration_recovery.restore"
+    response = await _approve_approval(hass, request(), approval_id)
+    assert response.status == 200, response.body
+    assert get_approval(runtime.store, approval_id).status == "approved", response.body
+    assert path.read_text() == SAVED
+    assert runtime.config_recovery.get(rid)["phase"] == "reviewed"
+    assert [item[1] for item in _removed(notices)] == [_shown(notices)[0][1]]
+    await _approve_approval(hass, request(), approval_id)
+    assert path.read_text() == SAVED
+    assert len(runtime.config_recovery.records()) == 2
 
 
 async def test_reject_keeps_current_and_unblocks_using_native_endpoint(hass, runtime):
@@ -140,14 +164,14 @@ async def test_changed_target_refuses_then_replaces_stale_approval(hass, runtime
     assert runtime.config_recovery.get(rid)["approval_id"] != new_id
 
 
-async def test_readback_resolution_cancels_existing_native_request(hass, runtime):
+async def test_readback_resolution_cancels_existing_native_request(hass, runtime, notices):
     rid, path = await interrupted(hass, runtime)
     await reconcile_configurations(hass, runtime)
     approval_id = runtime.config_recovery.get(rid)["approval_id"]
     path.write_text(INTENDED)
-    with patch("homeassistant.components.persistent_notification.async_dismiss") as dismiss:
-        await reconcile_configurations(hass, runtime)
-        dismiss.assert_called_once()
+    await reconcile_configurations(hass, runtime)
+    assert len(_removed(notices)) == 1
+    assert persistent_notification._async_get_or_create_notifications(hass) == {}
     approval = get_approval(runtime.store, approval_id)
     assert approval.status == "cancelled"
     assert approval.result["configuration_reconciled"]
@@ -261,20 +285,18 @@ async def test_expiry_and_cancel_do_not_release_configuration_barrier(hass, runt
     assert runtime.config_recovery.get(rid)["phase"] == "unknown"
 
 
-async def test_notifications_setting_and_crash_link_adoption(hass, runtime):
+async def test_notifications_setting_and_crash_link_adoption(hass, runtime, notices):
     rid, _ = await interrupted(hass, runtime)
     runtime.store.get_settings().notify_on_approval = False
-    with patch("homeassistant.components.persistent_notification.async_create") as notify:
-        await reconcile_configurations(hass, runtime)
-        notify.assert_not_called()
+    await reconcile_configurations(hass, runtime)
+    assert _shown(notices) == []
     approval_id = runtime.config_recovery.get(rid)["approval_id"]
     await runtime.config_recovery.update(rid, approval_id=None)
     runtime.config_recovery.announced_approvals.clear()
     runtime.store.get_settings().notify_on_approval = True
-    with patch("homeassistant.components.persistent_notification.async_create") as notify:
-        await reconcile_configurations(hass, runtime)
-        assert runtime.config_recovery.get(rid)["approval_id"] == approval_id
-        notify.assert_called_once()
+    await reconcile_configurations(hass, runtime)
+    assert runtime.config_recovery.get(rid)["approval_id"] == approval_id
+    assert len(_shown(notices)) == 1
     assert len(runtime.store.get_pending_approvals()) == 1
 
 

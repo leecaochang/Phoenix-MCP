@@ -544,7 +544,7 @@ async def test_a_failure_after_the_registry_write_starts_is_not_typed_as_refused
 ):
     entity_id, _device_id = registry_entity
     data = await _data(hass, "off")
-    with patch.object(er.EntityRegistry, "async_update_entity", side_effect=RuntimeError("boom")):
+    with patch.object(er.EntityRegistry, "async_update_entity", autospec=True, side_effect=RuntimeError("boom")):  # Core cannot: a registry write that raises on demand
         content, outcome, _ = await _call_tool(
             "set_entity", {"entity_id": entity_id, "changes": {"name": "Renamed"}},
             _access_key(cap="allow"), hass, data,

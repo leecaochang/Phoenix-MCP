@@ -106,9 +106,9 @@ def test_diagnostic_and_source_are_bounded_and_printable():
     assert text.endswith('...')
 
 
-def test_output_limit_is_classified_without_partial_output(monkeypatch):
-    monkeypatch.setattr('homeassistant.helpers.template.MAX_TEMPLATE_OUTPUT', 8)
-    detail, text = _diagnose('partial-output')
+def test_output_limit_is_classified_without_partial_output():
+    # 20,000 sixteen-character chunks pass Core's 256 KiB output limit.
+    detail, text = _diagnose('partial-output{% for i in range(20000) %}0123456789abcdef{% endfor %}')
     assert detail['kind'] == 'output'
     assert 'partial-output' not in text
 

@@ -269,7 +269,7 @@ async def test_a_converted_meter_is_read_once_and_keeps_its_reset(recorder_mock,
         units.append(args[5])
         return real(*args, **kwargs)
 
-    with patch.object(recorder_stats, "statistics_during_period", counted):
+    with patch.object(recorder_stats, "statistics_during_period", counted):  # Core cannot: it keeps no count of statistics queries; this wraps the real query unchanged
         body = await _statistics(hass, "sensor.meter", start)
     assert units == [None]
     assert float(_first(body)["state"]) == 1000.0
@@ -281,7 +281,7 @@ async def test_a_metadata_failure_keeps_values_and_resets(recorder_mock, hass: H
     start = _hour_ago(6)
     _import(hass, "sensor.meter", "MWh", "energy", start, reset=_hour_ago(30))
     await async_wait_recording_done(hass)
-    with patch("homeassistant.components.recorder.statistics.get_metadata", side_effect=RuntimeError("db")):
+    with patch("homeassistant.components.recorder.statistics.get_metadata", side_effect=RuntimeError("db")):  # Core cannot: a metadata read that fails while the statistics read succeeds
         body = await _statistics(hass, "sensor.meter", start)
     assert body["units"] is None
     assert instant(_first(body)["last_reset"]) == _hour_ago(30)

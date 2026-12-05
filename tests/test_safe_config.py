@@ -7,67 +7,63 @@ allowlisted subset with Phoenix MCP's own components stripped.
 
 from __future__ import annotations
 
-from types import SimpleNamespace
+from homeassistant.const import __version__ as HA_VERSION
+from homeassistant.core import HomeAssistant
 
 from custom_components.phoenix_mcp.redaction import build_safe_config
 
 
-def _hass_with_config(d: dict) -> SimpleNamespace:
-    return SimpleNamespace(config=SimpleNamespace(as_dict=lambda: d))
+def _configure(hass: HomeAssistant) -> HomeAssistant:
+    """Give the real hass.config the sensitive values and the components the checks need."""
+    config = hass.config
+    config.latitude, config.longitude, config.elevation, config.radius = 37.1234, -122.5678, 5, 100
+    config.internal_url = "http://10.0.0.5:8123"
+    config.external_url = "https://home.duckdns.org"
+    config.allowlist_external_dirs = {"/media"}
+    config.allowlist_external_urls = {"https://x"}
+    config.media_dirs = {"local": "/media"}
+    config.location_name = "Home"
+    config.time_zone = "America/Los_Angeles"
+    config.currency, config.country, config.language = "USD", "US", "en"
+    config.config_source = "storage"
+    for component in ("light", "phoenix_mcp", "phoenix_mcp.sensor", "automation"):
+        config.components.add(component)
+    return hass
 
 
-_RAW = {
-    "latitude": 37.1234,
-    "longitude": -122.5678,
-    "elevation": 5,
-    "radius": 100,
-    "internal_url": "http://10.0.0.5:8123",
-    "external_url": "https://home.duckdns.org",
-    "config_dir": "/config",
-    "allowlist_external_dirs": ["/media"],
-    "allowlist_external_urls": ["https://x"],
-    "media_dirs": {"local": "/media"},
-    "location_name": "Home",
-    "time_zone": "America/Los_Angeles",
-    "unit_system": {"temperature": "C"},
-    "version": "2026.6.0",
-    "components": ["light", "phoenix_mcp", "phoenix_mcp.sensor", "automation"],
-    "currency": "USD",
-    "country": "US",
-    "language": "en",
-    "config_source": "storage",
-    "state": "RUNNING",
-}
-
-
-def test_drops_sensitive_fields():
-    safe = build_safe_config(_hass_with_config(_RAW))
+async def test_drops_sensitive_fields(hass: HomeAssistant):
+    raw = _configure(hass).config.as_dict()
+    safe = build_safe_config(hass)
     for k in (
         "latitude", "longitude", "elevation", "radius",
         "internal_url", "external_url", "config_dir",
         "allowlist_external_dirs", "allowlist_external_urls", "media_dirs",
     ):
         assert k not in safe
+    assert {"latitude", "internal_url", "external_url", "config_dir"} <= set(raw)
 
 
-def test_keeps_agent_useful_fields():
-    safe = build_safe_config(_hass_with_config(_RAW))
+async def test_keeps_agent_useful_fields(hass: HomeAssistant):
+    safe = build_safe_config(_configure(hass))
     assert safe["location_name"] == "Home"
     assert safe["time_zone"] == "America/Los_Angeles"
-    assert safe["version"] == "2026.6.0"
-    assert safe["unit_system"] == {"temperature": "C"}
+    assert safe["version"] == HA_VERSION
+    assert safe["unit_system"] == hass.config.units.as_dict()
     assert safe["config_source"] == "storage"
 
 
-def test_strips_phoenix_components():
-    safe = build_safe_config(_hass_with_config(_RAW))
+async def test_strips_phoenix_components(hass: HomeAssistant):
+    safe = build_safe_config(_configure(hass))
     assert "phoenix_mcp" not in safe["components"]
     assert "phoenix_mcp.sensor" not in safe["components"]
     assert "light" in safe["components"]
     assert "automation" in safe["components"]
 
 
-def test_allowlist_excludes_unknown_keys():
-    raw = {**_RAW, "some_future_secret_key": "leak-me"}
-    safe = build_safe_config(_hass_with_config(raw))
-    assert "some_future_secret_key" not in safe
+async def test_allowlist_excludes_unknown_keys(hass: HomeAssistant):
+    """Keys Core emits that the allowlist does not name are left out, a legacy path alias among them."""
+    raw = _configure(hass).config.as_dict()
+    safe = build_safe_config(hass)
+    unlisted = {"whitelist_external_dirs", "logging", "debug"}
+    assert unlisted <= set(raw)
+    assert not unlisted & set(safe)

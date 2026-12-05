@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import logging
 from datetime import datetime, timedelta
 from itertools import product
 from pathlib import Path
@@ -1713,27 +1714,22 @@ class TestResolveIntentEntities:
 
     def test_name_path_candidate_set_excludes_categorized(self, hass, category_env):
         # The entity_category/hidden filter is applied to the candidate list BEFORE
-        # async_match_targets runs, so a name match can never reach a config,
-        # diagnostic or hidden entity. Capture what the matcher is handed (name
-        # matching itself needs more registry setup than this harness gives, so
-        # assert on the candidate set rather than a live name match).
-        from homeassistant.helpers.intent import MatchTargetsResult
+        # Core's async_match_targets runs, so a name match can never reach a config,
+        # diagnostic or hidden entity: each one's own name, as Core's matcher reads
+        # it, matches nothing, while the primary switch still matches by its name.
+        from homeassistant.helpers.intent import async_get_entity_aliases
 
         env = category_env
         access_key = _make_access_key(domains={"switch": "GREEN"})
-        captured: dict = {}
 
-        def _fake_match(hass_, constraints, preferences=None, states=None):
-            captured["ids"] = {s.entity_id for s in states}
-            return MatchTargetsResult(is_match=False)
+        def name_of(entity_id: str) -> str:
+            entry = er.async_get(hass).async_get(entity_id)
+            return next(iter(async_get_entity_aliases(hass, entry, state=hass.states.get(entity_id))))
 
-        with patch("homeassistant.helpers.intent.async_match_targets", _fake_match):
-            resolve_intent_entities(hass, access_key, name="Child Lock")
-
-        assert env["primary"].entity_id in captured["ids"]
-        assert env["config"].entity_id not in captured["ids"]
-        assert env["diag"].entity_id not in captured["ids"]
-        assert env["hidden"].entity_id not in captured["ids"]
+        primary = env["primary"].entity_id
+        assert resolve_intent_entities(hass, access_key, name=name_of(primary)) == [primary]
+        for kind in ("config", "diag", "hidden"):
+            assert resolve_intent_entities(hass, access_key, name=name_of(env[kind].entity_id)) == [], kind
 
 
 class TestCallNeedsPhysicalGate:
@@ -1822,17 +1818,15 @@ class TestCallNeedsPhysicalGate:
 # Device ownership across registry generations
 # ---------------------------------------------------------------------------
 
-async def test_single_owner_device_never_reads_deprecated_owner_fields(hass: HomeAssistant, monkeypatch):
+async def test_single_owner_device_never_reads_deprecated_owner_fields(hass: HomeAssistant, caplog):
     """Core reports config_entries reads; a plain device answers from config_entry_id."""
-    reports: list[str] = []
-    monkeypatch.setattr(dr, "_report_deprecated_config_entries_property",
-                        lambda _device, name, *_replacements: reports.append(name))
+    caplog.set_level(logging.WARNING, logger="homeassistant.helpers.frame")
     owner = MockConfigEntry(domain="test_integration", entry_id="device-owner")
     owner.add_to_hass(hass)
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=owner.entry_id, identifiers={("test_integration", "owned")})
     assert device_config_entry_ids(device) == ["device-owner"]
-    assert reports == []
+    assert [record.getMessage() for record in caplog.records if record.name == "homeassistant.helpers.frame"] == []
 
 
 async def test_restored_composite_device_keeps_every_owner(hass: HomeAssistant):

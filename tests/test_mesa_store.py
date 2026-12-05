@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-from types import SimpleNamespace
-from unittest.mock import patch
-
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -155,18 +153,14 @@ async def test_refresh_orphans_accepts_new_device_registry_view(hass: HomeAssist
 
     HA 2026.9 iterates entries, not only an id-keyed mapping.
     """
+    entry = MockConfigEntry(domain="test")
+    entry.add_to_hass(hass)
+    live = dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("test", "live")}).id
     runtime = await async_setup_mesa(hass, "advisory")
-    runtime.store.set_device_profile("device.live", _profile("device.live"))
+    runtime.store.set_device_profile(live, _profile(live))
     runtime.store.set_device_profile("device.deleted", _profile("device.deleted"))
 
-    registry = SimpleNamespace(
-        devices=[SimpleNamespace(id="device.live")],
-    )
-    with patch(
-        "custom_components.phoenix_mcp.mesa.dr_mod.async_get",
-        return_value=registry,
-    ):
-        refresh_orphans(hass, runtime)
+    refresh_orphans(hass, runtime)
 
     assert runtime.orphan_devices == ["device.deleted"]
 

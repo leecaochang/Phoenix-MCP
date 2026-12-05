@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import uuid
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.util.dt import utcnow
+from pytest_homeassistant.common import async_mock_service
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -45,8 +46,7 @@ async def test_malformed_selector_is_refused_before_any_effect(hass, tool, args,
     read.assert_not_called()
 
 
-def test_call_service_is_announced_for_capability_only_services():
-    hass = MagicMock()
+def test_call_service_is_announced_for_capability_only_services(hass):
     from custom_components.phoenix_mcp.tool_defs import _ENTITY_TOOL_DEFS
     definition = next(d for d in _ENTITY_TOOL_DEFS if d["name"] == "call_service")
     no_scope = PermissionTree()
@@ -57,12 +57,14 @@ def test_call_service_is_announced_for_capability_only_services():
 
 async def test_restart_through_call_service_leaves_the_restart_receipt(hass):
     data = _data()
-    with patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call:
-        result, outcome, _ = await _call_tool(
-            "call_service", {"service": {"domain": "homeassistant", "name": "restart"}},
-            _key(permissions=PermissionTree(), cap_restart="allow"), hass, data)
+    # A real restart would stop the test's Home Assistant, so the service only records the call.
+    restarts = async_mock_service(hass, "homeassistant", "restart")
+    result, outcome, _ = await _call_tool(
+        "call_service", {"service": {"domain": "homeassistant", "name": "restart"}},
+        _key(permissions=PermissionTree(), cap_restart="allow"), hass, data)
     assert outcome == "allowed", result
     body = json.loads(result["content"][0]["text"])
     assert body["status"] == "dispatched" and body["retry_safe"] is False
     assert data.config_recovery.get(body["recovery_id"])["before"]["snapshot_type"] == "restart_receipt"
-    call.assert_awaited_once()
+    await hass.async_block_till_done()
+    assert len(restarts) == 1

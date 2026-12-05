@@ -4,10 +4,14 @@ Shared test code lives in conftest.py or a helper module, because a test module 
 imports another one loads every fixture and side effect of it. A parameter named `hass`
 is annotated and does not name Any, because mypy checks Home Assistant API use only
 through that annotation; `object` and a parameter under another name are not detected.
-A test runs on real Home Assistant Core where it can, so a new unbound stand-in for
-`hass`, a new call to a helper that builds one, or a new patch of a listed Core function
-fails; the files that still hold some may only lower their count. Core's `HomeAssistant` and `Config` take any attribute, so a
-test that writes one onto `hass` or `hass.config` must name an attribute they have.
+A test runs on real Home Assistant Core where it can, so an unbound stand-in for `hass`,
+a call to a helper that builds one, a patch of Core (a `homeassistant.` path, an
+attribute of `hass`, a name the test imports from Home Assistant, or a Core module
+reached through a Phoenix module) or a module's LOADED_COMPONENTS fails. A patch Core
+cannot replace, such as an injected failure, says why on its line with
+`# Core cannot: <reason>`. Core's
+`HomeAssistant` and `Config` take any attribute, so a test that writes one onto `hass` or
+`hass.config` must name an attribute they have.
 """
 
 import ast
@@ -24,59 +28,8 @@ _SHARED_HELPERS = ("runtime_fixtures.py", "conftest.py")
 PACKAGE = TESTS.parent / "custom_components" / "phoenix_mcp"
 
 _MOCK_CALLS = {"MagicMock", "Mock", "AsyncMock", "NonCallableMagicMock", "NonCallableMock", "SimpleNamespace"}
-# Core functions a test reaches for real: register a service, read the real
-# notification or use recorder_mock instead of patching them.
-_CORE_PATCHES = (
-    "ServiceRegistry.async_call",
-    "persistent_notification.async_create",
-    "persistent_notification.async_dismiss",
-    "recorder.get_instance",
-)
-# Unbound Core mocks still in a file. Lower a count when a test moves to real Core;
-# never raise one or add a file.
-_CORE_MOCK_ALLOWANCE = {
-    "runtime_fixtures.py": 9,
-    "test_admin_preset_endpoints.py": 15,
-    "test_admin_validation_bounds.py": 11,
-    "test_admin_version_endpoints.py": 19,
-    "test_admin_view.py": 144,
-    "test_agentcli.py": 5,
-    "test_ai_task.py": 1,
-    "test_approval_fault_injection.py": 1,
-    "test_assist_exposure_control.py": 1,
-    "test_assist_exposure_reads.py": 2,
-    "test_config_reconciliation.py": 4,
-    "test_debug_capture_all.py": 1,
-    "test_edition.py": 1,
-    "test_health_host.py": 1,
-    "test_health_scan.py": 1,
-    "test_health_security.py": 4,
-    "test_health_unused.py": 2,
-    "test_history_newest_first.py": 1,
-    "test_init.py": 3,
-    "test_log_diagnostics.py": 6,
-    "test_logbook_diagnostics.py": 2,
-    "test_malformed_selectors_never_widen.py": 1,
-    "test_mcp_analysis_tools.py": 2,
-    "test_mcp_diagnostics_tools.py": 2,
-    "test_mcp_protocol.py": 1,
-    "test_mcp_sse.py": 1,
-    "test_mcp_tool_catalog.py": 4,
-    "test_mesa_approvals.py": 4,
-    "test_mesa_read_only_boundary.py": 1,
-    "test_native_mesa_gate.py": 19,
-    "test_native_relative_volume.py": 14,
-    "test_native_selectors.py": 4,
-    "test_native_vacuum.py": 6,
-    "test_panel_catalog.py": 3,
-    "test_runtime_lifecycle_real.py": 1,
-    "test_safe_config.py": 5,
-    "test_security_boundaries.py": 2,
-    "test_sensor.py": 7,
-    "test_skill_view.py": 1,
-    "test_target_selector_bypass.py": 11,
-    "test_truncation_contract.py": 2,
-}
+# A patch whose line carries this names why Core cannot run the case.
+_CORE_CANNOT = "# Core cannot:"
 
 
 def _test_module_imports(tree: ast.Module) -> list[str]:
@@ -137,6 +90,10 @@ def _patch_target(node: ast.Call) -> str | None:
     first = node.args[0]
     if isinstance(first, ast.Constant) and isinstance(first.value, str):
         return first.value
+    if isinstance(first, ast.Call) and _call_name(first) == "type" and first.args:
+        first = first.args[0]  # patch.object(type(hass.services), ...) patches the class
+    elif isinstance(first, ast.Call):
+        first = first.func  # patch.object(_camera_module(), ...): judged by the function
     if len(node.args) > 1 and isinstance(node.args[1], ast.Constant):
         return f"{_dotted(first)}.{node.args[1].value}"
     return None
@@ -163,10 +120,63 @@ def _shared_hass_factories() -> set[str]:
                          for name in _SHARED_HELPERS))
 
 
-def _core_mocks(tree: ast.Module, shared: frozenset[str] = frozenset()) -> list[int]:
+def _imports_core_module(node: ast.AST | None) -> bool:
+    """An `importlib.import_module("homeassistant...")` call."""
+    return (isinstance(node, ast.Call) and _call_name(node) == "import_module" and bool(node.args)
+            and isinstance(node.args[0], ast.Constant) and str(node.args[0].value).split(".")[0] == "homeassistant")
+
+
+def _core_imports(tree: ast.Module) -> set[str]:
+    """Names this module binds to something imported from Home Assistant, including a
+    module loaded with importlib and a function that returns one."""
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and _imports_core_module(node.value):
+            names |= {_dotted(t) for t in node.targets}
+        elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and any(
+                isinstance(r, ast.Return) and _imports_core_module(r.value) for r in ast.walk(node)):
+            names.add(node.name)
+        if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "homeassistant":
+            names |= {alias.asname or alias.name for alias in node.names}
+        elif isinstance(node, ast.Import):
+            names |= {alias.asname or alias.name.split(".")[0] for alias in node.names
+                      if alias.name.split(".")[0] == "homeassistant"}
+    return names
+
+
+def _phoenix_core_imports() -> dict[str, set[str]]:
+    """Per Phoenix module (dotted), the names it imports from Home Assistant."""
+    found = {}
+    for path in PACKAGE.rglob("*.py"):
+        if "mesa_core" in path.parts:
+            continue
+        dotted = ".".join(path.relative_to(TESTS.parent).with_suffix("").parts).removesuffix(".__init__")
+        found[dotted] = _core_imports(ast.parse(path.read_text(encoding="utf-8")))
+    return found
+
+
+def _patches_core(target: str, test_core: set[str], phoenix: dict[str, set[str]]) -> bool:
+    """Whether a patch target replaces something of Home Assistant's for every caller."""
+    parts = target.split(".")
+    if parts[0] in ("homeassistant", "hass") or parts[0] in test_core:
+        return True
+    for end in range(len(parts) - 1, 1, -1):
+        names = phoenix.get(".".join(parts[:end]))
+        if names is not None:
+            # An attribute of a Core module or class the Phoenix module imported; the
+            # Phoenix module's own reference (one part further) is a seam and stays allowed.
+            return len(parts) - end >= 2 and parts[end] in names
+    return False
+
+
+def _core_mocks(source: str, shared: frozenset[str] = frozenset(),
+                phoenix: dict[str, set[str]] | None = None) -> list[int]:
     """Lines that stand in for `hass` with an unbound mock, call a helper that builds one
-    (defined here or one of `shared`, imported from a helper module), or patch a listed
-    Core function."""
+    (defined here or one of `shared`, imported from a helper module), patch Core, or claim
+    loaded components through LOADED_COMPONENTS. A patch marked `# Core cannot:` is left out."""
+    tree = ast.parse(source)
+    source_lines = source.splitlines()
+    test_core = _core_imports(tree)
     factories = _hass_factories(tree) | {
         alias.asname or alias.name for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)
         for alias in node.names if alias.name in shared
@@ -180,9 +190,13 @@ def _core_mocks(tree: ast.Module, shared: frozenset[str] = frozenset()) -> list[
         elif isinstance(node, ast.Assign) and _unbound_mock(node.value):
             if any((d := _dotted(t)).endswith("hass") or d.startswith("hass.") for t in node.targets):
                 lines.append(node.lineno)
+        elif isinstance(node, ast.Assign) and any(_dotted(t) == "LOADED_COMPONENTS" for t in node.targets):
+            lines.append(node.lineno)
         elif isinstance(node, ast.keyword) and (node.arg or "").endswith("hass") and _unbound_mock(node.value):
             lines.append(node.value.lineno)
-        elif isinstance(node, ast.Call) and (target := _patch_target(node)) and target.endswith(_CORE_PATCHES):
+        elif (isinstance(node, ast.Call) and (target := _patch_target(node))
+              and _patches_core(target, test_core, phoenix or {})
+              and not any(_CORE_CANNOT in line for line in source_lines[node.lineno - 1:node.end_lineno])):
             lines.append(node.lineno)
     return sorted(set(lines))
 
@@ -230,23 +244,38 @@ def test_the_checks_recognise_what_they_refuse():
     assert _untyped_hass(ast.parse(
         "def f(hass: typing.Any): ...\ndef g(hass: 'Any'): ...\ndef h(hass: Any | None): ...\n"
         "def i(hass: HomeAssistant | None): ...\ndef j(hass: 'HomeAssistant'): ...")) == [1, 2, 3]
-    assert _core_mocks(ast.parse(
+    phoenix = {"custom_components.phoenix_mcp.tools.logs": {"loader", "callback"}}
+    assert _core_mocks(
+        "from homeassistant.core import ServiceRegistry\n"
         "hass = MagicMock()\n"
         "hass.services.async_call = AsyncMock(side_effect=f)\n"
         "build(hass=SimpleNamespace())\n"
         "def _make_hass():\n    return MagicMock()\n"
         "patch('homeassistant.components.recorder.get_instance')\n"
         "patch.object(ServiceRegistry, 'async_call')\n"
-        "monkeypatch.setattr('x.persistent_notification.async_create', f)\n"
+        "patch.object(hass.config_entries, 'async_remove')\n"
+        "patch('custom_components.phoenix_mcp.tools.logs.loader.async_get_integration')\n"
+        "LOADED_COMPONENTS = ('recorder',)\n"
+        "patch('homeassistant.x', side_effect=OSError)  # Core cannot: a full disk\n"
+        "patch('custom_components.phoenix_mcp.tools.logs.utcnow')\n"
+        "patch('custom_components.phoenix_mcp.tools.logs.callback')\n"
         "hass = MagicMock(spec_set=HomeAssistant)\n"
         "store = MagicMock()\n"
-        "patch.object(hass.config_entries, 'async_remove')\n")) == [1, 2, 3, 5, 6, 7, 8]
-    assert _core_mocks(ast.parse(
+        "patch.object(store, 'async_save')\n", phoenix=phoenix) == [2, 3, 4, 6, 7, 8, 9, 10, 11]
+    assert _core_mocks(
+        "camera = importlib.import_module('homeassistant.components.camera')\n"
+        "def _image():\n    return importlib.import_module('homeassistant.components.image')\n"
+        "patch.object(camera, 'async_get_image')\n"
+        "patch.object(_image(), 'async_get_image')\n"
+        "patch.object(type(hass.services), 'async_call')\n"
+        "patch.object(_store(), 'async_save')\n") == [4, 5, 6]
+    assert _core_mocks(
         "from tests.runtime_fixtures import make_mcp_hass as _make_hass\n"
         "def _hass_and_data():\n    hass = MagicMock()\n    return hass, 1\n"
         "def _real(hass):\n    return hass\n"
-        "a = _make_hass(d)\nb = _hass_and_data()\nc = _real(h)\n"), frozenset({"make_mcp_hass"})) == [3, 7, 8]
-    assert {"make_mcp_hass", "make_admin_hass"} <= _shared_hass_factories()
+        "a = _make_hass(d)\nb = _hass_and_data()\nc = _real(h)\n", frozenset({"make_mcp_hass"})) == [3, 7, 8]
+    assert "loader" in _phoenix_core_imports()["custom_components.phoenix_mcp.tools.logs"]
+    assert _hass_factories(ast.parse("def make_x(d):\n    hass = MagicMock()\n    return hass\n")) == {"make_x"}
     assert _hass_writes(ast.parse(
         "hass.config.version = '1'\nhass.data = {}\nhass.services.x = 1\n"
         "patch.object(hass.config, 'units')\nmonkeypatch.setattr(hass, 'loop', l)\nother.config.y = 1\n"
@@ -282,20 +311,17 @@ def test_every_ci_job_and_test_has_a_time_limit():
     assert config["tool"]["pytest"]["ini_options"]["timeout"] > 0
 
 
-def test_no_new_home_assistant_mock_where_core_can_run():
-    """A file may only lower its count of unbound `hass` stand-ins and Core patches."""
+def test_no_home_assistant_mock_where_core_can_run():
+    """No unbound `hass` stand-in, fake-`hass` helper, LOADED_COMPONENTS or unmarked Core patch."""
     shared = frozenset(_shared_hass_factories())
+    phoenix = _phoenix_core_imports()
     paths = [*sorted(TESTS.glob("test_*.py")), *(TESTS / name for name in _SHARED_HELPERS)]
+    assert len(paths) > 300, "the test listing broke"
     found = {
-        path.name: len(lines) for path in paths
-        if (lines := _core_mocks(ast.parse(path.read_text(encoding="utf-8")), shared))
+        path.name: lines for path in paths
+        if (lines := _core_mocks(path.read_text(encoding="utf-8"), shared, phoenix))
     }
-    raised = {name: (count, _CORE_MOCK_ALLOWANCE.get(name, 0)) for name, count in found.items()
-              if count > _CORE_MOCK_ALLOWANCE.get(name, 0)}
-    assert not raised, f"run these on real Core or bind the mock to its class (found, allowed): {raised}"
-    lowered = {name: (found.get(name, 0), allowed) for name, allowed in _CORE_MOCK_ALLOWANCE.items()
-               if found.get(name, 0) < allowed}
-    assert not lowered, f"lower _CORE_MOCK_ALLOWANCE to match (found, allowed): {lowered}"
+    assert not found, f"run these on real Core, or mark a patch Core cannot replace with {_CORE_CANNOT!r}: {found}"
 
 
 async def test_tests_write_only_attributes_core_has(hass: HomeAssistant):

@@ -20,7 +20,6 @@ from custom_components.phoenix_mcp.const import PERSONA_READ_ONLY
 from custom_components.phoenix_mcp.personas import PERSONA_DEFINITIONS
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 
-LOADED_COMPONENTS = ("recorder", "system_health")
 WEBHOOK_ID = "trace-scope-hook-7f3a9c"
 
 

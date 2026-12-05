@@ -102,8 +102,8 @@ async def _preferred(hass: HomeAssistant) -> str | None:
 
 
 def _heard(*routers):
-    return (patch("homeassistant.components.thread.discovery.async_read_zeroconf_cache", return_value=list(routers)),
-            patch("homeassistant.components.zeroconf.async_get_async_instance", AsyncMock()))
+    return (patch("homeassistant.components.thread.discovery.async_read_zeroconf_cache", autospec=True, return_value=list(routers)),  # Core cannot: border routers are heard over mDNS on the host network
+            patch("homeassistant.components.zeroconf.async_get_async_instance", autospec=True))  # Core cannot: the mDNS instance binds the host network
 
 
 async def test_get_radio_network_shows_thread_without_keys_or_addresses(hass: HomeAssistant, thread_home):

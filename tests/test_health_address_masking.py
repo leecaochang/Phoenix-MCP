@@ -48,7 +48,7 @@ async def _ban_line(hass: HomeAssistant, caplog: pytest.LogCaptureFixture, addre
                                   transport=transport)
     caplog.clear()
     with caplog.at_level(logging.WARNING, logger=ban.__name__), \
-            patch.object(ban, "gethostbyaddr", return_value=(host, [], [])):
+            patch.object(ban, "gethostbyaddr", return_value=(host, [], [])):  # Core cannot: the host name is a reverse DNS lookup outside the test process
         await ban.process_wrong_login(request)
     return next(record.getMessage() for record in caplog.records if record.name == ban.__name__)
 
@@ -101,7 +101,7 @@ def test_times_macs_versions_and_lookalikes_stay(text):
 
 async def test_a_health_grant_reads_logs_masked_only_for_a_model_outside_home(hass: HomeAssistant, caplog):
     line = await _ban_line(hass, caplog, OUTSIDE, "host.example.net")
-    attach_log_store(hass, make_log_store([make_log_entry(name=ban.__name__, message=line, level=logging.WARNING)]))
+    await attach_log_store(hass, make_log_store([make_log_entry(name=ban.__name__, message=line, level=logging.WARNING)]))
 
     def read(key, search=None):
         page = collect_log_entries(hass, "WARNING", None, None, search, None, None, None, None, 50, None, access_key=key)

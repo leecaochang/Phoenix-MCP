@@ -13,11 +13,12 @@ from __future__ import annotations
 import asyncio
 import json
 from datetime import timedelta
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from homeassistant.components.calendar import CalendarEntity, CalendarEvent, DATA_COMPONENT
+from homeassistant.components.calendar import CalendarEntity, CalendarEvent
+from homeassistant.components.camera import Camera
+from homeassistant.components.image import ImageEntity
 from homeassistant.components.homeassistant.exposed_entities import (
     DATA_EXPOSED_ENTITIES,
     async_expose_entity,
@@ -33,10 +34,21 @@ from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.policy_engine import Permission, resolve_read
 from tests.runtime_fixtures import EXPOSURE_HIDDEN as HIDDEN, EXPOSURE_SHOWN as SHOWN, expose_to_assist as _expose, exposure_body as _body, exposure_data as _data, exposure_key as _key
 
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("calendar", "camera", "image", "recorder")
-
 GHOST = "light.ghost"
+
+
+@pytest.fixture
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
+
+
+async def _add_entities(hass, domain: str, entities: list) -> None:
+    """Set up a real entity component and add the given entities to it."""
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, domain, {})
+    # Each entity component keeps itself under its domain (its DATA_COMPONENT key).
+    await hass.data[domain].async_add_entities(entities)
 
 
 async def _assert_gated(hass, tool, args_for, data, *, shown=SHOWN, hidden=HIDDEN, ghost=GHOST) -> None:
@@ -68,30 +80,17 @@ async def test_resolve_read_canonicalizes_and_never_records_a_ghost(home):
     assert not {GHOST, HIDDEN.upper(), entry.entity_id.upper()} & set(exposed.entities)
 
 
-async def test_get_history(home):
-    instance = SimpleNamespace(keep_days=10)
+async def test_get_history(recorder_mock, home):
+    from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
-    async def run(fn):
-        return fn()
-    instance.async_add_executor_job = run
-
-    def changes(_hass, _after, _before, entity_id, *_args):
-        return {entity_id: [State(entity_id, "on")]}
-
-    with (patch("homeassistant.components.recorder.get_instance", return_value=instance),
-          patch("homeassistant.components.recorder.history.state_changes_during_period", side_effect=changes)):
-        await _assert_gated(home, "get_history", lambda eid: {"entity_id": eid}, _data())
+    for entity_id in (SHOWN, HIDDEN):
+        home.states.async_set(entity_id, "off")
+    await async_wait_recording_done(home)
+    await _assert_gated(home, "get_history", lambda eid: {"entity_id": eid}, _data())
 
 
-async def test_get_statistics(home):
-    instance = SimpleNamespace(keep_days=10)
-
-    async def run(fn):
-        return fn()
-    instance.async_add_executor_job = run
-    with (patch("homeassistant.components.recorder.get_instance", return_value=instance),
-          patch("homeassistant.components.recorder.statistics.statistics_during_period", return_value={})):
-        await _assert_gated(home, "get_statistics", lambda eid: {"entity_id": eid}, _data())
+async def test_get_statistics(recorder_mock, home):
+    await _assert_gated(home, "get_statistics", lambda eid: {"entity_id": eid}, _data())
 
 
 class _Calendar(CalendarEntity):
@@ -111,14 +110,14 @@ class _Calendar(CalendarEntity):
 
 
 @pytest.fixture
-def calendars(home):
+async def calendars(home):
     shown, hidden = "calendar.family", "calendar.private"
-    entities = {eid: _Calendar(eid) for eid in (shown, hidden)}
-    for eid in entities:
-        home.states.async_set(eid, "off")
+    await _add_entities(home, "calendar", [_Calendar(eid) for eid in (shown, hidden)])
     _expose(home, shown, hidden)
-    home.data[DATA_COMPONENT] = SimpleNamespace(get_entity=entities.get)
-    return shown, hidden
+    yield shown, hidden
+    # Removing the entities cancels the timer each calendar keeps for its event's end.
+    for eid in (shown, hidden):
+        await home.data["calendar"].async_remove_entity(eid)
 
 
 async def test_get_calendar_events(home, calendars):
@@ -133,28 +132,43 @@ async def test_get_calendar_write(home, calendars):
                         shown=shown, hidden=hidden, ghost="calendar.ghost")
 
 
-async def test_get_entity_image(home):
-    from homeassistant.components import camera
+class _Camera(Camera):
+    """A camera whose snapshot is a fixed JPEG."""
 
-    for eid in ("camera.front", "camera.side"):
-        home.states.async_set(eid, "idle")
+    def __init__(self, entity_id: str) -> None:
+        super().__init__()
+        self.entity_id = entity_id
+
+    async def async_camera_image(self, width=None, height=None) -> bytes:
+        return b"\xff\xd8jpeg"
+
+
+class _Image(ImageEntity):
+    """An image entity whose picture is a fixed PNG."""
+
+    _attr_content_type = "image/png"
+
+    def __init__(self, hass, entity_id: str) -> None:
+        super().__init__(hass)
+        self.entity_id = entity_id
+        self._attr_image_last_updated = utcnow()
+
+    async def async_image(self) -> bytes:
+        return b"\x89PNG\r\n\x1a\npng"
+
+
+async def test_get_entity_image(home):
+    await _add_entities(home, "camera", [_Camera(eid) for eid in ("camera.front", "camera.side")])
     _expose(home, "camera.front", "camera.side")
-    image = SimpleNamespace(content=b"\xff\xd8jpeg", content_type="image/jpeg")
-    with patch.object(camera, "async_get_image", AsyncMock(return_value=image)):
-        await _assert_gated(home, "get_entity_image", lambda eid: {"entity_id": eid}, _data(),
-                            shown="camera.front", hidden="camera.side", ghost="camera.ghost")
+    await _assert_gated(home, "get_entity_image", lambda eid: {"entity_id": eid}, _data(),
+                        shown="camera.front", hidden="camera.side", ghost="camera.ghost")
 
 
 async def test_get_entity_image_on_an_image_entity(home):
-    from homeassistant.components import image as image_component
-
-    for eid in ("image.vacuum_map", "image.doorbell"):
-        home.states.async_set(eid, "2026-11-24T10:00:00+00:00")
+    await _add_entities(home, "image", [_Image(home, eid) for eid in ("image.vacuum_map", "image.doorbell")])
     _expose(home, "image.vacuum_map", "image.doorbell")
-    picture = SimpleNamespace(content=b"\x89PNG\r\n\x1a\npng", content_type="image/png")
-    with patch.object(image_component, "async_get_image", AsyncMock(return_value=picture)):
-        await _assert_gated(home, "get_entity_image", lambda eid: {"entity_id": eid}, _data(),
-                            shown="image.vacuum_map", hidden="image.doorbell", ghost="image.ghost")
+    await _assert_gated(home, "get_entity_image", lambda eid: {"entity_id": eid}, _data(),
+                        shown="image.vacuum_map", hidden="image.doorbell", ghost="image.ghost")
 
 
 async def test_find_available_actions(home):

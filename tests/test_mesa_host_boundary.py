@@ -74,15 +74,18 @@ async def test_host_callbacks_read_on_the_event_loop_from_a_worker_thread(hass: 
 
 
 async def test_the_validity_context_reads_on_the_event_loop(hass: HomeAssistant, lamp, monkeypatch):
+    import custom_components.phoenix_mcp.mesa_tools as mesa_tools
+
     seen: list[bool] = []
-    real = er.async_get
+    real = mesa_tools._integration_version
     context = _build_validity_context(hass)
 
-    def entities(hass_):
+    def registry_read(hass_, entity_id):
+        # The per-entity registry and integration lookup, which must not run on mesa-core's thread.
         seen.append(threading.get_ident() == hass.loop_thread_id)
-        return real(hass_)
+        return real(hass_, entity_id)
 
-    monkeypatch.setattr("custom_components.phoenix_mcp.mesa_tools.er_mod.async_get", entities)
+    monkeypatch.setattr(mesa_tools, "_integration_version", registry_read)
     result = await hass.async_add_executor_job(context, lamp)
     assert lamp in result["known_entity_ids"]
     assert seen and all(seen)

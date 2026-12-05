@@ -270,31 +270,67 @@ def _patch_semantic_schema_lookups(
     )
 
 
+@pytest.fixture
+async def real_light(env):
+    """light.a as a real light entity, so Core's trigger and condition lookups know its integration."""
+    from homeassistant.components.light import DATA_COMPONENT, ColorMode, LightEntity
+    from homeassistant.setup import async_setup_component
+
+    class _Light(LightEntity):
+        """An on/off light added straight to Core's light component."""
+
+        _attr_color_mode = ColorMode.ONOFF
+        _attr_supported_color_modes = {ColorMode.ONOFF}
+        _attr_is_on = True
+
+    assert await async_setup_component(env, "homeassistant", {})
+    assert await async_setup_component(env, "light", {})
+    env.states.async_remove("light.a")
+    light = _Light()
+    light.entity_id = "light.a"
+    await env.data[DATA_COMPONENT].async_add_entities([light])
+    await env.async_block_till_done()
+    return env
+
+
+async def _core_moments(hass) -> tuple[list[str], list[str]]:
+    """Core's own trigger and condition ids for light.a, sorted as the tool lists them."""
+    from homeassistant.components.websocket_api.automation import (
+        async_get_conditions_for_target,
+        async_get_triggers_for_target,
+    )
+
+    target = {"entity_id": "light.a"}
+    return (sorted(await async_get_triggers_for_target(hass, target, False)),
+            sorted(await async_get_conditions_for_target(hass, target, False)))
+
+
+def _count_moment_lookups(monkeypatch) -> list[str]:
+    """Record each entity Phoenix asks Core's semantic-moment lookup about."""
+    from custom_components.phoenix_mcp import mesa_tools
+
+    asked: list[str] = []
+    original = mesa_tools.async_semantic_moments
+
+    async def counted(hass, entity_id):
+        asked.append(entity_id)
+        return await original(hass, entity_id)
+
+    monkeypatch.setattr(mesa_tools, "async_semantic_moments", counted)
+    return asked
+
+
 @pytest.mark.asyncio
-async def test_get_profile_includes_semantic_moments(env, monkeypatch):
+async def test_get_profile_includes_semantic_moments(real_light, monkeypatch):
     """include_semantic_moments=True returns the live HA vocabulary, tagged by kind.
 
     Each moment's schema (target/fields) is attached when HA has one.
     """
-
-    async def _fake_triggers(hass, target, expand_group):
-        assert target == {"entity_id": "light.a"}
-        assert expand_group is False
-        return {"light.turned_on", "light.turned_off"}
-
-    async def _fake_conditions(hass, target, expand_group):
-        return {"light.is_on"}
-
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_triggers_for_target",
-        _fake_triggers,
-    )
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_conditions_for_target",
-        _fake_conditions,
-    )
+    env = real_light
+    triggers, conditions = await _core_moments(env)
+    assert "light.turned_on" in triggers and "light.is_on" in conditions
     # Only light.turned_on has a schema in this fake registry, to prove the
-    # per-id lookup is independent (turned_off and is_on omit "schema").
+    # per-id lookup is independent (the others omit "schema").
     _patch_semantic_schema_lookups(
         monkeypatch,
         trigger_schemas={"light.turned_on": {"target": {"entity": {"domain": "light"}}}},
@@ -307,36 +343,20 @@ async def test_get_profile_includes_semantic_moments(env, monkeypatch):
         access_key, env, data,
     )
     assert outcome == "allowed" and not is_error
+    turned_on = {"id": "light.turned_on", "kind": "trigger",
+                 "schema": {"target": {"entity": {"domain": "light"}}}}
     assert payload["semantic_moments"] == [
-        {"id": "light.turned_off", "kind": "trigger"},
-        {
-            "id": "light.turned_on",
-            "kind": "trigger",
-            "schema": {"target": {"entity": {"domain": "light"}}},
-        },
-        {"id": "light.is_on", "kind": "condition"},
+        *(turned_on if key == "light.turned_on" else {"id": key, "kind": "trigger"} for key in triggers),
+        *({"id": key, "kind": "condition"} for key in conditions),
     ]
 
 
 @pytest.mark.asyncio
-async def test_get_profile_semantic_moments_schema_lookup_failure_keeps_ids(env, monkeypatch):
+async def test_get_profile_semantic_moments_schema_lookup_failure_keeps_ids(real_light, monkeypatch):
     """A failure fetching schemas is independent of the id fetch succeeding:
     the moments still come back, just without a "schema" key on any of them."""
-
-    async def _fake_triggers(hass, target, expand_group):
-        return {"light.turned_on"}
-
-    async def _fake_conditions(hass, target, expand_group):
-        return set()
-
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_triggers_for_target",
-        _fake_triggers,
-    )
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_conditions_for_target",
-        _fake_conditions,
-    )
+    env = real_light
+    triggers, conditions = await _core_moments(env)
     _patch_semantic_schema_lookups(
         monkeypatch, trigger_error=RuntimeError("HA refactored the schema cache"),
     )
@@ -348,26 +368,24 @@ async def test_get_profile_semantic_moments_schema_lookup_failure_keeps_ids(env,
         access_key, env, data,
     )
     assert outcome == "allowed" and not is_error
-    assert payload["semantic_moments"] == [{"id": "light.turned_on", "kind": "trigger"}]
+    assert payload["semantic_moments"] == [
+        *({"id": key, "kind": "trigger"} for key in triggers),
+        *({"id": key, "kind": "condition"} for key in conditions),
+    ]
 
 
 @pytest.mark.asyncio
 async def test_get_profile_semantic_moments_flag_off_no_lookup(env, monkeypatch):
     """Without the flag the HA lookup never runs and the key is absent."""
 
-    async def _boom(hass, target, expand_group):
-        raise AssertionError("HA lookup must not run when the flag is off")
-
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_triggers_for_target",
-        _boom,
-    )
+    asked = _count_moment_lookups(monkeypatch)
     data = await _data_with_profiles(env)
     access_key = _access_key(domains={"light": "GREEN"})
     payload, _, _ = await _call(
         "mesa_get_profile", {"entity_id": "light.a"}, access_key, env, data,
     )
     assert "semantic_moments" not in payload
+    assert asked == []
 
 
 # The numeric_threshold selector has two shapes: temperature carries the unit as a
@@ -469,7 +487,7 @@ async def test_get_profile_semantic_moments_degrades_on_ha_failure(env, monkeypa
     async def _boom(hass, target, expand_group):
         raise RuntimeError("HA refactored the trigger API again")
 
-    monkeypatch.setattr(
+    monkeypatch.setattr(  # Core cannot: its trigger lookup raises only when Core itself breaks
         "homeassistant.components.websocket_api.automation.async_get_triggers_for_target",
         _boom,
     )
@@ -495,20 +513,7 @@ async def test_get_profile_semantic_moments_skips_lookup_when_out_of_scope(env, 
     every exception broadly (degrading to None), so a raising mock would be
     swallowed and the test would pass even if the ordering regressed.
     """
-    calls = []
-
-    async def _track(hass, target, expand_group):
-        calls.append(target)
-        return set()
-
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_triggers_for_target",
-        _track,
-    )
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_conditions_for_target",
-        _track,
-    )
+    calls = _count_moment_lookups(monkeypatch)
     from custom_components.phoenix_mcp.mesa_tools import _not_found_envelope
 
     data = await _data_with_profiles(env)
@@ -533,21 +538,8 @@ async def test_get_profile_semantic_moments_empty_result_is_present_not_omitted(
     conditions) must still appear as semantic_moments: [].
     """
 
-    async def _empty(hass, target, expand_group):
-        return set()
-
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_triggers_for_target",
-        _empty,
-    )
-    monkeypatch.setattr(
-        "homeassistant.components.websocket_api.automation.async_get_conditions_for_target",
-        _empty,
-    )
-    # No ids means the schema lookups' results are never consulted, but the
-    # calls still fire unconditionally; patch them so the test does not depend
-    # on real HA trigger/condition platforms being loaded.
-    _patch_semantic_schema_lookups(monkeypatch)
+    # light.a is a bare state here: no integration provides it, so Core finds no
+    # trigger or condition for it. Core's schema lookups still run unconditionally.
     data = await _data_with_profiles(env)
     access_key = _access_key(domains={"light": "GREEN"})
     payload, outcome, is_error = await _call(
@@ -1151,3 +1143,5 @@ async def test_a_mesa_core_refusal_is_an_error_with_its_real_outcome(env):
     assert payload["error"] == "invalid_cursor" and is_error is True and outcome == "invalid_request"
     payload, outcome, is_error = await _call("mesa_release_lease", {"lease_id": "nope"}, access_key, env, data)
     assert payload["error"] == "lease_not_found" and is_error is True and outcome == "not_found"
+
+

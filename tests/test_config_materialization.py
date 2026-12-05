@@ -412,7 +412,7 @@ async def test_delayed_real_scene_registration_and_metadata(hass, monkeypatch):
             await release.wait()
         return await original(platform, *args, **kwargs)
 
-    monkeypatch.setattr(EntityPlatform, "async_add_entities", delayed)
+    monkeypatch.setattr(EntityPlatform, "async_add_entities", delayed)  # Core cannot: hold its own scheduled entity addition at a chosen point; the wrapper still runs the real method
     monkeypatch.setattr(entity_registration, "AUTHORING_REGISTRATION_POLL_SECONDS", 0.001)
     task = asyncio.create_task(_call_tool(
         "create_scene", {"config": {"name": "Delayed Probe", "entities": {"input_boolean.x": "on"}}},

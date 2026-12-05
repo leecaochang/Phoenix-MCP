@@ -102,9 +102,6 @@ async def test_registry_writes_never_reach_an_object_the_filter_hides(home):
 
     The unfiltered key reaches the same device and integration, so the refusal is the filter.
     """
-    from types import SimpleNamespace
-    from unittest.mock import MagicMock
-
     area, label, entry, device = _unexposed_device(home)
     data = _registry_data()
 
@@ -118,17 +115,14 @@ async def test_registry_writes_never_reach_an_object_the_filter_hides(home):
                          {"kind": "label", "operation": "create", "changes": {"name": "New"}}) == "denied"
     assert await outcome("set_area_or_floor",
                          {"kind": "area", "operation": "delete", "location_id": area.id}) == "denied"
-    recorder = MagicMock()
-    recorder.async_add_executor_job = AsyncMock(return_value=SimpleNamespace(
-        metadata={"unit_of_measurement": "W", "has_mean": False, "has_sum": True, "source": "recorder"},
-        issues=({"type": "units_changed", "data": {}},), anchor_sum=None, rows=[]))
-    with patch("custom_components.phoenix_mcp.tools.statistics_repair.require_component"), \
-            patch("homeassistant.components.recorder.get_instance", return_value=recorder), \
-            patch("homeassistant.components.recorder.statistics.async_clear_statistics", create=True):
-        assert await outcome("repair_statistic", {"operation": "clear", "statistic_id": "sensor.gone"}) == "not_found"
+    # The scope check refuses before the Recorder is read, so no Recorder is needed for the refusal.
+    assert await outcome("repair_statistic", {"operation": "clear", "statistic_id": "sensor.gone"}) == "not_found"
 
     assert await outcome("set_device", relabel, filtered=False) == "allowed"
     assert await outcome("set_integration", {"entry_id": entry.entry_id, "title": "Renamed"}, filtered=False) == "allowed"
+    # Unfiltered, the orphan passes the scope check and stops only at the missing Recorder.
+    assert await outcome("repair_statistic", {"operation": "clear", "statistic_id": "sensor.gone"},
+                         filtered=False) == "invalid_request"
 
 
 async def test_a_device_with_every_entity_exposed_stays_writable_under_the_filter(home):

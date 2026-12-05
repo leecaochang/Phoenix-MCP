@@ -80,7 +80,7 @@ async def test_a_log_read_keeps_the_unscrubbed_lines_for_the_operator(hass, data
 
     value, key = data
     key.cap_log_read = "allow"
-    attach_log_store(hass, make_log_store([make_log_entry(
+    await attach_log_store(hass, make_log_store([make_log_entry(
         name="homeassistant.components.mqtt", message=f"Login failed with password=broker-canary using {PHOENIX_KEY}")]))
     result = await _dispatch_mcp("tools/call", 1, {"name": "get_logs", "arguments": {}}, key, hass, value, "127.0.0.1", "")
     assert result[3] == "allowed", result

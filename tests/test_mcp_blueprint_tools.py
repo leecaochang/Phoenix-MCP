@@ -87,7 +87,7 @@ async def test_a_host_reading_tag_never_reaches_home_assistants_loader(hass, bp_
         _write_existing(bp_env, rel="author/tagged.yaml")
     args = {"domain": "automation", "path": "author/tagged.yaml", "content": body}
     with patch.object(blueprint_tools, "_gate", new_callable=AsyncMock) as gate, \
-            patch.object(yaml_util, "parse_yaml", wraps=yaml_util.parse_yaml) as parse:
+            patch.object(yaml_util, "parse_yaml", wraps=yaml_util.parse_yaml) as parse:  # Core cannot: a spy over the real parser; Core keeps no record of the text it parsed
         result, outcome, _ = await _call(tool, args, _access_key(cap_blueprint_write="confirm"), hass)
         assert not any(call.args and call.args[0] == body for call in parse.call_args_list)
     assert outcome == "invalid_request", result

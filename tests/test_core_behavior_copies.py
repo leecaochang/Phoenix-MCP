@@ -265,7 +265,7 @@ async def test_local_backup_agent_ids_are_cores_own(hass) -> None:
 
     client = MagicMock()
     client.mounts.info = AsyncMock(return_value=MagicMock(mounts=[]))
-    with patch.object(hassio_backup, "get_supervisor_client", return_value=client):
+    with patch.object(hassio_backup, "get_supervisor_client", return_value=client):  # Core cannot: no Supervisor runs in the test venv
         supervisor_agents = await hassio_backup.async_get_backup_agents(hass)
     core_agent_id = f"{CoreLocalBackupAgent.domain}.{CoreLocalBackupAgent.unique_id}"
     assert set(LOCAL_BACKUP_AGENT_IDS) == {supervisor_agents[0].agent_id, core_agent_id}

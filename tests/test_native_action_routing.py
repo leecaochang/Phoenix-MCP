@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from tests.runtime_fixtures import patch_readers
+from tests.runtime_fixtures import sent_call, patch_readers
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.components.vacuum import VacuumEntityFeature
 from homeassistant.helpers import entity_registry as er
@@ -37,7 +37,7 @@ EXPECTED = {
 
 
 @pytest.fixture
-async def native_home(hass, access_key_store, immediate_command_observation):
+async def native_home(hass, access_key_store, immediate_command_observation, service_calls):
     access_key, _ = await access_key_store.async_create_access_key('native', 'test', rate_limit_requests=0)
     access_key.permissions = PermissionTree(domains={domain: PermissionNode(state='GREEN') for domain in ('media_player', 'vacuum')})
     access_key.cap_physical_control = 'allow'
@@ -56,19 +56,14 @@ async def native_home(hass, access_key_store, immediate_command_observation):
         entry = er.async_get(hass).async_get_or_create(domain, 'test', domain, original_name=name)
         hass.states.async_set(entry.entity_id, state, {'friendly_name': name, 'supported_features': features})
         entities[domain] = entry.entity_id
-    for intent, (service, _) in EXPECTED.items():
-        domain = 'vacuum' if intent.startswith('HassVacuum') else 'media_player'
-        hass.services.async_register(domain, service, AsyncMock())
-    assert await async_setup_component(hass, 'homeassistant', {})
     assert await async_setup_component(hass, 'conversation', {})
-    return SimpleNamespace(data=data, access_key=access_key, entities=entities)
+    return SimpleNamespace(data=data, access_key=access_key, entities=entities, calls=service_calls)
 
 
 @pytest.mark.parametrize('case', CORPUS['cases'], ids=lambda c: c['sentence'])
 async def test_pinned_ohf_sentences_map_to_exact_guarded_services(hass, native_home, case):
     home = native_home
-    with patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call:
-        result = await async_evaluate_command(hass, home.data, home.access_key, case['sentence'])
+    result = await async_evaluate_command(hass, home.data, home.access_key, case['sentence'])
     assert result['reason'] == 'supported', result
     proposal = result['proposal']
     assert proposal == {'intent': case['intent'], 'entity_ids': [home.entities[case['domain']]]}
@@ -77,7 +72,7 @@ async def test_pinned_ohf_sentences_map_to_exact_guarded_services(hass, native_h
                                          'entity_id': proposal['entity_ids'], 'service_data': values}
     plan = _capture_plan(hass, home.data, home.access_key, proposal)
     assert plan is not None and plan_is_current(plan, hass, home.data, home.access_key)
-    call.assert_not_called()
+    assert home.calls == []
     assert result['executed'] is False and home.data.store.get_pending_approvals() == []
 
 
@@ -171,12 +166,10 @@ async def run_native(hass, home, sentence, ingress):
 @pytest.mark.parametrize('ingress', ['voice', 'chat'])
 async def test_native_actions_execute_once_through_existing_ingress(hass, native_home, case, ingress):
     home = native_home
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         await run_native(hass, home, case['sentence'], ingress)
     service, values = EXPECTED[case['intent']]
-    call.assert_awaited_once_with(case['domain'], service,
-        {'entity_id': [home.entities[case['domain']]], **values}, blocking=True, return_response=False)
+    assert home.calls == [sent_call(case['domain'], service, {'entity_id': [home.entities[case['domain']]], **values})]
     assert home.data.agent_recovery.records(home.access_key.id) == []
 
 
@@ -190,11 +183,10 @@ async def test_native_approval_keeps_exact_action_and_current_guards(hass, nativ
     entity_id = home.entities['media_player']
     home.data.mesa.store.set(entity_id, SemanticProfile.from_dict(entity_id,
         {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}}, default_origin=MetadataOrigin.USER))
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         answer = await run_native(hass, home, 'pause TV', 'voice')
         assert 'needs approval' in answer
-        call.assert_not_called()
+        assert home.calls == []
         record, = home.data.store.get_pending_approvals()
         state = hass.states.get(home.entities['media_player'])
         if change in ('state', 'feature'):
@@ -205,16 +197,15 @@ async def test_native_approval_keeps_exact_action_and_current_guards(hass, nativ
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record['tool_name'], record['args'], home.access_key, hass, home.data)
         if change == 'unchanged':
             assert outcome == 'allowed'
-            call.assert_awaited_once_with('media_player', 'media_pause', {'entity_id': [state.entity_id]}, blocking=True, return_response=False)
+            assert home.calls == [sent_call('media_player', 'media_pause', {'entity_id': [state.entity_id]})]
         else:
             assert outcome == 'denied'
-            call.assert_not_called()
+            assert home.calls == []
 
 
 @pytest.mark.parametrize('sentence,muted', [('mute the TV', 'Yes'), ('unmute the TV', 'No')])
 async def test_mute_and_unmute_replies_name_the_value_sent(hass, native_home, sentence, muted):
     """Both run media_player.volume_mute, so the reply carries HA's own words for the value."""
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock)):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         answer = await run_native(hass, native_home, sentence, 'voice')
     assert f'Mute/unmute media player (Muted: {muted})' in answer

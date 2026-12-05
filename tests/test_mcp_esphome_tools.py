@@ -12,6 +12,7 @@ import pytest
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.util.dt import utcnow
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -902,14 +903,15 @@ class TestAvailability:
         assert avail.builder_live is False
 
     def test_no_esphome_at_all(self, hass):
-        with patch(_DASHBOARD_PATCH, return_value=None), \
-                patch.object(hass.config_entries, "async_entries", return_value=[]):
+        assert hass.config_entries.async_entries("esphome") == []
+        with patch(_DASHBOARD_PATCH, return_value=None):
             avail = esphome_availability(hass)
         assert avail == (False, False, False)
 
     def test_config_entry_alone_counts_as_integration_present(self, hass):
-        with patch(_DASHBOARD_PATCH, return_value=None), \
-                patch.object(hass.config_entries, "async_entries", return_value=[object()]):
+        MockConfigEntry(domain="esphome").add_to_hass(hass)
+        assert "esphome" not in hass.config.components
+        with patch(_DASHBOARD_PATCH, return_value=None):
             avail = esphome_availability(hass)
         assert avail.integration is True
         assert avail.builder is False
@@ -920,11 +922,12 @@ class TestAvailability:
         assert esphome_availability(None) == (True, True, True)
 
     def test_probe_failure_fails_open(self, hass):
-        broken = MagicMock()
-        broken.config.components.__contains__.side_effect = RuntimeError("boom")
-        broken.config_entries.async_entries.side_effect = RuntimeError("boom")
-        with patch(_DASHBOARD_PATCH, return_value=None):
-            avail = esphome_availability(broken)
+        assert "esphome" not in hass.config.components
+        with patch(_DASHBOARD_PATCH, return_value=None), \
+                patch.object(hass.config_entries, "async_entries", autospec=True,  # Core cannot: raise from the entry lookup on demand
+                             side_effect=RuntimeError("boom")) as lookup:
+            avail = esphome_availability(hass)
+        lookup.assert_called_once_with("esphome")
         assert avail.integration is True
 
 

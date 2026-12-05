@@ -13,6 +13,7 @@ import logging
 from pathlib import Path
 import subprocess
 import sys
+import threading
 from unittest.mock import AsyncMock, patch
 
 from homeassistant.config_entries import ConfigEntryState
@@ -529,12 +530,19 @@ async def test_a_failed_setup_detaches_debug_capture(hass, enable_custom_integra
 
 async def test_unload_names_only_the_platforms_this_entry_forwarded(hass, enable_custom_integrations):
     entry, data = await _setup(hass)
+    from homeassistant.helpers.entity_platform import async_get_platforms
+
+    def loaded() -> list[str]:
+        """The platforms Core holds loaded for this entry."""
+        return sorted(platform.domain for platform in async_get_platforms(hass, DOMAIN)
+                      if platform.config_entry is entry)
+
+    assert loaded() == ["ai_task", "conversation", "sensor"]
     data.forwarded_platforms.discard("ai_task")
     data.forwarded_platforms.discard("conversation")
-    with patch.object(hass.config_entries, "async_unload_platforms",
-                      wraps=hass.config_entries.async_unload_platforms) as unload:
-        assert await hass.config_entries.async_unload(entry.entry_id)
-    assert unload.call_args.args[1] == ["sensor"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    # Core unloaded only the platform the entry still names; the other two were left alone.
+    assert loaded() == ["ai_task", "conversation"]
 
 
 async def test_removal_clears_the_ai_task_default(hass, hass_storage, enable_custom_integrations):
@@ -633,10 +641,17 @@ async def test_setup_loads_its_modules_in_the_import_executor(hass, enable_custo
     assert await async_setup_component(hass, "homeassistant", {})
     entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
     entry.add_to_hass(hass)
-    with patch.object(hass, "async_add_import_executor_job",
-                      wraps=hass.async_add_import_executor_job) as job:
+    threads: list[str] = []
+    original = phoenix._import_setup_modules
+
+    def recorded() -> None:
+        """Phoenix's own module import, noting the thread Core ran it on."""
+        threads.append(threading.current_thread().name)
+        original()
+
+    with patch.object(phoenix, "_import_setup_modules", recorded):
         assert await hass.config_entries.async_setup(entry.entry_id)
-    assert any(call.args[0] is phoenix._import_setup_modules for call in job.call_args_list)
+    assert threads and all(name.startswith("ImportExecutor") for name in threads), threads
 
 
 async def test_rotating_a_key_through_the_real_router(

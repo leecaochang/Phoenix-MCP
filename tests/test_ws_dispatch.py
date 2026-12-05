@@ -642,24 +642,19 @@ def _user(name: str, *, admin: bool = True, **fields):
     return MockUser(name=name, groups=groups, **fields)
 
 
-async def test_admin_commands_run_as_an_active_human_administrator(hass, monkeypatch):
+async def test_admin_commands_run_as_an_active_human_administrator(hass):
     """An inactive or system-generated administrator listed first is passed over."""
     inactive, system, active = (
         _user("inactive", is_active=False), _user("system", system_generated=True), _user("active"))
-    users = [inactive, system, _user("plain", admin=False), active]
-    monkeypatch.setattr(hass.auth, "async_get_users", lambda: _async_value(users))
+    for user in (inactive, system, _user("plain", admin=False), active):
+        user.add_to_hass(hass)
     assert await wd_module._resolve_admin_user(hass) is active
-    owner = _user("owner", is_owner=True)
-    users.append(owner)
+    owner = _user("owner", is_owner=True).add_to_hass(hass)
     assert await wd_module._resolve_admin_user(hass) is owner
 
 
-async def test_admin_commands_refuse_without_an_active_human_administrator(hass, monkeypatch):
-    users = [_user("inactive", is_active=False), _user("system", system_generated=True), _user("plain", admin=False)]
-    monkeypatch.setattr(hass.auth, "async_get_users", lambda: _async_value(users))
+async def test_admin_commands_refuse_without_an_active_human_administrator(hass):
+    for user in (_user("inactive", is_active=False), _user("system", system_generated=True), _user("plain", admin=False)):
+        user.add_to_hass(hass)
     with pytest.raises(WsDispatchError, match="No active admin"):
         await wd_module._resolve_admin_user(hass)
-
-
-async def _async_value(value):
-    return value

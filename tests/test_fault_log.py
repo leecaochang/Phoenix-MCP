@@ -196,14 +196,15 @@ async def test_pass_through_still_requires_exempt_log_grant(context):
 async def test_authority_changes_during_io_block_disclosure(context, change, monkeypatch):
     hass, access_key, data, path = context
     path.write_text(_dump("must-not-disclose"))
-    original = hass.async_add_executor_job
+    original = fault_log.read_fault_snapshot
 
-    async def changed_read(function, *args):
-        value = await original(function, *args)
+    def changed_read(config_dir):
+        value = original(config_dir)
         if change == "revoke":
             access_key.revoked = True
         elif change == "rotate":
-            await data.store.async_rotate_access_key(access_key.id)
+            asyncio.run_coroutine_threadsafe(
+                data.store.async_rotate_access_key(access_key.id), hass.loop).result(timeout=10)
         elif change == "kill":
             data.store.get_settings().kill_switch = True
         elif change == "unload":
@@ -214,7 +215,8 @@ async def test_authority_changes_during_io_block_disclosure(context, change, mon
             access_key.cap_diagnostics = "deny"
         return value
 
-    monkeypatch.setattr(hass, "async_add_executor_job", changed_read)
+    # The read runs in Core's executor; the authority changes while it is out.
+    monkeypatch.setattr(fault_log, "read_fault_snapshot", changed_read)
     body, outcome, error = await _call(context)
     assert outcome == "denied" and error and "must-not-disclose" not in json.dumps(body)
 

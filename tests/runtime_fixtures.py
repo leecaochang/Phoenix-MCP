@@ -205,6 +205,19 @@ class SessionMcpView(PhoenixMcpView):
         return await super().post(request)
 
 
+def sent_call(domain: str, service: str, service_data: dict) -> dict:
+    """The `service_calls` record of a blocking service call that asked for no response."""
+    return {"domain": domain, "service": service, "service_data": service_data,
+            "blocking": True, "return_response": False}
+
+
+def fail_service(hass: HomeAssistant, domain: str, service: str, error: BaseException) -> None:
+    """Register a real handler whose call raises ``error``, as a failing device would."""
+    async def failing(call):
+        raise error
+    hass.services.async_register(domain, service, failing)
+
+
 async def prepare_mcp_hass(
     hass: HomeAssistant, data: PhoenixData, components: tuple[str, ...] = ("automation", "calendar", "script"),
 ) -> HomeAssistant:
@@ -214,26 +227,6 @@ async def prepare_mcp_hass(
     hass.data[DOMAIN] = data
     for domain in components:
         assert await async_setup_component(hass, domain, {})
-    return hass
-
-
-def make_mcp_hass(data: PhoenixData) -> MagicMock:
-    hass = MagicMock()
-    hass.data = {DOMAIN: data}
-    hass.bus = MagicMock()
-    hass.bus.async_fire = MagicMock()
-    hass.components = MagicMock()
-    hass.states = MagicMock()
-    hass.states.async_all.return_value = []
-    # The tools these mocks drive need their component loaded; any other stays unloaded.
-    hass.config.components = {"automation", "calendar", "script"}
-    # An empty entity registry, loaded as in a running Home Assistant.
-    registry = er.async_get(hass)
-    try:
-        registry.entities = er.EntityRegistryItems(hass)
-    except TypeError:  # Older Home Assistant builds the index without hass.
-        registry.entities = er.EntityRegistryItems()  # type: ignore[call-arg]
-    registry._entities_data = registry.entities.data
     return hass
 
 
@@ -298,12 +291,9 @@ def make_admin_request(is_admin: bool = True, body: bytes = b"", authenticated: 
     return request
 
 
-def make_admin_hass(data: PhoenixData) -> MagicMock:
-    hass = MagicMock()
-    hass.data = {DOMAIN: data}
-    hass.bus = MagicMock()
-    hass.bus.async_fire = MagicMock()
-    hass.async_add_executor_job = AsyncMock(side_effect=lambda fn, *args, **kwargs: fn(*args, **kwargs))
+def prepare_admin_hass(hass: HomeAssistant, data: PhoenixData) -> HomeAssistant:
+    """Real Core for the admin views: Phoenix's data in place."""
+    hass.data[DOMAIN] = data
     return hass
 
 

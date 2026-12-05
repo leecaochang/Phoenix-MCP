@@ -7,9 +7,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from custom_components.phoenix_mcp.catalog_text import voice_text
-from homeassistant.const import EVENT_CALL_SERVICE
-from homeassistant.core import HomeAssistant, ServiceCall, callback
-from homeassistant.setup import async_setup_component
+from homeassistant.core import ServiceCall, callback
 
 from custom_components.phoenix_mcp import agent_chat, home_companion, home_companion_turn, tool_catalog, tool_defs, tool_dispatch
 from custom_components.phoenix_mcp.llm import accounts as llm_accounts
@@ -53,24 +51,6 @@ async def companion(hass, access_key_store):
         data.sensor_flush_cancel()
 
 
-
-# Entity domains whose real services a companion request could reach.
-_SERVICE_DOMAINS = ("homeassistant", "light", "fan", "lock", "cover", "climate", "media_player", "vacuum", "valve", "switch")
-
-
-@pytest.fixture
-async def service_calls(hass: HomeAssistant) -> list[dict]:
-    """Every service call Core runs, with the real entity services registered to receive it."""
-    for domain in _SERVICE_DOMAINS:
-        assert await async_setup_component(hass, domain, {})
-    calls: list[dict] = []
-
-    @callback
-    def _record(event) -> None:
-        calls.append(dict(event.data))
-
-    hass.bus.async_listen(EVENT_CALL_SERVICE, _record)
-    return calls
 
 async def rpc(hass, companion, name='home_request', args=None, method='tools/call'):
     data, access_key, _, _ = companion

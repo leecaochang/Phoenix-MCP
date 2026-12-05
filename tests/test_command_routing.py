@@ -51,15 +51,14 @@ async def english_home(hass, routing):
     ("set the kitchen lamp brightness to 50 percent", "HassLightSet"),
     ("what is the state of the kitchen lamp", "HassGetState"),
 ])
-async def test_real_ha_candidates_have_no_effect(hass, routing, english_home, sentence, intent):
+async def test_real_ha_candidates_have_no_effect(hass, routing, english_home, service_calls, sentence, intent):
     data, access_key = routing
-    with patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call:
-        result = await async_evaluate_command(hass, data, access_key, sentence)
+    result = await async_evaluate_command(hass, data, access_key, sentence)
     assert result["route"] == "local_candidate", result
     assert result["proposal"]["intent"] == intent
     assert result["proposal"]["entity_ids"] == [english_home]
     assert result["executed"] is False
-    call.assert_not_called()
+    assert service_calls == []
     assert data.store.get_pending_approvals() == []
 
 
@@ -82,7 +81,7 @@ async def test_real_ha_unsupported_sentences_fall_back(hass, routing, english_ho
     (["brightness"], "supported"), (["color_temp"], "supported"),
     (["hs"], "supported"), (["rgbw"], "supported"),
 ])
-async def test_brightness_candidate_requires_device_support(hass, routing, english_home, modes, expected):
+async def test_brightness_candidate_requires_device_support(hass, routing, english_home, service_calls, modes, expected):
     data, access_key = routing
     state = hass.states.get(english_home)
     attributes = dict(state.attributes)
@@ -91,11 +90,10 @@ async def test_brightness_candidate_requires_device_support(hass, routing, engli
     else:
         attributes["supported_color_modes"] = modes
     hass.states.async_set(english_home, "off", attributes)
-    with patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call:
-        result = await async_evaluate_command(hass, data, access_key, "set the kitchen lamp brightness to 50 percent")
+    result = await async_evaluate_command(hass, data, access_key, "set the kitchen lamp brightness to 50 percent")
     assert result["reason"] == expected, result
     assert bool(result["proposal"]) == (expected == "supported")
-    call.assert_not_called()
+    assert service_calls == []
     # A non-dimmable light can still be a valid on/off target.
     assert (await async_evaluate_command(hass, data, access_key, "turn on the kitchen lamp"))["reason"] == "supported"
 
@@ -329,15 +327,14 @@ async def test_strict_recognition_uses_exposed_exact_aliases(
     ("zh-Hans", "台灯", "打开台灯"),
     ("es", "Lámpara", "enciende la lámpara"),
 ])
-async def test_multilingual_preview_uses_real_ha_intents_without_effects(hass, routing, english_home, language, name, sentence):
+async def test_multilingual_preview_uses_real_ha_intents_without_effects(hass, routing, english_home, service_calls, language, name, sentence):
     data, access_key = routing
     er.async_get(hass).async_update_entity(english_home, aliases={name})
-    with patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call:
-        result = await async_evaluate_command(hass, data, access_key, sentence, language, preview=True)
+    result = await async_evaluate_command(hass, data, access_key, sentence, language, preview=True)
     assert result["reason"] == "supported", result
     assert result["proposal"] == {"intent": "HassTurnOn", "entity_ids": [english_home]}
     assert result["executed"] is False
-    call.assert_not_called()
+    assert service_calls == []
     assert data.store.get_pending_approvals() == []
     # The same text and tag cannot enter automatic routing at this checkpoint.
     assert (await async_evaluate_command(hass, data, access_key, sentence, language))["reason"] == "unsupported_language"

@@ -10,7 +10,6 @@ pins assert what is deliberately ABSENT as well as what is present.
 from __future__ import annotations
 
 import ast
-import asyncio
 import hashlib
 import inspect
 import json
@@ -20,9 +19,11 @@ from unittest.mock import patch
 
 import pytest
 import yaml
+from homeassistant.core import HomeAssistant
 
 from custom_components.phoenix_mcp import const, mcp_transport, skill_view, skills, tool_dispatch
 from custom_components.phoenix_mcp.const import (
+    DOMAIN,
     MCP_DISCOVER_TTL_MS,
     MCP_LEGACY_PROTOCOL_VERSION_PREFERRED,
     MCP_LEGACY_PROTOCOL_VERSIONS,
@@ -31,15 +32,27 @@ from custom_components.phoenix_mcp.const import (
 from custom_components.phoenix_mcp.tool_dispatch import _MCP_METHODS, _dispatch_mcp
 
 from tests.runtime_fixtures import FakeStream as _FakeStream, make_sse_request as _make_request, stream_patch as _stream_patch, sse_view as _view
-from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key, prepare_mcp_hass
 
 _BASE_URL = "http://homeassistant.local"
+# The running test's Home Assistant, set by the _core fixture.
+_CORE: dict[str, HomeAssistant] = {}
+
+
+@pytest.fixture(autouse=True)
+async def _core(hass: HomeAssistant):
+    """Real Core for every test here, with the components the MCP tools need set up."""
+    await prepare_mcp_hass(hass, _make_data())
+    _CORE["hass"] = hass
+    yield
+    _CORE.clear()
 
 
 def _env(**access_key_kwargs):
     access_key, raw = _make_access_key(**access_key_kwargs)
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = _CORE["hass"]
+    hass.data[DOMAIN] = data
     return access_key, raw, data, hass
 
 
@@ -426,7 +439,6 @@ class TestRequestCorrelation:
 
     async def test_sse_audit_row_uses_the_http_request_id(self):
         _access_key, raw, _data, hass = _env()
-        hass.loop = asyncio.get_running_loop()
         stream = _FakeStream()
         with _stream_patch(stream), patch.object(tool_dispatch, "_log") as logged:
             await _view(hass).post(_make_request(

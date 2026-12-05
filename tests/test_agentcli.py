@@ -2136,20 +2136,20 @@ async def test_focus_marker_split_chunks_is_hidden_signaled_and_not_persisted(ha
 ])
 @pytest.mark.asyncio
 async def test_run_agent_turn_uses_home_assistant_timezone_silently(
-    hass, monkeypatch, zone, offset_hours, offset_label,
+    hass, freezer, zone, offset_hours, offset_label,
 ):
     """UTC entity timestamps must be interpreted in the HA-configured zone."""
     provider = _ScriptedProvider([[_done("end_turn")]])
     data = _loop_data()
-    monkeypatch.setattr(hass.config, "time_zone", zone)
+    await hass.config.async_set_time_zone(zone)
     local_now = datetime(
         2026, 8, 13, 11, 26, tzinfo=timezone(timedelta(hours=offset_hours)),
     )
 
     catalog = [{"name": "GetDateTime"}, {"name": "get_logbook"}]
     with patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=catalog), \
-         patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="sys"), \
-         patch("custom_components.phoenix_mcp.llm.base.dt_util.now", return_value=local_now):
+         patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="sys"):
+        freezer.move_to(local_now)
         stored = await async_run_agent_turn(
             hass=hass, data=data, access_key=MagicMock(), provider=provider,
             session=MagicMock(), messages=[{"role": "user", "content": "What happened?"}], options={},
@@ -2324,7 +2324,7 @@ async def test_run_agent_turn_read_tool(hass):
 
 
 @pytest.mark.asyncio
-async def test_the_next_turn_resends_earlier_history_unchanged(hass):
+async def test_the_next_turn_resends_earlier_history_unchanged(hass, freezer):
     """A prompt cache is a prefix: the time note must not alter history a later turn re-sends."""
     provider = _ScriptedProvider([
         [{"type": llm_base.EV_TOOL, "id": "tu1", "name": "get_state", "input": {"entity_id": "light.x"}},
@@ -2334,15 +2334,15 @@ async def test_the_next_turn_resends_earlier_history_unchanged(hass):
     ])
     data = _loop_data()
     fake_dispatch = AsyncMock(return_value=({"result": {"content": [{"type": "text", "text": "on"}]}}, "m", "r", "allowed"))
-    clock = [datetime(2026, 8, 13, 11, 26, tzinfo=timezone.utc)]
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to(datetime(2026, 8, 13, 11, 26, tzinfo=timezone.utc))
     with patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="sys"), \
-         patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", fake_dispatch), \
-         patch("custom_components.phoenix_mcp.llm.base.dt_util.now", side_effect=lambda: clock[0]):
+         patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", fake_dispatch):
         messages = [{"role": "user", "content": "Is the light on?"}]
         for text in (None, "Still?"):
             if text is not None:
-                clock[0] += timedelta(minutes=1)
+                freezer.tick(timedelta(minutes=1))
                 messages = [*messages, {"role": "user", "content": text}]
             messages = await async_run_agent_turn(
                 hass=hass, data=data, access_key=MagicMock(), provider=provider,
@@ -2374,7 +2374,7 @@ def test_the_time_note_skips_tool_results_and_joins_block_content():
 
 
 @pytest.mark.asyncio
-async def test_run_agent_turn_adds_logbook_local_companions_before_model_sees_it(hass):
+async def test_run_agent_turn_adds_logbook_local_companions_before_model_sees_it(hass, freezer):
     provider = _ScriptedProvider([
         [{"type": llm_base.EV_TOOL, "id": "tu1", "name": "get_logbook", "input": {
             "start_time": "2026-08-14T05:00:00",
@@ -2401,13 +2401,11 @@ async def test_run_agent_turn_adds_logbook_local_companions_before_model_sees_it
     async def emit(name, payload):
         events.append((name, payload))
 
-    local_now = datetime(
-        2026, 8, 14, 11, 26, tzinfo=timezone(timedelta(hours=7)),
-    )
+    await hass.config.async_set_time_zone("Asia/Bangkok")
+    freezer.move_to(datetime(2026, 8, 14, 11, 26, tzinfo=timezone(timedelta(hours=7))))
     with patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
          patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="sys"), \
-         patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", fake_dispatch), \
-         patch("custom_components.phoenix_mcp.llm.base.dt_util.now", return_value=local_now):
+         patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", fake_dispatch):
         messages = await async_run_agent_turn(
             hass=hass, data=data, access_key=MagicMock(), provider=provider,
             session=MagicMock(), messages=[], options={}, client_ip="agentcli",
@@ -3163,7 +3161,7 @@ def _make_chat_request(body: bytes):
 
 
 @pytest.mark.asyncio
-async def test_chat_view_refuses_when_kill_switch_or_shutting_down():
+async def test_chat_view_refuses_when_kill_switch_or_shutting_down(hass):
     from custom_components.phoenix_mcp.agent_chat_views import PhoenixAgentCliChatView
 
     view = PhoenixAgentCliChatView()
@@ -3171,8 +3169,8 @@ async def test_chat_view_refuses_when_kill_switch_or_shutting_down():
         data = MagicMock()
         data.shutting_down = down
         data.store.get_settings.return_value = MagicMock(kill_switch=kill)
-        view.hass = MagicMock()
-        view.hass.data = {const.DOMAIN: data}
+        hass.data[const.DOMAIN] = data
+        view.hass = hass
         req = _make_chat_request(json.dumps({"access_key_id": "t"}).encode())
         resp = await view.post(req)
         assert resp.status == expect
@@ -3184,7 +3182,7 @@ async def test_chat_view_refuses_when_kill_switch_or_shutting_down():
     (False, False, True, "adminError.setupIncomplete"),
     (False, True, True, "adminError.serviceDisabled"),
 ])
-async def test_chat_view_unavailable_answers_one_key_per_cause(down, ready, kill, key):
+async def test_chat_view_unavailable_answers_one_key_per_cause(hass, down, ready, kill, key):
     """Shutdown, incomplete setup and the kill switch each answer 503 with their own key, in that order."""
     from custom_components.phoenix_mcp.agent_chat_views import PhoenixAgentCliChatView
 
@@ -3193,8 +3191,8 @@ async def test_chat_view_unavailable_answers_one_key_per_cause(down, ready, kill
     data.ready = ready
     data.store.get_settings.return_value = MagicMock(kill_switch=kill)
     view = PhoenixAgentCliChatView()
-    view.hass = MagicMock()
-    view.hass.data = {const.DOMAIN: data}
+    hass.data[const.DOMAIN] = data
+    view.hass = hass
     resp = await view.post(_make_chat_request(json.dumps({"access_key_id": "t"}).encode()))
     assert resp.status == 503
     assert json.loads(resp.text)["message_key"] == key
@@ -3202,7 +3200,7 @@ async def test_chat_view_unavailable_answers_one_key_per_cause(down, ready, kill
 
 
 @pytest.mark.asyncio
-async def test_chat_view_refuses_revoked_or_missing_access_key():
+async def test_chat_view_refuses_revoked_or_missing_access_key(hass):
     from custom_components.phoenix_mcp.agent_chat_views import PhoenixAgentCliChatView
 
     view = PhoenixAgentCliChatView()
@@ -3215,16 +3213,16 @@ async def test_chat_view_refuses_revoked_or_missing_access_key():
         return d
 
     # Missing access key: 404.
-    view.hass = MagicMock()
-    view.hass.data = {const.DOMAIN: _data(None)}
+    hass.data[const.DOMAIN] = _data(None)
+    view.hass = hass
     resp = await view.post(_make_chat_request(json.dumps({"access_key_id": "t"}).encode()))
     assert resp.status == 404
 
     # Revoked/expired access key: 400 (never opens the stream).
     revoked = MagicMock()
     revoked.is_valid.return_value = False
-    view.hass = MagicMock()
-    view.hass.data = {const.DOMAIN: _data(revoked)}
+    hass.data[const.DOMAIN] = _data(revoked)
+    view.hass = hass
     resp = await view.post(_make_chat_request(json.dumps({"access_key_id": "t"}).encode()))
     assert resp.status == 400
 
@@ -3235,7 +3233,7 @@ async def test_chat_view_refuses_revoked_or_missing_access_key():
     (True, "own grant", 400), (True, "another's grant", 404),
     (False, "ordinary", 400), (None, "ordinary", 400),
 ])
-async def test_a_health_mode_request_runs_only_on_the_caller_s_own_health_grant(health_mode, kind, status):
+async def test_a_health_mode_request_runs_only_on_the_caller_s_own_health_grant(hass, health_mode, kind, status):
     """A request sent in Health mode never runs on an ordinary key; it answers as an unknown one.
 
     400 is the next admission step (a key past its expiry), so the key itself was admitted.
@@ -3251,8 +3249,8 @@ async def test_a_health_mode_request_runs_only_on_the_caller_s_own_health_grant(
     data.store.get_settings.return_value = MagicMock(kill_switch=False)
     data.store.get_access_key_by_id.return_value = key
     view = PhoenixAgentCliChatView()
-    view.hass = MagicMock()
-    view.hass.data = {const.DOMAIN: data}
+    hass.data[const.DOMAIN] = data
+    view.hass = hass
     access_key_id = "t1" if kind == "ordinary" else "health_1"
     resp = await view.post(_make_chat_request(json.dumps(
         {"access_key_id": access_key_id, "health_mode": health_mode, "instance_id": "i1", "user": "hi"}).encode()))
@@ -7366,7 +7364,7 @@ async def test_claude_closes_a_turn_with_its_tools_and_tool_calls_switched_off()
 
 
 @pytest.mark.asyncio
-async def test_a_continued_turn_repeats_the_paused_turns_time_note(hass):
+async def test_a_continued_turn_repeats_the_paused_turns_time_note(hass, freezer):
     """Replayed reasoning followed the original note, and a provider refuses it after a changed one."""
     provider = _ScriptedProvider([
         [{"type": llm_base.EV_TOOL, "id": "t1", "name": "get_state", "input": {}}, _done("tool_use")],
@@ -7379,13 +7377,15 @@ async def test_a_continued_turn_repeats_the_paused_turns_time_note(hass):
     first: list = []
     second: list = []
 
+    await hass.config.async_set_time_zone("UTC")
+
     async def run(messages, events, now, **extra):
         async def emit(name, payload):
             events.append((name, payload))
+        freezer.move_to(now)
         with patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
              patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="sys"), \
-             patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", fake_dispatch), \
-             patch("custom_components.phoenix_mcp.llm.base.dt_util.now", return_value=now):
+             patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", fake_dispatch):
             return await async_run_agent_turn(
                 hass=hass, data=_loop_data(), access_key=MagicMock(), provider=provider,
                 session=MagicMock(), messages=messages, options={}, client_ip="agentcli",

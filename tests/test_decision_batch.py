@@ -529,17 +529,19 @@ async def test_numeric_preview_reports_independent_value_evidence_without_execut
 
 
 @pytest.mark.parametrize('change', ['scope', 'account'])
-async def test_value_worker_wait_rechecks_authority_before_disclosure(hass, percentage_home, change):
+async def test_value_worker_wait_rechecks_authority_before_disclosure(hass, monkeypatch, percentage_home, change):
     home, entities = percentage_home
     _, access_key, store, account, _ = home
     async def response(*args):
         return percentage_response(args[4], 'light_brightness', entities['light_brightness'], '37')
-    async def worker(*args):
+    def worker(*args):
+        # The value reader runs on Core's executor (a plain function, so the test harness does not
+        # run it inline); the authority changes while it does.
         if change == 'scope': access_key.permissions = PermissionTree()
-        else: await store.set_model(account, 'changed')
+        else: asyncio.run_coroutine_threadsafe(store.set_model(account, 'changed'), hass.loop).result(timeout=10)
         return 37
-    with (patch.object(DecisionProvider, '_request', side_effect=response),
-          patch.object(hass, 'async_add_executor_job', side_effect=worker)):
+    monkeypatch.setattr(decision_batch, 'read_explicit_percentage', worker)
+    with patch.object(DecisionProvider, '_request', side_effect=response):
         result = await percentage_preview(hass, home)
     assert result['reason'] in ('authority_changed', 'targets_changed')
     assert not {'proposal', 'decision', 'value_check', '_plan'} & result.keys()

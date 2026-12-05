@@ -260,37 +260,37 @@ async def test_unload_flushes_usage_and_audit_added_during_platform_unload(hass,
             method="get_state", resource="fixture", outcome="allowed", client_ip="", settings=data.store.get_settings())
         return result
 
-    monkeypatch.setattr(hass.config_entries, "async_unload_platforms", unload)
+    monkeypatch.setattr(hass.config_entries, "async_unload_platforms", unload)  # Core cannot: add usage and audit at the moment it unloads the platforms; the wrapper runs the real unload first
     assert await hass.config_entries.async_unload(entry.entry_id)
     persisted = next(row for row in hass_storage[DOMAIN]["data"]["access_keys"] if row["id"] == access_key.id)
     assert persisted["last_used_at"] == stamp.isoformat()
     assert any(row["request_id"] == "last-unload-row" for row in hass_storage["phoenix_mcp_audit"]["data"]["entries"])
 
 
-async def test_failed_platform_unload_persists_audit_and_keeps_runtime_available(hass, hass_storage, enable_custom_integrations, monkeypatch):
+async def test_failed_platform_unload_persists_audit_and_keeps_runtime_available(hass, hass_storage, enable_custom_integrations):
     """A refused platform unload still persists the audit log and leaves the runtime available,
     Health included: a live grant keeps the timer that ends it."""
+    from unittest.mock import patch
+
     entry, data = await _setup_runtime(hass)
     admin = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
     grant = await data.health.async_start(admin.id)
     data.audit.record(request_id='failed-unload-row', access_key_id='fixture', access_key_name='fixture',
                       method='get_state', resource='fixture', outcome='allowed', client_ip='',
                       settings=data.store.get_settings())
-    original = hass.config_entries.async_unload_platforms
 
     async def refuse(*args, **kwargs):
         return False
 
-    monkeypatch.setattr(hass.config_entries, 'async_unload_platforms', refuse)
     try:
-        assert not await hass.config_entries.async_unload(entry.entry_id)
+        with patch.object(hass.config_entries, 'async_unload_platforms', refuse):  # Core cannot: refuse a platform unload on demand
+            assert not await hass.config_entries.async_unload(entry.entry_id)
         assert hass.data[DOMAIN] is data and data.ready and not data.shutting_down
         assert any(row['request_id'] == 'failed-unload-row'
                    for row in hass_storage['phoenix_mcp_audit']['data']['entries'])
         assert data.health.live_grants() == [grant] and grant.id in data.health._timers
     finally:
-        monkeypatch.setattr(hass.config_entries, 'async_unload_platforms', original)
-        # Reset the synthetic failure after restoring the real platform owner.
+        # Reset the synthetic failure now that the real platform unload is back.
         # HA otherwise rejects further teardown of a FAILED_UNLOAD entry.
         entry._async_set_state(hass, ConfigEntryState.LOADED, None)
         assert await hass.config_entries.async_unload(entry.entry_id)
@@ -666,7 +666,7 @@ async def test_a_rename_whose_save_fails_keeps_the_entity_protected(
         entity = registry.async_get_or_create("light", "test", "held", suggested_object_id="held")
         data.mesa.store.set(entity.entity_id, _mesa_profile(entity.entity_id, "prohibited"))
         await data.mesa.async_save()
-        with patch("homeassistant.helpers.storage.Store._async_write_data", side_effect=WriteError("full")):
+        with patch("homeassistant.helpers.storage.Store._async_write_data", side_effect=WriteError("full")):  # Core cannot: a full disk on demand
             registry.async_update_entity(entity.entity_id, new_entity_id="light.held2")
             await hass.async_block_till_done(wait_background_tasks=True)
         assert data.mesa.store.get("light.held2") is not None
@@ -739,7 +739,7 @@ async def test_setup_refuses_a_home_assistant_older_than_the_minimum(hass, enabl
     """A manual install skips the Marketplace's version check; setup says why it stops."""
     from homeassistant import const as ha_const
 
-    monkeypatch.setattr(ha_const, "__version__", "2026.10.4")
+    monkeypatch.setattr(ha_const, "__version__", "2026.10.4")  # Core cannot: run as an older release; only the version string setup reads changes
     assert await async_setup_component(hass, "homeassistant", {})
     entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
     entry.add_to_hass(hass)
@@ -995,7 +995,6 @@ async def test_a_health_fix_approved_right_after_health_is_turned_off_never_runs
         executor = AsyncMock(return_value=({"content": [{"type": "text", "text": "{}"}]}, "allowed", "x"))
         # Holds the window open: the background end of the grants has not run yet.
         with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-                patch("homeassistant.components.persistent_notification.async_dismiss"), \
                 patch.object(data.health, "async_disable", AsyncMock()):
             assert (await client.patch("/api/phoenix-mcp/admin/settings", json={"health_enabled": False})).status == 200
             approved = await client.post(f"/api/phoenix-mcp/admin/approvals/{approval.id}/approve", json={})

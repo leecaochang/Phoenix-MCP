@@ -12,6 +12,7 @@ from custom_components.phoenix_mcp.authoring_validation import authoring_input_e
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord
 from custom_components.phoenix_mcp.const import AUTHORING_MAX_ERRORS
 from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp import yaml_includes
 from custom_components.phoenix_mcp.tools import authoring, discovery
 
 
@@ -85,23 +86,25 @@ async def test_rejection_never_gates_or_mutates(hass, domain, operation, cap):
     if operation == "edit":
         # The config is what is wrong here, so the edit carries a read's hash.
         args["expected_hash"] = "0" * 16
-    with patch.object(authoring, "_gate", AsyncMock()) as gate, patch.object(hass, "async_add_executor_job", AsyncMock()) as worker:
+    # Every configuration file read or write the tools make goes through yaml_includes.
+    with patch.object(authoring, "_gate", AsyncMock()) as gate, \
+            patch.object(authoring, "yaml_includes", wraps=yaml_includes) as files:
         content, outcome, _ = await tool(args, key, hass, data)
     assert outcome == ("denied" if cap == "deny" else "invalid_request")
     text = content["content"][0]["text"]
     assert ("config." in text) == (cap != "deny")
     gate.assert_not_awaited()
-    worker.assert_not_awaited()
+    assert files.mock_calls == []
 
 
 @pytest.mark.parametrize("tool_name", ["create_automation", "edit_automation", "create_script", "edit_script"])
 async def test_executor_rechecks_without_effects(hass, tool_name):
     tool = getattr(authoring, "_execute_" + tool_name)
     domain = "automation" if "automation" in tool_name else "script"
-    with patch.object(hass, "async_add_executor_job", AsyncMock()) as worker:
+    with patch.object(authoring, "yaml_includes", wraps=yaml_includes) as files:
         _, outcome, _ = await tool({f"{domain}_id": "example", "config": {}}, _key(), hass, MagicMock())
     assert outcome == "invalid_request"
-    worker.assert_not_awaited()
+    assert files.mock_calls == []
 
 
 @pytest.mark.parametrize("error", [RuntimeError("secret light.hidden"), vol.Invalid("secret light.hidden", path=["mode"])])

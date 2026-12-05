@@ -216,7 +216,7 @@ async def instance(hass, monkeypatch):
     await hass.config.async_update(
         internal_url="http://homeassistant:8123", external_url="https://myhome.duckdns.org:8123")
     adapters = [_adapter("eth0", ["203.0.113.7"], ["2001:db8::7"]), _adapter("lo", ["127.0.0.1"], ["::1"])]
-    monkeypatch.setattr(network, "async_get_loaded_adapters", lambda _hass: adapters)
+    monkeypatch.setattr(network, "async_get_loaded_adapters", lambda _hass: adapters)  # Core cannot: the adapters are the host's network interfaces
     return hass
 
 
@@ -249,7 +249,7 @@ async def test_every_cloud_host_is_scrubbed_with_a_custom_domain(hass, monkeypat
     cloud.async_remote_ui_url = lambda hass: urls[-1]
     cloud.async_remote_ui_urls = lambda hass: urls
     monkeypatch.setitem(sys.modules, "homeassistant.components.cloud", cloud)
-    monkeypatch.setattr(homeassistant.components, "cloud", cloud, raising=False)
+    monkeypatch.setattr(homeassistant.components, "cloud", cloud, raising=False)  # Core cannot: remote UI addresses come from a signed-in Nabu Casa account outside the test process
     hass.config.components.add("cloud")
     assert redact_diagnostics("home.example.net abcdefgh.ui.nabu.casa") == "<redacted-host> <redacted-host>"
 
@@ -271,7 +271,7 @@ async def test_a_failed_identifier_read_never_fails_the_scrub(instance, monkeypa
         raise RuntimeError("read failed")
 
     monkeypatch.setattr(redaction, "get_url", broken)
-    monkeypatch.setattr(network, "async_get_loaded_adapters", broken)
+    monkeypatch.setattr(network, "async_get_loaded_adapters", broken)  # Core cannot: an adapter read that raises
     assert redact_diagnostics("myhome.duckdns.org and nas.home.lan") == "myhome.duckdns.org and <redacted-host>"
 
 

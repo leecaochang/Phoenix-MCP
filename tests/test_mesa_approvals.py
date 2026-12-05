@@ -9,9 +9,10 @@ auto-rejected by effective_cap).
 from __future__ import annotations
 
 import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from homeassistant.components import persistent_notification
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
@@ -31,6 +32,11 @@ from custom_components.phoenix_mcp.access_key_store import (
     AccessKeyRecord,
     AccessKeyStore,
 )
+
+
+def _notifications(hass: HomeAssistant) -> dict:
+    """The persistent notifications Core currently shows."""
+    return dict(persistent_notification._async_get_or_create_notifications(hass))
 
 
 def _access_key() -> AccessKeyRecord:
@@ -166,8 +172,7 @@ async def test_confirm_creates_pending_approval(hass: HomeAssistant):
     _set_profile(data, "light.gate", "confirm")
     _set_profile(data, "light.ok", "autonomous")
 
-    with patch("homeassistant.components.persistent_notification.async_create"):
-        outcome = await _apply(hass, data, ["light.gate", "light.ok"])
+    outcome = await _apply(hass, data, ["light.gate", "light.ok"])
 
     assert outcome.decision == "pending"
     approval = outcome.approval
@@ -178,6 +183,7 @@ async def test_confirm_creates_pending_approval(hass: HomeAssistant):
     assert approval.args["entity_id"] == ["light.gate", "light.ok"]
     assert approval.args["domain"] == "light"
     assert data.store._pending  # persisted
+    assert _notifications(hass), "the pending approval is announced"
 
 
 @pytest.mark.asyncio
@@ -200,13 +206,12 @@ async def test_confirm_refuses_when_authority_changed_before_queuing(hass: HomeA
     # authority check finds the runtime gone.
     token = request_authority.set(RequestAuthority(hass, data, "tok", "x"))
     try:
-        with patch("homeassistant.components.persistent_notification.async_create") as notify:
-            with pytest.raises(AuthorityChangedError):
-                await _apply(hass, data, ["light.gate"])
+        with pytest.raises(AuthorityChangedError):
+            await _apply(hass, data, ["light.gate"])
     finally:
         request_authority.reset(token)
     assert data.store._pending == []
-    notify.assert_not_called()
+    assert _notifications(hass) == {}
 
 
 @pytest.mark.asyncio
@@ -282,8 +287,7 @@ async def test_admin_approval_satisfies_mesa_confirm_in_one_step(hass: HomeAssis
     args = {"domain": "light", "service": "turn_on", "entity_id": "light.gate"}
 
     # A live (non-approved) call still hits the MESA confirm gate.
-    with patch("homeassistant.components.persistent_notification.async_create"):
-        _result, outcome, _resource = await _execute_call_service(args, access_key, hass, data)
+    _result, outcome, _resource = await _execute_call_service(args, access_key, hass, data)
     assert outcome == "pending_approval"
     assert not calls
     pending_before = len(data.store._pending)
@@ -298,8 +302,7 @@ async def test_admin_approval_satisfies_mesa_confirm_in_one_step(hass: HomeAssis
     assert len(data.store._pending) == pending_before
 
     # The confirm-approved context must not leak past the approved execution.
-    with patch("homeassistant.components.persistent_notification.async_create"):
-        _result, outcome, _resource = await _execute_call_service(args, access_key, hass, data)
+    _result, outcome, _resource = await _execute_call_service(args, access_key, hass, data)
     assert outcome == "pending_approval"
     assert len(calls) == 1
 

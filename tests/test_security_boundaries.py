@@ -8,9 +8,10 @@ selectors before dispatch or approval, and storage versions load or refuse safel
 from __future__ import annotations
 
 from datetime import timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
+from homeassistant.core import EVENT_CALL_SERVICE
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
@@ -126,25 +127,35 @@ async def test_service_executor_rechecks_current_physical_capability(hass, execu
         assert result["isError"]
 
 
+def _dispatched(hass) -> list:
+    """A real light.turn_off service, and every service call Home Assistant dispatches from here on."""
+    calls: list = []
+    hass.services.async_register("light", "turn_off", calls.append)
+    hass.bus.async_listen(EVENT_CALL_SERVICE, calls.append)
+    return calls
+
+
 @pytest.mark.parametrize("selector", ["entity_id", "device_id", "area_id", "floor_id", "label_id"])
 async def test_service_data_selector_cannot_widen_dispatch(hass, selector):
     access_key = _access_key(pass_through=True)
     data = PhoenixData(store=MagicMock(), rate_limiter=RateLimiter(), audit=AuditLog())
-    with patch("homeassistant.core.ServiceRegistry.async_call", AsyncMock()) as dispatch:
-        result, outcome, _ = await _execute_call_service({"domain": "light", "service": "turn_off", "service_data": {selector: "caller-target"}}, access_key, hass, data)
+    dispatched = _dispatched(hass)
+    result, outcome, _ = await _execute_call_service({"domain": "light", "service": "turn_off", "service_data": {selector: "caller-target"}}, access_key, hass, data)
+    await hass.async_block_till_done()
     assert outcome == "invalid_request"
     assert "targets" in result["content"][0]["text"]
-    dispatch.assert_not_called()
+    assert dispatched == []
 
 
 async def test_untargeted_service_does_not_expand_domain(hass):
     hass.states.async_set("light.kitchen", "on")
     access_key = _access_key(pass_through=True)
     data = PhoenixData(store=MagicMock(), rate_limiter=RateLimiter(), audit=AuditLog())
-    with patch("homeassistant.core.ServiceRegistry.async_call", AsyncMock()) as dispatch:
-        _, outcome, _ = await _execute_call_service({"domain": "light", "service": "turn_off"}, access_key, hass, data)
+    dispatched = _dispatched(hass)
+    _, outcome, _ = await _execute_call_service({"domain": "light", "service": "turn_off"}, access_key, hass, data)
+    await hass.async_block_till_done()
     assert outcome == "invalid_request"
-    dispatch.assert_not_called()
+    assert dispatched == []
 
 
 @pytest.mark.parametrize("version", [2, 3])

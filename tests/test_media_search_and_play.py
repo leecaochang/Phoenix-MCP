@@ -10,6 +10,7 @@ import pytest
 from homeassistant.components.media_player import BrowseMedia, MediaClass, MediaPlayerEntityFeature, SearchMedia
 from homeassistant.core import SupportsResponse
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -17,9 +18,6 @@ from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite
-
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("media_player",)
 
 TOOL = "media_player__HassMediaSearchAndPlay"
 SEARCHABLE = int(MediaPlayerEntityFeature.SEARCH_MEDIA | MediaPlayerEntityFeature.PLAY_MEDIA)
@@ -59,8 +57,9 @@ class Player:
 
 
 @pytest.fixture
-def player(hass):
-    """Stand-in services over real states, with MESA switched off."""
+async def player(hass):
+    """Stand-in services over real states on a set-up media_player, with MESA switched off."""
+    assert await async_setup_component(hass, "media_player", {})
     stub = Player(hass)
     data = MagicMock(mesa=None, mesa_setup_failed=False)
     data.store.get_settings.return_value.mesa_mode = "off"

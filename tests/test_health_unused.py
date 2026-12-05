@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 import pytest
+from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
 from custom_components.phoenix_mcp.health import manager as manager_module, unused as unused_module
 from custom_components.phoenix_mcp.health.context import Coverage
@@ -67,20 +68,23 @@ def _ctx(hass: HomeAssistant, *, idle_days: int = 90):
 
 
 @pytest.fixture
-def sources():
-    """The Recorder and every reference source, at their seams: by default nothing refers to anything."""
-    hass_history = {"oldest": utcnow() - timedelta(days=30), "changed": {}}
-    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(side_effect=lambda fn, *args: hass_history["changed"]))
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
+
+
+@pytest.fixture
+def sources(recorder_mock):
+    """A real Recorder, and every reference source at its seam: by default nothing refers to anything.
+
+    The Recorder's oldest stored state is pinned, as the database holds only this test's rows.
+    """
+    hass_history = {"oldest": utcnow() - timedelta(days=30)}
     refs = {"refs": {}, "skipped": [], "unreadable": [], "hits": set(), "gaps": [], "yaml": set()}
 
-    async def executor(fn, *args):
-        if fn is unused_module._scan_relationships:
-            return [], refs["refs"], refs["unreadable"]
-        return refs["yaml"]
-
     patches = [
-        patch("homeassistant.components.recorder.get_instance", return_value=recorder),
         patch.object(unused_module, "oldest_stored_state", AsyncMock(side_effect=lambda *_: hass_history["oldest"])),
+        patch.object(unused_module, "_scan_relationships", side_effect=lambda *_: ([], refs["refs"], refs["unreadable"])),
+        patch.object(unused_module, "yaml_mentions", side_effect=lambda *_: refs["yaml"]),
         patch.object(unused_module, "_relationship_dashboards", AsyncMock(side_effect=lambda *_: ([], refs["skipped"]))),
         patch.object(unused_module, "_relationship_config_entries", return_value=[]),
         patch.object(unused_module, "_relationship_graph_hits", AsyncMock(side_effect=lambda *_: (refs["hits"], refs["gaps"], True))),
@@ -88,15 +92,14 @@ def sources():
     ]
     for item in patches:
         item.start()
-    yield SimpleNamespace(history=hass_history, refs=refs, executor=executor)
+    yield SimpleNamespace(history=hass_history, refs=refs)
     for item in patches:
         item.stop()
 
 
 async def _find(hass: HomeAssistant, sources, **kwargs):
-    hass.config.components.add("recorder")
-    with patch.object(hass, "async_add_executor_job", AsyncMock(side_effect=sources.executor)):
-        return await unused_module.unused(_ctx(hass, **kwargs))
+    await async_wait_recording_done(hass)
+    return await unused_module.unused(_ctx(hass, **kwargs))
 
 
 async def test_only_old_quiet_unreferenced_storage_helpers_and_scripts_are_reported(hass: HomeAssistant, sources):
@@ -109,7 +112,9 @@ async def test_only_old_quiet_unreferenced_storage_helpers_and_scripts_are_repor
     _helper(hass, "sensor", "not_a_helper")
     old_script = _helper(hass, "script", "old_party", attributes={"last_triggered": (utcnow() - timedelta(days=200)).isoformat()})
     _helper(hass, "script", "ran_yesterday", attributes={"last_triggered": (utcnow() - timedelta(days=1)).isoformat()})
-    sources.history["changed"] = {"input_boolean.toggled_lately": 2, quiet: 1}
+    hass.states.async_set("input_boolean.toggled_lately", "on")
+    # A restart writes the same value again: a second row, but no change.
+    hass.states.async_set(quiet, "off", force_update=True)
     sources.refs["refs"] = {"counter.used_by_automation": [{"kind": "automation"}]}
 
     found = await _find(hass, sources)
@@ -182,7 +187,7 @@ async def test_the_panel_queues_one_removal_for_its_finding():
         assert dispatch.call_args.args[2] == {"name": "delete_script", "arguments": {"script_id": "old_party"}}
 
 
-async def test_a_helper_named_only_in_a_template_is_in_use(hass: HomeAssistant):
+async def test_a_helper_named_only_in_a_template_is_in_use(recorder_mock, hass: HomeAssistant):
     """The real relationship scan: a dashboard template and a template helper's options are uses."""
     from pytest_homeassistant.common import MockConfigEntry
 
@@ -193,10 +198,8 @@ async def test_a_helper_named_only_in_a_template_is_in_use(hass: HomeAssistant):
                     options={"state": "{{ states('input_number.in_a_helper') | float > 3 }}"}).add_to_hass(hass)
     dashboard = ("home", "Home", {"views": [{"cards": [
         {"type": "markdown", "content": "Set to {{ states.input_number.in_a_card.state }}"}]}]})
-    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value={}))
-    hass.config.components.add("recorder")
-    with patch("homeassistant.components.recorder.get_instance", return_value=recorder), \
-            patch.object(unused_module, "oldest_stored_state", AsyncMock(return_value=utcnow() - timedelta(days=30))), \
+    await async_wait_recording_done(hass)
+    with patch.object(unused_module, "oldest_stored_state", AsyncMock(return_value=utcnow() - timedelta(days=30))), \
             patch.object(unused_module, "_relationship_dashboards", AsyncMock(return_value=([dashboard], []))), \
             patch.object(unused_module, "_relationship_graph_hits", AsyncMock(return_value=(set(), [], True))), \
             patch.object(unused_module, "entity_exposed_to_assist", return_value=False):

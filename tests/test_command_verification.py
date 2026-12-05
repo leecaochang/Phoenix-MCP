@@ -1,7 +1,6 @@
 """Routed outcome observation is bounded, scoped and never a retry mechanism."""
 
 import asyncio
-from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import State
@@ -78,24 +77,22 @@ async def observation_home(hass, access_key_store, monkeypatch):
     return data, access_key, plan, entry.entity_id
 
 
-async def test_delayed_state_report_is_observed_without_service_calls(hass, observation_home):
+async def test_delayed_state_report_is_observed_without_service_calls(hass, observation_home, service_calls):
     data, access_key, plan, eid = observation_home
     loop = asyncio.get_running_loop()
     handle = loop.call_later(.01, lambda: hass.states.async_set(eid, 'on', dict(hass.states.get(eid).attributes)))
     try:
-        with patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as service:
-            assert await verification.async_verify_command_state(hass, data, access_key, plan) == 'matched'
-        service.assert_not_called()
+        assert await verification.async_verify_command_state(hass, data, access_key, plan) == 'matched'
+        assert service_calls == []
     finally:
         handle.cancel()
 
 
-async def test_deadline_does_not_retry_or_create_recovery(hass, observation_home):
+async def test_deadline_does_not_retry_or_create_recovery(hass, observation_home, service_calls):
     data, access_key, plan, _ = observation_home
-    with patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as service:
-        async with asyncio.timeout(.5):
-            assert await verification.async_verify_command_state(hass, data, access_key, plan) == 'unconfirmed'
-    service.assert_not_called()
+    async with asyncio.timeout(.5):
+        assert await verification.async_verify_command_state(hass, data, access_key, plan) == 'unconfirmed'
+    assert service_calls == []
     assert data.agent_recovery.records(access_key.id) == []
 
 

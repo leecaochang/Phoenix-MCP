@@ -7,9 +7,10 @@ import importlib
 import sys
 import uuid
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.const import MESA_MODE_ADVISORY, MESA_MODE_OFF
@@ -17,8 +18,14 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("camera", "image")
+
+
+@pytest.fixture(autouse=True)
+async def picture_components(hass) -> None:
+    """Set up Core's camera and image components, as a running Home Assistant has them."""
+    _camera_module()
+    assert await async_setup_component(hass, "camera", {})
+    assert await async_setup_component(hass, "image", {})
 
 
 def _data(*, mesa_mode: str = MESA_MODE_OFF, mesa: object | None = None) -> PhoenixData:
@@ -54,16 +61,60 @@ def _camera_module():
     return importlib.import_module("homeassistant.components.camera")
 
 
-async def test_returns_standard_mcp_image_content(hass) -> None:
-    hass.states.async_set("camera.front_door", "idle")
-    image = SimpleNamespace(content=b"jpeg-bytes", content_type="image/jpeg")
+async def _camera(hass, entity_id: str = "camera.front_door", content: bytes = b"jpeg-bytes",
+                  content_type: str = "image/jpeg", delay: float = 0):
+    """A real camera entity in Core's camera component; each snapshot request is counted."""
 
-    camera = _camera_module()
-    with patch.object(camera, "async_get_image", AsyncMock(return_value=image)) as get_image:
-        result, outcome, resource = await _call_tool(
-            "get_entity_image", {"entity_id": "camera.front_door"},
-            _access_key(), hass, _data(), "req-1", None,
-        )
+    class _Camera(_camera_module().Camera):
+        def __init__(self) -> None:
+            super().__init__()
+            self.entity_id = entity_id
+            self.content = content
+            self.content_type = content_type
+            self.fetches: list[tuple] = []
+
+        async def async_camera_image(self, width=None, height=None) -> bytes | None:
+            self.fetches.append((width, height))
+            await asyncio.sleep(delay)
+            return self.content
+
+    camera = _Camera()
+    await hass.data["camera"].async_add_entities([camera])
+    return camera
+
+
+async def _image(hass, entity_id: str = "image.doorbell", content: bytes | None = None,
+                 content_type: str = "image/png", error: Exception | None = None, delay: float = 0):
+    """A real image entity in Core's image component; each picture request is counted."""
+    from homeassistant.components.image import ImageEntity
+
+    class _Image(ImageEntity):
+        def __init__(self) -> None:
+            super().__init__(hass)
+            self.entity_id = entity_id
+            self.content = _png() if content is None else content
+            self._attr_content_type = content_type
+            self._attr_image_last_updated = utcnow()
+            self.fetches = 0
+
+        async def async_image(self) -> bytes | None:
+            self.fetches += 1
+            await asyncio.sleep(delay)
+            if error is not None:
+                raise error
+            return self.content
+
+    picture = _Image()
+    await hass.data["image"].async_add_entities([picture])
+    return picture
+
+
+async def test_returns_standard_mcp_image_content(hass) -> None:
+    camera = await _camera(hass)
+    result, outcome, resource = await _call_tool(
+        "get_entity_image", {"entity_id": "camera.front_door"},
+        _access_key(), hass, _data(), "req-1", None,
+    )
 
     assert outcome == "allowed"
     assert resource == "camera.front_door"
@@ -73,7 +124,7 @@ async def test_returns_standard_mcp_image_content(hass) -> None:
     assert image_block["type"] == "image"
     assert image_block["mimeType"] == "image/jpeg"
     assert image_block["data"]
-    get_image.assert_awaited_once_with(hass, "camera.front_door", width=None, height=None)
+    assert camera.fetches == [(None, None)]
 
 
 @pytest.mark.parametrize("mesa_mode", ["advisory", "enforced", "off"])
@@ -81,24 +132,22 @@ async def test_returns_standard_mcp_image_content(hass) -> None:
 async def test_missing_mesa_runtime_refuses_camera_unless_explicitly_off(
     hass, mesa_mode, setup_failed,
 ) -> None:
-    hass.states.async_set("camera.front_door", "idle")
+    camera = await _camera(hass)
     data = _data(mesa_mode=mesa_mode)
     data.mesa_setup_failed = setup_failed
-    image = SimpleNamespace(content=b"jpeg-bytes", content_type="image/jpeg")
-    with patch.object(_camera_module(), "async_get_image", AsyncMock(return_value=image)) as fetch:
-        result, outcome, resource = await _call_tool(
-            "get_entity_image", {"entity_id": "camera.front_door"},
-            _access_key(), hass, data, "missing-runtime", None,
-        )
+    result, outcome, resource = await _call_tool(
+        "get_entity_image", {"entity_id": "camera.front_door"},
+        _access_key(), hass, data, "missing-runtime", None,
+    )
     assert resource == "camera.front_door"
     if mesa_mode == "off":
         assert outcome == "allowed"
         assert result["content"][1]["type"] == "image"
-        fetch.assert_awaited_once()
+        assert len(camera.fetches) == 1
     else:
         assert outcome == "denied"
         assert result["content"][0]["text"] == "Entity not found."
-        fetch.assert_not_awaited()
+        assert camera.fetches == []
 
 
 async def test_requires_dedicated_capability_before_entity_lookup(hass) -> None:
@@ -113,7 +162,7 @@ async def test_requires_dedicated_capability_before_entity_lookup(hass) -> None:
 
 
 async def test_requires_camera_permission(hass) -> None:
-    hass.states.async_set("camera.front_door", "idle")
+    camera = await _camera(hass)
     result, outcome, _ = await _call_tool(
         "get_entity_image", {"entity_id": "camera.front_door"},
         _access_key(camera_scope="RED"), hass, _data(), "req-1", None,
@@ -121,43 +170,44 @@ async def test_requires_camera_permission(hass) -> None:
 
     assert outcome == "denied"
     assert result["content"][0]["text"] == "Entity not found."
+    assert camera.fetches == []
 
 
 async def test_rejects_invalid_dimensions_without_fetching(hass) -> None:
-    hass.states.async_set("camera.front_door", "idle")
-    camera = _camera_module()
-    with patch.object(camera, "async_get_image", AsyncMock()) as get_image:
-        result, outcome, _ = await _call_tool(
-            "get_entity_image", {"entity_id": "camera.front_door", "width": 2049},
-            _access_key(), hass, _data(), "req-1", None,
-        )
+    camera = await _camera(hass)
+    result, outcome, _ = await _call_tool(
+        "get_entity_image", {"entity_id": "camera.front_door", "width": 2049},
+        _access_key(), hass, _data(), "req-1", None,
+    )
 
     assert outcome == "invalid_request"
     assert "width" in result["content"][0]["text"]
-    get_image.assert_not_awaited()
+    assert camera.fetches == []
 
 
 async def test_rejects_empty_oversized_and_unsupported_images(hass) -> None:
-    hass.states.async_set("camera.front_door", "idle")
-    camera = _camera_module()
-    for image in (
-        SimpleNamespace(content=b"", content_type="image/jpeg"),
-        SimpleNamespace(content=b"x" * (4 * 1024 * 1024 + 1), content_type="image/jpeg"),
-        SimpleNamespace(content=b"bytes", content_type="image/webp"),
+    camera = await _camera(hass)
+    # Core raises for an empty snapshot rather than returning one.
+    for content, content_type, text in (
+        (b"", "image/jpeg", "Unable to retrieve the image."),
+        (b"x" * (4 * 1024 * 1024 + 1), "image/jpeg", "The image is too large to return."),
+        (b"bytes", "image/webp", "The entity returned an unsupported image format."),
     ):
-        with patch.object(camera, "async_get_image", AsyncMock(return_value=image)):
-            result, outcome, _ = await _call_tool(
-                "get_entity_image", {"entity_id": "camera.front_door"},
-                _access_key(), hass, _data(), "req-1", None,
-            )
+        camera.content, camera.content_type = content, content_type
+        result, outcome, _ = await _call_tool(
+            "get_entity_image", {"entity_id": "camera.front_door"},
+            _access_key(), hass, _data(), "req-1", None,
+        )
         assert outcome == "invalid_request"
-        assert result["content"][0]["text"]
+        assert result["content"][0]["text"] == text
 
 
-async def test_handles_camera_timeout_without_leaking_exception(hass) -> None:
-    hass.states.async_set("camera.front_door", "idle")
-    camera = _camera_module()
-    with patch.object(camera, "async_get_image", AsyncMock(side_effect=asyncio.TimeoutError)):
+async def test_handles_camera_timeout_without_leaking_exception(hass, monkeypatch) -> None:
+    from custom_components.phoenix_mcp.tools import camera as camera_tools
+
+    monkeypatch.setattr(camera_tools, "_CAMERA_FETCH_TIMEOUT_SECONDS", 0.05)
+    await _camera(hass, delay=10)
+    async with asyncio.timeout(5):
         result, outcome, _ = await _call_tool(
             "get_entity_image", {"entity_id": "camera.front_door"},
             _access_key(), hass, _data(), "req-1", None,
@@ -168,7 +218,7 @@ async def test_handles_camera_timeout_without_leaking_exception(hass) -> None:
 
 
 async def test_mesa_deny_for_is_honored_without_control_mode_gate(hass) -> None:
-    hass.states.async_set("camera.front_door", "idle")
+    camera = await _camera(hass)
     profile = MagicMock(
         domain="camera",
         privacy_classification=MagicMock(),
@@ -179,16 +229,14 @@ async def test_mesa_deny_for_is_honored_without_control_mode_gate(hass) -> None:
     runtime.enforcer.privacy.evaluate.return_value = SimpleNamespace(allowed=False)
     data = _data(mesa_mode=MESA_MODE_ADVISORY, mesa=runtime)
 
-    camera = _camera_module()
-    with patch.object(camera, "async_get_image", AsyncMock()) as get_image:
-        result, outcome, _ = await _call_tool(
-            "get_entity_image", {"entity_id": "camera.front_door"},
-            _access_key(), hass, data, "req-1", None,
-        )
+    result, outcome, _ = await _call_tool(
+        "get_entity_image", {"entity_id": "camera.front_door"},
+        _access_key(), hass, data, "req-1", None,
+    )
 
     assert outcome == "denied"
     assert result["content"][0]["text"] == "Entity not found."
-    get_image.assert_not_awaited()
+    assert camera.fetches == []
     runtime.enforcer.privacy.evaluate.assert_called_once()
 
 
@@ -200,13 +248,10 @@ async def test_metadata_reports_actual_pixel_size_and_retrieval_time(hass) -> No
 
     buffer = io.BytesIO()
     Image.new("RGB", (320, 180)).save(buffer, "JPEG")
-    hass.states.async_set("camera.front", "idle")
-    camera = _camera_module()
-    image = SimpleNamespace(content=buffer.getvalue(), content_type="image/jpeg")
-    with patch.object(camera, "async_get_image", AsyncMock(return_value=image)):
-        content, outcome, _ = await _call_tool(
-            "get_entity_image", {"entity_id": "camera.front", "width": 640}, _access_key(), hass, _data(),
-        )
+    await _camera(hass, "camera.front", buffer.getvalue())
+    content, outcome, _ = await _call_tool(
+        "get_entity_image", {"entity_id": "camera.front", "width": 640}, _access_key(), hass, _data(),
+    )
     assert outcome == "allowed"
     metadata = json.loads(content["content"][0]["text"])
     assert (metadata["width"], metadata["height"], metadata["requested_width"]) == (320, 180, 640)
@@ -231,8 +276,6 @@ async def test_reads_a_real_image_entity_through_the_image_component(hass) -> No
     """A real ImageEntity in Home Assistant's own image component, fetched with its own helper."""
     import json
 
-    from homeassistant.setup import async_setup_component
-
     image = _image_module()
 
     class VacuumMap(image.ImageEntity):
@@ -246,9 +289,6 @@ async def test_reads_a_real_image_entity_through_the_image_component(hass) -> No
         async def async_image(self) -> bytes | None:
             return _png(64, 48)
 
-    # This module marks the image component loaded; set the real one up instead.
-    set.discard(hass.config.components, "image")  # added by plain set.update in conftest
-    assert await async_setup_component(hass, "image", {})
     await hass.data[image.DATA_COMPONENT].async_add_entities([VacuumMap()])
     await hass.async_block_till_done()
 
@@ -264,60 +304,68 @@ async def test_reads_a_real_image_entity_through_the_image_component(hass) -> No
     assert content["content"][1] == {"type": "image", "data": content["content"][1]["data"], "mimeType": "image/png"}
 
 
-async def test_an_image_entity_is_fetched_with_the_tool_timeout_and_without_a_size(hass) -> None:
-    hass.states.async_set("image.doorbell", "2026-11-24T10:00:00+00:00")
-    picture = SimpleNamespace(content=_png(), content_type="image/png")
-    with patch.object(_image_module(), "async_get_image", AsyncMock(return_value=picture)) as fetch, \
-            patch.object(_camera_module(), "async_get_image", AsyncMock()) as camera_fetch:
-        _, outcome, _ = await _call_tool(
-            "get_entity_image", {"entity_id": "image.doorbell", "width": 640}, _access_key(), hass, _data(),
-        )
+async def test_an_image_entity_is_fetched_with_the_tool_timeout_and_without_a_size(hass, monkeypatch) -> None:
+    import json
+
+    from custom_components.phoenix_mcp.tools import camera as camera_tools
+
+    picture = await _image(hass)
+    camera = await _camera(hass)
+    content, outcome, _ = await _call_tool(
+        "get_entity_image", {"entity_id": "image.doorbell", "width": 640}, _access_key(), hass, _data(),
+    )
     assert outcome == "allowed"
-    fetch.assert_awaited_once_with(hass, "image.doorbell", timeout=30)
-    camera_fetch.assert_not_awaited()
+    assert picture.fetches == 1 and camera.fetches == []
+    assert "requested_width" not in json.loads(content["content"][0]["text"])
+    # A picture slower than the tool timeout ends at that timeout.
+    monkeypatch.setattr(camera_tools, "_CAMERA_FETCH_TIMEOUT_SECONDS", 0.05)
+    slow = await _image(hass, "image.slow", delay=10)
+    async with asyncio.timeout(5):
+        result, outcome, _ = await _call_tool(
+            "get_entity_image", {"entity_id": "image.slow"}, _access_key(), hass, _data(),
+        )
+    assert outcome == "invalid_request" and slow.fetches == 1
+    assert result["content"][0]["text"] == "Unable to retrieve the image."
 
 
 async def test_an_image_entity_out_of_scope_reads_as_missing(hass) -> None:
-    hass.states.async_set("image.doorbell", "2026-11-24T10:00:00+00:00")
-    with patch.object(_image_module(), "async_get_image", AsyncMock()) as fetch:
-        hidden = await _call_tool(
-            "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(image_scope="RED"), hass, _data(),
-        )
-        ghost = await _call_tool(
-            "get_entity_image", {"entity_id": "image.ghost"}, _access_key(), hass, _data(),
-        )
+    picture = await _image(hass)
+    hidden = await _call_tool(
+        "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(image_scope="RED"), hass, _data(),
+    )
+    ghost = await _call_tool(
+        "get_entity_image", {"entity_id": "image.ghost"}, _access_key(), hass, _data(),
+    )
     assert hidden[0] == ghost[0] == {"content": [{"type": "text", "text": "Entity not found."}], "isError": True}
     assert (hidden[1], ghost[1]) == ("denied", "not_found")
-    fetch.assert_not_awaited()
+    assert picture.fetches == 0
 
 
 async def test_a_mesa_private_image_entity_is_refused_before_fetching(hass) -> None:
-    hass.states.async_set("image.doorbell", "2026-11-24T10:00:00+00:00")
+    picture = await _image(hass)
     profile = MagicMock(domain="image", privacy_classification=MagicMock(),
                         person_traits=SimpleNamespace(is_minor=False))
     runtime = MagicMock()
     runtime.resolver.resolve.return_value = profile
     runtime.enforcer.privacy.evaluate.return_value = SimpleNamespace(allowed=False)
-    with patch.object(_image_module(), "async_get_image", AsyncMock()) as fetch:
-        result, outcome, _ = await _call_tool(
-            "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(), hass,
-            _data(mesa_mode=MESA_MODE_ADVISORY, mesa=runtime),
-        )
+    result, outcome, _ = await _call_tool(
+        "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(), hass,
+        _data(mesa_mode=MESA_MODE_ADVISORY, mesa=runtime),
+    )
     assert outcome == "denied"
     assert result["content"][0]["text"] == "Entity not found."
-    fetch.assert_not_awaited()
+    assert picture.fetches == 0
     runtime.resolver.resolve.assert_called_once_with("image.doorbell")
 
 
 async def test_an_image_entity_needs_the_camera_capability(hass) -> None:
-    hass.states.async_set("image.doorbell", "2026-11-24T10:00:00+00:00")
-    with patch.object(_image_module(), "async_get_image", AsyncMock()) as fetch:
-        result, outcome, resource = await _call_tool(
-            "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(camera="deny"), hass, _data(),
-        )
+    picture = await _image(hass)
+    result, outcome, resource = await _call_tool(
+        "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(camera="deny"), hass, _data(),
+    )
     assert (outcome, resource) == ("denied", "get_entity_image")
     assert result["content"][0]["text"].startswith("Forbidden:")
-    fetch.assert_not_awaited()
+    assert picture.fetches == 0
 
 
 @pytest.mark.parametrize("entity_id", ["sensor.front_door", "light.desk", "media_player.tv"])
@@ -331,44 +379,42 @@ async def test_other_domains_read_as_missing(hass, entity_id) -> None:
 async def test_image_entity_failures_return_the_same_bounded_errors(hass) -> None:
     from homeassistant.exceptions import HomeAssistantError
 
-    hass.states.async_set("image.doorbell", "2026-11-24T10:00:00+00:00")
-    image = _image_module()
-    for fetched, text in (
-        (AsyncMock(side_effect=HomeAssistantError("image_unavailable")), "Unable to retrieve the image."),
-        (AsyncMock(return_value=SimpleNamespace(content=b"", content_type="image/png")), "Unable to retrieve the image."),
-        (AsyncMock(return_value=SimpleNamespace(content=b"x" * (4 * 1024 * 1024 + 1), content_type="image/png")),
-         "The image is too large to return."),
-        (AsyncMock(return_value=SimpleNamespace(content=b"<svg/>", content_type="image/svg+xml")),
-         "The entity returned an unsupported image format."),
-    ):
-        with patch.object(image, "async_get_image", fetched):
-            result, outcome, resource = await _call_tool(
-                "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(), hass, _data(),
-            )
-        assert (outcome, resource) == ("invalid_request", "image.doorbell")
+    # An empty picture is Core's image_unavailable error, as is a non-image content type.
+    for index, (entity, text) in enumerate((
+        (dict(error=HomeAssistantError("device offline")), "Unable to retrieve the image."),
+        (dict(content=b""), "Unable to retrieve the image."),
+        (dict(content=b"<html/>", content_type="text/html"), "Unable to retrieve the image."),
+        (dict(content=b"x" * (4 * 1024 * 1024 + 1)), "The image is too large to return."),
+        (dict(content=b"<svg/>", content_type="image/svg+xml"), "The entity returned an unsupported image format."),
+    )):
+        entity_id = f"image.doorbell_{index}"
+        picture = await _image(hass, entity_id, **entity)
+        result, outcome, resource = await _call_tool(
+            "get_entity_image", {"entity_id": entity_id}, _access_key(), hass, _data(),
+        )
+        assert (outcome, resource) == ("invalid_request", entity_id)
         assert result["content"][0]["text"] == text
+        assert picture.fetches == 1
 
 
 async def test_an_image_entity_without_the_image_component_is_not_fetched(hass) -> None:
-    hass.states.async_set("image.doorbell", "2026-11-24T10:00:00+00:00")
-    set.discard(hass.config.components, "image")  # added by plain set.update in conftest
-    with patch.object(_image_module(), "async_get_image", AsyncMock()) as fetch:
-        result, outcome, _ = await _call_tool(
-            "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(), hass, _data(),
-        )
+    picture = await _image(hass)
+    # As if the component had not loaded: the guard reads Core's loaded-component set.
+    set.discard(hass.config.components, "image")
+    result, outcome, _ = await _call_tool(
+        "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(), hass, _data(),
+    )
     assert outcome == "invalid_request"
     assert result["content"][0]["text"] == "Unable to retrieve the image."
-    fetch.assert_not_awaited()
+    assert picture.fetches == 0
 
 
 @pytest.mark.parametrize("reported", ["image/jpg", "image/pjpeg", "IMAGE/JPG; charset=binary"])
 async def test_a_non_standard_jpeg_type_is_returned_as_image_jpeg(hass, reported) -> None:
     """Home Assistant's demo camera, among others, reports image/jpg."""
-    hass.states.async_set("camera.front_door", "idle")
-    image = SimpleNamespace(content=b"\xff\xd8jpeg", content_type=reported)
-    with patch.object(_camera_module(), "async_get_image", AsyncMock(return_value=image)):
-        result, outcome, _ = await _call_tool(
-            "get_entity_image", {"entity_id": "camera.front_door"}, _access_key(), hass, _data(),
-        )
+    await _camera(hass, content=b"\xff\xd8jpeg", content_type=reported)
+    result, outcome, _ = await _call_tool(
+        "get_entity_image", {"entity_id": "camera.front_door"}, _access_key(), hass, _data(),
+    )
     assert outcome == "allowed"
     assert result["content"][1]["mimeType"] == "image/jpeg"

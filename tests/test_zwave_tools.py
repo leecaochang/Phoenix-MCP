@@ -137,7 +137,7 @@ def _client(state: dict[str, Any]) -> AsyncMock:
 
 async def _garden(hass: HomeAssistant, **flags: bool) -> AsyncMock:
     client = _client(garden_state(**flags))
-    with patch("homeassistant.components.zwave_js.ZwaveClient", return_value=client):
+    with patch("homeassistant.components.zwave_js.ZwaveClient", return_value=client):  # Core cannot: the client needs a Z-Wave JS server socket, an outside service
         entry = MockConfigEntry(domain="zwave_js", data={"url": "ws://test.org"},
                                 unique_id=str(client.driver.controller.home_id))
         entry.add_to_hass(hass)

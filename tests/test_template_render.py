@@ -5,9 +5,11 @@ from __future__ import annotations
 import asyncio
 import json
 import sys
+from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.util import dt as dt_util
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp import template_render
@@ -16,6 +18,18 @@ from custom_components.phoenix_mcp.template_limits import TEMPLATE_WORKER_CONCUR
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord
+
+
+@contextmanager
+def _worker_in_process(template_worker):
+    """Run the template worker in this process: OS limits left alone, Core's default time zone put back."""
+    zone = dt_util.get_default_time_zone()
+    try:
+        with patch.object(template_worker.resource, 'setrlimit'):
+            yield
+    finally:
+        dt_util.set_default_time_zone(zone)
+
 
 # These tests drive the real subprocess seam, not the shared in-process worker.
 REAL_TEMPLATE_WORKER = True
@@ -166,7 +180,7 @@ def test_snapshot_preserves_all_template_metadata_without_user_identity(monkeypa
     monkeypatch.setattr(sys, 'stdout', output)
     # Exercise the actual worker's decode/reconstruction/render path in-process;
     # OS resource enforcement is covered separately by the Linux-only tests.
-    with patch.object(template_worker.resource, 'setrlimit'), patch('homeassistant.util.dt.set_default_time_zone'):
+    with _worker_in_process(template_worker):
         template_worker.main()
     assert output.getvalue() == expected
 
@@ -259,7 +273,7 @@ def test_worker_serializes_real_failures_without_tracebacks(monkeypatch, caplog,
     monkeypatch.setattr(sys, 'stdin', SimpleNamespace(buffer=BytesIO(payload)))
     monkeypatch.setattr(sys, 'stdout', output)
     previous_logging_disable = logging.root.manager.disable
-    with patch.object(template_worker.resource, 'setrlimit'), patch('homeassistant.util.dt.set_default_time_zone'):
+    with _worker_in_process(template_worker):
         with pytest.raises(SystemExit) as exit_info:
             template_worker.main()
     assert exit_info.value.code == 65
@@ -295,7 +309,7 @@ async def test_error_response_uses_only_scoped_snapshot(hass, monkeypatch):
                 worker_patch.setattr(sys, 'path', list(sys.path))
                 worker_patch.setattr(sys, 'stdin', SimpleNamespace(buffer=BytesIO(payload)))
                 worker_patch.setattr(sys, 'stdout', output)
-                with patch.object(template_worker.resource, 'setrlimit'), patch('homeassistant.util.dt.set_default_time_zone'):
+                with _worker_in_process(template_worker):
                     try:
                         template_worker.main()
                     except SystemExit as exc:

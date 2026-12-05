@@ -102,7 +102,7 @@ async def test_every_phoenix_store_is_created_private(hass):
         created[key] = private
         build(self, hass, version, key, private, **kwargs)
 
-    with patch.object(Store, "__init__", recording):
+    with patch.object(Store, "__init__", recording):  # Core cannot: it keeps no record of the stores built; the wrapper notes each one and runs the real constructor
         await _async_durable_state(hass)
         await _async_load_mesa_storage(hass)
         await AgentCliStore.async_create(hass)

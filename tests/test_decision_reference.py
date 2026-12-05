@@ -17,7 +17,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider
 from custom_components.phoenix_mcp.routing.decision_reference import async_preview_reference
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
-from tests.runtime_fixtures import patch_readers
+from tests.runtime_fixtures import sent_call, patch_readers
 
 HISTORY = [{'role': 'user', 'content': 'turn on Desk lamp'},
            {'role': 'assistant', 'content': 'Command sent.'}]
@@ -274,7 +274,7 @@ async def test_chat_cancellation_during_reference_wait_releases_slot(hass, refer
     assert result['reason'] == 'cancelled' and data.decision_shadow.task is None
 
 
-async def test_a_local_followup_family_plans_and_runs_its_reference_follow_up(hass, reference_home):
+async def test_a_local_followup_family_plans_and_runs_its_reference_follow_up(hass, reference_home, service_calls):
     """Planning admits the local clef family for follow-ups, so dispatch must accept the same plan."""
     from custom_components.phoenix_mcp.routing.command_execution import async_execute_chat_plan
     from custom_components.phoenix_mcp.routing.command_routing import RoutingAuthority
@@ -291,9 +291,8 @@ async def test_a_local_followup_family_plans_and_runs_its_reference_follow_up(ha
     assert result['reason'] == 'plan_ready', result
     plan = result['_plan']
     assert plan_is_current(plan, hass, data, access_key)
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         reply = await async_execute_chat_plan(hass, data, access_key, plan, RoutingAuthority.capture(data, access_key),
                                               'http://ha.local', '127.0.0.1', asyncio.Event(), language='en')
     assert reply.outcome != 'unauthorized', reply
-    call.assert_awaited_once_with('light', 'turn_off', {'entity_id': [entity_id]}, blocking=True, return_response=False)
+    assert service_calls == [sent_call('light', 'turn_off', {'entity_id': [entity_id]})]

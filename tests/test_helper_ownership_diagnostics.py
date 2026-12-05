@@ -66,13 +66,13 @@ async def test_foreign_owner_never_reaches_config_entry_removal_or_settings(hass
     if tool == "edit_helper":
         args["config"] = {"state": "{{ 1 }}"}
     settings = AsyncMock()
-    with patch.object(hass.config_entries, "async_remove", AsyncMock()) as remove, \
-            patch.object(helper, "_tool_set_helper_settings", settings):
+    with patch.object(helper, "_tool_set_helper_settings", settings):
         content, outcome, _ = await _call_tool(tool, args, _key(), hass, _data())
     assert outcome == "not_found", content
-    remove.assert_not_awaited()
     settings.assert_not_awaited()
+    # Core's real removal would have dropped the entry.
     assert hass.config_entries.async_get_entry(entry.entry_id) is entry
+    assert [e.entry_id for e in hass.config_entries.async_entries(entry_domain)] == [entry.entry_id]
 
 
 async def test_template_owner_routes_past_a_foreign_entity_with_the_same_unique_id(hass):

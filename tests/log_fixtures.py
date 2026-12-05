@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import logging
 import re
-from types import SimpleNamespace
 
-from homeassistant.components.system_log import DedupStore, LogEntry
+from homeassistant.components.system_log import DOMAIN as SYSTEM_LOG, DedupStore, LogEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
 
 
 def make_log_entry(
@@ -40,7 +41,14 @@ def make_log_store(entries: list[LogEntry], *, capacity: int = 50) -> DedupStore
     return store
 
 
-def attach_log_store(hass, store: DedupStore) -> None:
-    """Attach the store as HA's system_log data and set config_dir to /config."""
-    hass.data["system_log"] = SimpleNamespace(records=store)
+async def attach_log_store(hass: HomeAssistant, store: DedupStore) -> None:
+    """Set up Home Assistant's system_log holding `store`, with config_dir at /config.
+
+    Core's background work (the blueprint copy automation starts) finishes first, so it
+    never writes under the /config the log entries name.
+    """
+    if SYSTEM_LOG not in hass.config.components:
+        assert await async_setup_component(hass, SYSTEM_LOG, {})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    hass.data[SYSTEM_LOG].records = store
     hass.config.config_dir = "/config"

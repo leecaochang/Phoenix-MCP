@@ -11,6 +11,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 
 import pytest
+from homeassistant.const import MATCH_ALL
+from homeassistant.core import HomeAssistant, callback
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp.admin.settings import (
     PhoenixAdminCommandPreviewView, PhoenixAdminSettingsView, PhoenixAdminVoiceAgentPipelineView,
@@ -41,14 +44,34 @@ from custom_components.phoenix_mcp.access_key_store import (
     PermissionNode,
     AccessKeyRecord,
 )
-from tests.runtime_fixtures import patch_readers, make_active_access_key as _make_active_access_key, make_admin_data as _make_data, make_admin_hass as _make_hass, make_admin_request as _make_admin_request
+from tests.runtime_fixtures import patch_readers, make_active_access_key as _make_active_access_key, make_admin_data as _make_data, prepare_admin_hass, make_admin_request as _make_admin_request
+
+
+def _add_phoenix_entry(hass: HomeAssistant) -> MockConfigEntry:
+    """Phoenix's own config entry on the real hass, as the Assist and AI Task routes look it up."""
+    entry = MockConfigEntry(domain=DOMAIN, title="Phoenix MCP")
+    entry.add_to_hass(hass)
+    return entry
+
+
+def _phoenix_events(hass: HomeAssistant) -> list[tuple[str, dict]]:
+    """Phoenix's events on the real bus from now on, as (type, data)."""
+    fired: list[tuple[str, dict]] = []
+
+    @callback
+    def _record(event) -> None:
+        if event.event_type.startswith(DOMAIN):
+            fired.append((event.event_type, dict(event.data)))
+
+    hass.bus.async_listen(MATCH_ALL, _record)
+    return fired
 
 
 @pytest.mark.asyncio
-async def test_unauthenticated_rejected_from_access_keys_list():
+async def test_unauthenticated_rejected_from_access_keys_list(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeysView()
     view.hass = hass
@@ -62,10 +85,10 @@ async def test_unauthenticated_rejected_from_access_keys_list():
 
 
 @pytest.mark.asyncio
-async def test_non_admin_rejected_from_access_keys_list():
+async def test_non_admin_rejected_from_access_keys_list(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeysView()
     view.hass = hass
@@ -79,10 +102,10 @@ async def test_non_admin_rejected_from_access_keys_list():
 
 
 @pytest.mark.asyncio
-async def test_admin_can_list_access_keys():
+async def test_admin_can_list_access_keys(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeysView()
     view.hass = hass
@@ -99,9 +122,9 @@ async def test_admin_can_list_access_keys():
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_returns_raw_access_key_once():
+async def test_create_access_key_returns_raw_access_key_once(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     access_key = _make_active_access_key()
     data.store.name_slug_exists.return_value = False
@@ -121,7 +144,7 @@ async def test_create_access_key_returns_raw_access_key_once():
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_naive_expires_at_normalized_to_aware():
+async def test_create_access_key_naive_expires_at_normalized_to_aware(hass):
     """A timezone-less expires_at must never be persisted naive.
 
     A naive datetime poisons the stored record: every later comparison against
@@ -129,7 +152,7 @@ async def test_create_access_key_naive_expires_at_normalized_to_aware():
     async_setup_entry, so one bad record aborts the whole integration.
     """
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     access_key = _make_active_access_key()
     data.store.name_slug_exists.return_value = False
@@ -156,10 +179,10 @@ async def test_create_access_key_naive_expires_at_normalized_to_aware():
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_refuses_an_expiry_that_has_passed():
+async def test_create_access_key_refuses_an_expiry_that_has_passed(hass):
     """A key that is already expired would be archived on first use."""
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     data.store.name_slug_exists.return_value = False
     data.store.async_create_access_key = AsyncMock()
     view = PhoenixAdminAccessKeysView()
@@ -172,9 +195,9 @@ async def test_create_access_key_refuses_an_expiry_that_has_passed():
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_non_string_expires_at_rejected():
+async def test_create_access_key_non_string_expires_at_rejected(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     data.store.name_slug_exists.return_value = False
     data.store.async_create_access_key = AsyncMock()
 
@@ -190,10 +213,10 @@ async def test_create_access_key_non_string_expires_at_rejected():
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_refuses_a_field_it_does_not_read():
+async def test_create_access_key_refuses_a_field_it_does_not_read(hass):
     """A misspelt setting answers 400 instead of creating a key without it."""
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     data.store.name_slug_exists.return_value = False
     data.store.async_create_access_key = AsyncMock(return_value=(_make_active_access_key(), "phx_raw"))
     view = PhoenixAdminAccessKeysView()
@@ -210,9 +233,9 @@ async def test_create_access_key_refuses_a_field_it_does_not_read():
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_invalid_name_rejected():
+async def test_create_access_key_invalid_name_rejected(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeysView()
     view.hass = hass
@@ -227,9 +250,9 @@ async def test_create_access_key_invalid_name_rejected():
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_slug_collision_rejected():
+async def test_create_access_key_slug_collision_rejected(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     data.store.name_slug_exists.return_value = True
 
     view = PhoenixAdminAccessKeysView()
@@ -243,9 +266,9 @@ async def test_create_access_key_slug_collision_rejected():
 
 
 @pytest.mark.asyncio
-async def test_create_pass_through_requires_confirmation():
+async def test_create_pass_through_requires_confirmation(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     data.store.name_slug_exists.return_value = False
 
     view = PhoenixAdminAccessKeysView()
@@ -261,9 +284,9 @@ async def test_create_pass_through_requires_confirmation():
 
 
 @pytest.mark.asyncio
-async def test_create_pass_through_with_confirmation_succeeds():
+async def test_create_pass_through_with_confirmation_succeeds(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     access_key = _make_active_access_key(pass_through=True)
     data.store.name_slug_exists.return_value = False
@@ -280,11 +303,11 @@ async def test_create_pass_through_with_confirmation_succeeds():
 
 
 @pytest.mark.asyncio
-async def test_create_non_boolean_pass_through_rejected():
+async def test_create_non_boolean_pass_through_rejected(hass):
     # bool("false") is True: a string must not enable pass-through. Require a
     # real JSON boolean, and require confirm_pass_through to be exactly true.
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     data.store.name_slug_exists.return_value = False
     data.store.async_create_access_key = AsyncMock()
 
@@ -304,12 +327,12 @@ async def test_create_non_boolean_pass_through_rejected():
 
 
 @pytest.mark.asyncio
-async def test_patch_non_boolean_pass_through_rejected():
+async def test_patch_non_boolean_pass_through_rejected(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -326,7 +349,7 @@ async def test_patch_non_boolean_pass_through_rejected():
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_rename_succeeds():
+async def test_patch_access_key_rename_succeeds(hass):
     access_key = _make_active_access_key(name="old-name")
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
@@ -334,7 +357,7 @@ async def test_patch_access_key_rename_succeeds():
     renamed = _make_active_access_key(name="new-name")
     renamed.id = access_key.id
     data.store.async_patch_access_key = AsyncMock(return_value=renamed)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -349,12 +372,12 @@ async def test_patch_access_key_rename_succeeds():
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_rename_clash_rejected():
+async def test_patch_access_key_rename_clash_rejected(hass):
     access_key = _make_active_access_key(name="old-name")
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.name_slug_exists.return_value = True  # another access key already uses it
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -367,12 +390,12 @@ async def test_patch_access_key_rename_clash_rejected():
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_rename_invalid_name_rejected():
+async def test_patch_access_key_rename_invalid_name_rejected(hass):
     access_key = _make_active_access_key(name="old-name")
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.name_slug_exists.return_value = False
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -386,13 +409,13 @@ async def test_patch_access_key_rename_invalid_name_rejected():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name,status", [("abc\n", 400), ("abc", 201)])
-async def test_create_access_key_name_must_match_whole_pattern(name, status):
+async def test_create_access_key_name_must_match_whole_pattern(hass, name, status):
     """A create name with a trailing newline is refused; the same name without it is accepted."""
     data = _make_data()
     data.store.name_slug_exists.return_value = False
     data.store.async_create_access_key = AsyncMock(return_value=(_make_active_access_key(), "phx_raw"))
     view = PhoenixAdminAccessKeysView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
 
     resp = await view.post(_make_admin_request(body=json.dumps({"name": name}).encode()))
 
@@ -406,7 +429,7 @@ async def test_create_access_key_name_must_match_whole_pattern(name, status):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("name,status", [("new-name\n", 400), ("new-name", 200)])
-async def test_patch_access_key_rename_must_match_whole_pattern(name, status):
+async def test_patch_access_key_rename_must_match_whole_pattern(hass, name, status):
     """A rename with a trailing newline is refused; the same name without it is accepted."""
     access_key = _make_active_access_key(name="old-name")
     data = _make_data([access_key])
@@ -414,7 +437,7 @@ async def test_patch_access_key_rename_must_match_whole_pattern(name, status):
     data.store.name_slug_exists.return_value = False
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
     view = PhoenixAdminAccessKeyView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
 
     resp = await view.patch(_make_admin_request(body=json.dumps({"name": name}).encode()), access_key_id=access_key.id)
 
@@ -424,7 +447,7 @@ async def test_patch_access_key_rename_must_match_whole_pattern(name, status):
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_without_rate_fields_takes_the_shared_defaults():
+async def test_create_access_key_without_rate_fields_takes_the_shared_defaults(hass):
     """A create that names no rate limits stores the shared default request and burst limits."""
     from custom_components.phoenix_mcp.admin import access_keys
 
@@ -432,7 +455,7 @@ async def test_create_access_key_without_rate_fields_takes_the_shared_defaults()
     data.store.name_slug_exists.return_value = False
     data.store.async_create_access_key = AsyncMock(return_value=(_make_active_access_key(), "phx_raw"))
     view = PhoenixAdminAccessKeysView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
 
     # Values unlike any literal, so the limits provably come from the defaults.
     with patch.object(access_keys, "DEFAULT_RATE_LIMIT_REQUESTS", 41), \
@@ -457,11 +480,11 @@ def test_node_id_with_a_trailing_newline_is_refused(node_type, node_id):
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_rejects_expires_at_field():
+async def test_patch_access_key_rejects_expires_at_field(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -474,11 +497,11 @@ async def test_patch_access_key_rejects_expires_at_field():
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_pass_through_requires_confirm():
+async def test_patch_access_key_pass_through_requires_confirm(hass):
     access_key = _make_active_access_key(pass_through=False)
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -498,7 +521,7 @@ async def test_patch_access_key_pass_through_requires_confirm():
     {"announce_all_tools": True},
     {"persona": "home_companion", "announce_all_tools": True},
 ])
-async def test_patch_refuses_what_a_home_companion_key_never_uses(body):
+async def test_patch_refuses_what_a_home_companion_key_never_uses(hass, body):
     """The store would turn these off and report success; the route says no instead."""
     access_key = _make_active_access_key()
     if "persona" not in body:
@@ -506,7 +529,7 @@ async def test_patch_refuses_what_a_home_companion_key_never_uses(body):
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     view = PhoenixAdminAccessKeyView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
 
     resp = await view.patch(_make_admin_request(body=json.dumps(body).encode()), access_key_id=access_key.id)
 
@@ -516,24 +539,24 @@ async def test_patch_refuses_what_a_home_companion_key_never_uses(body):
 
 
 @pytest.mark.asyncio
-async def test_choosing_home_companion_alone_is_accepted():
+async def test_choosing_home_companion_alone_is_accepted(hass):
     access_key = _make_active_access_key(pass_through=True)
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
     view = PhoenixAdminAccessKeyView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.patch(_make_admin_request(body=b'{"persona": "home_companion"}'), access_key_id=access_key.id)
     assert resp.status == 200
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_pass_through_already_enabled_no_confirm_needed():
+async def test_patch_access_key_pass_through_already_enabled_no_confirm_needed(hass):
     access_key = _make_active_access_key(pass_through=True)
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -552,12 +575,12 @@ async def test_patch_access_key_pass_through_already_enabled_no_confirm_needed()
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_announce_all_tools_accepted():
+async def test_patch_access_key_announce_all_tools_accepted(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -570,12 +593,12 @@ async def test_patch_access_key_announce_all_tools_accepted():
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_announce_all_tools_rejects_non_bool():
+async def test_patch_access_key_announce_all_tools_rejects_non_bool(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -587,12 +610,12 @@ async def test_patch_access_key_announce_all_tools_rejects_non_bool():
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_inline_wait_accepted():
+async def test_patch_access_key_inline_wait_accepted(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -606,12 +629,12 @@ async def test_patch_access_key_inline_wait_accepted():
 
 
 @pytest.mark.asyncio
-async def test_patch_access_key_inline_wait_rejects_out_of_range():
+async def test_patch_access_key_inline_wait_rejects_out_of_range(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -624,12 +647,12 @@ async def test_patch_access_key_inline_wait_rejects_out_of_range():
 
 
 @pytest.mark.asyncio
-async def test_patch_uses_async_lock():
+async def test_patch_uses_async_lock(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     lock_acquired = []
     original_acquire = data.store.async_lock.acquire
@@ -651,29 +674,31 @@ async def test_patch_uses_async_lock():
 
 
 @pytest.mark.asyncio
-async def test_delete_access_key_fires_revoked_event():
+async def test_delete_access_key_fires_revoked_event(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
+    fired = _phoenix_events(hass)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
 
     request = _make_admin_request()
     resp = await view.delete(request, access_key_id=access_key.id)
+    await hass.async_block_till_done()
 
     assert resp.status == 204
-    hass.bus.async_fire.assert_called_once()
-    event_type, payload = hass.bus.async_fire.call_args[0]
+    assert len(fired) == 1
+    event_type, payload = fired[0]
     assert event_type == "phoenix_mcp_access_key_revoked"
     assert payload["access_key_id"] == access_key.id
     assert payload["revoked_by"] == "admin-user-id"
 
 
 @pytest.mark.asyncio
-async def test_delete_access_key_cancels_pending_approvals():
+async def test_delete_access_key_cancels_pending_approvals(hass):
     """Revoking an access key cancels its queued approvals, dismisses their
     notifications, and fires phoenix_mcp_approval_resolved; other access keys' approvals
     and mid-execution approvals are untouched."""
@@ -700,7 +725,8 @@ async def test_delete_access_key_cancels_pending_approvals():
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
     data.approvals_in_progress.add("appr_running")
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
+    fired = _phoenix_events(hass)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -709,6 +735,7 @@ async def test_delete_access_key_cancels_pending_approvals():
         "custom_components.phoenix_mcp.access_key_revoke.dismiss_approval_notification"
     ) as dismiss:
         resp = await view.delete(_make_admin_request(), access_key_id=access_key.id)
+    await hass.async_block_till_done()
 
     assert resp.status == 204
     by_id = {e["id"]: e for e in pending}
@@ -717,10 +744,7 @@ async def test_delete_access_key_cancels_pending_approvals():
     assert by_id["appr_other"]["status"] == "pending"
     assert by_id["appr_running"]["status"] == "pending"
     dismiss.assert_called_once_with(hass, "appr_mine")
-    resolved = [
-        c.args[1] for c in hass.bus.async_fire.call_args_list
-        if c.args[0] == "phoenix_mcp_approval_resolved"
-    ]
+    resolved = [payload for event_type, payload in fired if event_type == "phoenix_mcp_approval_resolved"]
     assert [p["approval_id"] for p in resolved] == ["appr_mine"]
     assert resolved[0]["closure_reason"] == "access_key_revoked"
     rows = [c.kwargs for c in data.audit.record.call_args_list if c.kwargs.get("method") == "approval/cancelled"]
@@ -729,12 +753,12 @@ async def test_delete_access_key_cancels_pending_approvals():
 
 
 @pytest.mark.asyncio
-async def test_delete_access_key_destroys_rate_limiter_state():
+async def test_delete_access_key_destroys_rate_limiter_state(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -746,13 +770,13 @@ async def test_delete_access_key_destroys_rate_limiter_state():
 
 
 @pytest.mark.asyncio
-async def test_delete_access_key_cleans_access_key_counters():
+async def test_delete_access_key_cleans_access_key_counters(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
     data.access_key_counters[access_key.id] = {"request_count": 10, "denied_count": 1, "rate_limit_hits": 0}
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -764,7 +788,7 @@ async def test_delete_access_key_cleans_access_key_counters():
 
 
 @pytest.mark.asyncio
-async def test_delete_access_key_cancels_its_expiry_timer():
+async def test_delete_access_key_cancels_its_expiry_timer(hass):
     """A revoked key's expiry timer is cancelled and dropped; another key's stays armed."""
     access_key = _make_active_access_key()
     data = _make_data([access_key])
@@ -772,7 +796,7 @@ async def test_delete_access_key_cancels_its_expiry_timer():
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
     cancel_mine, cancel_other = MagicMock(), MagicMock()
     data.expiry_timers.update({access_key.id: cancel_mine, "other-access-key": cancel_other})
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -786,10 +810,10 @@ async def test_delete_access_key_cancels_its_expiry_timer():
 
 
 @pytest.mark.asyncio
-async def test_delete_nonexistent_access_key_returns_404():
+async def test_delete_nonexistent_access_key_returns_404(hass):
     data = _make_data()
     data.store.get_access_key_by_id = MagicMock(return_value=None)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
@@ -801,12 +825,12 @@ async def test_delete_nonexistent_access_key_returns_404():
 
 
 @pytest.mark.asyncio
-async def test_permission_domain_patch_valid_state():
+async def test_permission_domain_patch_valid_state(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_permission_node = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminPermissionDomainView()
     view.hass = hass
@@ -822,11 +846,11 @@ async def test_permission_domain_patch_valid_state():
 
 
 @pytest.mark.asyncio
-async def test_permission_patch_invalid_state_rejected():
+async def test_permission_patch_invalid_state_rejected(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminPermissionDomainView()
     view.hass = hass
@@ -844,7 +868,7 @@ async def test_permission_patch_invalid_state_rejected():
     ("devices", "0123456789abcdef0123456789abcdef", "adminError.permissionStateInvalidDevice"),
     ("entities", "light.kitchen", "adminError.permissionStateInvalidEntity"),
 ])
-async def test_permission_tree_put_invalid_state_key_names_the_node_type(section, node, key):
+async def test_permission_tree_put_invalid_state_key_names_the_node_type(hass, section, node, key):
     """An invalid node state answers a message key per node type, with no node-type word in the params."""
     from custom_components.phoenix_mcp.access_key_store import VALID_NODE_STATES
 
@@ -853,7 +877,7 @@ async def test_permission_tree_put_invalid_state_key_names_the_node_type(section
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_set_permissions = AsyncMock(return_value=access_key)
     view = PhoenixAdminPermissionsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
 
     body = json.dumps({section: {node: {"state": "PURPLE"}}}).encode()
     resp = await view.put(_make_admin_request(body=body), access_key_id=access_key.id)
@@ -868,12 +892,12 @@ async def test_permission_tree_put_invalid_state_key_names_the_node_type(section
 
 
 @pytest.mark.asyncio
-async def test_permission_patch_grey_removes_node():
+async def test_permission_patch_grey_removes_node(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_permission_node = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminPermissionDomainView()
     view.hass = hass
@@ -889,12 +913,12 @@ async def test_permission_patch_grey_removes_node():
 
 
 @pytest.mark.asyncio
-async def test_permission_patch_with_hint():
+async def test_permission_patch_with_hint(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_permission_node = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminPermissionDomainView()
     view.hass = hass
@@ -911,7 +935,6 @@ async def test_permission_patch_with_hint():
 @pytest.mark.asyncio
 async def test_integration_permission_options_use_exact_entry_and_warn_shared_device(hass):
     from homeassistant.helpers import device_registry as dr, entity_registry as er
-    from pytest_homeassistant.common import MockConfigEntry
 
     access_key = _make_active_access_key()
     data = _make_data([access_key])
@@ -971,7 +994,6 @@ async def test_integration_permission_options_use_exact_entry_and_warn_shared_de
 @pytest.mark.asyncio
 async def test_integration_bulk_selection_is_one_atomic_write_and_preserves_children(hass):
     from homeassistant.helpers import device_registry as dr, entity_registry as er
-    from pytest_homeassistant.common import MockConfigEntry
 
     access_key = _make_active_access_key()
     access_key.permissions.entities["light.preserved_child"] = PermissionNode(state="RED")
@@ -1025,7 +1047,6 @@ async def test_area_bulk_selection_includes_child_device_inherited_area(hass):
     from homeassistant.helpers import area_registry as ar
     from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
-    from pytest_homeassistant.common import MockConfigEntry
 
     entry = MockConfigEntry(domain="test_integration", entry_id="child-bulk")
     entry.add_to_hass(hass)
@@ -1062,7 +1083,6 @@ async def test_tree_and_resolution_path_show_child_device_parent(hass):
 
     from homeassistant.helpers import device_registry as dr
     from homeassistant.helpers import entity_registry as er
-    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
 
@@ -1104,10 +1124,10 @@ async def test_tree_and_resolution_path_show_child_device_parent(hass):
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_uses_async_lock():
+async def test_settings_patch_uses_async_lock(hass):
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings())
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     lock_acquired = []
     original_acquire = data.store.async_lock.acquire
@@ -1129,7 +1149,7 @@ async def test_settings_patch_uses_async_lock():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_serializes_persistence_with_live_reconciliation():
+async def test_settings_patch_serializes_persistence_with_live_reconciliation(hass):
     data = _make_data()
     current = GlobalSettings(kill_switch=True)
     data.store.get_settings.side_effect = lambda: current
@@ -1140,7 +1160,7 @@ async def test_settings_patch_serializes_persistence_with_live_reconciliation():
         return current
 
     data.store.async_patch_settings = AsyncMock(side_effect=patch_settings)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminSettingsView()
     view.hass = hass
     first_effect_started = asyncio.Event()
@@ -1177,7 +1197,7 @@ async def test_settings_patch_serializes_persistence_with_live_reconciliation():
 
 
 @pytest.mark.asyncio
-async def test_access_key_revoke_before_settings_validation_rejects_dead_reference():
+async def test_access_key_revoke_before_settings_validation_rejects_dead_reference(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     active = {access_key.id: access_key}
@@ -1195,7 +1215,7 @@ async def test_access_key_revoke_before_settings_validation_rejects_dead_referen
         return archived
 
     data.store.async_archive_access_key = AsyncMock(side_effect=archive)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     access_key_view = PhoenixAdminAccessKeyView()
     access_key_view.hass = hass
     settings_view = PhoenixAdminSettingsView()
@@ -1220,7 +1240,7 @@ async def test_access_key_revoke_before_settings_validation_rejects_dead_referen
 
 
 @pytest.mark.asyncio
-async def test_settings_bind_before_access_key_revoke_finishes_cleared():
+async def test_settings_bind_before_access_key_revoke_finishes_cleared(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     active = {access_key.id: access_key}
@@ -1243,7 +1263,7 @@ async def test_settings_bind_before_access_key_revoke_finishes_cleared():
 
     data.store.async_patch_settings = AsyncMock(side_effect=patch_settings)
     data.store.async_archive_access_key = AsyncMock(side_effect=archive)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     access_key_view = PhoenixAdminAccessKeyView()
     access_key_view.hass = hass
     settings_view = PhoenixAdminSettingsView()
@@ -1268,7 +1288,7 @@ async def test_settings_bind_before_access_key_revoke_finishes_cleared():
 
 
 @pytest.mark.asyncio
-async def test_provider_delete_before_settings_validation_rejects_dead_reference():
+async def test_provider_delete_before_settings_validation_rejects_dead_reference(hass):
     from custom_components.phoenix_mcp.agent_chat_views import PhoenixAgentCliProviderView
 
     data = _make_data()
@@ -1288,7 +1308,7 @@ async def test_provider_delete_before_settings_validation_rejects_dead_reference
         await release_delete.wait()
 
     secret_store.delete = AsyncMock(side_effect=delete_provider)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     provider_view = PhoenixAgentCliProviderView()
     provider_view.hass = hass
     settings_view = PhoenixAdminSettingsView()
@@ -1317,7 +1337,7 @@ async def test_provider_delete_before_settings_validation_rejects_dead_reference
 
 
 @pytest.mark.asyncio
-async def test_settings_bind_before_provider_delete_finishes_cleared():
+async def test_settings_bind_before_provider_delete_finishes_cleared(hass):
     from custom_components.phoenix_mcp.agent_chat_views import PhoenixAgentCliProviderView
 
     data = _make_data()
@@ -1343,7 +1363,7 @@ async def test_settings_bind_before_provider_delete_finishes_cleared():
 
     data.store.async_patch_settings = AsyncMock(side_effect=patch_settings)
     secret_store.delete = AsyncMock(side_effect=delete_provider)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     provider_view = PhoenixAgentCliProviderView()
     provider_view.hass = hass
     settings_view = PhoenixAdminSettingsView()
@@ -1379,11 +1399,11 @@ async def test_settings_bind_before_provider_delete_finishes_cleared():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_rejects_unknown_fields_atomically():
+async def test_settings_patch_rejects_unknown_fields_atomically(hass):
     data = _make_data()
     settings = GlobalSettings()
     data.store.async_patch_settings = AsyncMock(return_value=settings)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
@@ -1398,12 +1418,12 @@ async def test_settings_patch_rejects_unknown_fields_atomically():
 
 
 @pytest.mark.asyncio
-async def test_access_key_patch_rejects_unknown_fields_atomically():
+async def test_access_key_patch_rejects_unknown_fields_atomically(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.store.async_patch_access_key = AsyncMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminAccessKeyView()
     view.hass = hass
 
@@ -1416,10 +1436,10 @@ async def test_access_key_patch_rejects_unknown_fields_atomically():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_agentcli_memory_chars_persists_and_clamps():
+async def test_settings_patch_agentcli_memory_chars_persists_and_clamps(hass):
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings())
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
@@ -1440,10 +1460,10 @@ async def test_settings_patch_agentcli_memory_chars_persists_and_clamps():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_agentcli_max_iterations_persists_and_clamps():
+async def test_settings_patch_agentcli_max_iterations_persists_and_clamps(hass):
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings())
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
@@ -1464,10 +1484,10 @@ async def test_settings_patch_agentcli_max_iterations_persists_and_clamps():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_conversation_behavior_validates_closed_enums():
+async def test_settings_patch_conversation_behavior_validates_closed_enums(hass):
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings())
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminSettingsView()
     view.hass = hass
 
@@ -1498,11 +1518,11 @@ async def test_settings_patch_conversation_behavior_validates_closed_enums():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_mesa_mode_valid_updates_enforcer():
+async def test_settings_patch_mesa_mode_valid_updates_enforcer(hass):
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings(mesa_mode="enforced"))
     data.mesa = MagicMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
@@ -1516,10 +1536,10 @@ async def test_settings_patch_mesa_mode_valid_updates_enforcer():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_mesa_mode_invalid_rejected():
+async def test_settings_patch_mesa_mode_invalid_rejected(hass):
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings())
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
@@ -1532,12 +1552,12 @@ async def test_settings_patch_mesa_mode_invalid_rejected():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_mesa_inject_enables_and_syncs():
+async def test_settings_patch_mesa_inject_enables_and_syncs(hass):
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(
         return_value=GlobalSettings(mesa_inject_enabled=True)
     )
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
@@ -1552,7 +1572,7 @@ async def test_settings_patch_mesa_inject_enables_and_syncs():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_flush_interval_reschedules_timer():
+async def test_settings_patch_flush_interval_reschedules_timer(hass):
     """Changing audit_flush_interval re-registers the periodic flush immediately.
 
     It must not take effect only after the pending interval elapses.
@@ -1562,7 +1582,7 @@ async def test_settings_patch_flush_interval_reschedules_timer():
         return_value=GlobalSettings(audit_flush_interval=5)
     )
     data.reschedule_audit_flush = MagicMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
@@ -1575,10 +1595,10 @@ async def test_settings_patch_flush_interval_reschedules_timer():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_mesa_inject_non_bool_rejected():
+async def test_settings_patch_mesa_inject_non_bool_rejected(hass):
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings())
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
@@ -1591,11 +1611,11 @@ async def test_settings_patch_mesa_inject_non_bool_rejected():
 
 
 @pytest.mark.asyncio
-async def test_access_key_stats_returns_zero_counters_for_new_access_key():
+async def test_access_key_stats_returns_zero_counters_for_new_access_key(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyStatsView()
     from custom_components.phoenix_mcp.admin.access_keys import PhoenixAdminAccessKeyStatsView as V
@@ -1613,12 +1633,12 @@ async def test_access_key_stats_returns_zero_counters_for_new_access_key():
 
 
 @pytest.mark.asyncio
-async def test_access_key_stats_reflects_live_counters():
+async def test_access_key_stats_reflects_live_counters(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.access_key_counters[access_key.id] = {"request_count": 42, "denied_count": 5, "rate_limit_hits": 2}
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     from custom_components.phoenix_mcp.admin.access_keys import PhoenixAdminAccessKeyStatsView
     view = PhoenixAdminAccessKeyStatsView()
@@ -1639,11 +1659,11 @@ def _connection_view():
 
 
 @pytest.mark.asyncio
-async def test_access_key_connection_no_session_zero_counters():
+async def test_access_key_connection_no_session_zero_counters(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = _connection_view()
     view.hass = hass
 
@@ -1654,13 +1674,13 @@ async def test_access_key_connection_no_session_zero_counters():
 
 
 @pytest.mark.asyncio
-async def test_access_key_connection_reports_request_count():
+async def test_access_key_connection_reports_request_count(hass):
     # Streamable HTTP clients are stateless; request_count is the "connected" signal.
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     data.access_key_counters[access_key.id] = {"request_count": 3, "denied_count": 0, "rate_limit_hits": 0}
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = _connection_view()
     view.hass = hass
 
@@ -1670,13 +1690,13 @@ async def test_access_key_connection_reports_request_count():
 
 
 @pytest.mark.asyncio
-async def test_access_key_connection_reports_last_used_iso():
+async def test_access_key_connection_reports_last_used_iso(hass):
     from homeassistant.util.dt import utcnow
     access_key = _make_active_access_key()
     access_key.last_used_at = utcnow()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = _connection_view()
     view.hass = hass
 
@@ -1686,10 +1706,10 @@ async def test_access_key_connection_reports_last_used_iso():
 
 
 @pytest.mark.asyncio
-async def test_access_key_connection_404_for_unknown_access_key():
+async def test_access_key_connection_404_for_unknown_access_key(hass):
     data = _make_data([])
     data.store.get_access_key_by_id = MagicMock(return_value=None)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = _connection_view()
     view.hass = hass
 
@@ -1698,11 +1718,11 @@ async def test_access_key_connection_404_for_unknown_access_key():
 
 
 @pytest.mark.asyncio
-async def test_access_key_connection_requires_admin():
+async def test_access_key_connection_requires_admin(hass):
     access_key = _make_active_access_key()
     data = _make_data([access_key])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = _connection_view()
     view.hass = hass
 
@@ -1711,11 +1731,11 @@ async def test_access_key_connection_requires_admin():
 
 
 @pytest.mark.asyncio
-async def test_audit_log_query_paginates():
+async def test_audit_log_query_paginates(hass):
     data = _make_data()
     access_key = _make_active_access_key()
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAccessKeyAuditView()
     view.hass = hass
@@ -1734,9 +1754,9 @@ async def test_audit_log_query_paginates():
 
 
 @pytest.mark.asyncio
-async def test_global_audit_query_all_access_keys():
+async def test_global_audit_query_all_access_keys(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAuditView()
     view.hass = hass
@@ -1768,10 +1788,10 @@ async def test_global_audit_query_all_access_keys():
 
 
 @pytest.mark.asyncio
-async def test_global_audit_response_has_entries_and_total():
+async def test_global_audit_response_has_entries_and_total(hass):
     data = _make_data()
     data.audit.count.return_value = 42
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAuditView()
     view.hass = hass
@@ -1786,9 +1806,9 @@ async def test_global_audit_response_has_entries_and_total():
 
 
 @pytest.mark.asyncio
-async def test_global_audit_forwards_method_resource_since():
+async def test_global_audit_forwards_method_resource_since(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAuditView()
     view.hass = hass
@@ -1812,9 +1832,9 @@ async def test_global_audit_forwards_method_resource_since():
 
 
 @pytest.mark.asyncio
-async def test_global_audit_invalid_since_returns_400():
+async def test_global_audit_invalid_since_returns_400(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAuditView()
     view.hass = hass
@@ -1828,11 +1848,11 @@ async def test_global_audit_invalid_since_returns_400():
 
 
 @pytest.mark.asyncio
-async def test_global_audit_naive_since_normalized_to_aware():
+async def test_global_audit_naive_since_normalized_to_aware(hass):
     # Audit entry timestamps are aware UTC; forwarding a naive since would
     # raise TypeError inside the filter and 500 the query.
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminAuditView()
     view.hass = hass
@@ -1856,13 +1876,12 @@ async def test_entity_tree_lists_entities_without_a_registry_entry(hass):
 
 
 @pytest.mark.asyncio
-async def test_entity_tree_uses_cache():
+async def test_entity_tree_uses_cache(hass):
     data = _make_data()
     cached_tree = {"light": {"devices": {}, "deviceless_entities": [], "entity_details": {}}}
     data.entity_tree_cache = cached_tree
     data.entity_tree_cache_valid = True
-    hass = _make_hass(data)
-    hass.states = MagicMock()
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminEntityTreeView()
     view.hass = hass
@@ -1880,12 +1899,12 @@ async def test_entity_tree_uses_cache():
 
 
 @pytest.mark.asyncio
-async def test_entity_tree_rebuilds_when_invalid():
+async def test_entity_tree_rebuilds_when_invalid(hass):
     data = _make_data()
     data.entity_tree_cache = None
     data.entity_tree_cache_valid = False
     fresh_tree = {"switch": {}}
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminEntityTreeView()
     view.hass = hass
@@ -1901,12 +1920,12 @@ async def test_entity_tree_rebuilds_when_invalid():
 
 
 @pytest.mark.asyncio
-async def test_entity_tree_force_reload_bypasses_cache():
+async def test_entity_tree_force_reload_bypasses_cache(hass):
     data = _make_data()
     data.entity_tree_cache = {"light": {}}
     data.entity_tree_cache_valid = True
     fresh = {"sensor": {}}
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminEntityTreeView()
     view.hass = hass
@@ -1950,12 +1969,12 @@ def _entity_hint_view():
 
 
 @pytest.mark.asyncio
-async def test_set_global_entity_hint():
+async def test_set_global_entity_hint(hass):
     data = _make_data()
     data.store.async_set_entity_hint = AsyncMock()
     data.store.get_entity_hints.return_value = {"light.x": "note"}
     view = _entity_hint_view()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"hint": "note"}).encode()
     resp = await view.put(_make_admin_request(body=body), entity_id="light.x")
     assert resp.status == 200
@@ -1964,11 +1983,11 @@ async def test_set_global_entity_hint():
 
 
 @pytest.mark.asyncio
-async def test_clear_global_entity_hint():
+async def test_clear_global_entity_hint(hass):
     data = _make_data()
     data.store.async_set_entity_hint = AsyncMock()
     view = _entity_hint_view()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"hint": "   "}).encode()
     resp = await view.put(_make_admin_request(body=body), entity_id="light.x")
     assert resp.status == 200
@@ -1976,31 +1995,31 @@ async def test_clear_global_entity_hint():
 
 
 @pytest.mark.asyncio
-async def test_set_global_entity_hint_invalid_entity_id():
+async def test_set_global_entity_hint_invalid_entity_id(hass):
     data = _make_data()
     view = _entity_hint_view()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"hint": "x"}).encode()
     resp = await view.put(_make_admin_request(body=body), entity_id="not-an-entity")
     assert resp.status == 400
 
 
 @pytest.mark.asyncio
-async def test_set_global_entity_hint_too_long():
+async def test_set_global_entity_hint_too_long(hass):
     data = _make_data()
     view = _entity_hint_view()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"hint": "z" * 201}).encode()
     resp = await view.put(_make_admin_request(body=body), entity_id="light.x")
     assert resp.status == 400
 
 
 @pytest.mark.asyncio
-async def test_get_global_entity_hints():
+async def test_get_global_entity_hints(hass):
     data = _make_data()
     data.store.get_entity_hints.return_value = {"light.x": "note"}
     view = _entity_hints_view()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.get(_make_admin_request())
     assert resp.status == 200
     assert json.loads(resp.text)["entity_hints"] == {"light.x": "note"}
@@ -2035,7 +2054,7 @@ def _admin_view_handlers() -> list[tuple[type, str]]:
     _admin_view_handlers(),
     ids=lambda v: v.__name__ if isinstance(v, type) else v,
 )
-async def test_admin_handler_rejects_unauthenticated_and_non_admin(view_cls, method_name):
+async def test_admin_handler_rejects_unauthenticated_and_non_admin(hass, view_cls, method_name):
     """Every admin HTTP handler is guarded by @require_admin.
 
     Calls each handler with no path kwargs; @require_admin returns before the
@@ -2045,7 +2064,7 @@ async def test_admin_handler_rejects_unauthenticated_and_non_admin(view_cls, met
     positional path argument) rather than return 401/403, which fails just as loudly.
     """
     data = _make_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = view_cls()
     view.hass = hass
     handler = getattr(view, method_name)
@@ -2089,9 +2108,9 @@ def test_wipe_flag_coercion():
 
 
 @pytest.mark.asyncio
-async def test_wipe_requires_confirm_access_key():
+async def test_wipe_requires_confirm_access_key(hass):
     data = _make_wipe_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2103,12 +2122,12 @@ async def test_wipe_requires_confirm_access_key():
 
 
 @pytest.mark.asyncio
-async def test_wipe_defaults_hit_core_and_providers_but_not_mesa():
+async def test_wipe_defaults_hit_core_and_providers_but_not_mesa(hass):
     data = _make_wipe_data()
     data.mesa = MagicMock()
     data.mesa.lock = asyncio.Lock()
     data.mesa.async_wipe = AsyncMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2125,7 +2144,7 @@ async def test_wipe_defaults_hit_core_and_providers_but_not_mesa():
 
 
 @pytest.mark.asyncio
-async def test_wipe_core_applies_every_reset_setting_live():
+async def test_wipe_core_applies_every_reset_setting_live(hass):
     """A core wipe resets every setting; each one that moved takes effect as a settings change makes it.
 
     Before this, a MESA mode left Off kept skipping privacy and read-only rules while
@@ -2147,7 +2166,7 @@ async def test_wipe_core_applies_every_reset_setting_live():
     data.routes_registered = True
     data.async_sync_voice_agent = MagicMock()
     data.async_sync_ai_task = MagicMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2169,13 +2188,13 @@ async def test_wipe_core_applies_every_reset_setting_live():
 
 
 @pytest.mark.asyncio
-async def test_wipe_core_leaves_unchanged_settings_alone():
+async def test_wipe_core_leaves_unchanged_settings_alone(hass):
     """Settings already at their defaults run nothing, as an unrelated settings change would not."""
     data = _make_wipe_data()
     data.mesa = MagicMock()
     data.mesa.lock = asyncio.Lock()
     data.reschedule_audit_flush = MagicMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2190,7 +2209,7 @@ async def test_wipe_core_leaves_unchanged_settings_alone():
 
 
 @pytest.mark.asyncio
-async def test_wipe_core_tears_down_pending_approvals():
+async def test_wipe_core_tears_down_pending_approvals(hass):
     data = _make_wipe_data()
     data.command_routing.clarifications.remember('conversation', 'binding', {'sentence': 'private'})
     chat = [{'role': 'user', 'content': 'turn on the desk lamp'}, {'role': 'assistant', 'content': 'Command sent.'}]
@@ -2207,7 +2226,7 @@ async def test_wipe_core_tears_down_pending_approvals():
          "status": "approved", "created_at": "2026-07-10T00:00:00+00:00",
          "expires_at": "2026-07-10T01:00:00+00:00"},
     ])
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2229,10 +2248,10 @@ async def test_wipe_core_tears_down_pending_approvals():
 
 
 @pytest.mark.asyncio
-async def test_wipe_core_refuses_while_an_approval_executor_is_running():
+async def test_wipe_core_refuses_while_an_approval_executor_is_running(hass):
     data = _make_wipe_data()
     data.approvals_in_progress.add("ap-inflight")
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2245,7 +2264,7 @@ async def test_wipe_core_refuses_while_an_approval_executor_is_running():
 
 
 @pytest.mark.asyncio
-async def test_wipe_core_preserves_a_pending_interrupted_approval():
+async def test_wipe_core_preserves_a_pending_interrupted_approval(hass):
     data = _make_wipe_data()
     data.store.get_pending_approvals.return_value = [
         {
@@ -2254,7 +2273,7 @@ async def test_wipe_core_preserves_a_pending_interrupted_approval():
             "execution_started_at": "2026-09-25T00:00:00+00:00",
         },
     ]
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2266,14 +2285,14 @@ async def test_wipe_core_preserves_a_pending_interrupted_approval():
 
 
 @pytest.mark.asyncio
-async def test_wipe_providers_only_leaves_approvals_untouched():
+async def test_wipe_providers_only_leaves_approvals_untouched(hass):
     data = _make_wipe_data()
     data.store.get_pending_approvals = MagicMock(return_value=[
         {"id": "ap1", "access_key_id": "gone", "tool_name": "call_service",
          "status": "pending", "created_at": "2026-07-10T00:00:00+00:00",
          "expires_at": "2026-07-10T01:00:00+00:00"},
     ])
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2289,9 +2308,9 @@ async def test_wipe_providers_only_leaves_approvals_untouched():
 
 
 @pytest.mark.asyncio
-async def test_wipe_providers_only_skips_core_store():
+async def test_wipe_providers_only_skips_core_store(hass):
     data = _make_wipe_data()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2309,7 +2328,7 @@ async def test_wipe_providers_only_skips_core_store():
 
 
 @pytest.mark.asyncio
-async def test_wipe_providers_only_clears_dependent_settings():
+async def test_wipe_providers_only_clears_dependent_settings(hass):
     data = _make_wipe_data()
     data.store.get_settings.return_value = GlobalSettings(
         voice_agent_provider_id="voice-provider",
@@ -2322,7 +2341,7 @@ async def test_wipe_providers_only_clears_dependent_settings():
     )
     data.async_sync_voice_agent = MagicMock()
     data.async_sync_ai_task = MagicMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2353,12 +2372,12 @@ async def test_wipe_providers_only_clears_dependent_settings():
 
 
 @pytest.mark.asyncio
-async def test_wipe_mesa_flag_wipes_mesa_and_can_spare_others():
+async def test_wipe_mesa_flag_wipes_mesa_and_can_spare_others(hass):
     data = _make_wipe_data()
     data.mesa = MagicMock()
     data.mesa.lock = asyncio.Lock()
     data.mesa.async_wipe = AsyncMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2379,10 +2398,10 @@ async def test_wipe_mesa_flag_wipes_mesa_and_can_spare_others():
 
 
 @pytest.mark.asyncio
-async def test_wipe_mesa_without_runtime_clears_store_directly():
+async def test_wipe_mesa_without_runtime_clears_store_directly(hass):
     data = _make_wipe_data()
     data.mesa = None  # runtime unavailable
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
@@ -2405,11 +2424,11 @@ async def test_wipe_mesa_without_runtime_clears_store_directly():
 
 
 @pytest.mark.asyncio
-async def test_wipe_mesa_without_runtime_reports_a_failed_write():
+async def test_wipe_mesa_without_runtime_reports_a_failed_write(hass):
     data = _make_wipe_data()
     data.mesa = None
     view = PhoenixAdminWipeView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
 
     class _FailingStore:
         def __init__(self, *a, **k):
@@ -2450,21 +2469,21 @@ def _settings_data(access_keys):
 
 
 @pytest.mark.asyncio
-async def test_settings_get_includes_assist_api_supported():
+async def test_settings_get_includes_assist_api_supported(hass):
     data = _make_data([])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.get(_make_admin_request())
     assert resp.status == 200
     assert "assist_api_supported" in json.loads(resp.text)
 
 
 @pytest.mark.asyncio
-async def test_settings_get_includes_esphome_availability_flags():
+async def test_settings_get_includes_esphome_availability_flags(hass):
     """The panel greys out ESPHome controls from these, so all three must ride along."""
     data = _make_data([])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     with patch_readers(
         "custom_components.phoenix_mcp.tools.discovery.esphome_availability",
         return_value=SimpleNamespace(integration=True, builder=False, builder_live=False),
@@ -2478,11 +2497,11 @@ async def test_settings_get_includes_esphome_availability_flags():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_binds_active_access_key():
+async def test_settings_patch_binds_active_access_key(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"assist_bound_access_key_id": access_key.id}).encode()
     resp = await view.patch(_make_admin_request(body=body))
     assert resp.status == 200
@@ -2491,10 +2510,10 @@ async def test_settings_patch_binds_active_access_key():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_rejects_unknown_access_key():
+async def test_settings_patch_rejects_unknown_access_key(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"assist_bound_access_key_id": "does-not-exist"}).encode()
     resp = await view.patch(_make_admin_request(body=body))
     assert resp.status == 400
@@ -2502,12 +2521,12 @@ async def test_settings_patch_rejects_unknown_access_key():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_null_unbinds():
+async def test_settings_patch_null_unbinds(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     holder["s"] = GlobalSettings(assist_bound_access_key_id=access_key.id)
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"assist_bound_access_key_id": None}).encode()
     resp = await view.patch(_make_admin_request(body=body))
     assert resp.status == 200
@@ -2515,20 +2534,20 @@ async def test_settings_patch_null_unbinds():
 
 
 @pytest.mark.asyncio
-async def test_revoke_clears_assist_binding():
+async def test_revoke_clears_assist_binding(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     holder["s"] = GlobalSettings(assist_bound_access_key_id=access_key.id)
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
     view = PhoenixAdminAccessKeyView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.delete(_make_admin_request(), access_key_id=access_key.id)
     assert resp.status == 204
     assert holder["s"].assist_bound_access_key_id is None
 
 
 @pytest.mark.asyncio
-async def test_revoke_clears_voice_agent_access_key_and_resyncs():
+async def test_revoke_clears_voice_agent_access_key_and_resyncs(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     holder["s"] = GlobalSettings(voice_agent_enabled=True, voice_agent_access_key_id=access_key.id,
@@ -2536,7 +2555,7 @@ async def test_revoke_clears_voice_agent_access_key_and_resyncs():
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
     data.async_sync_voice_agent = MagicMock()
     view = PhoenixAdminAccessKeyView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.delete(_make_admin_request(), access_key_id=access_key.id)
     assert resp.status == 204
     assert holder["s"].voice_agent_access_key_id is None
@@ -2548,12 +2567,12 @@ async def test_revoke_clears_voice_agent_access_key_and_resyncs():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_settings_patch_voice_agent_config_resyncs():
+async def test_settings_patch_voice_agent_config_resyncs(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     data.async_sync_voice_agent = MagicMock()
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
 
     provider_store = MagicMock()
     provider_store.get.return_value = {"kind": "claude"}
@@ -2571,10 +2590,10 @@ async def test_settings_patch_voice_agent_config_resyncs():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_voice_agent_rejects_inactive_access_key():
+async def test_settings_patch_voice_agent_rejects_inactive_access_key(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"voice_agent_access_key_id": "does-not-exist"}).encode()
     resp = await view.patch(_make_admin_request(body=body))
     assert resp.status == 400
@@ -2582,10 +2601,10 @@ async def test_settings_patch_voice_agent_rejects_inactive_access_key():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_voice_agent_rejects_unknown_provider():
+async def test_settings_patch_voice_agent_rejects_unknown_provider(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     provider_store = MagicMock()
     provider_store.get.return_value = None
     body = json.dumps({"voice_agent_provider_id": "gone"}).encode()
@@ -2600,10 +2619,11 @@ async def test_settings_patch_voice_agent_rejects_unknown_provider():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_voice_pipeline_post_creates_and_defaults_preferred_true():
+async def test_voice_pipeline_post_creates_and_defaults_preferred_true(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminVoiceAgentPipelineView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     created = AsyncMock(return_value={"pipeline_id": "pl1", "name": "Phoenix MCP", "preferred": True})
     with patch("custom_components.phoenix_mcp.admin.settings.async_create_assist_pipeline", created):
         resp = await view.post(_make_admin_request(body=b"{}"))
@@ -2614,12 +2634,13 @@ async def test_voice_pipeline_post_creates_and_defaults_preferred_true():
 
 
 @pytest.mark.asyncio
-async def test_voice_pipeline_post_surfaces_config_error():
+async def test_voice_pipeline_post_surfaces_config_error(hass):
     from custom_components.phoenix_mcp.voice_agent import VoicePipelineError
 
     data, _ = _settings_data([])
     view = PhoenixAdminVoiceAgentPipelineView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     boom = AsyncMock(side_effect=VoicePipelineError("Configure the Phoenix MCP voice agent first."))
     with patch("custom_components.phoenix_mcp.admin.settings.async_create_assist_pipeline", boom):
         resp = await view.post(_make_admin_request(body=b"{}"))
@@ -2628,20 +2649,20 @@ async def test_voice_pipeline_post_surfaces_config_error():
 
 
 @pytest.mark.asyncio
-async def test_voice_pipeline_post_rejects_non_bool_preferred():
+async def test_voice_pipeline_post_rejects_non_bool_preferred(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminVoiceAgentPipelineView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"preferred": "yes"}).encode()
     resp = await view.post(_make_admin_request(body=body))
     assert resp.status == 400
 
 
 @pytest.mark.asyncio
-async def test_voice_pipeline_delete_removes():
+async def test_voice_pipeline_delete_removes(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminVoiceAgentPipelineView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     remove = AsyncMock(return_value=False)
     with patch("custom_components.phoenix_mcp.admin.settings.async_remove_assist_pipeline", remove):
         resp = await view.delete(_make_admin_request())
@@ -2651,11 +2672,11 @@ async def test_voice_pipeline_delete_removes():
 
 
 @pytest.mark.asyncio
-async def test_voice_pipeline_delete_reports_kept_pipeline():
+async def test_voice_pipeline_delete_reports_kept_pipeline(hass):
     """Home Assistant's only assistant stays, and the response says so."""
     data, _ = _settings_data([])
     view = PhoenixAdminVoiceAgentPipelineView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     remove = AsyncMock(return_value=True)
     with patch("custom_components.phoenix_mcp.admin.settings.async_remove_assist_pipeline", remove):
         resp = await view.delete(_make_admin_request())
@@ -2665,7 +2686,7 @@ async def test_voice_pipeline_delete_reports_kept_pipeline():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("kept", [True, False])
-async def test_disabling_voice_reports_a_kept_assistant_in_the_save(kept):
+async def test_disabling_voice_reports_a_kept_assistant_in_the_save(hass, kept):
     """The save that turns the voice agent off says whether Home Assistant kept its only assistant.
 
     The panel reads this from the one save rather than removing the assistant
@@ -2675,7 +2696,7 @@ async def test_disabling_voice_reports_a_kept_assistant_in_the_save(kept):
     holder["s"] = GlobalSettings.from_dict({**holder["s"].to_dict(), "voice_agent_enabled": True,
                                             "voice_agent_pipeline_id": "pl1"})
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     remove = AsyncMock(return_value=kept)
     with patch("custom_components.phoenix_mcp.admin.settings.async_remove_assist_pipeline", remove):
         resp = await view.patch(_make_admin_request(body=json.dumps({"voice_agent_enabled": False}).encode()))
@@ -2685,7 +2706,7 @@ async def test_disabling_voice_reports_a_kept_assistant_in_the_save(kept):
 
 
 @pytest.mark.asyncio
-async def test_voice_pipeline_create_serializes_with_disable_cleanup():
+async def test_voice_pipeline_create_serializes_with_disable_cleanup(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     holder["s"] = GlobalSettings(
@@ -2693,7 +2714,8 @@ async def test_voice_pipeline_create_serializes_with_disable_cleanup():
         voice_agent_provider_id="p", voice_agent_model="m",
     )
     data.async_sync_voice_agent = MagicMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     pipeline_ids: set[str] = set()
     create_entered = asyncio.Event()
     release_create = asyncio.Event()
@@ -2755,7 +2777,7 @@ async def test_voice_pipeline_create_serializes_with_disable_cleanup():
     ],
     ids=["core", "providers"],
 )
-async def test_voice_pipeline_create_serializes_with_wipe_cleanup(wipe_flags):
+async def test_voice_pipeline_create_serializes_with_wipe_cleanup(hass, wipe_flags):
     access_key = _make_active_access_key()
     data = _make_wipe_data([access_key])
     holder = {"s": GlobalSettings(
@@ -2777,7 +2799,8 @@ async def test_voice_pipeline_create_serializes_with_wipe_cleanup(wipe_flags):
     data.store.async_wipe = AsyncMock(side_effect=wipe_store)
     data.async_sync_voice_agent = MagicMock()
     data.async_sync_ai_task = MagicMock()
-    hass = _make_hass(data)
+    hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     pipeline_ids: set[str] = set()
     create_entered = asyncio.Event()
     release_create = asyncio.Event()
@@ -2836,7 +2859,7 @@ async def test_voice_pipeline_create_serializes_with_wipe_cleanup(wipe_flags):
 
 
 @pytest.mark.asyncio
-async def test_concurrent_voice_pipeline_posts_create_once():
+async def test_concurrent_voice_pipeline_posts_create_once(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     holder["s"] = GlobalSettings(
@@ -2844,7 +2867,8 @@ async def test_concurrent_voice_pipeline_posts_create_once():
         voice_agent_provider_id="p", voice_agent_model="m",
     )
     view = PhoenixAdminVoiceAgentPipelineView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     physical_creates = 0
 
     async def create_pipeline(*args, **kwargs):
@@ -2874,7 +2898,7 @@ async def test_concurrent_voice_pipeline_posts_create_once():
 
 
 @pytest.mark.asyncio
-async def test_disabling_voice_agent_removes_tracked_pipeline():
+async def test_disabling_voice_agent_removes_tracked_pipeline(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     holder["s"] = GlobalSettings(
@@ -2883,7 +2907,7 @@ async def test_disabling_voice_agent_removes_tracked_pipeline():
     )
     data.async_sync_voice_agent = MagicMock()
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     remove = AsyncMock()
     body = json.dumps({"voice_agent_enabled": False}).encode()
     with patch("custom_components.phoenix_mcp.admin.settings.async_remove_assist_pipeline", remove):
@@ -2897,20 +2921,20 @@ async def test_disabling_voice_agent_removes_tracked_pipeline():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_settings_get_includes_ai_task_supported():
+async def test_settings_get_includes_ai_task_supported(hass):
     data = _make_data([])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.get(_make_admin_request())
     assert "ai_task_supported" in json.loads(resp.text)
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_ai_task_config():
+async def test_settings_patch_ai_task_config(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     provider_store = MagicMock()
     provider_store.get.return_value = {"kind": "deepseek"}
     body = json.dumps({
@@ -2925,10 +2949,10 @@ async def test_settings_patch_ai_task_config():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_ai_task_rejects_inactive_access_key():
+async def test_settings_patch_ai_task_rejects_inactive_access_key(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     body = json.dumps({"ai_task_access_key_id": "does-not-exist"}).encode()
     resp = await view.patch(_make_admin_request(body=body))
     assert resp.status == 400
@@ -2936,10 +2960,10 @@ async def test_settings_patch_ai_task_rejects_inactive_access_key():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_ai_task_rejects_unknown_provider():
+async def test_settings_patch_ai_task_rejects_unknown_provider(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     provider_store = MagicMock()
     provider_store.get.return_value = None
     body = json.dumps({"ai_task_provider_id": "gone"}).encode()
@@ -2949,7 +2973,7 @@ async def test_settings_patch_ai_task_rejects_unknown_provider():
 
 
 @pytest.mark.asyncio
-async def test_a_wipe_of_only_the_decision_provider_syncs_the_decisions_entity():
+async def test_a_wipe_of_only_the_decision_provider_syncs_the_decisions_entity(hass):
     data = _make_wipe_data()
     data.store.get_settings.return_value = GlobalSettings(
         decision_provider_id="decision-provider", ai_task_decisions_enabled=True,
@@ -2957,7 +2981,7 @@ async def test_a_wipe_of_only_the_decision_provider_syncs_the_decisions_entity()
     )
     data.async_sync_ai_task = MagicMock()
     view = PhoenixAdminWipeView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     with patch("custom_components.phoenix_mcp.admin.settings.async_wipe_agentcli_secrets", new=AsyncMock()):
         resp = await view.delete(_make_admin_request(body=_wipe_body(wipe_core=False, wipe_providers=True)))
     assert resp.status == 204
@@ -2965,12 +2989,12 @@ async def test_a_wipe_of_only_the_decision_provider_syncs_the_decisions_entity()
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_decisions_needs_a_provider_and_a_live_key():
+async def test_settings_patch_decisions_needs_a_provider_and_a_live_key(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     data.async_sync_ai_task = MagicMock()
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     provider_store = MagicMock()
     provider_store.resolve.return_value = None
     enable = json.dumps({"ai_task_decisions_enabled": True}).encode()
@@ -2996,13 +3020,13 @@ async def test_settings_patch_decisions_needs_a_provider_and_a_live_key():
 
 
 @pytest.mark.asyncio
-async def test_turning_the_decision_provider_off_turns_decisions_off_and_syncs():
+async def test_turning_the_decision_provider_off_turns_decisions_off_and_syncs(hass):
     data, holder = _settings_data([])
     holder["s"] = GlobalSettings(decision_provider_id="a", ai_task_decisions_enabled=True,
                                  ai_task_decisions_access_key_id="k")
     data.async_sync_ai_task = MagicMock()
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.patch(_make_admin_request(body=json.dumps({"decision_provider_id": None}).encode()))
     assert resp.status == 200
     assert holder["s"].ai_task_decisions_enabled is False
@@ -3010,7 +3034,7 @@ async def test_turning_the_decision_provider_off_turns_decisions_off_and_syncs()
 
 
 @pytest.mark.asyncio
-async def test_revoke_clears_the_decisions_access_key_and_syncs():
+async def test_revoke_clears_the_decisions_access_key_and_syncs(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     holder["s"] = GlobalSettings(decision_provider_id="a", ai_task_decisions_enabled=True,
@@ -3018,7 +3042,7 @@ async def test_revoke_clears_the_decisions_access_key_and_syncs():
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
     data.async_sync_ai_task = MagicMock()
     view = PhoenixAdminAccessKeyView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.delete(_make_admin_request(), access_key_id=access_key.id)
     assert resp.status == 204
     assert holder["s"].ai_task_decisions_access_key_id is None
@@ -3028,7 +3052,6 @@ async def test_revoke_clears_the_decisions_access_key_and_syncs():
 
 @pytest.mark.asyncio
 async def test_evaluate_preferred_view_sets_clears_and_refuses(hass):
-    from pytest_homeassistant.common import MockConfigEntry
     from custom_components.phoenix_mcp.admin.settings import PhoenixAdminAiEvaluatePreferredView
 
     data = _make_data([])
@@ -3048,7 +3071,7 @@ async def test_evaluate_preferred_view_sets_clears_and_refuses(hass):
 
 
 @pytest.mark.asyncio
-async def test_revoke_clears_ai_task_access_key():
+async def test_revoke_clears_ai_task_access_key(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])
     holder["s"] = GlobalSettings(
@@ -3057,7 +3080,7 @@ async def test_revoke_clears_ai_task_access_key():
     )
     data.store.async_archive_access_key = AsyncMock(return_value=MagicMock())
     view = PhoenixAdminAccessKeyView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.delete(_make_admin_request(), access_key_id=access_key.id)
     assert resp.status == 204
     assert holder["s"].ai_task_access_key_id is None
@@ -3066,7 +3089,6 @@ async def test_revoke_clears_ai_task_access_key():
 @pytest.mark.asyncio
 async def test_ai_task_preferred_get_excludes_registry_only_entity(hass):
     from homeassistant.helpers import entity_registry as er
-    from pytest_homeassistant.common import MockConfigEntry
 
     data = _make_data([])
     hass.data[DOMAIN] = data
@@ -3084,10 +3106,11 @@ async def test_ai_task_preferred_get_excludes_registry_only_entity(hass):
 
 
 @pytest.mark.asyncio
-async def test_ai_task_preferred_post_sets_default():
+async def test_ai_task_preferred_post_sets_default(hass):
     data = _make_data([])
     view = PhoenixAdminAiTaskPreferredView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     status = {"supported": True, "entity_id": "ai_task.phoenix_mcp_ai_task", "is_preferred": True,
               "gen_data_entity_id": "ai_task.phoenix_mcp_ai_task", "gen_data_name": "Phoenix MCP AI Task"}
     with patch("custom_components.phoenix_mcp.admin.settings.set_ai_task_preferred", return_value=status):
@@ -3097,12 +3120,13 @@ async def test_ai_task_preferred_post_sets_default():
 
 
 @pytest.mark.asyncio
-async def test_ai_task_preferred_post_surfaces_setup_error():
+async def test_ai_task_preferred_post_surfaces_setup_error(hass):
     from custom_components.phoenix_mcp.ai_task import AiTaskSetupError
 
     data = _make_data([])
     view = PhoenixAdminAiTaskPreferredView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     with patch("custom_components.phoenix_mcp.admin.settings.set_ai_task_preferred",
                side_effect=AiTaskSetupError("Configure the Phoenix MCP AI Task first.")):
         resp = await view.post(_make_admin_request())
@@ -3111,10 +3135,11 @@ async def test_ai_task_preferred_post_surfaces_setup_error():
 
 
 @pytest.mark.asyncio
-async def test_ai_task_preferred_delete_clears():
+async def test_ai_task_preferred_delete_clears(hass):
     data = _make_data([])
     view = PhoenixAdminAiTaskPreferredView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     status = {"supported": True, "entity_id": None, "is_preferred": False,
               "gen_data_entity_id": None, "gen_data_name": None}
     with patch("custom_components.phoenix_mcp.admin.settings.clear_ai_task_preferred", return_value=status):
@@ -3137,9 +3162,9 @@ async def _settings_patch(hass, body: dict):
     return await view.patch(_make_admin_request(body=json.dumps(body).encode()))
 
 
-def _patchable_hass():
+def _patchable_hass(hass):
     data, holder = _settings_data([])
-    return _make_hass(data), data, holder
+    return prepare_admin_hass(hass, data), data, holder
 
 
 @pytest.mark.asyncio
@@ -3163,8 +3188,8 @@ def _patchable_hass():
         ({"ai_task_access_key_id": "ghost"}, "ai_task_access_key_id must reference an active access key"),
     ],
 )
-async def test_settings_patch_rejects_invalid_values(payload, fragment):
-    hass, data, _ = _patchable_hass()
+async def test_settings_patch_rejects_invalid_values(hass, payload, fragment):
+    hass, data, _ = _patchable_hass(hass)
     resp = await _settings_patch(hass, payload)
     assert resp.status == 400, payload
     assert fragment in json.loads(resp.text)["message"], payload
@@ -3181,9 +3206,9 @@ async def test_settings_patch_rejects_invalid_values(payload, fragment):
         "voice_agent_model", "ai_task_access_key_id", "ai_task_provider_id", "ai_task_model",
     ],
 )
-async def test_settings_patch_blank_string_clears_to_none(key, blank):
+async def test_settings_patch_blank_string_clears_to_none(hass, key, blank):
     """None and "" both mean unbind/clear; the panel sends either."""
-    hass, data, _ = _patchable_hass()
+    hass, data, _ = _patchable_hass(hass)
     resp = await _settings_patch(hass, {key: blank})
     assert resp.status == 200
     assert data.store.async_patch_settings.call_args.kwargs[key] is None
@@ -3199,26 +3224,26 @@ async def test_settings_patch_blank_string_clears_to_none(key, blank):
         ("agentcli_max_iterations", 0, AGENT_CHAT_MAX_ITERATIONS_MIN),
     ],
 )
-async def test_settings_patch_clamps_rather_than_rejecting(key, sent, stored):
+async def test_settings_patch_clamps_rather_than_rejecting(hass, key, sent, stored):
     """The two agentcli limits clamp; the fixed-menu integers reject. Do not blur them."""
-    hass, data, _ = _patchable_hass()
+    hass, data, _ = _patchable_hass(hass)
     resp = await _settings_patch(hass, {key: sent})
     assert resp.status == 200
     assert data.store.async_patch_settings.call_args.kwargs[key] == stored
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_accepts_a_numeric_string_for_int_settings():
+async def test_settings_patch_accepts_a_numeric_string_for_int_settings(hass):
     """int() coercion is deliberate: the panel posts form values as strings."""
-    hass, data, _ = _patchable_hass()
+    hass, data, _ = _patchable_hass(hass)
     resp = await _settings_patch(hass, {"audit_log_maxlen": "1000"})
     assert resp.status == 200
     assert data.store.async_patch_settings.call_args.kwargs["audit_log_maxlen"] == 1000
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_rejects_unknown_provider_account():
-    hass, data, _ = _patchable_hass()
+async def test_settings_patch_rejects_unknown_provider_account(hass):
+    hass, data, _ = _patchable_hass(hass)
     with patch_readers(
         "custom_components.phoenix_mcp.llm.accounts._get_secret_store",
         new=AsyncMock(return_value=MagicMock(get=MagicMock(return_value=None))),
@@ -3234,8 +3259,8 @@ async def test_settings_patch_rejects_unknown_provider_account():
     ("grok", None, 200), ("openrouter", None, 200), ("meta", None, 200), ("qwen", None, 200),
     ("minimax", "global", 200), ("minimax", "china", 400), ("opencode", "console", 200), ("opencode", "zen", 400),
     ("grok", "us", 400), ("chatgpt", "eu", 200), ("chatgpt", "jp", 400)])
-async def test_image_generation_takes_only_an_account_with_an_image_api(kind, endpoint, status):
-    hass, data, _ = _patchable_hass()
+async def test_image_generation_takes_only_an_account_with_an_image_api(hass, kind, endpoint, status):
+    hass, data, _ = _patchable_hass(hass)
     with patch_readers(
         "custom_components.phoenix_mcp.llm.accounts._get_secret_store",
         new=AsyncMock(return_value=MagicMock(get=MagicMock(return_value={"kind": kind, "endpoint_id": endpoint}))),
@@ -3250,7 +3275,7 @@ async def test_image_generation_takes_only_an_account_with_an_image_api(kind, en
 @pytest.mark.asyncio
 @pytest.mark.parametrize("field", ["command_routing_timeout_ms", "decision_timeout_ms", "decision_request_budget"])
 @pytest.mark.parametrize("side", ["below", "above"])
-async def test_settings_patch_out_of_range_limit_names_field_and_bounds(field, side):
+async def test_settings_patch_out_of_range_limit_names_field_and_bounds(hass, field, side):
     """An out-of-range time budget or request limit answers conversationLimitInvalid with its field and bounds."""
     from custom_components.phoenix_mcp.routing.routing_tables import (
         COMMAND_ROUTING_TIMEOUT_MAX_MS, COMMAND_ROUTING_TIMEOUT_MIN_MS, DECISION_REQUEST_BUDGET_MAX,
@@ -3263,7 +3288,7 @@ async def test_settings_patch_out_of_range_limit_names_field_and_bounds(field, s
         "decision_request_budget": (0, DECISION_REQUEST_BUDGET_MAX),
     }[field]
     value = bounds[0] - 1 if side == "below" else bounds[1] + 1
-    hass, data, _ = _patchable_hass()
+    hass, data, _ = _patchable_hass(hass)
     resp = await _settings_patch(hass, {field: value})
     body = json.loads(resp.text)
     assert resp.status == 400
@@ -3274,9 +3299,9 @@ async def test_settings_patch_out_of_range_limit_names_field_and_bounds(field, s
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("languages", ["en", ["xx"], ["en", "en"], [1]])
-async def test_settings_patch_invalid_routing_languages_key(languages):
+async def test_settings_patch_invalid_routing_languages_key(hass, languages):
     """An invalid command routing language selection answers routingLanguagesInvalid."""
-    hass, data, _ = _patchable_hass()
+    hass, data, _ = _patchable_hass(hass)
     resp = await _settings_patch(hass, {"command_routing_languages": languages})
     body = json.loads(resp.text)
     assert resp.status == 400
@@ -3285,9 +3310,9 @@ async def test_settings_patch_invalid_routing_languages_key(languages):
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_decision_feature_without_account_key():
+async def test_settings_patch_decision_feature_without_account_key(hass):
     """Turning on a decision feature with no decision account answers decisionProviderRequired."""
-    hass, data, _ = _patchable_hass()
+    hass, data, _ = _patchable_hass(hass)
     secret_store = MagicMock(resolve=MagicMock(return_value=None))
     with patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", new=AsyncMock(return_value=secret_store)):
         resp = await _settings_patch(hass, {"decision_shadow_enabled": True})
@@ -3299,9 +3324,9 @@ async def test_settings_patch_decision_feature_without_account_key():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_side_effects_fire_for_their_own_keys_only():
+async def test_settings_patch_side_effects_fire_for_their_own_keys_only(hass):
     """Each side effect is keyed on its own setting; an unrelated patch is inert."""
-    hass, data, _ = _patchable_hass()
+    hass, data, _ = _patchable_hass(hass)
     data.audit.resize = MagicMock()
     data.reschedule_audit_flush = MagicMock()
     data.async_sync_voice_agent = MagicMock()
@@ -3316,8 +3341,8 @@ async def test_settings_patch_side_effects_fire_for_their_own_keys_only():
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_audit_side_effects_fire_for_their_keys():
-    hass, data, _ = _patchable_hass()
+async def test_settings_patch_audit_side_effects_fire_for_their_keys(hass):
+    hass, data, _ = _patchable_hass(hass)
     data.audit.resize = MagicMock()
     data.reschedule_audit_flush = MagicMock()
 
@@ -3331,11 +3356,11 @@ async def test_settings_patch_audit_side_effects_fire_for_their_keys():
 @pytest.mark.parametrize("setting_patch", [
     {"disable_all_logging": True}, {"log_allowed": False}, {"kill_switch": True},
 ])
-async def test_settings_patch_that_silences_logging_is_still_recorded(setting_patch):
+async def test_settings_patch_that_silences_logging_is_still_recorded(hass, setting_patch):
     """The change that turns logging off is the last thing the log should say."""
     from custom_components.phoenix_mcp.audit import AuditLog
 
-    hass, data, holder = _patchable_hass()
+    hass, data, holder = _patchable_hass(hass)
     data.audit = AuditLog()
     resp = await _settings_patch(hass, setting_patch)
     assert resp.status == 200
@@ -3347,8 +3372,8 @@ async def test_settings_patch_that_silences_logging_is_still_recorded(setting_pa
 @pytest.mark.parametrize("setting_patch", [
     {"ai_task_enabled": True}, {"kill_switch": True}, {"kill_switch": False},
 ])
-async def test_settings_patch_ai_task_sync_fires_on_config_and_kill_switch(setting_patch):
-    hass, data, _ = _patchable_hass()
+async def test_settings_patch_ai_task_sync_fires_on_config_and_kill_switch(hass, setting_patch):
+    hass, data, _ = _patchable_hass(hass)
     data.async_sync_ai_task = MagicMock()
     resp = await _settings_patch(hass, setting_patch)
     assert resp.status == 200
@@ -3374,9 +3399,9 @@ def _access_key_patch_data(access_key):
     return data
 
 
-async def _access_key_patch(data, access_key_id, body: dict):
+async def _access_key_patch(hass, data, access_key_id, body: dict):
     view = PhoenixAdminAccessKeyView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     # require_admin's wrapper forwards extras as keyword-only.
     return await view.patch(_make_admin_request(body=json.dumps(body).encode()), access_key_id=access_key_id)
 
@@ -3405,27 +3430,27 @@ async def _access_key_patch(data, access_key_id, body: dict):
         ({"rate_limit_burst": 100_001}, 400, "must not exceed 100000"),
     ],
 )
-async def test_access_key_patch_rejects_invalid_values(payload, status, fragment):
+async def test_access_key_patch_rejects_invalid_values(hass, payload, status, fragment):
     access_key = _make_active_access_key(name="tok-a")
     data = _access_key_patch_data(access_key)
-    resp = await _access_key_patch(data, access_key.id, payload)
+    resp = await _access_key_patch(hass, data, access_key.id, payload)
     assert resp.status == status, payload
     assert fragment in json.loads(resp.text)["message"], payload
     data.store.async_patch_access_key.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_access_key_patch_unknown_access_key_is_404():
+async def test_access_key_patch_unknown_access_key_is_404(hass):
     access_key = _make_active_access_key()
     data = _access_key_patch_data(access_key)
     data.store.get_access_key_by_id = MagicMock(return_value=None)
-    resp = await _access_key_patch(data, "ghost", {"name": "whatever"})
+    resp = await _access_key_patch(hass, data, "ghost", {"name": "whatever"})
     assert resp.status == 404
     assert "Access key not found" in json.loads(resp.text)["message"]
 
 
 @pytest.mark.asyncio
-async def test_access_key_patch_confirm_mode_refused_for_a_cap_that_cannot_confirm():
+async def test_access_key_patch_confirm_mode_refused_for_a_cap_that_cannot_confirm(hass):
     """CONFIRM_AVAILABLE_CAPS is the allowlist; a cap outside it must refuse."""
     from custom_components.phoenix_mcp.const import CAPABILITY_NAMES, CONFIRM_AVAILABLE_CAPS
 
@@ -3433,28 +3458,28 @@ async def test_access_key_patch_confirm_mode_refused_for_a_cap_that_cannot_confi
     assert non_confirmable, "expected at least one non-confirmable capability"
     access_key = _make_active_access_key()
     data = _access_key_patch_data(access_key)
-    resp = await _access_key_patch(data, access_key.id, {non_confirmable[0]: "confirm"})
+    resp = await _access_key_patch(hass, data, access_key.id, {non_confirmable[0]: "confirm"})
     assert resp.status == 400
     assert "does not support 'confirm' mode" in json.loads(resp.text)["message"]
 
 
 @pytest.mark.asyncio
-async def test_access_key_patch_allow_refused_for_a_confirm_only_cap():
+async def test_access_key_patch_allow_refused_for_a_confirm_only_cap(hass):
     """Allow would let an agent load code into every viewer's browser unreviewed."""
     access_key = _make_active_access_key()
     data = _access_key_patch_data(access_key)
-    resp = await _access_key_patch(data, access_key.id, {"cap_dashboard_resources": "allow"})
+    resp = await _access_key_patch(hass, data, access_key.id, {"cap_dashboard_resources": "allow"})
     assert resp.status == 400
     body = json.loads(resp.text)
     assert "does not support 'allow' mode" in body["message"]
 
 
 @pytest.mark.asyncio
-async def test_access_key_patch_use_assist_exposure_allowed_when_enabling_pass_through_together():
+async def test_access_key_patch_use_assist_exposure_allowed_when_enabling_pass_through_together(hass):
     """The check reads the RESULTING pass_through, not just the stored one."""
     access_key = _make_active_access_key(pass_through=False)
     data = _access_key_patch_data(access_key)
-    resp = await _access_key_patch(data, access_key.id, {
+    resp = await _access_key_patch(hass, data, access_key.id, {
         "pass_through": True, "confirm_pass_through": True, "use_assist_exposure": True,
     })
     assert resp.status == 200
@@ -3463,16 +3488,16 @@ async def test_access_key_patch_use_assist_exposure_allowed_when_enabling_pass_t
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("wait", [0, MIN_CONFIRM_INLINE_WAIT_SECONDS, MAX_CONFIRM_INLINE_WAIT_SECONDS])
-async def test_access_key_patch_accepts_valid_inline_wait(wait):
+async def test_access_key_patch_accepts_valid_inline_wait(hass, wait):
     access_key = _make_active_access_key()
     data = _access_key_patch_data(access_key)
-    resp = await _access_key_patch(data, access_key.id, {"confirm_inline_wait_seconds": wait})
+    resp = await _access_key_patch(hass, data, access_key.id, {"confirm_inline_wait_seconds": wait})
     assert resp.status == 200
     assert data.store.async_patch_access_key.call_args.kwargs["confirm_inline_wait_seconds"] == wait
 
 
 @pytest.mark.asyncio
-async def test_access_key_patch_rename_sensor_rebuild_failure_never_fails_the_patch():
+async def test_access_key_patch_rename_sensor_rebuild_failure_never_fails_the_patch(hass):
     """Following a rename onto the sensors is best-effort; it must not 500 the rename.
 
     It must also not go through the archive/create callbacks, which destroy the
@@ -3492,7 +3517,7 @@ async def test_access_key_patch_rename_sensor_rebuild_failure_never_fails_the_pa
         "custom_components.phoenix_mcp.admin.access_keys.async_rename_access_key_sensors",
         AsyncMock(side_effect=RuntimeError("registry boom")),
     ) as rename:
-        resp = await _access_key_patch(data, access_key.id, {"name": "new-name"})
+        resp = await _access_key_patch(hass, data, access_key.id, {"name": "new-name"})
 
     assert resp.status == 200
     rename.assert_awaited_once()
@@ -3501,9 +3526,9 @@ async def test_access_key_patch_rename_sensor_rebuild_failure_never_fails_the_pa
 
 
 @pytest.mark.parametrize("authenticated,admin,status", [(False, True, 401), (True, False, 403)])
-async def test_command_preview_requires_admin(authenticated, admin, status):
+async def test_command_preview_requires_admin(hass, authenticated, admin, status):
     view = PhoenixAdminCommandPreviewView()
-    view.hass = _make_hass(_make_data())
+    view.hass = prepare_admin_hass(hass, _make_data())
     response = await view.post(_make_admin_request(is_admin=admin, authenticated=authenticated))
     assert response.status == status
 
@@ -3536,9 +3561,9 @@ async def test_command_preview_requires_admin(authenticated, admin, status):
     {"access_key_id": "t", "sentence": "x",
      "messages": [{"role": "user", "content": "x"}, {"role": "assistant", "content": "y"}]},
 ])
-async def test_command_preview_rejects_bad_shapes(body):
+async def test_command_preview_rejects_bad_shapes(hass, body):
     view = PhoenixAdminCommandPreviewView()
-    view.hass = _make_hass(_make_data())
+    view.hass = prepare_admin_hass(hass, _make_data())
     response = await view.post(_make_admin_request(body=json.dumps(body).encode()))
     assert response.status == 400
 
@@ -3650,10 +3675,10 @@ async def test_command_preview_batch_is_explicit_inert_and_discards_stale_local_
     ({"command_routing_timeout_ms": True}, False),
     ({"command_routing_timeout_ms": 50.5}, False),
 ])
-async def test_routing_settings_validation(patch_body, accepted):
+async def test_routing_settings_validation(hass, patch_body, accepted):
     from custom_components.phoenix_mcp.admin.settings import _validated_settings_patch
     data = _make_data()
-    patchable, error = await _validated_settings_patch(patch_body, data, _make_hass(data), "rid")
+    patchable, error = await _validated_settings_patch(patch_body, data, prepare_admin_hass(hass, data), "rid")
     assert (error is None) == accepted
     if accepted:
         expected = dict(patch_body)
@@ -3730,34 +3755,34 @@ async def test_command_preview_accepts_complete_provider_history_only_with_opt_i
 
 @pytest.mark.parametrize('method', ['get', 'delete'])
 @pytest.mark.parametrize('authenticated,admin,status', [(False, True, 401), (True, False, 403)])
-async def test_routing_statistics_requires_admin(method, authenticated, admin, status):
+async def test_routing_statistics_requires_admin(hass, method, authenticated, admin, status):
     from custom_components.phoenix_mcp.admin.settings import PhoenixAdminRoutingStatisticsView
     view = PhoenixAdminRoutingStatisticsView()
-    view.hass = _make_hass(_make_data())
+    view.hass = prepare_admin_hass(hass, _make_data())
     response = await getattr(view, method)(_make_admin_request(is_admin=admin, authenticated=authenticated))
     assert response.status == status
 
 
 @pytest.mark.parametrize('body,status', [({},400), ({'surface':'chat','confirm':False},400),
     ({'surface':'external','confirm':True},400), ({'surface':'chat','confirm':True},200)])
-async def test_routing_statistics_reset_is_explicit_and_surface_scoped(body,status):
+async def test_routing_statistics_reset_is_explicit_and_surface_scoped(hass, body,status):
     from custom_components.phoenix_mcp.admin.settings import PhoenixAdminRoutingStatisticsView
     d = _make_data()
     d.routing_statistics.surfaces['voice']['outcomes']['local'] = 3
     d.routing_statistics.surfaces['chat']['outcomes']['local'] = 5
-    view = PhoenixAdminRoutingStatisticsView(); view.hass = _make_hass(d)
+    view = PhoenixAdminRoutingStatisticsView(); view.hass = prepare_admin_hass(hass, d)
     response = await view.delete(_make_admin_request(body=json.dumps(body).encode()))
     assert response.status == status
     assert d.routing_statistics.summary()['voice']['outcomes']['local'] == 3
     assert d.routing_statistics.summary()['chat']['outcomes']['local'] == (0 if status == 200 else 5)
 
 
-async def test_routing_statistics_reset_of_ai_task_leaves_voice_and_chat():
+async def test_routing_statistics_reset_of_ai_task_leaves_voice_and_chat(hass):
     from custom_components.phoenix_mcp.admin.settings import PhoenixAdminRoutingStatisticsView
     d = _make_data()
     for surface, count in (("voice", 3), ("chat", 5), ("ai_task", 7)):
         d.routing_statistics.surfaces[surface]['outcomes']['decision'] = count
-    view = PhoenixAdminRoutingStatisticsView(); view.hass = _make_hass(d)
+    view = PhoenixAdminRoutingStatisticsView(); view.hass = prepare_admin_hass(hass, d)
     response = await view.delete(_make_admin_request(body=json.dumps({'surface': 'ai_task', 'confirm': True}).encode()))
     assert response.status == 200
     summary = d.routing_statistics.summary()
@@ -3770,11 +3795,10 @@ async def test_routing_statistics_reset_of_ai_task_leaves_voice_and_chat():
     (PhoenixAdminAiTaskPreferredView, "post"),
     (PhoenixAdminAiTaskPreferredView, "delete"),
 ])
-async def test_missing_integration_setup_returns_not_found(view_type, method):
+async def test_missing_integration_setup_returns_not_found(hass, view_type, method):
     data, _ = _settings_data([])
     view = view_type()
-    view.hass = _make_hass(data)
-    view.hass.config_entries.async_entries.return_value = []
+    view.hass = prepare_admin_hass(hass, data)
     response = await getattr(view, method)(_make_admin_request(body=b"{}"))
     assert response.status == 404
     assert json.loads(response.text)["error"] == "not_found"
@@ -3782,7 +3806,7 @@ async def test_missing_integration_setup_returns_not_found(view_type, method):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("admin,authenticated,status", [(False, True, 403), (True, False, 401)])
-async def test_conversation_endpoints_require_ha_admin(admin, authenticated, status):
+async def test_conversation_endpoints_require_ha_admin(hass, admin, authenticated, status):
     from custom_components.phoenix_mcp.admin.logs import (
         PhoenixAdminConversationsView, PhoenixAdminConversationView,
     )
@@ -3793,13 +3817,13 @@ async def test_conversation_endpoints_require_ha_admin(admin, authenticated, sta
         (PhoenixAdminConversationView, "get", {"entry_id": "missing"}),
     ):
         view = cls()
-        view.hass = _make_hass(data)
+        view.hass = prepare_admin_hass(hass, data)
         response = await getattr(view, method)(_make_admin_request(admin, authenticated=authenticated), **kwargs)
         assert response.status == status
 
 
 @pytest.mark.asyncio
-async def test_conversation_admin_list_detail_clear():
+async def test_conversation_admin_list_detail_clear(hass):
     from custom_components.phoenix_mcp.admin.logs import (
         PhoenixAdminConversationsView, PhoenixAdminConversationView,
     )
@@ -3810,7 +3834,7 @@ async def test_conversation_admin_list_detail_clear():
     handle = log.begin("voice", prompt="A recorded request")
     log.finish(handle, response="A recorded response")
     view = PhoenixAdminConversationsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     response = await view.get(_make_admin_request())
     assert response.status == 200
     result = json.loads(response.text)
@@ -3828,19 +3852,19 @@ async def test_conversation_admin_list_detail_clear():
 @pytest.mark.asyncio
 @pytest.mark.parametrize("key,value", [("conversation_log_max_entries", 0), ("conversation_log_max_days", True),
                                         ("conversation_log_max_mb", 251), ("conversation_log_max_mb", 1.5)])
-async def test_conversation_settings_reject_invalid_limits(key, value):
+async def test_conversation_settings_reject_invalid_limits(hass, key, value):
     data = _make_data()
     view = PhoenixAdminSettingsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     response = await view.patch(_make_admin_request(body=json.dumps({key: value}).encode()))
     assert response.status == 400
 
 
 @pytest.mark.asyncio
-async def test_voice_preferred_post_sets_and_delete_clears():
+async def test_voice_preferred_post_sets_and_delete_clears(hass):
     data, _ = _settings_data([])
     view = PhoenixAdminVoiceAgentPreferredView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     change = AsyncMock(side_effect=lambda hass, data, preferred: {"pipeline_id": "pl1", "preferred": preferred})
     with patch("custom_components.phoenix_mcp.admin.settings.async_set_assist_pipeline_preferred", change):
         on = await view.post(_make_admin_request(body=b"{}"))
@@ -3851,12 +3875,12 @@ async def test_voice_preferred_post_sets_and_delete_clears():
 
 
 @pytest.mark.asyncio
-async def test_voice_preferred_surfaces_why_it_could_not_change():
+async def test_voice_preferred_surfaces_why_it_could_not_change(hass):
     from custom_components.phoenix_mcp.voice_agent import VoicePipelineError
 
     data, _ = _settings_data([])
     view = PhoenixAdminVoiceAgentPreferredView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     boom = AsyncMock(side_effect=VoicePipelineError("The Phoenix MCP assistant is the only one."))
     with patch("custom_components.phoenix_mcp.admin.settings.async_set_assist_pipeline_preferred", boom):
         resp = await view.delete(_make_admin_request())
@@ -3875,13 +3899,14 @@ def _voice_pipeline_store(*pipeline_ids: str) -> MagicMock:
 
 
 @pytest.mark.asyncio
-async def test_voice_pipeline_post_not_configured_key():
+async def test_voice_pipeline_post_not_configured_key(hass):
     """Creating the assistant before the voice agent is fully configured answers voiceAgentNotConfigured."""
     from custom_components.phoenix_mcp import voice_agent
 
     data, _ = _settings_data([])
     view = PhoenixAdminVoiceAgentPipelineView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     store = _voice_pipeline_store()
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
         resp = await view.post(_make_admin_request(body=b"{}"))
@@ -3898,14 +3923,14 @@ async def test_voice_pipeline_post_not_configured_key():
     ("gone", ("ha",), "post", "adminError.assistantSetupFirst"),
     ("pl1", ("pl1",), "delete", "adminError.assistantOnlyOneStaysPreferred"),
 ])
-async def test_voice_preferred_refusal_keys(tracked, pipelines, method, key):
+async def test_voice_preferred_refusal_keys(hass, tracked, pipelines, method, key):
     """The preferred-assistant route answers a message key per refusal cause."""
     from custom_components.phoenix_mcp import voice_agent
 
     data, holder = _settings_data([])
     holder["s"] = GlobalSettings(voice_agent_pipeline_id=tracked)
     view = PhoenixAdminVoiceAgentPreferredView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     store = _voice_pipeline_store(*pipelines)
     with patch.object(voice_agent, "_pipeline_store", return_value=store):
         resp = await getattr(view, method)(_make_admin_request(body=b"{}"))
@@ -3919,13 +3944,14 @@ async def test_voice_preferred_refusal_keys(tracked, pipelines, method, key):
     (PhoenixAdminVoiceAgentPipelineView, "async_create_assist_pipeline", "adminError.assistPipelineFailed"),
     (PhoenixAdminVoiceAgentPreferredView, "async_set_assist_pipeline_preferred", "adminError.assistantPreferredFailed"),
 ])
-async def test_voice_routes_plain_pipeline_error_falls_back_to_route_key(view_cls, target, key):
+async def test_voice_routes_plain_pipeline_error_falls_back_to_route_key(hass, view_cls, target, key):
     """A VoicePipelineError with plain text keeps that text and answers the route's general key."""
     from custom_components.phoenix_mcp.voice_agent import VoicePipelineError
 
     data, _ = _settings_data([])
     view = view_cls()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     boom = AsyncMock(side_effect=VoicePipelineError("Something unexpected."))
     with patch(f"custom_components.phoenix_mcp.admin.settings.{target}", boom):
         resp = await view.post(_make_admin_request(body=b"{}"))
@@ -3938,7 +3964,6 @@ async def test_voice_routes_plain_pipeline_error_falls_back_to_route_key(view_cl
 @pytest.mark.asyncio
 async def test_ai_task_preferred_post_not_configured_key(hass):
     """Making an unloaded AI Task entity preferred answers aiTaskNotConfigured."""
-    from pytest_homeassistant.common import MockConfigEntry
 
     data = _make_data([])
     hass.data[DOMAIN] = data
@@ -3953,13 +3978,14 @@ async def test_ai_task_preferred_post_not_configured_key(hass):
 
 
 @pytest.mark.asyncio
-async def test_ai_task_preferred_post_plain_setup_error_falls_back():
+async def test_ai_task_preferred_post_plain_setup_error_falls_back(hass):
     """An AiTaskSetupError with plain text keeps that text and answers aiTaskPreferredFailed."""
     from custom_components.phoenix_mcp.ai_task import AiTaskSetupError
 
     data = _make_data([])
     view = PhoenixAdminAiTaskPreferredView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
+    _add_phoenix_entry(hass)
     with patch("custom_components.phoenix_mcp.admin.settings.set_ai_task_preferred",
                side_effect=AiTaskSetupError("Something unexpected.")):
         resp = await view.post(_make_admin_request())
@@ -3979,18 +4005,18 @@ def _key_with_caps(caps: dict[str, str], persona: str) -> AccessKeyRecord:
     return access_key
 
 
-async def _tools_body(access_key: AccessKeyRecord | None, *, is_admin: bool = True, key_id: str = "missing"):
+async def _tools_body(hass, access_key: AccessKeyRecord | None, *, is_admin: bool = True, key_id: str = "missing"):
     from custom_components.phoenix_mcp.admin.access_keys import PhoenixAdminAccessKeyToolsView
     data = _make_data([access_key] if access_key else [])
     data.store.get_access_key_by_id = MagicMock(return_value=access_key)
     view = PhoenixAdminAccessKeyToolsView()
-    view.hass = _make_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     resp = await view.get(_make_admin_request(is_admin=is_admin), access_key_id=access_key.id if access_key else key_id)
     return resp, json.loads(resp.text), data
 
 
 @pytest.mark.asyncio
-async def test_access_key_tools_are_the_catalog_the_agent_is_offered():
+async def test_access_key_tools_are_the_catalog_the_agent_is_offered(hass):
     from custom_components.phoenix_mcp.const import CAP_DENY, CAPABILITY_NAMES, PERSONA_POWER_USER
     from custom_components.phoenix_mcp.personas import get_persona_caps
     from custom_components.phoenix_mcp.tool_catalog import build_mcp_tool_list
@@ -3999,7 +4025,7 @@ async def test_access_key_tools_are_the_catalog_the_agent_is_offered():
     for persona, caps in (("custom", {cap: CAP_DENY for cap in CAPABILITY_NAMES}),
                           (PERSONA_POWER_USER, get_persona_caps(PERSONA_POWER_USER))):
         access_key = _key_with_caps(caps, persona)
-        resp, body, data = await _tools_body(access_key)
+        resp, body, data = await _tools_body(hass, access_key)
         catalog = build_mcp_tool_list(access_key, data)
         assert resp.status == 200 and body["persona"] == persona
         assert [tool["name"] for tool in body["tools"]] == [tool["name"] for tool in catalog]
@@ -4009,13 +4035,13 @@ async def test_access_key_tools_are_the_catalog_the_agent_is_offered():
         counts[persona] = body["count"]
     # Denying every capability leaves only the reads that are always offered.
     assert 0 < counts["custom"] < counts[PERSONA_POWER_USER]
-    denied = (await _tools_body(_key_with_caps({cap: CAP_DENY for cap in CAPABILITY_NAMES}, "custom")))[1]
+    denied = (await _tools_body(hass, _key_with_caps({cap: CAP_DENY for cap in CAPABILITY_NAMES}, "custom")))[1]
     assert all(tool["read_only"] for tool in denied["tools"])
 
 
 @pytest.mark.asyncio
-async def test_access_key_tools_refuse_an_unknown_key_and_a_non_admin():
-    resp, body, _ = await _tools_body(None)
+async def test_access_key_tools_refuse_an_unknown_key_and_a_non_admin(hass):
+    resp, body, _ = await _tools_body(hass, None)
     assert resp.status == 404 and body["error"] == "not_found"
-    resp, body, _ = await _tools_body(_make_active_access_key(), is_admin=False)
+    resp, body, _ = await _tools_body(hass, _make_active_access_key(), is_admin=False)
     assert resp.status == 403 and body["error"] == "forbidden"

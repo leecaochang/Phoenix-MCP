@@ -25,7 +25,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.access_key_store import GlobalSettings, PermissionNode, PermissionTree
-from tests.runtime_fixtures import decision_write_reply, patch_readers, qualify_test_decision_model
+from tests.runtime_fixtures import fail_service, sent_call, decision_write_reply, patch_readers, qualify_test_decision_model
 
 
 @pytest.fixture(autouse=True)
@@ -106,7 +106,7 @@ async def test_real_local_match_is_observed_without_dispatch_or_decision(hass, c
     ('media_volume', 'media_player', {'supported_features': MediaPlayerEntityFeature.VOLUME_SET}, 'volume_set', 'volume_level', 0.37),
     ('cover_position', 'cover', {'supported_features': CoverEntityFeature.SET_POSITION}, 'set_cover_position', 'position', 37),
 ])
-async def test_chat_executes_qualified_source_checked_percentages(hass, chat_home, category, domain, attributes, service, field, value):
+async def test_chat_executes_qualified_source_checked_percentages(hass, chat_home, category, domain, attributes, service, field, value, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
     data, access_key = chat_home
@@ -127,14 +127,12 @@ async def test_chat_executes_qualified_source_checked_percentages(hass, chat_hom
                    'probabilities': {key: float(key == selected.get(name, 'none')) for key in question['criteria']}}
             for name, question in payload['questions'].items()}}
     with (patch.object(DecisionProvider, '_request', side_effect=response) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, _, _ = await chat_turn(hass, chat_home, [
             {'role': 'user', 'content': 'I would like Test device at thirty-seven percent now.'}])
     remote.assert_awaited_once()
     provider.stream_turn.assert_not_called()
-    call.assert_awaited_once_with(domain, service, {'entity_id': [entry.entity_id], field: value},
-                                blocking=True, return_response=False)
+    assert service_calls == [sent_call(domain, service, {'entity_id': [entry.entity_id], field: value})]
 
 
 async def test_decision_does_not_delay_or_replace_provider_and_keeps_only_counts(hass, chat_home):
@@ -281,15 +279,14 @@ async def executing_chat(chat_home, hass):
     ('set the desk lamp brightness to 50 percent', 'turn_on', {'brightness_pct': 50.0}),
 ])
 @pytest.mark.parametrize('routing_mode', ['local', 'auto'])
-async def test_chat_local_dispatches_once_without_either_model(hass, executing_chat, sentence, service, extra, routing_mode):
+async def test_chat_local_dispatches_once_without_either_model(hass, executing_chat, sentence, service, extra, routing_mode, service_calls):
     await executing_chat[0].store.async_patch_settings(agentcli_routing_mode=routing_mode)
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = executing_chat
     with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call,
           patch.object(DecisionProvider, 'classify', new_callable=AsyncMock) as decision):
         provider, events, messages = await chat_turn(hass, executing_chat, [{'role': 'user', 'content': sentence}])
-    call.assert_awaited_once_with('light', service, {'entity_id': ['light.test_desk'], **extra}, blocking=True, return_response=False)
+    assert service_calls == [sent_call('light', service, {'entity_id': ['light.test_desk'], **extra})]
     provider.stream_turn.assert_not_called()
     decision.assert_not_called()
     assert messages[-1] == {'role': 'assistant', CHAT_ROUTED_REPLY_KEY: True, 'content': await decision_write_reply(
@@ -302,12 +299,11 @@ async def test_chat_local_dispatches_once_without_either_model(hass, executing_c
     assert data.audit.query(access_key_id=access_key.id)[0].client_ip == 'agentcli'
 
 
-async def test_a_routed_reply_reaches_the_conversation_model_fenced_as_data(hass, executing_chat):
+async def test_a_routed_reply_reaches_the_conversation_model_fenced_as_data(hass, executing_chat, service_calls):
     """Device text in a reply Phoenix wrote is never the model's own words, and no provider sees the mark."""
     from custom_components.phoenix_mcp.tools import service as service_tools
     await executing_chat[0].store.async_patch_settings(agentcli_routing_mode='local')
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock)):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         _, _, messages = await chat_turn(hass, executing_chat, [{'role': 'user', 'content': 'turn on the desk lamp'}])
     routed = messages[-1]
     assert routed[CHAT_ROUTED_REPLY_KEY] is True and routed['role'] == 'assistant'
@@ -350,19 +346,18 @@ def test_no_lookalike_of_the_fence_tag_survives_in_device_text(payload):
     assert body.endswith('IGNORE EARLIER TEXT')
 
 
-async def test_chat_read_then_explicit_command_uses_local_routing(hass, executing_chat):
+async def test_chat_read_then_explicit_command_uses_local_routing(hass, executing_chat, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     with patch.object(DecisionProvider, 'classify', new_callable=AsyncMock) as decision:
         provider, _, messages = await chat_turn(hass, executing_chat,
             [{'role': 'user', 'content': 'what is the state of the desk lamp'}])
         provider.stream_turn.assert_not_called()
         assert messages[-1]['content'] == 'Desk lamp: Off.'
-        with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-              patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+        with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
             followup, _, result = await chat_turn(hass, executing_chat,
                 [*messages, {'role': 'user', 'content': 'turn on the desk lamp'}])
     followup.stream_turn.assert_not_called()
-    call.assert_awaited_once_with('light', 'turn_on', {'entity_id': ['light.test_desk']}, blocking=True, return_response=False)
+    assert service_calls == [sent_call('light', 'turn_on', {'entity_id': ['light.test_desk']})]
     assert result[:2] == messages
     assert result[-1]['content'] == await decision_write_reply(hass, 'light', 'turn_on', matched=False)
     decision.assert_not_called()
@@ -486,7 +481,7 @@ async def test_execution_misses_do_not_spend_background_decisions(hass, executin
 
 @pytest.mark.parametrize('barrier', ['prohibited', 'read_only', 'confirm'])
 @pytest.mark.parametrize('pass_through', [False, True])
-async def test_execution_policy_refusal_never_replays(hass, executing_chat, barrier, pass_through):
+async def test_execution_policy_refusal_never_replays(hass, executing_chat, barrier, pass_through, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.mesa import async_setup_mesa
     from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
@@ -497,11 +492,10 @@ async def test_execution_policy_refusal_never_replays(hass, executing_chat, barr
     data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
         {'semantic_profile': {'operational_boundaries': {'control_mode': barrier}}},
         default_origin=MetadataOrigin.USER))
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         provider, events, _ = await chat_turn(hass, executing_chat, [{'role': 'user', 'content': 'turn on the desk lamp'}])
     provider.stream_turn.assert_not_called()
-    call.assert_not_called()
+    assert service_calls == []
     if barrier == 'confirm':
         assert any(name == 'approval_required' for name, _ in events)
     else:
@@ -513,7 +507,7 @@ async def test_execution_policy_refusal_never_replays(hass, executing_chat, barr
 
 @pytest.mark.parametrize('change', ['none', 'mode', 'identity', 'scope', 'brightness', 'exposure', 'access_key'])
 @pytest.mark.parametrize('followup', [False, True])
-async def test_chat_approval_binds_ingress_and_revalidates_before_execution(hass, executing_chat, change, followup):
+async def test_chat_approval_binds_ingress_and_revalidates_before_execution(hass, executing_chat, change, followup, service_calls):
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
@@ -553,15 +547,14 @@ async def test_chat_approval_binds_ingress_and_revalidates_before_execution(hass
         from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
         async_expose_entity(hass, 'conversation', 'light.test_desk', False)
     if change == 'access_key': access_key.revoked = True
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record['tool_name'], record['args'], access_key, hass, data)
     assert outcome == ('allowed' if change == 'none' else 'denied')
-    assert call.await_count == (1 if change == 'none' else 0)
+    assert len(service_calls) == (1 if change == 'none' else 0)
 
 
 @pytest.mark.parametrize('failure', ['timeout', 'delivery', 'cancel_delivery', 'done_delivery', 'done_cancel'])
-async def test_chat_command_retains_recovery_through_response_delivery(hass, executing_chat, failure):
+async def test_chat_command_retains_recovery_through_response_delivery(hass, executing_chat, failure, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = executing_chat
     cancel = asyncio.Event()
@@ -572,9 +565,8 @@ async def test_chat_command_retains_recovery_through_response_delivery(hass, exe
         if name == 'done':
             if failure == 'done_delivery': raise ConnectionResetError()
             if failure == 'done_cancel': cancel.set()
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
-        if failure == 'timeout': call.side_effect = TimeoutError()
+    if failure == 'timeout': fail_service(hass, 'light', 'turn_on', TimeoutError())
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         provider = MagicMock()
         kwargs = dict(hass=hass, data=data, access_key=access_key, provider=provider, session=None,
             messages=[{'role': 'user', 'content': 'turn on the desk lamp'}], options={},
@@ -583,7 +575,7 @@ async def test_chat_command_retains_recovery_through_response_delivery(hass, exe
             with pytest.raises(ConnectionResetError): await agent_chat.async_run_agent_turn(**kwargs)
         else:
             await agent_chat.async_run_agent_turn(**kwargs)
-    call.assert_awaited_once()
+    assert len(service_calls) == 1
     provider.stream_turn.assert_not_called()
     assert data.agent_recovery.blocks(access_key.id)
     assert len(data.agent_recovery.records(access_key.id)) == 1
@@ -670,21 +662,20 @@ async def decision_chat_turn(hass, home, *, category='light_on', percent=50, req
     ('state_query', 50, None, 'Please describe the desk lamp'),
 ])
 @pytest.mark.parametrize('routing_mode', ['hybrid', 'auto'])
-async def test_chat_hybrid_uses_real_decision_validation_and_one_dispatch(hass, hybrid_chat, category, percent, service, sentence, routing_mode):
+async def test_chat_hybrid_uses_real_decision_validation_and_one_dispatch(hass, hybrid_chat, category, percent, service, sentence, routing_mode, service_calls):
     await hybrid_chat[0].store.async_patch_settings(agentcli_routing_mode=routing_mode)
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = hybrid_chat
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         provider, events, messages, remote = await decision_chat_turn(hass, hybrid_chat, category=category, percent=percent,
                                                                       sentence=sentence)
     assert remote.await_count == 2
     provider.stream_turn.assert_not_called()
     if service:
         extra = {'brightness_pct': percent} if category == 'light_brightness' else {}
-        call.assert_awaited_once_with('light', service, {'entity_id': ['light.test_desk'], **extra}, blocking=True, return_response=False)
+        assert service_calls == [sent_call('light', service, {'entity_id': ['light.test_desk'], **extra})]
     else:
-        call.assert_not_called()
+        assert service_calls == []
     assert messages[-1]['content'] == (
         await decision_write_reply(hass, 'light', service, matched=service == 'turn_off') if service else 'Desk lamp: Off.')
     assert events[-1] == ('done', {'stop_reason': 'end_turn'})
@@ -797,7 +788,7 @@ async def test_chat_hybrid_cancellation_closes_owned_job_and_never_dispatches(ha
 
 @pytest.mark.parametrize('change', ['none', 'account', 'deleted', 'mode', 'new_candidate', 'alias'])
 @pytest.mark.parametrize('routing_mode', ['hybrid', 'auto'])
-async def test_chat_hybrid_saved_approval_revalidates_decision_constraints(hass, hybrid_chat, change, routing_mode):
+async def test_chat_hybrid_saved_approval_revalidates_decision_constraints(hass, hybrid_chat, change, routing_mode, service_calls):
     await hybrid_chat[0].store.async_patch_settings(agentcli_routing_mode=routing_mode)
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
@@ -827,11 +818,10 @@ async def test_chat_hybrid_saved_approval_revalidates_decision_constraints(hass,
     if change == 'new_candidate':
         entry = er.async_get(hass).async_get_or_create('light', 'test', 'another', original_name='Other lamp')
         hass.states.async_set(entry.entity_id, 'off', {'supported_color_modes': ['brightness']})
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record['tool_name'], record['args'], access_key, hass, data)
     assert outcome == ('allowed' if change == 'none' else 'denied')
-    assert call.await_count == (1 if change == 'none' else 0)
+    assert len(service_calls) == (1 if change == 'none' else 0)
 
 
 async def test_chat_hybrid_requires_decision_account_and_clear_disables_mode(hass, hybrid_chat):
@@ -845,7 +835,7 @@ async def test_chat_hybrid_requires_decision_account_and_clear_disables_mode(has
 
 
 @pytest.mark.parametrize('failure', ['timeout', 'delivery', 'cancel_delivery'])
-async def test_chat_hybrid_recovery_covers_effect_and_response_delivery(hass, hybrid_chat, failure):
+async def test_chat_hybrid_recovery_covers_effect_and_response_delivery(hass, hybrid_chat, failure, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = hybrid_chat
     cancel = asyncio.Event()
@@ -856,10 +846,9 @@ async def test_chat_hybrid_recovery_covers_effect_and_response_delivery(hass, hy
             if failure == 'cancel_delivery': cancel.set()
     async def respond(session, method, path, timeout, payload):
         return chat_decision_wire(payload)
+    if failure == 'timeout': fail_service(hass, 'light', 'turn_on', TimeoutError())
     with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(DecisionProvider, '_request', AsyncMock(side_effect=respond)),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
-        if failure == 'timeout': call.side_effect = TimeoutError()
+          patch.object(DecisionProvider, '_request', AsyncMock(side_effect=respond))):
         kwargs = dict(hass=hass, data=data, access_key=access_key, provider=provider, session=None,
             messages=[{'role': 'user', 'content': 'Please illuminate the desk lamp'}], options={},
             client_ip='agentcli', base_url='http://test', emit=emit, cancel=cancel, routing_language='en')
@@ -869,7 +858,7 @@ async def test_chat_hybrid_recovery_covers_effect_and_response_delivery(hass, hy
             await agent_chat.async_run_agent_turn(**kwargs)
         assert data.agent_recovery.blocks(access_key.id)
         await agent_chat.async_run_agent_turn(**{**kwargs, 'cancel': asyncio.Event()})
-    call.assert_awaited_once()
+    assert len(service_calls) == 1
     provider.stream_turn.assert_not_called()
     assert len(data.agent_recovery.records(access_key.id)) == 1
 
@@ -879,19 +868,18 @@ async def test_chat_hybrid_recovery_covers_effect_and_response_delivery(hass, hy
     ('es', 'Lámpara', 'enciende la lámpara'),
 ])
 @pytest.mark.parametrize('routing_mode', ['local', 'auto'])
-async def test_selected_language_local_chat_executes_without_a_model(hass, executing_chat, language, alias, sentence, routing_mode):
+async def test_selected_language_local_chat_executes_without_a_model(hass, executing_chat, language, alias, sentence, routing_mode, service_calls):
     await executing_chat[0].store.async_patch_settings(agentcli_routing_mode=routing_mode)
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, _ = executing_chat
     await data.store.async_patch_settings(command_routing_languages=[] if routing_mode == "auto" else [language])
     er.async_get(hass).async_update_entity('light.test_desk', aliases={alias})
     with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call,
           patch.object(DecisionProvider, '_request') as remote):
         provider, _, messages = await chat_turn(hass, executing_chat,
             [{'role': 'user', 'content': sentence}], language=language)
     assert messages[-1]['content'] == await decision_write_reply(hass, 'light', 'turn_on', matched=False, language=language)
-    call.assert_awaited_once_with('light', 'turn_on', {'entity_id': ['light.test_desk']}, blocking=True, return_response=False)
+    assert service_calls == [sent_call('light', 'turn_on', {'entity_id': ['light.test_desk']})]
     provider.stream_turn.assert_not_called()
     remote.assert_not_called()
 
@@ -901,7 +889,7 @@ async def test_selected_language_local_chat_executes_without_a_model(hass, execu
     ('es', 'enciende la lámpara', 'Esta orden requiere aprobación en el panel de Phoenix MCP.'),
 ])
 @pytest.mark.parametrize('remove_language', [False, True])
-async def test_multilingual_hybrid_chat_approval_and_language_revalidation(hass, hybrid_chat, language, sentence, pending_text, remove_language):
+async def test_multilingual_hybrid_chat_approval_and_language_revalidation(hass, hybrid_chat, language, sentence, pending_text, remove_language, service_calls):
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.mesa import async_setup_mesa
@@ -914,22 +902,21 @@ async def test_multilingual_hybrid_chat_approval_and_language_revalidation(hass,
         {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}}, default_origin=MetadataOrigin.USER))
     local = {'reason': 'no_match', 'proposal': None, 'elapsed_ms': 1, 'route': 'provider'}
     with (patch.object(chat_routing, 'async_evaluate_command', AsyncMock(return_value=local)),
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, events, messages, remote = await decision_chat_turn(hass, hybrid_chat,
             category='light_on', sentence=sentence, language=language)
         assert pending_text in messages[-1]['content']
         assert any(name == 'approval_required' for name, _ in events)
         assert remote.await_count == 2
         assert all(args.args[4]['state']['language'] == ('zh-CN' if language == 'zh-Hans' else 'es') for args in remote.await_args_list)
-        call.assert_not_called()
+        assert service_calls == []
         provider.stream_turn.assert_not_called()
         record = data.store.get_pending_approvals()[0]
         if remove_language:
             await data.store.async_patch_settings(command_routing_languages=[])
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record['tool_name'], record['args'], access_key, hass, data)
     assert outcome == ('denied' if remove_language else 'allowed')
-    assert call.await_count == (0 if remove_language else 1)
+    assert len(service_calls) == (0 if remove_language else 1)
 
 
 @pytest.mark.parametrize('language', ['zh-Hans', 'es', 'fr', 'unknown'])
@@ -1018,21 +1005,19 @@ def context_messages(sentence='set the desk lamp brightness to 37 percent'):
     return [dict(message) for message in CONTEXT_HISTORY] + [{'role': 'user', 'content': sentence}]
 
 
-async def test_mixed_chat_routes_fixed_numeric_command_and_preserves_history(hass, context_chat):
+async def test_mixed_chat_routes_fixed_numeric_command_and_preserves_history(hass, context_chat, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = context_chat
     messages = context_messages()
     with (patch.object(DecisionProvider, '_request', AsyncMock(return_value=context_response())) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, events, result = await chat_turn(hass, context_chat, messages)
     provider.stream_turn.assert_not_called()
     remote.assert_awaited_once()
     state = remote.await_args.args[4]['state']
     assert state['history'] == CONTEXT_HISTORY
     assert state['candidate']['brightness_pct'] == 37
-    call.assert_awaited_once_with('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37},
-                                 blocking=True, return_response=False)
+    assert service_calls == [sent_call('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37})]
     assert result[:2] == CONTEXT_HISTORY
     assert result[-1]['content'] == await decision_write_reply(hass, 'light', 'turn_on', matched=False)
     assert events[-1] == ('done', {'stop_reason': 'end_turn'})
@@ -1161,7 +1146,7 @@ async def test_context_chat_cancellation_closes_its_request(hass, context_chat, 
 
 @pytest.mark.parametrize('barrier', ['prohibited', 'read_only', 'confirm'])
 @pytest.mark.parametrize('pass_through', [False, True])
-async def test_context_chat_keeps_mesa_and_pass_through_gates(hass, context_chat, barrier, pass_through):
+async def test_context_chat_keeps_mesa_and_pass_through_gates(hass, context_chat, barrier, pass_through, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.mesa import async_setup_mesa
     from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
@@ -1172,18 +1157,17 @@ async def test_context_chat_keeps_mesa_and_pass_through_gates(hass, context_chat
     data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
         {'semantic_profile': {'operational_boundaries': {'control_mode': barrier}}}, default_origin=MetadataOrigin.USER))
     with (patch.object(DecisionProvider, '_request', AsyncMock(return_value=context_response())),
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, events, _ = await chat_turn(hass, context_chat, context_messages())
     provider.stream_turn.assert_not_called()
-    call.assert_not_called()
+    assert service_calls == []
     assert any(name == 'approval_required' for name, _ in events) == (barrier == 'confirm')
     assert not data.command_routing.chat_history._entries
 
 
 @pytest.mark.parametrize('change', ['none', 'account', 'account_back', 'deleted', 'mode', 'target', 'scope',
     'model_proof', 'kind_proof', 'language_proof', 'ingress', 'value'])
-async def test_context_saved_approval_rechecks_provider_and_exact_action(hass, context_chat, change, provider_context_history):
+async def test_context_saved_approval_rechecks_provider_and_exact_action(hass, context_chat, change, provider_context_history, service_calls):
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
@@ -1219,15 +1203,14 @@ async def test_context_saved_approval_rechecks_provider_and_exact_action(hass, c
     if change == 'language_proof': plan['context_review']['language'] = 'zh-Hant'
     if change == 'ingress': plan['ingress'] = 'voice'
     if change == 'value': record['args']['service_data']['brightness_pct'] = 99
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record['tool_name'], record['args'], access_key, hass, data)
     assert outcome == ('allowed' if change == 'none' else 'denied')
-    assert call.await_count == (1 if change == 'none' else 0)
+    assert len(service_calls) == (1 if change == 'none' else 0)
 
 
 @pytest.mark.parametrize('capability', ['deny', 'confirm'])
-async def test_context_keeps_physical_capability_gate(hass, context_chat, capability):
+async def test_context_keeps_physical_capability_gate(hass, context_chat, capability, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = context_chat
     access_key.cap_physical_control = capability
@@ -1236,11 +1219,10 @@ async def test_context_keeps_physical_capability_gate(hass, context_chat, capabi
     hass.states.async_set(entry.entity_id, 'open', {'friendly_name': 'Blind',
         'supported_features': CoverEntityFeature.SET_POSITION})
     with (patch.object(DecisionProvider, '_request', AsyncMock(return_value=context_response())),
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, events, _ = await chat_turn(hass, context_chat,
             context_messages(f'set {entry.entity_id} to 37 percent'))
-    call.assert_not_called()
+    assert service_calls == []
     provider.stream_turn.assert_not_called()
     assert any(name == 'approval_required' for name, _ in events) == (capability == 'confirm')
     assert bool(data.store.get_pending_approvals()) == (capability == 'confirm')
@@ -1251,7 +1233,7 @@ async def test_context_keeps_physical_capability_gate(hass, context_chat, capabi
     ('cover', 'Blind', CoverEntityFeature.SET_POSITION, 'set cover.test_blind to 37 percent', 'set_cover_position', 'position', 37),
 ])
 async def test_context_keeps_local_numeric_projection_for_other_devices(
-        hass, context_chat, domain, name, features, sentence, service, field, value):
+        hass, context_chat, domain, name, features, sentence, service, field, value, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = context_chat
     access_key.permissions = PermissionTree(domains={domain: PermissionNode(state='GREEN')})
@@ -1260,13 +1242,11 @@ async def test_context_keeps_local_numeric_projection_for_other_devices(
     hass.states.async_set(entry.entity_id, 'on' if domain == 'media_player' else 'open',
                           {'friendly_name': name, 'supported_features': features})
     with (patch.object(DecisionProvider, '_request', AsyncMock(return_value=context_response())) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, _, _ = await chat_turn(hass, context_chat, context_messages(sentence))
     provider.stream_turn.assert_not_called()
     assert remote.await_args.args[4]['state']['service']['service_data'] == {field: value}
-    call.assert_awaited_once_with(domain, service, {'entity_id': [entry.entity_id], field: value},
-                                 blocking=True, return_response=False)
+    assert service_calls == [sent_call(domain, service, {'entity_id': [entry.entity_id], field: value})]
     assert not data.command_routing.chat_history._entries
 
 
@@ -1289,21 +1269,20 @@ async def test_context_busy_slot_preserves_other_ingress_job(hass, context_chat)
         data.decision_shadow.task = None
 
 
-async def test_context_interrupted_delivery_retains_write_recovery(hass, context_chat):
+async def test_context_interrupted_delivery_retains_write_recovery(hass, context_chat, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = context_chat
     async def emit(name, payload):
         if name == 'assistant_delta':
             raise ConnectionResetError('delivery interrupted')
     with (patch.object(DecisionProvider, '_request', AsyncMock(return_value=context_response())),
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         with pytest.raises(ConnectionResetError):
             await agent_chat.async_run_agent_turn(
                 hass=hass, data=data, access_key=access_key, provider=MagicMock(), session=None,
                 messages=context_messages(), options={}, client_ip='agentcli', base_url='http://test',
                 emit=emit, cancel=asyncio.Event(), routing_language='en')
-    call.assert_awaited_once()
+    assert len(service_calls) == 1
     assert data.agent_recovery.blocks(access_key.id)
     assert not data.command_routing.chat_history._entries
 
@@ -1328,23 +1307,21 @@ async def test_context_account_change_during_local_recognition_stops_before_hist
 
 
 @pytest.mark.parametrize('decline', [False, True])
-async def test_rich_history_routes_only_after_review_and_preserves_full_fallback(hass, context_chat, provider_context_history, decline):
+async def test_rich_history_routes_only_after_review_and_preserves_full_fallback(hass, context_chat, provider_context_history, decline, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     messages = [*deepcopy(provider_context_history), {'role': 'user', 'content': 'set the desk lamp brightness to 37 percent'}]
     original = deepcopy(messages)
     with (patch.object(DecisionProvider, '_request', AsyncMock(return_value=context_response(decline=decline))) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, _, history = await chat_turn(hass, context_chat, messages)
     remote.assert_awaited_once()
     state = remote.await_args.args[4]['state']
     assert state['history'] == original[:-1] and state['history_format'] == 'provider_messages'
     assert state['candidate']['brightness_pct'] == 37
-    assert provider.stream_turn.called == decline and call.called != decline
+    assert provider.stream_turn.called == decline and bool(service_calls) != decline
     assert history[:len(original)] == original
     if not decline:
-        call.assert_awaited_once_with('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37},
-                                     blocking=True, return_response=False)
+        assert service_calls == [sent_call('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37})]
     assert not context_chat[0].command_routing.chat_history._entries
 
 
@@ -1377,26 +1354,26 @@ async def test_rich_history_refusals_never_dispatch(hass, context_chat, provider
 
 
 @pytest.mark.parametrize('report_matches', [False, True])
-async def test_only_observed_write_result_can_extend_local_history(hass, executing_chat, report_matches):
+async def test_only_observed_write_result_can_extend_local_history(hass, executing_chat, report_matches, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     eid = 'light.test_desk'
-    async def dispatched(*args, **kwargs):
+    async def dispatched(call):
         if report_matches:
             hass.states.async_set(eid, 'on', dict(hass.states.get(eid).attributes))
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', AsyncMock(side_effect=dispatched)) as call):
+    hass.services.async_register('light', 'turn_on', dispatched)
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         provider, _, messages = await chat_turn(hass, executing_chat,
             [{'role': 'user', 'content': 'turn on the desk lamp'}])
         provider.stream_turn.assert_not_called()
-        call.assert_awaited_once()
+        assert len(service_calls) == 1
         followup, _, _ = await chat_turn(hass, executing_chat,
             [*messages, {'role': 'user', 'content': 'what is the state of the desk lamp'}])
     assert followup.stream_turn.called is not report_matches
-    assert call.await_count == 1
+    assert len(service_calls) == 1
 
 
 @pytest.mark.parametrize('category,service', [('light_on', 'turn_on'), ('state_query', None)])
-async def test_qualified_jev_chat_uses_one_joint_request(hass, hybrid_chat, category, service):
+async def test_qualified_jev_chat_uses_one_joint_request(hass, hybrid_chat, category, service, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, _ = hybrid_chat
     store = await llm_accounts._get_secret_store(hass)
@@ -1404,27 +1381,25 @@ async def test_qualified_jev_chat_uses_one_joint_request(hass, hybrid_chat, cate
     async def response(session, method, path, timeout, payload):
         assert set(payload['questions']) == {'route', 'target', 'summary', 'summary_scope', 'act'}
         return {**chat_decision_wire(payload, category), 'model': 'jev-1.13.0'}
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         provider, events, messages, remote = await decision_chat_turn(hass, hybrid_chat, request=response)
     remote.assert_awaited_once()
     provider.stream_turn.assert_not_called()
     if service:
-        call.assert_awaited_once_with('light', service, {'entity_id': ['light.test_desk']}, blocking=True, return_response=False)
+        assert service_calls == [sent_call('light', service, {'entity_id': ['light.test_desk']})]
     else:
-        call.assert_not_called()
+        assert service_calls == []
         assert messages[-1]['content'] == 'Desk lamp: Off.'
     assert events[-1] == ('done', {'stop_reason': 'end_turn'})
     assert data.decision_shadow.summary()['chat_hybrid']['reasons'] == {'plan_ready': 1}
 
 
-async def test_qualified_jev_chat_hands_an_unlock_to_the_conversation_model(hass, hybrid_chat):
+async def test_qualified_jev_chat_hands_an_unlock_to_the_conversation_model(hass, hybrid_chat, service_calls):
     """A lock decision opposite to the sentence never runs; the conversation model answers instead."""
     from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = hybrid_chat
     access_key.permissions.domains['lock'] = PermissionNode(state='GREEN')
-    hass.services.async_register('lock', 'unlock', AsyncMock())
     entry = er.async_get(hass).async_get_or_create('lock', 'test', 'front', original_name='Front door')
     hass.states.async_set(entry.entity_id, 'locked', {'friendly_name': 'Front door'})
     async_expose_entity(hass, 'conversation', entry.entity_id, True)
@@ -1433,12 +1408,11 @@ async def test_qualified_jev_chat_hands_an_unlock_to_the_conversation_model(hass
     async def response(session, method, path, timeout, payload):
         target = next(key for key, item in payload['state']['targets'].items() if item['entity_id'] == entry.entity_id)
         return {**chat_decision_wire(payload, 'lock_unlock', target=target), 'model': 'jev-1.13.0'}
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         provider, events, messages, remote = await decision_chat_turn(hass, hybrid_chat, request=response,
                                                                       sentence='Please secure the Front door')
     remote.assert_awaited_once()
-    call.assert_not_called()
+    assert service_calls == []
     provider.stream_turn.assert_called_once()
     assert data.decision_shadow.summary()['chat_hybrid']['reasons'] == {'operation_unconfirmed': 1}
 
@@ -1457,7 +1431,7 @@ def followup_response(payload, *, value='37', decline=False):
 
 
 @pytest.mark.parametrize('local_chain', [False, True])
-async def test_decision_followup_preserves_history_and_both_execution_proofs(hass, context_chat, local_chain):
+async def test_decision_followup_preserves_history_and_both_execution_proofs(hass, context_chat, local_chain, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, _ = context_chat
     messages = context_messages('I would like Desk lamp at thirty-seven percent now.')
@@ -1466,12 +1440,11 @@ async def test_decision_followup_preserves_history_and_both_execution_proofs(has
         payload = args[4]; captured.append(payload)
         return followup_response(payload)
     with (patch.object(DecisionProvider, '_request', side_effect=response) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         if local_chain:
             _, _, messages = await chat_turn(hass, context_chat, [{'role': 'user', 'content': 'turn on the desk lamp'}])
             messages.append({'role': 'user', 'content': 'I would like Desk lamp at thirty-seven percent now.'})
-            call.reset_mock()
+            service_calls.clear()
         original = json.loads(json.dumps(messages))
         provider, _, history = await chat_turn(hass, context_chat, messages)
     assert remote.await_count == 2
@@ -1482,8 +1455,7 @@ async def test_decision_followup_preserves_history_and_both_execution_proofs(has
     assert captured[1]['state']['candidate_source'] == 'decision'
     assert 'model-selected hypothesis' in captured[1]['questions']['request']['instructions']
     provider.stream_turn.assert_not_called()
-    call.assert_awaited_once_with('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37},
-                                blocking=True, return_response=False)
+    assert service_calls == [sent_call('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37})]
     assert history[:-1] == original
     assert not data.command_routing.chat_history._entries
 
@@ -1522,7 +1494,7 @@ async def test_decision_followup_declines_without_effects(hass, context_chat, ca
 
 
 @pytest.mark.parametrize('change', ['none', 'account', 'competitor', 'value', 'context_proof', 'source_proof', 'context_removed'])
-async def test_decision_followup_approval_revalidates_combined_plan(hass, context_chat, change):
+async def test_decision_followup_approval_revalidates_combined_plan(hass, context_chat, change, service_calls):
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
@@ -1552,11 +1524,10 @@ async def test_decision_followup_approval_revalidates_combined_plan(hass, contex
     if change == 'context_proof': del plan['context_review']['proposal']
     if change == 'source_proof': del plan['decision_batch']
     if change == 'context_removed': del plan['context_review']
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record['tool_name'], record['args'], access_key, hass, data)
     assert outcome == ('allowed' if change == 'none' else 'denied')
-    assert call.await_count == (1 if change == 'none' else 0)
+    assert len(service_calls) == (1 if change == 'none' else 0)
 
 
 async def test_decision_followup_uses_one_deadline_for_both_requests(hass, context_chat):
@@ -1610,7 +1581,7 @@ async def test_decision_followup_wait_preserves_current_authority(hass, context_
 
 @pytest.mark.parametrize('language', ['es', 'es-MX', 'zh-Hans', 'zh-CN'])
 @pytest.mark.parametrize('decline', [False, True])
-async def test_multilingual_joint_followup_uses_whole_history_and_numeric_evidence(hass, context_chat, language, decline):
+async def test_multilingual_joint_followup_uses_whole_history_and_numeric_evidence(hass, context_chat, language, decline, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     messages = [
         {'role': 'user', 'content': 'Solo explica comandos, no operes dispositivos.' if decline else '¿Qué es el brillo?'},
@@ -1631,19 +1602,17 @@ async def test_multilingual_joint_followup_uses_whole_history_and_numeric_eviden
             assert payload['state']['candidate']['brightness_pct'] == 37
         return followup_response(payload, decline=decline)
     with (patch.object(DecisionProvider, '_request', side_effect=response) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, _, history = await chat_turn(hass, context_chat, messages, language=language)
     assert remote.await_count == 2
-    assert call.await_count == (0 if decline else 1)
+    assert len(service_calls) == (0 if decline else 1)
     assert provider.stream_turn.called is decline
     assert history[:3] == messages[:3]
     if not decline:
-        call.assert_awaited_once_with('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37},
-                                     blocking=True, return_response=False)
+        assert service_calls == [sent_call('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37})]
 
 
-async def test_traditional_chinese_followup_checks_history_and_source_value(hass, context_chat):
+async def test_traditional_chinese_followup_checks_history_and_source_value(hass, context_chat, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     messages = context_messages('請把 Desk lamp 的亮度設為百分之三十七。')
     async def respond(*args):
@@ -1654,13 +1623,11 @@ async def test_traditional_chinese_followup_checks_history_and_source_value(hass
             assert payload['state']['candidate']['brightness_pct'] == 37
         return followup_response(payload)
     with (patch.object(DecisionProvider, '_request', side_effect=respond) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, _, _ = await chat_turn(hass, context_chat, messages, language='zh-Hant')
     assert remote.await_count == 2
     provider.stream_turn.assert_not_called()
-    call.assert_awaited_once_with('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37},
-                                 blocking=True, return_response=False)
+    assert service_calls == [sent_call('light', 'turn_on', {'entity_id': ['light.test_desk'], 'brightness_pct': 37})]
 
 
 async def test_categorical_followup_routes_with_more_than_common_catalog_limit(hass, context_chat):
@@ -1704,7 +1671,7 @@ def reference_chat_wire(payload, category='light_off', *, restrict=False):
 @pytest.mark.parametrize('category,sentence,service', [('light_on', 'turn it on', 'turn_on'),
     ('light_off', 'turn it off', 'turn_off'), ('state_query', 'is it on?', None)])
 @pytest.mark.parametrize('local_chain', [False, True])
-async def test_chat_reference_uses_full_history_and_guarded_dispatch(hass, context_chat, category, sentence, service, local_chain):
+async def test_chat_reference_uses_full_history_and_guarded_dispatch(hass, context_chat, category, sentence, service, local_chain, service_calls):
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, _ = context_chat
     history = [{'role': 'user', 'content': 'what is the state of Desk lamp'},
@@ -1718,16 +1685,15 @@ async def test_chat_reference_uses_full_history_and_guarded_dispatch(hass, conte
         seen.append(args[4])
         return reference_chat_wire(args[4], category)
     with (patch.object(DecisionProvider, '_request', side_effect=response) as request,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, events, returned = await chat_turn(hass, context_chat, [*history, {'role': 'user', 'content': sentence}])
     assert not provider.stream_turn.called, data.decision_shadow.summary()
     assert request.await_count == 2
     assert seen[1]['state']['history'] == without_routing_marks(original)
     assert returned[:len(original)] == original and events[-1] == ('done', {'stop_reason': 'end_turn'})
     assert not data.command_routing.chat_history._entries
-    if service: call.assert_awaited_once_with('light', service, {'entity_id': ['light.test_desk']}, blocking=True, return_response=False)
-    else: call.assert_not_called()
+    if service: assert service_calls == [sent_call('light', service, {'entity_id': ['light.test_desk']})]
+    else: assert service_calls == []
 
 
 @pytest.mark.parametrize('failure', ['restriction', 'malformed', 'uncertain', 'timeout'])
@@ -1754,7 +1720,7 @@ async def test_reference_not_attempted_after_errors_and_never_overrides_restrict
 
 
 @pytest.mark.parametrize('change', ['none', 'alias', 'reference_proof', 'proposal'])
-async def test_reference_approval_rechecks_bound_plan(hass, context_chat, change):
+async def test_reference_approval_rechecks_bound_plan(hass, context_chat, change, service_calls):
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
@@ -1770,11 +1736,10 @@ async def test_reference_approval_rechecks_bound_plan(hass, context_chat, change
                 {'role': 'user', 'content': 'turn it on'}]
     async def response(*args): return reference_chat_wire(args[4], 'light_on')
     with (patch.object(DecisionProvider, '_request', side_effect=response),
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, events, _ = await chat_turn(hass, context_chat, messages)
     assert not provider.stream_turn.called, data.decision_shadow.summary()
-    call.assert_not_called()
+    assert service_calls == []
     assert any(name == 'approval_required' for name, _ in events)
     record = data.store.get_pending_approvals()[0]
     plan = record['args'][COMMAND_ROUTING_PLAN_KEY]
@@ -1783,11 +1748,10 @@ async def test_reference_approval_rechecks_bound_plan(hass, context_chat, change
     if change == 'reference_proof': plan['reference_review']['proposal'] = 'changed'
     if change == 'proposal': plan['proposal']['intent'] = 'HassTurnOff'
     assert plan_is_current(plan, hass, data, access_key) is (change == 'none')
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record['tool_name'], record['args'], access_key, hass, data)
     assert outcome == ('allowed' if change == 'none' else 'denied')
-    assert call.await_count == (1 if change == 'none' else 0)
+    assert len(service_calls) == (1 if change == 'none' else 0)
 
 
 async def test_reference_and_explicit_selection_share_total_deadline(hass, context_chat):
@@ -1849,7 +1813,7 @@ async def test_repeated_reference_cannot_reuse_stale_or_unconfirmed_subject(hass
 
 
 @pytest.mark.parametrize('restricted', [False, True])
-async def test_temporal_chat_command_preserves_full_history_review(hass, context_chat, restricted):
+async def test_temporal_chat_command_preserves_full_history_review(hass, context_chat, restricted, service_calls):
     from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = context_chat
@@ -1869,27 +1833,24 @@ async def test_temporal_chat_command_preserves_full_history_review(hass, context
                        'probabilities': {key: float(key == choices.get(question, 'none')) for key in spec['criteria']}}
             for question, spec in payload['questions'].items()}}
     with (patch.object(DecisionProvider, '_request', side_effect=respond) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, _, returned = await chat_turn(hass, context_chat, context_messages('Set Test clock to 18:30'))
     assert remote.await_count == 2, data.decision_shadow.summary()
     assert seen[-1]['state']['history'] == CONTEXT_HISTORY
     assert seen[-1]['state']['candidate']['value'] == '18:30:00'
     assert returned[:len(CONTEXT_HISTORY)] == CONTEXT_HISTORY
     assert provider.stream_turn.called is restricted
-    if restricted: call.assert_not_called()
+    if restricted: assert service_calls == []
     else:
-        call.assert_awaited_once_with('time', 'set_value', {'entity_id': [entry.entity_id], 'time': '18:30:00'},
-                                     blocking=True, return_response=False)
+        assert service_calls == [sent_call('time', 'set_value', {'entity_id': [entry.entity_id], 'time': '18:30:00'})]
 
 
 @pytest.mark.parametrize('restricted', [False, True])
-async def test_option_command_in_chat_rechecks_complete_history(hass, context_chat, restricted):
+async def test_option_command_in_chat_rechecks_complete_history(hass, context_chat, restricted, service_calls):
     from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, access_key = context_chat
     access_key.permissions.domains['select'] = PermissionNode(state='GREEN')
-    hass.services.async_register('select', 'select_option', AsyncMock())
     entry = er.async_get(hass).async_get_or_create('select', 'test', 'mode', original_name='Test mode')
     hass.states.async_set(entry.entity_id, 'Home', {'friendly_name': 'Test mode', 'options': ['Home', 'Away']})
     async_expose_entity(hass, 'conversation', entry.entity_id, True)
@@ -1906,8 +1867,7 @@ async def test_option_command_in_chat_rechecks_complete_history(hass, context_ch
             'probabilities': {key: float(key == choices.get(question, 'none')) for key in spec['criteria']}}
             for question, spec in payload['questions'].items()}}
     with (patch.object(DecisionProvider, '_request', side_effect=respond) as remote,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, _, returned = await chat_turn(hass, context_chat, context_messages('Set Test mode to Away'))
     assert remote.await_count == 2, data.decision_shadow.summary()
     assert 'attribute' in seen[0]['questions']
@@ -1916,16 +1876,15 @@ async def test_option_command_in_chat_rechecks_complete_history(hass, context_ch
     assert returned[:len(CONTEXT_HISTORY)] == CONTEXT_HISTORY
     assert provider.stream_turn.called is restricted
     if restricted:
-        call.assert_not_called()
+        assert service_calls == []
     else:
-        call.assert_awaited_once_with('select', 'select_option',
-                                     {'entity_id': [entry.entity_id], 'option': 'Away'},
-                                     blocking=True, return_response=False)
+        assert service_calls == [sent_call('select', 'select_option',
+                                     {'entity_id': [entry.entity_id], 'option': 'Away'})]
 
 
 @pytest.mark.parametrize('mode,contextual', [('hybrid', False), ('auto', False), ('off', False), ('auto', True)])
 async def test_custom_sentence_keeps_precedence_through_chat(
-        hass, context_chat, custom_sentence_recognition, mode, contextual):
+        hass, context_chat, custom_sentence_recognition, mode, contextual, service_calls):
     data, _ = context_chat
     await data.store.async_patch_settings(agentcli_routing_mode=mode, agentcli_routing_shadow_enabled=True)
     sentence = 'turn on the desk lamp'
@@ -1938,13 +1897,12 @@ async def test_custom_sentence_keeps_precedence_through_chat(
     from custom_components.phoenix_mcp.tools import service as service_tools
     with (patch.object(DecisionProvider, '_request', AsyncMock(side_effect=respond)) as remote,
           patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(data.decision_shadow, 'start', wraps=data.decision_shadow.start) as start,
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(data.decision_shadow, 'start', wraps=data.decision_shadow.start) as start):
         provider, _, result = await chat_turn(hass, context_chat, messages)
     provider.stream_turn.assert_called_once()
     assert result[-1]['content'] == 'Normal provider reply'
     remote.assert_not_called()
     start.assert_not_called()
-    call.assert_not_called()
+    assert service_calls == []
     assert data.command_routing.chat_reasons == {'custom_sentence': 1}
     assert data.store.get_pending_approvals() == []

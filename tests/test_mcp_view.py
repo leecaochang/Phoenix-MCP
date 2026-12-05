@@ -6,12 +6,14 @@ from types import SimpleNamespace
 
 import hashlib
 import json
+import os
 import secrets
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.network import is_hass_url
 from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp.const import (
@@ -477,8 +479,8 @@ async def test_mcp_post_rejects_untrusted_origin(hass: HomeAssistant):
         headers={"Authorization": f"Bearer {raw}", "Origin": "https://evil.example"},
         body=body,
     )
-    with patch("homeassistant.helpers.network.is_hass_url", return_value=False):
-        result = await view.post(request)
+    hass.config.external_url = "https://home.example"
+    result = await view.post(request)
 
     assert result.status == 403
 
@@ -498,8 +500,9 @@ async def test_mcp_post_allows_trusted_origin(hass: HomeAssistant):
         headers={"Authorization": f"Bearer {raw}", "Origin": "https://home.example"},
         body=body,
     )
-    with patch("homeassistant.helpers.network.is_hass_url", return_value=True):
-        result = await view.post(request)
+    # Core's own check matches the Origin against the configured external URL.
+    hass.config.external_url = "https://home.example"
+    result = await view.post(request)
 
     assert result.status == 200
 
@@ -535,9 +538,11 @@ async def test_mcp_post_malformed_origin_is_403_not_500(hass: HomeAssistant):
         headers={"Authorization": f"Bearer {raw}", "Origin": "http://[::1"},
         body=body,
     )
-    with patch("homeassistant.helpers.network.is_hass_url",
-               side_effect=ValueError("Invalid IPv6 URL")):
-        result = await view.post(request)
+    hass.config.external_url = "https://home.example"
+    # Core's own parser raises on this Origin.
+    with pytest.raises(ValueError):
+        is_hass_url(hass, "http://[::1")
+    result = await view.post(request)
 
     assert result.status == 403
 
@@ -1557,24 +1562,21 @@ async def test_list_blueprints_forbidden_without_cap(hass: HomeAssistant):
 
 
 @pytest.mark.asyncio
-async def test_list_blueprints_lists_with_inputs(hass: HomeAssistant):
+async def test_list_blueprints_lists_with_inputs(tmp_path, hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    bp = MagicMock()
-    bp.metadata = {"name": "Motion Light", "description": "d", "input": {"motion": {}}, "source_url": "u"}
-    dom_bp = MagicMock()
-    dom_bp.async_get_blueprints = AsyncMock(return_value={"author/motion.yaml": bp})
-    with patch("homeassistant.components.automation.async_get_blueprints", return_value=dom_bp), \
-         patch("homeassistant.components.script.async_get_blueprints", return_value=dom_bp):
-        res, _m, _r, outcome = await _dispatch_mcp(
-            "tools/call", 3, {"name": "list_blueprints", "arguments": {"domain": "automation"}},
-            access_key, hass, data, "127.0.0.1", base_url="http://h",
-        )
+    await _bp_env(hass, tmp_path, body=_blueprint_yaml("motion"))
+    res, _m, _r, outcome = await _dispatch_mcp(
+        "tools/call", 3, {"name": "list_blueprints", "arguments": {"domain": "automation"}},
+        access_key, hass, data, "127.0.0.1", base_url="http://h",
+    )
     assert outcome == "allowed"
     payload = json.loads(res["result"]["content"][0]["text"])
-    assert payload["count"] == 1
-    row = payload["blueprints"][0]
+    # Core copies its own example blueprints into the folder when automation sets up.
+    assert payload["count"] == len(payload["blueprints"]) == 3
+    assert {r["path"] for r in payload["blueprints"]} - {"author/motion.yaml"} == _CORE_EXAMPLES
+    (row,) = [r for r in payload["blueprints"] if r["path"] == "author/motion.yaml"]
     assert row["name"] == "Motion Light"
     assert row["domain"] == "automation"
     assert row["path"] == "author/motion.yaml"
@@ -1588,10 +1590,8 @@ async def test_list_blueprints_warns_when_a_domain_cannot_be_read(hass: HomeAssi
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    with patch("homeassistant.components.automation.async_get_blueprints",
-               side_effect=RuntimeError("boom")), \
-         patch("homeassistant.components.script.async_get_blueprints",
-               side_effect=RuntimeError("boom")):
+    with (patch("homeassistant.components.automation.async_get_blueprints", autospec=True, side_effect=RuntimeError("boom")),  # Core cannot: reading a blueprint domain never raises on demand
+          patch("homeassistant.components.script.async_get_blueprints", autospec=True, side_effect=RuntimeError("boom"))):  # Core cannot: reading a blueprint domain never raises on demand
         res, _m, _r, outcome = await _dispatch_mcp(
             "tools/call", 3, {"name": "list_blueprints", "arguments": {}},
             access_key, hass, data, "127.0.0.1", base_url="http://h",
@@ -1604,51 +1604,59 @@ async def test_list_blueprints_warns_when_a_domain_cannot_be_read(hass: HomeAssi
 
 
 @pytest.mark.asyncio
-async def test_list_blueprints_warns_about_blueprints_that_failed_to_load(hass: HomeAssistant):
+async def test_list_blueprints_warns_about_blueprints_that_failed_to_load(tmp_path, hass: HomeAssistant):
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    ok = MagicMock()
-    ok.metadata = {"name": "Fine"}
-    dom_bp = MagicMock()
+    await _bp_env(hass, tmp_path, body=_blueprint_yaml("sensor", name="Fine"), rel="a/ok.yaml")
     # HA stores a blueprint that failed to parse as its own exception.
-    dom_bp.async_get_blueprints = AsyncMock(
-        return_value={"a/ok.yaml": ok, "a/broken.yaml": ValueError("bad yaml")})
-    with patch("homeassistant.components.automation.async_get_blueprints", return_value=dom_bp):
-        res, _m, _r, outcome = await _dispatch_mcp(
-            "tools/call", 3, {"name": "list_blueprints", "arguments": {"domain": "automation"}},
-            access_key, hass, data, "127.0.0.1", base_url="http://h",
-        )
+    await _bp_env(hass, tmp_path, body="blueprint: [not, a, mapping\n", rel="a/broken.yaml")
+    res, _m, _r, outcome = await _dispatch_mcp(
+        "tools/call", 3, {"name": "list_blueprints", "arguments": {"domain": "automation"}},
+        access_key, hass, data, "127.0.0.1", base_url="http://h",
+    )
     assert outcome == "allowed"
     payload = json.loads(res["result"]["content"][0]["text"])
-    assert payload["count"] == 1
+    # Core's own example blueprints are listed beside the one that loaded; the broken one is not.
+    assert payload["count"] == 3
+    assert {r["path"] for r in payload["blueprints"]} == {"a/ok.yaml", *_CORE_EXAMPLES}
     assert payload["warnings"] == ["1 automation blueprint(s) failed to load and were omitted."]
 
 
 # --- get_blueprint ---
 
-def _bp_env(hass, tmp_path, body="blueprint:\n  name: X\ntrigger:\n  - platform: state\n    entity_id: !input sensor\n"):
-    """A blueprint HA has enumerated, backed by a real file on disk."""
+def _blueprint_yaml(input_name: str, *, name: str = "Motion Light", padding: int = 0) -> str:
+    """An automation blueprint Core loads, with one input; ``padding`` adds a comment of that many bytes."""
+    return (f"blueprint:\n  name: {name}\n  description: d\n  domain: automation\n"
+            f"  source_url: https://example.com/motion.yaml\n  input:\n    {input_name}: {{}}\n"
+            f"triggers:\n  - trigger: state\n    entity_id: !input {input_name}\nactions: []\n"
+            + (f"# {'x' * padding}\n" if padding else ""))
+
+
+# The example blueprints Core's automation setup copies into an absent blueprints/automation folder.
+_CORE_EXAMPLES = {"homeassistant/motion_light.yaml", "homeassistant/notify_leaving_zone.yaml"}
+
+
+async def _bp_env(hass, tmp_path, body=None, rel="author/motion.yaml"):
+    """A blueprint file in the config folder, which Core's blueprint loader enumerates for real.
+
+    Setup's copy of Core's example blueprints settles first, so the folder always holds them too.
+    """
     import os
+    await hass.async_block_till_done()
     hass.config.config_dir = str(tmp_path)
-    os.makedirs(os.path.join(str(tmp_path), "blueprints", "automation", "author"), exist_ok=True)
-    with open(os.path.join(str(tmp_path), "blueprints", "automation", "author", "motion.yaml"),
-              "w", encoding="utf-8") as f:
-        f.write(body)
-    bp = MagicMock()
-    bp.metadata = {"name": "Motion Light", "description": "d", "input": {"sensor": {}}, "source_url": "u"}
-    dom_bp = MagicMock()
-    dom_bp.async_get_blueprints = AsyncMock(return_value={"author/motion.yaml": bp})
-    return dom_bp
+    target = os.path.join(str(tmp_path), "blueprints", "automation", *rel.split("/"))
+    os.makedirs(os.path.dirname(target), exist_ok=True)
+    with open(target, "w", encoding="utf-8") as f:
+        f.write(_blueprint_yaml("sensor") if body is None else body)
 
 
-async def _get_blueprint(args, access_key, hass, data, dom_bp):
-    with patch("homeassistant.components.automation.async_get_blueprints", return_value=dom_bp), \
-         patch("homeassistant.components.script.async_get_blueprints", return_value=dom_bp):
-        return await _dispatch_mcp(
-            "tools/call", 3, {"name": "get_blueprint", "arguments": args},
-            access_key, hass, data, "127.0.0.1", base_url="http://h",
-        )
+async def _get_blueprint(args, access_key, hass, data):
+    """Call get_blueprint through MCP dispatch."""
+    return await _dispatch_mcp(
+        "tools/call", 3, {"name": "get_blueprint", "arguments": args},
+        access_key, hass, data, "127.0.0.1", base_url="http://h",
+    )
 
 
 @pytest.mark.asyncio
@@ -1656,9 +1664,9 @@ async def test_get_blueprint_forbidden_without_cap(tmp_path, hass: HomeAssistant
     access_key, _ = _make_access_key(cap_config_read="deny")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    dom_bp = _bp_env(hass, tmp_path)
+    await _bp_env(hass, tmp_path)
     res, _m, _r, outcome = await _get_blueprint(
-        {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data, dom_bp)
+        {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data)
     assert outcome == "denied"
     assert res["result"].get("isError") is True
 
@@ -1668,9 +1676,9 @@ async def test_get_blueprint_returns_source_with_inputs(tmp_path, hass: HomeAssi
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    dom_bp = _bp_env(hass, tmp_path)
+    await _bp_env(hass, tmp_path)
     res, _m, _r, outcome = await _get_blueprint(
-        {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data, dom_bp)
+        {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data)
     assert outcome == "allowed"
     body = json.loads(res["result"]["content"][0]["text"])
     assert body["name"] == "Motion Light"
@@ -1684,9 +1692,9 @@ async def test_get_blueprint_unknown_path_not_found(tmp_path, hass: HomeAssistan
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    dom_bp = _bp_env(hass, tmp_path)
+    await _bp_env(hass, tmp_path)
     res, _m, _r, outcome = await _get_blueprint(
-        {"domain": "automation", "path": "author/nope.yaml"}, access_key, hass, data, dom_bp)
+        {"domain": "automation", "path": "author/nope.yaml"}, access_key, hass, data)
     assert outcome == "not_found"
     assert res["result"].get("isError") is True
 
@@ -1698,9 +1706,9 @@ async def test_get_blueprint_traversal_is_not_expressible(tmp_path, path, hass: 
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    dom_bp = _bp_env(hass, tmp_path)
+    await _bp_env(hass, tmp_path)
     _res, _m, _r, outcome = await _get_blueprint(
-        {"domain": "automation", "path": path}, access_key, hass, data, dom_bp)
+        {"domain": "automation", "path": path}, access_key, hass, data)
     assert outcome == "not_found"
 
 
@@ -1709,10 +1717,9 @@ async def test_get_blueprint_reports_a_blueprint_that_failed_to_load(tmp_path, h
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    dom_bp = MagicMock()
-    dom_bp.async_get_blueprints = AsyncMock(return_value={"a/bad.yaml": ValueError("bad yaml")})
+    await _bp_env(hass, tmp_path, body="blueprint: [not, a, mapping\n", rel="a/bad.yaml")
     res, _m, _r, outcome = await _get_blueprint(
-        {"domain": "automation", "path": "a/bad.yaml"}, access_key, hass, data, dom_bp)
+        {"domain": "automation", "path": "a/bad.yaml"}, access_key, hass, data)
     assert outcome == "invalid_request"
     assert "failed to load" in res["result"]["content"][0]["text"]
 
@@ -1722,9 +1729,9 @@ async def test_get_blueprint_rejects_a_bad_domain(tmp_path, hass: HomeAssistant)
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    dom_bp = _bp_env(hass, tmp_path)
+    await _bp_env(hass, tmp_path)
     _res, _m, _r, outcome = await _get_blueprint(
-        {"domain": "light", "path": "author/motion.yaml"}, access_key, hass, data, dom_bp)
+        {"domain": "light", "path": "author/motion.yaml"}, access_key, hass, data)
     assert outcome == "invalid_request"
 
 
@@ -1733,9 +1740,9 @@ async def test_get_blueprint_missing_path_argument(tmp_path, hass: HomeAssistant
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    dom_bp = _bp_env(hass, tmp_path)
+    await _bp_env(hass, tmp_path)
     _res, _m, _r, outcome = await _get_blueprint(
-        {"domain": "automation"}, access_key, hass, data, dom_bp)
+        {"domain": "automation"}, access_key, hass, data)
     assert outcome == "invalid_request"
 
 
@@ -1746,9 +1753,9 @@ async def test_get_blueprint_oversized_file_refused(tmp_path, hass: HomeAssistan
     access_key, _ = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    dom_bp = _bp_env(hass, tmp_path, body="x" * (MAX_FILE_BYTES + 1))
+    await _bp_env(hass, tmp_path, body=_blueprint_yaml("sensor", padding=MAX_FILE_BYTES))
     res, _m, _r, outcome = await _get_blueprint(
-        {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data, dom_bp)
+        {"domain": "automation", "path": "author/motion.yaml"}, access_key, hass, data)
     assert outcome == "invalid_request"
     assert "maximum readable size" in res["result"]["content"][0]["text"]
 
@@ -1779,7 +1786,7 @@ async def test_get_logs_returns_entries_when_system_log_present(hass: HomeAssist
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
-    attach_log_store(hass, make_log_store([make_log_entry()]))
+    await attach_log_store(hass, make_log_store([make_log_entry()]))
     res, _m, _r, outcome = await _dispatch_mcp(
         "tools/call", 3, {"name": "get_logs", "arguments": {}},
         access_key, hass, data, "127.0.0.1", base_url="http://h",
@@ -2019,11 +2026,10 @@ async def test_authoring_write_failure_is_not_audited_as_denied(hass: HomeAssist
     async def _ok(*_a, **_k):
         return {"alias": "x"}
 
-    async def _fail(*_a, **_k):
-        raise OSError("disk full")
+    # A directory where automations.yaml belongs: the real write fails with an OSError.
+    os.mkdir(hass.config.path("automations.yaml"))
 
-    with patch.object(authoring, "_validate_automation_config", _ok), \
-         patch.object(hass, "async_add_executor_job", _fail):
+    with patch.object(authoring, "_validate_automation_config", _ok):
         result, _m, _r, outcome = await _dispatch_mcp(
             "tools/call", 7,
             {"name": "create_automation", "arguments": {"config": {"alias": "x", "triggers": [], "actions": []}}},
@@ -3854,26 +3860,35 @@ def test_inline_resolved_reports_execution_failure_with_executor_error():
 # ---------------------------------------------------------------------------
 
 
+async def _assist_api_set_up(hass: HomeAssistant) -> None:
+    """Set up the components that register Core's Assist LLM API."""
+    for domain in ("homeassistant", "llm", "intent"):
+        assert await async_setup_component(hass, domain, {})
+    await hass.async_block_till_done()
+
+
+def _llm_context():
+    """A minimal LLMContext for asking Core for its Assist API directly."""
+    from homeassistant.helpers import llm as ha_llm
+
+    return ha_llm.LLMContext(platform="phoenix_mcp", context=None, language="en",
+                             assistant="conversation", device_id=None)
+
+
 @pytest.mark.asyncio
-async def test_get_ha_assist_api_builds_a_context_the_live_ha_accepts():
-    """Constructing LLMContext must not raise on the installed HA."""
+async def test_get_ha_assist_api_builds_a_context_the_live_ha_accepts(hass: HomeAssistant):
+    """Constructing LLMContext must not raise on the installed HA, and Core's Assist API accepts it."""
     import dataclasses
-    from types import SimpleNamespace
 
     from homeassistant.helpers import llm as ha_llm
 
     from custom_components.phoenix_mcp.tool_dispatch import _get_ha_assist_api
 
-    captured = {}
+    await _assist_api_set_up(hass)
+    instance = await _get_ha_assist_api(hass)
+    assert instance.api.id == ha_llm.LLM_API_ASSIST
 
-    async def _fake_get_api(hass, api_id, llm_context):
-        captured["ctx"] = llm_context
-        return SimpleNamespace(api=SimpleNamespace(name="Assist"))
-
-    with patch.object(ha_llm, "async_get_api", new=_fake_get_api):
-        await _get_ha_assist_api(MagicMock())
-
-    ctx = captured["ctx"]
+    ctx = instance.llm_context
     assert isinstance(ctx, ha_llm.LLMContext)
     # Every field it was given is one the live dataclass declares. A field HA
     # removed (user_prompt) must not be passed.
@@ -3885,27 +3900,24 @@ async def test_get_ha_assist_api_builds_a_context_the_live_ha_accepts():
 @pytest.mark.asyncio
 async def test_prompts_list_returns_the_assist_prompt_for_a_pass_through_access_key(hass: HomeAssistant):
     """prompts/list returns the Assist prompt for a pass-through access key, not []."""
-    from types import SimpleNamespace
-
     from homeassistant.helpers import llm as ha_llm
 
     access_key, _ = _make_access_key()
     access_key.pass_through = True
     data = _make_data(access_key)
     hass = await prepare_mcp_hass(hass, data)
+    await _assist_api_set_up(hass)
+    # Core names its Assist API for the panel ("Device control"), not "Assist".
+    api_name = (await ha_llm.async_get_api(hass, ha_llm.LLM_API_ASSIST, _llm_context())).api.name
 
-    async def _fake_get_api(hass_, api_id, llm_context):
-        return SimpleNamespace(api=SimpleNamespace(name="Assist"))
-
-    with patch.object(ha_llm, "async_get_api", new=_fake_get_api):
-        res, _m, _r, _o = await _dispatch_mcp(
-            "prompts/list", 1, {}, access_key, hass, data, "127.0.0.1",
-            base_url="http://homeassistant.local",
-        )
+    res, _m, _r, _o = await _dispatch_mcp(
+        "prompts/list", 1, {}, access_key, hass, data, "127.0.0.1",
+        base_url="http://homeassistant.local",
+    )
 
     prompts = res["result"]["prompts"]
     assert prompts, "pass-through prompts/list returned nothing; the Assist lookup is failing again"
-    assert "Assist" in prompts[0]["name"]
+    assert prompts[0]["name"] == f"Default prompt for Home Assistant {api_name}"
 
 
 # --- the inline wait steps aside once a backlog exists (batch approval) --------

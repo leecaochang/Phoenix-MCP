@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.util.dt import utcnow
+from pytest_homeassistant.common import async_mock_service
 
 from custom_components.phoenix_mcp.const import UNKNOWN_ARGUMENT_PROTECTED_FIELDS
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
@@ -129,26 +130,26 @@ def test_error_bounds_and_nested_parameter_names():
     ('automation', 'reload', 'cap_yaml_edit'),
 ])
 @pytest.mark.parametrize('mode', ['allow', 'confirm', 'deny'])
-async def test_service_argument_errors_preserve_capability_priority(hass, domain, service, cap, mode):
-    with patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call:
-        result, outcome, _ = await _call_tool('call_service', {
-            'service': {'domain': domain, 'name': service}, 'tragets': [],
-        }, access_key(**{cap: mode}), hass, MagicMock())
+async def test_service_argument_errors_preserve_capability_priority(hass, service_calls, domain, service, cap, mode):
+    # A real restart would stop the test's Home Assistant, so that one service only records.
+    restarts = async_mock_service(hass, 'homeassistant', 'restart')
+    result, outcome, _ = await _call_tool('call_service', {
+        'service': {'domain': domain, 'name': service}, 'tragets': [],
+    }, access_key(**{cap: mode}), hass, MagicMock())
     assert outcome == ('denied' if mode == 'deny' else 'invalid_request')
     assert ('Valid parameters' in result['content'][0]['text']) == (mode != 'deny')
-    call.assert_not_called()
+    assert service_calls == [] and restarts == []
 
 
-async def test_service_typo_cannot_actuate_domain_fallback(hass):
+async def test_service_typo_cannot_actuate_domain_fallback(hass, service_calls):
     hass.states.async_set('light.one', 'off')
     hass.states.async_set('light.two', 'off')
     data = MagicMock()
-    with patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call:
-        result, outcome, _ = await _call_tool('call_service', {
-            'service': {'domain': 'light', 'name': 'turn_on'}, 'target': [{'kind': 'entity', 'ids': ['light.one']}],
-        }, access_key(), hass, data)
+    result, outcome, _ = await _call_tool('call_service', {
+        'service': {'domain': 'light', 'name': 'turn_on'}, 'target': [{'kind': 'entity', 'ids': ['light.one']}],
+    }, access_key(), hass, data)
     assert outcome == 'invalid_request' and 'targets' in result['content'][0]['text']
-    call.assert_not_called()
+    assert service_calls == []
     assert not data.mock_calls
 
 

@@ -8,12 +8,15 @@ not_found for a missing device and an inaccessible one.
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 import uuid
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
+from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
 from homeassistant.const import EntityCategory
 from homeassistant.auth.models import Group
 from homeassistant.core import Context, HomeAssistant
@@ -21,6 +24,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -55,6 +59,19 @@ def _access_key(
 
 def _result_json(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
+
+
+def _during_fuzzy_ranking(hass: HomeAssistant, change):
+    """Run `change` on the event loop while the real executor job ranks fuzzy matches."""
+    from custom_components.phoenix_mcp.tools import discovery
+
+    rank = discovery._fuzzy_search_matches
+
+    def ranked_after_change(matches, query):
+        asyncio.run_coroutine_threadsafe(change(), hass.loop).result(timeout=5)
+        return rank(matches, query)
+
+    return patch.object(discovery, "_fuzzy_search_matches", ranked_after_change)
 
 
 @pytest.fixture
@@ -948,13 +965,13 @@ class TestSearchByRadioAndIntegration:
         assert outcome == "allowed"
         assert {row["entity_id"].split(".")[1] for row in _result_json(content)["entities"]} == expected
 
-    async def test_a_child_device_is_read_without_core_compatibility_reports(self, hass, radio_env):
+    async def test_a_child_device_is_read_without_core_compatibility_reports(self, hass, radio_env, caplog):
         # connections is a deprecated shim on a child device; reading it reports
         # usage and stops working in a later Home Assistant release.
-        with patch("homeassistant.helpers.device_registry.report_usage") as report:
-            content, outcome, _ = await _call("search_entities", {"radio": "bluetooth"}, _radio_key(), hass)
+        caplog.set_level(logging.WARNING, logger="homeassistant.helpers.frame")
+        content, outcome, _ = await _call("search_entities", {"radio": "bluetooth"}, _radio_key(), hass)
         assert outcome == "allowed" and _result_json(content)["total"] == 1
-        report.assert_not_called()
+        assert [record.getMessage() for record in caplog.records if record.name == "homeassistant.helpers.frame"] == []
 
     async def test_integration_is_the_provider_not_the_radio(self, hass, radio_env):
         content, _, _ = await _call("search_entities", {"integration": "mqtt"}, _radio_key(), hass)
@@ -1586,10 +1603,11 @@ class TestSearchMembership:
     @pytest.mark.parametrize("exposure", [False, True])
     async def test_pass_through_exposure(self, hass, reg_env, exposure):
         hass.states.async_set("light.kitchen", "on", {"entity_id": ["sensor.garage", "light.bedroom"]})
-        with patch("homeassistant.components.homeassistant.exposed_entities.async_should_expose",
-                   side_effect=lambda hass, assistant, eid: eid != "sensor.garage"):
-            content, _, _ = await _call("search_entities", {"query": "kitchen", "include_membership": True},
-                                        _access_key(pass_through=True, use_assist_exposure=exposure), hass)
+        assert await async_setup_component(hass, "homeassistant", {})
+        for entity_id in ("light.kitchen", "light.bedroom", "sensor.garage"):
+            async_expose_entity(hass, "conversation", entity_id, entity_id != "sensor.garage")
+        content, _, _ = await _call("search_entities", {"query": "kitchen", "include_membership": True},
+                                    _access_key(pass_through=True, use_assist_exposure=exposure), hass)
         assert _result_json(content)["entities"][0]["member_entity_ids"] == (
             ["light.bedroom"] if exposure else ["light.bedroom", "sensor.garage"])
 
@@ -1612,21 +1630,19 @@ class TestSearchMembership:
         access_key = _access_key()
         hass.states.async_set("light.kitchen", "on", {"entity_id": ["light.bedroom"]})
 
-        async def rank_after_change(func, matches, query):
+        async def change():
             access_key.permissions.entities["light.bedroom"] = PermissionNode(state="RED")
-            return func(matches, query)
 
         data = MagicMock(mesa=None)
-        with patch.object(hass, "async_add_executor_job", side_effect=rank_after_change):
+        with _during_fuzzy_ranking(hass, change):
             content, _, _ = await _tool_search_entities({"query": "kitchne", "include_membership": True}, access_key, hass, data)
         assert _result_json(content)["entities"][0]["member_entity_ids"] == []
 
-        async def rank_after_removal(func, matches, query):
+        async def removal():
             hass.states.async_remove("light.kitchen")
             er.async_get(hass).async_remove("light.kitchen")
-            return func(matches, query)
 
-        with patch.object(hass, "async_add_executor_job", side_effect=rank_after_removal):
+        with _during_fuzzy_ranking(hass, removal):
             content, _, _ = await _tool_search_entities({"query": "kitchne", "include_membership": True}, access_key, hass, data)
         assert _result_json(content)["entities"] == []
 
@@ -1644,19 +1660,18 @@ class TestSearchMembership:
         data.store.get_access_key_by_hash.return_value = access_key
         hass.data[DOMAIN] = data
 
-        async def rank_after_change(func, matches, query):
+        async def rank_after_change():
             if change == "revoke":
                 data.store.get_access_key_by_hash.return_value = None
             elif change == "policy":
                 access_key.settings_version += 1
             else:
                 data.store.get_settings.return_value.kill_switch = True
-            return func(matches, query)
 
         authority = request_authority.set(RequestAuthority(hass, data, access_key.id, access_key.access_key_hash))
         version = policy_version.set(access_key.settings_version)
         try:
-            with patch.object(hass, "async_add_executor_job", side_effect=rank_after_change):
+            with _during_fuzzy_ranking(hass, rank_after_change):
                 with pytest.raises(AuthorityChangedError):
                     await _tool_search_entities({"query": "kitchne", "include_membership": True}, access_key, hass, data)
         finally:

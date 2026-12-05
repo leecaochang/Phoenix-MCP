@@ -12,18 +12,22 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import yaml
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
 from custom_components.phoenix_mcp.agent_recovery import AgentRecovery
 from custom_components.phoenix_mcp.mesa import async_apply_mesa_to_call
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("recorder",)
+
+
+@pytest.fixture
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
 
 
 def _access_key(**caps) -> AccessKeyRecord:
@@ -540,20 +544,17 @@ class TestValidateConfig:
 
 # --- compare_state / recent_activity (recorder-backed) ---
 
-def _FakeState(eid, state, when):
-    """A recorded state as the recorder returns it: Core's own State."""
-    from homeassistant.core import State
-
-    return State(eid, state, last_changed=when, last_updated=when)
-
-
-def _patch_history(mapping, second_mapping=None):
-    inst = MagicMock()
-    if second_mapping is None:
-        inst.async_add_executor_job = AsyncMock(return_value=mapping)
-    else:
-        inst.async_add_executor_job = AsyncMock(side_effect=[mapping, second_mapping])
-    return patch("homeassistant.components.recorder.get_instance", return_value=inst)
+async def _record(hass, freezer, entity_id, *rows):
+    """Record each (state, when) through Core's recorder, then return the clock to now."""
+    now = utcnow()
+    for state, when in rows:
+        freezer.move_to(when)
+        if state is None:
+            hass.states.async_remove(entity_id)
+        else:
+            hass.states.async_set(entity_id, state, {})
+        await async_wait_recording_done(hass)
+    freezer.move_to(now)
 
 
 class TestCompareState:
@@ -561,26 +562,31 @@ class TestCompareState:
         _, outcome, _ = await _call("compare_state", {"entity_id": "light.kitchen", "t1": "24h"}, _access_key(cap_search="deny"), hass)
         assert outcome == "denied"
 
-    async def test_changed_flag(self, hass):
-        hass.states.async_set("light.kitchen", "on", {})
+    async def test_changed_flag(self, recorder_mock, hass, freezer):
         now = utcnow()
-        at_t1 = {"light.kitchen": [_FakeState("light.kitchen", "off", now - timedelta(hours=20))]}
-        at_t2 = {"light.kitchen": [_FakeState("light.kitchen", "on", now)]}
-        with _patch_history(at_t1, at_t2):
-            content, outcome, _ = await _call("compare_state", {"entity_id": "light.kitchen", "t1": "24h"}, _access_key(), hass)
+        await _record(hass, freezer, "light.kitchen",
+                      ("off", now - timedelta(hours=30)), ("on", now - timedelta(hours=1)))
+        content, outcome, _ = await _call("compare_state", {"entity_id": "light.kitchen", "t1": "24h"}, _access_key(), hass)
         assert outcome == "allowed"
         comp = _json(content)["comparisons"][0]
         assert comp["state_at_t1"] == "off"
         assert comp["state_at_t2"] == "on"
         assert comp["changed"] is True
 
-    @pytest.mark.parametrize("unrecorded", ["t1", "t2"])
-    async def test_an_unrecorded_snapshot_is_unknown_not_a_change(self, hass, unrecorded):
+    async def test_a_snapshot_before_the_first_recording_is_unknown_not_a_change(self, recorder_mock, hass, freezer):
+        await _record(hass, freezer, "light.kitchen", ("on", utcnow() - timedelta(hours=1)))
+        content, outcome, _ = await _call("compare_state", {"entity_id": "light.kitchen", "t1": "24h"}, _access_key(), hass)
+        assert outcome == "allowed"
+        assert _json(content)["comparisons"][0]["changed"] is None
+
+    async def test_a_missing_second_snapshot_is_unknown_not_a_change(self, recorder_mock, hass):
+        from homeassistant.components.recorder import Recorder
+
         hass.states.async_set("light.kitchen", "on", {})
-        now = utcnow()
-        recorded = {"light.kitchen": [_FakeState("light.kitchen", "on", now)]}
-        at_t1, at_t2 = ({}, recorded) if unrecorded == "t1" else (recorded, {})
-        with _patch_history(at_t1, at_t2):
+        recorded = {"light.kitchen": [State("light.kitchen", "on", last_changed=utcnow(), last_updated=utcnow())]}
+        instance = MagicMock(spec=Recorder)
+        instance.async_add_executor_job = AsyncMock(side_effect=[recorded, {}])
+        with patch("homeassistant.components.recorder.get_instance", return_value=instance):  # Core cannot: its recorder carries a state forward and records a removal as an empty state
             content, outcome, _ = await _call("compare_state", {"entity_id": "light.kitchen", "t1": "24h"}, _access_key(), hass)
         assert outcome == "allowed"
         assert _json(content)["comparisons"][0]["changed"] is None
@@ -590,16 +596,16 @@ class TestCompareState:
         _, outcome, _ = await _call("compare_state", {"entity_id": "light.kitchen", "t1": "notatime"}, _access_key(), hass)
         assert outcome == "invalid_request"
 
-    async def test_reversed_times_are_rejected_before_history(self, hass):
+    async def test_reversed_times_are_rejected_before_history(self, recorder_mock, hass):
         hass.states.async_set("light.kitchen", "on", {})
-        with patch("homeassistant.components.recorder.get_instance") as get_instance:
-            _, outcome, _ = await _call(
-                "compare_state",
-                {"entity_id": "light.kitchen", "t1": "2026-01-02T00:00:00+00:00", "t2": "2026-01-01T00:00:00+00:00"},
-                _access_key(), hass,
-            )
+        content, outcome, _ = await _call(
+            "compare_state",
+            {"entity_id": "light.kitchen", "t1": "2026-01-02T00:00:00+00:00", "t2": "2026-01-01T00:00:00+00:00"},
+            _access_key(), hass,
+        )
+        # The recorder is loaded and would answer; the order check refuses first.
         assert outcome == "invalid_request"
-        get_instance.assert_not_called()
+        assert "t1 must be earlier than t2" in content["content"][0]["text"]
 
     async def test_more_than_100_entities_is_rejected(self, hass):
         ids = [f"light.item_{index}" for index in range(101)]
@@ -612,12 +618,9 @@ class TestRecentActivity:
         _, outcome, _ = await _call("recent_activity", {}, _access_key(cap_search="deny"), hass)
         assert outcome == "denied"
 
-    async def test_lists_changes(self, hass):
-        hass.states.async_set("light.kitchen", "on", {})
-        now = utcnow()
-        mapping = {"light.kitchen": [_FakeState("light.kitchen", "on", now)]}
-        with _patch_history(mapping):
-            content, outcome, _ = await _call("recent_activity", {"minutes": 60}, _access_key(), hass)
+    async def test_lists_changes(self, recorder_mock, hass, freezer):
+        await _record(hass, freezer, "light.kitchen", ("on", utcnow() - timedelta(minutes=10)))
+        content, outcome, _ = await _call("recent_activity", {"minutes": 60}, _access_key(), hass)
         assert outcome == "allowed"
         body = _json(content)
         assert body["changes"][0]["entity_id"] == "light.kitchen"

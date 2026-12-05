@@ -20,7 +20,7 @@ anyway: a backstop that never runs in a test is one nobody knows is broken.
 from __future__ import annotations
 
 import json
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -276,43 +276,40 @@ def _admin_request(is_admin: bool = True) -> MagicMock:
     return request
 
 
-async def _get(language: str):
+async def _get(hass, language: str):
     view = PhoenixAdminCatalogView()
-    view.hass = MagicMock()
-    view.hass.async_add_executor_job = AsyncMock(
-        side_effect=lambda fn, *args: fn(*args)
-    )
+    view.hass = hass
     # Keyword, not positional: require_admin forwards **kwargs only, which is
     # how aiohttp hands a path parameter to the handler.
     return await view.get(_admin_request(), language=language)
 
 
-async def test_endpoint_serves_the_catalog() -> None:
+async def test_endpoint_serves_the_catalog(hass) -> None:
     # Another test may have loaded an empty catalog folder; use the shipped one.
     catalog_text.load_catalogs()
-    resp = await _get("en")
+    resp = await _get(hass, "en")
     assert resp.status == 200
     body = json.loads(resp.text)
     assert body["language"] == "en"
     assert body["resources"]["common.loading"]
 
 
-async def test_endpoint_is_admin_only() -> None:
+async def test_endpoint_is_admin_only(hass) -> None:
     view = PhoenixAdminCatalogView()
-    view.hass = MagicMock()
+    view.hass = hass
     resp = await view.get(_admin_request(is_admin=False), language="en")
     assert resp.status == 403
 
 
-async def test_endpoint_404s_when_the_catalog_cannot_be_read(tmp_path, monkeypatch) -> None:
+async def test_endpoint_404s_when_the_catalog_cannot_be_read(hass, tmp_path, monkeypatch) -> None:
     """An empty catalog is a broken install, not a language the panel should render."""
     monkeypatch.setattr(catalog_text, "CATALOGS_DIR", tmp_path)
     catalog_text.load_catalogs()
-    resp = await _get("en")
+    resp = await _get(hass, "en")
     assert resp.status == 404
 
 
-async def test_endpoint_serves_the_catalog_while_setup_is_incomplete() -> None:
+async def test_endpoint_serves_the_catalog_while_setup_is_incomplete(hass) -> None:
     """The panel needs its strings to say setup is incomplete; other admin views refuse."""
     from custom_components.phoenix_mcp.admin.settings import PhoenixAdminSettingsView
     from custom_components.phoenix_mcp.const import RUNTIME_READY_KEY
@@ -321,9 +318,8 @@ async def test_endpoint_serves_the_catalog_while_setup_is_incomplete() -> None:
     # the shipped catalogs whatever order the file runs in.
     catalog_text.load_catalogs()
     view = PhoenixAdminCatalogView()
-    view.hass = MagicMock()
-    view.hass.data = {RUNTIME_READY_KEY: False}
-    view.hass.async_add_executor_job = AsyncMock(side_effect=lambda fn, *args: fn(*args))
+    view.hass = hass
+    hass.data[RUNTIME_READY_KEY] = False
     resp = await view.get(_admin_request(), language="en")
     assert resp.status == 200
     assert json.loads(resp.text)["resources"]["common.loading"]

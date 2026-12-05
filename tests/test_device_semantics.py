@@ -86,35 +86,42 @@ def test_entity_direct_area_presence_prevents_device_fallback() -> None:
     ) == "device-area"
 
 
+async def test_authority_chain_follows_one_valid_parent(hass: HomeAssistant) -> None:
+    """A main device stands alone and a child device joins its main parent."""
+    entry = MockConfigEntry(domain="test_integration")
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    main = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("test_integration", "main")}
+    )
+    child = registry.async_get_or_create_child(
+        config_entry_id=entry.entry_id,
+        identifiers={("test_integration", "child")},
+        parent_device_id=main.id,
+    )
+    assert device_authority_chain(hass, "absent") == ("absent",)
+    assert device_authority_chain(hass, main.id) == (main.id,)
+    assert device_authority_chain(hass, child.id) == (child.id, main.id)
+    assert device_authority_chain(hass, None) == ()
+
+
 @pytest.mark.parametrize(
-    ("devices", "expected"),
+    "devices",
     [
-        ({}, ("absent",)),
-        ({"main": SimpleNamespace(id="main")}, ("main",)),
-        (
-            {"child": SimpleNamespace(id="child", parent_device_id="main"),
-             "main": SimpleNamespace(id="main")},
-            ("child", "main"),
-        ),
-        ({"child": SimpleNamespace(id="child", parent_device_id="main")}, None),
-        (
-            {"child": SimpleNamespace(id="child", parent_device_id="middle"),
-             "middle": SimpleNamespace(id="middle", parent_device_id="main"),
-             "main": SimpleNamespace(id="main")},
-            None,
-        ),
+        {"child": SimpleNamespace(id="child", parent_device_id="main")},
+        {"child": SimpleNamespace(id="child", parent_device_id="middle"),
+         "middle": SimpleNamespace(id="middle", parent_device_id="main"),
+         "main": SimpleNamespace(id="main")},
     ],
 )
-def test_authority_chain_follows_one_valid_parent(devices, expected) -> None:
-    """Only a present main parent joins the chain; malformed ancestry is None."""
+def test_authority_chain_refuses_malformed_ancestry(devices) -> None:
+    """A missing parent or a child of a child is malformed ancestry: None."""
     registry = SimpleNamespace(async_get=devices.get)
-    device_id = "child" if "child" in devices else next(iter(devices), "absent")
-    with patch(
+    with patch(  # Core cannot: its registry refuses a missing parent and a child of a child
         "custom_components.phoenix_mcp.device_semantics.dr.async_get",
         return_value=registry,
     ):
-        assert device_authority_chain(object(), device_id) == expected
-        assert device_authority_chain(object(), None) == ()
+        assert device_authority_chain(object(), "child") is None
 
 
 async def test_part_ids_exclude_via_dependents_and_children(

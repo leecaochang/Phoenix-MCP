@@ -153,16 +153,17 @@ def test_open_world_is_exactly_the_blueprint_tools():
 
 
 @pytest.mark.asyncio
-async def test_tools_list_exposes_annotations_and_still_strips_cap():
-    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+async def test_tools_list_exposes_annotations_and_still_strips_cap(hass):
+    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key, prepare_mcp_hass
 
     access_key, _ = _make_access_key()
     access_key.announce_all_tools = True
     data = _make_data(access_key)
     res, _m, _r, _o = await tool_dispatch._dispatch_mcp(
-        "tools/list", 1, {}, access_key, _make_hass(data), data, "127.0.0.1",
+        "tools/list", 1, {}, access_key, await prepare_mcp_hass(hass, data), data, "127.0.0.1",
         base_url="http://homeassistant.local",
     )
+    _cancel_sensor_flush(data)
     tools = res["result"]["tools"]
     assert tools, "expected a non-empty catalog"
     for tool in tools:
@@ -325,6 +326,20 @@ def test_every_tool_capability_name_is_known():
     assert used <= set(ALL_CAPABILITY_NAMES)
 
 
+def _esphome_set_up(hass) -> None:
+    """Give the home a configured ESPHome entry; the integration itself cannot load in the test venv (no bleak_esphome)."""
+    from pytest_homeassistant.common import MockConfigEntry
+
+    MockConfigEntry(domain="esphome", title="Porch node").add_to_hass(hass)
+
+
+def _cancel_sensor_flush(data) -> None:
+    """Drop the sensor write a counted request scheduled, so no timer outlives the test."""
+    if data.sensor_flush_cancel is not None:
+        data.sensor_flush_cancel()
+        data.sensor_flush_cancel = None
+
+
 def test_requires_key_values_are_known():
     """A typo in a "requires" value would silently announce a tool unconditionally."""
     values = {d["requires"] for d in _all_defs() if "requires" in d}
@@ -336,7 +351,7 @@ def test_requires_key_values_are_known():
     [(False, False), (True, False), (True, True)],
 )
 @pytest.mark.asyncio
-async def test_announcement_mirrors_agree_across_esphome_availability(integration, builder):
+async def test_announcement_mirrors_agree_across_esphome_availability(hass, integration, builder):
     """tools/list, the Agent Chat tool list, and the gate map must never disagree.
 
     The three are separate implementations of the same rule, so a change to one
@@ -346,7 +361,7 @@ async def test_announcement_mirrors_agree_across_esphome_availability(integratio
     from unittest.mock import patch
 
     from custom_components.phoenix_mcp import tool_catalog
-    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key, prepare_mcp_hass
 
     access_key, _ = _make_access_key()
     # Grant every cap the ESPHome tools gate on, so this test varies only the
@@ -355,13 +370,13 @@ async def test_announcement_mirrors_agree_across_esphome_availability(integratio
     access_key.cap_esphome_flash = "allow"
     access_key.cap_diagnostics = "allow"
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.config.components = {"esphome"} if integration else set()
-    data.hass = hass
+    data.hass = await prepare_mcp_hass(hass, data)
+    if integration:
+        _esphome_set_up(hass)
+    assert bool(hass.config_entries.async_entries("esphome")) is integration
     dashboard = object() if builder else None
 
-    with patch("custom_components.phoenix_mcp.tools.esphome._esphome_dashboard", return_value=dashboard), \
-            patch.object(hass.config_entries, "async_entries", return_value=[]):
+    with patch("custom_components.phoenix_mcp.tools.esphome._esphome_dashboard", return_value=dashboard):
         res, _m, _r, _o = await tool_dispatch._dispatch_mcp(
             "tools/list", 1, {}, access_key, hass, data, "127.0.0.1",
             base_url="http://homeassistant.local",
@@ -369,6 +384,7 @@ async def test_announcement_mirrors_agree_across_esphome_availability(integratio
         announced = {t["name"] for t in res["result"]["tools"]}
         agent_names = {t["name"] for t in tool_catalog.build_mcp_tool_list(access_key, data)}
         gate_map = system_tools._tool_gate_map(access_key, data, hass)
+    _cancel_sensor_flush(data)
 
     assert announced == agent_names, "tools/list and the Agent Chat list diverged"
 
@@ -400,7 +416,7 @@ async def test_announcement_mirrors_agree_across_esphome_availability(integratio
     )
 
 
-def test_esphome_persona_fits_the_provider_tool_cap():
+async def test_esphome_persona_fits_the_provider_tool_cap(hass):
     """An ESPHome persona key with write scope stays within the tools-array cap.
 
     OpenAI, Groq, Mistral and Z.ai refuse a turn above AGENT_CHAT_MAX_TOOLS_PER_REQUEST,
@@ -411,25 +427,23 @@ def test_esphome_persona_fits_the_provider_tool_cap():
     from unittest.mock import patch
 
     from custom_components.phoenix_mcp.personas import get_persona_caps
-    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key, prepare_mcp_hass
 
     access_key, _ = _make_access_key()
     for cap, mode in (get_persona_caps(const.PERSONA_ESPHOME) or {}).items():
         setattr(access_key, cap, mode)
     access_key.permissions = PermissionTree(domains={"light": PermissionNode(state="GREEN")})
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.config.components = {"esphome"}
-    data.hass = hass
-    with patch("custom_components.phoenix_mcp.tools.esphome._esphome_dashboard", return_value=object()), \
-            patch.object(hass.config_entries, "async_entries", return_value=[]):
+    data.hass = await prepare_mcp_hass(hass, data)
+    _esphome_set_up(hass)
+    with patch("custom_components.phoenix_mcp.tools.esphome._esphome_dashboard", return_value=object()):
         names = {t["name"] for t in tool_catalog.build_mcp_tool_list(access_key, data)}
     assert {"get_esphome_history", "analyze_esphome_memory", "check_esphome_connectivity"} <= names
     assert len(names) <= provider_constants.AGENT_CHAT_MAX_TOOLS_PER_REQUEST
 
 
 @pytest.mark.parametrize("surface", ["chat", "voice"])
-def test_the_largest_catalog_loads_within_every_capped_provider(surface):
+async def test_the_largest_catalog_loads_within_every_capped_provider(hass, surface):
     """Tool-level loading must leave room for any one deferred group under the smallest cap.
 
     The worst case grants every capability, satisfies every system requirement
@@ -440,7 +454,7 @@ def test_the_largest_catalog_loads_within_every_capped_provider(surface):
     from unittest.mock import patch
 
     from custom_components.phoenix_mcp.tool_loading import ToolLoader
-    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key, prepare_mcp_hass
 
     from custom_components.phoenix_mcp.edition import EDITION_CAPABILITY_NAMES
 
@@ -452,7 +466,7 @@ def test_the_largest_catalog_loads_within_every_capped_provider(surface):
         access_key.set_cap_mode(cap, const.CAP_CONFIRM)
     access_key.permissions = PermissionTree(domains={"light": PermissionNode(state="GREEN")})
     data = _make_data(access_key)
-    data.hass = _make_hass(data)
+    data.hass = await prepare_mcp_hass(hass, data)
     data.mesa = object()
     with patch.object(tool_catalog, "_requires_satisfied", return_value=True):
         catalog = tool_catalog.build_agent_tool_list(access_key, data, surface)

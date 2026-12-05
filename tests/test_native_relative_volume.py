@@ -7,9 +7,10 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import probatio
 import pytest
-import voluptuous as vol
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import config_validation as cv
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.tool_dispatch import async_execute_approved_tool
@@ -42,18 +43,28 @@ def _data(*, with_mesa: bool) -> SimpleNamespace:
     )
 
 
-def _hass(levels: dict[str, float]) -> MagicMock:
-    hass = MagicMock()
-    hass.services.async_call = AsyncMock(return_value=None)
+# Core's own validation refuses this level, as a player's service schema would.
+_BELOW_FULL = cv.make_entity_service_schema(
+    {probatio.Required("volume_level"): probatio.All(probatio.Coerce(float), probatio.Range(max=0.99))})
 
-    def state(entity_id: str) -> MagicMock:
-        return MagicMock(attributes={
-            "friendly_name": entity_id,
-            "volume_level": levels[entity_id],
-        })
 
-    hass.states.get.side_effect = state
-    return hass
+class _Speakers:
+    """Media players at these volume levels on a real hass, and a real volume_set service.
+
+    Each call reaches ``answer`` with its data; ``calls`` holds every call Core dispatched.
+    """
+
+    def __init__(self, hass, levels: dict[str, float | None], answer=None, schema=None) -> None:
+        self.calls: list[dict] = []
+        for entity_id, level in levels.items():
+            hass.states.async_set(entity_id, "playing", {"friendly_name": entity_id, "volume_level": level})
+
+        async def handler(call) -> None:
+            self.calls.append(dict(call.data))
+            if answer is not None:
+                await answer(call.data)
+
+        hass.services.async_register("media_player", "volume_set", handler, schema=schema)
 
 
 def _mesa_outcome(
@@ -83,8 +94,8 @@ def _plan() -> dict:
     }
 
 
-async def test_confirmation_covers_the_complete_frozen_target_mapping():
-    hass = _hass({"media_player.one": 0.2, "media_player.two": 0.9})
+async def test_confirmation_covers_the_complete_frozen_target_mapping(hass):
+    speakers = _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9})
     data = _data(with_mesa=True)
     approval = SimpleNamespace(id="approval", expires_at=None)
     gate_result = _mesa_outcome("pending", approval=approval)
@@ -122,11 +133,11 @@ async def test_confirmation_covers_the_complete_frozen_target_mapping():
     assert kwargs["approval_args"] == _plan()
     assert kwargs["approval_tool_name"] == "HassSetVolumeRelative"
     assert kwargs["require_all"] is True
-    hass.services.async_call.assert_not_awaited()
+    assert speakers.calls == []
 
 
-async def test_mesa_denial_refuses_the_whole_plan_before_dispatch():
-    hass = _hass({"media_player.one": 0.2, "media_player.two": 0.9})
+async def test_mesa_denial_refuses_the_whole_plan_before_dispatch(hass):
+    speakers = _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9})
     data = _data(with_mesa=True)
     gate_result = _mesa_outcome(
         "deny",
@@ -141,7 +152,7 @@ async def test_mesa_denial_refuses_the_whole_plan_before_dispatch():
         )
 
     assert outcome == "denied"
-    hass.services.async_call.assert_not_awaited()
+    assert speakers.calls == []
 
 
 async def test_approved_execution_reuses_levels_instead_of_recomputing_state(hass):
@@ -179,18 +190,17 @@ async def test_approved_execution_reuses_levels_instead_of_recomputing_state(has
     ("failure", "reason"),
     [
         (HomeAssistantError("offline"), "denied"),
-        (vol.Invalid("invalid level"), "invalid_request"),
+        (None, "invalid_request"),  # Core's schema refuses the full level
         (asyncio.TimeoutError(), "timeout"),
     ],
 )
-async def test_partial_group_failures_are_reported(failure, reason):
-    hass = _hass({"media_player.one": 0.2, "media_player.two": 0.9})
-
-    async def service_call(_domain, _service, call_data, **_kwargs):
+async def test_partial_group_failures_are_reported(hass, failure, reason):
+    async def answer(call_data):
         if call_data["volume_level"] == 1.0:
             raise failure
 
-    hass.services.async_call.side_effect = service_call
+    _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9},
+              answer if failure is not None else None, _BELOW_FULL if failure is None else None)
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE):
         response, outcome, _resource = await _execute_hass_set_volume_relative(
             _plan(), _access_key(), hass, _data(with_mesa=False),
@@ -206,17 +216,16 @@ async def test_partial_group_failures_are_reported(failure, reason):
     assert body["data"]["failed"][0]["reason"] == reason
 
 
-async def test_distinct_volume_groups_dispatch_concurrently():
-    hass = _hass({"media_player.one": 0.2, "media_player.two": 0.9})
+async def test_distinct_volume_groups_dispatch_concurrently(hass):
     second_started = asyncio.Event()
 
-    async def service_call(_domain, _service, call_data, **_kwargs):
+    async def answer(call_data):
         if call_data["volume_level"] == 0.45:
             await asyncio.wait_for(second_started.wait(), timeout=0.5)
         else:
             second_started.set()
 
-    hass.services.async_call.side_effect = service_call
+    _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9}, answer)
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE):
         response, outcome, _resource = await _execute_hass_set_volume_relative(
             _plan(), _access_key(), hass, _data(with_mesa=False),
@@ -231,17 +240,16 @@ async def test_distinct_volume_groups_dispatch_concurrently():
     }
 
 
-async def test_distinct_volume_groups_have_a_fixed_concurrency_ceiling():
+async def test_distinct_volume_groups_have_a_fixed_concurrency_ceiling(hass):
     entity_count = 40
     levels = {
         f"media_player.player_{index}": index / entity_count
         for index in range(entity_count)
     }
-    hass = _hass(levels)
     active = 0
     peak = 0
 
-    async def service_call(_domain, _service, _call_data, **_kwargs):
+    async def answer(_call_data):
         nonlocal active, peak
         active += 1
         peak = max(peak, active)
@@ -250,7 +258,7 @@ async def test_distinct_volume_groups_have_a_fixed_concurrency_ceiling():
         finally:
             active -= 1
 
-    hass.services.async_call.side_effect = service_call
+    speakers = _Speakers(hass, levels, answer)
     plan = {
         "_relative_volume_plan_version": 1,
         "target_levels": [
@@ -267,27 +275,26 @@ async def test_distinct_volume_groups_have_a_fixed_concurrency_ceiling():
     body = json.loads(response["content"][0]["text"])
     assert outcome == "allowed"
     assert len(body["data"]["success"]) == entity_count
-    assert hass.services.async_call.await_count == entity_count
+    assert len(speakers.calls) == entity_count
     assert peak == 8
 
 
-async def test_relative_volume_uses_one_deadline_and_reports_undispatched_groups():
+async def test_relative_volume_uses_one_deadline_and_reports_undispatched_groups(hass):
     entity_count = 20
     levels = {
         f"media_player.player_{index}": index / entity_count
         for index in range(entity_count)
     }
-    hass = _hass(levels)
     cancelled = 0
 
-    async def service_call(_domain, _service, _call_data, **_kwargs):
+    async def answer(_call_data):
         nonlocal cancelled
         try:
             await asyncio.Event().wait()
         finally:
             cancelled += 1
 
-    hass.services.async_call.side_effect = service_call
+    speakers = _Speakers(hass, levels, answer)
     plan = {
         "_relative_volume_plan_version": 1,
         "target_levels": [
@@ -307,27 +314,25 @@ async def test_relative_volume_uses_one_deadline_and_reports_undispatched_groups
     reasons = [entry["reason"] for entry in body["data"]["failed"]]
     assert outcome == "allowed"
     assert body["partial"] is True
-    assert hass.services.async_call.await_count == 8
+    assert len(speakers.calls) == 8
     assert cancelled == 8
     assert reasons.count("timeout") == 8
     assert reasons.count("deadline_exceeded") == entity_count - 8
 
 
-async def test_deadline_stops_queue_when_service_suppresses_cancellation():
+async def test_deadline_stops_queue_when_service_suppresses_cancellation(hass):
     entity_count = 20
     levels = {
         f"media_player.player_{index}": index / entity_count
         for index in range(entity_count)
     }
-    hass = _hass(levels)
-
-    async def service_call(_domain, _service, _call_data, **_kwargs):
+    async def answer(_call_data):
         try:
             await asyncio.Event().wait()
         except asyncio.CancelledError:
             return
 
-    hass.services.async_call.side_effect = service_call
+    speakers = _Speakers(hass, levels, answer)
     plan = {
         "_relative_volume_plan_version": 1,
         "target_levels": [
@@ -347,21 +352,20 @@ async def test_deadline_stops_queue_when_service_suppresses_cancellation():
     reasons = [entry["reason"] for entry in body["data"]["failed"]]
     assert outcome == "allowed"
     assert body["data"]["success"] == []
-    assert hass.services.async_call.await_count == 8
+    assert len(speakers.calls) == 8
     assert reasons.count("timeout") == 8
     assert reasons.count("deadline_exceeded") == entity_count - 8
 
 
-async def test_relative_volume_cancellation_stops_workers_and_propagates():
+async def test_relative_volume_cancellation_stops_workers_and_propagates(hass):
     levels = {
         f"media_player.player_{index}": index / 20
         for index in range(20)
     }
-    hass = _hass(levels)
     started = asyncio.Event()
     cancelled = 0
 
-    async def service_call(_domain, _service, _call_data, **_kwargs):
+    async def answer(_call_data):
         nonlocal cancelled
         started.set()
         try:
@@ -369,7 +373,7 @@ async def test_relative_volume_cancellation_stops_workers_and_propagates():
         finally:
             cancelled += 1
 
-    hass.services.async_call.side_effect = service_call
+    speakers = _Speakers(hass, levels, answer)
     plan = {
         "_relative_volume_plan_version": 1,
         "target_levels": [
@@ -387,20 +391,18 @@ async def test_relative_volume_cancellation_stops_workers_and_propagates():
         with pytest.raises(asyncio.CancelledError):
             await task
 
-    assert hass.services.async_call.await_count == 8
+    assert len(speakers.calls) == 8
     assert cancelled == 8
 
 
 @pytest.mark.parametrize("reverse", [False, True])
-async def test_all_failed_groups_keep_details_with_deterministic_outcome(reverse):
-    hass = _hass({"media_player.one": 0.2, "media_player.two": 0.9})
-
-    async def service_call(_domain, _service, call_data, **_kwargs):
+async def test_all_failed_groups_keep_details_with_deterministic_outcome(hass, reverse):
+    async def answer(call_data):
         if call_data["volume_level"] == 0.45:
             raise HomeAssistantError("offline")
-        raise vol.Invalid("invalid level")
 
-    hass.services.async_call.side_effect = service_call
+    # Core's schema refuses the full level before the handler runs.
+    _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9}, answer, _BELOW_FULL)
     plan = _plan()
     if reverse:
         plan["target_levels"].reverse()
@@ -421,8 +423,8 @@ async def test_all_failed_groups_keep_details_with_deterministic_outcome(reverse
     assert "partial" not in body
 
 
-async def test_unversioned_frozen_plan_is_refused_before_dispatch():
-    hass = _hass({"media_player.one": 0.2, "media_player.two": 0.9})
+async def test_unversioned_frozen_plan_is_refused_before_dispatch(hass):
+    speakers = _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9})
     plan = _plan()
     plan.pop("_relative_volume_plan_version")
 
@@ -432,14 +434,11 @@ async def test_unversioned_frozen_plan_is_refused_before_dispatch():
 
     assert outcome == "invalid_request"
     assert "invalid relative-volume target plan" in response["content"][0]["text"]
-    hass.services.async_call.assert_not_awaited()
+    assert speakers.calls == []
 
 
-async def test_missing_current_volume_refuses_before_mesa_or_dispatch():
-    hass = _hass({"media_player.one": 0.2, "media_player.two": 0.9})
-    hass.states.get.side_effect = lambda entity_id: MagicMock(
-        attributes={"volume_level": 0.2 if entity_id.endswith("one") else None}
-    )
+async def test_missing_current_volume_refuses_before_mesa_or_dispatch(hass):
+    speakers = _Speakers(hass, {"media_player.one": 0.2, "media_player.two": None})
     mesa_gate = AsyncMock()
     with patch(
         f"{NATIVE}.resolve_intent_entities",
@@ -455,4 +454,4 @@ async def test_missing_current_volume_refuses_before_mesa_or_dispatch():
     assert outcome == "invalid_request"
     assert "current volume is unavailable" in response["content"][0]["text"]
     mesa_gate.assert_not_awaited()
-    hass.services.async_call.assert_not_awaited()
+    assert speakers.calls == []

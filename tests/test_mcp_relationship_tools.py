@@ -233,19 +233,25 @@ class TestGetRelationships:
     async def test_uses_executor_for_file_io(self, hass, rel_env, monkeypatch):
         """_scan_relationships/_forward_references_details read YAML files synchronously;
         they must run via async_add_executor_job rather than blocking the loop."""
-        from custom_components.phoenix_mcp.tools.discovery import _forward_references_details, _scan_relationships
+        import threading
 
-        seen_fns = []
-        orig = hass.async_add_executor_job
+        from custom_components.phoenix_mcp.tools import discovery
 
-        async def spy(func, *args):
-            seen_fns.append(func)
-            return await orig(func, *args)
+        threads: dict[str, int] = {}
 
-        monkeypatch.setattr(hass, "async_add_executor_job", spy)
+        def recorded(name):
+            original = getattr(discovery, name)
+
+            def run(*args):
+                threads[name] = threading.get_ident()
+                return original(*args)
+            monkeypatch.setattr(discovery, name, run)
+
+        recorded("_scan_relationships")
+        recorded("_forward_references_details")
         await _call("get_relationships", {"entity_id": "light.kitchen"}, _access_key(), hass)
-        assert _scan_relationships in seen_fns
-        assert _forward_references_details in seen_fns
+        assert set(threads) == {"_scan_relationships", "_forward_references_details"}
+        assert hass.loop_thread_id not in threads.values()
 
     async def test_reverse_references_follow_device_triggers(self, hass, rel_env):
         """An automation referencing this entity only through a device trigger

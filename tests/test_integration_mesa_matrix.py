@@ -8,13 +8,14 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration, mock_platform
 
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -281,7 +282,7 @@ async def test_each_confirm_scope_creates_one_merged_approval(
     "race", ("permission", "membership", "entry_state", "mesa")
 )
 async def test_all_scope_pending_approval_revalidates_every_race(
-    hass: HomeAssistant, race: str
+    hass: HomeAssistant, race: str, monkeypatch
 ):
     env = _environment(hass)
     data = await _data(hass, "enforced")
@@ -321,13 +322,26 @@ async def test_all_scope_pending_approval_revalidates_every_race(
     else:
         _set_scope(data, env, "entity", "read_only")
 
-    with patch.object(
-        hass.config_entries, "async_reload", new=AsyncMock(return_value=True)
-    ) as reload_mock:
-        content, outcome, _ = await async_execute_approved_tool(
-            "reload_integration", approved_args, execution_access_key, hass, data
-        )
+    # The entry's integration, so a reload Home Assistant ran would unload and set it up again.
+    reloads: list[str] = []
+
+    async def _setup_entry(_hass, entry):
+        reloads.append(f"setup:{entry.entry_id}")
+        return True
+
+    async def _unload_entry(_hass, entry):
+        reloads.append(f"unload:{entry.entry_id}")
+        return True
+
+    mock_integration(hass, MockModule(env["entry_domain"], async_setup_entry=_setup_entry,
+                                      async_unload_entry=_unload_entry))
+    mock_platform(hass, f"{env['entry_domain']}.config_flow", None)
+    monkeypatch.setitem(config_entries.HANDLERS, env["entry_domain"],
+                        type("MatrixFlow", (config_entries.ConfigFlow,), {}))
+    content, outcome, _ = await async_execute_approved_tool(
+        "reload_integration", approved_args, execution_access_key, hass, data
+    )
     assert outcome == expected
-    reload_mock.assert_not_awaited()
+    assert reloads == []
     if race != "permission":
         assert "changed after approval" in content["content"][0]["text"]

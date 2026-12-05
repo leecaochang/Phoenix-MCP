@@ -30,7 +30,7 @@ from custom_components.phoenix_mcp.debug_capture import (
 from custom_components.phoenix_mcp.edition_types import EDITION_PRO, EditionCapability, EditionSpec
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools import logs
-from tests.runtime_fixtures import make_admin_data, make_admin_hass, make_admin_request
+from tests.runtime_fixtures import make_admin_data, make_admin_request, prepare_admin_hass
 
 RAISER = str(uuid.uuid4())
 READER = str(uuid.uuid4())
@@ -200,10 +200,10 @@ def test_the_setting_does_not_exist_without_the_capability():
 
 
 @marketplace_only
-async def test_the_admin_api_refuses_the_setting_without_the_capability():
+async def test_the_admin_api_refuses_the_setting_without_the_capability(hass):
     data = make_admin_data()
     view = PhoenixAdminSettingsView()
-    view.hass = make_admin_hass(data)
+    view.hass = prepare_admin_hass(hass, data)
     request = make_admin_request(body=json.dumps({"debug_capture_all": True}).encode())
     response = await view.patch(request)
     assert response.status == 400

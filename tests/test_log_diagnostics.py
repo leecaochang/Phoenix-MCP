@@ -5,11 +5,11 @@ from __future__ import annotations
 from contextlib import contextmanager
 import json
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
 import pytest
 from homeassistant.components.system_log import DedupStore
-from homeassistant.helpers import entity_registry as er
+from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp import log_read, tool_defs, tool_dispatch
@@ -27,7 +27,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.policy_engine import Permission
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from tests.log_fixtures import attach_log_store, make_log_entry, make_log_store
-from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+from tests.runtime_fixtures import make_mcp_data as _make_data, prepare_mcp_hass, make_mcp_access_key as _make_access_key
 
 
 @contextmanager
@@ -38,14 +38,14 @@ def _log_scope(**kwargs):
         yield scope
 
 
-async def _call(tool: str, args: dict, *, access_key=None, hass=None, data=None):
+async def _call(tool: str, args: dict, *, hass: HomeAssistant, access_key=None, data=None):
     if access_key is None:
         access_key, _ = _make_access_key(cap_log_read="allow")
     if data is None:
         data = _make_data(access_key)
-    if hass is None:
-        hass = _make_hass(data)
-        attach_log_store(hass, DedupStore(maxlen=50))
+        await prepare_mcp_hass(hass, data)
+        await hass.async_block_till_done(wait_background_tasks=True)
+        await attach_log_store(hass, DedupStore(maxlen=50))
     response, _method, _resource, outcome = await tool_dispatch._dispatch_mcp(
         "tools/call",
         3,
@@ -66,18 +66,19 @@ async def _call(tool: str, args: dict, *, access_key=None, hass=None, data=None)
     return body, response["result"], outcome
 
 
-def _hass_with_entries(access_key, entries, *, capacity=50):
+async def _hass_with_entries(hass: HomeAssistant, access_key, entries, *, capacity=50):
+    """Real Core with Phoenix's data and a real system log holding these entries."""
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.states.get.return_value = None
-    hass.data[er.DATA_REGISTRY] = MagicMock(**{"async_get.return_value": None})
-    attach_log_store(hass, make_log_store(entries, capacity=capacity))
+    await prepare_mcp_hass(hass, data)
+    # The blueprint copy automation and script start must land before config_dir becomes /config.
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await attach_log_store(hass, make_log_store(entries, capacity=capacity))
     return hass, data
 
 
 @pytest.mark.asyncio
-async def test_empty_real_store_is_available_and_truthfully_empty():
-    body, result, outcome = await _call("get_logs", {})
+async def test_empty_real_store_is_available_and_truthfully_empty(hass):
+    body, result, outcome = await _call("get_logs", {}, hass=hass)
     assert outcome == "allowed"
     assert "isError" not in result
     assert body["source"] == {
@@ -98,10 +99,10 @@ async def test_empty_real_store_is_available_and_truthfully_empty():
 
 
 @pytest.mark.asyncio
-async def test_absent_and_unreadable_sources_are_structured_tool_errors():
+async def test_absent_and_unreadable_sources_are_structured_tool_errors(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     body, result, outcome = await _call(
         "get_logs", {}, access_key=access_key, hass=hass, data=data
     )
@@ -128,14 +129,14 @@ async def test_absent_and_unreadable_sources_are_structured_tool_errors():
 
 
 @pytest.mark.asyncio
-async def test_partial_shape_drift_skips_only_bad_buckets_and_reports_coverage():
+async def test_partial_shape_drift_skips_only_bad_buckets_and_reports_coverage(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     good = make_log_entry(created=1_700_000_010)
     good.first_occurred = 1_700_000_000
     store = make_log_store([good], capacity=77)
     store["bad"] = SimpleNamespace(level="ERROR")
-    hass, data = _hass_with_entries(access_key, [])
-    attach_log_store(hass, store)
+    hass, data = await _hass_with_entries(hass, access_key, [])
+    await attach_log_store(hass, store)
     body, _result, outcome = await _call(
         "get_logs", {}, access_key=access_key, hass=hass, data=data
     )
@@ -151,7 +152,7 @@ async def test_partial_shape_drift_skips_only_bad_buckets_and_reports_coverage()
 
 
 @pytest.mark.asyncio
-async def test_bucket_with_unreadable_messages_is_skipped_not_raised():
+async def test_bucket_with_unreadable_messages_is_skipped_not_raised(hass):
     class BrokenMessages:
         def __iter__(self):
             raise RuntimeError("bad bucket")
@@ -168,8 +169,8 @@ async def test_bucket_with_unreadable_messages_is_skipped_not_raised():
     )
     store = make_log_store([good])
     store["broken"] = broken
-    hass, data = _hass_with_entries(access_key, [])
-    attach_log_store(hass, store)
+    hass, data = await _hass_with_entries(hass, access_key, [])
+    await attach_log_store(hass, store)
     body, _result, outcome = await _call(
         "get_logs", {}, access_key=access_key, hass=hass, data=data
     )
@@ -180,13 +181,13 @@ async def test_bucket_with_unreadable_messages_is_skipped_not_raised():
 
 
 @pytest.mark.asyncio
-async def test_real_dedup_store_preserves_all_five_retained_message_variants():
+async def test_real_dedup_store_preserves_all_five_retained_message_variants(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entries = [
         make_log_entry(message=f"variant {index}", created=1_700_000_000 + index)
         for index in range(7)
     ]
-    hass, data = _hass_with_entries(access_key, entries)
+    hass, data = await _hass_with_entries(hass, access_key, entries)
     body, _result, outcome = await _call(
         "get_logs", {}, access_key=access_key, hass=hass, data=data
     )
@@ -205,7 +206,7 @@ async def test_real_dedup_store_preserves_all_five_retained_message_variants():
 
 
 @pytest.mark.asyncio
-async def test_source_and_root_cause_paths_are_normalized_without_host_disclosure():
+async def test_source_and_root_cause_paths_are_normalized_without_host_disclosure(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     safe = make_log_entry(
         pathname="/usr/lib/homeassistant/components/light/__init__.py",
@@ -221,7 +222,7 @@ async def test_source_and_root_cause_paths_are_normalized_without_host_disclosur
         lineno=12,
         created=1_700_000_001,
     )
-    hass, data = _hass_with_entries(access_key, [safe, unsafe])
+    hass, data = await _hass_with_entries(hass, access_key, [safe, unsafe])
     body, _result, _outcome = await _call(
         "get_logs", {}, access_key=access_key, hass=hass, data=data
     )
@@ -239,7 +240,7 @@ async def test_source_and_root_cause_paths_are_normalized_without_host_disclosur
 
 
 @pytest.mark.asyncio
-async def test_filters_use_latest_occurrence_and_complete_logger_namespaces():
+async def test_filters_use_latest_occurrence_and_complete_logger_namespaces(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entries = [
         make_log_entry(
@@ -261,7 +262,7 @@ async def test_filters_use_latest_occurrence_and_complete_logger_namespaces():
             pathname="/config/custom_components/lighthouse/a.py",
         ),
     ]
-    hass, data = _hass_with_entries(access_key, entries)
+    hass, data = await _hass_with_entries(hass, access_key, entries)
     args = {
         "integration": "light",
         "logger": "homeassistant.components.light",
@@ -293,12 +294,12 @@ async def test_filters_use_latest_occurrence_and_complete_logger_namespaces():
 
 
 @pytest.mark.asyncio
-async def test_search_runs_after_scrubbing_and_cannot_probe_raw_credentials():
+async def test_search_runs_after_scrubbing_and_cannot_probe_raw_credentials(hass):
     raw_access_key = ACCESS_KEY_PREFIX + "a" * 64
     access_key, _ = _make_access_key(cap_log_read="allow")
     entry = make_log_entry(message="request rejected")
     entry.exception = f"authentication failed for {raw_access_key}"
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     raw_body, _result, _outcome = await _call(
         "get_logs", {"search": raw_access_key}, access_key=access_key, hass=hass, data=data
     )
@@ -311,13 +312,13 @@ async def test_search_runs_after_scrubbing_and_cannot_probe_raw_credentials():
 
 
 @pytest.mark.asyncio
-async def test_a_bound_without_an_offset_is_home_assistant_local_time():
+async def test_a_bound_without_an_offset_is_home_assistant_local_time(hass):
     from zoneinfo import ZoneInfo
     from homeassistant.util import dt as dt_util
 
     access_key, _ = _make_access_key(cap_log_read="allow")
     entry = make_log_entry(created=1_700_000_000)  # 2023-11-14T22:13:20Z
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     original = dt_util.get_default_time_zone()
     dt_util.set_default_time_zone(ZoneInfo("Asia/Bangkok"))
     try:
@@ -342,7 +343,7 @@ async def test_a_bound_without_an_offset_is_home_assistant_local_time():
 
 
 @pytest.mark.asyncio
-async def test_pagination_is_filter_bound_deterministic_and_reports_live_semantics():
+async def test_pagination_is_filter_bound_deterministic_and_reports_live_semantics(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entries = [
         make_log_entry(
@@ -352,7 +353,7 @@ async def test_pagination_is_filter_bound_deterministic_and_reports_live_semanti
         )
         for index in range(5)
     ]
-    hass, data = _hass_with_entries(access_key, entries)
+    hass, data = await _hass_with_entries(hass, access_key, entries)
     first, _result, _outcome = await _call(
         "get_logs", {"limit": 2}, access_key=access_key, hass=hass, data=data
     )
@@ -385,7 +386,7 @@ async def test_pagination_is_filter_bound_deterministic_and_reports_live_semanti
 
 
 @pytest.mark.asyncio
-async def test_relative_time_cursor_reuses_the_original_resolved_window():
+async def test_relative_time_cursor_reuses_the_original_resolved_window(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     now = utcnow().timestamp()
     entries = [
@@ -396,7 +397,7 @@ async def test_relative_time_cursor_reuses_the_original_resolved_window():
         )
         for index in range(3)
     ]
-    hass, data = _hass_with_entries(access_key, entries)
+    hass, data = await _hass_with_entries(hass, access_key, entries)
     first, _result, _outcome = await _call(
         "get_logs", {"since": "1h", "limit": 1}, access_key=access_key, hass=hass, data=data
     )
@@ -422,10 +423,10 @@ async def test_relative_time_cursor_reuses_the_original_resolved_window():
         {"cursor": "x" * 4097},
     ],
 )
-async def test_invalid_log_filters_fail_before_reading_the_source(args):
+async def test_invalid_log_filters_fail_before_reading_the_source(hass, args):
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     body, result, outcome = await _call(
         "get_logs", args, access_key=access_key, hass=hass, data=data
     )
@@ -435,19 +436,19 @@ async def test_invalid_log_filters_fail_before_reading_the_source(args):
 
 
 @pytest.mark.asyncio
-async def test_phoenix_diagnostics_requires_both_capabilities_before_validation():
+async def test_phoenix_diagnostics_requires_both_capabilities_before_validation(hass):
     for log_mode, diagnostics_mode in (("deny", "allow"), ("allow", "deny")):
         access_key, _ = _make_access_key(cap_log_read=log_mode)
         access_key.cap_diagnostics = diagnostics_mode
         body, _result, outcome = await _call(
             "get_phoenix_diagnostics", {"level": "INFO"}, access_key=access_key
-        )
+        , hass=hass)
         assert outcome == "denied"
         assert body.startswith("Forbidden")
 
 
 @pytest.mark.asyncio
-async def test_phoenix_diagnostics_is_separate_and_strongly_redacted():
+async def test_phoenix_diagnostics_is_separate_and_strongly_redacted(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     access_key.cap_diagnostics = "allow"
     phoenix = make_log_entry(
@@ -471,7 +472,7 @@ async def test_phoenix_diagnostics_is_separate_and_strongly_redacted():
         message="ordinary",
         created=1_700_000_002,
     )
-    hass, data = _hass_with_entries(access_key, [phoenix, lookalike, ordinary])
+    hass, data = await _hass_with_entries(hass, access_key, [phoenix, lookalike, ordinary])
 
     def permission(entity_id, _access_key, _hass):
         return Permission.READ if entity_id == "sensor.allowed" else Permission.NO_ACCESS
@@ -519,14 +520,14 @@ async def test_phoenix_diagnostics_is_separate_and_strongly_redacted():
 
 
 @pytest.mark.asyncio
-async def test_phoenix_search_cannot_probe_pre_redaction_topology():
+async def test_phoenix_search_cannot_probe_pre_redaction_topology(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     access_key.cap_diagnostics = "allow"
     entry = make_log_entry(
         name="custom_components.phoenix_mcp",
         message="connection from 192.168.1.55 failed",
     )
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     with _log_scope(return_value=Permission.NO_ACCESS):
         raw, _result, _outcome = await _call(
             "get_phoenix_diagnostics",
@@ -547,7 +548,7 @@ async def test_phoenix_search_cannot_probe_pre_redaction_topology():
 
 
 @pytest.mark.asyncio
-async def test_dual_cap_tool_announcement_and_gate_map_require_both_caps():
+async def test_dual_cap_tool_announcement_and_gate_map_require_both_caps(hass):
     for log_mode, diagnostics_mode, expected in (
         ("allow", "deny", False),
         ("deny", "allow", False),
@@ -556,7 +557,7 @@ async def test_dual_cap_tool_announcement_and_gate_map_require_both_caps():
         access_key, _ = _make_access_key(cap_log_read=log_mode)
         access_key.cap_diagnostics = diagnostics_mode
         data = _make_data(access_key)
-        hass = _make_hass(data)
+        hass = await prepare_mcp_hass(hass, data)
         response, _method, _resource, _outcome = await tool_dispatch._dispatch_mcp(
             "tools/list",
             1,
@@ -601,11 +602,11 @@ def _long_traceback():
 
 
 @pytest.mark.asyncio
-async def test_binary_warning_and_traceback_have_bounded_useful_ends_and_metadata():
+async def test_binary_warning_and_traceback_have_bounded_useful_ends_and_metadata(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entry = make_log_entry(message=_binary_warning())
     entry.exception = _long_traceback()
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     body, result, outcome = await _call("get_logs", {"limit": 1}, access_key=access_key, hass=hass, data=data)
     assert outcome == "allowed"
     preview = body["entries"][0]
@@ -628,12 +629,12 @@ async def test_binary_warning_and_traceback_have_bounded_useful_ends_and_metadat
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("field", ["message", "exception"])
-async def test_search_matches_text_omitted_from_previews(field):
+async def test_search_matches_text_omitted_from_previews(hass, field):
     access_key, _ = _make_access_key(cap_log_read="allow")
     text = "begin " + "x" * 10000 + "needle-in-cut" + "y" * 10000 + " end"
     entry = make_log_entry(message=text if field == "message" else "failure")
     entry.exception = text if field == "exception" else ""
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     body, _result, outcome = await _call("get_logs", {"search": "NEEDLE-IN-CUT"}, access_key=access_key, hass=hass, data=data)
     assert outcome == "allowed" and body["matched_buckets"] == 1
     value = body["entries"][0]["messages"][0] if field == "message" else body["entries"][0]["exception"]
@@ -641,12 +642,12 @@ async def test_search_matches_text_omitted_from_previews(field):
 
 
 @pytest.mark.asyncio
-async def test_phoenix_compaction_and_search_use_the_full_scrubbed_text():
+async def test_phoenix_compaction_and_search_use_the_full_scrubbed_text(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     access_key.cap_diagnostics = "allow"
     entry = make_log_entry(name="custom_components.phoenix_mcp", message=_binary_warning() + "retained end")
     entry.exception = "traceback start\n" + "x " * 10000 + "needle-in-cut 192.168.1.55 " + "y " * 10000 + "innermost end"
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     body, result, outcome = await _call("get_phoenix_diagnostics", {"search": "needle-in-cut"},
                                        access_key=access_key, hass=hass, data=data)
     assert outcome == "allowed" and body["count"] == 1
@@ -661,11 +662,11 @@ async def test_phoenix_compaction_and_search_use_the_full_scrubbed_text():
 
 
 @pytest.mark.asyncio
-async def test_unexpected_variant_count_is_explicit_and_omitted_variants_remain_retrievable():
+async def test_unexpected_variant_count_is_explicit_and_omitted_variants_remain_retrievable(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entry = make_log_entry()
     entry.message = [f"variant {index}" for index in range(8)]
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     body, _result, _outcome = await _call("get_logs", {"search": "variant 7"}, access_key=access_key, hass=hass, data=data)
     preview = body["entries"][0]
     assert len(preview["messages"]) == 5 and preview["truncation"]["omitted_message_variants"] == 3
@@ -675,10 +676,10 @@ async def test_unexpected_variant_count_is_explicit_and_omitted_variants_remain_
 
 
 @pytest.mark.asyncio
-async def test_detail_boundaries_reject_missing_variants_and_out_of_range_offsets():
+async def test_detail_boundaries_reject_missing_variants_and_out_of_range_offsets(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entry = make_log_entry(message="short")
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     body, _result, _outcome = await _call("get_logs", {}, access_key=access_key, hass=hass, data=data)
     reference = body["entries"][0]["detail_ref"]
     for arguments in ({"message_index": 1}, {"detail_offset": 6}):
@@ -691,7 +692,7 @@ async def test_detail_boundaries_reject_missing_variants_and_out_of_range_offset
 
 
 @pytest.mark.asyncio
-async def test_large_escaped_metadata_and_payload_still_allow_pagination_progress():
+async def test_large_escaped_metadata_and_payload_still_allow_pagination_progress(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entry = make_log_entry(name="homeassistant.components." + "x" * 20000,
                            message='"' * 50000,
@@ -699,7 +700,7 @@ async def test_large_escaped_metadata_and_payload_still_allow_pagination_progres
     entry.message = ['"' * 50000] * 5
     entry.exception = '"' * 50000
     entry.root_cause = ("/config/custom_components/" + "y" * 20000 + "/file.py", 1, "z" * 20000)
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     body, result, outcome = await _call("get_logs", {}, access_key=access_key, hass=hass, data=data)
     assert outcome == "allowed" and body["count"] == 1
     assert body["entries"][0]["truncation"]["metadata"]["logger"]["omitted_chars"] > 0
@@ -707,11 +708,11 @@ async def test_large_escaped_metadata_and_payload_still_allow_pagination_progres
 
 
 @pytest.mark.asyncio
-async def test_all_retained_variants_and_exception_can_be_reassembled_in_bounded_chunks():
+async def test_all_retained_variants_and_exception_can_be_reassembled_in_bounded_chunks(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entries = [make_log_entry(message=f"variant {index}: " + '\u4e2d"\\\n' * 3000,
                               created=1_700_000_000 + index) for index in range(7)]
-    hass, data = _hass_with_entries(access_key, entries)
+    hass, data = await _hass_with_entries(hass, access_key, entries)
     record = next(iter(hass.data["system_log"].records.values()))
     record.exception = _long_traceback()
     body, _result, _outcome = await _call("get_logs", {}, access_key=access_key, hass=hass, data=data)
@@ -749,7 +750,7 @@ async def test_all_retained_variants_and_exception_can_be_reassembled_in_bounded
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("unit", ["x", "\u4e2d", chr(0x10000), '"\\\n', "\ud800"])
-async def test_byte_limited_pagination_visits_every_bucket_without_losing_coverage(unit):
+async def test_byte_limited_pagination_visits_every_bucket_without_losing_coverage(hass, unit):
     access_key, _ = _make_access_key(cap_log_read="allow")
     entries = []
     for bucket in range(12):
@@ -759,7 +760,7 @@ async def test_byte_limited_pagination_visits_every_bucket_without_losing_covera
                                   pathname=f"/config/custom_components/example/bucket_{bucket}.py")
             item.exception = _long_traceback()
             entries.append(item)
-    hass, data = _hass_with_entries(access_key, entries)
+    hass, data = await _hass_with_entries(hass, access_key, entries)
     arguments = {"limit": 100}
     seen = []
     pages = 0
@@ -783,11 +784,11 @@ async def test_byte_limited_pagination_visits_every_bucket_without_losing_covera
 
 
 @pytest.mark.asyncio
-async def test_detail_references_are_bound_to_access_key_namespace_and_current_bucket():
+async def test_detail_references_are_bound_to_access_key_namespace_and_current_bucket(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     access_key.cap_diagnostics = "allow"
     entry = make_log_entry(message="must-not-disclose " + "x" * 10000)
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     body, _result, _outcome = await _call("get_logs", {}, access_key=access_key, hass=hass, data=data)
     args = {"detail_ref": body["entries"][0]["detail_ref"]}
     other, _ = _make_access_key(cap_log_read="allow")
@@ -801,11 +802,11 @@ async def test_detail_references_are_bound_to_access_key_namespace_and_current_b
 
 
 @pytest.mark.asyncio
-async def test_a_phoenix_detail_reference_needs_diagnostics_at_use():
+async def test_a_phoenix_detail_reference_needs_diagnostics_at_use(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     access_key.cap_diagnostics = "allow"
     entry = make_log_entry(name="custom_components.phoenix_mcp", message="phoenix-only text")
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     body, _result, _outcome = await _call("get_phoenix_diagnostics", {}, access_key=access_key, hass=hass, data=data)
     args = {"detail_ref": body["entries"][0]["detail_ref"]}
     chunk, _result, outcome = await _call("get_log_detail", args, access_key=access_key, hass=hass, data=data)
@@ -816,12 +817,12 @@ async def test_a_phoenix_detail_reference_needs_diagnostics_at_use():
 
 
 @pytest.mark.asyncio
-async def test_phoenix_detail_uses_current_strong_scrubbing_and_scope():
+async def test_phoenix_detail_uses_current_strong_scrubbing_and_scope(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     access_key.cap_diagnostics = "allow"
     message = "diagnosis sensor.allowed sensor.hidden http://nas.local/test 192.168.1.55 /config/secrets " + ACCESS_KEY_PREFIX + "a" * 64
     entry = make_log_entry(name="custom_components.phoenix_mcp", message=message)
-    hass, data = _hass_with_entries(access_key, [entry])
+    hass, data = await _hass_with_entries(hass, access_key, [entry])
     def permission(entity_id, _access_key, _hass):
         return Permission.READ if entity_id == "sensor.allowed" else Permission.NO_ACCESS
     with _log_scope(side_effect=permission):
@@ -838,19 +839,19 @@ async def test_phoenix_detail_uses_current_strong_scrubbing_and_scope():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("tool", ["get_logs", "get_phoenix_diagnostics", "get_log_detail"])
-async def test_detail_capability_denial_precedes_argument_validation_even_in_pass_through(tool):
+async def test_detail_capability_denial_precedes_argument_validation_even_in_pass_through(hass, tool):
     access_key, _ = _make_access_key(cap_log_read="deny")
     access_key.pass_through = True
     access_key.cap_diagnostics = "allow"
-    body, result, outcome = await _call(tool, {"detail_ref": []}, access_key=access_key)
+    body, result, outcome = await _call(tool, {"detail_ref": []}, access_key=access_key, hass=hass)
     assert outcome == "denied" and result["isError"] and body.startswith("Forbidden")
 
 
 @pytest.mark.asyncio
-async def test_an_empty_placeholder_for_a_key_get_logs_does_not_take_is_absent():
+async def test_an_empty_placeholder_for_a_key_get_logs_does_not_take_is_absent(hass):
     access_key, _ = _make_access_key(cap_log_read="allow")
     for placeholder in (None, []):
-        body, result, outcome = await _call("get_logs", {"detail_ref": placeholder}, access_key=access_key)
+        body, result, outcome = await _call("get_logs", {"detail_ref": placeholder}, access_key=access_key, hass=hass)
         assert outcome == "allowed" and "detail_ref" in body["arguments_adjusted"][0]
 
 
@@ -865,11 +866,11 @@ async def test_an_empty_placeholder_for_a_key_get_logs_does_not_take_is_absent()
     {"detail_ref": "a" * 64, "detail_field": "exception", "message_index": 0},
     {"source": "fault_log", "detail_ref": "a" * 64},
 ])
-async def test_invalid_detail_arguments_fail_before_source_access(args):
+async def test_invalid_detail_arguments_fail_before_source_access(hass, args):
     access_key, _ = _make_access_key(cap_log_read="allow")
     access_key.cap_diagnostics = "allow"
     data = _make_data(access_key)
-    hass = _make_hass(data)
+    hass = await prepare_mcp_hass(hass, data)
     body, result, outcome = await _call("get_logs", args, access_key=access_key, hass=hass, data=data)
     assert outcome == "invalid_request" and result["isError"] and isinstance(body, str)
 
@@ -882,7 +883,7 @@ async def test_detail_authority_changes_during_collection_block_disclosure(chang
     data = PhoenixData(store=access_key_store, rate_limiter=RateLimiter(), audit=AuditLog())
     hass.data[DOMAIN] = data
     entry = make_log_entry(message="must-not-disclose")
-    attach_log_store(hass, make_log_store([entry]))
+    await attach_log_store(hass, make_log_store([entry]))
     body, _result, _outcome = await _call("get_logs", {}, access_key=access_key, hass=hass, data=data)
     original = log_read.collect_log_entries
     def changed_collection(*args, **kwargs):
@@ -909,12 +910,12 @@ async def test_detail_authority_changes_during_collection_block_disclosure(chang
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("level", ["INFO", "debug"])
-async def test_a_debug_level_points_get_logs_at_the_source_that_holds_it(level):
+async def test_a_debug_level_points_get_logs_at_the_source_that_holds_it(hass, level):
     access_key, _ = _make_access_key(cap_log_read="allow")
     access_key.cap_diagnostics = "allow"
-    body, _result, outcome = await _call("get_logs", {"level": level}, access_key=access_key)
+    body, _result, outcome = await _call("get_logs", {"level": level}, access_key=access_key, hass=hass)
     assert outcome == "invalid_request"
     assert "set_integration_log_level" in body and "source integration_debug" in body
     assert "cannot be read through this tool" not in body
-    body, _result, _outcome = await _call("get_phoenix_diagnostics", {"level": level}, access_key=access_key)
+    body, _result, _outcome = await _call("get_phoenix_diagnostics", {"level": level}, access_key=access_key, hass=hass)
     assert "cannot be read through this tool" in body

@@ -4,7 +4,8 @@ Covers async_setup_entry's wiring decisions, not the HA primitives it drives: th
 kill-switch gate on client route registration (admin routes and panel always
 register), MESA initialization failure keeping protected-write refusal, rollback
 of a failed setup, one-shot listener lifecycle, and async_unload_entry cleaning
-up hass.data even when a step fails. Real timers and background tasks are
+up hass.data even when a step fails. Setup runs through Core's config entry
+manager, HTTP server and platform forwarding; Phoenix's own interval timers are
 neutralized so nothing is scheduled that would linger past a test.
 """
 
@@ -16,6 +17,8 @@ from unittest.mock import AsyncMock, MagicMock, call, patch
 
 import pytest
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.entity_platform import async_get_platforms
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
 import custom_components.phoenix_mcp as phoenix_init
@@ -24,10 +27,10 @@ from custom_components.phoenix_mcp.const import DOMAIN, RUNTIME_READY_KEY
 
 @pytest.fixture(autouse=True)
 async def cleanup_direct_setup_entries(hass):
-    """Run unload callbacks for entries set up outside HA's entry manager."""
+    """Run unload callbacks for entries a test leaves set up."""
     yield
-    # Direct setup never marks these mock entries loaded, so HA's fixture cannot
-    # unload them. In particular, their process-wide audit bridges must detach.
+    # HA's fixture never unloads them, and a direct setup never marks an entry
+    # loaded. In particular, their process-wide audit bridges must detach.
     for entry in hass.config_entries.async_entries(DOMAIN):
         await entry._async_process_on_unload(hass)
 
@@ -75,7 +78,6 @@ async def test_lifecycle_drains_policy_callbacks_before_runtime_disposal(hass, e
     work = asyncio.create_task(ProfileStore(BridgeBackend()).aentity_keys())
     await asyncio.wait_for(entered.wait(), 5)
     with (patch("custom_components.phoenix_mcp.mesa_core.ashutdown_policy_workers", observed_shutdown),
-          patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)),
           patch.object(phoenix_init, "_remove_frontend")):
         cleanup = asyncio.create_task(leave())
         try:
@@ -98,14 +100,16 @@ async def test_failed_unload_preserves_policy_workers(hass):
     """A failed unload leaves the integration active and must not drain its pool."""
     _, entry, _ = await _run_setup(hass)
     with (patch("custom_components.phoenix_mcp.mesa_core.ashutdown_policy_workers", AsyncMock()) as shutdown,
-          patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=False))):
+          patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=False))):  # Core cannot: its entity platforms always unload
         assert not await phoenix_init.async_unload_entry(hass, entry)
     shutdown.assert_not_awaited()
     assert hass.data[DOMAIN].ready and not hass.data[DOMAIN].shutting_down
 
 
 def _settings(kill_switch: bool = False):
-    return SimpleNamespace(
+    from custom_components.phoenix_mcp.access_key_store import GlobalSettings
+
+    return GlobalSettings(
         kill_switch=kill_switch,
         audit_log_maxlen=1000,
         mesa_mode="off",
@@ -126,17 +130,27 @@ def _mock_store(kill_switch: bool = False) -> MagicMock:
     return store
 
 
-def _fake_bg(coro, name=None):
-    # Don't schedule background loops in the test; close the coroutine so there is
-    # no "never awaited" warning, and hand back a cancel-able stand-in.
-    coro.close()
-    return MagicMock(cancel=MagicMock())
+async def _setup_entry(hass: HomeAssistant, entry: MockConfigEntry) -> bool:
+    """Run Phoenix's entry setup holding the entry's setup lock, as Core's own setup does."""
+    async with entry.setup_lock:
+        return await phoenix_init.async_setup_entry(hass, entry)
 
 
-async def _run_setup(hass: HomeAssistant, *, kill_switch: bool = False, mesa_fail: bool = False, forward=None):
+async def _setup_core(hass: HomeAssistant) -> None:
+    """Set up the Core components Phoenix's views and optional platforms stand on."""
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "http", {})
+
+
+def _registered_views(hass: HomeAssistant) -> set[str]:
+    """The view classes setup registered on Core's real HTTP server."""
+    return hass.data.get(phoenix_init._VIEWS_REGISTERED_KEY, set())
+
+
+async def _run_setup(hass: HomeAssistant, *, kill_switch: bool = False, mesa_fail: bool = False):
     entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN)
     entry.add_to_hass(hass)
-    hass.http = MagicMock()
+    await _setup_core(hass)
     store = _mock_store(kill_switch)
 
     mesa = AsyncMock(side_effect=RuntimeError("boom")) if mesa_fail else AsyncMock(return_value=None)
@@ -147,45 +161,41 @@ async def _run_setup(hass: HomeAssistant, *, kill_switch: bool = False, mesa_fai
          patch("custom_components.phoenix_mcp.panel.async_sync_mesa_inject", AsyncMock()), \
          patch("custom_components.phoenix_mcp.panel.async_sync_agentchat_inject", AsyncMock()), \
          patch("custom_components.phoenix_mcp.ws_dispatch.check_ws_dispatch_compat", return_value=None), \
-         patch.object(phoenix_init, "async_track_time_interval", MagicMock(return_value=MagicMock())), \
-         patch.object(hass, "async_create_background_task", _fake_bg), \
-         patch.object(hass.config_entries, "async_forward_entry_setups", forward or AsyncMock()):
-        result = await phoenix_init.async_setup_entry(hass, entry)
+         patch.object(phoenix_init, "async_track_time_interval", MagicMock(return_value=MagicMock())):
+        result = await hass.config_entries.async_setup(entry.entry_id)
 
-    return result, entry, hass.http.register_view.call_count
+    return result, entry, len(_registered_views(hass))
 
 
 @pytest.mark.parametrize("disabled", [False, True])
-async def test_setup_publishes_ai_task_availability_after_ready(hass, phoenix_ai_task_platform, disabled):
+async def test_setup_publishes_ai_task_availability_after_ready(hass, enable_custom_integrations, disabled):
     """Run real entity registration before setup publishes its final readiness."""
     from custom_components.phoenix_mcp import ai_task
     from custom_components.phoenix_mcp.access_key_store import GlobalSettings
     from homeassistant.helpers import entity_registry as er
 
-    platform, _ = phoenix_ai_task_platform
     store = _mock_store()
     store.get_settings.return_value = GlobalSettings(
         ai_task_enabled=True, ai_task_access_key_id="t", ai_task_provider_id="p", ai_task_model="m",
     )
+    original = ai_task.async_setup_entry
 
-    async def forward(entry, platforms):
-        if "ai_task" not in platforms:
-            return
-        platform.config_entry = entry
+    async def setup_platform(platform_hass, entry, async_add_entities):
         if disabled:
             er.async_get(hass).async_get_or_create(
                 "ai_task", DOMAIN, f"{entry.entry_id}_ai_task", config_entry=entry,
                 disabled_by=er.RegistryEntryDisabler.USER,
             )
         assert hass.data[DOMAIN].ready is False
-        await ai_task.async_setup_entry(hass, entry, platform._async_schedule_add_entities_for_entry)
+        await original(platform_hass, entry, async_add_entities)
         await hass.async_block_till_done()
         entity = hass.data[DOMAIN].ai_task_entity
         if not disabled:
             assert hass.states.get(entity.entity_id).state == "unavailable"
 
-    with patch(__name__ + "._mock_store", return_value=store):
-        result, _, _ = await _run_setup(hass, forward=AsyncMock(side_effect=forward))
+    with patch(__name__ + "._mock_store", return_value=store), \
+         patch.object(ai_task, "async_setup_entry", setup_platform):
+        result, _, _ = await _run_setup(hass)
     assert result is True
     entity = hass.data[DOMAIN].ai_task_entity
     if disabled:
@@ -207,13 +217,17 @@ async def test_setup_registers_routes_when_kill_switch_off(hass: HomeAssistant):
 
 
 async def test_optional_ai_task_refresh_failure_keeps_integration_ready(hass, caplog):
+    from custom_components.phoenix_mcp import ai_task
+
     refresh = MagicMock(side_effect=RuntimeError("refresh failed"))
+    original = ai_task.async_setup_entry
 
-    async def forward(entry, platforms):
-        if "ai_task" in platforms:
-            hass.data[DOMAIN].async_sync_ai_task = refresh
+    async def setup_platform(platform_hass, entry, async_add_entities):
+        await original(platform_hass, entry, async_add_entities)
+        hass.data[DOMAIN].async_sync_ai_task = refresh
 
-    result, _, _ = await _run_setup(hass, forward=AsyncMock(side_effect=forward))
+    with patch.object(ai_task, "async_setup_entry", setup_platform):
+        result, _, _ = await _run_setup(hass)
     assert result is True
     assert hass.data[DOMAIN].ready is True
     assert hass.data[RUNTIME_READY_KEY] is True
@@ -252,38 +266,48 @@ async def test_setup_degrades_when_mesa_fails(hass: HomeAssistant):
     ) is None
 
 
+def _phoenix_seams(store):
+    """Patch Phoenix's own store, MESA, panel and timer seams for a direct setup."""
+    from contextlib import ExitStack
+
+    stack = ExitStack()
+    for target in (patch.object(phoenix_init.AccessKeyStore, "async_create", AsyncMock(return_value=store)),
+                   patch("custom_components.phoenix_mcp.mesa.async_setup_mesa", AsyncMock(return_value=None)),
+                   patch("custom_components.phoenix_mcp.panel.async_register_phoenix_panel", AsyncMock()),
+                   patch("custom_components.phoenix_mcp.panel.async_sync_mesa_inject", AsyncMock()),
+                   patch("custom_components.phoenix_mcp.panel.async_sync_agentchat_inject", AsyncMock()),
+                   patch("custom_components.phoenix_mcp.ws_dispatch.check_ws_dispatch_compat", return_value=None),
+                   patch.object(phoenix_init, "async_track_time_interval", MagicMock(return_value=MagicMock()))):
+        stack.enter_context(target)
+    return stack
+
+
 async def test_mandatory_platform_failure_rolls_back_every_published_surface(
-    hass: HomeAssistant,
+    hass: HomeAssistant, caplog
 ):
     """A late mandatory failure must leave permanent routes inert and retryable."""
     entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN)
     entry.add_to_hass(hass)
-    hass.http = MagicMock()
+    await _setup_core(hass)
+    # Loaded, so unloading a platform Phoenix never forwarded would raise and be logged.
+    assert await async_setup_component(hass, "sensor", {})
     store = _mock_store()
-    forward = AsyncMock(side_effect=RuntimeError("sensor setup failed"))
 
-    with patch.object(phoenix_init.AccessKeyStore, "async_create", AsyncMock(return_value=store)), \
-         patch("custom_components.phoenix_mcp.mesa.async_setup_mesa", AsyncMock(return_value=None)), \
-         patch("custom_components.phoenix_mcp.panel.async_register_phoenix_panel", AsyncMock()), \
-         patch("custom_components.phoenix_mcp.panel.async_sync_mesa_inject", AsyncMock()), \
-         patch("custom_components.phoenix_mcp.panel.async_sync_agentchat_inject", AsyncMock()), \
+    with _phoenix_seams(store), \
          patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel") as panel, \
          patch("custom_components.phoenix_mcp.panel.remove_mesa_inject") as mesa_inject, \
          patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject") as chat_inject, \
-         patch("custom_components.phoenix_mcp.ws_dispatch.check_ws_dispatch_compat", return_value=None), \
-         patch.object(phoenix_init, "async_track_time_interval", MagicMock(return_value=MagicMock())), \
-         patch.object(hass, "async_create_background_task", _fake_bg), \
-         patch.object(hass.config_entries, "async_forward_entry_setups", forward), \
-         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)) as unload:
+         patch.object(hass.config_entries, "async_forward_entry_setups",  # Core cannot: forwarding logs a platform's failure and raises only on a Core fault
+                      AsyncMock(side_effect=RuntimeError("sensor setup failed"))):
         with pytest.raises(RuntimeError, match="sensor setup failed"):
-            await phoenix_init.async_setup_entry(hass, entry)
+            await _setup_entry(hass, entry)
 
     assert DOMAIN not in hass.data
     assert hass.data[RUNTIME_READY_KEY] is False
     panel.assert_called_once()
     mesa_inject.assert_called_once()
     chat_inject.assert_called_once()
-    unload.assert_not_awaited()
+    assert "failed to unload platforms during setup rollback" not in caplog.text
 
     # HA cannot unregister aiohttp routes. They survive the rollback by design,
     # but the process-wide readiness marker makes them refuse every request.
@@ -298,26 +322,18 @@ async def test_mandatory_platform_failure_rolls_back_every_published_surface(
 async def test_setup_can_retry_after_mandatory_platform_failure(hass: HomeAssistant):
     entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN)
     entry.add_to_hass(hass)
-    hass.http = MagicMock()
+    await _setup_core(hass)
     store = _mock_store()
-    forward = AsyncMock(side_effect=[RuntimeError("first attempt"), None])
 
-    with patch.object(phoenix_init.AccessKeyStore, "async_create", AsyncMock(return_value=store)), \
-         patch("custom_components.phoenix_mcp.mesa.async_setup_mesa", AsyncMock(return_value=None)), \
-         patch("custom_components.phoenix_mcp.panel.async_register_phoenix_panel", AsyncMock()), \
-         patch("custom_components.phoenix_mcp.panel.async_sync_mesa_inject", AsyncMock()), \
-         patch("custom_components.phoenix_mcp.panel.async_sync_agentchat_inject", AsyncMock()), \
+    with _phoenix_seams(store), \
          patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel"), \
          patch("custom_components.phoenix_mcp.panel.remove_mesa_inject"), \
-         patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"), \
-         patch("custom_components.phoenix_mcp.ws_dispatch.check_ws_dispatch_compat", return_value=None), \
-         patch.object(phoenix_init, "async_track_time_interval", MagicMock(return_value=MagicMock())), \
-         patch.object(hass, "async_create_background_task", _fake_bg), \
-         patch.object(hass.config_entries, "async_forward_entry_setups", forward), \
-         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)):
-        with pytest.raises(RuntimeError, match="first attempt"):
-            await phoenix_init.async_setup_entry(hass, entry)
-        assert await phoenix_init.async_setup_entry(hass, entry) is True
+         patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"):
+        with patch.object(hass.config_entries, "async_forward_entry_setups",  # Core cannot: forwarding logs a platform's failure and raises only on a Core fault
+                          AsyncMock(side_effect=RuntimeError("first attempt"))):
+            with pytest.raises(RuntimeError, match="first attempt"):
+                await _setup_entry(hass, entry)
+        assert await _setup_entry(hass, entry) is True
 
     assert hass.data[DOMAIN].ready is True
     assert hass.data[RUNTIME_READY_KEY] is True
@@ -330,8 +346,7 @@ async def test_unload_removes_data(hass: HomeAssistant):
 
     with patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel"), \
          patch("custom_components.phoenix_mcp.panel.remove_mesa_inject"), \
-         patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"), \
-         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)):
+         patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"):
         ok = await phoenix_init.async_unload_entry(hass, entry)
 
     assert ok is True
@@ -515,19 +530,19 @@ async def test_a_coroutine_one_shot_listener_is_awaited(hass: HomeAssistant):
 
 async def test_unload_survives_an_unwritable_audit_store(hass: HomeAssistant):
     await _run_setup(hass, kill_switch=False)
+    assert async_get_platforms(hass, DOMAIN)
     entry = hass.config_entries.async_entries(DOMAIN)[0]
     data = hass.data[DOMAIN]
     data.audit.async_save = AsyncMock(side_effect=OSError("disk full"))
 
     with patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel"), \
          patch("custom_components.phoenix_mcp.panel.remove_mesa_inject"), \
-         patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"), \
-         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)) as unload:
+         patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"):
         ok = await phoenix_init.async_unload_entry(hass, entry)
 
     assert ok is True
     # The teardown ran to completion rather than aborting at the save.
-    assert unload.await_count == 1
+    assert async_get_platforms(hass, DOMAIN) == []
     assert DOMAIN not in hass.data
 
 
@@ -538,12 +553,11 @@ async def test_unload_survives_a_failing_panel_removal(hass: HomeAssistant):
     with patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel",
                side_effect=RuntimeError("panel gone")), \
          patch("custom_components.phoenix_mcp.panel.remove_mesa_inject"), \
-         patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"), \
-         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)) as unload:
+         patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"):
         ok = await phoenix_init.async_unload_entry(hass, entry)
 
     assert ok is True
-    assert unload.await_count == 1
+    assert async_get_platforms(hass, DOMAIN) == []
     assert DOMAIN not in hass.data
 
 
@@ -557,8 +571,7 @@ async def test_one_failing_frontend_removal_does_not_skip_the_others(hass: HomeA
     with patch("custom_components.phoenix_mcp.panel.remove_mesa_inject",
                side_effect=RuntimeError("stuck")) as mesa, \
          patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject") as chat, \
-         patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel") as panel, \
-         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)):
+         patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel") as panel:
         assert await phoenix_init.async_unload_entry(hass, entry) is True
 
     mesa.assert_called_once()
@@ -579,7 +592,7 @@ async def test_a_failed_unload_keeps_the_frontend(hass: HomeAssistant):
     with patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel") as panel, \
          patch("custom_components.phoenix_mcp.panel.remove_mesa_inject") as mesa, \
          patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject") as chat, \
-         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=False)):
+         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=False)):  # Core cannot: its entity platforms always unload
         assert await phoenix_init.async_unload_entry(hass, entry) is False
 
     panel.assert_not_called()
@@ -599,7 +612,7 @@ async def test_a_failed_unload_leaves_the_integration_usable(hass: HomeAssistant
     with patch("custom_components.phoenix_mcp.panel.remove_phoenix_panel"), \
          patch("custom_components.phoenix_mcp.panel.remove_mesa_inject"), \
          patch("custom_components.phoenix_mcp.panel.remove_agentchat_inject"), \
-         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=False)):
+         patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=False)):  # Core cannot: its entity platforms always unload
         ok = await phoenix_init.async_unload_entry(hass, entry)
 
     assert ok is False

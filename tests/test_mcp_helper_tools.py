@@ -30,6 +30,11 @@ from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.tools.helper_delete import _build_diff_delete_helper
 
 
+@pytest.fixture
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
+
+
 def _access_key(**caps) -> AccessKeyRecord:
     tree = caps.pop("permissions", PermissionTree(domains={
         "input_boolean": PermissionNode(state="GREEN"),
@@ -250,30 +255,10 @@ class TestConfigFlowHelperCreation:
             await hass.config_entries.async_remove(entry_id)
 
     async def test_history_stats_returns_each_form_and_creates(
-        self, hass: HomeAssistant, hass_admin_user,
+        self, recorder_mock, hass: HomeAssistant, hass_admin_user,
     ):
         """The real three-step helper flow is replayable without leaked flows."""
         assert await async_setup_component(hass, "input_boolean", {"input_boolean": {}})
-        # Loading the real flow normally starts Recorder, whose fixture must run
-        # before this suite's session-scoped hass. Keep the real history_stats
-        # flow handler and config-entry manager, but replace dependency setup and
-        # the entity platform with the smallest materializer.
-        import homeassistant.components.history_stats as history_stats
-        from homeassistant.helpers import entity_registry as er
-
-        async def _setup_history_entry(hass, entry):
-            registry_entry = er.async_get(hass).async_get_or_create(
-                "history_stats", "history_stats", entry.entry_id,
-                config_entry=entry,
-                suggested_object_id=entry.title,
-            )
-            hass.states.async_set(registry_entry.entity_id, "0")
-            entry.async_on_unload(
-                lambda: hass.states.async_remove(registry_entry.entity_id)
-            )
-            # Only custom integrations may return a boolean here.
-            return None
-
         steps = [{
             "step_id": "user",
             "data": {
@@ -284,70 +269,59 @@ class TestConfigFlowHelperCreation:
         }]
         hass.states.async_set("input_boolean.flow_source", "off")
 
-        with (
-            patch(
-                "homeassistant.config_entries.async_process_deps_reqs",
-                AsyncMock(),
-            ),
-            patch(
-                "homeassistant.setup.async_process_deps_reqs",
-                AsyncMock(),
-            ),
-            patch.object(history_stats, "async_setup_entry", _setup_history_entry),
-        ):
-            content, outcome, _ = await _call(
-                "create_helper",
-                {"helper_type": "history_stats", "flow_steps": steps},
-                _access_key(), hass,
-            )
-            assert outcome == "allowed"
-            state_form = _json(content)["step"]
-            assert state_form["step_id"] == "state"
-            assert state_form["last_step"] is False
-            assert not hass.config_entries.flow.async_progress_by_handler("history_stats")
+        content, outcome, _ = await _call(
+            "create_helper",
+            {"helper_type": "history_stats", "flow_steps": steps},
+            _access_key(), hass,
+        )
+        assert outcome == "allowed"
+        state_form = _json(content)["step"]
+        assert state_form["step_id"] == "state"
+        assert state_form["last_step"] is False
+        assert not hass.config_entries.flow.async_progress_by_handler("history_stats")
 
-            steps.append({
-                "step_id": "state",
-                "data": {"entity_id": "input_boolean.flow_source", "state": ["on"]},
-            })
-            content, outcome, _ = await _call(
-                "create_helper",
-                {"helper_type": "history_stats", "flow_steps": steps},
-                _access_key(), hass,
-            )
-            assert outcome == "allowed"
-            options_form = _json(content)["step"]
-            assert options_form["step_id"] == "options"
-            assert options_form["last_step"] is True
-            assert {field["name"] for field in options_form["schema"]} >= {
-                "start", "end", "duration",
-            }
-            assert not hass.config_entries.flow.async_progress_by_handler("history_stats")
+        steps.append({
+            "step_id": "state",
+            "data": {"entity_id": "input_boolean.flow_source", "state": ["on"]},
+        })
+        content, outcome, _ = await _call(
+            "create_helper",
+            {"helper_type": "history_stats", "flow_steps": steps},
+            _access_key(), hass,
+        )
+        assert outcome == "allowed"
+        options_form = _json(content)["step"]
+        assert options_form["step_id"] == "options"
+        assert options_form["last_step"] is True
+        assert {field["name"] for field in options_form["schema"]} >= {
+            "start", "end", "duration",
+        }
+        assert not hass.config_entries.flow.async_progress_by_handler("history_stats")
 
-            steps.append({
-                "step_id": "options",
-                "data": {
-                    "entity_id": "input_boolean.flow_source",
-                    "state": ["on"],
-                    "type": "time",
-                    "start": "{{ today_at() }}",
-                    "duration": {"hours": 1},
-                },
-            })
-            content, outcome, _ = await _call(
-                "create_helper",
-                {"helper_type": "history_stats", "flow_steps": steps},
-                _access_key(), hass,
-            )
-            assert outcome == "allowed", content
-            body = _json(content)
-            entry_id = body["config_entry"]["entry_id"]
-            try:
-                assert body["config_entry"]["domain"] == "history_stats"
-                assert body["entity_ids"]
-                assert all(hass.states.get(entity_id) is not None for entity_id in body["entity_ids"])
-            finally:
-                await hass.config_entries.async_remove(entry_id)
+        steps.append({
+            "step_id": "options",
+            "data": {
+                "entity_id": "input_boolean.flow_source",
+                "state": ["on"],
+                "type": "time",
+                "start": "{{ today_at() }}",
+                "duration": {"hours": 1},
+            },
+        })
+        content, outcome, _ = await _call(
+            "create_helper",
+            {"helper_type": "history_stats", "flow_steps": steps},
+            _access_key(), hass,
+        )
+        assert outcome == "allowed", content
+        body = _json(content)
+        entry_id = body["config_entry"]["entry_id"]
+        try:
+            assert body["config_entry"]["domain"] == "history_stats"
+            assert body["entity_ids"]
+            assert all(hass.states.get(entity_id) is not None for entity_id in body["entity_ids"])
+        finally:
+            await hass.config_entries.async_remove(entry_id)
 
     @pytest.mark.parametrize("spelling", ["entity_id", "upper", "registry_id"])
     async def test_red_source_is_refused_in_every_spelling_the_selector_accepts(

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import json
 import uuid
-from datetime import timedelta
+from datetime import datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -12,15 +13,20 @@ from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration, mock_platform
+from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 from tests.recorder_rows import instant, page_rows
 
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("recorder", "system_health")
+
+
+@pytest.fixture
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
 
 
 def _access_key(permissions: PermissionTree | None = None, **caps) -> AccessKeyRecord:
@@ -41,35 +47,31 @@ async def _call(name, args, access_key, hass):
 
 # --- get_history ---
 
-def _FakeState(state, when):
-    """A recorded state as the recorder returns it: Core's own State."""
-    from homeassistant.core import State
-
-    return State("light.kitchen", state, {"x": 1}, last_changed=when, last_updated=when)
+async def _record(hass: HomeAssistant, freezer, rows: list[tuple[str, datetime]]) -> None:
+    """Record light.kitchen's states at these times in the real Recorder, then step a minute past the last."""
+    for state, when in rows:
+        freezer.move_to(when)
+        hass.states.async_set("light.kitchen", state, {"x": 1})
+        await hass.async_block_till_done()
+    freezer.move_to(rows[-1][1] + timedelta(minutes=1))
+    await async_wait_recording_done(hass)
 
 
 class TestGetHistoryTransitions:
-    def _patched(self, states):
-        inst = MagicMock()
-        inst.keep_days = 10
-        inst.async_add_executor_job = AsyncMock(return_value={"light.kitchen": states})
-        self.executor = inst.async_add_executor_job
-        return patch("homeassistant.components.recorder.get_instance", return_value=inst)
-
-    async def test_state_changes_are_bounded_and_cursor_paginated(self, hass):
-        hass.states.async_set("light.kitchen", "on", {})
+    async def test_state_changes_are_bounded_and_cursor_paginated(self, recorder_mock, hass, freezer):
         now = utcnow()
-        states = [
-            _FakeState("on", now - timedelta(hours=3)),
-            _FakeState("off", now - timedelta(hours=1)),
-            _FakeState("on", now),
-        ]
-        with self._patched(states):
-            content, outcome, _ = await _call(
-                "get_history",
-                {"entity_id": "light.kitchen", "start_time": "24h", "limit": 2},
-                _access_key(), hass,
-            )
+        # The first row is older than the window: no start-time state is made from it.
+        await _record(hass, freezer, [
+            ("off", now - timedelta(hours=30)),
+            ("on", now - timedelta(hours=3)),
+            ("off", now - timedelta(hours=1)),
+            ("on", now),
+        ])
+        content, outcome, _ = await _call(
+            "get_history",
+            {"entity_id": "light.kitchen", "start_time": "24h", "limit": 2},
+            _access_key(), hass,
+        )
         assert outcome == "allowed"
         body = _json(content)
         assert body["mode"] == "state_changes"
@@ -79,43 +81,38 @@ class TestGetHistoryTransitions:
         assert body["has_more"] is True
         assert body["next_cursor"] == (now - timedelta(hours=1)).isoformat()
         assert body["effective_limit"] == 2
-        assert body["retention"] == {"kind": "short_term", "configured_days": 10}
+        # The Recorder's oldest row, older than the window, is named alongside its retention.
+        retention = dict(body["retention"])
+        assert instant(retention.pop("oldest_stored_state")) == now - timedelta(hours=30)
+        assert retention == {"kind": "short_term", "configured_days": 10}
         assert {edge: instant(value) for edge, value in body["data_range"].items()} == {
             "start": now - timedelta(hours=3),
             "end": now - timedelta(hours=1),
         }
-        job = self.executor.await_args.args[0]
-        assert job.func.__name__ == "state_changes_during_period"
-        assert job.args[4] is True
-        assert job.args[6] == 3
-        assert job.args[7] is False
 
-    async def test_significant_states_returns_scrubbed_full_dicts(self, hass):
-        hass.states.async_set("light.kitchen", "on", {})
+    async def test_significant_states_returns_scrubbed_full_dicts(self, recorder_mock, hass, freezer):
         now = utcnow()
-        states = [_FakeState("on", now), _FakeState("off", now)]
-        with self._patched(states):
-            content, _, _ = await _call(
-                "get_history",
-                {"entity_id": "light.kitchen", "start_time": "24h", "mode": "significant_states"},
-                _access_key(), hass,
-            )
+        await _record(hass, freezer, [("on", now - timedelta(hours=2)), ("off", now - timedelta(hours=1))])
+        content, _, _ = await _call(
+            "get_history",
+            {"entity_id": "light.kitchen", "start_time": "24h", "mode": "significant_states"},
+            _access_key(), hass,
+        )
         body = _json(content)
         assert body["mode"] == "significant_states"
-        assert len(body["history"]) == 2
-        assert "attributes" in body["history"][0]
+        assert [row["state"] for row in body["history"]] == ["on", "off"]
+        assert body["history"][0]["attributes"] == {"x": 1}
 
     async def test_significant_states_refuses_more_than_seven_days_before_query(self, hass):
+        # No Recorder is set up: a query would fail as "History call failed", not with this refusal.
         hass.states.async_set("light.kitchen", "on", {})
-        with patch("homeassistant.components.recorder.get_instance") as get_instance:
-            content, outcome, _ = await _call(
-                "get_history",
-                {"entity_id": "light.kitchen", "start_time": "8d", "mode": "significant_states"},
-                _access_key(), hass,
-            )
+        content, outcome, _ = await _call(
+            "get_history",
+            {"entity_id": "light.kitchen", "start_time": "8d", "mode": "significant_states"},
+            _access_key(), hass,
+        )
         assert outcome == "invalid_request"
         assert "at most 7 days" in content["content"][0]["text"]
-        get_instance.assert_not_called()
 
     async def test_legacy_modes_are_breaking_errors(self, hass):
         hass.states.async_set("light.kitchen", "on", {})
@@ -500,6 +497,19 @@ class TestTraceStorageShapes:
 
 # --- get_system_health / check_ha_config ---
 
+async def _health_info(hass: HomeAssistant, info: dict[str, dict]) -> None:
+    """Set up system_health, and give each domain a real system_health platform reporting these values."""
+    assert await async_setup_component(hass, "system_health", {})
+    for domain, values in info.items():
+        async def _report(_hass, values=values):
+            return values
+
+        mock_integration(hass, MockModule(domain))
+        mock_platform(hass, f"{domain}.system_health", SimpleNamespace(
+            async_register=lambda _hass, register, report=_report: register.async_register_info(report)))
+        assert await async_setup_component(hass, domain, {})
+
+
 class TestDiagnostics:
     async def test_system_health_deny(self, hass):
         _, outcome, _ = await _call("get_system_health", {}, _access_key(cap_diagnostics="deny"), hass)
@@ -513,31 +523,30 @@ class TestDiagnostics:
     async def test_system_health_redacts_integration_secrets(self, hass):
         # Per-integration health values are arbitrary; secret-keyed values and
         # URL-embedded credentials must be scrubbed before reaching the model.
-        info = {
-            "cloud": {"api_key": "supersecret", "can_reach_server": "ok"},
+        await _health_info(hass, {
+            "remote_service": {"api_key": "supersecret", "can_reach_server": "ok"},
             "broker": {"url": "https://admin:hunter2@mqtt.local/x"},
-        }
-        with patch("homeassistant.components.system_health.get_info", AsyncMock(return_value=info)):
-            content, outcome, _ = await _call("get_system_health", {}, _access_key(cap_diagnostics="allow"), hass)
+        })
+        content, outcome, _ = await _call("get_system_health", {}, _access_key(cap_diagnostics="allow"), hass)
         assert outcome == "allowed"
         body = _json(content)
         text = json.dumps(body)
         assert "supersecret" not in text          # sensitive-keyed value redacted
         assert "hunter2" not in text              # URL credentials scrubbed
         # Benign diagnostic values are preserved.
-        assert body["integrations"]["cloud"]["can_reach_server"] == "ok"
+        assert body["integrations"]["remote_service"]["can_reach_server"] == "ok"
+        assert "broker" in body["integrations"]
 
     async def test_system_health_scrubs_network_topology(self, hass):
         # Integration diagnostics can disclose LAN IPs, hostnames-in-URLs, and
         # filesystem paths that Phoenix MCP withholds from agents elsewhere (get_config).
-        info = {
+        await _health_info(hass, {
             "router": {"host": "192.168.1.50", "gateway": "10.0.0.1"},
             "service": {"endpoint": "http://homeassistant.local:8123/api"},
             "store": {"path": "/config/.storage/secret_store", "status": "ok"},
             "version": {"installed": "4.8.0.1"},  # public-IP-shaped; must NOT scrub
-        }
-        with patch("homeassistant.components.system_health.get_info", AsyncMock(return_value=info)):
-            content, outcome, _ = await _call("get_system_health", {}, _access_key(cap_diagnostics="allow"), hass)
+        })
+        content, outcome, _ = await _call("get_system_health", {}, _access_key(cap_diagnostics="allow"), hass)
         assert outcome == "allowed"
         text = json.dumps(_json(content))
         assert "192.168.1.50" not in text         # private IP scrubbed
@@ -701,24 +710,23 @@ class TestDiagnostics:
         _, outcome, _ = await _call("check_ha_config", {}, _access_key(cap_diagnostics="deny"), hass)
         assert outcome == "denied"
 
-    async def test_check_ha_config_valid(self, hass):
-        fake = MagicMock(errors=[], warnings=[])
-        with patch("homeassistant.helpers.check_config.async_check_ha_config_file", AsyncMock(return_value=fake)):
-            content, outcome, _ = await _call("check_ha_config", {}, _access_key(cap_diagnostics="allow"), hass)
+    async def test_check_ha_config_valid(self, hass, isolated_config_dir):
+        (isolated_config_dir / "configuration.yaml").write_text("homeassistant:\n", encoding="utf-8")
+        content, outcome, _ = await _call("check_ha_config", {}, _access_key(cap_diagnostics="allow"), hass)
         assert outcome == "allowed"
         body = _json(content)
         assert body["valid"] is True
         assert body["errors"] == []
 
-    async def test_check_ha_config_reports_errors(self, hass):
-        err = MagicMock(message="bad yaml", domain="light")
-        fake = MagicMock(errors=[err], warnings=[])
-        with patch("homeassistant.helpers.check_config.async_check_ha_config_file", AsyncMock(return_value=fake)):
-            content, _, _ = await _call("check_ha_config", {}, _access_key(cap_diagnostics="allow"), hass)
+    async def test_check_ha_config_reports_errors(self, hass, isolated_config_dir):
+        # Core's own check reports the bad value in its message; the tool never echoes it.
+        (isolated_config_dir / "configuration.yaml").write_text(
+            "homeassistant:\n  unit_system: bad_yaml_value\n", encoding="utf-8")
+        content, _, _ = await _call("check_ha_config", {}, _access_key(cap_diagnostics="allow"), hass)
         body = _json(content)
         assert body["valid"] is False
         assert body["errors"][0]["message"].startswith("Configuration validation failed")
-        assert "bad yaml" not in json.dumps(body)
+        assert "bad_yaml_value" not in json.dumps(body)
 
 
 # Installed apps --------------------------------------------------------------------------------

@@ -1,11 +1,12 @@
 """Phoenix retains read-only protection using the core's final evaluated mode."""
 
-from datetime import UTC, datetime
-from unittest.mock import AsyncMock, MagicMock, patch
+from datetime import datetime
+from unittest.mock import AsyncMock, MagicMock
 import asyncio
 
 import pytest
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import async_mock_service
 
@@ -31,6 +32,11 @@ def _profile(mode="autonomous", condition=None):
         "light", {"semantic_profile": {"operational_boundaries": boundaries}},
         default_origin=MetadataOrigin.USER,
     )
+
+
+def _local(hour: int, minute: int = 0) -> datetime:
+    """A moment on the test day in Home Assistant's own time zone, where time windows are read."""
+    return datetime(2026, 10, 2, hour, minute, tzinfo=dt_util.get_default_time_zone())
 
 
 @pytest.fixture
@@ -62,41 +68,41 @@ async def env(hass):
     ({"type": "time_range", "start_time": "23:00", "end_time": "06:00"}, False),
     ({"type": "calendar_entity", "calendar_entity": "calendar.policy"}, True),
 ])
-async def test_inherited_read_only_reaches_every_execution_path(hass, env, ingress, condition, blocked):
+async def test_inherited_read_only_reaches_every_execution_path(hass, env, freezer, ingress, condition, blocked):
     data, access_key, entity, calls = env
     data.mesa.store.set_domain_profile("light", _profile("read_only" if condition is None else "autonomous", condition))
-    now = datetime(2026, 10, 2, 12, tzinfo=UTC)
-    with patch("custom_components.phoenix_mcp.mesa.dt_util.now", return_value=now):
-        core = data.mesa.enforcer.evaluate(entity, "light.turn_on", current_time=now)
-        assert core.allowed  # Proves the host veto, not a core refusal, is exercised.
-        assert core.evaluated_control_mode is (ControlMode.READ_ONLY if blocked else ControlMode.AUTONOMOUS)
-        if condition is not None:
-            assert core.effective_profile.operational_boundaries.control_mode is ControlMode.AUTONOMOUS
-        args = {"domain": "light", "service": "turn_on", "entity_id": entity}
-        if ingress == "approved":
-            from custom_components.phoenix_mcp.approval_targets import bind_targets
-            args = bind_targets(args, [entity], hass)
-            _, outcome, _ = await async_execute_approved_tool("call_service", args, access_key, hass, data)
-        elif ingress == "native":
-            _, outcome, _ = await _tool_intent_action("HassTurnOn", "light", "turn_on", {}, [entity], hass, access_key)
-        else:
-            _, outcome, _ = await _execute_call_service(args, access_key, hass, data)
+    now = _local(12)
+    freezer.move_to(now)
+    core = data.mesa.enforcer.evaluate(entity, "light.turn_on", current_time=now)
+    assert core.allowed  # Proves the host veto, not a core refusal, is exercised.
+    assert core.evaluated_control_mode is (ControlMode.READ_ONLY if blocked else ControlMode.AUTONOMOUS)
+    if condition is not None:
+        assert core.effective_profile.operational_boundaries.control_mode is ControlMode.AUTONOMOUS
+    args = {"domain": "light", "service": "turn_on", "entity_id": entity}
+    if ingress == "approved":
+        from custom_components.phoenix_mcp.approval_targets import bind_targets
+        args = bind_targets(args, [entity], hass)
+        _, outcome, _ = await async_execute_approved_tool("call_service", args, access_key, hass, data)
+    elif ingress == "native":
+        _, outcome, _ = await _tool_intent_action("HassTurnOn", "light", "turn_on", {}, [entity], hass, access_key)
+    else:
+        _, outcome, _ = await _execute_call_service(args, access_key, hass, data)
     assert outcome == ("denied" if blocked else "allowed")
     assert len(calls) == (0 if blocked else 1)
 
 
 @pytest.mark.parametrize("change", ["unchanged", "time", "profile"])
-async def test_approval_replay_rechecks_current_read_only_restriction(hass, env, change):
+async def test_approval_replay_rechecks_current_read_only_restriction(hass, env, freezer, change):
     data, access_key, entity, calls = env
     data.mesa.set_mode("enforced")
     data.store.get_settings.return_value = GlobalSettings(mesa_mode="enforced")
     condition = {"type": "time_range", "start_time": "23:00", "end_time": "06:00"}
     data.mesa.store.set_domain_profile("light", _profile("confirm", condition))
-    with (patch("custom_components.phoenix_mcp.mesa.dt_util.now", return_value=datetime(2026, 10, 2, 12, tzinfo=UTC)),
-          patch("homeassistant.components.persistent_notification.async_create")):
-        _, outcome, _ = await _execute_call_service(
-            {"domain": "light", "service": "turn_on", "entity_id": entity}, access_key, hass, data
-        )
+    # Requested ten minutes before the 23:00 read-only window, so the approval is still valid inside it.
+    freezer.move_to(_local(22, 50))
+    _, outcome, _ = await _execute_call_service(
+        {"domain": "light", "service": "turn_on", "entity_id": entity}, access_key, hass, data
+    )
     assert outcome == "pending_approval" and not calls
     saved = data.store.get_pending_approvals()[0]["args"]
     if change == "profile":
@@ -104,9 +110,11 @@ async def test_approval_replay_rechecks_current_read_only_restriction(hass, env,
     # A mode change cannot turn a previously approved action into a read-only write.
     data.mesa.set_mode("advisory")
     data.store.get_settings.return_value = GlobalSettings(mesa_mode="advisory")
-    with patch("custom_components.phoenix_mcp.mesa.dt_util.now", return_value=datetime(2026, 10, 2, 23 if change == "time" else 12, tzinfo=UTC)):
-        _, outcome, _ = await async_execute_approved_tool("call_service", saved, access_key, hass, data)
+    freezer.move_to(_local(23, 10) if change == "time" else _local(22, 55))
+    content, outcome, _ = await async_execute_approved_tool("call_service", saved, access_key, hass, data)
     assert outcome == ("allowed" if change == "unchanged" else "denied")
+    if change != "unchanged":  # Refused by the read-only window or profile, not by the approval's age.
+        assert "Blocked by MESA policy" in content["content"][0]["text"]
     assert len(calls) == (1 if change == "unchanged" else 0)
 
 
@@ -133,16 +141,16 @@ async def test_host_read_only_audit_is_attributed_once_and_excludes_previews(has
 
 
 @pytest.mark.parametrize("hour,blocked", [(12, False), (23, True)])
-async def test_registry_mutation_honors_inherited_temporal_read_only(hass, env, hour, blocked):
+async def test_registry_mutation_honors_inherited_temporal_read_only(hass, env, freezer, hour, blocked):
     from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 
     data, access_key, entity, _ = env
     condition = {"type": "time_range", "start_time": "23:00", "end_time": "06:00"}
     data.mesa.store.set_domain_profile("light", _profile("autonomous", condition))
-    with patch("custom_components.phoenix_mcp.mesa.dt_util.now", return_value=datetime(2026, 10, 2, hour, tzinfo=UTC)):
-        _, outcome, _ = await _call_tool(
-            "set_entity", {"entity_id": entity, "changes": {"new_entity_id": "light.renamed"}}, access_key, hass, data
-        )
+    freezer.move_to(_local(hour))
+    _, outcome, _ = await _call_tool(
+        "set_entity", {"entity_id": entity, "changes": {"new_entity_id": "light.renamed"}}, access_key, hass, data
+    )
     assert outcome == ("denied" if blocked else "allowed")
     assert (er.async_get(hass).async_get(entity) is not None) is blocked
 

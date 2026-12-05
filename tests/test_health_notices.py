@@ -14,6 +14,7 @@ the store, one with no GitHub link and a list that cannot be read count as not c
 from __future__ import annotations
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
@@ -21,6 +22,7 @@ from unittest.mock import AsyncMock, MagicMock
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.loader import DATA_CUSTOM_COMPONENTS
 from homeassistant.util.dt import utcnow
 import pytest
 
@@ -83,8 +85,7 @@ def test_notices_are_a_security_checkup_section():
 async def test_a_store_removal_names_the_integration_its_update_entity_installs(hass: HomeAssistant, store, custom):
     picture = ("/api/brands/integration/solarman/icon.png" if store == "marketplace"
                else "https://brands.home-assistant.io/_/solarman/icon.png")
-    custom["solarman"] = _manifest("solarman")
-    custom["solarman"].name = "Solarman Stick Logger"
+    custom["solarman"] = _manifest("solarman", name="Solarman Stick Logger")
     _store_update(hass, store, "123", picture, "ha-solarman", "25.08.16")
     _removed_issue(hass, store, "123", "someone/ha-solarman", "Repository is archived")
     ctx = _ctx(hass)
@@ -171,17 +172,34 @@ REMOVED = [
 ]
 
 
-def _manifest(domain: str, **links: str) -> SimpleNamespace:
-    return SimpleNamespace(domain=domain, manifest={"domain": domain, "name": domain.title(), "version": "1.2", **links})
+def _manifest(domain: str, **links: str) -> dict[str, str]:
+    return {"domain": domain, "name": domain.title(), "version": "1.2", **links}
+
+
+class _CustomIntegrations:
+    """Custom integrations laid out as manifests in the test's own custom_components folder."""
+
+    def __init__(self, hass: HomeAssistant, root: Path) -> None:
+        self._hass, self._root = hass, root
+
+    def __setitem__(self, domain: str, manifest: dict[str, str]) -> None:
+        """Write the integration's manifest and drop the loader's cached scan."""
+        folder = self._root / domain
+        folder.mkdir(parents=True)
+        (folder / "__init__.py").write_text("")
+        (folder / "manifest.json").write_text(json.dumps(manifest))
+        self._hass.data.pop(DATA_CUSTOM_COMPONENTS, None)
 
 
 @pytest.fixture
-def custom(monkeypatch):
-    """The custom integrations Home Assistant's loader reports, set per test."""
-    found: dict[str, Any] = {}
-    import homeassistant.loader as loader
-    monkeypatch.setattr(loader, "async_get_custom_components", AsyncMock(return_value=found))
-    return found
+def custom(hass: HomeAssistant, enable_custom_integrations, isolated_config_dir, monkeypatch):
+    """The custom integrations Home Assistant's loader finds, the only ones in this test's config folder."""
+    import custom_components
+
+    root = Path(isolated_config_dir) / "custom_components"
+    root.mkdir()
+    monkeypatch.setattr(custom_components, "__path__", [str(root)])
+    return _CustomIntegrations(hass, root)
 
 
 def _list(monkeypatch, answer: Any) -> list[str]:

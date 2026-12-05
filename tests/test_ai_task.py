@@ -126,22 +126,25 @@ def test_supported_is_false_when_platform_import_fails(unsupported_ai_task):
 # async_sync_ai_task (dynamic entity lifecycle)
 # --------------------------------------------------------------------------- #
 
-def test_sync_noop_when_unsupported(unsupported_ai_task):
+def test_sync_noop_when_unsupported(hass, unsupported_ai_task):
     data = _make_data(**_FULL)
     data.ai_task_entity = None
     add = MagicMock()
-    unsupported_ai_task.async_sync_ai_task(MagicMock(), SimpleNamespace(entry_id="e"), data, add)
+    unsupported_ai_task.async_sync_ai_task(hass, SimpleNamespace(entry_id="e"), data, add)
     add.assert_not_called()
     assert data.ai_task_entity is None
 
 
 @pytest.mark.asyncio
-async def test_setup_noop_when_platform_import_fails(unsupported_ai_task):
-    hass = MagicMock()
+async def test_setup_noop_when_platform_import_fails(hass, unsupported_ai_task):
+    data = _make_data(**_FULL)
+    data.async_sync_ai_task = None
+    hass.data[DOMAIN] = data
     add = MagicMock()
     await unsupported_ai_task.async_setup_entry(hass, SimpleNamespace(entry_id="e"), add)
     add.assert_not_called()
-    hass.data.get.assert_not_called()
+    # Phoenix's data is never read, so no sync closure is installed on it.
+    assert data.async_sync_ai_task is None
 
 
 def test_sync_creates_real_ha_entity_with_runtime_availability(hass):

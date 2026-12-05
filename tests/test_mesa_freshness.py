@@ -15,6 +15,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import async_fire_time_changed
 
@@ -98,7 +99,7 @@ async def test_shown_mode_includes_restricted_privacy(hass, light):
 
 
 @pytest.mark.parametrize("hour,expected", [(12, "read_only"), (20, "autonomous")])
-async def test_shown_mode_follows_an_active_temporal_window(hass, light, hour, expected):
+async def test_shown_mode_follows_an_active_temporal_window(hass, light, freezer, hour, expected):
     runtime = await async_setup_mesa(hass, "advisory")
     runtime.store.set_domain_profile("light", _light_profile({
         "control_mode": "autonomous",
@@ -107,9 +108,9 @@ async def test_shown_mode_follows_an_active_temporal_window(hass, light, hour, e
             "effect": {"control_mode": "read_only"},
         }],
     }))
-    now = datetime(2026, 10, 2, hour, tzinfo=UTC)
-    with patch("custom_components.phoenix_mcp.mesa.dt_util.now", return_value=now):
-        assert entity_control_mode(runtime, _access_key(), light) == expected
+    # The window is read in Home Assistant's own time zone.
+    freezer.move_to(datetime(2026, 10, 2, hour, tzinfo=dt_util.get_default_time_zone()))
+    assert entity_control_mode(runtime, _access_key(), light) == expected
 
 
 async def test_shown_mode_unchanged_without_adjustments(hass, light):

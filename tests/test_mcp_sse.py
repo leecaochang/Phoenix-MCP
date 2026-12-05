@@ -19,15 +19,15 @@ from custom_components.phoenix_mcp import mcp_transport, tool_common, tool_dispa
 from custom_components.phoenix_mcp.mcp_transport import _progress_token
 from custom_components.phoenix_mcp.request_authority import AuthorityChangedError, request_authority
 
-from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key, prepare_mcp_hass
 from tests.runtime_fixtures import FakeStream as _FakeStream, make_sse_request as _make_request, sse_view as _view, stream_patch as _stream_patch
 
 
-def _env():
+async def _env(hass):
+    """An access key, its raw token and Phoenix's data on a real hass."""
     access_key, raw = _make_access_key(cap_config_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.loop = asyncio.get_running_loop()
+    await prepare_mcp_hass(hass, data)
     return access_key, raw, data, hass
 
 
@@ -35,14 +35,14 @@ _PING = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
 
 
 class TestAcceptNegotiation:
-    async def test_json_only_client_is_unchanged(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_json_only_client_is_unchanged(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         resp = await _view(hass).post(_make_request(_PING, "application/json", raw))
         assert resp.content_type == "application/json"
         assert json.loads(resp.text)["id"] == 1
 
-    async def test_sse_client_gets_one_message_event(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_sse_client_gets_one_message_event(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         stream = _FakeStream()
         with _stream_patch(stream):
             await _view(hass).post(
@@ -53,16 +53,16 @@ class TestAcceptNegotiation:
         assert stream.messages() == [json.loads(
             json.dumps((await _dispatch_plain(hass, raw))))]
 
-    async def test_sse_payload_is_identical_to_the_json_payload(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_sse_payload_is_identical_to_the_json_payload(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         plain = await _view(hass).post(_make_request(_PING, "application/json", raw))
         stream = _FakeStream()
         with _stream_patch(stream):
             await _view(hass).post(_make_request(_PING, "text/event-stream", raw))
         assert stream.messages() == [json.loads(plain.text)]
 
-    async def test_request_id_and_rate_limit_headers_ride_the_stream(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_request_id_and_rate_limit_headers_ride_the_stream(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         stream = _FakeStream()
         with _stream_patch(stream):
             await _view(hass).post(_make_request(_PING, "text/event-stream", raw))
@@ -70,15 +70,15 @@ class TestAcceptNegotiation:
         assert stream.headers["X-RateLimit-Limit"] == "60"
         assert "X-RateLimit-Remaining" in stream.headers
 
-    async def test_notification_stays_a_bare_202_even_with_sse_accept(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_notification_stays_a_bare_202_even_with_sse_accept(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         resp = await _view(hass).post(_make_request(
             {"jsonrpc": "2.0", "method": "notifications/initialized"},
             "text/event-stream", raw))
         assert resp.status == 202
 
-    async def test_parse_error_stays_plain_json(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_parse_error_stays_plain_json(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         req = _make_request({}, "text/event-stream", raw)
         chunks = [b"{not json", b""]
         req.content.read = AsyncMock(side_effect=lambda *_a: chunks.pop(0) if chunks else b"")
@@ -87,8 +87,8 @@ class TestAcceptNegotiation:
         assert resp.content_type == "application/json"
         assert json.loads(resp.text)["error"]["code"] == -32700
 
-    async def test_invalid_envelope_stays_plain_json(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_invalid_envelope_stays_plain_json(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         resp = await _view(hass).post(_make_request(
             {"jsonrpc": "2.0", "id": 1, "method": 7}, "text/event-stream", raw))
         assert resp.content_type == "application/json"
@@ -106,31 +106,31 @@ class TestBatchOverSse:
         {"jsonrpc": "2.0", "id": 2, "method": "ping"},
     ]
 
-    async def test_batch_returns_one_frame_with_every_entry(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_batch_returns_one_frame_with_every_entry(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         stream = _FakeStream()
         with _stream_patch(stream):
             await _view(hass).post(_make_request(self._BATCH, "text/event-stream", raw))
         [payload] = stream.messages()
         assert [item["id"] for item in payload] == [1, 2]
 
-    async def test_batch_matches_the_json_path(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_batch_matches_the_json_path(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         plain = await _view(hass).post(_make_request(self._BATCH, "application/json", raw))
         stream = _FakeStream()
         with _stream_patch(stream):
             await _view(hass).post(_make_request(self._BATCH, "text/event-stream", raw))
         assert stream.messages() == [json.loads(plain.text)]
 
-    async def test_all_notification_batch_stays_202(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_all_notification_batch_stays_202(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         resp = await _view(hass).post(_make_request(
             [{"jsonrpc": "2.0", "method": "notifications/initialized"}],
             "text/event-stream", raw))
         assert resp.status == 202
 
-    async def test_per_item_errors_survive_the_framing(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_per_item_errors_survive_the_framing(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         stream = _FakeStream()
         with _stream_patch(stream):
             await _view(hass).post(_make_request(
@@ -157,8 +157,8 @@ class TestBatchReplies:
               {"jsonrpc": "2.0", "id": 2, "method": "ping"}], True),
         ],
     )
-    async def test_the_dispatcher_replies_only_where_one_is_due(self, items, expected):
-        access_key, _raw, data, hass = _env()
+    async def test_the_dispatcher_replies_only_where_one_is_due(self, items, expected, hass):
+        access_key, _raw, data, hass = await _env(hass)
         actual = await mcp_transport._dispatch_streamable_batch(
             items, access_key, hass, data, "127.0.0.1", base_url="http://h")
         assert bool(actual) is expected
@@ -200,9 +200,9 @@ class TestKeepaliveAndProgress:
             params["_meta"] = meta
         return {"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": params}
 
-    async def test_keepalive_comments_when_no_progress_token(self, monkeypatch):
+    async def test_keepalive_comments_when_no_progress_token(self, monkeypatch, hass):
         monkeypatch.setattr(mcp_transport, "MCP_SSE_KEEPALIVE_SECONDS", 0.01)
-        _access_key, raw, _data, hass = _env()
+        _access_key, raw, _data, hass = await _env(hass)
         stream = _FakeStream()
         with _stream_patch(stream), self._slow_call(hass):
             await _view(hass).post(_make_request(self._tool_call(), "text/event-stream", raw))
@@ -210,9 +210,9 @@ class TestKeepaliveAndProgress:
         assert not [m for m in stream.messages() if m.get("method") == "notifications/progress"]
         assert stream.messages()[-1]["id"] == 9
 
-    async def test_progress_notifications_when_access_key_supplied(self, monkeypatch):
+    async def test_progress_notifications_when_access_key_supplied(self, monkeypatch, hass):
         monkeypatch.setattr(mcp_transport, "MCP_SSE_KEEPALIVE_SECONDS", 0.01)
-        _access_key, raw, _data, hass = _env()
+        _access_key, raw, _data, hass = await _env(hass)
         stream = _FakeStream()
         with _stream_patch(stream), self._slow_call(hass):
             await _view(hass).post(_make_request(
@@ -231,18 +231,18 @@ class TestKeepaliveAndProgress:
         assert all("id" not in m for m in progress)
         assert stream.messages()[-1]["id"] == 9
 
-    async def test_json_client_with_a_progress_token_gets_no_frames(self):
-        _access_key, raw, _data, hass = _env()
+    async def test_json_client_with_a_progress_token_gets_no_frames(self, hass):
+        _access_key, raw, _data, hass = await _env(hass)
         with self._slow_call(hass, seconds=0.0):
             resp = await _view(hass).post(_make_request(
                 self._tool_call({"progressToken": "p1"}), "application/json", raw))
         assert resp.content_type == "application/json"
         assert json.loads(resp.text)["id"] == 9
 
-    async def test_modern_dispatch_is_cancelled_after_client_disconnect(self, monkeypatch):
+    async def test_modern_dispatch_is_cancelled_after_client_disconnect(self, monkeypatch, hass):
         """A modern-protocol dispatch is cancelled when its per-request stream drops."""
         monkeypatch.setattr(mcp_transport, "MCP_SSE_KEEPALIVE_SECONDS", 0.01)
-        _access_key, raw, data, hass = _env()
+        _access_key, raw, data, hass = await _env(hass)
         data.mcp_sessions.clear()
         started = asyncio.Event()
         cancelled = asyncio.Event()
@@ -272,10 +272,10 @@ class TestKeepaliveAndProgress:
         assert cancelled.is_set()
         assert stream.frames == []  # nothing could be written
 
-    async def test_legacy_dispatch_continues_after_client_disconnect(self, monkeypatch):
+    async def test_legacy_dispatch_continues_after_client_disconnect(self, monkeypatch, hass):
         """A legacy-protocol dispatch keeps running after a client disconnect."""
         monkeypatch.setattr(mcp_transport, "MCP_SSE_KEEPALIVE_SECONDS", 0.01)
-        _access_key, raw, data, hass = _env()
+        _access_key, raw, data, hass = await _env(hass)
         data.mcp_sessions.clear()
         init = {
             "jsonrpc": "2.0",
@@ -309,9 +309,9 @@ class TestKeepaliveAndProgress:
             ))
         assert finished.is_set()
 
-    async def test_handler_cancellation_propagates_to_modern_dispatch(self):
+    async def test_handler_cancellation_propagates_to_modern_dispatch(self, hass):
         """HA cancels the outer aiohttp handler directly on connection loss."""
-        _access_key, _raw, _data, hass = _env()
+        _access_key, _raw, _data, hass = await _env(hass)
         started = asyncio.Event()
         cancelled = asyncio.Event()
 
@@ -336,9 +336,9 @@ class TestKeepaliveAndProgress:
 
         assert cancelled.is_set()
 
-    async def test_handler_cancellation_leaves_legacy_dispatch_running(self):
+    async def test_handler_cancellation_leaves_legacy_dispatch_running(self, hass):
         """Outer cancellation does not cancel a legacy-protocol dispatch."""
-        _access_key, _raw, _data, hass = _env()
+        _access_key, _raw, _data, hass = await _env(hass)
         started = asyncio.Event()
         finished = asyncio.Event()
 
@@ -362,10 +362,10 @@ class TestKeepaliveAndProgress:
 
         assert finished.is_set()
 
-    async def test_authority_loss_still_writes_the_withheld_reply_when_dispatch_fails_unwinding(self, monkeypatch):
+    async def test_authority_loss_still_writes_the_withheld_reply_when_dispatch_fails_unwinding(self, monkeypatch, hass):
         """A dispatch that raises while it is cancelled cannot cost the client its withheld-result reply."""
         monkeypatch.setattr(mcp_transport, "MCP_SSE_KEEPALIVE_SECONDS", 0.01)
-        _access_key, _raw, _data, hass = _env()
+        _access_key, _raw, _data, hass = await _env(hass)
         authority = MagicMock()
         authority.current_access_key.side_effect = AuthorityChangedError("revoked")
 

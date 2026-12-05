@@ -22,8 +22,7 @@ def test_numbers_keep_precision_without_process_locale(language, value, expected
 async def test_sensor_value_and_unit_come_only_from_supplied_payload(hass, language, expected):
     hass.states.async_set('sensor.test', '999', {'unit_of_measurement': 'private unit'})
     payload = {'state': '21.375', 'attributes': {'unit_of_measurement': '°C'}}
-    with patch('homeassistant.helpers.translation.async_get_translations', AsyncMock(return_value={})):
-        assert await async_display_state(hass, 'sensor.test', payload, language) == expected
+    assert await async_display_state(hass, 'sensor.test', payload, language) == expected
 
 
 @pytest.mark.parametrize('domain,field,value,unit,expected', [
@@ -36,40 +35,36 @@ async def test_attribute_formats_preserve_native_units_and_scales(hass, domain, 
     assert await async_display_state(hass, domain+'.test', payload, 'de', field=field, temperature_unit=unit) == expected
 
 
-@pytest.mark.parametrize('language,expected', [('en', 'Open'), ('de', 'Offen')])
+@pytest.mark.parametrize('language,expected', [('en', 'Open'), ('de', 'Geöffnet')])
 async def test_device_class_translation_uses_conversation_language(hass, language, expected):
+    # The device-class word beats the generic one ("Ein"/"On"), and the
+    # configured French ("Ouvert") never leaks into the conversation language.
     entry = er.async_get(hass).async_get_or_create('binary_sensor', 'test', 'door')
     payload = {'state': 'on', 'attributes': {'device_class': 'door'}}
     hass.config.language = 'fr'
-    translations = {'component.binary_sensor.entity_component.door.state.on': expected,
-                    'component.binary_sensor.entity_component._.state.on': 'Wrong generic state'}
-    with patch('homeassistant.helpers.translation.async_get_translations', AsyncMock(return_value=translations)) as load:
-        assert await async_display_state(hass, entry.entity_id, payload, language) == expected
-    load.assert_awaited_once_with(hass, language, 'entity_component', {'binary_sensor'})
+    assert await async_display_state(hass, entry.entity_id, payload, language) == expected
 
 
 async def test_platform_translation_precedes_domain_and_user_options_stay_literal(hass):
-    entry = er.async_get(hass).async_get_or_create('sensor', 'test', 'mode', translation_key='mode')
-    with patch('homeassistant.helpers.translation.async_get_translations', AsyncMock(return_value={
-            'component.test.entity.sensor.mode.state.ready': 'Prêt'})) as load:
-        assert await async_display_state(hass, entry.entity_id, {'state': 'ready'}, 'fr') == 'Prêt'
-        load.assert_awaited_once_with(hass, 'fr', 'entity', {'test'})
-        load.reset_mock()
-        assert await async_display_state(hass, 'input_select.mode', {'state': 'Mode 2'}, 'fr') == 'Mode 2'
-        load.assert_not_called()
+    # Core's season integration names its sensor states under its own entity translations.
+    entry = er.async_get(hass).async_get_or_create('sensor', 'season', 'mode', translation_key='season')
+    assert await async_display_state(hass, entry.entity_id, {'state': 'spring'}, 'fr') == 'Printemps'
+    assert await async_display_state(hass, entry.entity_id, {'state': 'spring'}, 'de') == 'Frühling'
+    assert await async_display_state(hass, 'input_select.mode', {'state': 'Mode 2'}, 'fr') == 'Mode 2'
+    # Core has a French word for this value ("Mot de passe"); user text stays literal even so.
+    assert await async_display_state(hass, 'input_text.mode', {'attributes': {'mode': 'password'}}, 'fr',
+                                     field='mode') == 'password'
 
 
 @pytest.mark.parametrize('value', ['unknown', 'unavailable'])
 async def test_special_states_do_not_claim_numeric_units(hass, value):
-    with patch('homeassistant.helpers.translation.async_get_translations', AsyncMock()) as load:
-        assert await async_display_state(hass, 'sensor.test', {'state': value, 'attributes': {'unit_of_measurement': '°C'}}, 'en') == value.title()
-    load.assert_not_called()
+    assert await async_display_state(hass, 'sensor.test', {'state': value, 'attributes': {'unit_of_measurement': '°C'}}, 'en') == value.title()
 
 
 async def test_missing_translations_fall_back_and_cancellation_propagates(hass):
-    with patch('homeassistant.helpers.translation.async_get_translations', AsyncMock(side_effect=TimeoutError)):
+    with patch('homeassistant.helpers.translation.async_get_translations', AsyncMock(side_effect=TimeoutError)):  # Core cannot: a translation load timeout on demand
         assert await async_display_state(hass, 'light.test', {'state': 'on'}, 'en') == 'on'
-    with patch('homeassistant.helpers.translation.async_get_translations', AsyncMock(side_effect=asyncio.CancelledError)):
+    with patch('homeassistant.helpers.translation.async_get_translations', AsyncMock(side_effect=asyncio.CancelledError)):  # Core cannot: a cancelled translation load on demand
         with pytest.raises(asyncio.CancelledError):
             await async_display_state(hass, 'light.test', {'state': 'on'}, 'en')
 

@@ -406,9 +406,9 @@ async def test_trigger_validator_reports_a_target_it_could_not_expand(hass: Home
             f"      target: {{device_id: {device.id}}}\n"
         )
 
-    with patch(
+    with patch(  # Core cannot: a registry read that raises
         "homeassistant.helpers.entity_registry.async_entries_for_device",
-        side_effect=RuntimeError("registry unavailable"),
+        autospec=True, side_effect=RuntimeError("registry unavailable"),
     ):
         await async_refresh_trigger_issues(hass, runtime)
         assert build_expand_target(hass)("device_id", device.id) == []
@@ -557,7 +557,7 @@ async def test_solar_elevation_callback_fails_closed(hass: HomeAssistant, monkey
     def _boom(_hass):
         raise RuntimeError("no location")
 
-    monkeypatch.setattr("custom_components.phoenix_mcp.mesa.sun_mod.get_astral_observer", _boom)
+    monkeypatch.setattr("custom_components.phoenix_mcp.mesa.sun_mod.get_astral_observer", _boom)  # Core cannot: a location lookup that raises
     callback = _build_get_solar_elevation(hass)
     with caplog.at_level(logging.DEBUG, logger="custom_components.phoenix_mcp.mesa"):
         assert callback(datetime(2026, 6, 21, 12, 0, tzinfo=timezone.utc)) is None

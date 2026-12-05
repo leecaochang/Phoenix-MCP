@@ -373,9 +373,17 @@ async def test_an_area_that_does_not_read_back_is_uncertain(hass):
 async def test_a_restart_whose_outcome_is_lost_is_uncertain_only_once_it_may_have_run(hass):
     data = _data()
     key = _key(cap_restart="allow")
-    with patch.object(type(hass.services), "async_call", new_callable=AsyncMock, side_effect=RuntimeError("lost")):
-        result, _, _ = await _call_tool("restart_ha", {}, key, hass, data)
+    restarts = []
+
+    async def lost(call):
+        """A restart that fails after Core dispatched it."""
+        restarts.append(call)
+        raise RuntimeError("lost")
+
+    hass.services.async_register("homeassistant", "restart", lost)
+    result, _, _ = await _call_tool("restart_ha", {}, key, hass, data)
     assert isinstance(result, UncertainOutcome) and _status(result) == "unknown"
+    assert len(restarts) == 1
     with patch.object(data.config_recovery, "begin", AsyncMock(side_effect=ConfigurationRecoveryError("Busy."))):
         result, _, _ = await _call_tool("restart_ha", {}, key, hass, data)
     assert not isinstance(result, UncertainOutcome) and _status(result) == "not_applied"

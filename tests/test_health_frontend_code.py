@@ -121,9 +121,11 @@ async def test_the_same_address_twice_is_one_finding(hass: HomeAssistant):
 
 
 async def test_the_section_runs_it_without_any_custom_integration(hass: HomeAssistant):
-    ctx = SimpleNamespace(**_ctx(hass).__dict__, excluded_integration=lambda _d: False, skip_excluded=lambda _k: None)
+    # Every custom integration Core loads (Phoenix itself here) is excluded, so none is left to check.
+    skipped: list[str] = []
+    ctx = SimpleNamespace(**_ctx(hass).__dict__, excluded_integration=lambda _d: True, skip_excluded=skipped.append)
     resources = LovelaceResources("storage", [{"id": "1", "type": "module", "url": "https://cdn.example.com/a.js"}])
-    with patch.object(frontend_code, "async_lovelace_resources", AsyncMock(return_value=resources)), \
-            patch("homeassistant.loader.async_get_custom_components", AsyncMock(return_value={})):
+    with patch.object(frontend_code, "async_lovelace_resources", AsyncMock(return_value=resources)):
         found = await sections.core_changes(ctx)
     assert [f.problem for f in found] == ["frontend_code_remote"]
+    assert "integration:phoenix_mcp" in skipped

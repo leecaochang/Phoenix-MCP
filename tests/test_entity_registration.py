@@ -7,6 +7,8 @@ import json
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.const import EVENT_CALL_SERVICE
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
@@ -207,9 +209,11 @@ async def test_write_timeout_edit_and_restore_receipts(hass, write_env, immediat
     args = {"config": config}
     if domain == "script":
         args["script_id"] = "stored"
-    with patch.object(type(hass.services), "async_call", wraps=hass.services.async_call) as reload:
-        result, outcome, _ = await _call_tool(f"create_{domain}", args, access_key, hass, write_env)
-    reload.assert_awaited_once_with(domain, "reload", blocking=True)
+    reloads = []
+    stop = hass.bus.async_listen(EVENT_CALL_SERVICE, callback(lambda event: reloads.append(dict(event.data))))
+    result, outcome, _ = await _call_tool(f"create_{domain}", args, access_key, hass, write_env)
+    stop()
+    assert reloads == [{"domain": domain, "service": "reload", "service_data": {}}]
     body = _body(result)
     storage_id = body[f"{domain}_id"]
     assert outcome == "allowed" and not result.get("isError")

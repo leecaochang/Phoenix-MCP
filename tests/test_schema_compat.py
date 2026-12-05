@@ -17,15 +17,15 @@ def engine():
     return probatio
 
 
-def test_native_engine_comes_from_home_assistant_not_installed_packages(monkeypatch, engine):
+def test_native_engine_comes_from_home_assistant_not_installed_packages(engine):
     schema = engine.Schema({})
-    monkeypatch.setattr(cv, "PLATFORM_SCHEMA", schema)
+    assert isinstance(cv.PLATFORM_SCHEMA, engine.Schema)
     assert schema_engine() is engine
     assert schema_engine(schema) is engine
 
 
 def test_unknown_engine_is_not_silently_replaced(monkeypatch):
-    monkeypatch.setattr(cv, "PLATFORM_SCHEMA", object())
+    monkeypatch.setattr(cv, "PLATFORM_SCHEMA", object())  # Core cannot: it ships only the one schema engine
     with pytest.raises(TypeError, match="Unsupported"):
         schema_engine()
 
@@ -60,12 +60,24 @@ def test_template_selectors_refuse_future_authority_on_both_engines(monkeypatch,
     selector = ActionSelector({}) if field == "press" else DeviceSelector({})
     inner = engine.Schema({engine.Optional(field): selector})
     outer = engine.Schema({engine.Optional("options"): section(inner)})
-    monkeypatch.setattr(config_flow, "config_schema", lambda _: outer)
+    monkeypatch.setattr(config_flow, "config_schema", lambda _: outer)  # Core cannot: its Template schemas keep actions and devices outside their sections
     validate_template_selectors({"options": {field: []}}, "button")
     value = [{"action": "homeassistant.restart"}] if field == "press" else "device"
     options = {"options": {field: value}} if nested else {field: value}
     with pytest.raises(HelperScopeError, match="future authority"):
         validate_template_selectors(options, "button")
+
+
+@pytest.mark.parametrize("field", ["press", "device_id"])
+def test_template_selectors_refuse_future_authority_in_cores_own_schema(field):
+    """Core's own button schema carries an action and a device field; a nonempty one is refused."""
+    from homeassistant.components.template import config_flow
+
+    assert field in {str(key) for key in config_flow.config_schema("button").schema}
+    validate_template_selectors({field: []}, "button")
+    value = [{"action": "homeassistant.restart"}] if field == "press" else "device"
+    with pytest.raises(HelperScopeError, match="future authority"):
+        validate_template_selectors({field: value}, "button")
 
 
 def test_form_section_is_recognised_by_its_home_assistant_class_only(engine):

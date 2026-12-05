@@ -14,15 +14,18 @@ whose attribute reads raise ends nothing.
 from __future__ import annotations
 
 import functools
+import importlib
+import json
 import sys
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
-from unittest.mock import AsyncMock
 
+from homeassistant import loader
 from homeassistant.auth import AuthManager
 from homeassistant.components.http import ban
 from homeassistant.core import HomeAssistant
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 import pytest
 
@@ -64,8 +67,26 @@ def _custom_module(hass: HomeAssistant, domain: str, monkeypatch: pytest.MonkeyP
     return module
 
 
-def _integration(domain: str, **manifest: Any) -> SimpleNamespace:
-    return SimpleNamespace(domain=domain, manifest={"domain": domain, "name": domain.title(), **manifest})
+def _integration(domain: str, **manifest: Any) -> dict[str, Any]:
+    """A custom integration's manifest; Home Assistant loads a custom integration only with a version."""
+    return {"domain": domain, "name": domain.title(), "version": "1.0", **manifest}
+
+
+class _CustomIntegrations:
+    """Custom integrations written to the config folder, where Home Assistant's own loader finds them."""
+
+    def __init__(self, hass: HomeAssistant, folder: Path) -> None:
+        self._hass = hass
+        self._folder = folder
+
+    def __setitem__(self, domain: str, manifest: dict[str, Any]) -> None:
+        """Install one custom integration and make the loader scan the folder again."""
+        integration = self._folder / domain
+        integration.mkdir(parents=True)
+        (integration / "manifest.json").write_text(json.dumps(manifest))
+        (integration / "__init__.py").write_text("")
+        importlib.invalidate_caches()
+        loader.async_clear_custom_components_cache(self._hass)
 
 
 def _ctx(hass: HomeAssistant, excluded: frozenset[str] = frozenset()) -> SimpleNamespace:
@@ -77,19 +98,21 @@ def _ctx(hass: HomeAssistant, excluded: frozenset[str] = frozenset()) -> SimpleN
 
 
 @pytest.fixture
-def custom(monkeypatch):
-    """The custom integrations Home Assistant's loader reports, set per test."""
-    found: dict[str, Any] = {}
-    import homeassistant.loader as loader
-    monkeypatch.setattr(loader, "async_get_custom_components", AsyncMock(return_value=found))
-    return found
+def custom(hass: HomeAssistant, monkeypatch):
+    """The config folder's custom_components on the import path; Phoenix itself is the only one until a test adds more."""
+    folder = Path(hass.config.config_dir, "custom_components")
+    folder.mkdir(parents=True, exist_ok=True)
+    monkeypatch.syspath_prepend(hass.config.config_dir)
+    importlib.invalidate_caches()
+    loader.async_clear_custom_components_cache(hass)
+    return _CustomIntegrations(hass, folder)
 
 
 @pytest.fixture
-def clean(hass: HomeAssistant, monkeypatch):
-    """No websocket table and no middlewares unless a test sets them."""
+async def clean(hass: HomeAssistant, monkeypatch):
+    """Home Assistant's own web server and its middlewares; no websocket commands unless a test sets them."""
+    assert await async_setup_component(hass, "http", {})
     monkeypatch.setitem(hass.data, "websocket_api", {})
-    monkeypatch.setattr(hass, "http", SimpleNamespace(app=SimpleNamespace(middlewares=[])), raising=False)
 
 
 async def _scan(hass: HomeAssistant, ctx: SimpleNamespace | None = None) -> tuple[list, SimpleNamespace]:
@@ -101,9 +124,10 @@ def _by_problem(found: list) -> dict[str, tuple[str, str]]:
     return {finding.problem: (finding.object_id, finding.severity) for finding in found}
 
 
-async def test_no_custom_integrations_gives_nothing(hass: HomeAssistant, custom, clean):
+async def test_phoenix_alone_gives_nothing(hass: HomeAssistant, custom, clean):
+    """Phoenix is itself a custom integration and the only one installed; it changes nothing."""
     found, ctx = await _scan(hass)
-    assert found == [] and ctx.covers["core_changes"].checked == 0
+    assert found == [] and ctx.covers["core_changes"].checked == 1
 
 
 async def test_an_override_of_a_built_in_shows_both_manifests_and_ranks_low(hass: HomeAssistant, custom, clean):
@@ -133,7 +157,8 @@ async def test_an_override_of_a_sign_in_or_web_domain_is_high(hass: HomeAssistan
 async def test_a_custom_integration_with_its_own_domain_is_no_override(hass: HomeAssistant, custom, clean):
     custom["garden_thing"] = _integration("garden_thing")
     found, ctx = await _scan(hass)
-    assert found == [] and ctx.covers["core_changes"].checked == 1
+    # Phoenix and garden_thing.
+    assert found == [] and ctx.covers["core_changes"].checked == 2
 
 
 async def test_core_websocket_commands_answered_by_custom_code_are_reported(
@@ -184,7 +209,7 @@ async def test_an_auth_command_answered_by_custom_code_is_high(hass: HomeAssista
 async def test_a_custom_middleware_is_high(hass: HomeAssistant, custom, clean, monkeypatch):
     module = _custom_module(hass, "proxyauth", monkeypatch)
     custom["proxyauth"] = _integration("proxyauth")
-    hass.http.app.middlewares = [lambda request, handler: handler(request), module.middleware]
+    hass.http.app.middlewares.extend([lambda request, handler: handler(request), module.middleware])
     found, _ = await _scan(hass)
     assert _by_problem(found) == {"integration_http_middleware": ("proxyauth", "high")}
     assert found[0].evidence["middlewares"] == 1
@@ -193,8 +218,8 @@ async def test_a_custom_middleware_is_high(hass: HomeAssistant, custom, clean, m
 async def test_a_custom_sign_in_provider_is_high(hass: HomeAssistant, custom, clean, monkeypatch):
     module = _custom_module(hass, "headerauth", monkeypatch)
     custom["headerauth"] = _integration("headerauth")
-    providers = [*hass.auth.auth_providers, module.Provider()]
-    monkeypatch.setattr(AuthManager, "auth_providers", property(lambda _self: providers))
+    # Added as such an integration adds one: into the running auth manager's providers.
+    monkeypatch.setitem(hass.auth._providers, ("header", None), module.Provider())
     found, _ = await _scan(hass)
     assert _by_problem(found) == {"integration_auth_provider": ("headerauth", "high")}
     assert found[0].evidence["providers"] == ["header"]
@@ -204,9 +229,9 @@ async def test_a_patched_sign_in_method_is_high_even_behind_functools_wraps(
         hass: HomeAssistant, custom, clean, monkeypatch):
     module = _custom_module(hass, "headerauth", monkeypatch)
     custom["headerauth"] = _integration("headerauth")
-    monkeypatch.setattr(AuthManager, "async_validate_access_token",
+    monkeypatch.setattr(AuthManager, "async_validate_access_token",  # Core cannot: the case is custom code replacing this method
                         module.wraps_original(AuthManager.async_validate_access_token))
-    monkeypatch.setattr(ban, "process_wrong_login", module.patched)
+    monkeypatch.setattr(ban, "process_wrong_login", module.patched)  # Core cannot: the case is custom code replacing this function
     found, _ = await _scan(hass)
     assert _by_problem(found) == {"integration_patches_core": ("headerauth", "high")}
     assert found[0].evidence["patched"] == [
@@ -216,7 +241,7 @@ async def test_a_patched_sign_in_method_is_high_even_behind_functools_wraps(
 
 async def test_home_assistant_s_own_code_is_never_reported(hass: HomeAssistant, custom, clean, monkeypatch):
     custom["garden_thing"] = _integration("garden_thing")
-    monkeypatch.setattr(AuthManager, "async_validate_access_token", lambda *_a: None)
+    monkeypatch.setattr(AuthManager, "async_validate_access_token", lambda *_a: None)  # Core cannot: the case is a replacement written outside custom_components
     found, _ = await _scan(hass)
     assert found == []
 
@@ -235,7 +260,7 @@ async def test_an_unreadable_internal_counts_as_not_checked(hass: HomeAssistant,
     if broken == "table":
         hass.data["websocket_api"] = "moved"
     else:
-        monkeypatch.setattr(hass, "http", None)
+        monkeypatch.setattr(hass, "http", None)  # Core cannot: the case is an internal Home Assistant moved or removed
     found, ctx = await _scan(hass)
     assert found == [] and ctx.covers["core_changes"].not_checked == 1
 
@@ -303,8 +328,8 @@ async def test_an_object_whose_attribute_reads_raise_does_not_end_the_check(
 
     module = _custom_module(hass, "headerauth", monkeypatch)
     custom["headerauth"] = _integration("headerauth")
-    monkeypatch.setattr(ban, "hostile_member", Hostile(), raising=False)
-    monkeypatch.setattr(ban, "process_wrong_login", module.patched)
+    monkeypatch.setattr(ban, "hostile_member", Hostile(), raising=False)  # Core cannot: no Core member raises on attribute reads
+    monkeypatch.setattr(ban, "process_wrong_login", module.patched)  # Core cannot: the case is custom code replacing this function
     found, ctx = await _scan(hass)
     assert _by_problem(found) == {"integration_patches_core": ("headerauth", "high")}
     assert ctx.covers["core_changes"].not_checked == 0

@@ -69,12 +69,6 @@ def _make_data(access_keys: list[AccessKeyRecord] | None = None) -> PhoenixData:
     )
 
 
-def _make_hass(data: PhoenixData) -> MagicMock:
-    hass = MagicMock()
-    hass.data = {DOMAIN: data}
-    return hass
-
-
 def _make_entry() -> MagicMock:
     entry = MagicMock()
     entry.entry_id = "test-entry"
@@ -333,11 +327,11 @@ async def test_setup_entry_multiple_access_keys(hass):
 # --- async_create_access_key_sensors ---
 
 @pytest.mark.asyncio
-async def test_create_access_key_sensors_adds_to_platform_entities():
+async def test_create_access_key_sensors_adds_to_platform_entities(hass):
     access_key = _make_access_key(name="new-tok")
     data = _make_data()
     data.async_add_entities_cb = MagicMock()
-    hass = _make_hass(data)
+    hass.data[DOMAIN] = data
     entry = _make_entry()
 
     await async_create_access_key_sensors(hass, entry, access_key)
@@ -348,11 +342,11 @@ async def test_create_access_key_sensors_adds_to_platform_entities():
 
 
 @pytest.mark.asyncio
-async def test_create_access_key_sensors_noop_when_no_callback():
+async def test_create_access_key_sensors_noop_when_no_callback(hass):
     access_key = _make_access_key(name="new-tok")
     data = _make_data()
     data.async_add_entities_cb = None
-    hass = _make_hass(data)
+    hass.data[DOMAIN] = data
     entry = _make_entry()
 
     await async_create_access_key_sensors(hass, entry, access_key)
@@ -363,9 +357,9 @@ async def test_create_access_key_sensors_noop_when_no_callback():
 # --- async_remove_access_key_sensors ---
 
 @pytest.mark.asyncio
-async def test_remove_access_key_sensors_calls_async_remove_on_each():
+async def test_remove_access_key_sensors_calls_async_remove_on_each(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass.data[DOMAIN] = data
 
     sensor1 = MagicMock(spec=PhoenixAccessKeySensor)
     sensor1.async_remove = AsyncMock()
@@ -375,9 +369,7 @@ async def test_remove_access_key_sensors_calls_async_remove_on_each():
     sensor2.unique_id = None
     data.platform_entities["gone_tok"] = [sensor1, sensor2]
 
-    with patch("homeassistant.helpers.entity_registry.async_get", return_value=MagicMock()), \
-         patch("homeassistant.helpers.device_registry.async_get", return_value=MagicMock()):
-        await async_remove_access_key_sensors(hass, "gone_tok")
+    await async_remove_access_key_sensors(hass, "gone_tok")
 
     sensor1.async_remove.assert_called_once()
     sensor2.async_remove.assert_called_once()
@@ -385,19 +377,17 @@ async def test_remove_access_key_sensors_calls_async_remove_on_each():
 
 
 @pytest.mark.asyncio
-async def test_remove_access_key_sensors_unknown_slug_is_noop():
+async def test_remove_access_key_sensors_unknown_slug_is_noop(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass.data[DOMAIN] = data
 
-    with patch("homeassistant.helpers.entity_registry.async_get", return_value=MagicMock()), \
-         patch("homeassistant.helpers.device_registry.async_get", return_value=MagicMock()):
-        await async_remove_access_key_sensors(hass, "nonexistent")
+    await async_remove_access_key_sensors(hass, "nonexistent")
 
 
 @pytest.mark.asyncio
-async def test_remove_access_key_sensors_pops_from_platform_entities():
+async def test_remove_access_key_sensors_pops_from_platform_entities(hass):
     data = _make_data()
-    hass = _make_hass(data)
+    hass.data[DOMAIN] = data
 
     sensor = MagicMock(spec=PhoenixAccessKeySensor)
     sensor.async_remove = AsyncMock()
@@ -405,9 +395,7 @@ async def test_remove_access_key_sensors_pops_from_platform_entities():
     data.platform_entities["gone_tok"] = [sensor]
     data.platform_entities["other_tok"] = [MagicMock()]
 
-    with patch("homeassistant.helpers.entity_registry.async_get", return_value=MagicMock()), \
-         patch("homeassistant.helpers.device_registry.async_get", return_value=MagicMock()):
-        await async_remove_access_key_sensors(hass, "gone_tok")
+    await async_remove_access_key_sensors(hass, "gone_tok")
 
     assert "gone_tok" not in data.platform_entities
     assert "other_tok" in data.platform_entities
@@ -479,12 +467,12 @@ class TestCounterWriteDebounce:
 
         assert sensor.async_write_ha_state.call_count == 0
 
-    def test_writes_immediately_without_hass(self):
+    async def test_writes_immediately_without_hass(self, hass):
         from custom_components.phoenix_mcp.helpers import update_access_key_counter
 
         data = _make_data()  # data.hass is None (direct construction)
         sensor = MagicMock()
-        sensor.hass = MagicMock()
+        sensor.hass = hass
         data.access_key_id_sensors["t1"] = [sensor]
 
         update_access_key_counter(data, "t1", "allowed")

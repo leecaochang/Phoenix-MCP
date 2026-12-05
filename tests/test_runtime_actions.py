@@ -240,7 +240,7 @@ async def test_named_script_approval_rechecks_registry_binding(hass, runtime):
 
 @pytest.mark.parametrize("domain", ["automation", "script", "scene"])
 @pytest.mark.parametrize("operation", ["create", "edit"])
-async def test_authoring_waits_for_reload_before_runtime_use(hass, runtime, tmp_path, monkeypatch, domain, operation):
+async def test_authoring_waits_for_reload_before_runtime_use(hass, runtime, tmp_path, domain, operation):
     access_key, data = runtime
     setattr(access_key, f"cap_{domain}_write", "allow")
     data.versions = VersionStore()
@@ -256,15 +256,17 @@ async def test_authoring_waits_for_reload_before_runtime_use(hass, runtime, tmp_
         stored = ({"stored": configs[family]} if family == "script" else [configs[family]]) if operation == "edit" and family == domain else ({} if family == "script" else [])
         (tmp_path / filename).write_text(yaml.safe_dump(stored))
     entered, release = asyncio.Event(), asyncio.Event()
-    real_call = type(hass.services).async_call
+    real_reload = hass.services.async_services_for_domain(domain)["reload"]
 
-    async def delayed_reload(self, service_domain, service_name, *args, **kwargs):
-        if (service_domain, service_name) == (domain, "reload"):
-            entered.set()
-            await release.wait()
-        return await real_call(self, service_domain, service_name, *args, **kwargs)
+    async def delayed_reload(call):
+        """Hold Core's own reload until the test releases it."""
+        entered.set()
+        await release.wait()
+        result = hass.async_run_hass_job(real_reload.job, call)
+        if asyncio.iscoroutine(result) or isinstance(result, asyncio.Future):
+            await result
 
-    monkeypatch.setattr(type(hass.services), "async_call", delayed_reload)
+    hass.services.async_register(domain, "reload", delayed_reload, schema=real_reload.schema)
     config = {key: value for key, value in configs[domain].items() if key != "id"}
     args = {"config": config}
     if domain in ("automation", "script") or operation == "edit":

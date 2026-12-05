@@ -64,16 +64,19 @@ def test_assist_api_supported_in_test_env():
 
 
 @pytest.mark.asyncio
-async def test_schema_converter_probe_runs_off_the_event_loop(hass):
-    executor = MagicMock()
+async def test_schema_converter_probe_runs_off_the_event_loop(hass, monkeypatch):
+    import threading
 
-    async def _run_in_executor(func, *args):
-        executor()
-        return func(*args)
+    threads: list[int] = []
+    resolve = assist_api._schema_converter
 
-    with patch.object(hass, "async_add_executor_job", side_effect=_run_in_executor):
-        assert await async_probe_assist_api(hass) is True
-    executor.assert_called_once_with()
+    def _recording_converter():
+        threads.append(threading.get_ident())
+        return resolve()
+
+    monkeypatch.setattr(assist_api, "_schema_converter", _recording_converter)
+    assert await async_probe_assist_api(hass) is True
+    assert len(threads) == 1 and threads[0] != hass.loop_thread_id
 
 
 def test_schema_converter_matches_installed_probatio_engine(monkeypatch):

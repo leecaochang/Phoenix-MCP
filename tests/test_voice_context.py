@@ -48,15 +48,14 @@ async def satellite_home(hass, access_key_store):
 
 @pytest.mark.parametrize('sentence,area', [('turn on the lights', 'Kitchen'),
     ('turn on the lights in the bedroom', 'Bedroom')])
-async def test_real_ha_implicit_area_and_explicit_area_precedence(hass, satellite_home, sentence, area):
+async def test_real_ha_implicit_area_and_explicit_area_precedence(hass, satellite_home, service_calls, sentence, area):
     h = satellite_home
     origin = capture_voice_origin(hass, h.satellite.entity_id, h.device.id)
-    with patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as service:
-        result = await command_routing.async_evaluate_command(hass, h.data, h.access_key, sentence, voice_origin=origin)
+    result = await command_routing.async_evaluate_command(hass, h.data, h.access_key, sentence, voice_origin=origin)
     assert result['proposal'] == {'intent': 'HassTurnOn', 'entity_ids': [h.lights[area]], 'voice_origin': origin}, result
     plan = _capture_plan(hass, h.data, h.access_key, result['proposal'])
     assert plan is not None and plan_is_current(plan, hass, h.data, h.access_key)
-    service.assert_not_called()
+    assert service_calls == []
 
 
 @pytest.mark.parametrize('change', ['device_area', 'entity_area', 'name', 'disabled', 'removed'])

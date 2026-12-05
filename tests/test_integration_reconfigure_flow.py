@@ -2,36 +2,47 @@
 
 from __future__ import annotations
 
+import asyncio
+import logging
+from typing import Any
 
 import pytest
 import voluptuous as vol
 
-from homeassistant.config_entries import ConfigEntryState
+from homeassistant import config_entries
+from homeassistant.config_entries import ConfigEntryState, ConfigFlow
 from homeassistant import data_entry_flow
 from homeassistant.data_entry_flow import FlowResultType, section
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration, mock_platform
 
 from custom_components.phoenix_mcp.tools import integration_reconfigure as subject
+
+PROBE = "reconfigure_probe"
 
 
 @pytest.fixture
 def entry(hass):
     """A real config entry, loaded, as Home Assistant holds it during a reconfigure."""
-    entry = MockConfigEntry(domain="demo", entry_id="entry-1", state=ConfigEntryState.LOADED)
+    entry = MockConfigEntry(domain=PROBE, entry_id="entry-1", state=ConfigEntryState.LOADED)
     entry.add_to_hass(hass)
     yield entry
-    # Leave nothing for teardown to unload: the demo integration never set up.
+    # Leave nothing for teardown to unload: the probe integration never set up.
     entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
 
 
 @pytest.fixture
-def drive(hass, monkeypatch):
-    """Script the flow Home Assistant runs for the entry; the entry and registry stay real."""
+def drive(hass, monkeypatch, caplog):
+    """Register a real reconfigure flow for the entry's integration that answers with the given results."""
+    mock_integration(hass, MockModule(PROBE, partial_manifest={"config_flow": True}), built_in=False)
+    mock_platform(hass, f"{PROBE}.config_flow", None)
+    caplog.set_level(logging.DEBUG, logger=subject.__name__)
 
     def start(results, *, configure_hook=None):
-        manager = _FlowManager(results, configure_hook=configure_hook)
-        monkeypatch.setattr(hass.config_entries, "flow", manager)
-        return hass, manager
+        script = _Script(results, configure_hook)
+        script.log = caplog
+        flow = type("_ScriptedFlow", (_ScriptedFlow,), {"script": script})
+        monkeypatch.setitem(config_entries.HANDLERS, PROBE, flow)
+        return hass, script
 
     return start
 
@@ -42,33 +53,80 @@ def _commit(hass, entry) -> None:
     hass.config_entries.async_update_entry(entry, data={**entry.data, "revision": revision})
 
 
-class _FlowManager:
-    def __init__(self, results, *, configure_hook=None) -> None:
+def _no_flow_left(hass) -> bool:
+    """No reconfigure flow is still open in Home Assistant's flow manager."""
+    return hass.config_entries.flow.async_progress() == []
+
+
+class _Script:
+    """The results a scripted flow answers with, and what reached it."""
+
+    def __init__(self, results, configure_hook) -> None:
         self.results = list(results)
         self.configure_hook = configure_hook
-        self.inputs = []
-        self.aborted = []
-        self.init_context = None
+        self.inputs: list[dict] = []
+        self.context: dict | None = None
+        self.log: pytest.LogCaptureFixture | None = None
 
-    async def async_init(self, domain, *, context):
-        self.init_context = (domain, context)
-        first = dict(self.results.pop(0))
-        first.setdefault("flow_id", "flow-1")
-        return first
+    def abort_attempts(self) -> int:
+        """How often Phoenix tried to abort a flow Home Assistant had already closed."""
+        return self.log.text.count("Could not abort reconfigure flow")
 
-    async def async_configure(self, flow_id, user_input):
-        self.inputs.append((flow_id, user_input))
-        if self.configure_hook is not None:
-            self.configure_hook(len(self.inputs), user_input)
-        result = self.results.pop(0)
+
+class _ScriptedFlow(ConfigFlow):
+    """A real config flow whose every step answers with the next scripted result."""
+
+    VERSION = 1
+    script: _Script
+
+    async def async_step_reconfigure(self, user_input=None):
+        self.script.context = dict(self.context)
+        return self._answer()
+
+    def __getattr__(self, name: str):
+        # Home Assistant calls async_step_<step_id> for a form or a menu choice.
+        if not name.startswith("async_step_"):
+            raise AttributeError(name)
+        step = name.removeprefix("async_step_")
+
+        async def _step(user_input=None):
+            return await self._continue(step, user_input)
+
+        return _step
+
+    async def async_step_user(self, user_input=None):
+        # ConfigFlow's own user step would shadow the scripted one.
+        return await self._continue("user", user_input)
+
+    async def _continue(self, step: str, user_input) -> Any:
+        # A form step gets the input as Home Assistant validated it; a menu choice opens its step without input.
+        self.script.inputs.append({"next_step_id": step} if user_input is None else user_input)
+        if self.script.configure_hook is not None:
+            self.script.configure_hook(len(self.script.inputs), self.script.inputs[-1])
+        return self._answer()
+
+    def _answer(self) -> Any:
+        result = self.script.results.pop(0)
         if isinstance(result, Exception):
             raise result
-        result = dict(result)
-        result.setdefault("flow_id", flow_id)
-        return result
-
-    def async_abort(self, flow_id):
-        self.aborted.append(flow_id)
+        kind = result["type"]
+        if kind is FlowResultType.FORM:
+            return self.async_show_form(
+                step_id=result["step_id"], data_schema=result["data_schema"], errors=result["errors"])
+        if kind is FlowResultType.MENU:
+            return self.async_show_menu(step_id="menu", menu_options=result["menu_options"])
+        if kind is FlowResultType.ABORT:
+            return self.async_abort(reason=result["reason"])
+        if kind is FlowResultType.EXTERNAL_STEP:
+            return self.async_external_step(step_id="external", url="https://example.invalid/auth")
+        if kind is FlowResultType.EXTERNAL_STEP_DONE:
+            return self.async_external_step_done(next_step_id="finish")
+        if kind is FlowResultType.SHOW_PROGRESS:
+            self._waiting = self.hass.async_create_task(asyncio.Event().wait())
+            return self.async_show_progress(step_id="progress", progress_action="wait", progress_task=self._waiting)
+        if kind is FlowResultType.SHOW_PROGRESS_DONE:
+            return self.async_show_progress_done(next_step_id="finish")
+        raise AssertionError(f"no scripted answer for {kind}")
 
 
 def _form(schema, *, errors=None, step_id="user"):
@@ -125,10 +183,16 @@ async def test_forms_reuse_repeated_fields_and_leave_static_defaults_to_ha(hass,
             entry.mock_state(hass, ConfigEntryState.UNLOAD_IN_PROGRESS)
             entry.mock_state(hass, ConfigEntryState.LOADED)
 
+    defaults_applied: list[str] = []
+
+    def port_default() -> int:
+        defaults_applied.append("port")
+        return 8123
+
     hass, manager = drive([
             _form({
                 vol.Required("host"): str,
-                vol.Required("port", default=8123): int,
+                vol.Required("port", default=port_default): int,
                 vol.Required(
                     "username", description={"suggested_value": "stored-user"}
                 ): str,
@@ -142,17 +206,20 @@ async def test_forms_reuse_repeated_fields_and_leave_static_defaults_to_ha(hass,
         hass, entry, {"host": "ha.local"}, []
     )
     assert result.status == subject.STATUS_VERIFIED
+    # Phoenix leaves the port out and Home Assistant fills in the form's own default.
     assert manager.inputs == [
-        ("flow-1", {"host": "ha.local", "username": "stored-user"}),
-        ("flow-1", {"host": "ha.local"}),
+        {"host": "ha.local", "port": 8123, "username": "stored-user"},
+        {"host": "ha.local"},
     ]
+    assert defaults_applied == ["port"]
 
 
 @pytest.mark.asyncio
 async def test_optional_null_is_omitted_only_without_a_schema_default(hass, entry, drive):
     form = _form({
         vol.Optional("clearable"): str,
-        vol.Optional("defaulted", default="keep"): str,
+        # The integration accepts a cleared value, so Home Assistant's validation lets None through.
+        vol.Optional("defaulted", default="keep"): vol.Maybe(str),
     })
     def commit(_call, _payload):
         _commit(hass, entry)
@@ -164,9 +231,9 @@ async def test_optional_null_is_omitted_only_without_a_schema_default(hass, entr
     )
 
     assert result.status == subject.STATUS_VERIFIED
-    assert manager.inputs == [("flow-1", {"defaulted": None})]
-    assert manager.init_context[1] == {"source": "reconfigure", "entry_id": "entry-1"}
-    assert not manager.aborted
+    assert manager.inputs == [{"defaulted": None}]
+    assert {key: manager.context[key] for key in ("source", "entry_id")} == {"source": "reconfigure", "entry_id": "entry-1"}
+    assert manager.abort_attempts() == 0
 
 
 @pytest.mark.asyncio
@@ -197,13 +264,13 @@ async def test_expandable_sections_use_flat_fields_and_hide_nested_fallbacks(has
     result = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
 
     assert result.status == subject.STATUS_VERIFIED
-    assert manager.inputs == [("flow-1", {
+    assert manager.inputs == [{
         "host": "stored-host",
         "advanced_settings": {
             "port": 9161,
             "community": "stored-community",
         },
-    })]
+    }]
     public_schema = subject._public_schema(form)
     assert public_schema is not None
     rendered = repr(public_schema)
@@ -232,7 +299,7 @@ async def test_menu_choices_are_consumed_in_order(hass, entry, drive):
         hass, entry, {}, ["local", "cloud"]
     )
     assert result.status == subject.STATUS_VERIFIED
-    assert [payload for _, payload in manager.inputs] == [
+    assert manager.inputs == [
         {"next_step_id": "local"},
         {"next_step_id": "cloud"},
         {},
@@ -262,7 +329,7 @@ async def test_validation_errors_return_redacted_schema_and_abort(hass, entry, d
     rendered = repr(result.details)
     assert "stored-secret" not in rendered
     assert "stored-host" not in rendered
-    assert manager.aborted == ["flow-1"]
+    assert _no_flow_left(hass)
     assert len(manager.inputs) == 1
 
 
@@ -278,7 +345,7 @@ async def test_unsupported_steps_are_exact_and_cleaned_up(hass, entry, drive, un
     assert result.status == subject.STATUS_ABORTED
     assert "Browser/OAuth" in result.reason
     assert result.details["step_type"] == unsupported.value
-    assert manager.aborted == ["flow-1"]
+    assert _no_flow_left(hass)
 
 
 @pytest.mark.asyncio
@@ -288,13 +355,13 @@ async def test_missing_and_invalid_menu_choices_abort_without_apply(hass, entry,
     missing = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert missing.status == subject.STATUS_ABORTED
     assert missing.details["menu_choice_index"] == 0
-    assert manager.aborted == ["flow-1"]
+    assert _no_flow_left(hass)
 
     hass, manager = drive([menu])
     invalid = await subject.async_run_reconfigure_flow(hass, entry, {}, ["other"])
     assert invalid.status == subject.STATUS_ABORTED
     assert invalid.details["menu_options"] == ["local", "cloud"]
-    assert manager.aborted == ["flow-1"]
+    assert _no_flow_left(hass)
 
 
 @pytest.mark.asyncio
@@ -361,13 +428,13 @@ async def test_abort_and_apply_failures_remain_non_applied(hass, entry, drive):
     aborted = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert aborted.status == subject.STATUS_ABORTED
     assert aborted.applied is False
-    assert manager.aborted == ["flow-1"]
+    assert _no_flow_left(hass)
 
     hass, manager = drive([_form({}), RuntimeError("boom")])
     failed = await subject.async_run_reconfigure_flow(hass, entry, {}, [])
     assert failed.status == subject.STATUS_APPLY_FAILED
     assert failed.applied is False
-    assert manager.aborted == ["flow-1"]
+    assert _no_flow_left(hass)
 
 
 @pytest.mark.asyncio
@@ -392,4 +459,4 @@ async def test_step_budget_aborts_the_correct_manager(hass, entry, drive, monkey
     assert result.status == subject.STATUS_ABORTED
     assert result.details["step_budget"] == 3
     assert len(manager.inputs) == 3
-    assert manager.aborted == ["flow-1"]
+    assert _no_flow_left(hass)

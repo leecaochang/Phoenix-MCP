@@ -12,16 +12,19 @@ import asyncio
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import homeassistant
 import pytest
 import voluptuous as vol
 from homeassistant.components import ai_task as core_ai_task
-from homeassistant.components.ai_task import task as core_task
 from homeassistant.components.ai_task.const import DATA_COMPONENT, AITaskEntityFeature
 from homeassistant.components.ai_task.entity import AITaskEntity
-from homeassistant.components.ai_task.task import GenDataTaskResult
+from homeassistant.components.ai_task.task import GenDataTaskResult, GenImageTaskResult
+from homeassistant.components.camera import Camera
+from homeassistant.components.camera.const import DATA_COMPONENT as CAMERA_COMPONENT
+from homeassistant.components.image import ImageEntity
+from homeassistant.components.image.const import DATA_COMPONENT as IMAGE_COMPONENT
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -66,11 +69,22 @@ class _OtherVendorTask(AITaskEntity):
     def __init__(self) -> None:
         self.tasks: list = []
         self.contexts: list = []
+        # The attachments Core resolved for each task, as id and type.
+        self.resolved: list = []
+        # Each image task Core ran through this entity.
+        self.images: list = []
 
     async def internal_async_generate_data(self, session, task, context=None):
         self.tasks.append(task)
         self.contexts.append(context)
+        self.resolved.append([{"media_content_id": item.media_content_id, "media_content_type": item.mime_type}
+                              for item in task.attachments or []])
         return GenDataTaskResult(conversation_id="c", data="described")
+
+    async def _async_generate_image(self, task, chat_log) -> GenImageTaskResult:
+        self.images.append(task)
+        return GenImageTaskResult(image_data=b"\x89PNG\r\n\x1a\n", conversation_id=chat_log.conversation_id,
+                                  mime_type="image/png")
 
 
 def _environment(hass, *, mesa_mode: str = MESA_MODE_OFF, mesa=None) -> tuple[PhoenixData, list]:
@@ -104,23 +118,48 @@ def _picture(hass, entity_id: str) -> None:
     hass.states.async_set(entity_id, "idle")
 
 
+class _Camera(Camera):
+    """A camera whose snapshot Core's media source reads."""
+
+    def __init__(self, entity_id: str) -> None:
+        super().__init__()
+        self.entity_id = entity_id
+        self._attr_unique_id = entity_id
+
+    async def async_camera_image(self, width=None, height=None) -> bytes:
+        return b"jpeg"
+
+
+class _Image(ImageEntity):
+    """An image entity whose picture Core's media source reads."""
+
+    _attr_content_type = "image/jpeg"
+
+    def __init__(self, hass, entity_id: str) -> None:
+        super().__init__(hass)
+        self.entity_id = entity_id
+        self._attr_unique_id = entity_id
+        self._attr_image_last_updated = utcnow()
+
+    async def async_image(self) -> bytes:
+        return b"jpeg"
+
+
 @pytest.fixture
-async def other_vendor(hass):
-    """Core's AI Task component with one third-party entity, and the media it would resolve."""
+async def other_vendor(hass, tmp_path):
+    """Core's AI Task component with one third-party entity, and real cameras and an image to attach."""
+    # Core stores generated pictures in the first media folder: keep them in this test's own.
+    hass.config.media_dirs = {"local": str(tmp_path / "media")}
     assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "media_source", {})
+    assert await async_setup_component(hass, "camera", {})
+    assert await async_setup_component(hass, "image", {})
     assert await async_setup_component(hass, "ai_task", {})
     entity = _OtherVendorTask()
     await hass.data[DATA_COMPONENT].async_add_entities([entity])
-    for picture in (CAMERA, HIDDEN, IMAGE):
-        _picture(hass, picture)
-    resolved: list = []
-
-    async def resolve(hass_, session, attachments=None):
-        resolved.append(attachments)
-        return []
-
-    with patch.object(core_task, "_resolve_attachments", resolve):
-        yield entity, resolved
+    await hass.data[CAMERA_COMPONENT].async_add_entities([_Camera(CAMERA), _Camera(HIDDEN)])
+    await hass.data[IMAGE_COMPONENT].async_add_entities([_Image(hass, IMAGE)])
+    yield entity, entity.resolved
 
 
 def _generate(*attachments: str) -> dict:
@@ -483,26 +522,26 @@ def test_core_still_names_the_attachment_field_and_its_scheme():
     assert json.dumps(sorted(AITaskEntityFeature.__members__))
 
 
-def _image_handler_module():
-    """Return the Core module whose generate_image handler calls async_generate_image."""
-    from homeassistant.components.ai_task import services
-
-    return services
-
-
 def _generated(index: int) -> str:
     return f"media-source://ai_task/image/2026-11-11_0000{index:02d}_sketch.png"
 
 
-async def _generate_image(hass, data, key, media_id: str) -> tuple:
-    """Run ai_task.generate_image through call_service, with Core answering media_id."""
-    produced = AsyncMock(return_value={"conversation_id": "c", "media_source_id": media_id, "mime_type": "image/png"})
+async def _generate_image(hass, data, key, index: int, freezer) -> tuple:
+    """Run ai_task.generate_image through call_service; Core stores the picture as _generated(index)."""
+    from datetime import datetime
+
+    from homeassistant.util import dt as dt_util
+
+    # Core names the stored picture after the local time it was made.
+    freezer.move_to(datetime(2026, 11, 11, 0, 0, index, tzinfo=dt_util.get_default_time_zone()))
+    entity = hass.data[DATA_COMPONENT].get_entity(TASK)
+    before = len(entity.images)
     call = {"service": {"domain": "ai_task", "name": "generate_image",
                         "data": {"task_name": "sketch", "instructions": "Draw a house"}},
             "targets": [{"kind": "entity", "ids": [TASK]}]}
-    with patch.object(_image_handler_module(), "async_generate_image", produced):
-        result = await _call_tool("call_service", call, key, hass, data)
-    assert produced.await_count == 1, result
+    result = await _call_tool("call_service", call, key, hass, data)
+    assert len(entity.images) == before + 1, result
+    assert _generated(index) in json.dumps(result[0]), result
     return result
 
 
@@ -512,11 +551,11 @@ def _attach(media_id: str) -> dict:
     return call
 
 
-async def test_a_key_may_attach_an_image_it_generated(hass, other_vendor):
+async def test_a_key_may_attach_an_image_it_generated(hass, other_vendor, freezer):
     entity, resolved = other_vendor
     data, _ = _environment(hass)
     key = _key({TASK: "GREEN"}, cap_camera_read="deny")
-    assert (await _generate_image(hass, data, key, _generated(1)))[1] == "allowed"
+    assert (await _generate_image(hass, data, key, 1, freezer))[1] == "allowed"
     result, outcome, _ = await _call_tool("call_service", _attach(_generated(1)), key, hass, data)
     assert outcome == "allowed", result
     assert resolved == [[{"media_content_id": _generated(1), "media_content_type": "image/png"}]]
@@ -529,31 +568,31 @@ async def test_a_key_may_attach_an_image_it_generated(hass, other_vendor):
     _generated(1).upper(),
     "media-source://ai_task/image/../../secrets.yaml",
 ])
-async def test_an_image_this_key_did_not_generate_is_refused(hass, other_vendor, media_id):
+async def test_an_image_this_key_did_not_generate_is_refused(hass, other_vendor, freezer, media_id):
     entity, resolved = other_vendor
     data, _ = _environment(hass)
     key = _key({TASK: "GREEN"})
-    await _generate_image(hass, data, key, _generated(1))
+    await _generate_image(hass, data, key, 1, freezer)
     result, outcome, _ = await _call_tool("call_service", _attach(media_id), key, hass, data)
     assert outcome == "invalid_request", result
     assert resolved == [] and entity.tasks == []
 
 
-async def test_another_keys_generated_image_is_refused(hass, other_vendor):
+async def test_another_keys_generated_image_is_refused(hass, other_vendor, freezer):
     entity, resolved = other_vendor
     data, _ = _environment(hass)
-    await _generate_image(hass, data, _key({TASK: "GREEN"}, key_id="maker"), _generated(1))
+    await _generate_image(hass, data, _key({TASK: "GREEN"}, key_id="maker"), 1, freezer)
     result, outcome, _ = await _call_tool(
         "call_service", _attach(_generated(1)), _key({TASK: "GREEN"}, key_id="other"), hass, data)
     assert outcome == "invalid_request", result
     assert resolved == [] and entity.tasks == []
 
 
-async def test_only_the_newest_generated_images_are_remembered(hass, other_vendor):
+async def test_only_the_newest_generated_images_are_remembered(hass, other_vendor, freezer):
     data, _ = _environment(hass)
     key = _key({TASK: "GREEN"})
     for index in range(AI_TASK_GENERATED_IMAGES_KEPT + 1):
-        await _generate_image(hass, data, key, _generated(index))
+        await _generate_image(hass, data, key, index, freezer)
     assert (await _call_tool("call_service", _attach(_generated(0)), key, hass, data))[1] == "invalid_request"
     assert (await _call_tool("call_service", _attach(_generated(1)), key, hass, data))[1] == "allowed"
     assert len(data.generated_images["k"]) == AI_TASK_GENERATED_IMAGES_KEPT
@@ -662,10 +701,10 @@ async def test_local_media_radio_speech_and_music_servers_stay_open(hass, sender
     assert sent[1] == "allowed", sent
 
 
-async def test_a_key_may_send_an_image_it_generated_but_not_anothers(hass, sender, other_vendor):
+async def test_a_key_may_send_an_image_it_generated_but_not_anothers(hass, sender, other_vendor, freezer):
     data, _ = _environment(hass)
     mine = _key({TASK: "GREEN", SENDER: "GREEN"}, cap_camera_read="deny")
-    assert (await _generate_image(hass, data, mine, _generated(1)))[1] == "allowed"
+    assert (await _generate_image(hass, data, mine, 1, freezer))[1] == "allowed"
     assert (await _call_tool("call_service", _send(_generated(1)), mine, hass, data))[1] == "allowed"
     theirs = await _call_tool("call_service", _send(_generated(2)), mine, hass, data)
     assert theirs[1] == "denied", theirs

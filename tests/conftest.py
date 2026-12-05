@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextvars
 import importlib
 import logging
 import os
@@ -38,19 +39,6 @@ def loaded_catalogs():
     from custom_components.phoenix_mcp.catalog_text import load_catalogs
 
     load_catalogs()
-
-
-@pytest.fixture(autouse=True)
-def _module_loaded_components(request):
-    """Mark the components a module's LOADED_COMPONENTS names as loaded in its hass.
-
-    Phoenix skips a component that is not loaded rather than import it on the event loop,
-    so a module whose tests stand in for a loaded component, by patching its functions or
-    faking its data, declares that here instead of in every test.
-    """
-    domains = getattr(request.module, "LOADED_COMPONENTS", ())
-    if domains and "hass" in request.fixturenames:
-        request.getfixturevalue("hass").config.components.update(domains)
 
 
 @pytest.fixture(autouse=True)
@@ -172,6 +160,58 @@ def isolated_config_dir(hass, tmp_path):
     return tmp_path
 
 
+# Domains whose real services a test may reach; each sets up with an empty config.
+SERVICE_DOMAINS = (
+    "homeassistant", "light", "switch", "fan", "lock", "cover", "climate", "media_player", "vacuum", "valve",
+    "humidifier", "water_heater", "siren", "alarm_control_panel", "remote", "lawn_mower", "button", "number",
+    "select", "scene", "script", "automation", "input_boolean", "notify", "todo", "camera", "text", "update",
+    "event", "weather", "time", "date", "datetime",
+    "counter", "input_button", "input_datetime", "input_number", "input_select", "input_text", "timer",
+)
+_CALL_FLAGS: contextvars.ContextVar[dict | None] = contextvars.ContextVar("phoenix_test_call_flags", default=None)
+
+
+@pytest.fixture
+async def service_calls(hass):
+    """Every service call Core runs, with Core's real services for SERVICE_DOMAINS set up.
+
+    Each record is the call_service event's domain, service and service_data, plus the
+    caller's `blocking` and `return_response`. A call to a service nobody registered is
+    recorded too, with `not_found: True`, before Core raises ServiceNotFound, so a test
+    asserting no call cannot pass only because the service was missing.
+    """
+    from homeassistant.const import EVENT_CALL_SERVICE
+    from homeassistant.core import ServiceRegistry, callback
+    from homeassistant.exceptions import ServiceNotFound
+    from homeassistant.setup import async_setup_component
+
+    for domain in SERVICE_DOMAINS:
+        assert await async_setup_component(hass, domain, {})
+    calls: list[dict] = []
+    real_call = ServiceRegistry.async_call
+
+    async def recorded_call(self, domain, service, service_data=None, blocking=False, context=None,
+                            target=None, return_response=False):
+        flags = {"blocking": blocking, "return_response": return_response}
+        token = _CALL_FLAGS.set(flags)
+        try:
+            return await real_call(self, domain, service, service_data, blocking, context, target, return_response)
+        except ServiceNotFound:
+            calls.append({"domain": domain, "service": service, "service_data": dict(service_data or {}),
+                          **flags, "not_found": True})
+            raise
+        finally:
+            _CALL_FLAGS.reset(token)
+
+    @callback
+    def _record(event) -> None:
+        calls.append({**event.data, **(_CALL_FLAGS.get() or {})})
+
+    hass.bus.async_listen(EVENT_CALL_SERVICE, _record)
+    with patch.object(ServiceRegistry, "async_call", recorded_call):  # Core cannot: it records no call's blocking or return_response, nor a call to a missing service
+        yield calls
+
+
 @pytest.fixture
 def esphome_entries(hass):
     """Esphome config entries at the point the tool enumerates them.
@@ -200,8 +240,8 @@ def esphome_entries(hass):
         return real_async_get_entry(entry_id)
 
     with (
-        patch.object(hass.config_entries, "async_entries", _async_entries),
-        patch.object(hass.config_entries, "async_get_entry", _async_get_entry),
+        patch.object(hass.config_entries, "async_entries", _async_entries),  # Core cannot: load esphome with no device
+        patch.object(hass.config_entries, "async_get_entry", _async_get_entry),  # Core cannot: as above
     ):
         yield entries
 

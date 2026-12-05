@@ -6,8 +6,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from tests.runtime_fixtures import patch_readers
-from homeassistant.core import Context
+from tests.runtime_fixtures import sent_call, patch_readers
+from homeassistant.const import EVENT_CALL_SERVICE
+from homeassistant.core import Context, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
@@ -46,6 +47,13 @@ async def ambiguous_home(hass, access_key_store, immediate_command_observation):
     assert await async_setup_component(hass, 'homeassistant', {})
     assert await async_setup_component(hass, 'conversation', {})
     return SimpleNamespace(data=data, access_key=access_key, ids=sorted(ids))
+
+
+def _service_call_contexts(hass):
+    """The context of every service call Core runs from now on, in order."""
+    contexts = []
+    hass.bus.async_listen(EVENT_CALL_SERVICE, callback(lambda event: contexts.append(event.context)))
+    return contexts
 
 
 def test_memory_is_one_use_bounded_expiring_and_binding_specific():
@@ -148,7 +156,7 @@ async def test_competitor_changes_invalidate_captured_choice_plan(hass, ambiguou
 
 @pytest.mark.parametrize('ingress', ['voice', 'chat'])
 @pytest.mark.parametrize('confirm', [False, True, 'stale'])
-async def test_two_turn_choice_runs_existing_dispatch_and_approval(hass, ambiguous_home, ingress, confirm):
+async def test_two_turn_choice_runs_existing_dispatch_and_approval(hass, ambiguous_home, service_calls, ingress, confirm):
     h = ambiguous_home
     if confirm:
         from custom_components.phoenix_mcp.mesa import async_setup_mesa
@@ -171,24 +179,23 @@ async def test_two_turn_choice_runs_existing_dispatch_and_approval(hass, ambiguo
         return messages[-1]['content']
     with (patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)),
           patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=provider) as build,
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         prompt = await turn('turn on the desk lamp')
         assert 'Which target' in prompt and all(eid in prompt for eid in h.ids)
-        call.assert_not_called()
+        assert service_calls == []
         reply = await turn('1')
         if confirm:
             assert 'needs approval' in reply
-            call.assert_not_called()
+            assert service_calls == []
             record, = h.data.store.get_pending_approvals()
             if confirm == 'stale':
                 er.async_get(hass).async_update_entity(h.ids[1], aliases={'Changed competitor'})
             _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record['tool_name'], record['args'], h.access_key, hass, h.data)
             assert outcome == ('denied' if confirm == 'stale' else 'allowed')
         if confirm == 'stale':
-            call.assert_not_called()
+            assert service_calls == []
         else:
-            call.assert_awaited_once_with('light', 'turn_on', {'entity_id': [h.ids[0]]}, blocking=True, return_response=False)
+            assert service_calls == [sent_call('light', 'turn_on', {'entity_id': [h.ids[0]]})]
         build.assert_not_called()
         provider.stream_turn.assert_not_called()
     assert not h.data.command_routing.clarifications._entries
@@ -199,15 +206,14 @@ async def test_two_turn_choice_runs_existing_dispatch_and_approval(hass, ambiguo
 
 
 @pytest.mark.parametrize('ingress', ['voice', 'chat'])
-async def test_cancelled_choice_is_counted_without_a_model_or_action(hass, ambiguous_home, ingress):
+async def test_cancelled_choice_is_counted_without_a_model_or_action(hass, ambiguous_home, service_calls, ingress):
     h = ambiguous_home
     store = MagicMock()
     store.resolve.return_value = SimpleNamespace(model='m')
     provider = MagicMock()
     messages = []
     with (patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)),
-          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=provider) as build,
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=provider) as build):
         for sentence in ('turn on the desk lamp', 'cancel'):
             if ingress == 'voice':
                 await voice_agent.async_voice_answer(hass, h.data, sentence, language='en', conversation_id='cancel-test')
@@ -216,7 +222,7 @@ async def test_cancelled_choice_is_counted_without_a_model_or_action(hass, ambig
                 await agent_chat.async_run_agent_turn(hass=hass, data=h.data, access_key=h.access_key, provider=provider,
                     session=None, messages=messages, options={}, client_ip='agentcli', base_url='http://test',
                     emit=AsyncMock(), cancel=asyncio.Event(), routing_language='en')
-        call.assert_not_called()
+        assert service_calls == []
         build.assert_not_called()
         provider.stream_turn.assert_not_called()
     stats = h.data.routing_statistics.summary()[ingress]
@@ -224,10 +230,11 @@ async def test_cancelled_choice_is_counted_without_a_model_or_action(hass, ambig
     assert stats['outcomes']['local'] == stats['outcomes']['decision'] == stats['provider_turns'] == 0
 
 
-async def test_voice_choice_belongs_to_the_user_who_asked(hass, ambiguous_home, hass_admin_user):
+async def test_voice_choice_belongs_to_the_user_who_asked(hass, ambiguous_home, service_calls, hass_admin_user):
     """Another HA user replying in the same client-chosen conversation neither runs nor spends the choice."""
     h = ambiguous_home
     other = await hass.auth.async_create_user('Other admin', group_ids=['system-admin'])
+    contexts = _service_call_contexts(hass)
     store = MagicMock()
     store.resolve.return_value = SimpleNamespace(model='m')
     provider_turn = AsyncMock(return_value='Provider answer')
@@ -237,12 +244,11 @@ async def test_voice_choice_belongs_to_the_user_who_asked(hass, ambiguous_home, 
     with (patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)),
           patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=MagicMock()),
           patch("custom_components.phoenix_mcp.voice_agent.async_run_voice_turn", provider_turn),
-          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         assert 'Which target' in await say('turn on the desk lamp', hass_admin_user)
         assert await say('1', other) == 'Provider answer'
-        call.assert_not_called()
+        assert service_calls == []
         await say('1', hass_admin_user)
-    call.assert_awaited_once()
-    assert call.await_args.args == ('light', 'turn_on', {'entity_id': [h.ids[0]]})
-    assert call.await_args.kwargs['context'].user_id == hass_admin_user.id
+    assert service_calls == [sent_call('light', 'turn_on', {'entity_id': [h.ids[0]]})]
+    call_context, = contexts
+    assert call_context.user_id == hass_admin_user.id

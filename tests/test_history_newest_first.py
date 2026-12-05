@@ -1,8 +1,9 @@
 """Newest-first history pages are exact and complete, using only lower-bounded Recorder reads.
 
-The fake Recorder below reproduces state_changes_during_period's query contract
+The page fetcher below reproduces state_changes_during_period's query contract
 from Home Assistant's source: rows strictly after start and strictly before end,
-ascending, with the SQL limit applied to that ascending order.
+ascending, with the SQL limit applied to that ascending order. The tool itself
+pages through Home Assistant's real Recorder.
 """
 
 from __future__ import annotations
@@ -11,21 +12,24 @@ import json
 import random
 import uuid
 from datetime import datetime, timedelta, timezone
-from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
-from homeassistant.core import State
+import pytest
+from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
+from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.recorder_queries import newest_page
 from tests.recorder_rows import instant, page_rows
 
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("recorder",)
-
 BASE = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+
+@pytest.fixture
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
 
 
 def _rows(count: int, seed: int) -> list[datetime]:
@@ -51,40 +55,25 @@ async def test_newest_page_returns_exactly_the_newest_rows():
         assert all(probe == limit + 1 for probe in probes) and len(probes) <= 42
 
 
-def _State(stamp):
-    """A recorded state as the recorder returns it: Core's own State."""
-    return State("light.kitchen", "on", last_changed=stamp, last_updated=stamp)
-
-
-async def test_tool_pages_backward_through_every_change_once(hass):
+async def test_tool_pages_backward_through_every_change_once(recorder_mock, hass: HomeAssistant):
     stamps = _rows(230, 11)
-    hass.states.async_set("light.kitchen", "on", {})
-
-    def changes(_hass, after, before, entity_id, *_args):
-        limit = _args[2]
-        selected = [_State(stamp) for stamp in stamps if after < stamp < before]
-        return {entity_id: selected[:limit] if limit else selected}
-
-    instance = SimpleNamespace(keep_days=10)
-
-    async def run(fn):
-        return fn()
-    instance.async_add_executor_job = run
+    # Each stamp is a real change, recorded by Home Assistant's Recorder at that time.
+    for number, stamp in enumerate(stamps):
+        hass.states.async_set("light.kitchen", "on" if number % 2 else "off", {}, timestamp=stamp.timestamp())
+    await async_wait_recording_done(hass)
     key = AccessKeyRecord(id=str(uuid.uuid4()), name="t", access_key_hash="x", created_at=utcnow(), created_by="u",
                           permissions=PermissionTree(domains={"light": PermissionNode(state="GREEN")}))
     seen: list[str] = []
     args = {"entity_id": "light.kitchen", "start_time": (BASE - timedelta(seconds=1)).isoformat(),
             "end_time": (BASE + timedelta(days=1)).isoformat(), "order": "newest_first", "limit": 50}
-    with (patch("homeassistant.components.recorder.get_instance", return_value=instance),
-          patch("homeassistant.components.recorder.history.state_changes_during_period", side_effect=changes)):
-        while True:
-            result, outcome, _ = await _call_tool("get_history", args, key, hass, MagicMock())
-            assert outcome == "allowed", result
-            body = json.loads(result["content"][0]["text"])
-            page = [instant(row["when"]) for row in page_rows(body)]
-            assert page == sorted(page, reverse=True)
-            seen += page
-            if not body["has_more"]:
-                break
-            args = {**args, "cursor": body["next_cursor"]}
+    while True:
+        result, outcome, _ = await _call_tool("get_history", args, key, hass, MagicMock())
+        assert outcome == "allowed", result
+        body = json.loads(result["content"][0]["text"])
+        page = [instant(row["when"]) for row in page_rows(body)]
+        assert page == sorted(page, reverse=True)
+        seen += page
+        if not body["has_more"]:
+            break
+        args = {**args, "cursor": body["next_cursor"]}
     assert seen == list(reversed(stamps))

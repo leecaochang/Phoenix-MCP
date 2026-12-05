@@ -32,14 +32,19 @@ def body(result):
     return json.loads(result[0]["content"][0]["text"])
 
 
-async def test_config_validation_never_echoes_values_or_paths(hass):
+async def test_config_validation_never_echoes_values_or_paths(hass, tmp_path):
     secret = "arbitrary-inline-value-with-no-secret-shaped-key"
-    error = SimpleNamespace(message=f"bad value '{secret}' at /private/config/hidden.yaml light.hidden", domain=secret)
-    result = SimpleNamespace(errors=[error] * 80, warnings=[error])
-    with patch("homeassistant.helpers.check_config.async_check_ha_config_file", AsyncMock(return_value=result)):
-        response = body(await discovery._tool_check_ha_config({}, access_key(cap_diagnostics="allow"), hass))
+    (tmp_path / "packages").mkdir()
+    (tmp_path / "configuration.yaml").write_text(
+        "homeassistant:\n  packages:\n    hidden: !include packages/hidden.yaml\n"
+        f"frontend:\nhttp:\n  server_port: {secret}\n")
+    # Every entry echoes the value in Core's message and names packages/hidden.yaml.
+    (tmp_path / "packages" / "hidden.yaml").write_text(
+        "sensor:\n" + "".join(f"  - platform: time_date\n    {secret}: {n}\n" for n in range(80)))
+    response = body(await discovery._tool_check_ha_config({}, access_key(cap_diagnostics="allow"), hass))
+    # Core reports the frontend's dependencies (http) as errors and other integrations as warnings.
     assert response["valid"] is False and response["truncated"] is True
-    assert len(response["errors"]) == 50
+    assert len(response["errors"]) == 1 and len(response["warnings"]) == 50
     assert secret not in json.dumps(response) and "hidden" not in json.dumps(response)
 
 
@@ -250,18 +255,25 @@ async def test_analysis_omits_hidden_consumer_identity_but_reaches_visible_match
     assert matches[0]["name"] == "hidden-name"
 
 
-async def test_config_check_locates_errors_only_for_a_key_that_can_open_the_file(hass):
-    hass.config.components.add("sensor")
-    text = ("Invalid config for 'sensor' at packages/climate.yaml, line 14: required key 'platform' not provided, "
-            "please check the docs at https://example.invalid")
-    extra = "Invalid config for 'sensor' at configuration.yaml, line 3: 'p4ssw0rd-opt' is an invalid option for 'sensor'"
-    hidden = "Invalid config for 'sensor' at ../outside.yaml, line 2: expected int for 'port', got 'secret-value'"
-    result = SimpleNamespace(errors=[SimpleNamespace(message=m, domain="sensor") for m in (text, extra, hidden)], warnings=[])
-    with patch("homeassistant.helpers.check_config.async_check_ha_config_file", AsyncMock(return_value=result)):
-        editor = body(await discovery._tool_check_ha_config({}, access_key(cap_diagnostics="allow", cap_yaml_edit="allow"), hass))
-        reader = body(await discovery._tool_check_ha_config({}, access_key(cap_diagnostics="allow"), hass))
-    first, second, third = editor["errors"]
-    assert (first["file"], first["line"], first["reason"]) == ("packages/climate.yaml", 14, "required key 'platform' is missing")
-    assert second["reason"] == "contains an option this integration does not support" and "p4ssw0rd" not in json.dumps(editor)
-    assert "file" not in third and "secret-value" not in json.dumps(editor)
-    assert all("file" not in row for row in reader["errors"])
+async def test_config_check_locates_errors_only_for_a_key_that_can_open_the_file(hass, tmp_path):
+    config = tmp_path / "config"
+    (config / "packages").mkdir(parents=True)
+    hass.config.config_dir = str(config)
+    (config / "configuration.yaml").write_text(
+        "homeassistant:\n  packages:\n    climate: !include packages/climate.yaml\n    outside: !include ../outside.yaml\n"
+        "sensor:\n  - platform: time_date\n    p4ssw0rd-opt: 1\n")
+    (config / "packages" / "climate.yaml").write_text("\n" * 12 + "sensor:\n  - name: no-platform\n")
+    (tmp_path / "outside.yaml").write_text("sensor:\n  - platform: time_date\n    display_options: secret-value\n")
+    editor = body(await discovery._tool_check_ha_config({}, access_key(cap_diagnostics="allow", cap_yaml_edit="allow"), hass))
+    reader = body(await discovery._tool_check_ha_config({}, access_key(cap_diagnostics="allow"), hass))
+    # Core reports a sensor's invalid config as a warning: sensor does not serve the frontend.
+    assert editor["errors"] == [] and len(editor["warnings"]) == 3
+    rows = {row["reason"]: row for row in editor["warnings"]}
+    first = rows["required key 'platform' is missing"]
+    assert (first["file"], first["line"]) == ("packages/climate.yaml", 14)
+    second = rows["contains an option this integration does not support"]
+    assert (second["file"], second["line"]) == ("configuration.yaml", 7) and "p4ssw0rd" not in json.dumps(editor)
+    third = rows["has an invalid value or structure"]
+    assert "file" not in third and "outside" not in json.dumps(editor) and "secret-value" not in json.dumps(editor)
+    assert len(reader["warnings"]) == 3
+    assert all("file" not in row for row in reader["warnings"])

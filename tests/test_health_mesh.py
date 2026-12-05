@@ -20,7 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
 import pytest
 
 from custom_components.phoenix_mcp.const import CAP_CONFIRM
@@ -424,7 +424,7 @@ async def test_a_scan_that_times_out_keeps_catching_its_map_with_no_gap(hass: Ho
     map Zigbee2MQTT finishes late is kept; one from before the scan is not handed over."""
     from custom_components.phoenix_mcp import radio
 
-    handlers, unsubscribed, later = [], [], []
+    handlers, unsubscribed = [], []
 
     async def subscribe(_hass, topic, handler):
         assert topic == "zigbee2mqtt/bridge/response/networkmap"
@@ -438,12 +438,12 @@ async def test_a_scan_that_times_out_keeps_catching_its_map_with_no_gap(hass: Ho
     value = {"nodes": [{"ieeeAddr": "0x1", "type": "Coordinator"}], "links": []}
     before = utcnow()
     with patch.object(radio, "_mqtt_subscribe", subscribe), \
-         patch.object(radio, "async_z2m_request", AsyncMock(side_effect=TimeoutError)), \
-         patch.object(hass.loop, "call_later", side_effect=lambda delay, fn: later.append((delay, fn))):
+         patch.object(radio, "async_z2m_request", AsyncMock(side_effect=TimeoutError)):
         with pytest.raises(TimeoutError):
             await radio.async_scan_z2m_topology(hass)
     # Still listening: the unsubscribe waits for the late window, not the scan's timeout.
-    assert unsubscribed == [] and later and later[0][0] == radio.ZIGBEE_TOPOLOGY_LATE_SECONDS
+    async_fire_time_changed(hass, utcnow() + timedelta(seconds=radio.ZIGBEE_TOPOLOGY_LATE_SECONDS - 1))
+    assert unsubscribed == []
 
     waiting = hass.async_create_task(radio.async_z2m_late_networkmap(hass, 5, before))
     await asyncio.sleep(0)
@@ -453,8 +453,11 @@ async def test_a_scan_that_times_out_keeps_catching_its_map_with_no_gap(hass: Ho
     assert await radio.async_z2m_late_networkmap(hass, 0.01, before) == value
     # A map older than the scan that asks is not this scan's.
     assert await radio.async_z2m_late_networkmap(hass, 0.01, utcnow() + timedelta(seconds=5)) is None
+    async_fire_time_changed(hass, utcnow() + timedelta(seconds=radio.ZIGBEE_TOPOLOGY_LATE_SECONDS + 1))
+    assert unsubscribed == [handlers[0]]
 
     handlers.clear()
+    unsubscribed.clear()
     with patch.object(radio, "_mqtt_subscribe", subscribe), \
          patch.object(radio, "async_z2m_request", AsyncMock(return_value={"type": "raw", "routes": False, "value": value})):
         assert await radio.async_scan_z2m_topology(hass) == value
@@ -532,8 +535,10 @@ async def _thread_home(hass: HomeAssistant, *names_xpans: tuple[str, str], prefe
 
 async def _thread_scan(hass: HomeAssistant, routers: list, *, maps: dict | None = None):
     ctx = _ctx(hass)
-    with patch("homeassistant.components.thread.discovery.async_read_zeroconf_cache", return_value=routers), \
-         patch("homeassistant.components.zeroconf.async_get_async_instance", AsyncMock()):
+    with (
+        patch("homeassistant.components.thread.discovery.async_read_zeroconf_cache", return_value=routers),  # Core cannot: no border router answers mDNS in the test process
+        patch("homeassistant.components.zeroconf.async_get_async_instance", AsyncMock()),  # Core cannot: zeroconf opens host network sockets
+    ):
         found = await mesh.mesh(ctx, maps or {})
     return ctx, found
 
@@ -549,8 +554,10 @@ async def test_thread_networks_are_read_without_their_network_key(hass: HomeAssi
 async def test_border_routers_come_from_the_mdns_cache_once_each(hass: HomeAssistant):
     hass.config.components.update({"thread", "zeroconf"})
     tv = thread_router("Apple TV", "0123456789ABCDEF", "A1B2C3D4E5F60708")
-    with patch("homeassistant.components.thread.discovery.async_read_zeroconf_cache", return_value=[tv, tv]) as read, \
-         patch("homeassistant.components.zeroconf.async_get_async_instance", AsyncMock()):
+    with (
+        patch("homeassistant.components.thread.discovery.async_read_zeroconf_cache", return_value=[tv, tv]) as read,  # Core cannot: no border router answers mDNS in the test process
+        patch("homeassistant.components.zeroconf.async_get_async_instance", AsyncMock()),  # Core cannot: zeroconf opens host network sockets
+    ):
         routers = await mesh.radio_backend.async_thread_border_routers(hass)
     assert read.call_count == 1
     assert routers == [{"extended_address": "a1b2c3d4e5f60708", "extended_pan_id": "0123456789abcdef", "network_name": "MyHome",

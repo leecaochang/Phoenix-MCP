@@ -13,6 +13,7 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.core import HomeAssistant, ServiceCall
 
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.const import (
@@ -91,20 +92,18 @@ def _make_data(access_key: AccessKeyRecord) -> PhoenixData:
     return PhoenixData(store=store, rate_limiter=rate_limiter, audit=audit, rate_limit_notified={})
 
 
-def _hass_with(data: PhoenixData) -> MagicMock:
-    hass = MagicMock()
-    hass.data = {DOMAIN: data}
-    hass.bus = MagicMock()
-    hass.states = MagicMock()
-    hass.states.async_all.return_value = []
-    hass.services = MagicMock()
-    hass.services.async_call = AsyncMock(return_value=None)
-    return hass
+def _dispatched(hass: HomeAssistant, data: PhoenixData, domain: str, *services: str) -> list[ServiceCall]:
+    """Phoenix's data on the real hass, and real services that record each call Home Assistant dispatches."""
+    hass.data[DOMAIN] = data
+    calls: list[ServiceCall] = []
+    for service in services:
+        hass.services.async_register(domain, service, calls.append)
+    return calls
 
 
 @pytest.fixture
 def named_gate_targets():
-    """Mock-hass tests of selectors: the capability gates see the targets the call names."""
+    """Selector tests on entities with no state: the capability gates see the targets the call names."""
 
     def _named(**kwargs: Any) -> list[str]:
         named = kwargs.get("entity_id")
@@ -114,10 +113,10 @@ def named_gate_targets():
         yield
 
 
-def _call_data(hass: MagicMock) -> dict:
+def _call_data(calls: list[ServiceCall]) -> dict:
     """The service data Phoenix MCP actually handed Home Assistant."""
-    assert hass.services.async_call.called, "the service was never called"
-    return hass.services.async_call.call_args.args[2]
+    assert calls, "the service was never called"
+    return dict(calls[-1].data)
 
 
 def _assert_no_selectors_but_entity_list(call_data: dict, expected: list[str]) -> None:
@@ -307,7 +306,7 @@ async def test_mcp_call_service_refuses_misplaced_selectors(hass, access_key_sto
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    hass = _hass_with(data)
+    calls = _dispatched(hass, data, "light", "turn_on")
 
     args = {
         "domain": "light",
@@ -323,7 +322,7 @@ async def test_mcp_call_service_refuses_misplaced_selectors(hass, access_key_sto
 
     assert outcome == "invalid_request"
     assert "targets" in result["content"][0]["text"]
-    hass.services.async_call.assert_not_awaited()
+    assert calls == []
 
 
 @pytest.mark.asyncio
@@ -334,7 +333,7 @@ async def test_mcp_call_service_refuses_tts_secondary_target(hass, access_key_st
 
     access_key, _ = _make_access_key(cap_broadcast="allow")
     data = _make_data(access_key)
-    hass = _hass_with(data)
+    calls = _dispatched(hass, data, "tts", "speak")
     args = {
         "domain": "tts",
         "service": "speak",
@@ -356,7 +355,7 @@ async def test_mcp_call_service_refuses_tts_secondary_target(hass, access_key_st
     assert resource == "service:tts/speak"
     assert "media_player_entity_id" in content["content"][0]["text"]
     resolve.assert_not_called()
-    hass.services.async_call.assert_not_awaited()
+    assert calls == []
 
 
 @pytest.mark.asyncio
@@ -429,7 +428,7 @@ async def test_dry_run_refuses_misplaced_selectors(hass, access_key_store):
     data = _make_data(access_key)
     data.mesa = MagicMock()
     data.store.get_settings.return_value.mesa_mode = "enforced"
-    hass = _hass_with(data)
+    calls = _dispatched(hass, data, "light", "turn_on")
 
     seen: dict = {}
 
@@ -453,7 +452,7 @@ async def test_dry_run_refuses_misplaced_selectors(hass, access_key_store):
 
     assert outcome == "invalid_request"
     assert "targets" in result["content"][0]["text"]
-    assert seen == {}
+    assert seen == {} and calls == []
 
 
 @pytest.mark.asyncio
@@ -478,7 +477,7 @@ async def test_mesa_evaluates_exactly_the_parameters_that_execute(hass, access_k
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
     data.store.get_settings.return_value.mesa_mode = "enforced"
-    hass = _hass_with(data)
+    calls = _dispatched(hass, data, "light", "turn_on")
 
     evaluated: list[dict] = []
 
@@ -504,7 +503,7 @@ async def test_mesa_evaluates_exactly_the_parameters_that_execute(hass, access_k
     ), patch("custom_components.phoenix_mcp.tools.service.unbound_service_targets", AsyncMock(return_value=())):
         await _execute_call_service(args, access_key, hass, data, request_id="r1")
 
-    executed = _call_data(hass)
+    executed = _call_data(calls)
     assert [e["entity_id"] for e in evaluated] == ["light.kitchen", "light.hall"], (
         "the enforcer was not consulted per resolved entity"
     )
@@ -565,7 +564,7 @@ def remote_service_descriptions():
 @pytest.mark.parametrize('surface', ['preview', 'request', 'executor'])
 @pytest.mark.usefixtures('named_gate_targets')
 async def test_remote_text_device_reaches_scoped_boundary(
-    service, surface, remote_service_descriptions
+    hass, service, surface, remote_service_descriptions
 ):
     """A vendor command-group string survives all three service boundaries."""
     import json
@@ -575,7 +574,7 @@ async def test_remote_text_device_reaches_scoped_boundary(
 
     access_key, _ = _make_access_key(cap_search='allow', cap_physical_control='allow')
     data = _make_data(access_key)
-    hass = _hass_with(data)
+    calls = _dispatched(hass, data, 'remote', service)
     service_data = {'device': 'test_command_group', 'command': 'not_sent'}
     public_args = {
         'service': {'domain': 'remote', 'name': service, 'data': service_data},
@@ -593,7 +592,7 @@ async def test_remote_text_device_reaches_scoped_boundary(
             body = json.loads(content['content'][0]['text'])
             assert body['resolved_entities'] == ['remote.test']
             assert body['predicted_outcome'] == 'allowed'
-            hass.services.async_call.assert_not_called()
+            assert calls == []
         else:
             if surface == 'request':
                 content, outcome, _ = await service_tools._tool_call_service(public_args, access_key, hass, data)
@@ -603,7 +602,7 @@ async def test_remote_text_device_reaches_scoped_boundary(
                      'service_data': service_data}, access_key, hass, data
                 )
             assert outcome == 'allowed', content
-            assert _call_data(hass) == {**service_data, 'entity_id': ['remote.test']}
+            assert _call_data(calls) == {**service_data, 'entity_id': ['remote.test']}
 
 
 @pytest.mark.asyncio
@@ -652,13 +651,13 @@ async def test_missing_requested_description_keeps_dynamic_fallback(hass, remote
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures('named_gate_targets')
-async def test_description_change_is_rechecked_by_executor(remote_service_descriptions):
+async def test_description_change_is_rechecked_by_executor(hass, remote_service_descriptions):
     """Approval cannot preserve a text exception after metadata becomes a target."""
     from custom_components.phoenix_mcp.tools import service as service_tools
 
     access_key, _ = _make_access_key(cap_physical_control='allow')
     data = _make_data(access_key)
-    hass = _hass_with(data)
+    calls = _dispatched(hass, data, 'remote', 'send_command')
     remote_service_descriptions['remote']['send_command']['fields']['device']['selector'] = {'device': {}}
     with patch('custom_components.phoenix_mcp.service_targets.async_get_all_descriptions',
                AsyncMock(return_value=remote_service_descriptions)):
@@ -669,7 +668,7 @@ async def test_description_change_is_rechecked_by_executor(remote_service_descri
         )
     assert outcome == 'invalid_request'
     assert content['isError'] is True
-    hass.services.async_call.assert_not_called()
+    assert calls == []
 
 
 # --- a target block against a target data field ----------------------------------

@@ -125,7 +125,7 @@ async def test_cleanup_preserves_shared_snapshots_and_retries_orphans(hass):
     assert len(blobs(storage)) == 1
     await recovery.reviewed(ids[0], "admin", delete=True)
     assert len(blobs(storage)) == 1
-    with patch.object(Store, "async_remove", side_effect=OSError("disk unavailable")):
+    with patch.object(Store, "async_remove", autospec=True, side_effect=OSError("disk unavailable")):  # Core cannot: Store raises OSError only on a real disk failure, which no portable test can cause
         await recovery.reviewed(ids[1], "admin", delete=True)
     assert recovery.records() == []
     assert len(blobs(storage)) == 1

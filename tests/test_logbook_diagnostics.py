@@ -8,13 +8,21 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.components.logbook.websocket_api import ws_get_events
-from homeassistant.core import State
 
 from custom_components.phoenix_mcp.tool_dispatch import _dispatch_mcp
 from custom_components.phoenix_mcp.policy_engine import Permission
-from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key, prepare_mcp_hass
 
 _CONTEXT_ID = "01ARZ3NDEKTSV4RRFFQ69G5FAV"
+_RUNTIME: dict = {}
+
+
+@pytest.fixture(autouse=True)
+def _real_hass(hass):
+    """Each test runs get_logbook against the test's real Home Assistant."""
+    _RUNTIME["hass"] = hass
+    yield
+    _RUNTIME.clear()
 
 
 async def _call(args: dict, *, access_key=None, hass=None, data=None):
@@ -23,7 +31,7 @@ async def _call(args: dict, *, access_key=None, hass=None, data=None):
     if data is None:
         data = _make_data(access_key)
     if hass is None:
-        hass = _make_hass(data)
+        hass = await prepare_mcp_hass(_RUNTIME["hass"], data)
     args = dict(args)
     if "context_id" in args and not {"entity_ids", "device_ids"} & set(args):
         args["target"] = {"kind": "context", "id": args.pop("context_id")}
@@ -476,19 +484,20 @@ def _automation_and_light_only(entity_id, _key, _hass):
     return Permission.READ if entity_id.split(".")[0] in ("automation", "light") else Permission.NO_ACCESS
 
 
-def _home_hass():
+async def _home_hass():
+    """A real hass holding the home's entities, every one on."""
     access_key, _ = _make_access_key(cap_log_read="allow")
     data = _make_data(access_key)
-    hass = _make_hass(data)
-    hass.states.async_all.return_value = [
-        State(entity_id, "on") for entity_id in (_HIDDEN_TRIGGER, "automation.bedroom_light", "light.bedroom",
-                                                 "light.hall", "automation.hall", "sensor.wan_host")]
+    hass = await prepare_mcp_hass(_RUNTIME["hass"], data)
+    for entity_id in (_HIDDEN_TRIGGER, "automation.bedroom_light", "light.bedroom",
+                      "light.hall", "automation.hall", "sensor.wan_host"):
+        hass.states.async_set(entity_id, "on")
     return access_key, data, hass
 
 
 @pytest.mark.asyncio
 async def test_a_readable_row_names_no_hidden_trigger_in_its_text():
-    access_key, data, hass = _home_hass()
+    access_key, data, hass = await _home_hass()
     with patch("custom_components.phoenix_mcp.policy_engine._resolve_access_key_access",
                side_effect=_automation_and_light_only), \
          patch("custom_components.phoenix_mcp.tools.logs.async_ws_command",
@@ -505,7 +514,7 @@ async def test_a_readable_row_names_no_hidden_trigger_in_its_text():
 
 @pytest.mark.asyncio
 async def test_a_dotted_word_in_no_entity_domain_stays_in_a_logbook_row():
-    access_key, data, hass = _home_hass()
+    access_key, data, hass = await _home_hass()
     rows = [
         {"entity_id": "light.hall", "state": "router.local", "when": 1.0},
         {"entity_id": "light.hall", "state": "6.3b2", "when": 1.1},

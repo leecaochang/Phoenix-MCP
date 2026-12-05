@@ -325,14 +325,23 @@ async def test_invalid_position_is_refused_before_the_confirmation_gate(position
         (0, [(0.2, ["media_player.one"]), (0.9, ["media_player.two"])]),
     ],
 )
-async def test_numeric_relative_volume_preserves_magnitude_and_clamps(step, expected):
+async def test_numeric_relative_volume_preserves_magnitude_and_clamps(hass, step, expected):
+    from homeassistant.const import EVENT_CALL_SERVICE
+    from homeassistant.core import callback
+    from homeassistant.setup import async_setup_component
+
     entities = ["media_player.one", "media_player.two"]
     levels = {"media_player.one": 0.2, "media_player.two": 0.9}
-    hass = MagicMock()
-    hass.states.get.side_effect = lambda entity_id: MagicMock(
-        attributes={"volume_level": levels[entity_id]}
-    )
-    hass.services.async_call = AsyncMock(return_value=None)
+    for entity_id, level in levels.items():
+        hass.states.async_set(entity_id, "playing", {"volume_level": level})
+    assert await async_setup_component(hass, "media_player", {})
+    calls: list[dict] = []
+
+    @callback
+    def _record(event) -> None:
+        calls.append(dict(event.data))
+
+    hass.bus.async_listen(EVENT_CALL_SERVICE, _record)
     data = SimpleNamespace(mesa=None, mesa_setup_failed=False,
         store=SimpleNamespace(get_settings=lambda: SimpleNamespace(mesa_mode="off")))
     with patch(f"{NATIVE}.resolve_intent_entities", return_value=entities), \
@@ -342,12 +351,9 @@ async def test_numeric_relative_volume_preserves_magnitude_and_clamps(step, expe
         )
     assert outcome == "allowed"
     assert [
-        (call.args[2]["volume_level"], call.args[2]["entity_id"])
-        for call in hass.services.async_call.await_args_list
+        (call["service_data"]["volume_level"], call["service_data"]["entity_id"]) for call in calls
     ] == expected
-    assert {call.args[:2] for call in hass.services.async_call.await_args_list} == {
-        ("media_player", "volume_set")
-    }
+    assert {(call["domain"], call["service"]) for call in calls} == {("media_player", "volume_set")}
 
 
 # ---------------------------------------------------------------------------
@@ -364,9 +370,7 @@ def _action_result(entity_ids: list[str]):
     return ({"content": [{"type": "text", "text": json.dumps(payload)}]}, "allowed", "HassTurnOff")
 
 
-async def _turn_off_mixed(access_key: AccessKeyRecord) -> dict:
-    hass = MagicMock()
-    hass.states.get.return_value = None
+async def _turn_off_mixed(hass, access_key: AccessKeyRecord) -> dict:
     resolved = ["light.hall", "lock.front_door"]
     with patch(f"{NATIVE}.resolve_intent_entities", MagicMock(return_value=resolved)), \
             patch(f"{NATIVE}._tool_intent_action",
@@ -377,8 +381,8 @@ async def _turn_off_mixed(access_key: AccessKeyRecord) -> dict:
     return json.loads(_text(response))
 
 
-async def test_a_dropped_physical_target_is_named_with_its_reason():
-    payload = await _turn_off_mixed(_access_key(cap_physical_control=CAP_DENY))
+async def test_a_dropped_physical_target_is_named_with_its_reason(hass):
+    payload = await _turn_off_mixed(hass, _access_key(cap_physical_control=CAP_DENY))
     assert [e["id"] for e in payload["data"]["success"]] == ["light.hall"]
     assert payload["not_permitted"] == [
         {"name": "lock.front_door", "type": "entity", "id": "lock.front_door",
@@ -386,22 +390,20 @@ async def test_a_dropped_physical_target_is_named_with_its_reason():
     ]
 
 
-async def test_nothing_is_added_when_the_capability_permits():
+async def test_nothing_is_added_when_the_capability_permits(hass):
     # The field is conditional, the mesa_advisory convention: a caller must not
     # have to distinguish an empty list from an absent one.
-    payload = await _turn_off_mixed(_access_key(cap_physical_control=CAP_ALLOW))
+    payload = await _turn_off_mixed(hass, _access_key(cap_physical_control=CAP_ALLOW))
     assert "not_permitted" not in payload
 
 
-async def test_the_declined_list_never_rides_on_a_refusal():
+async def test_the_declined_list_never_rides_on_a_refusal(hass):
     """A denied call must stay exactly as opaque as it was.
 
     Everything resolved is physical and the capability is deny, so nothing
     survives and the tool refuses. Naming the dropped entities on THAT response
     would disclose the very targets the refusal exists to say nothing about.
     """
-    hass = MagicMock()
-    hass.states.get.return_value = None
     with patch(f"{NATIVE}.resolve_intent_entities", MagicMock(return_value=["lock.front_door"])):
         response, outcome, _resource = await _tool_hass_turn_off(
             {"area": "Hall"}, _access_key(cap_physical_control=CAP_DENY), hass, MagicMock())
@@ -472,13 +474,14 @@ async def test_one_malformed_selector_never_lets_the_others_widen_the_target(has
     action.assert_not_awaited()
 
 
-async def test_cancel_all_timers_refuses_a_malformed_area(hass):
+async def test_cancel_all_timers_refuses_a_malformed_area(hass, service_calls):
+    from homeassistant.setup import async_setup_component
     from custom_components.phoenix_mcp.tools.native import _tool_hass_cancel_all_timers
+    assert await async_setup_component(hass, "timer", {})
     hass.states.async_set("timer.kitchen", "active", {})
-    with patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call:
-        _, outcome, _ = await _tool_hass_cancel_all_timers({"area": ["Kitchen"]}, _access_key(), hass)
+    _, outcome, _ = await _tool_hass_cancel_all_timers({"area": ["Kitchen"]}, _access_key(), hass)
     assert outcome == "invalid_request"
-    call.assert_not_called()
+    assert service_calls == []
 
 
 # ---------------------------------------------------------------------------

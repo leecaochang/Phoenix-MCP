@@ -7,7 +7,9 @@ import json
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import SIGNAL_CONFIG_ENTRY_CHANGED, ConfigEntryChange
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
@@ -116,6 +118,19 @@ def _environment(hass: HomeAssistant, *, entry_id: str = "remove-entry") -> dict
     }
 
 
+def _removals(hass: HomeAssistant) -> list[str]:
+    """Record the id of each config entry Home Assistant removes from now on."""
+    removed: list[str] = []
+
+    @callback
+    def _changed(change: ConfigEntryChange, entry) -> None:
+        if change is ConfigEntryChange.REMOVED:
+            removed.append(entry.entry_id)
+
+    async_dispatcher_connect(hass, SIGNAL_CONFIG_ENTRY_CHANGED, _changed)
+    return removed
+
+
 def _make_legacy_shared_device(device: object, *entry_ids: str) -> None:
     """Make a device report shared ownership by several entries on either registry shape.
 
@@ -208,21 +223,16 @@ async def test_success_uses_ha_remove_and_records_non_restorable_cleanup(
 ):
     env = _environment(hass)
     data = await _data(hass)
-    original_remove = hass.config_entries.async_remove
-    with patch.object(
-        hass.config_entries,
-        "async_remove",
-        new=AsyncMock(wraps=original_remove),
-    ) as remove_mock:
-        content, outcome, _ = await _call_tool(
-            "remove_integration",
-            {"entry_id": env["entry_id"]},
-            _access_key(env),
-            hass,
-            data,
-        )
+    removed = _removals(hass)
+    content, outcome, _ = await _call_tool(
+        "remove_integration",
+        {"entry_id": env["entry_id"]},
+        _access_key(env),
+        hass,
+        data,
+    )
     assert outcome == "allowed", content
-    remove_mock.assert_awaited_once_with(env["entry_id"])
+    assert removed == [env["entry_id"]]
     body = _body(content)
     assert body["removed"] is True
     assert body["observed_cleanup"]["entities_removed"] == [env["entity_id"]]
@@ -248,6 +258,8 @@ async def test_shared_device_survives_with_remaining_owner(hass: HomeAssistant):
         domain="second_integration", entry_id="shared-owner", title="Shared owner"
     )
     second.add_to_hass(hass)
+    # Current Home Assistant gives a device one config entry and refuses to add a second, so
+    # the shared device an upgraded install may still hold is set up in the legacy shape.
     _make_legacy_shared_device(
         dr.async_get(hass).async_get(env["device_id"]),
         env["entry_id"],
@@ -266,7 +278,7 @@ async def test_shared_device_survives_with_remaining_owner(hass: HomeAssistant):
         return [env["entry_id"], second.entry_id]
 
     with (
-        patch.object(hass.config_entries, "async_remove", new=legacy_shared_remove),
+        patch.object(hass.config_entries, "async_remove", new=legacy_shared_remove),  # Core cannot: current Core no longer creates or removes a device shared by two entries
         patch(
             "custom_components.phoenix_mcp.tools.integrations.device_config_entry_ids",
             side_effect=legacy_owners,
@@ -291,11 +303,7 @@ async def test_exception_reports_observed_unchanged_state_without_version(
 ):
     env = _environment(hass)
     data = await _data(hass)
-    with patch.object(
-        hass.config_entries,
-        "async_remove",
-        new=AsyncMock(side_effect=RuntimeError("remove failed")),
-    ):
+    with patch.object(hass.config_entries, "async_remove", autospec=True, side_effect=RuntimeError("remove failed")):  # Core cannot: a removal that raises before it removes anything
         content, outcome, _ = await _call_tool(
             "remove_integration",
             {"entry_id": env["entry_id"]},
@@ -320,7 +328,7 @@ async def test_exception_after_removal_reports_actual_success(hass: HomeAssistan
         await original_remove(entry_id)
         raise RuntimeError("late failure")
 
-    with patch.object(hass.config_entries, "async_remove", new=remove_then_raise):
+    with patch.object(hass.config_entries, "async_remove", new=remove_then_raise):  # Core cannot: a removal that raises after the entry is gone
         content, outcome, _ = await _call_tool(
             "remove_integration",
             {"entry_id": env["entry_id"]},
@@ -361,13 +369,13 @@ async def test_pending_removal_revalidates_membership_and_permission(
         device_id=env["device_id"],
     )
     hass.states.async_set(joined.entity_id, "2")
-    with patch.object(hass.config_entries, "async_remove", new=AsyncMock()) as remove_mock:
-        content, outcome, _ = await async_execute_approved_tool(
-            "remove_integration", approved_args, _access_key(env), hass, data
-        )
+    removed = _removals(hass)
+    content, outcome, _ = await async_execute_approved_tool(
+        "remove_integration", approved_args, _access_key(env), hass, data
+    )
     assert outcome == "denied"
     assert "changed after approval" in content["content"][0]["text"]
-    remove_mock.assert_not_awaited()
+    assert removed == [] and hass.config_entries.async_get_entry(env["entry_id"]) is not None
 
     _content, outcome, _ = await async_execute_approved_tool(
         "remove_integration",
@@ -398,13 +406,13 @@ async def test_new_read_only_profile_invalidates_pending_removal(
     data.mesa.store.set_integration_profile(
         env["entry"].domain, _profile(env["entry"].domain, "read_only")
     )
-    with patch.object(hass.config_entries, "async_remove", new=AsyncMock()) as remove_mock:
-        content, outcome, _ = await async_execute_approved_tool(
-            "remove_integration", approved_args, _access_key(env), hass, data
-        )
+    removed = _removals(hass)
+    content, outcome, _ = await async_execute_approved_tool(
+        "remove_integration", approved_args, _access_key(env), hass, data
+    )
     assert outcome == "denied"
     assert "changed after approval" in content["content"][0]["text"]
-    remove_mock.assert_not_awaited()
+    assert removed == [] and hass.config_entries.async_get_entry(env["entry_id"]) is not None
 
 
 async def test_entity_less_and_phoenix_entries_fail_closed(hass: HomeAssistant):

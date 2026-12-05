@@ -3,18 +3,21 @@
 from __future__ import annotations
 
 import asyncio
+from enum import StrEnum
 import json
 import uuid
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration, mock_platform
 
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -107,7 +110,23 @@ async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
 
 
 @pytest.fixture
-def integration_env(hass: HomeAssistant) -> dict:
+def integration_env(hass: HomeAssistant, monkeypatch) -> dict:
+    # A real integration Core loads, reloads and unloads; it counts each call.
+    calls = {"setup": 0, "unload": 0, "unload_ok": True}
+
+    async def setup_entry(_hass, _entry) -> None:
+        calls["setup"] += 1
+
+    async def unload_entry(_hass, _entry) -> None:
+        calls["unload"] += 1
+        if not calls["unload_ok"]:
+            raise ConfigEntryError("The integration refuses to unload")
+
+    mock_integration(hass, MockModule(
+        "test_integration", async_setup_entry=setup_entry, async_unload_entry=unload_entry))
+    mock_platform(hass, "test_integration.config_flow", None)
+    monkeypatch.setitem(config_entries.HANDLERS, "test_integration",
+                        type("TestIntegrationFlow", (config_entries.ConfigFlow,), {}))
     entry = MockConfigEntry(
         domain="test_integration",
         entry_id="integration-write-owner",
@@ -136,6 +155,7 @@ def integration_env(hass: HomeAssistant) -> dict:
         "entry_id": entry.entry_id,
         "device_id": device.id,
         "entity_ids": sorted(entity_ids),
+        "calls": calls,
     }
 
 
@@ -209,29 +229,27 @@ async def test_metadata_update_polling_reload_and_version_restore(
     hass: HomeAssistant, integration_env
 ):
     entry = integration_env["entry"]
-    entry.mock_state(hass, ConfigEntryState.LOADED)
+    assert await hass.config_entries.async_setup(entry.entry_id)
     data = await _data(hass)
     access_key = _access_key(integration_env)
-    with patch.object(
-        hass.config_entries, "async_reload", new=AsyncMock(return_value=True)
-    ) as reload_mock:
-        content, outcome, _ = await _call_tool(
-            "set_integration",
-            {
-                "entry_id": entry.entry_id,
-                "changes": {
-                    "title": "Updated integration",
-                    "pref_disable_new_entities": True,
-                    "pref_disable_polling": True,
-                },
+    content, outcome, _ = await _call_tool(
+        "set_integration",
+        {
+            "entry_id": entry.entry_id,
+            "changes": {
+                "title": "Updated integration",
+                "pref_disable_new_entities": True,
+                "pref_disable_polling": True,
             },
-            access_key,
-            hass,
-            data,
-        )
+        },
+        access_key,
+        hass,
+        data,
+    )
     assert outcome == "allowed"
     assert _body(content)["reload_succeeded"] is True
-    reload_mock.assert_awaited_once_with(entry.entry_id)
+    assert entry.state is ConfigEntryState.LOADED
+    assert integration_env["calls"] == {"setup": 2, "unload": 1, "unload_ok": True}
     version = data.versions.list_for("config_entry", entry.entry_id)[0]
     assert version.before["snapshot_type"] == _CONFIG_ENTRY_METADATA_SNAPSHOT
     assert version.after["title"] == "Updated integration"
@@ -288,42 +306,42 @@ async def test_admin_restore_satisfies_confirm_but_not_read_only(
 
 
 async def test_title_only_does_not_reload(hass: HomeAssistant, integration_env):
+    assert await hass.config_entries.async_setup(integration_env["entry_id"])
     data = await _data(hass)
-    with patch.object(
-        hass.config_entries, "async_reload", new=AsyncMock(return_value=True)
-    ) as reload_mock:
-        content, outcome, _ = await _call_tool(
-            "set_integration",
-            {"entry_id": integration_env["entry_id"], "changes": {"title": "Title only"}},
-            _access_key(integration_env),
-            hass,
-            data,
-        )
+    content, outcome, _ = await _call_tool(
+        "set_integration",
+        {"entry_id": integration_env["entry_id"], "changes": {"title": "Title only"}},
+        _access_key(integration_env),
+        hass,
+        data,
+    )
     assert outcome == "allowed"
     assert _body(content)["reload_attempted"] is False
-    reload_mock.assert_not_awaited()
+    assert integration_env["calls"] == {"setup": 1, "unload": 0, "unload_ok": True}
 
 
 async def test_enable_disable_user_only_and_truthful_reload(
     hass: HomeAssistant, integration_env
 ):
     entry = integration_env["entry"]
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    # The integration refuses to unload, so Core's disable cannot take effect until a restart.
+    integration_env["calls"]["unload_ok"] = False
     data = await _data(hass)
-    with patch.object(
-        hass.config_entries, "async_set_disabled_by", new=AsyncMock(return_value=False)
-    ):
-        content, outcome, _ = await _call_tool(
-            "set_integration_enabled",
-            {"entry_id": entry.entry_id, "enabled": False},
-            _access_key(integration_env),
-            hass,
-            data,
-        )
+    content, outcome, _ = await _call_tool(
+        "set_integration_enabled",
+        {"entry_id": entry.entry_id, "enabled": False},
+        _access_key(integration_env),
+        hass,
+        data,
+    )
     assert outcome == "allowed"
+    assert entry.disabled_by is ConfigEntryDisabler.USER and entry.state is ConfigEntryState.FAILED_UNLOAD
     assert _body(content)["reload_succeeded"] is False
     assert _body(content)["requires_restart"] is True
 
-    entry.disabled_by = MagicMock(value="integration")
+    # Not a disabler Core offers today; a str enum, so Core's entry store still saves it.
+    entry.disabled_by = StrEnum("Disabler", {"INTEGRATION": "integration"}).INTEGRATION
     _content, outcome, _ = await _call_tool(
         "set_integration_enabled",
         {"entry_id": entry.entry_id, "enabled": True},
@@ -379,15 +397,14 @@ async def test_integration_scope_mesa_controls_rename_and_reload(
         ),
         ("reload_integration", {"entry_id": integration_env["entry_id"]}),
     ):
-        with patch.object(
-            hass.config_entries, "async_reload", new=AsyncMock(return_value=True)
-        ):
-            content, outcome, _ = await _call_tool(
-                tool_name, args, access_key, hass, data
-            )
+        content, outcome, _ = await _call_tool(
+            tool_name, args, access_key, hass, data
+        )
         assert outcome == expected
         if expected == "allowed":
             assert _body(content)["mesa_advisory"]
+    # Only the advisory reload reached Core.
+    assert integration_env["calls"]["setup"] == (1 if expected == "allowed" else 0)
 
 
 async def test_integration_scope_read_only_blocks_disable_and_enable(
@@ -399,33 +416,27 @@ async def test_integration_scope_read_only_blocks_disable_and_enable(
         _profile(integration_env["entry"].domain, "read_only"),
     )
     access_key = _access_key(integration_env)
-    set_disabled = AsyncMock(return_value=True)
-    with patch.object(
-        hass.config_entries, "async_set_disabled_by", new=set_disabled
-    ):
-        _content, outcome, _ = await _call_tool(
-            "set_integration_enabled",
-            {"entry_id": integration_env["entry_id"], "enabled": False},
-            access_key,
-            hass,
-            data,
-        )
+    _content, outcome, _ = await _call_tool(
+        "set_integration_enabled",
+        {"entry_id": integration_env["entry_id"], "enabled": False},
+        access_key,
+        hass,
+        data,
+    )
     assert outcome == "denied"
-    set_disabled.assert_not_awaited()
+    assert integration_env["entry"].disabled_by is None
 
     integration_env["entry"].disabled_by = ConfigEntryDisabler.USER
-    with patch.object(
-        hass.config_entries, "async_set_disabled_by", new=set_disabled
-    ):
-        _content, outcome, _ = await _call_tool(
-            "set_integration_enabled",
-            {"entry_id": integration_env["entry_id"], "enabled": True},
-            access_key,
-            hass,
-            data,
-        )
+    _content, outcome, _ = await _call_tool(
+        "set_integration_enabled",
+        {"entry_id": integration_env["entry_id"], "enabled": True},
+        access_key,
+        hass,
+        data,
+    )
     assert outcome == "denied"
-    set_disabled.assert_not_awaited()
+    assert integration_env["entry"].disabled_by is ConfigEntryDisabler.USER
+    assert integration_env["calls"] == {"setup": 0, "unload": 0, "unload_ok": True}
 
 
 async def test_entityless_entry_fails_closed_when_mesa_is_active(
@@ -489,19 +500,16 @@ async def test_capability_approval_pins_membership_and_mesa(
         suggested_object_id="approval_window_member",
     )
     hass.states.async_set(joined.entity_id, "off")
-    with patch.object(
-        hass.config_entries, "async_reload", new=AsyncMock(return_value=True)
-    ) as reload_mock:
-        content, outcome, _ = await async_execute_approved_tool(
-            "reload_integration",
-            approved_args,
-            _access_key(integration_env),
-            hass,
-            data,
-        )
+    content, outcome, _ = await async_execute_approved_tool(
+        "reload_integration",
+        approved_args,
+        _access_key(integration_env),
+        hass,
+        data,
+    )
     assert outcome == "denied"
     assert "changed after approval" in content["content"][0]["text"]
-    reload_mock.assert_not_awaited()
+    assert integration_env["calls"] == {"setup": 0, "unload": 0, "unload_ok": True}
 
 
 class TestSubentryRename:

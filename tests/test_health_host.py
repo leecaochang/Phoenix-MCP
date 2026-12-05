@@ -8,6 +8,7 @@ Disabled and excluded sensors count as absent, and a Supervisor that cannot answ
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -17,6 +18,7 @@ from aiohasupervisor.models import AddonsStats, HomeAssistantStats, HostInfo, In
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
+from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
 from custom_components.phoenix_mcp.health import host
 from custom_components.phoenix_mcp.health.context import Coverage
@@ -40,6 +42,11 @@ def _usage(model, memory_percent: float, cpu_percent: float):
 
 def _app(name: str, slug: str, state: str) -> InstalledAddon:
     return InstalledAddon.from_dict({**_APP, "name": name, "slug": slug, "state": state})
+
+
+@pytest.fixture
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
 
 
 def _ctx(hass: HomeAssistant, excluded: tuple[str, ...] = ()) -> SimpleNamespace:
@@ -163,16 +170,20 @@ def test_meminfo_reads_the_kernel_s_available_memory(tmp_path):
     assert host.read_meminfo(str(tmp_path / "missing")) is None
 
 
-async def test_the_week_is_read_as_hourly_mean_and_max(hass):
-    hass.config.components.add("recorder")
-    instance = SimpleNamespace(async_add_executor_job=AsyncMock(side_effect=lambda fn: fn()))
-    with patch("homeassistant.components.recorder.get_instance", return_value=instance), \
-            patch("homeassistant.components.recorder.statistics.statistics_during_period",
-                  return_value={"sensor.m": [{"mean": 1.0, "max": 2.0}]}) as read:
-        rows = await host._hourly(_ctx(hass), ["sensor.m"])
-    assert rows == {"sensor.m": [{"mean": 1.0, "max": 2.0}]}
-    args = read.call_args.args
-    assert args[3:] == ({"sensor.m"}, "hour", None, {"mean", "max"})
+async def test_the_week_is_read_as_hourly_mean_and_max(recorder_mock, hass):
+    from homeassistant.components.recorder.models import StatisticMeanType
+    from homeassistant.components.recorder.statistics import async_import_statistics
+
+    hour = utcnow().replace(minute=0, second=0, microsecond=0)
+    rows = [(timedelta(days=8), 50.0), (timedelta(hours=3), 1.0), (timedelta(hours=2), 3.0)]
+    async_import_statistics(hass, {
+        "mean_type": StatisticMeanType.ARITHMETIC, "has_sum": False, "name": None, "source": "recorder",
+        "statistic_id": "sensor.m", "unit_class": None, "unit_of_measurement": "%",
+    }, [{"start": hour - ago, "mean": mean, "min": mean - 1, "max": mean + 1} for ago, mean in rows])
+    await async_wait_recording_done(hass)
+    read = await host._hourly(_ctx(hass), ["sensor.m"])
+    assert [(row["mean"], row["max"]) for row in read["sensor.m"]] == [(1.0, 2.0), (3.0, 4.0)]
+    assert {key for row in read["sensor.m"] for key in row} == {"start", "end", "mean", "max"}
     assert await host._hourly(_ctx(hass), []) is None
 
 

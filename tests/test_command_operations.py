@@ -7,9 +7,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from tests.runtime_fixtures import decision_write_reply, patch_readers
+from tests.runtime_fixtures import sent_call, decision_write_reply, patch_readers
 from homeassistant.components.cover import CoverEntityFeature
 from homeassistant.components.media_player import MediaPlayerEntityFeature
+from homeassistant.const import EVENT_CALL_SERVICE
+from homeassistant.core import callback
 from homeassistant.helpers import area_registry as ar, entity_registry as er
 from homeassistant.setup import async_setup_component
 
@@ -91,14 +93,12 @@ async def run_numeric(hass, home, sentence, ingress="voice", history=()):
 
 @pytest.mark.parametrize("value", [0, 37, 100])
 @pytest.mark.parametrize("ingress", ["voice", "chat"])
-async def test_exact_values_reach_existing_service_without_either_model(hass, numeric_home, value, ingress):
+async def test_exact_values_reach_existing_service_without_either_model(hass, numeric_home, service_calls, value, ingress):
     home = numeric_home
-    with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
-          patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call):
+    with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         result, voice, provider, _ = await run_numeric(hass, home, home.sentence.format(value=value), ingress)
     expected_value = value / 100 if home.domain == "media_player" else value
-    call.assert_awaited_once_with(home.domain, home.service,
-        {"entity_id": [home.entity_id], home.service_field: expected_value}, blocking=True, return_response=False)
+    assert service_calls == [sent_call(home.domain, home.service, {"entity_id": [home.entity_id], home.service_field: expected_value})]
     voice.assert_not_called()
     provider.stream_turn.assert_not_called()
     reply = await decision_write_reply(hass, home.domain, home.service, matched=False)
@@ -110,10 +110,12 @@ async def test_exact_values_reach_existing_service_without_either_model(hass, nu
     assert not home.data.agent_recovery.records(home.access_key.id)
 
 
-async def test_numeric_chat_sequence_preserves_values_history_and_fresh_capabilities(hass, numeric_home):
+async def test_numeric_chat_sequence_preserves_values_history_and_fresh_capabilities(hass, numeric_home, service_calls):
     home = numeric_home
     history = []
-    async def report_state(domain, service, values, **kwargs):
+    @callback
+    def report_state(event):
+        domain, values = event.data["domain"], event.data["service_data"]
         value = values[home.service_field]
         attrs = dict(hass.states.get(home.entity_id).attributes)
         if domain == 'light':
@@ -126,8 +128,9 @@ async def test_numeric_chat_sequence_preserves_values_history_and_fresh_capabili
             attrs['current_position'] = value
             state = 'open' if value else 'closed'
         hass.states.async_set(home.entity_id, state, attrs)
-    with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
-          patch.object(type(hass.services), "async_call", AsyncMock(side_effect=report_state)) as call):
+    # The device reports its new state as Core dispatches the call.
+    hass.bus.async_listen(EVENT_CALL_SERVICE, report_state)
+    with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         for value in (37, 0, 100):
             previous = copy.deepcopy(history)
             history, _, provider, _ = await run_numeric(
@@ -135,13 +138,13 @@ async def test_numeric_chat_sequence_preserves_values_history_and_fresh_capabili
             provider.stream_turn.assert_not_called()
             assert history[:-2] == previous
             assert history[-1]["content"] == await decision_write_reply(hass, home.domain, home.service, matched=True)
-            assert call.await_args.args[2][home.service_field] == (value / 100 if home.domain == "media_player" else value)
-        assert call.await_count == 3
+            assert service_calls[-1]["service_data"][home.service_field] == (value / 100 if home.domain == "media_player" else value)
+        assert len(service_calls) == 3
         # A known conversation cannot authorize a target that lost its support.
         hass.states.async_set(home.entity_id, "on", {"friendly_name": home.name})
         _, _, provider, _ = await run_numeric(hass, home, home.sentence.format(value=50), "chat", history)
         provider.stream_turn.assert_called_once()
-        assert call.await_count == 3
+        assert len(service_calls) == 3
 
 
 @pytest.mark.parametrize("value", [True, None, "37", -1, 101, float("inf"), float("nan"), 10 ** 400])
@@ -228,16 +231,15 @@ async def test_explicit_area_requires_every_resolved_target_to_support_operation
 
 
 @pytest.mark.parametrize("mode", ["confirm", "prohibited", "read_only"])
-async def test_numeric_commands_keep_mesa_enforcement(hass, numeric_home, mode):
+async def test_numeric_commands_keep_mesa_enforcement(hass, numeric_home, service_calls, mode):
     home = numeric_home
     await home.data.store.async_patch_settings(mesa_mode="enforced")
     home.data.mesa = await async_setup_mesa(hass, "enforced")
     home.data.mesa.store.set(home.entity_id, SemanticProfile.from_dict(home.entity_id,
         {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}}, default_origin=MetadataOrigin.USER))
-    with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
-          patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call):
+    with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         result, voice, provider, _ = await run_numeric(hass, home, home.sentence.format(value=37))
-    call.assert_not_called()
+    assert service_calls == []
     voice.assert_not_called()
     provider.stream_turn.assert_not_called()
     assert ("needs approval" if mode == "confirm" else "could not complete") in result
@@ -245,7 +247,7 @@ async def test_numeric_commands_keep_mesa_enforcement(hass, numeric_home, mode):
 
 @pytest.mark.parametrize("change", ["none", "features", "value", "invalid_value", "domain", "scope", "exposure"])
 @pytest.mark.parametrize("literal_id", [False, True])
-async def test_approval_rechecks_exact_numeric_operation(hass, numeric_home, change, literal_id):
+async def test_approval_rechecks_exact_numeric_operation(hass, numeric_home, service_calls, change, literal_id):
     home = numeric_home
     await home.data.store.async_patch_settings(mesa_mode="enforced")
     home.data.mesa = await async_setup_mesa(hass, "enforced")
@@ -272,16 +274,15 @@ async def test_approval_rechecks_exact_numeric_operation(hass, numeric_home, cha
     elif change == "exposure":
         from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
         async_expose_entity(hass, "conversation", home.entity_id, False)
-    with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
-          patch.object(type(hass.services), "async_call", new_callable=AsyncMock) as call):
+    with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record["tool_name"], args, home.access_key, hass, home.data)
     if change == "none":
         assert outcome == "allowed"
-        call.assert_awaited_once_with(home.domain, home.service, {"entity_id": [home.entity_id],
-            home.service_field: 0.37 if home.domain == "media_player" else 37}, blocking=True, return_response=False)
+        assert service_calls == [sent_call(home.domain, home.service, {
+            "entity_id": [home.entity_id], home.service_field: 0.37 if home.domain == "media_player" else 37})]
     else:
         assert outcome == "denied"
-        call.assert_not_called()
+        assert service_calls == []
 
 
 @pytest.mark.parametrize("language", ["es", "zh-Hans"])
@@ -301,19 +302,16 @@ async def test_numeric_values_from_installed_multilingual_templates(hass, numeri
 
 
 @pytest.mark.parametrize('ingress', ['voice', 'chat'])
-async def test_literal_entity_id_numeric_command_uses_existing_guarded_dispatch(hass, numeric_home, ingress):
+async def test_literal_entity_id_numeric_command_uses_existing_guarded_dispatch(hass, numeric_home, service_calls, ingress):
     home = numeric_home
     sentence = (f'set {home.entity_id} to thirty seven percent brightness' if home.domain == 'light' else
                 f'set {home.entity_id} volume to 37 percent' if home.domain == 'media_player' else
                 f'set {home.entity_id} to 37 percent')
-    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(type(hass.services), 'async_call', new_callable=AsyncMock) as call):
+    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         _, voice, provider, _ = await run_numeric(hass, home, sentence, ingress)
     voice.assert_not_called()
     provider.stream_turn.assert_not_called()
-    call.assert_awaited_once_with(home.domain, home.service,
-        {'entity_id': [home.entity_id], home.service_field: 0.37 if home.domain == 'media_player' else 37},
-        blocking=True, return_response=False)
+    assert service_calls == [sent_call(home.domain, home.service, {'entity_id': [home.entity_id], home.service_field: 0.37 if home.domain == 'media_player' else 37})]
 
 
 @pytest.mark.parametrize('barrier', ['hidden', 'unexposed', 'scope', 'unavailable', 'features', 'trigger'])

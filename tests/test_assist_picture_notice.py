@@ -12,10 +12,11 @@ import json
 import sys
 import uuid
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
@@ -27,9 +28,6 @@ from custom_components.phoenix_mcp.tools.camera import picture_describers
 from tests.runtime_fixtures import (
     assist_ctx, assist_result_parts, assist_tool_input, make_assist_data, patch_readers,
 )
-
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("camera", "image", "ai_task")
 
 _DATA_TASK_WITH_ATTACHMENTS = 3
 _DATA_TASK_ONLY = 1
@@ -55,20 +53,40 @@ def _ai_task(hass, object_id: str, features: int | None, *, platform: str = "ant
     return entry.entity_id
 
 
+@pytest.fixture
+def ai_task_unloaded(hass):
+    """Core's ai_task services registered while the ai_task component itself is not loaded."""
+    importlib.import_module("homeassistant.components.ai_task.services").async_setup_services(hass)
+
+
 @pytest.fixture(autouse=True)
-def generate_data(hass):
-    """Core's own ai_task services, with the task itself replaced; yields the calls it received."""
+async def picture_components(hass, request):
+    """Core's camera, image and ai_task components, as a running Home Assistant has them."""
     _camera_module()
-    services = importlib.import_module("homeassistant.components.ai_task.services")
-    received: list[dict] = []
+    if "ai_task_unloaded" not in request.fixturenames:
+        for domain in ("homeassistant", "camera", "image", "ai_task"):
+            assert await async_setup_component(hass, domain, {})
 
-    async def generate(**kwargs):
-        received.append(kwargs)
-        return SimpleNamespace(as_dict=lambda: {"conversation_id": "c", "data": "A person holding a parcel."})
 
-    services.async_setup_services(hass)
-    with patch.object(services, "async_generate_data", generate):
-        yield received
+async def _describer(hass, object_id: str = "claude_ai_task"):
+    """A real AI Task entity taking data tasks with attachments; it keeps each task Core hands it."""
+    from homeassistant.components.ai_task import AITaskEntity, AITaskEntityFeature, GenDataTaskResult
+
+    class _Describer(AITaskEntity):
+        _attr_supported_features = AITaskEntityFeature.GENERATE_DATA | AITaskEntityFeature.SUPPORT_ATTACHMENTS
+        _attr_unique_id = object_id
+
+        def __init__(self) -> None:
+            self.entity_id = f"ai_task.{object_id}"
+            self.tasks: list = []
+
+        async def _async_generate_data(self, task, chat_log) -> GenDataTaskResult:
+            self.tasks.append(task)
+            return GenDataTaskResult(conversation_id=chat_log.conversation_id, data="A person holding a parcel.")
+
+    entity = _Describer()
+    await hass.data["ai_task"].async_add_entities([entity])
+    return entity
 
 
 def _camera_module():
@@ -85,12 +103,20 @@ def _mcp_data() -> PhoenixData:
 
 
 async def _picture_result(hass, key: AccessKeyRecord, entity_id: str = "camera.front_door") -> dict:
-    """The real get_entity_image result, as an MCP client receives it."""
-    hass.states.async_set(entity_id, "idle")
-    image = SimpleNamespace(content=b"\xff\xd8jpeg-bytes", content_type="image/jpeg")
-    with patch.object(_camera_module(), "async_get_image", AsyncMock(return_value=image)):
-        result, outcome, _ = await _call_tool("get_entity_image", {"entity_id": entity_id}, key, hass,
-                                              _mcp_data(), "req-1", None)
+    """The real get_entity_image result, as an MCP client receives it, from a real camera entity."""
+
+    class _Camera(_camera_module().Camera):
+        def __init__(self) -> None:
+            super().__init__()
+            self.entity_id = entity_id
+
+        async def async_camera_image(self, width=None, height=None) -> bytes:
+            return b"\xff\xd8jpeg-bytes"
+
+    if hass.data["camera"].get_entity(entity_id) is None:
+        await hass.data["camera"].async_add_entities([_Camera()])
+    result, outcome, _ = await _call_tool("get_entity_image", {"entity_id": entity_id}, key, hass,
+                                          _mcp_data(), "req-1", None)
     assert outcome == "allowed"
     return result
 
@@ -142,18 +168,22 @@ async def test_a_key_that_can_run_the_call_is_told_how_to_have_it_described(hass
     assert "other_ai_task_entities" not in suggestion
 
 
-async def test_the_suggested_call_passes_call_service_and_reaches_the_ai_task(hass, generate_data) -> None:
+async def test_the_suggested_call_passes_call_service_and_reaches_the_ai_task(hass) -> None:
     key = _key()
-    describer = _ai_task(hass, "claude_ai_task", _DATA_TASK_WITH_ATTACHMENTS)
+    describer = await _describer(hass)
     body, _ = await _through_assist(hass, key, await _picture_result(hass, key))
     call = body["describe_picture"]["call"]
+    assert call["targets"] == [{"kind": "entity", "ids": [describer.entity_id]}]
     call["service"]["data"]["instructions"] = "Is anyone at the door?"
     result, outcome, _ = await _call_tool("call_service", call, key, hass, _mcp_data(), "req-2", None)
 
     assert outcome == "allowed", result
-    assert generate_data[0]["entity_id"] == describer
-    assert generate_data[0]["instructions"] == "Is anyone at the door?"
-    assert generate_data[0]["attachments"][0]["media_content_id"] == "media-source://camera/camera.front_door"
+    task, = describer.tasks
+    assert task.instructions == "Is anyone at the door?"
+    # Core resolved the camera picture behind the media-source ID into a file for the task.
+    attachment, = task.attachments
+    assert attachment.media_content_id == "media-source://camera/camera.front_door"
+    assert attachment.mime_type == "image/jpeg"
     assert "A person holding a parcel." in result["content"][0]["text"]
 
 
@@ -214,10 +244,11 @@ async def test_a_key_that_can_is_offered_the_ai_task(hass) -> None:
     assert picture_describers("camera.front_door", "image/jpeg", _key(), hass) == [describer]
 
 
-async def test_nothing_is_suggested_while_ai_task_is_not_loaded(hass) -> None:
+async def test_nothing_is_suggested_while_ai_task_is_not_loaded(hass, ai_task_unloaded) -> None:
     _ai_task(hass, "claude_ai_task", _DATA_TASK_WITH_ATTACHMENTS)
-    with patch.object(hass.config, "components", set()):
-        assert picture_describers("camera.front_door", "image/jpeg", _key(), hass) == []
+    assert hass.services.has_service("ai_task", "generate_data")
+    assert "ai_task" not in hass.config.components
+    assert picture_describers("camera.front_door", "image/jpeg", _key(), hass) == []
 
 
 async def test_nothing_is_suggested_while_the_service_is_missing(hass) -> None:

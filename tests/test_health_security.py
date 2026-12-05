@@ -23,6 +23,7 @@ from homeassistant.auth import AuthManager
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 import pytest
@@ -42,6 +43,16 @@ async def _user(hass: HomeAssistant, name: str, *, admin: bool = False):
     return await hass.auth.async_create_user(name, group_ids=[GROUP_ID_ADMIN if admin else GROUP_ID_USER])
 
 
+async def _pin_mfa(hass: HomeAssistant, user) -> None:
+    """Load Core's example PIN module, as auth_mfa_modules in configuration.yaml would, and turn it on for one user."""
+    from homeassistant.auth.mfa_modules import auth_mfa_module_from_config
+
+    module = await auth_mfa_module_from_config(hass, {"type": "insecure_example", "data": []})
+    hass.auth._mfa_modules[module.id] = module
+    await hass.auth.async_enable_user_mfa(user, module.id, {"pin": "123456"})
+    assert await hass.auth.async_get_enabled_mfa(user) == {module.id: module.name}
+
+
 async def _session(hass: HomeAssistant, user, address: str):
     token = await hass.auth.async_create_refresh_token(user, client_id="https://phone.example/")
     hass.auth.async_create_access_token(token, address)
@@ -57,6 +68,23 @@ async def _long_lived(hass: HomeAssistant, user, name: str, *, idle_days: int = 
     if idle_days:
         token.last_used_at = None
     return token
+
+
+@pytest.fixture
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
+
+
+async def _recorded_runs(recorder, runs: list[dict]) -> None:
+    """Write earlier Home Assistant runs into the Recorder's database, before its own current run."""
+    from homeassistant.components.recorder.db_schema import RecorderRuns
+    from homeassistant.components.recorder.util import session_scope
+
+    def write() -> None:
+        with session_scope(hass=recorder.hass) as session:
+            session.add_all(RecorderRuns(start=run["start"], end=run["end"], closed_incorrect=run["crashed"])
+                            for run in runs)
+    await recorder.async_add_executor_job(write)
 
 
 def _ctx(hass: HomeAssistant, store: HealthStore | None = None):
@@ -131,9 +159,8 @@ async def test_proxies_count_as_not_checked_when_the_settings_cannot_be_read(has
 async def test_administrators_without_a_second_factor_and_many_administrators(hass: HomeAssistant, quiet):
     admins = [await _user(hass, f"Admin {n}", admin=True) for n in range(4)]
     await _user(hass, "Kid")
-    with patch.object(hass.auth, "async_get_enabled_mfa",
-                      AsyncMock(side_effect=lambda user: {"totp": "Authenticator"} if user is admins[0] else {})):
-        found = await security.signin(_ctx(hass))
+    await _pin_mfa(hass, admins[0])
+    found = await security.signin(_ctx(hass))
     no_mfa = sorted(f.name for f in found if f.problem == "signin_admin_no_mfa")
     assert no_mfa == ["Admin 1", "Admin 2", "Admin 3"]
     many = next(f for f in found if f.problem == "signin_many_admins")
@@ -258,28 +285,31 @@ async def test_users_and_administrators_added_since_the_last_checkup(hass: HomeA
     assert by[("user_added", "Guest")].severity == "high" and by[("user_added", "Guest")].params == {"admin": True}
 
 
-async def test_integrations_added_lately(hass: HomeAssistant):
+async def test_integrations_added_lately(hass: HomeAssistant, enable_custom_integrations):
+    """Core's loader finds the custom integrations; one added lately raises the finding to Medium."""
+    custom = MockConfigEntry(domain="phoenix_mcp", title="Phoenix MCP")
+    custom.add_to_hass(hass)
+    object.__setattr__(custom, "created_at", utcnow() - timedelta(days=2))
     MockConfigEntry(domain="hue", title="Hue bridge").add_to_hass(hass)
     old = MockConfigEntry(domain="met", title="Weather")
     old.add_to_hass(hass)
     object.__setattr__(old, "created_at", utcnow() - timedelta(days=200))
-    with patch("homeassistant.loader.async_get_custom_components", AsyncMock(return_value={"hue": object()})):
-        found = next(f for f in await security.access(_ctx(hass)) if f.problem == "integrations_added")
-    assert found.severity == "medium" and found.params == {"count": 1, "days": 30}
+    found = next(f for f in await security.access(_ctx(hass)) if f.problem == "integrations_added")
+    assert found.severity == "medium" and found.params == {"count": 2, "days": 30}
     added = found.evidence["integrations"]
-    assert [(item["name"], item["domain"], item["custom"]) for item in added] == [("Hue bridge", "hue", True)]
-    assert added[0]["added"].endswith("+00:00")
+    assert [(item["name"], item["domain"], item["custom"]) for item in added] == [
+        ("Hue bridge", "hue", False), ("Phoenix MCP", "phoenix_mcp", True)]
+    assert all(item["added"].endswith("+00:00") for item in added)
 
 
-async def test_restarts_list_each_run_newest_first_with_how_it_ended(hass: HomeAssistant):
+async def test_restarts_list_each_run_newest_first_with_how_it_ended(recorder_mock, hass: HomeAssistant):
     """A crashed run is the one that crashed: its start is when that run began, and the run after it is clean."""
     start = utcnow().replace(tzinfo=None) - timedelta(days=2)
-    runs = [{"start": start + timedelta(hours=i), "end": start + timedelta(hours=i, minutes=50), "crashed": i == 3} for i in range(8)]
-    runs.append({"start": start + timedelta(hours=9), "end": None, "crashed": False})
-    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=runs))
-    hass.config.components.add("recorder")
-    with patch("homeassistant.components.recorder.get_instance", return_value=recorder):
-        found = await security._restarts(_ctx(hass))
+    # Eight earlier runs; the Recorder's own current run is the ninth, still running.
+    await _recorded_runs(recorder_mock, [
+        {"start": start + timedelta(hours=i), "end": start + timedelta(hours=i, minutes=50), "crashed": i == 3}
+        for i in range(8)])
+    found = await security._restarts(_ctx(hass))
     assert found is not None and found.severity == "medium"
     assert found.params == {"count": 9, "crashes": 1, "days": 7}
     shown = found.evidence["runs"]
@@ -288,15 +318,13 @@ async def test_restarts_list_each_run_newest_first_with_how_it_ended(hass: HomeA
     assert shown[5]["start"] == (start + timedelta(hours=3)).replace(tzinfo=timezone.utc).isoformat()
 
 
-async def test_restarts_keep_a_crash_older_than_the_newest_runs(hass: HomeAssistant):
+async def test_restarts_keep_a_crash_older_than_the_newest_runs(recorder_mock, hass: HomeAssistant):
     """Many clean starts after a crash never push the crash, the reason for Medium, out of the list."""
     start = utcnow().replace(tzinfo=None) - timedelta(days=5)
-    runs = [{"start": start + timedelta(minutes=10 * i), "end": start + timedelta(minutes=10 * i + 5), "crashed": i == 0}
-            for i in range(30)]
-    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=runs))
-    hass.config.components.add("recorder")
-    with patch("homeassistant.components.recorder.get_instance", return_value=recorder):
-        found = await security._restarts(_ctx(hass))
+    await _recorded_runs(recorder_mock, [
+        {"start": start + timedelta(minutes=10 * i), "end": start + timedelta(minutes=10 * i + 5), "crashed": i == 0}
+        for i in range(30)])
+    found = await security._restarts(_ctx(hass))
     shown = found.evidence["runs"]
     assert len(shown) == security._NAMES_SHOWN + 1
     assert shown[-1]["crashed"] and shown[-1]["start"] == start.replace(tzinfo=timezone.utc).isoformat()
@@ -405,14 +433,15 @@ def _http(**active):
     return AsyncMock(return_value={"active_config_type": "stable", "stable": active})
 
 
-async def test_trusted_networks_are_reported_and_a_public_range_is_high(hass: HomeAssistant, tmp_path):
+async def test_trusted_networks_are_reported_and_a_public_range_is_high(hass: HomeAssistant, tmp_path, monkeypatch):
     from homeassistant.auth.providers import auth_provider_from_config
 
     hass.config.config_dir = str(tmp_path)
     provider = await auth_provider_from_config(hass, hass.auth._store, {
         "type": "trusted_networks", "trusted_networks": ["192.168.1.0/24", "0.0.0.0/0"], "allow_bypass_login": True})
-    with patch.object(type(hass.auth), "auth_providers", new=[provider]):
-        found = {f.problem: f for f in await security.exposure(_scan_ctx(hass))}
+    # Core has no public call to add a provider after start; the auth manager keys them by type and id.
+    monkeypatch.setitem(hass.auth._providers, (provider.type, provider.id), provider)
+    found = {f.problem: f for f in await security.exposure(_scan_ctx(hass))}
     trusted = found["exposure_trusted_networks"]
     assert trusted.severity == "high" and trusted.manual == "yaml_edit"
     assert trusted.evidence == {"networks": ["192.168.1.0/24", "0.0.0.0/0"], "allow_bypass_login": True}
@@ -591,14 +620,16 @@ async def test_a_loaded_cloud_integration_alone_is_not_reachable_from_outside(ha
 
     hass.config.external_url = None
     assert security.reachable_from_outside(hass) is False
-    hass.config.components.add("cloud")
-    # Not signed in: Home Assistant's own check raises.
+    # Loaded but not signed in: Home Assistant's own check raises CloudNotAvailable.
+    assert await async_setup_component(hass, "cloud", {})
+    await hass.async_block_till_done()
+    assert "cloud" in hass.config.components
+    with pytest.raises(cloud.CloudNotAvailable):
+        cloud.async_remote_ui_url(hass)
     assert security.reachable_from_outside(hass) is False
-    with patch.object(cloud, "async_remote_ui_url", side_effect=cloud.CloudNotAvailable):
-        assert security.reachable_from_outside(hass) is False
-    with patch.object(cloud, "async_remote_ui_url", return_value="https://abc.ui.nabu.casa"):
+    with patch.object(cloud, "async_remote_ui_url", autospec=True, return_value="https://abc.ui.nabu.casa"):  # Core cannot: remote access signed in needs a Nabu Casa subscription
         assert security.reachable_from_outside(hass) is True
-    hass.config.components.remove("cloud")
+    # The signed-out cloud still loaded: the external URL alone makes the home reachable.
     hass.config.external_url = "https://home.example"
     assert security.reachable_from_outside(hass) is True
 
@@ -792,17 +823,15 @@ async def test_an_unreadable_dashboard_stops_the_unused_files_check(hass: HomeAs
     assert [f.name for f in await security._www_files(_ctx(hass))] == ["/local/"]
 
 
-async def test_a_crash_that_ended_with_the_machine_rebooting_is_marked(hass: HomeAssistant):
+async def test_a_crash_that_ended_with_the_machine_rebooting_is_marked(recorder_mock, hass: HomeAssistant):
     """The run after a host boot began within minutes of it, so the crash before it was the machine restarting."""
-    start = utcnow().replace(tzinfo=None) - timedelta(days=1)
-    runs = [{"start": start, "end": start + timedelta(hours=1), "crashed": True},
-            {"start": start + timedelta(hours=2), "end": start + timedelta(hours=3), "crashed": True},
-            {"start": start + timedelta(hours=5), "end": None, "crashed": False}]
+    # The Recorder's own current run, started just now, is the run after the host boot.
+    start = utcnow().replace(tzinfo=None) - timedelta(hours=5)
+    await _recorded_runs(recorder_mock, [
+        {"start": start, "end": start + timedelta(hours=1), "crashed": True},
+        {"start": start + timedelta(hours=2), "end": start + timedelta(hours=3), "crashed": True}])
     boot = (start + timedelta(hours=5) - timedelta(minutes=3)).replace(tzinfo=timezone.utc)
-    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=runs))
-    hass.config.components.add("recorder")
-    with patch("homeassistant.components.recorder.get_instance", return_value=recorder), \
-            patch.object(security, "host_boot", AsyncMock(return_value=boot)):
+    with patch.object(security, "host_boot", AsyncMock(return_value=boot)):
         found = await security._restarts(_ctx(hass))
     shown = found.evidence["runs"]
     assert [run.get("host_restart", False) for run in shown] == [False, True, False]
@@ -810,15 +839,13 @@ async def test_a_crash_that_ended_with_the_machine_rebooting_is_marked(hass: Hom
     assert shown[2]["crashed"] and "host_restart" not in shown[2]
 
 
-async def test_a_clean_stop_before_a_planned_reboot_is_not_marked(hass: HomeAssistant):
-    start = utcnow().replace(tzinfo=None) - timedelta(days=1)
-    runs = [{"start": start, "end": start + timedelta(hours=1), "crashed": True},
-            {"start": start + timedelta(hours=2), "end": start + timedelta(hours=3), "crashed": False},
-            {"start": start + timedelta(hours=5), "end": None, "crashed": False}]
+async def test_a_clean_stop_before_a_planned_reboot_is_not_marked(recorder_mock, hass: HomeAssistant):
+    start = utcnow().replace(tzinfo=None) - timedelta(hours=5)
+    await _recorded_runs(recorder_mock, [
+        {"start": start, "end": start + timedelta(hours=1), "crashed": True},
+        {"start": start + timedelta(hours=2), "end": start + timedelta(hours=3), "crashed": False}])
     boot = (start + timedelta(hours=5) - timedelta(minutes=3)).replace(tzinfo=timezone.utc)
-    recorder = SimpleNamespace(async_add_executor_job=AsyncMock(return_value=runs))
-    hass.config.components.add("recorder")
-    with patch("homeassistant.components.recorder.get_instance", return_value=recorder), \
-            patch.object(security, "host_boot", AsyncMock(return_value=boot)):
+    with patch.object(security, "host_boot", AsyncMock(return_value=boot)):
         found = await security._restarts(_ctx(hass))
+    assert len(found.evidence["runs"]) == 3
     assert not any(run.get("host_restart") for run in found.evidence["runs"])

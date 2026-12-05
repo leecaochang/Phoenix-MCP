@@ -16,10 +16,12 @@ from custom_components.phoenix_mcp.admin.access_keys import (
     PhoenixAdminAccessKeyPresetApplyView, PhoenixAdminAccessKeyPresetsView, PhoenixAdminAccessKeyPresetView,
 )
 from custom_components.phoenix_mcp.audit import AuditLog
-from custom_components.phoenix_mcp.const import CAP_ALLOW, CAP_DENY, DOMAIN
+from custom_components.phoenix_mcp.const import CAP_ALLOW, CAP_DENY
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
+
+from tests.runtime_fixtures import prepare_admin_hass
 
 
 def _make_data(access_key_store) -> PhoenixData:
@@ -56,12 +58,6 @@ def _make_admin_request(body: dict | None = None) -> MagicMock:
     return request
 
 
-def _make_hass(data: PhoenixData) -> MagicMock:
-    hass = MagicMock()
-    hass.data = {DOMAIN: data}
-    return hass
-
-
 def _view(cls, hass):
     view = cls()
     view.hass = hass
@@ -73,9 +69,9 @@ async def _enable_presets(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_all_preset_endpoints_403_when_disabled(access_key_store):
+async def test_all_preset_endpoints_403_when_disabled(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
 
     resp = await _view(PhoenixAdminAccessKeyPresetsView, hass).post(
@@ -95,10 +91,10 @@ async def test_all_preset_endpoints_403_when_disabled(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_preset_changes_refuse_fields_they_do_not_read(access_key_store):
+async def test_preset_changes_refuse_fields_they_do_not_read(hass, access_key_store):
     """Create, rename and apply answer 400 for an extra field and change nothing."""
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     preset_id = record.presets[0].id
@@ -120,9 +116,9 @@ async def test_preset_changes_refuse_fields_they_do_not_read(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_create_preset_snapshots_current_settings(access_key_store):
+async def test_create_preset_snapshots_current_settings(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     # The create-time seed made "Default preset"; change some settings so the
@@ -146,9 +142,9 @@ async def test_create_preset_snapshots_current_settings(access_key_store):
 @pytest.mark.parametrize("name,expected", [
     ("", 400), ("   ", 400), ("x" * 41, 400), ("bad<name>", 400),
 ])
-async def test_create_preset_name_validation(access_key_store, name, expected):
+async def test_create_preset_name_validation(hass, access_key_store, name, expected):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     resp = await _view(PhoenixAdminAccessKeyPresetsView, hass).post(
@@ -157,11 +153,11 @@ async def test_create_preset_name_validation(access_key_store, name, expected):
 
 
 @pytest.mark.asyncio
-async def test_create_preset_duplicate_and_cap(access_key_store):
+async def test_create_preset_duplicate_and_cap(hass, access_key_store):
     from custom_components.phoenix_mcp.const import MAX_PRESETS_PER_ACCESS_KEY
 
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     view = _view(PhoenixAdminAccessKeyPresetsView, hass)
@@ -178,12 +174,12 @@ async def test_create_preset_duplicate_and_cap(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_create_preset_refusals_carry_their_own_message_key(access_key_store):
+async def test_create_preset_refusals_carry_their_own_message_key(hass, access_key_store):
     """A taken name and a full preset list each answer with their own message key."""
     from custom_components.phoenix_mcp.const import MAX_PRESETS_PER_ACCESS_KEY
 
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     view = _view(PhoenixAdminAccessKeyPresetsView, hass)
@@ -204,9 +200,9 @@ async def test_create_preset_refusals_carry_their_own_message_key(access_key_sto
 
 
 @pytest.mark.asyncio
-async def test_switch_auto_saves_outgoing_then_applies_target(access_key_store):
+async def test_switch_auto_saves_outgoing_then_applies_target(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     default_id = record.presets[0].id  # seeded, active, cap_restart deny
@@ -233,9 +229,9 @@ async def test_switch_auto_saves_outgoing_then_applies_target(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_apply_active_preset_reverts_unsaved_changes(access_key_store):
+async def test_apply_active_preset_reverts_unsaved_changes(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     default_id = record.presets[0].id
@@ -253,9 +249,9 @@ async def test_apply_active_preset_reverts_unsaved_changes(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_apply_pass_through_preset_requires_confirm(access_key_store):
+async def test_apply_pass_through_preset_requires_confirm(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     # Capture a pass-through preset, then drop the access key back to scoped.
@@ -276,9 +272,9 @@ async def test_apply_pass_through_preset_requires_confirm(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_delete_active_preset_rejected_other_deleted(access_key_store):
+async def test_delete_active_preset_rejected_other_deleted(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     default_id = record.presets[0].id
@@ -298,9 +294,9 @@ async def test_delete_active_preset_rejected_other_deleted(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_rename_preset_endpoint(access_key_store):
+async def test_rename_preset_endpoint(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     pid = record.presets[0].id
@@ -315,9 +311,9 @@ async def test_rename_preset_endpoint(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_apply_holds_async_lock(access_key_store):
+async def test_apply_holds_async_lock(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     await _enable_presets(access_key_store)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     pid = record.presets[0].id
@@ -337,9 +333,9 @@ async def test_apply_holds_async_lock(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_settings_enable_seeds_existing_access_keys(access_key_store):
+async def test_settings_enable_seeds_existing_access_keys(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     record, _ = await access_key_store.async_create_access_key("t1", "u")
     assert record.presets == []  # created while the feature was off
 
@@ -355,9 +351,9 @@ async def test_settings_enable_seeds_existing_access_keys(access_key_store):
 
 
 @pytest.mark.asyncio
-async def test_settings_toggle_rejects_non_bool(access_key_store):
+async def test_settings_toggle_rejects_non_bool(hass, access_key_store):
     data = _make_data(access_key_store)
-    hass = _make_hass(data)
+    prepare_admin_hass(hass, data)
     request = _make_admin_request({"access_key_presets_enabled": "yes"})
     request.method = "PATCH"
     resp = await _view(PhoenixAdminSettingsView, hass).patch(request)

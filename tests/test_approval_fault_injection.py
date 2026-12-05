@@ -16,6 +16,7 @@ from unittest.mock import AsyncMock, patch
 import aiohttp
 from aiohttp.test_utils import TestClient, TestServer, make_mocked_request
 from homeassistant.components.http.const import KEY_HASS_USER
+from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 import pytest
@@ -904,7 +905,7 @@ async def test_a_notification_that_cannot_be_dismissed_decides_nothing(hass, hom
     hass.bus.async_listen(f"{DOMAIN}_approval_resolved", callback(lambda event: resolved.append(event)))
     execute = AsyncMock(return_value=OK)
 
-    with (patch("homeassistant.components.persistent_notification.async_dismiss", side_effect=RuntimeError("boom")),
+    with (patch("homeassistant.components.persistent_notification.async_dismiss", autospec=True, side_effect=RuntimeError("boom")),  # Core cannot: dismissing a notification never raises on demand
           patch(EXECUTOR, execute)):
         response = await client.post(APPROVE.format(record.id), json={})
         await hass.async_block_till_done()
@@ -1042,12 +1043,14 @@ async def test_a_corrupt_row_does_not_stop_the_restart_or_wipe_cancellations(has
 async def test_setup_rollback_continues_past_a_surface_that_raises(hass, home, surface):
     data, _, _, entry = home
     data.forwarded_platforms = {"sensor"}
+    loaded = {platform.domain for platform in async_get_platforms(hass, DOMAIN)}
+    assert "sensor" in loaded
     with (patch(surface, side_effect=RuntimeError("boom")),
-          patch.object(phoenix, "_remove_frontend") as frontend,
-          patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)) as unload):
+          patch.object(phoenix, "_remove_frontend") as frontend):
         await phoenix._rollback_failed_setup(hass, entry, data)
     frontend.assert_called_once_with(hass)
-    unload.assert_awaited_once_with(entry, ["sensor"])
+    # Core's real unload took exactly the forwarded sensor platform down.
+    assert {platform.domain for platform in async_get_platforms(hass, DOMAIN)} == loaded - {"sensor"}
     assert data.shutting_down and not data.ready
     assert DOMAIN not in hass.data
 
@@ -1056,6 +1059,6 @@ async def test_setup_rollback_keeps_the_original_failure_when_unloading_platform
     data, _, _, entry = home
     data.forwarded_platforms = {"sensor"}
     with (patch.object(phoenix, "_remove_frontend"),
-          patch.object(hass.config_entries, "async_unload_platforms", AsyncMock(side_effect=RuntimeError("boom")))):
+          patch.object(hass.config_entries, "async_unload_platforms", autospec=True, side_effect=RuntimeError("boom"))):  # Core cannot: unloading a platform never raises on demand
         await phoenix._rollback_failed_setup(hass, entry, data)
     assert DOMAIN not in hass.data

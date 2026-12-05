@@ -98,8 +98,7 @@ async def test_noop_skips_approval_when_setting_matches(hass: HomeAssistant):
     manager.active.return_value = None
     data.logger_control = manager
     with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"mqtt"}), patch(
-        "custom_components.phoenix_mcp.tools.logs.loader.async_get_integration", new=AsyncMock()
-    ), patch("custom_components.phoenix_mcp.tools.logs._gate", new=AsyncMock()) as gate:
+        "custom_components.phoenix_mcp.tools.logs._gate", new=AsyncMock()) as gate:
         body, _result, outcome = await _call(hass,
             {"integration": "mqtt", "level": "WARNING", "persistence": "none"},
             access_key=access_key, data=data,
@@ -136,8 +135,7 @@ async def test_an_unchanged_debug_level_is_a_fresh_raise_only_while_not_captured
     if capturing:
         capture.start("mqtt", access_key.id)
     with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"mqtt"}), patch(
-        "custom_components.phoenix_mcp.tools.logs.loader.async_get_integration", new=AsyncMock()
-    ), patch("custom_components.phoenix_mcp.tools.logs._gate", new=AsyncMock(return_value=None)) as gate:
+        "custom_components.phoenix_mcp.tools.logs._gate", new=AsyncMock(return_value=None)) as gate:
         body, _result, outcome = await _call(
             hass, {"integration": "mqtt", "level": "DEBUG", "persistence": "permanent"},
             access_key=access_key, data=data,
@@ -177,9 +175,7 @@ async def test_set_uses_integration_logger_set_and_returns_verbose_warnings(hass
     manager.async_set = AsyncMock()
     manager.active.return_value = None
     data.logger_control = manager
-    with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"demo"}), patch(
-        "custom_components.phoenix_mcp.tools.logs.loader.async_get_integration", new=AsyncMock()
-    ):
+    with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"demo"}):
         body, _result, outcome = await _call(hass,
             {"integration": "demo", "level": "DEBUG", "persistence": "none"},
             access_key=access_key, data=data,
@@ -320,9 +316,7 @@ async def test_approval_execution_rejects_logger_context_race(hass: HomeAssistan
     manager.adapter.get_override.return_value = None
     manager.async_set = AsyncMock()
     data.logger_control = manager
-    with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"demo"}), patch(
-        "custom_components.phoenix_mcp.tools.logs.loader.async_get_integration", new=AsyncMock()
-    ):
+    with patch("custom_components.phoenix_mcp.tools.logs._visible_logger_domains", return_value={"demo"}):
         body, result, outcome = await _call(hass,
             {"integration": "demo", "level": "WARNING", "persistence": "none"},
             access_key=access_key, data=data,

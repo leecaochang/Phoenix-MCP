@@ -42,7 +42,7 @@ _WRITE = "homeassistant.helpers.storage.Store._async_write_data"
 def real_store_files(hass: HomeAssistant):
     """Put back the file layer the test harness swaps for a dictionary."""
     harness_layer = storage._FileStoreIO
-    with patch.object(storage, "_FileStoreIO", harness_layer.__mro__[1]):
+    with patch.object(storage, "_FileStoreIO", harness_layer.__mro__[1]):  # Core cannot: the test harness swaps Core's file layer for a dict; this puts Core's own back
         yield
 
 

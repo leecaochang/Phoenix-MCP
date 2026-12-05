@@ -24,7 +24,7 @@ import pytest
 from custom_components.phoenix_mcp.log_read import collect_log_entries
 from custom_components.phoenix_mcp.tool_dispatch import _dispatch_mcp
 from tests.log_fixtures import attach_log_store, make_log_entry, make_log_store
-from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_hass as _make_hass, make_mcp_access_key as _make_access_key
+from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key, prepare_mcp_hass
 
 PACKAGE = pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "phoenix_mcp"
 
@@ -82,8 +82,9 @@ _NOT_PAGINATION = {
 }
 
 
-def _hass_with_logs(data, count: int):
-    hass = _make_hass(data)
+async def _hass_with_logs(hass, data, count: int):
+    """A real hass with Phoenix's data and `count` system-log entries."""
+    await prepare_mcp_hass(hass, data, components=())
     entries = [
         make_log_entry(
             created=1_700_000_000 + i,
@@ -91,7 +92,7 @@ def _hass_with_logs(data, count: int):
         )
         for i in range(count)
     ]
-    attach_log_store(hass, make_log_store(entries))
+    await attach_log_store(hass, make_log_store(entries))
     return hass
 
 
@@ -106,10 +107,10 @@ async def _call_get_logs(hass, access_key, data, args: dict) -> dict:
 
 class TestGetLogsReportsTruncation:
     @pytest.mark.asyncio
-    async def test_clipped_page_is_flagged_and_counts_the_rest(self):
+    async def test_clipped_page_is_flagged_and_counts_the_rest(self, hass):
         access_key, _ = _make_access_key(cap_log_read="allow")
         data = _make_data(access_key)
-        hass = _hass_with_logs(data, 10)
+        await _hass_with_logs(hass, data, 10)
         body = await _call_get_logs(hass, access_key, data, {"limit": 3})
         assert body["count"] == 3
         assert body["matched_buckets"] == 10
@@ -117,10 +118,10 @@ class TestGetLogsReportsTruncation:
         assert body["next_cursor"]
 
     @pytest.mark.asyncio
-    async def test_complete_page_is_not_flagged(self):
+    async def test_complete_page_is_not_flagged(self, hass):
         access_key, _ = _make_access_key(cap_log_read="allow")
         data = _make_data(access_key)
-        hass = _hass_with_logs(data, 3)
+        await _hass_with_logs(hass, data, 3)
         body = await _call_get_logs(hass, access_key, data, {"limit": 10})
         assert body["count"] == 3
         assert body["matched_buckets"] == 3
@@ -128,7 +129,7 @@ class TestGetLogsReportsTruncation:
         assert body["next_cursor"] is None
 
     @pytest.mark.asyncio
-    async def test_total_counts_after_filtering_not_before(self):
+    async def test_total_counts_after_filtering_not_before(self, hass):
         """`matched_buckets` counts matches after filtering, not before.
 
         Otherwise an agent that narrowed by integration would read the instance-wide
@@ -136,7 +137,7 @@ class TestGetLogsReportsTruncation:
         """
         access_key, _ = _make_access_key(cap_log_read="allow")
         data = _make_data(access_key)
-        hass = _make_hass(data)
+        await prepare_mcp_hass(hass, data, components=())
         entries = [
             make_log_entry(
                 name="homeassistant.components.light",
@@ -145,18 +146,18 @@ class TestGetLogsReportsTruncation:
             for i in range(2)
         ]
         entries.append(make_log_entry(name="homeassistant.components.climate"))
-        attach_log_store(hass, make_log_store(entries))
+        await attach_log_store(hass, make_log_store(entries))
         body = await _call_get_logs(hass, access_key, data, {"integration": "light"})
         assert body["matched_buckets"] == 2
         assert body["has_more"] is False
 
-    def test_helper_reports_the_pre_slice_total(self):
+    async def test_helper_reports_the_pre_slice_total(self, hass):
         """collect_log_entries returns the pre-slice match count with the page.
 
         A caller cannot then report a clipped page as the whole log by accident.
         """
         data = _make_data()
-        hass = _hass_with_logs(data, 7)
+        await _hass_with_logs(hass, data, 7)
         page = collect_log_entries(
             hass,
             "WARNING",

@@ -3374,22 +3374,67 @@ class TestEnableZigbeeAvailability:
         assert out[1] == "denied" and broker.published == []
 
 
-async def test_a_request_waits_until_home_assistant_has_subscribed_to_its_reply(hass, monkeypatch):
-    """Home Assistant sends subscriptions after a cooldown; publishing before that loses a fast reply."""
-    from homeassistant.components import mqtt
+@pytest.fixture
+async def mqtt_up(hass, mqtt_mock, mqtt_client_mock):
+    """Home Assistant's real MQTT integration on the harness's client, closed again so its timers stop."""
+    yield mqtt_mock
+    for entry in hass.config_entries.async_entries("mqtt"):
+        await hass.config_entries.async_unload(entry.entry_id)
+    # The harness's client never reports its socket closed, which is what stops the client's loop timer.
+    mqtt_client_mock.on_socket_close(mqtt_client_mock, None, MagicMock(fileno=MagicMock(return_value=-1)))
 
-    hass.config.components.add("mqtt")
-    confirmations: list = []
-    monkeypatch.setattr(mqtt, "async_on_subscribe_done", lambda _h, _t, _q, done: confirmations.append(done) or (lambda: None))
-    monkeypatch.setattr(mqtt, "async_subscribe", AsyncMock(return_value=lambda: None))
-    task = asyncio.ensure_future(radio._mqtt_subscribe(hass, "zigbee2mqtt/bridge/response/options", lambda msg: None))
+
+class _HeldBroker:
+    """The test harness's MQTT client, made to hold the subscribe of the given topics until the test confirms it.
+
+    Home Assistant sends one subscribe at a time and waits for its answer, so every other topic
+    is answered at once, as the harness's client does.
+    """
+
+    def __init__(self, client, *held: str) -> None:
+        self.client = client
+        self.held = set(held)
+        self.pending: list[tuple[str, int]] = []
+        self.mid = 1000
+        client.subscribe.side_effect = self._subscribe
+
+    def _subscribe(self, topic_or_list, qos=0, **_kwargs):
+        self.mid += 1
+        topics = [topic_or_list] if isinstance(topic_or_list, str) else [topic for topic, _ in topic_or_list]
+        if self.held & set(topics):
+            self.pending.extend((topic, self.mid) for topic in topics)
+        else:
+            asyncio.get_running_loop().call_soon(self.confirm, self.mid)
+        return (0, self.mid)
+
+    async def sent(self, topic: str) -> int:
+        """Wait until Home Assistant sends the subscribe for topic, past its cooldown; return its mid."""
+        async with asyncio.timeout(5):
+            while not any(sent == topic for sent, _ in self.pending):
+                await asyncio.sleep(0.02)
+        return next(mid for sent, mid in self.pending if sent == topic)
+
+    def confirm(self, mid: int) -> None:
+        """Answer one held subscribe as the broker would."""
+        from pytest_homeassistant.common import MockMqttReasonCode
+
+        self.client.on_subscribe(MagicMock(), 0, mid, [MockMqttReasonCode()], None)
+
+
+async def test_a_request_waits_until_home_assistant_has_subscribed_to_its_reply(
+        hass, mqtt_up, mqtt_client_mock, monkeypatch):
+    """Home Assistant sends subscriptions after a cooldown; publishing before that loses a fast reply."""
+    topic = "zigbee2mqtt/bridge/response/options"
+    held = _HeldBroker(mqtt_client_mock, topic, "zigbee2mqtt/bridge/response/devices")
+    task = asyncio.ensure_future(radio._mqtt_subscribe(hass, topic, lambda msg: None))
+    mid = await held.sent(topic)
     await asyncio.sleep(0.05)
     assert not task.done(), "returned before the subscription was confirmed"
-    confirmations[0]()
+    held.confirm(mid)
     assert callable(await asyncio.wait_for(task, 1))
 
     monkeypatch.setattr(radio, "MQTT_SUBSCRIBE_WAIT_SECONDS", 0.01)
-    assert callable(await radio._mqtt_subscribe(hass, "zigbee2mqtt/bridge/response/options", lambda msg: None))
+    assert callable(await radio._mqtt_subscribe(hass, "zigbee2mqtt/bridge/response/devices", lambda msg: None))
 
 
 def test_availability_saved_but_waiting_for_a_restart_is_not_on_yet():
@@ -3428,25 +3473,21 @@ class TestSharedRadioTools:
         assert ghost[1] == "not_found" and _text(ghost) == "Device not found."
 
 
-async def test_a_call_cancelled_while_the_broker_confirms_leaves_no_subscription(hass):
+async def test_a_call_cancelled_while_the_broker_confirms_leaves_no_subscription(hass, mqtt_up, mqtt_client_mock):
     """A client disconnect, a timeout or a stop during the subscribe confirmation removes the subscription."""
-    hass.config.components.add("mqtt")
-    live: list[str] = []
-
-    async def subscribe(_hass, topic, _callback):
-        live.append(topic)
-        return lambda: live.remove(topic)
-
     # The broker never confirms, so the call is still waiting when it is cancelled.
-    with patch("homeassistant.components.mqtt.async_subscribe", subscribe), \
-            patch("homeassistant.components.mqtt.async_on_subscribe_done", lambda *_args: (lambda: None)):
-        task = asyncio.create_task(radio.async_z2m_retained(hass, "bridge/info", timeout=5))
-        await asyncio.sleep(0.05)
-        assert live == ["zigbee2mqtt/bridge/info"]
-        task.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await task
-    assert live == []
+    topic = "zigbee2mqtt/bridge/info"
+    held = _HeldBroker(mqtt_client_mock, topic)
+    task = asyncio.create_task(radio.async_z2m_retained(hass, "bridge/info", timeout=5))
+    await held.sent(topic)
+    mqtt_client_mock.unsubscribe.reset_mock()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    # Home Assistant sends the unsubscribe after its own cooldown.
+    async with asyncio.timeout(5):
+        while not any(topic in str(call) for call in mqtt_client_mock.unsubscribe.call_args_list):
+            await asyncio.sleep(0.02)
 
 
 _FOREIGN_MAP = {"status": "ok", "data": {"type": "raw", "routes": False, "value": {

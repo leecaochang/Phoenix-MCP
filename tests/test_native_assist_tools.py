@@ -12,16 +12,18 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
+from types import ModuleType
 
 import homeassistant
 import pytest
 from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import llm as ha_llm
 from homeassistant.helpers.llm import Tool
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant.common import MockModule, mock_integration, mock_platform
 
 from custom_components.phoenix_mcp.tool_defs import _NATIVE_TOOL_NAMES
 
@@ -132,28 +134,30 @@ async def test_every_device_control_tool_is_forwarded_or_explained(hass: HomeAss
 class _StandInTool(Tool):
     """A tool class an integration adds to Device control, as a later Home Assistant might."""
 
-    name = "light__run_command_later"
-    integration = "light"
+    name = "later_tools__run_command_later"
+    integration = "later_tools"
     description = "Run a command later."
 
     async def async_call(self, hass, tool_input, llm_context):  # pragma: no cover - never called
         return {}
 
 
-async def test_a_tool_class_added_at_runtime_is_reported(hass: HomeAssistant, monkeypatch) -> None:
-    from homeassistant.components.light import llm as light_llm
+async def test_a_tool_class_added_at_runtime_is_reported(hass: HomeAssistant) -> None:
+    """A set-up integration whose llm platform adds a tool class reaches Device control through Core."""
+    from homeassistant.components.llm import LLMTools
 
-    real = light_llm.async_get_tools
+    @callback
+    def async_get_tools(hass, llm_context, api_id):
+        """Offer the stand-in tool to the Device control API only."""
+        return LLMTools(tools=[_StandInTool()]) if api_id == ha_llm.LLM_API_ASSIST else None
 
-    def with_stand_in(hass, llm_context, api_id):
-        result = real(hass, llm_context, api_id)
-        if result is not None:
-            result.tools.append(_StandInTool())
-        return result
-
-    monkeypatch.setattr(light_llm, "async_get_tools", with_stand_in)
+    platform = ModuleType("later_tools.llm")
+    platform.async_get_tools = async_get_tools
+    mock_integration(hass, MockModule("later_tools"))
+    mock_platform(hass, "later_tools.llm", platform)
+    assert await async_setup_component(hass, "later_tools", {})
     names = {tool.name for tool in await _device_control_tools(hass)}
-    assert _untriaged(names) == ["light__run_command_later"]
+    assert _untriaged(names) == ["later_tools__run_command_later"]
 
 
 @pytest.mark.parametrize("name", ["schedule__run_command_later", "light__HassLightFlash"])

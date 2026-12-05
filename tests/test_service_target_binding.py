@@ -12,7 +12,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 import voluptuous as vol
-from homeassistant.core import ServiceCall, SupportsResponse
+from homeassistant.const import EVENT_CALL_SERVICE
+from homeassistant.core import ServiceCall, SupportsResponse, callback
 from homeassistant.exceptions import Unauthorized
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import entity_registry as er
@@ -628,16 +629,20 @@ async def test_reload_config_entry_goes_through_the_dedicated_tool(hass):
         "light", "test_x", "x", suggested_object_id="a", config_entry=entry).entity_id
     hass.states.async_set(entity_id, "off")
     data, _ = _environment(hass)
-    with patch.object(hass.config_entries, "async_reload", AsyncMock()) as reload_entry:
-        denied = await _call_service(
-            hass, data, _key({entity_id: "GREEN"}, cap_integration_write="deny"),
-            "homeassistant", "reload_config_entry", entity_id)
-        allowed = await _call_service(
-            hass, data, _key({entity_id: "GREEN"}, cap_integration_write="allow"),
-            "homeassistant", "reload_config_entry", entity_id)
+    calls: list = []
+    transitions: list = []
+    hass.bus.async_listen(EVENT_CALL_SERVICE, callback(lambda event: calls.append(event.data)))
+    entry.async_on_state_change(callback(lambda: transitions.append(entry.state)))
+    denied = await _call_service(
+        hass, data, _key({entity_id: "GREEN"}, cap_integration_write="deny"),
+        "homeassistant", "reload_config_entry", entity_id)
+    allowed = await _call_service(
+        hass, data, _key({entity_id: "GREEN"}, cap_integration_write="allow"),
+        "homeassistant", "reload_config_entry", entity_id)
     assert denied[1] == "denied"
     assert allowed[1] == "invalid_request" and "reload_integration" in allowed[0]["content"][0]["text"]
-    reload_entry.assert_not_awaited()
+    # Nothing reached Home Assistant's reload service, and the entry never went through a reload.
+    assert calls == [] and transitions == []
 
 
 async def test_scene_delete_needs_the_scene_capability(hass):

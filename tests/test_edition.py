@@ -16,7 +16,7 @@ from custom_components.phoenix_mcp.const import CAP_ALLOW, CAP_DENY, GITHUB_URL,
 from custom_components.phoenix_mcp.edition_types import (
     EDITION_MARKETPLACE, EDITION_PRO, EditionCapability, EditionSpec,
 )
-from tests.runtime_fixtures import make_admin_data, make_admin_hass, make_admin_request
+from tests.runtime_fixtures import make_admin_data, make_admin_request, prepare_admin_hass
 
 ROOT = Path(__file__).resolve().parents[1]
 PANEL_EDITION = ROOT / "frontend_src" / "edition" / "active.ts"
@@ -145,9 +145,9 @@ def test_an_edition_capability_is_never_opened_by_pass_through(capability):
     assert effective_cap(record, capability) == CAP_DENY
 
 
-async def test_the_about_payload_names_the_edition_and_both_repositories():
+async def test_the_about_payload_names_the_edition_and_both_repositories(hass):
     view = PhoenixAdminInfoView()
-    view.hass = make_admin_hass(make_admin_data([]))
+    view.hass = prepare_admin_hass(hass, make_admin_data([]))
     response = await view.get(make_admin_request())
     payload = json.loads(response.body)
     payload = payload.get("data", payload)

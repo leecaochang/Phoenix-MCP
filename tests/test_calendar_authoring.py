@@ -9,6 +9,7 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.components.calendar import CalendarEntity, CalendarEntityFeature, CalendarEvent, DATA_COMPONENT, EVENT_START, EVENT_END
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp import tool_dispatch
 from custom_components.phoenix_mcp.audit import AuditLog
@@ -20,10 +21,6 @@ from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
 from custom_components.phoenix_mcp.tools import calendar as tools
 
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("calendar",)
-
-
 class WritableCalendar(CalendarEntity):
     """A writable calendar entity that records every create, update and delete call."""
 
@@ -33,6 +30,7 @@ class WritableCalendar(CalendarEntity):
         self.events = []
         self.calls = []
         self.entity_id = 'calendar.test'
+        self._attr_unique_id = 'calendar-test'
 
     @property
     def event(self):
@@ -55,8 +53,15 @@ class WritableCalendar(CalendarEntity):
         self.events = [event for event in self.events if event.uid != uid]
 
 
-@pytest.fixture
-async def calendar_env(hass):
+async def _serve_calendars(hass, *entities):
+    """Set up Core's calendar component and add the given entities to it."""
+    assert await async_setup_component(hass, "calendar", {})
+    await hass.data[DATA_COMPONENT].async_add_entities(entities)
+    await hass.async_block_till_done()
+
+
+async def _calendar_base(hass):
+    """Phoenix data and a pass-through access key allowed to write calendars."""
     store = AccessKeyStore(hass, AsyncMock())
     store.get_settings().mesa_mode = "off"
     access_key, _ = await store.async_create_access_key('calendar-tests', 'admin', rate_limit_requests=0)
@@ -64,11 +69,14 @@ async def calendar_env(hass):
     access_key.cap_calendar_write = 'allow'
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog())
     hass.data[DOMAIN] = data
+    return data, access_key
+
+
+@pytest.fixture
+async def calendar_env(hass):
+    data, access_key = await _calendar_base(hass)
     entity = WritableCalendar()
-    registry = er.async_get(hass)
-    registry.async_get_or_create('calendar', 'local_calendar', 'calendar-test', suggested_object_id='test')
-    hass.states.async_set('calendar.test', 'off')
-    hass.data[DATA_COMPONENT] = SimpleNamespace(get_entity=lambda eid: entity if eid == entity.entity_id else None)
+    await _serve_calendars(hass, entity)
     return hass, data, access_key, entity
 
 
@@ -351,15 +359,14 @@ async def test_generic_calendar_discovery_and_preview_agree(calendar_env):
 
 
 @pytest.fixture
-async def real_calendar_env(calendar_env):
+async def real_calendar_env(hass):
     from homeassistant.components.local_calendar.calendar import LocalCalendarEntity
     from ical.calendar import Calendar
-    hass, data, access_key, _ = calendar_env
+    data, access_key = await _calendar_base(hass)
+    # The store is the file layer; the entity and its calendar are Core's own.
     entity = LocalCalendarEntity(AsyncMock(), Calendar(), 'Test', 'local-test')
-    entity.hass = hass
     entity.entity_id = 'calendar.test'
-    entity.async_update_ha_state = AsyncMock()
-    hass.data[DATA_COMPONENT] = SimpleNamespace(get_entity=lambda eid: entity if eid == entity.entity_id else None)
+    await _serve_calendars(hass, entity)
     return hass, data, access_key, entity
 
 
@@ -495,8 +502,13 @@ class _ReadCalendar(CalendarEntity):
 
     def __init__(self, entity_id, events, *, hang=False):
         self.entity_id = entity_id
+        self._attr_unique_id = entity_id
         self._events = events
         self._hang = hang
+
+    @property
+    def event(self):
+        return None
 
     async def async_get_events(self, hass, start_date, end_date):
         if self._hang:
@@ -527,11 +539,7 @@ async def calendars_env(hass):
             CalendarEvent(summary="Hidden", start=day, end=day + timedelta(hours=1))]),
         "calendar.slow": _ReadCalendar("calendar.slow", [], hang=True),
     }
-    registry = er.async_get(hass)
-    for entity_id in entities:
-        registry.async_get_or_create('calendar', 'local_calendar', entity_id, suggested_object_id=entity_id.split('.')[1])
-        hass.states.async_set(entity_id, 'off')
-    hass.data[DATA_COMPONENT] = SimpleNamespace(get_entity=entities.get)
+    await _serve_calendars(hass, *entities.values())
     return hass, data, access_key, entities
 
 

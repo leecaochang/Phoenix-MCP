@@ -7,8 +7,15 @@ import pytest
 
 from custom_components.phoenix_mcp.routing.intent_recognition import RecognitionUnavailable, async_recognize
 
-# These tests stand in for loaded components; see _module_loaded_components in conftest.
-LOADED_COMPONENTS = ("conversation",)
+
+
+@pytest.fixture(autouse=True)
+async def conversation_loaded(hass):
+    """Core's conversation component, set up for real, so recognition is not refused as unloaded."""
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "conversation", {})
 
 
 async def test_strict_mode_is_never_downgraded(hass):
@@ -16,7 +23,7 @@ async def test_strict_mode_is_never_downgraded(hass):
     async def old_recognizer(user_input):
         calls.append(user_input)
         return None
-    with patch("homeassistant.components.conversation.agent_manager.async_get_agent",
+    with patch("homeassistant.components.conversation.agent_manager.async_get_agent",  # Core cannot: an agent from a release before strict recognition
                return_value=SimpleNamespace(async_recognize_intent=old_recognizer)):
         with pytest.raises(RecognitionUnavailable):
             await async_recognize(hass, "hello", "en", strict=True)
@@ -27,7 +34,7 @@ async def test_strict_mode_is_never_downgraded(hass):
 
 async def test_missing_agent_is_unavailable(hass, caplog):
     caplog.set_level("DEBUG", logger="custom_components.phoenix_mcp.routing.intent_recognition")
-    with patch("homeassistant.components.conversation.agent_manager.async_get_agent", side_effect=KeyError):
+    with patch("homeassistant.components.conversation.agent_manager.async_get_agent", side_effect=KeyError):  # Core cannot: a loaded conversation component without its default agent
         with pytest.raises(RecognitionUnavailable):
             await async_recognize(hass, "hello", "en", strict=True)
     # The log names which check failed, never the sentence.
@@ -70,7 +77,7 @@ async def test_readings_api_returns_the_first_reading_that_finds_targets(hass, l
 
     agent = SimpleNamespace(async_recognize_intents=readings, async_recognize_sentence_trigger=no_trigger,
                             async_recognize_intent=None)
-    with patch("homeassistant.components.conversation.agent_manager.async_get_agent", return_value=agent):
+    with patch("homeassistant.components.conversation.agent_manager.async_get_agent", return_value=agent):  # Core cannot: the readings API exists only from 2026.12, and Core picks the readings' order
         assert await async_recognize(hass, "turn on the lamp", "en", strict=True) is lamp
         assert await async_recognize(hass, "turn on the lamp", "en") is lamp
     assert calls == [True, False]
@@ -85,24 +92,21 @@ async def test_no_reading_is_no_result(hass):
         return None
 
     agent = SimpleNamespace(async_recognize_intents=readings, async_recognize_sentence_trigger=no_trigger)
-    with patch("homeassistant.components.conversation.agent_manager.async_get_agent", return_value=agent):
+    with patch("homeassistant.components.conversation.agent_manager.async_get_agent", return_value=agent):  # Core cannot: the readings API exists only from 2026.12
         assert await async_recognize(hass, "hello", "en", strict=True) is None
         assert await async_recognize(hass, "hello", "en") is None
 
 
-async def test_a_sentence_trigger_still_wins_over_readings(hass):
+async def test_a_sentence_trigger_still_wins_over_readings(hass, lamp_home):
+    """An automation's sentence trigger matches before any intent reading is tried."""
+    from homeassistant.setup import async_setup_component
     from custom_components.phoenix_mcp.routing.intent_recognition import SentenceTriggerMatch
 
-    async def readings(user_input, strict_intents_only=False):
-        return [_reading(name="Lamp")]
-
-    async def trigger(user_input):
-        return object()
-
-    agent = SimpleNamespace(async_recognize_intents=readings, async_recognize_sentence_trigger=trigger)
-    with patch("homeassistant.components.conversation.agent_manager.async_get_agent", return_value=agent):
-        with pytest.raises(SentenceTriggerMatch):
-            await async_recognize(hass, "turn on the lamp", "en", strict=True)
+    assert await async_setup_component(hass, "automation", {"automation": {
+        "trigger": {"platform": "conversation", "command": "turn on the lamp"},
+        "action": {"event": "lamp_sentence"}}})
+    with pytest.raises(SentenceTriggerMatch):
+        await async_recognize(hass, "turn on the lamp", "en", strict=True)
 
 
 async def test_reading_choice_skips_unmatched_names_and_falls_back_to_the_last(hass, lamp_home):

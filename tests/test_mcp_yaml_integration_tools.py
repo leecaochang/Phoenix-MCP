@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import os
 import uuid
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import MagicMock
 
 import pytest
 from homeassistant.config_entries import ConfigEntryDisabler
@@ -428,12 +428,10 @@ class TestIntegrations:
         data = _data()
         data.mesa = None
         data.store.get_settings.return_value.mesa_mode = "off"
-        with patch_set_disabled(hass) as mock:
-            content, outcome, _ = await _call(
-                "set_integration_enabled", {"entry_id": "e2", "enabled": False}, access_key, hass, data)
-        assert outcome == "allowed"
-        mock.assert_awaited_once()
-        assert mock.await_args.args[1] == ConfigEntryDisabler.USER
+        content, outcome, _ = await _call(
+            "set_integration_enabled", {"entry_id": "e2", "enabled": False}, access_key, hass, data)
+        assert outcome == "allowed", content
+        assert hass.config_entries.async_get_entry("e2").disabled_by == ConfigEntryDisabler.USER
 
     async def test_enable_passes_none(self, hass):
         entry = MockConfigEntry(
@@ -447,11 +445,10 @@ class TestIntegrations:
         data = _data()
         data.mesa = None
         data.store.get_settings.return_value.mesa_mode = "off"
-        with patch_set_disabled(hass) as mock:
-            _, outcome, _ = await _call(
-                "set_integration_enabled", {"entry_id": "e3", "enabled": True}, access_key, hass, data)
-        assert outcome == "allowed"
-        assert mock.await_args.args[1] is None
+        content, outcome, _ = await _call(
+            "set_integration_enabled", {"entry_id": "e3", "enabled": True}, access_key, hass, data)
+        assert outcome == "allowed", content
+        assert hass.config_entries.async_get_entry("e3").disabled_by is None
 
     async def test_unknown_entry(self, hass):
         _, outcome, _ = await _call("set_integration_enabled", {"entry_id": "nope", "enabled": True}, _access_key(), hass)
@@ -466,8 +463,3 @@ class TestIntegrations:
         MockConfigEntry(domain="test_integration", entry_id="e4").add_to_hass(hass)
         _, outcome, _ = await _call("set_integration_enabled", {"entry_id": "e4", "enabled": "yes"}, _access_key(), hass)
         assert outcome == "invalid_request"
-
-
-def patch_set_disabled(hass):
-    from unittest.mock import patch
-    return patch.object(hass.config_entries, "async_set_disabled_by", new=AsyncMock(return_value=True))

@@ -241,7 +241,7 @@ async def serial(hass: HomeAssistant) -> dict[str, Any]:
         entry.add_to_hass(hass)
         _device_with_sensor(hass, entry, f"Coordinator {name}", set())
         entries[name] = entry
-    with patch("homeassistant.components.usb.scan_serial_ports", return_value=[stick]):
+    with patch("homeassistant.components.usb.scan_serial_ports", autospec=True, return_value=[stick]):  # Core cannot: the test host has no USB stick to scan
         assert await async_setup_component(hass, "usb", {})
         await hass.async_block_till_done()
         yield entries

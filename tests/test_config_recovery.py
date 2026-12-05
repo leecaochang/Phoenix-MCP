@@ -547,14 +547,21 @@ async def test_restart_lost_response_is_not_replayed_and_fresh_runtime_is_distin
     from custom_components.phoenix_mcp.tools.system import _execute_restart_ha, _tool_get_config
     runtime = data()
     access_key = _restore_access_key("admin")
-    with patch.object(type(hass.services), "async_call", new=AsyncMock(side_effect=asyncio.TimeoutError)) as dispatch:
-        result, outcome, _ = await _execute_restart_ha({}, access_key, hass, runtime)
-        assert outcome == "allowed"
-        receipt = json.loads(result["content"][0]["text"])
-        assert receipt["retry_safe"] is False
-        _, outcome, _ = await _execute_restart_ha({}, access_key, hass, runtime)
-        assert outcome == "invalid_request"
-        dispatch.assert_awaited_once()
+    restarts = []
+
+    async def lost_response(call):
+        """A restart whose response never comes back to the caller."""
+        restarts.append(call)
+        raise asyncio.TimeoutError
+
+    hass.services.async_register("homeassistant", "restart", lost_response)
+    result, outcome, _ = await _execute_restart_ha({}, access_key, hass, runtime)
+    assert outcome == "allowed"
+    receipt = json.loads(result["content"][0]["text"])
+    assert receipt["retry_safe"] is False
+    _, outcome, _ = await _execute_restart_ha({}, access_key, hass, runtime)
+    assert outcome == "invalid_request"
+    assert len(restarts) == 1
     observed, _, _ = await _tool_get_config({}, access_key, hass)
     assert json.loads(observed["content"][0]["text"])["runtime_identity"] == receipt["runtime_identity"]
     fresh = MagicMock(data={})
@@ -654,7 +661,7 @@ async def test_private_atomic_store_uses_real_filesystem(hass, tmp_path):
     assert path.stat().st_mode & 0o777 == 0o600
     assert [p.name for p in path.parent.iterdir()] == [path.name]
     old = path.read_bytes()
-    with patch("homeassistant.util.file.AtomicWriter.commit", side_effect=OSError):
+    with patch("homeassistant.util.file.AtomicWriter.commit", autospec=True, side_effect=OSError):  # Core cannot: a disk failure at the atomic rename; the filesystem gives none on demand
         with pytest.raises(WriteError):
             await hass.async_add_executor_job(write_prepared, store, "w", '{"changed":true}')
     assert path.read_bytes() == old

@@ -29,6 +29,11 @@ from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 
 
 @pytest.fixture
+def mock_recorder_before_hass(async_test_recorder) -> None:
+    """Start the recorder database before the hass fixture, as HA's own recorder tests do."""
+
+
+@pytest.fixture
 async def admin(hass: HomeAssistant):
     return await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
 
@@ -661,7 +666,7 @@ async def test_a_repair_names_the_integration_entry_it_is_about(hass, health, ad
     assert "entry_id" not in repairs["porchcam.general"]["params"]
 
 
-def _timed_start(hass, domain: str, seconds: float, *, entry=None, waited: float = 0.0) -> None:
+def _timed_start(hass, freezer, domain: str, seconds: float, *, entry=None, waited: float = 0.0) -> None:
     """Time one setup with Core's own clock while Home Assistant starts, as it times every integration.
 
     ``waited`` is spent inside Core's pause for a base component, which Core leaves out of the time.
@@ -669,22 +674,24 @@ def _timed_start(hass, domain: str, seconds: float, *, entry=None, waited: float
     from homeassistant import setup
     from homeassistant.core import CoreState
 
-    ticks = iter([0.0, 1.0, 1.0 + waited, seconds] if waited else [0.0, seconds])
     running = hass.state
     hass.set_state(CoreState.starting)
     try:
-        with patch.object(setup.time, "monotonic", side_effect=lambda: next(ticks)):
-            group = entry.entry_id if entry is not None else None
-            phase = setup.SetupPhases.CONFIG_ENTRY_SETUP if entry is not None else setup.SetupPhases.SETUP
-            with setup.async_start_setup(hass, domain, phase, group):
-                if waited:
-                    with setup.async_pause_setup(hass, setup.SetupPhases.WAIT_BASE_PLATFORM_SETUP):
-                        pass
+        group = entry.entry_id if entry is not None else None
+        phase = setup.SetupPhases.CONFIG_ENTRY_SETUP if entry is not None else setup.SetupPhases.SETUP
+        with setup.async_start_setup(hass, domain, phase, group):
+            if waited:
+                freezer.tick(1.0)
+                with setup.async_pause_setup(hass, setup.SetupPhases.WAIT_BASE_PLATFORM_SETUP):
+                    freezer.tick(waited)
+                freezer.tick(seconds - 1.0 - waited)
+            else:
+                freezer.tick(seconds)
     finally:
         hass.set_state(running)
 
 
-async def test_integrations_that_start_slowly_are_named_slowest_first(hass, health, admin):
+async def test_integrations_that_start_slowly_are_named_slowest_first(hass, health, admin, freezer):
     """Only an integration's own setup counts; the slowest config entry and a custom version are named."""
     from pytest_homeassistant.common import MockModule, mock_integration
 
@@ -694,11 +701,11 @@ async def test_integrations_that_start_slowly_are_named_slowest_first(hass, heal
     cloud.add_to_hass(hass)
     other = MockConfigEntry(domain="slowpoke", title="Garage hub", state=ConfigEntryState.LOADED)
     other.add_to_hass(hass)
-    _timed_start(hass, "slowpoke", 34.0, entry=cloud)
-    _timed_start(hass, "slowpoke", 8.0, entry=other)
-    _timed_start(hass, "glacial", 75.0)
-    _timed_start(hass, "quick", 12.0)
-    _timed_start(hass, "patient", 40.0, waited=25.0)  # 15 s of its own work
+    _timed_start(hass, freezer, "slowpoke", 34.0, entry=cloud)
+    _timed_start(hass, freezer, "slowpoke", 8.0, entry=other)
+    _timed_start(hass, freezer, "glacial", 75.0)
+    _timed_start(hass, freezer, "quick", 12.0)
+    _timed_start(hass, freezer, "patient", 40.0, waited=25.0)  # 15 s of its own work
     found = {f["object_id"]: f for f in (await _scan(hass, health, admin))["findings"]
              if f["problem"] == "integration_slow_start"}
     assert list(found) == ["glacial", "slowpoke"]
@@ -710,8 +717,8 @@ async def test_integrations_that_start_slowly_are_named_slowest_first(hass, heal
     assert slow["manual"] == "open_in_ha"
 
 
-async def test_an_excluded_integration_is_not_named_for_a_slow_start(hass, health, admin):
-    _timed_start(hass, "glacial", 75.0)
+async def test_an_excluded_integration_is_not_named_for_a_slow_start(hass, health, admin, freezer):
+    _timed_start(hass, freezer, "glacial", 75.0)
     health.health_store.exclusions["integrations"] = ["glacial"]
     findings = (await _scan(hass, health, admin))["findings"]
     assert not [f for f in findings if f["problem"] == "integration_slow_start"]
@@ -910,7 +917,7 @@ async def test_the_panel_keeps_log_lines_and_crash_frames_whole_while_agents_rea
     from tests.log_fixtures import attach_log_store, make_log_entry, make_log_store
 
     raw = "Could not open /config/custom_components/slowpoke/cache.json at 192.168.1.20"
-    attach_log_store(hass, make_log_store([make_log_entry(name="custom_components.slowpoke.api", message=raw)]))
+    await attach_log_store(hass, make_log_store([make_log_entry(name="custom_components.slowpoke.api", message=raw)]))
     scrubbed = "Could not open <redacted-path> at <redacted-ip>"
     dump_raw = ("Fatal Python error: Segmentation fault\n\nCurrent thread 0x1 [python3] (most recent call first):\n"
                 '  File "/usr/src/homeassistant/homeassistant/util/dt.py", line 234 in parse_datetime\n\n')
@@ -1022,19 +1029,14 @@ async def test_a_section_that_does_not_finish_keeps_none_of_the_places_or_users_
     assert scan[SEEN_KEY]["users"] == {"u1": {"name": "Ann", "admin": False}}
 
 
-async def test_a_large_database_names_how_long_the_recorder_keeps_history(hass, monkeypatch):
+@pytest.mark.parametrize("recorder_config", [{"purge_keep_days": 365}])
+async def test_a_large_database_names_how_long_the_recorder_keeps_history(recorder_mock, hass, monkeypatch):
     """The finding carries the Recorder's retention, which a large database often comes from."""
-    from unittest.mock import create_autospec
-
-    from homeassistant.components.recorder import core as recorder_core
     from custom_components.phoenix_mcp.health import sections
     from custom_components.phoenix_mcp.health.context import ScanContext
     from custom_components.phoenix_mcp.health.store import HealthSettings
 
-    recorder = create_autospec(recorder_core.Recorder, instance=True)
-    recorder.keep_days = 365
-    monkeypatch.setattr("homeassistant.components.recorder.get_instance", lambda _hass: recorder)
-    hass.config.components.add("recorder")
+    assert recorder_mock.keep_days == 365
 
     async def huge(_ctx):
         return 50_000.0

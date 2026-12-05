@@ -128,7 +128,7 @@ def _topology():
 async def matter_home(hass: HomeAssistant, hass_admin_user) -> AsyncGenerator[MagicMock]:
     """Home Assistant's Matter integration over a mocked client with four nodes, as in Core's tests."""
     nodes = [_node(name) for name in ("eve_energy_plug", "eve_contact_sensor", "mock_onoff_light", "fritz_bridge")]
-    with patch("homeassistant.components.matter.MatterClient", autospec=True) as client_class:
+    with patch("homeassistant.components.matter.MatterClient", autospec=True) as client_class:  # Core cannot: the Matter server is a separate process; this is its websocket client, as in Core's Matter tests
         client = client_class.return_value
 
         async def listen(init_ready: asyncio.Event | None) -> None:
