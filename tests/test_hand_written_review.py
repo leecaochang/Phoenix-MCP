@@ -97,12 +97,14 @@ def _edit(alias: str = "Approved") -> dict:
             "expected_hash": content_hash({"alias": "Hello", "sequence": []})}
 
 
-@pytest.mark.parametrize("tool, args", [("edit_script", _edit()), ("delete_script", {"script_id": "hello"})])
-async def test_an_allowed_change_is_sent_for_review_then_written(hass, env, tool, args):
+@pytest.mark.parametrize("tool", ["edit_script", "delete_script"])
+async def test_an_allowed_change_is_sent_for_review_then_written(hass, env, tool):
+    # Built when the test runs: the hash is keyed per run, so one computed at collection can go stale.
+    args = _edit() if tool == "edit_script" else {"script_id": "hello"}
     key = _key(cap_script_write="allow")
     data, pending = _admit(hass, key)
-    _content, outcome, _ = await _call_tool(tool, dict(args), key, hass, data)
-    assert outcome == "pending_approval"
+    content, outcome, _ = await _call_tool(tool, dict(args), key, hass, data)
+    assert outcome == "pending_approval", content
     assert (env / "my_scripts.yaml").read_text() == SCRIPTS
     _content, outcome, _ = await async_execute_approved_tool(tool, pending[0]["args"], key, hass, data)
     assert outcome == "allowed"
