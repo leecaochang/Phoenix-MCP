@@ -33,7 +33,6 @@ _CORE_PATCHES = (
 # Unbound Core mocks still in a file. Lower a count when a test moves to real Core;
 # never raise one or add a file.
 _CORE_MOCK_ALLOWANCE = {
-    "test_admin_approval_endpoints.py": 53,
     "test_admin_preset_endpoints.py": 1,
     "test_admin_version_endpoints.py": 1,
     "test_admin_view.py": 1,
@@ -49,7 +48,6 @@ _CORE_MOCK_ALLOWANCE = {
     "test_health_security.py": 4,
     "test_health_unused.py": 2,
     "test_history_newest_first.py": 1,
-    "test_home_companion.py": 18,
     "test_init.py": 3,
     "test_malformed_selectors_never_widen.py": 1,
     "test_mcp_analysis_tools.py": 2,

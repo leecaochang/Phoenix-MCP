@@ -15,6 +15,7 @@ from datetime import timedelta
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components import persistent_notification
 from homeassistant.core import callback
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
@@ -27,6 +28,7 @@ from custom_components.phoenix_mcp.approvals import (
     STATUS_FAILED,
     STATUS_PENDING,
     STATUS_REJECTED,
+    notification_id_for_approval,
 )
 from custom_components.phoenix_mcp.const import DOMAIN, ACCESS_KEY_PREFIX
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord
@@ -121,6 +123,17 @@ def _make_data(_store):
 
 def _make_admin_request(body: bytes = b"", query: dict | None = None) -> SimpleNamespace:
     return SimpleNamespace(body=body, query=query or {})
+
+
+def _show_notification(approval_id: str) -> None:
+    """Put up the approval's notification, as queueing it would."""
+    persistent_notification.async_create(RUNTIME.hass, "approve?", notification_id=notification_id_for_approval(approval_id))
+
+
+def _notified(approval_id: str) -> bool:
+    """Whether Home Assistant holds the approval's persistent notification now."""
+    shown = persistent_notification._async_get_or_create_notifications(RUNTIME.hass)
+    return notification_id_for_approval(approval_id) in shown
 
 
 class _Route:
@@ -245,16 +258,16 @@ class TestApprovalDelete:
     @pytest.mark.asyncio
     async def test_delete_cancels_pending(self):
         _make_store(pending=[_make_pending("appr_a")])
+        _show_notification("appr_a")
         view = _Route(APPROVAL)
         request = _make_admin_request()
 
-        with \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
-            resp = await view.delete(request, approval_id="appr_a")
+        resp = await view.delete(request, approval_id="appr_a")
 
         body = json.loads(resp.text)
         assert body["status"] == STATUS_CANCELLED
         assert body["closure_reason"] == "admin_cancelled"
+        assert not _notified("appr_a")
 
     @pytest.mark.asyncio
     async def test_delete_idempotent_on_terminal(self):
@@ -293,9 +306,7 @@ class TestApprovalReject:
         body = json.dumps({"reason": "not_safe"}).encode()
         request = _make_admin_request(body=body)
 
-        with \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
-            resp = await view.post(request, approval_id="appr_a")
+        resp = await view.post(request, approval_id="appr_a")
 
         out = json.loads(resp.text)
         assert out["status"] == STATUS_REJECTED
@@ -308,9 +319,8 @@ class TestApprovalReject:
         _make_store(pending=[_make_pending("appr_a")])
         pending = json.loads((await _Route(APPROVAL).get(_make_admin_request(), approval_id="appr_a")).text)
         assert "agent_outcome" not in pending
-        with patch("homeassistant.components.persistent_notification.async_dismiss"):
-            await _Route(REJECT).post(_make_admin_request(body=json.dumps({"reason": "keep it for now"}).encode()),
-                                      approval_id="appr_a")
+        await _Route(REJECT).post(_make_admin_request(body=json.dumps({"reason": "keep it for now"}).encode()),
+                                  approval_id="appr_a")
         out = json.loads((await _Route(APPROVAL).get(_make_admin_request(), approval_id="appr_a")).text)
         heard = json.loads(out["agent_outcome"])
         assert heard["status"] == "rejected"
@@ -322,9 +332,7 @@ class TestApprovalReject:
         view = _Route(REJECT)
         request = _make_admin_request(body=b"{}")
 
-        with \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
-            resp = await view.post(request, approval_id="appr_a")
+        resp = await view.post(request, approval_id="appr_a")
 
         out = json.loads(resp.text)
         assert out["status"] == STATUS_REJECTED
@@ -374,9 +382,7 @@ class TestApprovalApprove:
         async def _fake_executor(name, args, tok, hass, data):
             return ({"content": [{"type": "text", "text": '{"success": true}'}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request, approval_id="appr_a")
 
         out = json.loads(resp.text)
@@ -410,9 +416,7 @@ class TestApprovalApprove:
             ]
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_observing_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_observing_executor):
             resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 200
@@ -443,9 +447,7 @@ class TestApprovalApprove:
         request = _make_admin_request(body=b"{}")
 
         executor = AsyncMock()
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
             resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 503
@@ -467,9 +469,7 @@ class TestApprovalApprove:
         request = _make_admin_request(body=b"{}")
 
         executor = AsyncMock()
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
             resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 409
@@ -511,9 +511,7 @@ class TestApprovalApprove:
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
         executor = AsyncMock(side_effect=_blocked_executor)
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
             first_task = asyncio.create_task(
                 view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
             )
@@ -538,11 +536,11 @@ class TestApprovalApprove:
         view = _Route(APPROVE)
         executor = AsyncMock()
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("custom_components.phoenix_mcp.admin.approvals.utcnow", return_value=deadline), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("custom_components.phoenix_mcp.admin.approvals.fire_approval_resolved_event"):
+        with (
+            patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor),
+            patch("custom_components.phoenix_mcp.admin.approvals.utcnow", return_value=deadline),
+            patch("custom_components.phoenix_mcp.admin.approvals.fire_approval_resolved_event"),
+        ):
             response = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
 
         assert response.status == 409
@@ -560,13 +558,14 @@ class TestApprovalApprove:
         )
         store = _make_store(pending=[pending], access_keys=[access_key])
         data = _make_data(store)
+        _show_notification("appr_a")
         view = _Route(APPROVE)
         executor = AsyncMock()
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("custom_components.phoenix_mcp.admin.approvals.fire_approval_resolved_event") as resolved:
+        with (
+            patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor),
+            patch("custom_components.phoenix_mcp.admin.approvals.fire_approval_resolved_event") as resolved,
+        ):
             response = await view.post(
                 _make_admin_request(body=b"{}"), approval_id="appr_a",
             )
@@ -579,6 +578,7 @@ class TestApprovalApprove:
         resolved.assert_called_once()
         assert resolved.call_args.args[1].status == STATUS_EXPIRED
         assert data.audit.record.call_args.kwargs["method"] == "approval/expired"
+        assert not _notified("appr_a")
 
     @pytest.mark.asyncio
     async def test_reject_at_the_exact_deadline_closes_as_expired(self):
@@ -588,8 +588,7 @@ class TestApprovalApprove:
         store = _make_store(pending=[pending], access_keys=[_make_access_key("tok-1", cap_restart="confirm")])
         view = _Route(REJECT)
 
-        with (patch("custom_components.phoenix_mcp.admin.approvals.utcnow", return_value=deadline),
-              patch("homeassistant.components.persistent_notification.async_dismiss")):
+        with patch("custom_components.phoenix_mcp.admin.approvals.utcnow", return_value=deadline):
             response = await view.post(
                 _make_admin_request(body=b'{"reason": "not now"}'), approval_id="appr_a",
             )
@@ -610,10 +609,9 @@ class TestApprovalApprove:
         data = _make_data(store)
         view = _Route(REJECT)
 
-        with patch("homeassistant.components.persistent_notification.async_dismiss"):
-            response = await view.post(
-                _make_admin_request(body=b'{"reason": "not now"}'), approval_id="appr_a",
-            )
+        response = await view.post(
+            _make_admin_request(body=b'{"reason": "not now"}'), approval_id="appr_a",
+        )
 
         stored = next(r for r in store.get_pending_approvals() if r["id"] == "appr_a")
         assert response.status == 200
@@ -645,9 +643,7 @@ class TestApprovalApprove:
         store.async_lock.release()
 
         await update_task
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
             response = await approve_task
 
         stored = next(r for r in store.get_pending_approvals() if r["id"] == "appr_a")
@@ -668,9 +664,7 @@ class TestApprovalApprove:
         async def _fake_executor(name, args, tok, hass, data):
             return ({"content": [{"type": "text", "text": '{"success": true}'}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request, approval_id="appr_a")
 
         assert json.loads(resp.text)["status"] == STATUS_APPROVED
@@ -689,9 +683,7 @@ class TestApprovalApprove:
             store.get_pending_approvals()[0]["closure_reason"] = "admin_cancelled"
             return ({"content": [{"type": "text", "text": '{"success": true}'}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor_that_resolves_elsewhere), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor_that_resolves_elsewhere):
             resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 409
@@ -721,9 +713,7 @@ class TestApprovalApprove:
         async def _failing_executor(name, args, tok, hass, data):
             return ({"content": [{"type": "text", "text": "Restart failed."}], "isError": True}, "denied", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_failing_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_failing_executor):
             resp = await view.post(request, approval_id="appr_a")
 
         out = json.loads(resp.text)
@@ -745,9 +735,7 @@ class TestApprovalApprove:
         async def _executor(name, args, tok, hass, data):
             return _tool_uncertain({"status": "unknown", "note": "may have landed"}), "invalid_request", "x"
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor):
             resp = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
 
         out = json.loads(resp.text)
@@ -776,9 +764,7 @@ class TestApprovalApprove:
             result = _tool_refused_before_write(text) if refused else _tool_error(text)
             return result, "invalid_request", "restart_ha"
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor):
             resp = await view.post(request, approval_id="appr_a")
 
         out = json.loads(resp.text)
@@ -792,9 +778,7 @@ class TestApprovalApprove:
         view = _Route(APPROVE)
         request = _make_admin_request(body=b"{}")
 
-        with \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
-            resp = await view.post(request, approval_id="appr_a")
+        resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 404
         assert json.loads(resp.text)["error"] == "not_found"
@@ -816,8 +800,7 @@ class TestApprovalApprove:
         body = json.dumps({"approval_ids": ["appr_a"]}).encode() if batch else b"{}"
         executor = AsyncMock()
 
-        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
             resp = await (view.post(_make_admin_request(body=body)) if batch
                           else view.post(_make_admin_request(body=body), approval_id="appr_a"))
 
@@ -838,9 +821,7 @@ class TestApprovalApprove:
         view = _Route(APPROVE)
         request = _make_admin_request(body=b"{}")
 
-        with \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
-            resp = await view.post(request, approval_id="appr_a")
+        resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 403
         assert json.loads(resp.text)["error"] == "forbidden"
@@ -871,9 +852,7 @@ class TestApprovalApprove:
             assert name == MESA_APPROVED_EXECUTOR
             return ({"content": [{"type": "text", "text": '{"success": true}'}]}, "allowed", "svc")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request, approval_id="appr_m")
 
         out = json.loads(resp.text)
@@ -890,9 +869,7 @@ class TestApprovalApprove:
         view = _Route(APPROVE)
         request = _make_admin_request(body=b"{}")
 
-        with \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
-            resp = await view.post(request, approval_id="appr_a")
+        resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 503
         cancelled = next(r for r in store.get_pending_approvals() if r["id"] == "appr_a")
@@ -959,9 +936,7 @@ class TestApprovalClaimSignal:
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
         self_ref = self
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request, approval_id="appr_a")
 
         assert json.loads(resp.text)["status"] == STATUS_APPROVED
@@ -978,18 +953,17 @@ class TestApprovalClaimSignal:
         view = _Route(APPROVE)
         request = _make_admin_request(body=b"{}")
 
-        dismissed_during_execution: list[int] = []
+        _show_notification("appr_a")
+        shown_during_execution: list[bool] = []
 
         async def _fake_executor(name, args, tok, hass_, data_):
-            dismissed_during_execution.append(dismiss.call_count)
+            shown_during_execution.append(_notified("appr_a"))
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss") as dismiss:
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             await view.post(request, approval_id="appr_a")
 
-        assert dismissed_during_execution == [1]
+        assert shown_during_execution == [False]
 
     @pytest.mark.asyncio
     async def test_successful_approve_never_releases(self):
@@ -1006,9 +980,7 @@ class TestApprovalClaimSignal:
         async def _fake_executor(name, args, tok, hass_, data_):
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             await view.post(request, approval_id="appr_a")
 
         assert self._claim_events() == [("appr_a", True)]
@@ -1029,11 +1001,8 @@ class TestApprovalClaimSignal:
         view = _Route(APPROVE)
         request = _make_admin_request(body=b"{}")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool",
-                   side_effect=RuntimeError("boom")), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("homeassistant.components.persistent_notification.async_create") as create:
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool",
+                   side_effect=RuntimeError("boom")):
             resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 500
@@ -1043,7 +1012,7 @@ class TestApprovalClaimSignal:
         # Not released back to pending, so no claimed=False and no notification
         # inviting a second attempt.
         assert self._claim_events() == [("appr_a", True)]
-        assert create.call_count == 0
+        assert not _notified("appr_a")
         assert "appr_a" not in data.approvals_in_progress
 
     @pytest.mark.asyncio
@@ -1058,10 +1027,7 @@ class TestApprovalClaimSignal:
             RuntimeError("raised after the side effect landed"),
             ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha"),
         ])
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("homeassistant.components.persistent_notification.async_create"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
             first = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
             second = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
 
@@ -1086,11 +1052,8 @@ class TestApprovalClaimSignal:
 
         from custom_components.phoenix_mcp.tool_dispatch import ExecutorNotRegistered
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool",
-                   side_effect=ExecutorNotRegistered("no such tool")), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("homeassistant.components.persistent_notification.async_create") as create:
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool",
+                   side_effect=ExecutorNotRegistered("no such tool")):
             resp = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
 
         assert resp.status == 400
@@ -1098,7 +1061,7 @@ class TestApprovalClaimSignal:
         assert stored["status"] == STATUS_PENDING
         assert "execution_started_at" not in stored
         assert self._claim_events() == [("appr_a", True), ("appr_a", False)]
-        assert create.call_count == 1
+        assert _notified("appr_a"), "a retryable approval is offered again"
 
     @pytest.mark.asyncio
     async def test_a_real_executor_raising_KeyError_is_not_treated_as_a_missing_one(self):
@@ -1121,10 +1084,7 @@ class TestApprovalClaimSignal:
             applied.append("side effect landed")
             raise KeyError("a lookup inside the executor, long after the write")
 
-        with \
-             patch.dict(tool_catalog._EXECUTOR_REGISTRY, {"restart_ha": _executor}), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("homeassistant.components.persistent_notification.async_create"):
+        with patch.dict(tool_catalog._EXECUTOR_REGISTRY, {"restart_ha": _executor}):
             first = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
             second = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
 
@@ -1157,10 +1117,7 @@ class TestApprovalClaimSignal:
             applied.append("should never run")
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
-        with \
-             patch.dict(tool_catalog._EXECUTOR_REGISTRY, {"restart_ha": _executor}), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("homeassistant.components.persistent_notification.async_create"):
+        with patch.dict(tool_catalog._EXECUTOR_REGISTRY, {"restart_ha": _executor}):
             resp = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_a")
 
         assert resp.status == 409
@@ -1197,9 +1154,7 @@ class TestApprovalAuditLogging:
         view = _Route(REJECT)
         request = _make_admin_request(body=json.dumps({"reason": "not_safe"}).encode())
 
-        with \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
-            resp = await view.post(request, approval_id="appr_a")
+        resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 200
         # The entry exists and is filterable by a canonical outcome (would be
@@ -1219,9 +1174,7 @@ class TestApprovalAuditLogging:
         async def _fake_executor(name, args, tok, hass, data):
             return ({"content": [{"type": "text", "text": '{"success": true}'}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request, approval_id="appr_a")
 
         assert resp.status == 200
@@ -1256,8 +1209,7 @@ class TestClosuresKeepTheQueuingRequest:
         _make_store(pending=[_make_pending("appr_a", expires_at=overdue, **QUEUED_BY)],
                     access_keys=[_make_access_key("tok-1", cap_restart="confirm")])
         method = "DELETE" if route == APPROVAL else "POST"
-        with patch("homeassistant.components.persistent_notification.async_dismiss"):
-            response = await RUNTIME.client.request(method, route.format(approval_id="appr_a"), json={})
+        response = await RUNTIME.client.request(method, route.format(approval_id="appr_a"), json={})
         assert response.status in (200, 409)
         general, trail = _rows("approval/expired")
         assert trail == []
@@ -1273,8 +1225,7 @@ class TestClosuresKeepTheQueuingRequest:
         _make_store(pending=[_make_pending("appr_a", **QUEUED_BY)],
                     **{"access_keys": [_make_access_key("tok-1", cap_restart="confirm")], **setup})
         executor = AsyncMock()
-        with (patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor),
-              patch("homeassistant.components.persistent_notification.async_dismiss")):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
             response = await _Route(APPROVE).post(_make_admin_request(body=b"{}"), approval_id="appr_a")
         assert response.status >= 400
         executor.assert_not_awaited()
@@ -1286,9 +1237,8 @@ class TestClosuresKeepTheQueuingRequest:
     async def test_an_interrupted_execution_names_its_queuing_request_and_the_approving_request(self):
         _make_store(pending=[_make_pending("appr_a", **QUEUED_BY)],
                     access_keys=[_make_access_key("tok-1", cap_restart="confirm")])
-        with (patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool",
-                    side_effect=RuntimeError("boom")),
-              patch("homeassistant.components.persistent_notification.async_dismiss")):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool",
+                    side_effect=RuntimeError("boom")):
             response = await RUNTIME.client.post(APPROVE.format(approval_id="appr_a"), json={})
         assert response.status == 500
         _, trail = _rows("approval/failed")
@@ -1333,10 +1283,7 @@ class TestBatchApprove:
                 return ({"content": [{"type": "text", "text": "boom"}], "isError": True}, "invalid_request", "x")
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("homeassistant.components.persistent_notification.async_create"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request)
 
         out = json.loads(resp.text)
@@ -1367,9 +1314,7 @@ class TestBatchApprove:
             seen.append(name)
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request)
 
         out = json.loads(resp.text)
@@ -1399,10 +1344,7 @@ class TestBatchApprove:
                 return ({"content": [{"type": "text", "text": "boom"}], "isError": True}, "invalid_request", "x")
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("homeassistant.components.persistent_notification.async_create"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request)
 
         out = json.loads(resp.text)
@@ -1431,10 +1373,7 @@ class TestBatchApprove:
         async def _fake_executor(name, args, tok, hass, data):
             return ({"content": [{"type": "text", "text": "nope"}], "isError": True}, "invalid_request", "x")
 
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"), \
-             patch("homeassistant.components.persistent_notification.async_create"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
             resp = await view.post(request)
 
         out = json.loads(resp.text)
@@ -1449,9 +1388,7 @@ class TestBatchApprove:
             [access_key], ["appr_a", "appr_b"], kill_switch=True,
         )
         executor = AsyncMock()
-        with \
-             patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", executor):
             resp = await view.post(request)
 
         out = json.loads(resp.text)
@@ -1518,11 +1455,7 @@ async def test_approved_executor_carries_current_authority_across_wait(change):
         effects.append("mutation")
         return {"content": []}, "allowed", "test"
 
-    with (
-        patch.dict(tool_catalog._EXECUTOR_REGISTRY, {"set_entity": executor}),
-        patch("homeassistant.components.persistent_notification.async_dismiss"),
-        patch("homeassistant.components.persistent_notification.async_create"),
-    ):
+    with patch.dict(tool_catalog._EXECUTOR_REGISTRY, {"set_entity": executor}):
         task = asyncio.create_task(view.post(
             _make_admin_request(body=b"{}"), approval_id="appr_registry"
         ))
@@ -1583,8 +1516,7 @@ class TestApprovalSecretValue:
             seen.append(approval_secret_value())
             return ({"content": [{"type": "text", "text": "{}"}]}, "allowed", "restart_ha")
 
-        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor), \
-             patch("homeassistant.components.persistent_notification.async_dismiss"):
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor):
             resp = await _Route(APPROVE).post(
                 _make_admin_request(body=json.dumps({"secret_value": self.VALUE}).encode()), approval_id="appr_a")
             await RUNTIME.hass.async_block_till_done()

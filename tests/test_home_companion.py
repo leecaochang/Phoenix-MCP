@@ -7,7 +7,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from custom_components.phoenix_mcp.catalog_text import voice_text
-from homeassistant.core import ServiceCall, ServiceRegistry, callback
+from homeassistant.const import EVENT_CALL_SERVICE
+from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp import agent_chat, home_companion, home_companion_turn, tool_catalog, tool_defs, tool_dispatch
 from custom_components.phoenix_mcp.llm import accounts as llm_accounts
@@ -50,6 +52,25 @@ async def companion(hass, access_key_store):
     if data.sensor_flush_cancel:
         data.sensor_flush_cancel()
 
+
+
+# Entity domains whose real services a companion request could reach.
+_SERVICE_DOMAINS = ("homeassistant", "light", "fan", "lock", "cover", "climate", "media_player", "vacuum", "valve", "switch")
+
+
+@pytest.fixture
+async def service_calls(hass: HomeAssistant) -> list[dict]:
+    """Every service call Core runs, with the real entity services registered to receive it."""
+    for domain in _SERVICE_DOMAINS:
+        assert await async_setup_component(hass, domain, {})
+    calls: list[dict] = []
+
+    @callback
+    def _record(event) -> None:
+        calls.append(dict(event.data))
+
+    hass.bus.async_listen(EVENT_CALL_SERVICE, _record)
+    return calls
 
 async def rpc(hass, companion, name='home_request', args=None, method='tools/call'):
     data, access_key, _, _ = companion
@@ -125,9 +146,8 @@ async def test_single_external_catalog_and_no_resource_backdoor(hass,companion):
 
 
 @pytest.mark.parametrize('name',['phoenix_request','get_state','read_file','call_service','HassTurnOn','intent__HassTurnOn'])
-async def test_guessed_external_calls_never_dispatch(hass,companion,name):
-    with patch.object(ServiceRegistry,'async_call',AsyncMock()) as service:
-        result = await rpc(hass,companion,name,{'entity_id':'light.selected'})
+async def test_guessed_external_calls_never_dispatch(hass,companion,name, service_calls):
+    result = await rpc(hass,companion,name,{'entity_id':'light.selected'})
     internal = tool_defs._NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(name, name)
     if internal not in tool_catalog._TOOL_HANDLERS:
         assert result[3] == 'invalid_request'
@@ -135,7 +155,7 @@ async def test_guessed_external_calls_never_dispatch(hass,companion,name):
     else:
         assert result[3] == 'denied'
         assert result[0]['result']['isError']
-    service.assert_not_awaited()
+    assert service_calls == []
     assert not companion[0].store.get_pending_approvals()
 
 
@@ -249,29 +269,27 @@ async def test_discovery_miss_then_grounded_room_control(hass,companion,monkeypa
     assert result['status'] == 'completed'
 
 
-async def test_failed_control_still_blocks_replacement_after_discovery(hass,companion,monkeypatch):
+async def test_failed_control_still_blocks_replacement_after_discovery(hass,companion,monkeypatch, service_calls):
     scripted(monkeypatch, [[('light__HassLightSet',{'name':'light.other','brightness':40})],
         [('search_entities',{'domain':'light'})],
         [('light__HassLightSet',{'name':'light.selected','brightness':40})],
         json.dumps({'status':'completed','message':'Done.'})])
-    with patch.object(ServiceRegistry,'async_call',AsyncMock()) as service:
-        result = payload(await rpc(hass,companion))
+    result = payload(await rpc(hass,companion))
     assert result['status'] == 'refused'
-    service.assert_not_awaited()
+    assert service_calls == []
 
 
 @pytest.mark.parametrize('name',['read_file','home_request','call_service'])
-async def test_internal_hallucinations_and_recursion_refused(hass,companion,monkeypatch,name):
+async def test_internal_hallucinations_and_recursion_refused(hass,companion,monkeypatch,name, service_calls):
     scripted(monkeypatch,[[(name,{'request':'again'})],json.dumps({'status':'refused','message':'Unavailable.'})])
-    with patch.object(ServiceRegistry,'async_call',AsyncMock()) as service:
-        result=payload(await rpc(hass,companion))
+    result=payload(await rpc(hass,companion))
     assert result['status']=='refused'
-    service.assert_not_awaited()
+    assert service_calls == []
     assert not companion[0].store.get_pending_approvals()
 
 
 @pytest.mark.parametrize('change',['scope','revoke','settings','account'])
-async def test_drift_during_provider_wait_stops_before_write(hass,companion,monkeypatch,change):
+async def test_drift_during_provider_wait_stops_before_write(hass,companion,monkeypatch,change, service_calls):
     data,access_key,store,account=companion
     async def mutate(_):
         if change=='scope':
@@ -283,10 +301,9 @@ async def test_drift_during_provider_wait_stops_before_write(hass,companion,monk
         else:
             await store.delete(account)
     scripted(monkeypatch,[[('light__HassLightSet',{'name':'light.selected','brightness':40})]],before=mutate)
-    with patch.object(ServiceRegistry,'async_call',AsyncMock()) as service:
-        result=await rpc(hass,companion)
+    result=await rpc(hass,companion)
     assert ('error' in result[0]) or payload(result)['status']=='authority_lost'
-    service.assert_not_awaited()
+    assert service_calls == []
     assert not data.home_companion_active
 
 
@@ -313,7 +330,7 @@ async def test_invalid_input_sends_no_provider_request(hass,companion,monkeypatc
 
 
 @pytest.mark.parametrize('mode',['confirm','read_only'])
-async def test_mesa_gate_remains_effective_and_approval_ends_batch(hass,companion,monkeypatch,mode):
+async def test_mesa_gate_remains_effective_and_approval_ends_batch(hass,companion,monkeypatch,mode, service_calls):
     from custom_components.phoenix_mcp.mesa import async_setup_mesa
     from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
     from homeassistant.helpers import entity_registry as er
@@ -331,9 +348,8 @@ async def test_mesa_gate_remains_effective_and_approval_ends_batch(hass,companio
     if mode == 'read_only':
         rounds.append(json.dumps({'status':'completed','message':'Incorrect completion claim.'}))
     scripted(monkeypatch,rounds)
-    with patch.object(ServiceRegistry,'async_call',AsyncMock()) as service:
-        result=payload(await rpc(hass,companion))
-    service.assert_not_awaited()
+    result=payload(await rpc(hass,companion))
+    assert service_calls == []
     if mode=='confirm':
         assert result['status']=='pending_approval' and len(result['review_urls'])==1
         assert len(data.store.get_pending_approvals())==1
@@ -343,7 +359,7 @@ async def test_mesa_gate_remains_effective_and_approval_ends_batch(hass,companio
         assert not data.store.get_pending_approvals()
 
 
-async def test_a_confirm_refusal_with_no_registry_entry_reads_as_refused_when_the_turn_then_fails(hass,companion,monkeypatch):
+async def test_a_confirm_refusal_with_no_registry_entry_reads_as_refused_when_the_turn_then_fails(hass,companion,monkeypatch, service_calls):
     """MESA refuses before dispatch, so a provider failure afterwards is not an unknown outcome."""
     from custom_components.phoenix_mcp.mesa import async_setup_mesa
     from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
@@ -358,10 +374,9 @@ async def test_a_confirm_refusal_with_no_registry_entry_reads_as_refused_when_th
     hass.bus.async_listen('phoenix_mcp_mesa_blocked', callback(lambda event: blocked.append(event)))
     # One control round and no answer: the next provider round fails.
     scripted(monkeypatch,[[('light__HassLightSet',{'name':'light.selected','brightness':40})]])
-    with patch.object(ServiceRegistry,'async_call',AsyncMock()) as service:
-        result=payload(await rpc(hass,companion))
+    result=payload(await rpc(hass,companion))
     await hass.async_block_till_done()
-    service.assert_not_awaited()
+    assert service_calls == []
     assert result['status']=='refused', result
     assert not data.agent_recovery.blocks(access_key.id)
     assert [event.data['rule_applied'] for event in blocked]==['mesa:confirm_unbound']
@@ -408,26 +423,24 @@ async def test_a_read_only_reply_keeps_its_answer_when_the_format_is_wrong(hass,
 
 
 @pytest.mark.parametrize('answer', ['{"status":"success","message":"Done."}', 'I turned it on.', '{"status":"completed"}'])
-async def test_a_reply_after_a_proposed_command_must_keep_the_required_shape(hass,companion,monkeypatch,answer):
+async def test_a_reply_after_a_proposed_command_must_keep_the_required_shape(hass,companion,monkeypatch,answer, service_calls):
     # Vetoed by the preflight check, so nothing ran, but a command was proposed.
     scripted(monkeypatch,[[('intent__HassTurnOn',{'entity_id':'light.selected'})],answer,answer])
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report=payload(await rpc(hass,companion,args={'request':'Turn on the selected lamp.'}))
+    report=payload(await rpc(hass,companion,args={'request':'Turn on the selected lamp.'}))
     assert report['status']=='invalid_output' and 'Done' not in report['message'] and 'turned' not in report['message']
-    service.assert_not_awaited()
+    assert service_calls == []
 
 
-async def test_a_read_answered_in_prose_is_corrected_once_instead_of_discarded(hass,companion,monkeypatch):
+async def test_a_read_answered_in_prose_is_corrected_once_instead_of_discarded(hass,companion,monkeypatch, service_calls):
     transcripts=[]
     catalogs=scripted(monkeypatch,[[('get_state',{'entity_id':'sensor.temperature','projection':{'kind':'compact'}})],
                                    'It is 23 degrees.', json.dumps({'status':'completed','message':'It is 23 degrees.'})],
                       transcripts=transcripts)
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report=payload(await rpc(hass,companion))
+    report=payload(await rpc(hass,companion))
     # A plain state read is still reported from the state itself.
     assert report['status']=='completed' and 'temperature: 23' in report['message']
     assert len(catalogs)==3 and closed(catalogs) and 'did not pass validation' in json.dumps(transcripts[-1])
-    service.assert_not_awaited()
+    assert service_calls == []
 
 
 async def test_invalid_final_reply_after_control_reports_possible_effects_without_retry(hass,companion,monkeypatch):
@@ -865,13 +878,12 @@ async def test_invalid_native_proposal_is_corrected_before_claiming_any_write(ha
     assert data.agent_recovery.records(access_key.id) == []
 
 
-async def test_repeated_invalid_native_proposals_never_claim_or_attempt_a_write(hass, companion, monkeypatch):
+async def test_repeated_invalid_native_proposals_never_claim_or_attempt_a_write(hass, companion, monkeypatch, service_calls):
     catalogs = scripted(monkeypatch, [[('intent__HassTurnOff', {'entity_id': 'light.selected'})]] * 2)
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion))
+    report = payload(await rpc(hass, companion))
     assert len(catalogs) == 2 and report['execution'] == 'not_attempted'
     assert report['status'] == 'provider_error'
-    service.assert_not_awaited()
+    assert service_calls == []
     assert companion[0].agent_recovery.records(companion[1].id) == []
 
 
@@ -904,14 +916,13 @@ async def test_invalid_proposal_after_received_control_keeps_receipt_without_rep
     ('zh-Hant', '把這個關掉。'), ('zh-TW', '把那個關掉。'), ('zh-HK', '把這些關掉。'), ('zh-Hant', '把它們關掉。'),
     ('zh-TW', '把它關掉。'), ('no', 'Slå av disse lampene.'), ('no-NO', 'Slå den av.'), ('NB-no', 'Slå den av.'),
 ])
-async def test_context_only_request_cannot_actuate_even_an_already_off_device(hass, companion, monkeypatch, language, utterance):
+async def test_context_only_request_cannot_actuate_even_an_already_off_device(hass, companion, monkeypatch, language, utterance, service_calls):
     catalogs = scripted(monkeypatch, [[('intent__HassTurnOff', {'domain': ['light']})]])
     data, access_key, _, _ = companion
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion, args={'request': utterance, 'language': language}))
+    report = payload(await rpc(hass, companion, args={'request': utterance, 'language': language}))
     assert len(catalogs) == 1
     assert report['status'] == 'clarification_needed' and report['execution'] == 'not_attempted'
-    service.assert_not_awaited()
+    assert service_calls == []
     assert not data.store.get_pending_approvals() and not data.agent_recovery.records(access_key.id)
 
 
@@ -927,31 +938,29 @@ def test_the_chinese_word_for_other_is_not_a_context_reference():
     ('media_player', 'media player'), ('vacuum', 'vacuum'), ('humidifier', 'humidifier'),
     ('input_boolean', 'input boolean'),
 ])
-async def test_household_device_nouns_cannot_supply_missing_context(hass, companion, monkeypatch, domain, noun):
+async def test_household_device_nouns_cannot_supply_missing_context(hass, companion, monkeypatch, domain, noun, service_calls):
     data, access_key, _, _ = companion
     eid = domain + '.household'
     hass.states.async_set(eid, 'off', {'friendly_name': 'Household ' + noun})
     access_key.permissions.entities[eid] = PermissionNode('GREEN')
     access_key.cap_physical_control = 'allow'
     scripted(monkeypatch, [[('intent__HassTurnOff', {'name': eid})]])
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion, args={'request': 'Turn that ' + noun + ' off.'}))
+    report = payload(await rpc(hass, companion, args={'request': 'Turn that ' + noun + ' off.'}))
     assert report['status'] == 'clarification_needed' and report['execution'] == 'not_attempted'
-    service.assert_not_awaited()
+    assert service_calls == []
     assert not data.store.get_pending_approvals() and not data.agent_recovery.records(access_key.id)
 
 
 @pytest.mark.parametrize('language', ['en', 'xx', 'cs', 'pt'])
-async def test_context_only_request_is_vetoed_whatever_language_the_caller_declares(hass, companion, monkeypatch, language):
+async def test_context_only_request_is_vetoed_whatever_language_the_caller_declares(hass, companion, monkeypatch, language, service_calls):
     _, access_key, _, _ = companion
     eid = 'switch.household'
     hass.states.async_set(eid, 'off', {'friendly_name': 'Household switch'})
     access_key.permissions.entities[eid] = PermissionNode('GREEN')
     access_key.cap_physical_control = 'allow'
     scripted(monkeypatch, [[('intent__HassTurnOff', {'name': eid})], 'Done.', 'Done.'])
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion, args={'request': 'Turn that switch off.', 'language': language}))
-    service.assert_not_awaited()
+    report = payload(await rpc(hass, companion, args={'request': 'Turn that switch off.', 'language': language}))
+    assert service_calls == []
     assert report['status'] == 'clarification_needed' and report['execution'] == 'not_attempted'
 
 
@@ -1093,30 +1102,28 @@ async def test_room_targets_follow_registry_area_even_when_names_suggest_other_r
 
 @pytest.mark.parametrize('malformed', ['not JSON', '{"status":"completed","message":"","read_answer":{"kind":"count","source":0}}',
                                        '{"status":"completed","message":"Two lights","read_answer":{"kind":"count","source":999}}'])
-async def test_invalid_count_report_gets_one_tools_free_correction(hass, companion, monkeypatch, malformed):
+async def test_invalid_count_report_gets_one_tools_free_correction(hass, companion, monkeypatch, malformed, service_calls):
     transcripts = []
     catalogs = scripted(monkeypatch, [[('search_entities', {'domain': 'light', 'limit': 1})], malformed,
                         json.dumps({'status': 'completed', 'message': 'Invented 999.', 'read_answer': {'kind': 'count', 'source': 0}})],
                         transcripts=transcripts)
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion, args={'request': 'How many lights in my house?'}))
+    report = payload(await rpc(hass, companion, args={'request': 'How many lights in my house?'}))
     assert report['status'] == 'completed' and 'Matching light entities in your permitted scope: 1.' in report['message']
     assert '999' not in report['message'] and report['execution'] == 'not_attempted'
     assert len(catalogs) == 3 and closed(catalogs)
     assert 'did not pass validation' in json.dumps(transcripts[-1])
-    service.assert_not_awaited()
+    assert service_calls == []
     assert not companion[0].agent_recovery.records(companion[1].id)
 
 
 @pytest.mark.parametrize('second', ['malformed again', [('intent__HassTurnOn', {'name': 'light.selected'})]])
-async def test_count_report_correction_cannot_dispatch_or_repeat(hass, companion, monkeypatch, second):
+async def test_count_report_correction_cannot_dispatch_or_repeat(hass, companion, monkeypatch, second, service_calls):
     catalogs = scripted(monkeypatch, [[('search_entities', {'domain': 'light', 'limit': 1})], 'malformed', second])
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion, args={'request': 'How many lights in my house?'}))
+    report = payload(await rpc(hass, companion, args={'request': 'How many lights in my house?'}))
     assert report['status'] in {'invalid_output', 'exhausted'}
     assert report['execution'] == 'not_attempted'
     assert len(catalogs) == 3 and closed(catalogs)
-    service.assert_not_awaited()
+    assert service_calls == []
     assert not companion[0].agent_recovery.records(companion[1].id)
 
 
@@ -1219,7 +1226,7 @@ async def test_household_receipts_readback_and_provider_failure_do_not_replay(ha
 
 
 @pytest.mark.parametrize('mode,expected', [('allow', 'completed'), ('confirm', 'pending_approval'), ('deny', 'refused')])
-async def test_companion_cover_capability_gate_is_preserved(hass, companion, monkeypatch, mode, expected):
+async def test_companion_cover_capability_gate_is_preserved(hass, companion, monkeypatch, mode, expected, service_calls):
     from homeassistant.helpers import entity_registry as er
     data, access_key, _, _ = companion
     er.async_get(hass).async_get_or_create('cover', 'test', 'household', suggested_object_id='household')
@@ -1228,10 +1235,10 @@ async def test_companion_cover_capability_gate_is_preserved(hass, companion, mon
     hass.states.async_set('cover.household', 'closed', {'friendly_name': 'Household cover', 'current_position': 0})
     args = {'name': 'cover.household', 'position': 40}
     scripted(monkeypatch, [[('intent__HassSetPosition', args)], json.dumps({'status': 'completed', 'message': 'Done.'})])
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion, args={'request': 'Set cover.household to 40 percent.'}))
+    report = payload(await rpc(hass, companion, args={'request': 'Set cover.household to 40 percent.'}))
     assert report['status'] == expected
-    assert service.await_count == (mode == 'allow')
+    assert [(c['domain'], c['service'], c['service_data'].get('position')) for c in service_calls] == (
+        [('cover', 'set_cover_position', 40)] if mode == 'allow' else [])
     assert bool(data.store.get_pending_approvals()) == (mode == 'confirm')
     assert not data.agent_recovery.blocks(access_key.id)
 
@@ -1247,13 +1254,12 @@ async def test_companion_cover_capability_gate_is_preserved(hass, companion, mon
     ('intent__HassCancelAllTimers', {'area': []}),
     ('intent__HassStopMoving', {'domain': ['valve']}),
 ])
-async def test_invalid_household_proposals_are_withheld_before_write_journaling(hass, companion, monkeypatch, tool, args):
+async def test_invalid_household_proposals_are_withheld_before_write_journaling(hass, companion, monkeypatch, tool, args, service_calls):
     data, access_key, _, _ = companion
     scripted(monkeypatch, [[(tool, args)], [(tool, args)]])
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion))
+    report = payload(await rpc(hass, companion))
     assert report['execution'] == 'not_attempted'
-    service.assert_not_awaited()
+    assert service_calls == []
     assert not data.store.get_pending_approvals() and not data.agent_recovery.records(access_key.id)
 
 
@@ -1277,7 +1283,7 @@ async def test_single_typo_corroborates_only_unique_explicit_target(hass, compan
         home_companion._turn.reset(context)
 
 
-async def test_ambiguity_guard_records_withheld_proposal_and_selected_provider(hass, companion, monkeypatch):
+async def test_ambiguity_guard_records_withheld_proposal_and_selected_provider(hass, companion, monkeypatch, service_calls):
     from custom_components.phoenix_mcp.conversation_log import recorder
     data, access_key, _, _ = companion
     await data.store.async_patch_settings(conversation_log_enabled=True)
@@ -1286,10 +1292,9 @@ async def test_ambiguity_guard_records_withheld_proposal_and_selected_provider(h
         hass.states.async_set(eid, 'off', {'friendly_name': 'Office light ' + part})
         access_key.permissions.entities[eid] = PermissionNode('GREEN')
     scripted(monkeypatch, [[('intent__HassTurnOn', {'name': 'light.office_doorway'})]])
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion, args={'request': 'Turn on the office light'}))
+    report = payload(await rpc(hass, companion, args={'request': 'Turn on the office light'}))
     assert report['status'] == 'clarification_needed'
-    service.assert_not_awaited()
+    assert service_calls == []
     log = recorder(data)
     entry = log.detail(log.query()['entries'][0]['id'])
     error = next(event['payload'] for event in entry['events'] if event['kind'] == 'error')
@@ -1330,7 +1335,7 @@ async def test_a_read_too_large_for_the_request_is_withheld_so_the_model_can_nar
 
 
 @pytest.mark.parametrize('control', [False, True])
-async def test_only_a_clarification_without_a_proposed_command_keeps_the_models_text(hass, companion, monkeypatch, control):
+async def test_only_a_clarification_without_a_proposed_command_keeps_the_models_text(hass, companion, monkeypatch, control, service_calls):
     question = 'Two lamps match. Which one did you mean?'
     rounds = [[('search_entities', {'domain': 'light', 'query': 'lamp'})]]
     if control:
@@ -1338,12 +1343,11 @@ async def test_only_a_clarification_without_a_proposed_command_keeps_the_models_
         rounds.append([('intent__HassTurnOn', {'entity_id': 'light.selected'})])
     rounds.append(json.dumps({'status': 'clarification_needed', 'message': question}))
     scripted(monkeypatch, rounds)
-    with patch.object(ServiceRegistry, 'async_call', AsyncMock()) as service:
-        report = payload(await rpc(hass, companion, args={'request': 'What is the lamp doing?'}))
+    report = payload(await rpc(hass, companion, args={'request': 'What is the lamp doing?'}))
     assert report['status'] == 'clarification_needed' and report['execution'] == 'not_attempted'
     assert 'complete request' in report['message']
     assert (question in report['message']) is not control
-    service.assert_not_awaited()
+    assert service_calls == []
 
 
 @pytest.mark.parametrize('reported', [True, False])
