@@ -308,7 +308,9 @@ Phoenix also masks substitutions that a password or key uses, even through anoth
 
 Phoenix works out a file's device from the file name, the device name it states and any `use_address` or static IP. A key limited to some devices reads only their files. A file that states its own name and matches no device follows the capability alone.
 
-A file whose device Phoenix can't tell, such as a shared package or a deleted file, needs a key that reaches every ESPHome device.
+If a file gets its settings from packages, as one made from a Device Builder template does, Phoenix checks it against the full configuration the Device Builder validates. Phoenix takes the device from that configuration's final name and address.
+
+If Phoenix still can't tell a file's device, as with a shared package or a deleted file, the key must reach every ESPHome device.
 
 Changing device files needs Phoenix MCP Pro and {{label:caps.cap_esphome_write.label}}, and runs through the Device Builder. `set_esphome_yaml` replaces a device file and puts back the values that `get_esphome_yaml` showed as `<redacted>`. `delete_esphome_yaml` archives a file. To undo that, unarchive the file in the Device Builder.
 

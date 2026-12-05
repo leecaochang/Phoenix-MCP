@@ -10,6 +10,7 @@ the dispatcher.
 
 
 import asyncio
+from collections import OrderedDict
 from collections.abc import Callable
 from functools import lru_cache
 import ipaddress
@@ -19,6 +20,7 @@ import math
 import os
 import re
 import textwrap
+import time
 from typing import Any, NamedTuple
 
 from homeassistant.core import HomeAssistant
@@ -47,6 +49,7 @@ from ..esphome_constants import (
     ESPHOME_BUILDER_DEVICE_STATES, ESPHOME_BUILDER_OUTPUT_MAX_CHARS, ESPHOME_BUILDER_PAGE_LIMIT,
     ESPHOME_BUILDER_PAGE_LIMIT_MAX, ESPHOME_BUILDER_REQUEST_TIMEOUT_SECONDS,
     ESPHOME_BUILDER_VALIDATE_TIMEOUT_SECONDS, ESPHOME_DECLARED_CACHE_ENTRIES, ESPHOME_YAML_INVENTORY_MAX_ENTRIES,
+    ESPHOME_MERGED_CONFIG_FRESH_SECONDS, ESPHOME_MERGED_CONFIG_MAX_CHARS, ESPHOME_MERGED_CONFIG_MAX_FILES, ESPHOME_MERGED_CONFIG_TTL_SECONDS,
     ESPHOME_YAML_SCOPE_MAX_BYTES, ESPHOME_YAML_SEARCH_CONTEXT_LINES_MAX, ESPHOME_YAML_SEARCH_MAX_BYTES,
     ESPHOME_YAML_SEARCH_MAX_QUERY_CHARS, ESPHOME_YAML_SEARCH_MAX_MATCHES,
     ESPHOME_YAML_SEARCH_SNIPPET_MAX_CHARS,
@@ -89,6 +92,7 @@ from ..esphome_yaml import (
     apply_line_splice,
     declared_components,
     declared_device,
+    merged_declared_device,
     esphome_rel_path_ok,
     links_to_secrets_yaml,
     inline_secret_values,
@@ -576,6 +580,91 @@ async def _esphome_declared_for_scope(hass: HomeAssistant, rels: list[str]) -> d
     return await hass.async_add_executor_job(_esphome_declared_devices, hass, rels)
 
 
+# Device Builder resolutions by (configuration directory, file): the file's (mtime_ns, size) when
+# validated, the monotonic time, and the device, or None for a validation that settled nothing.
+_MERGED_DECLARED: OrderedDict[tuple[str, str], tuple[tuple[int, int], float, DeclaredDevice | None]] = OrderedDict()
+
+
+def _esphome_file_stamp(hass: HomeAssistant, rel: str) -> tuple[int, int] | None:
+    """A file's (mtime_ns, size), or None when it is not there. Blocking: executor only."""
+    resolved = _resolve_esphome_path(hass, rel)
+    if resolved is None:
+        return None
+    try:
+        status = os.stat(resolved[0])
+    except OSError:
+        return None
+    return status.st_mtime_ns, status.st_size
+
+
+async def _esphome_merged_declared(hass: HomeAssistant, rel: str, *, fresh: bool) -> DeclaredDevice | None:
+    """The device a file builds, from the Device Builder's validated, merged configuration.
+
+    Validates what is on disk, never caller content. The output stays here: only the name, MAC
+    suffix flag and addresses are kept. None when the Builder is absent or fails, the validation
+    fails or is cut off, or the file changes meanwhile. ``fresh`` narrows the reuse window to one call.
+    """
+    url = _esphome_builder_url(hass)
+    if url is None:
+        return None
+    stamp = await hass.async_add_executor_job(_esphome_file_stamp, hass, rel)
+    if stamp is None:
+        return None
+    key = (hass.config.config_dir, rel)
+    cached = _MERGED_DECLARED.get(key)
+    max_age = ESPHOME_MERGED_CONFIG_FRESH_SECONDS if fresh else ESPHOME_MERGED_CONFIG_TTL_SECONDS
+    if cached is not None and cached[0] == stamp and time.monotonic() - cached[1] < max_age:
+        return cached[2]
+    try:
+        res = await async_builder_command(
+            hass, url, "devices/validate", {"configuration": rel, "show_secrets": False},
+            timeout_seconds=ESPHOME_BUILDER_VALIDATE_TIMEOUT_SECONDS,
+            collect_output=True, max_chars=ESPHOME_MERGED_CONFIG_MAX_CHARS,
+        )
+    except BuilderError:
+        _LOGGER.debug("ESPHome merged configuration for %s could not be read", rel, exc_info=True)
+        return None
+    if stamp != await hass.async_add_executor_job(_esphome_file_stamp, hass, rel):
+        return None
+    device = merged_declared_device(res.output) if res.success and not res.output_truncated else None
+    _MERGED_DECLARED[key] = (stamp, time.monotonic(), device)
+    _MERGED_DECLARED.move_to_end(key)
+    while len(_MERGED_DECLARED) > ESPHOME_DECLARED_CACHE_ENTRIES:
+        _MERGED_DECLARED.popitem(last=False)
+    return device
+
+
+async def _esphome_scope_declared(
+    hass: HomeAssistant, access_key: AccessKeyRecord, rels: list[str], *, write: bool = False,
+    reaches_device: bool = False,
+) -> dict[str, DeclaredDevice | None]:
+    """What each file declares for this key's scope decision, completed by the Device Builder.
+
+    A file that is not self-contained (packages, includes, a name or address from elsewhere) could
+    belong to any adopted device, which refuses a key that cannot reach them all. Such a file is
+    resolved from its merged configuration when that refusal would apply, and always when the
+    action reaches the device (a build or flash, its logs), since a package can add another
+    device's address to a file that names its own. A key reaching every adopted device needs
+    neither. Past ESPHOME_MERGED_CONFIG_MAX_FILES, and where the Builder cannot answer, a file
+    keeps what it declares itself.
+    """
+    declared = await _esphome_declared_for_scope(hass, rels)
+    entries = hass.config_entries.async_entries(_ESPHOME_DOMAIN)
+    if not entries or _esphome_entries_in_scope(hass, access_key, entries, write=write):
+        return declared
+    pending = [
+        rel for rel in dict.fromkeys(rels)
+        if (found := declared.get(rel)) is not None and not found.self_contained and (
+            reaches_device or not _esphome_file_in_scope(hass, access_key, rel, write=write, declared=found))
+    ][:ESPHOME_MERGED_CONFIG_MAX_FILES]
+    resolved = await asyncio.gather(*(
+        _esphome_merged_declared(hass, rel, fresh=write and reaches_device) for rel in pending))
+    for rel, device in zip(pending, resolved):
+        if device is not None:
+            declared[rel] = device
+    return declared
+
+
 def _names_declared_device(name: str, declared: DeclaredDevice | None) -> bool:
     """Whether a reported device name is the one a file declares, MAC suffix included."""
     if declared is None or declared.name is None:
@@ -732,7 +821,7 @@ def _esphome_files(hass: HomeAssistant) -> list[dict]:
 
 async def _esphome_scoped_rows(hass: HomeAssistant, access_key: AccessKeyRecord, rows: list[dict]) -> list[dict]:
     """Rows naming a file this access key may read; scope is decided on the loop."""
-    declared = await _esphome_declared_for_scope(hass, [row["file"] for row in rows])
+    declared = await _esphome_scope_declared(hass, access_key, [row["file"] for row in rows])
     return [row for row in rows if _esphome_file_in_scope(
         hass, access_key, row["file"], write=False, declared=declared.get(row["file"]))]
 
@@ -890,7 +979,7 @@ async def _tool_get_esphome_yaml(
     if resolved is None:
         return _tool_error(_ESPHOME_PATH_REFUSED), "invalid_request", "get_esphome_yaml"
     path, rel = resolved
-    declared = (await _esphome_declared_for_scope(hass, [rel])).get(rel)
+    declared = (await _esphome_scope_declared(hass, access_key, [rel])).get(rel)
     if not _esphome_file_in_scope(hass, access_key, rel, write=False, declared=declared):
         return _tool_error(_ESPHOME_NOT_FOUND), "denied", f"esphome:{rel}"
 
@@ -965,12 +1054,14 @@ def _builder_refusal(err: BuilderError, resource: str) -> tuple[dict, str, str]:
 
 
 async def _esphome_file_precheck(
-    hass: HomeAssistant, access_key: AccessKeyRecord, args: dict, tool_name: str, *, write: bool = False
+    hass: HomeAssistant, access_key: AccessKeyRecord, args: dict, tool_name: str, *, write: bool = False,
+    reaches_device: bool | None = None,
 ) -> tuple[tuple[dict, str, str] | None, str, str]:
     """Resolve and authorize a device file for the file-bound builder tools.
 
     Existence is checked before any Builder call, so "not found" matches an out-of-scope refusal.
-    `write` marks the tools that start a firmware job.
+    `write` marks the tools that start a firmware job. `reaches_device` (default: `write`) marks
+    the tools that contact the device the file builds, whose address a package can supply.
     """
     # Building for a device acts on it, so it must not be reachable from read-only scope. The path
     # is resolved and probed in one executor job; the scope decision stays on the event loop and
@@ -979,7 +1070,9 @@ async def _esphome_file_precheck(
     if located is None:
         return (_tool_error(_ESPHOME_PATH_REFUSED), "invalid_request", tool_name), "", ""
     path, rel, is_file = located
-    declared = (await _esphome_declared_for_scope(hass, [rel])).get(rel)
+    declared = (await _esphome_scope_declared(
+        hass, access_key, [rel], write=write, reaches_device=write if reaches_device is None else reaches_device,
+    )).get(rel)
     in_scope = _esphome_file_in_scope(hass, access_key, rel, write=write, declared=declared)
     if not in_scope and (is_file or _esphome_entries_for_file(hass, rel)):
         return (_tool_error(_ESPHOME_NOT_FOUND), "denied", f"esphome:{rel}"), path, rel
@@ -1771,7 +1864,7 @@ async def _tool_list_esphome_jobs(
     jobs = _esphome_job_list(result.result)
     located = await hass.async_add_executor_job(
         _locate_esphome_files, hass, [job.get("configuration") for job in jobs])
-    declared = await _esphome_declared_for_scope(hass, [resolved[1] for resolved in located.values()])
+    declared = await _esphome_scope_declared(hass, access_key, [resolved[1] for resolved in located.values()])
     rows = []
     for job in jobs:
         configuration = job.get("configuration")
@@ -1849,7 +1942,7 @@ async def _tool_list_esphome_devices(
         _locate_esphome_files, hass,
         [d.get("configuration") for d in configured if isinstance(d, dict)] if isinstance(configured, list) else [],
     )
-    declared = await _esphome_declared_for_scope(hass, [resolved[1] for resolved in located.values()])
+    declared = await _esphome_scope_declared(hass, access_key, [resolved[1] for resolved in located.values()])
     rows = []
     for kind in ("configured", "importable") if include else ("configured",):
         candidates = result.result.get(kind)
@@ -2009,7 +2102,7 @@ async def _esphome_job_precheck(
     if not isinstance(configuration, str) or not esphome_rel_path_ok(configuration):
         return (_tool_error(missing), "not_found", tool_name), {}
     rel = configuration
-    declared = (await _esphome_declared_for_scope(hass, [rel])).get(rel)
+    declared = (await _esphome_scope_declared(hass, access_key, [rel])).get(rel)
     if not _esphome_file_in_scope(hass, access_key, rel, write=False, declared=declared):
         return (_tool_error(missing), "denied", f"esphome:{rel}"), {}
     return None, job
@@ -2264,7 +2357,7 @@ async def _install_esphome_mesa_gate(
     # needs proof (_esphome_file_is_orphan). Otherwise the owner is unknown, which warns in advisory
     # mode and is refused where policy must be met, a failed runtime included. An approval satisfies
     # Confirm for this exact action only.
-    declared = await hass.async_add_executor_job(_read_declared_device, hass, rel)
+    declared = (await _esphome_scope_declared(hass, access_key, [rel], write=True, reaches_device=True)).get(rel)
     owners = _esphome_entries_for_file(hass, rel, declared)
     if not _esphome_file_in_scope(hass, access_key, rel, write=True, declared=declared):
         return _tool_error(_ESPHOME_NOT_FOUND), "denied", f"esphome:{rel}"
@@ -2825,7 +2918,8 @@ async def _tool_get_esphome_device_logs(
     if url is None:
         return _tool_error(_ESPHOME_BUILDER_ABSENT), "invalid_request", "get_esphome_device_logs"
 
-    refusal, path, rel = await _esphome_file_precheck(hass, access_key, args, "get_esphome_device_logs")
+    refusal, path, rel = await _esphome_file_precheck(
+        hass, access_key, args, "get_esphome_device_logs", reaches_device=True)
     if refusal is not None:
         return refusal
 
@@ -2949,7 +3043,7 @@ async def _esphome_history_precheck(
     if located is None:
         return (_tool_error(_ESPHOME_PATH_REFUSED), "invalid_request", tool_name), "", "", False
     path, rel, is_file = located
-    declared = (await _esphome_declared_for_scope(hass, [rel])).get(rel)
+    declared = (await _esphome_scope_declared(hass, access_key, [rel])).get(rel)
     if not _esphome_file_in_scope(hass, access_key, rel, write=False, declared=declared):
         return (_tool_error(_ESPHOME_NOT_FOUND), "denied", f"esphome:{rel}"), path, rel, is_file
     return None, path, rel, is_file
@@ -3200,7 +3294,7 @@ async def _tool_check_esphome_connectivity(
     url = _esphome_builder_url(hass)
     if url is None:
         return _tool_error(_ESPHOME_BUILDER_ABSENT), "invalid_request", resource
-    refusal, _path, rel = await _esphome_file_precheck(hass, access_key, args, resource)
+    refusal, _path, rel = await _esphome_file_precheck(hass, access_key, args, resource, reaches_device=True)
     if refusal is not None:
         return refusal
     timeout = (ESPHOME_BUILDER_TROUBLESHOOT_HEADLESS_SECONDS if client_ip in _ESPHOME_HEADLESS_CLIENT_IPS

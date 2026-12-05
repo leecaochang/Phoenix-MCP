@@ -26,6 +26,16 @@ ESPHOME_YAML_INVENTORY_MAX_ENTRIES = 1_000
 # unknown, which refuses a scoped key. Parsed results are kept per file version.
 ESPHOME_YAML_SCOPE_MAX_BYTES = 16_777_216
 ESPHOME_DECLARED_CACHE_ENTRIES = 1_024
+# A file whose device the file alone cannot name (packages, includes) is resolved from the Device
+# Builder's validated, merged configuration. A listing resolves at most this many files per call;
+# the rest keep the file's own answer. A resolution is reused for this long while the file is
+# unchanged, since a remote package can change without it. A build or flash reuses one only as
+# recent as the checks of a single call.
+ESPHOME_MERGED_CONFIG_MAX_FILES = 4
+ESPHOME_MERGED_CONFIG_TTL_SECONDS = 300.0
+ESPHOME_MERGED_CONFIG_FRESH_SECONDS = 30.0
+# The whole merged configuration must arrive, or its addresses may be cut off.
+ESPHOME_MERGED_CONFIG_MAX_CHARS = 524_288
 # Local package files read to trace one device file's substitutions, nested ones included.
 # Past it the rest count as unreadable, which masks every substitution the read ones leave unused.
 ESPHOME_PACKAGE_MAX_FILES = 32

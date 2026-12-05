@@ -1112,6 +1112,49 @@ def declared_device(text: str) -> DeclaredDevice | None:
     return DeclaredDevice(name, suffix is None or suffix.lower() in _YAML_TRUE, tuple(addresses), contained)
 
 
+# A log line of `esphome config` output: the level, a space, the message.
+_LOG_LINE_RE = re.compile(r"^(?:VERBOSE|DEBUG|INFO|WARNING|ERROR|CRITICAL) ")
+_CONFIG_VALID_LINE = "INFO Configuration is valid!"
+
+
+def merged_declared_device(output: str) -> DeclaredDevice | None:
+    """What a successful Device Builder validation says about the device a file builds.
+
+    ``output`` is the devices/validate text: log lines, the merged configuration (packages
+    applied, substitutions expanded, defaults set, so every network block names its
+    use_address), then the verdict. The result is complete, so it counts as self-contained.
+    None when the output holds no configuration, or a name or address is not plain text (a
+    ``!secret`` one is printed as its reference, not its value).
+    """
+    lines = output.splitlines()
+    ends = [index for index, line in enumerate(lines) if line.strip() == _CONFIG_VALID_LINE]
+    if not ends:
+        return None
+    start = end = ends[-1]
+    while start > 0 and not _LOG_LINE_RE.match(lines[start - 1]):
+        start -= 1
+    try:
+        root = _compose("\n".join(lines[start:end]))
+    except YamlParseError:
+        return None
+    top = _keys(root)
+    settings = _scalar_entries(top.get("esphome"))
+    name = settings.get("name", "").strip()
+    if not name or _SUBSTITUTION_RE.search(name):
+        return None
+    addresses: list[str] = []
+    for key in _NETWORK_KEYS:
+        block = _keys(top.get(key))
+        if "use_address" not in block:
+            continue
+        address = _plain(block["use_address"]).strip()
+        if not address:
+            return None
+        addresses.append(address)
+    suffix = settings.get("name_add_mac_suffix", "").lower() in _YAML_TRUE
+    return DeclaredDevice(name, suffix, tuple(addresses), True)
+
+
 def apply_line_splice(text: str, from_line: int, to_line: int, replacement: str) -> str:
     """Apply a Device Builder YamlDiff to ``text``, by the add-on's apply_yaml_diff rules.
 

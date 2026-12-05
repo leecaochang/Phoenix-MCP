@@ -313,7 +313,9 @@ secrets.yaml 中 8 個或更多字元的值，無論出現在哪裡，Phoenix �
 
 Phoenix 依檔名、檔案宣告的裝置名稱以及任何 `use_address` 或靜態 IP 確定檔案所屬的裝置。僅限部分裝置的金鑰只能讀取這些裝置的檔案。宣告了自己的名稱且不符合任何裝置的檔案只受能力限制。
 
-Phoenix 無法確定所屬裝置的檔案（例如共用套件或已刪除的檔案）需要能存取每個 ESPHome 裝置的金鑰。
+如果檔案從套件取得設定（例如用 Device Builder 範本建立的檔案），Phoenix 會對照 Device Builder 驗證後的完整設定進行檢查。Phoenix 根據該設定最終的名稱和位址判斷裝置。
+
+如果 Phoenix 仍無法判斷檔案所屬的裝置（例如共用套件或已刪除的檔案），金鑰必須能存取每個 ESPHome 裝置。
 
 變更裝置檔案需要 Phoenix MCP Pro 和{{label:caps.cap_esphome_write.label}}，並透過 Device Builder 進行。`set_esphome_yaml` 取代裝置檔案，並放回 `get_esphome_yaml` 顯示為 `<redacted>` 的值。`delete_esphome_yaml` 封存檔案。要復原封存，請在 Device Builder 中取消封存該檔案。
 

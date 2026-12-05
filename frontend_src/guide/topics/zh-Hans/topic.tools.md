@@ -313,7 +313,9 @@ secrets.yaml 中 8 个或更多字符的值，无论出现在哪里，Phoenix �
 
 Phoenix 根据文件名、文件声明的设备名称以及任何 `use_address` 或静态 IP 确定文件所属的设备。仅限部分设备的密钥只能读取这些设备的文件。声明了自己的名称且不匹配任何设备的文件只受能力限制。
 
-Phoenix 无法确定所属设备的文件（例如共享包或已删除的文件）需要能访问每个 ESPHome 设备的密钥。
+如果文件从包中获取设置（例如用 Device Builder 模板创建的文件），Phoenix 会对照 Device Builder 验证后的完整配置进行检查。Phoenix 根据该配置最终的名称和地址确定设备。
+
+如果 Phoenix 仍无法确定文件所属的设备（例如共享包或已删除的文件），密钥必须能访问每个 ESPHome 设备。
 
 更改设备文件需要 Phoenix MCP Pro 和{{label:caps.cap_esphome_write.label}}，并通过 Device Builder 进行。`set_esphome_yaml` 替换设备文件，并放回 `get_esphome_yaml` 显示为 `<redacted>` 的值。`delete_esphome_yaml` 归档文件。要撤销归档，请在 Device Builder 中取消归档该文件。
 
