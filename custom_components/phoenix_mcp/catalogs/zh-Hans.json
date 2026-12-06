@@ -2193,6 +2193,7 @@
         "provider_retry_exhausted": "重试约 {seconds} 秒后提供商仍未回复。{detail}",
         "provider_silent": "提供商在 {seconds} 秒内没有发送任何内容，因此已停止请求。",
         "provider_transient": "提供商暂时不可用。",
+        "plan_limit": "已达到提供商套餐的使用上限。套餐的使用周期结束后会重置，也可以增加额度并开启自动使用额度。不会重试。",
         "quota": "提供商账户余额不足或已达到支出上限，不会重试。",
         "rate_limit": "提供商暂时不可用。",
         "request_too_large": "此消息太大，无法发送。请缩短内容、移除图片，或使用 /clear 开始新对话。",

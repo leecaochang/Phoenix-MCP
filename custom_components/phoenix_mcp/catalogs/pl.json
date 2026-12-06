@@ -1123,6 +1123,7 @@
         "provider_retry_exhausted": "Dostawca nie odpowiedział po około {seconds} s ponawiania. {detail}",
         "provider_silent": "Dostawca nie wysłał niczego przez {seconds} s, więc żądanie zostało zatrzymane.",
         "provider_transient": "Dostawca jest tymczasowo niedostępny.",
+        "plan_limit": "Osiągnięto limit użycia planu u dostawcy. Zostanie zresetowany po zakończeniu okna użycia planu, albo możesz dodać środki i włączyć automatyczne użycie środków. Żądanie nie zostanie ponowione.",
         "quota": "Konto dostawcy wyczerpało środki lub osiągnęło limit wydatków. Próba nie zostanie ponowiona.",
         "rate_limit": "Dostawca jest tymczasowo niedostępny.",
         "request_too_large": "Ta wiadomość jest zbyt duża, aby ją wysłać. Skróć ją, usuń obrazy lub rozpocznij nową rozmowę poleceniem /clear.",

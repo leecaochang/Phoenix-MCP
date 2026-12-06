@@ -346,6 +346,7 @@
         "provider_retry_exhausted": "重試約 {seconds} 秒後提供者仍未回覆。{detail}",
         "provider_silent": "提供者在 {seconds} 秒內沒有傳送任何內容，因此已停止請求。",
         "provider_transient": "提供者暫時無法使用。",
+        "plan_limit": "已達到提供商方案的使用上限。方案的使用週期結束後會重置，也可以增加額度並開啟自動使用額度。不會重試。",
         "quota": "提供者帳戶餘額不足或已達到支出上限，不會重試。",
         "rate_limit": "提供者暫時無法使用。",
         "request_too_large": "此訊息太大，無法傳送。請縮短內容、移除圖片，或使用 /clear 開始新對話。",

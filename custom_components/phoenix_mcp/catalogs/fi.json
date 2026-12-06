@@ -541,6 +541,7 @@
         "provider_retry_exhausted": "Palveluntarjoaja ei vastannut, vaikka uudelleenyrityksiä tehtiin noin {seconds} s ajan. {detail}",
         "provider_silent": "Palveluntarjoaja ei lähettänyt mitään {seconds} s aikana, joten pyyntö pysäytettiin.",
         "provider_transient": "Palveluntarjoaja ei ole tilapäisesti käytettävissä.",
+        "plan_limit": "Palveluntarjoajan tilauksen käyttöraja on saavutettu. Se nollautuu, kun tilauksen käyttöjakso päättyy, tai voit lisätä luottoa ja ottaa automaattisen luoton käytön käyttöön. Pyyntöä ei yritetä uudelleen.",
         "quota": "Palveluntarjoajan tililtä on loppunut saldo tai sen kulutusraja on täynnä. Sitä ei yritetä uudelleen.",
         "rate_limit": "Palveluntarjoaja ei ole tilapäisesti käytettävissä.",
         "request_too_large": "Tämä viesti on liian suuri lähetettäväksi. Lyhennä sitä, poista kuvia tai aloita uusi keskustelu komennolla /clear.",

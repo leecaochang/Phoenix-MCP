@@ -872,6 +872,7 @@
         "provider_retry_exhausted": "El proveedor no respondió tras reintentar durante unos {seconds} s. {detail}",
         "provider_silent": "El proveedor no envió nada durante {seconds} s, así que se detuvo la solicitud.",
         "provider_transient": "El proveedor no está disponible temporalmente.",
+        "plan_limit": "Se alcanzó el límite de uso del plan del proveedor. Se restablece cuando termina la ventana de uso del plan, o puedes añadir crédito y activar el uso automático de crédito. No se reintentará.",
         "quota": "La cuenta del proveedor se ha quedado sin crédito o ha alcanzado su límite de gasto. No se volverá a intentar.",
         "rate_limit": "El proveedor no está disponible temporalmente.",
         "request_too_large": "Este mensaje es demasiado grande para enviarlo. Acórtalo, quita imágenes o empieza una conversación nueva con /clear.",

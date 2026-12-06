@@ -260,6 +260,7 @@
         "provider_retry_exhausted": "Der Anbieter hat nach etwa {seconds} s erneuten Versuchen nicht geantwortet. {detail}",
         "provider_silent": "Der Anbieter hat {seconds} s lang nichts gesendet, daher wurde die Anfrage abgebrochen.",
         "provider_transient": "Der Anbieter ist vorübergehend nicht verfügbar.",
+        "plan_limit": "Das Nutzungslimit des Tarifs beim Anbieter ist erreicht. Es wird zurückgesetzt, wenn das Nutzungsfenster des Tarifs endet, oder du fügst Guthaben hinzu und aktivierst die automatische Guthabennutzung. Die Anfrage wird nicht erneut gesendet.",
         "quota": "Das Anbieterkonto hat kein Guthaben mehr oder sein Ausgabenlimit erreicht. Sie wird nicht erneut angefordert.",
         "rate_limit": "Der Anbieter ist vorübergehend nicht verfügbar.",
         "request_too_large": "Diese Nachricht ist zu groß zum Senden. Kürze sie, entferne Bilder oder beginne mit /clear eine neue Unterhaltung.",

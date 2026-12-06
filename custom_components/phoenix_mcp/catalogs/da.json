@@ -541,6 +541,7 @@
         "provider_retry_exhausted": "Udbyderen svarede ikke efter gentagne forsøg i ca. {seconds} s. {detail}",
         "provider_silent": "Udbyderen sendte intet i {seconds} s, så anmodningen blev stoppet.",
         "provider_transient": "Udbyderen er midlertidigt utilgængelig.",
+        "plan_limit": "Udbyderens brugsgrænse for abonnementet er nået. Den nulstilles, når abonnementets brugsvindue slutter, eller du kan tilføje kredit og slå automatisk kreditbrug til. Der prøves ikke igen.",
         "quota": "Udbyderkontoen er løbet tør for kredit eller har nået sin forbrugsgrænse. Den bliver ikke forsøgt igen.",
         "rate_limit": "Udbyderen er midlertidigt utilgængelig.",
         "request_too_large": "Denne besked er for stor til at blive sendt. Gør den kortere, fjern billeder, eller start en ny samtale med /clear.",

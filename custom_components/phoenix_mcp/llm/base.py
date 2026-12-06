@@ -403,6 +403,26 @@ _PROVIDER_NON_RETRYABLE_PHRASES: dict[str, tuple[str, ...]] = {
     # DashScope's plan windows ("hour/week/month allocated quota exceeded").
     "qwen": ("hour allocated quota exceeded", "week allocated quota exceeded", "month allocated quota exceeded"),
 }
+# MiniMax names its error number only inside the sentence, as "(2067)", whatever the status. These are
+# the ones no retry changes: the plan's 5-hour or weekly window is full, the account has no balance or
+# credit, the key or plan does not allow the call, or the model is gone. Its other numbers keep the
+# status classification, since only 2013 and 2067 are known on the wire.
+_MINIMAX_NUMBER = re.compile(r"\((\d{4})\)[.\s]*$")
+_MINIMAX_CLASSES: dict[str, str] = {
+    "2067": "plan_limit", "2056": "plan_limit",
+    "1008": "quota", "2053": "quota",
+    "1004": "auth", "2049": "auth",
+    "2022": "provider_rejected", "2057": "provider_rejected", "2061": "provider_rejected",
+    "2068": "provider_rejected", "2069": "provider_rejected",
+}
+
+
+def _minimax_class(message: str) -> str | None:
+    """The failure class of a MiniMax error sentence that ends in its number, or None."""
+    match = _MINIMAX_NUMBER.search((message or "").strip())
+    return _MINIMAX_CLASSES.get(match.group(1)) if match else None
+
+
 # Refusals of this request that the status alone misnames: Z.ai's model outside
 # the plan, and OpenCode's free models, which answer only OpenCode's own app.
 _PROVIDER_REJECTED: dict[str, frozenset[str]] = {
@@ -481,6 +501,8 @@ def _http_failure(
     if "billing_not_configured" in codes:
         # No billing at all, not spent credit: the operator has something to set up (Meta's 402).
         code, retryable = "billing_setup", False
+    elif kind == "minimax" and _minimax_class(_envelope_message(envelope)):
+        code, retryable = _minimax_class(_envelope_message(envelope)) or code, False
     elif kind == "gemini" and status == 400 and _GEMINI_BAD_KEY.search(text.lower()):
         code, retryable = "auth", False
     elif _billing_refusal(kind, status, codes, _envelope_message(envelope)):
@@ -811,6 +833,8 @@ def _provider_failure(code: str, *, retryable: bool = True) -> dict:
         "bad_tool_call": "The model produced an invalid tool call. No tool from this response was run.",
         "quota": "The provider account has run out of credit or reached its spending limit. It will not be retried.",
         "provider_rejected": "The provider refused this request. It will not be retried.",
+        "plan_limit": "The provider's plan usage limit has been reached. It will not be retried.",
+        "auth": "The provider rejected the key. It will not be retried.",
     }
     return _norm(EV_ERROR, status=200, code=code, message=messages[code],
                  retryable=retryable, diagnostic={"category": code})
@@ -878,7 +902,7 @@ _REQUEST_REJECTED_CODES = frozenset({
 })
 
 
-def _provider_object(payload: str) -> dict:
+def _provider_object(payload: str, kind: str = "") -> dict:
     obj = json.loads(payload)
     if not isinstance(obj, dict):
         raise _ProviderResponseError()
@@ -887,7 +911,7 @@ def _provider_object(payload: str) -> dict:
         raise _ProviderResponseError("provider_blocked", retryable=False)
     error = obj.get("error")
     if error:
-        _raise_stream_error(error)
+        _raise_stream_error(error, kind)
     return obj
 
 
@@ -899,9 +923,12 @@ def _stream_error_codes(error: dict) -> set[str]:
             if isinstance(value, (str, int)) and not isinstance(value, bool)}
 
 
-def _raise_stream_error(error: Any) -> NoReturn:
+def _raise_stream_error(error: Any, kind: str = "") -> NoReturn:
     """Raise the failure an error object inside a 200 stream names; never returns."""
     codes = _stream_error_codes(error) if isinstance(error, dict) else set()
+    named = _minimax_class(str(error.get("message") or "")) if kind == "minimax" and isinstance(error, dict) else None
+    if named:
+        raise _ProviderResponseError(named, retryable=False)
     if codes & _PAYMENT_CODES:
         raise _ProviderResponseError("quota", retryable=False)
     if codes & _CONTEXT_LIMIT_CODES:

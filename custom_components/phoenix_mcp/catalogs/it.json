@@ -340,6 +340,7 @@
         "provider_retry_exhausted": "Il provider non ha risposto dopo nuovi tentativi per circa {seconds} s. {detail}",
         "provider_silent": "Il provider non ha inviato nulla per {seconds} s, quindi la richiesta è stata interrotta.",
         "provider_transient": "Il provider è temporaneamente non disponibile.",
+        "plan_limit": "Il limite di utilizzo del piano del provider è stato raggiunto. Si azzera quando termina la finestra di utilizzo del piano, oppure puoi aggiungere credito e attivare l’uso automatico del credito. Non verrà ritentata.",
         "quota": "L'account del provider ha esaurito il credito o ha raggiunto il limite di spesa. Non verrà ritentata.",
         "rate_limit": "Il provider è temporaneamente non disponibile.",
         "request_too_large": "Questo messaggio è troppo grande per essere inviato. Accorcialo, rimuovi le immagini o avvia una nuova conversazione con /clear.",

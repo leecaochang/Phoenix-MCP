@@ -2350,6 +2350,7 @@
         "provider_retry_exhausted": "The provider did not answer after retrying for about {seconds} s. {detail}",
         "provider_silent": "The provider sent nothing for {seconds} s, so the request was stopped.",
         "provider_transient": "The provider is temporarily unavailable.",
+        "plan_limit": "The provider's plan usage limit has been reached. It resets when the plan's usage window ends, or you can add credit and turn on automatic credit use. It will not be retried.",
         "quota": "The provider account is out of credit or has reached its spending limit. It will not be retried.",
         "rate_limit": "The provider is temporarily unavailable.",
         "request_over_minute_limit": "This request is larger than this Groq account's per-minute token limit, so waiting won't help. Groq's free tier is too small for Phoenix: use a paid Groq tier or another provider. The details give Groq's numbers. It will not be retried.",

@@ -541,6 +541,7 @@
         "provider_retry_exhausted": "Leverandøren svarte ikke etter å ha prøvd på nytt i omtrent {seconds} s. {detail}",
         "provider_silent": "Leverandøren sendte ingenting på {seconds} s, så forespørselen ble stoppet.",
         "provider_transient": "Leverandøren er midlertidig utilgjengelig.",
+        "plan_limit": "Leverandørens bruksgrense for abonnementet er nådd. Den tilbakestilles når abonnementets bruksvindu slutter, eller du kan legge til kreditt og slå på automatisk kredittbruk. Det prøves ikke på nytt.",
         "quota": "Leverandørkontoen er tom for kreditt eller har nådd forbruksgrensen. Den vil ikke bli forsøkt på nytt.",
         "rate_limit": "Leverandøren er midlertidig utilgjengelig.",
         "request_too_large": "Denne meldingen er for stor til å sendes. Gjør den kortere, fjern bilder eller start en ny samtale med /clear.",

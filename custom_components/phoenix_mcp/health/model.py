@@ -27,7 +27,7 @@ _REASONS = {
     "network": "network", "upstream": "network", "provider_slow": "network", "provider_silent": "network",
     "provider_transient": "network", "provider_incomplete": "network",
     "auth": "auth", "unauthorized": "auth", "gemini_project_refused": "auth",
-    "quota": "quota", "billing_setup": "quota",
+    "quota": "quota", "billing_setup": "quota", "plan_limit": "quota",
     "provider_context_limit": "too_large", "request_over_minute_limit": "too_large",
 }
 

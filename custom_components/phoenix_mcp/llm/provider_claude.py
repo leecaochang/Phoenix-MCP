@@ -340,13 +340,13 @@ class ClaudeProvider:
         async for line in _sse_lines(resp):
             if not line.startswith("data:"):
                 if line.lstrip().startswith(("{", "[")):
-                    _provider_object(line)
+                    _provider_object(line, self.kind)
                     raise _ProviderResponseError()
                 continue
             payload = line[5:].strip()
             if not payload:
                 continue
-            ev = _provider_object(payload)
+            ev = _provider_object(payload, self.kind)
             etype = ev.get("type")
             if etype == "content_block_start":
                 idx = ev.get("index", 0)

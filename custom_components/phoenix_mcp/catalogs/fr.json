@@ -1854,6 +1854,7 @@
         "provider_retry_exhausted": "Le fournisseur n'a pas répondu après environ {seconds} s de nouvelles tentatives. {detail}",
         "provider_silent": "Le fournisseur n'a rien envoyé pendant {seconds} s, la requête a donc été arrêtée.",
         "provider_transient": "Le fournisseur est temporairement indisponible.",
+        "plan_limit": "La limite d’utilisation du forfait du fournisseur est atteinte. Elle est réinitialisée à la fin de la fenêtre d’utilisation du forfait, ou vous pouvez ajouter du crédit et activer l’utilisation automatique du crédit. Aucun nouvel essai ne sera effectué.",
         "quota": "Le compte de fournisseur n’a plus de crédit ou a atteint sa limite de dépenses. Aucun nouvel essai ne sera effectué.",
         "rate_limit": "Le fournisseur est temporairement indisponible.",
         "request_too_large": "Ce message est trop volumineux pour être envoyé. Raccourcissez-le, retirez des images ou démarrez une nouvelle conversation avec /clear.",

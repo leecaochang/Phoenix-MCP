@@ -541,6 +541,7 @@
         "provider_retry_exhausted": "Leverantören svarade inte efter omförsök i ungefär {seconds} s. {detail}",
         "provider_silent": "Leverantören skickade ingenting på {seconds} s, så begäran stoppades.",
         "provider_transient": "Leverantören är tillfälligt otillgänglig.",
+        "plan_limit": "Leverantörens användningsgräns för abonnemanget är nådd. Den återställs när abonnemangets användningsfönster slutar, eller så kan du lägga till kredit och slå på automatisk kreditanvändning. Det görs inget nytt försök.",
         "quota": "Leverantörskontot saknar kredit eller har nått sin utgiftsgräns. Den kommer inte att göras om.",
         "rate_limit": "Leverantören är tillfälligt otillgänglig.",
         "request_too_large": "Det här meddelandet är för stort för att skickas. Korta det, ta bort bilder eller starta en ny konversation med /clear.",

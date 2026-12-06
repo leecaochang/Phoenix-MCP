@@ -1107,6 +1107,7 @@
         "provider_retry_exhausted": "De provider antwoordde niet na ongeveer {seconds} s opnieuw proberen. {detail}",
         "provider_silent": "De provider stuurde {seconds} s lang niets, dus het verzoek is gestopt.",
         "provider_transient": "De provider is tijdelijk niet beschikbaar.",
+        "plan_limit": "De gebruikslimiet van het abonnement bij de provider is bereikt. Die wordt hersteld wanneer het gebruiksvenster van het abonnement eindigt, of je kunt tegoed toevoegen en automatisch tegoedgebruik inschakelen. Er wordt niet opnieuw geprobeerd.",
         "quota": "Het provideraccount heeft geen tegoed meer of heeft de bestedingslimiet bereikt. Er volgt geen nieuwe poging.",
         "rate_limit": "De provider is tijdelijk niet beschikbaar.",
         "request_too_large": "Dit bericht is te groot om te verzenden. Maak het korter, verwijder afbeeldingen of begin een nieuw gesprek met /clear.",
