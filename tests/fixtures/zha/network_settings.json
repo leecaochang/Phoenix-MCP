@@ -1,0 +1,72 @@
+{
+  "device": {
+    "baudrate": 115200,
+    "flow_control": null,
+    "path": "/dev/serial/by-id/usb-Garden_Works_Zigbee_Coordinator-if00-port0"
+  },
+  "radio_type": "ezsp",
+  "settings": {
+    "backup_time": "2026-12-06T01:01:18.518077+00:00",
+    "network_info": {
+      "channel": 15,
+      "channel_mask": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26
+      ],
+      "children": [],
+      "extended_pan_id": "00:0d:6f:00:0a:90:00:01",
+      "key_table": [],
+      "metadata": {},
+      "network_key": {
+        "key": "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99",
+        "partner_ieee": "ff:ff:ff:ff:ff:ff:ff:ff",
+        "rx_counter": 0,
+        "seq": 0,
+        "tx_counter": 0
+      },
+      "nwk_addresses": {},
+      "nwk_manager_id": "0000",
+      "nwk_update_id": 0,
+      "pan_id": "4F21",
+      "route_table": {},
+      "security_level": 5,
+      "source": "garden_zigbee",
+      "stack_specific": {
+        "ezsp": {
+          "hashed_tclk": "0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f"
+        }
+      },
+      "tc_link_key": {
+        "key": "aa:bb:cc:dd:ee:ff:00:11:22:33:44:55:66:77:88:99",
+        "partner_ieee": "00:0d:6f:00:0a:90:00:01",
+        "rx_counter": 0,
+        "seq": 0,
+        "tx_counter": 0
+      },
+      "tx_power": null
+    },
+    "node_info": {
+      "ieee": "00:0d:6f:00:0a:90:00:01",
+      "logical_type": "coordinator",
+      "manufacturer": "Garden Works",
+      "model": "GW-COORD-1",
+      "nwk": "0000",
+      "version": "7.4.4.0 build 0"
+    },
+    "version": 1
+  }
+}

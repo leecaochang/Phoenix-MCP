@@ -372,6 +372,13 @@ def _scalar(value: Any) -> Any:
     return str(value)
 
 
+def _count(value: Any) -> Any:
+    """A whole number ZHA may send as text (its neighbor LQI and depth); anything else as _scalar."""
+    if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) <= 6:
+        return int(value)
+    return _scalar(value)
+
+
 def project_z2m_network(info: Any) -> dict[str, Any]:
     """Project a Z2M bridge/info payload to the safe network summary."""
     info = info if isinstance(info, dict) else {}
@@ -1700,8 +1707,8 @@ def project_zha_device(
         if not isinstance(item, dict):
             continue
         neighbor: dict[str, Any] = {
-            "lqi": _scalar(item.get("lqi")),
-            "depth": _scalar(item.get("depth")),
+            "lqi": _count(item.get("lqi")),
+            "depth": _count(item.get("depth")),
             "relationship": _scalar(item.get("relationship")),
             "device_type": _scalar(item.get("device_type")),
         }

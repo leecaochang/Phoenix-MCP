@@ -3,16 +3,19 @@ reconfiguration, binding, reporting, options, direct properties, group
 management, and device removal).
 
 Z2M runs against a fake MQTT broker monkeypatched over radio.py's two seams
-(_mqtt_subscribe/_mqtt_publish), so no paho client is needed; ZHA runs with
-async_ws_command and the reconfigure starter monkeypatched plus fake
-zha.permit/zha.remove services. Both network projections are asserted against
-fixtures that INCLUDE key material, proving the allowlist never leaks it.
+(_mqtt_subscribe/_mqtt_publish), so no paho client is needed. ZHA's replies are
+recorded from Core's own zha on an in-memory radio (tests/fixtures/zha) and served
+through registered WebSocket commands, so ws_dispatch's allowlist is on the path;
+the reconfigure starter and the zha.permit/zha.remove services are stand-ins, as
+zha and zigpy are not installed here. Both network projections are asserted
+against payloads that INCLUDE key material, proving the allowlist never leaks it.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 import time
 import uuid
 from types import SimpleNamespace
@@ -26,7 +29,9 @@ from homeassistant.components.mqtt.models import DATA_MQTT
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
+from homeassistant.components import websocket_api
 from pytest_homeassistant.common import MockConfigEntry
+import voluptuous as vol
 
 import custom_components.phoenix_mcp.radio as radio
 from custom_components.phoenix_mcp.tool_common import ReportedFailure, UncertainOutcome
@@ -41,9 +46,14 @@ from custom_components.phoenix_mcp.access_key_store import PermissionNode, Permi
 
 Z2M_BULB_IEEE = "0x00158d0001112222"
 Z2M_LOCK_IEEE = "0x00158d0009998888"
-ZHA_BULB_IEEE = "00:11:22:33:44:55:66:77"
+# The recorded Garden Zigbee network: the Porch Lantern (a light), the Porch Wall Light, the
+# Porch Plug the lantern routes through, and the Porch Motion behind the lantern.
+ZHA_FIXTURES = Path(__file__).parent / "fixtures" / "zha"
+ZHA_BULB_IEEE = "00:0d:6f:00:0a:90:00:12"
+ZHA_PLUG_IEEE = "00:0d:6f:00:0a:90:00:11"
+ZHA_MOTION_IEEE = "00:0d:6f:00:0a:90:00:13"
 REPEATER_IEEE = "0x00124b0000000abc"
-ZHA_TARGET_IEEE = "00:11:22:33:44:55:66:88"
+ZHA_TARGET_IEEE = "00:0d:6f:00:0a:90:00:14"
 Z2M_GROUP_NAME = "Test Zigbee Group"
 Z2M_GROUP_ID = 42
 
@@ -80,29 +90,36 @@ BRIDGE_INFO = {
     "config_schema": {"type": "object"},
 }
 
-ZHA_NETWORK_SETTINGS = {
-    "radio_type": "ezsp",
-    "device": {"path": "/dev/ttyUSB0", "baudrate": 115200},
-    "settings": {
-        "network_info": {
-            "channel": 15,
-            "channel_mask": [15],
-            "pan_id": 6754,
-            "extended_pan_id": "dd:dd:dd:dd:dd:dd:dd:dd",
-            "nwk_update_id": 0,
-            "security_level": 5,
-            "network_key": {"key": "aa:aa:aa:aa", "tx_counter": 123, "rx_counter": 0},
-            "tc_link_key": {"key": "cc:cc:cc:cc"},
-            "key_table": [{"key": "ee:ee:ee:ee"}],
-            "stack_specific": {"ezsp": {"hashed_tclk": "deadbeefdeadbeef"}},
-        },
-        "node_info": {
-            "nwk": 0,
-            "ieee": "00:12:4b:00:2e:1e:03:c7",
-            "logical_type": "coordinator",
-        },
-    },
-}
+def _zha_recording(name: str):
+    """One of ZHA's replies as recorded (tests/fixtures/zha/README.md)."""
+    return json.loads((ZHA_FIXTURES / f"{name}.json").read_text())
+
+
+def _serve_zha(hass: HomeAssistant, replies: dict) -> list[tuple[str, dict]]:
+    """Register ZHA's WebSocket commands answering from `replies` (command -> fn(args) -> result).
+
+    Phoenix reaches them through ws_dispatch as it reaches ZHA's own, allowlist included; each
+    call is recorded with its arguments.
+    """
+    calls: list[tuple[str, dict]] = []
+    optional = ("ieee", "group_id", "group_ids", "group_name", "members", "source_ieee", "target_ieee")
+    for command, reply in replies.items():
+
+        def _make(command=command, reply=reply):
+            @websocket_api.require_admin
+            @websocket_api.websocket_command(
+                {vol.Required("type"): command, **{vol.Optional(key): object for key in optional}}
+            )
+            @websocket_api.async_response
+            async def _handler(hass, connection, msg):
+                args = {k: v for k, v in msg.items() if k not in ("id", "type")}
+                calls.append((command, args))
+                connection.send_result(msg["id"], reply(args))
+
+            return _handler
+
+        websocket_api.async_register_command(hass, _make())
+    return calls
 
 
 class FakeBroker:
@@ -440,9 +457,9 @@ def radio_env(hass: HomeAssistant):
         "z2m_lock": z2m_lock.id,
         "z2m_lock_eid": _entity("lock", "u2", z2m_lock, "z2m_lock"),
         "zha_bulb": zha_bulb.id,
-        "zha_bulb_eid": _entity("light", "u3", zha_bulb, "zha_bulb"),
+        "zha_bulb_eid": _entity("light", "u3", zha_bulb, "garden_works_gw_lantern_1"),
         "zha_target": zha_target.id,
-        "zha_target_eid": _entity("light", "u6", zha_target, "zha_target"),
+        "zha_target_eid": _entity("light", "u6", zha_target, "garden_works_gw_wall_1"),
         "bridge": bridge.id,
         "bridge_eid": _entity("light", "u4", bridge, "bridge_glow"),
         "plain": plain.id,
@@ -565,19 +582,22 @@ class TestGetRadioNetwork:
         assert "hunter2" not in text
         assert "config_schema" not in text
 
-    async def test_zha_projection_no_key_material(self, hass, radio_env, broker, monkeypatch):
+    async def test_zha_projection_no_key_material(self, hass, hass_admin_user, radio_env, broker):
         hass.config.components.add("zha")
-        monkeypatch.setattr(radio, "async_ws_command", AsyncMock(return_value=ZHA_NETWORK_SETTINGS))
+        recorded = _zha_recording("network_settings")
+        _serve_zha(hass, {"zha/network/settings": lambda _args: recorded})
         res = await _call_tool("get_radio_network", {}, _light_access_key(cap_diagnostics="allow"), hass, _data())
         networks = _body(res)["networks"]
         assert len(networks) == 1
         net = networks[0]
         assert net["backend"] == "zha" and net["radio_type"] == "ezsp"
-        assert net["channel"] == 15 and net["security_level"] == 5
+        assert net["channel"] == 15 and net["security_level"] == 5 and net["pan_id"] == "4F21"
         assert net["coordinator"]["logical_type"] == "coordinator"
         text = _text(res)
+        key = recorded["settings"]["network_info"]["network_key"]["key"]
+        hashed = recorded["settings"]["network_info"]["stack_specific"]["ezsp"]["hashed_tclk"]
         for secret in ("network_key", "tc_link_key", "key_table", "stack_specific",
-                       "deadbeef", "aa:aa:aa:aa", "cc:cc:cc:cc", "/dev/ttyUSB0"):
+                       key, hashed, recorded["device"]["path"]):
             assert secret not in text
 
     async def test_backend_read_failure_degrades_to_error_entry(self, hass, radio_env, broker, monkeypatch):
@@ -1122,78 +1142,58 @@ class TestGetRadioDevice:
         assert result[1] in {"not_found", "invalid_request"}
         assert not any(topic.endswith("/get") for topic, _ in broker.published)
 
-    def _zha_device_payload(self, radio_env) -> dict:
-        return {
-            "ieee": ZHA_BULB_IEEE,
-            "nwk": 4661,
-            "name": "ZHA Bulb",
-            "manufacturer": "Acme",
-            "model": "ZB1",
-            "quirk_applied": False,
-            "power_source": "Mains",
-            "lqi": 180,
-            "rssi": -60,
-            "last_seen": "2026-07-07T10:00:00",
-            "available": True,
-            "device_type": "Router",
-            "entities": [
-                {"entity_id": radio_env["zha_bulb_eid"], "name": "ZHA Bulb"},
-                {"entity_id": "lock.zha_secret", "name": "Secret Lock"},
-            ],
-            "neighbors": [
-                {"ieee": Z2M_BULB_IEEE, "nwk": "0x1234", "lqi": 200, "depth": 1,
-                 "relationship": "Sibling", "device_type": "Router"},
-                {"ieee": "00:99:99:99:99:99:99:99", "nwk": "0x9999", "lqi": 90,
-                 "depth": 2, "relationship": "Sibling", "device_type": "EndDevice"},
-            ],
-            "routes": [{"dest_nwk": "0x9999", "next_hop": "0x8888"}],
-        }
+    def _serve_lantern(self, hass) -> None:
+        _serve_zha(hass, {"zha/device": lambda _args: _zha_recording("device_lantern")})
 
-    async def test_zha_device_scoped_projection(self, hass, radio_env, broker, monkeypatch):
-        monkeypatch.setattr(
-            radio, "async_ws_command", AsyncMock(return_value=self._zha_device_payload(radio_env))
+    async def test_zha_device_scoped_projection(self, hass, hass_admin_user, radio_env, broker):
+        # The plug the lantern routes through is visible to the key; the motion sensor is not.
+        plug = dr.async_get(hass).async_get_or_create(
+            config_entry_id="e_radio", identifiers={("zha", ZHA_PLUG_IEEE)}, name="Porch Plug")
+        plug_switch = er.async_get(hass).async_get_or_create(
+            "switch", "zha", "plug-switch", device_id=plug.id, suggested_object_id="garden_works_gw_plug_1")
+        hass.states.async_set(plug_switch.entity_id, "on", {})
+        self._serve_lantern(hass)
+        access_key = _access_key(
+            tree=PermissionTree(domains={"light": PermissionNode(state="GREEN"),
+                                         "switch": PermissionNode(state="GREEN")}),
+            cap_diagnostics="allow",
         )
-        res = await _call_tool(
-            "get_radio_device", {"device_id": radio_env["zha_bulb"]},
-            _light_access_key(cap_diagnostics="allow"), hass, _data(),
-        )
+        res = await _call_tool("get_radio_device", {"device_id": radio_env["zha_bulb"]}, access_key, hass, _data())
         assert res[1] == "allowed"
         body = _body(res)
-        assert body["backend"] == "zha" and body["lqi"] == 180
+        assert body["backend"] == "zha" and body["lqi"] == 175 and body["device_type"] == "Router"
         entity_ids = [e["entity_id"] for e in body["entities"]]
         assert entity_ids == [radio_env["zha_bulb_eid"]]
-        assert "lock.zha_secret" not in _text(res)
+        # The lantern's other entities are not in the registry here, so not the key's to see.
+        assert "button.garden_works_gw_lantern_1_identify" not in _text(res)
         visible, hidden = body["neighbors"]
-        assert visible["ieee"] == Z2M_BULB_IEEE
-        assert visible["device_id"] == radio_env["z2m_bulb"]
+        assert visible["ieee"] == ZHA_PLUG_IEEE and visible["device_id"] == plug.id
+        assert visible["lqi"] == 175 and visible["relationship"] == "Parent"
         assert hidden["ieee"] == "<redacted>" and hidden["nwk"] == "<redacted>"
-        assert hidden["lqi"] == 90 and hidden["relationship"] == "Sibling"
+        # ZHA sends a neighbor's LQI and depth as text; the projection gives numbers.
+        assert hidden["lqi"] == 22 and hidden["depth"] == 2 and hidden["relationship"] == "Child"
+        assert ZHA_MOTION_IEEE not in _text(res)
         assert "routes" not in body
-        assert "0x8888" not in _text(res)
 
-    async def test_zha_device_pass_through_unredacted(self, hass, radio_env, broker, monkeypatch):
-        monkeypatch.setattr(
-            radio, "async_ws_command", AsyncMock(return_value=self._zha_device_payload(radio_env))
-        )
+    async def test_zha_device_pass_through_unredacted(self, hass, hass_admin_user, radio_env, broker):
+        self._serve_lantern(hass)
         access_key = _access_key(cap_diagnostics="allow")
         access_key.pass_through = True
         res = await _call_tool(
             "get_radio_device", {"device_id": radio_env["zha_bulb"]}, access_key, hass, _data(),
         )
         body = _body(res)
-        assert body["neighbors"][1]["ieee"] == "00:99:99:99:99:99:99:99"
+        assert body["neighbors"][1]["ieee"] == ZHA_MOTION_IEEE
 
     async def test_zha_device_filtered_pass_through_keeps_hidden_neighbors_redacted(
-        self, hass, radio_env, broker, monkeypatch,
+        self, hass, hass_admin_user, radio_env, broker,
     ):
         """A pass-through key under the Assist filter sees a hidden neighbour's address no more than a scoped key."""
         from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
         from homeassistant.setup import async_setup_component
 
         assert await async_setup_component(hass, "homeassistant", {})
-        monkeypatch.setattr(
-            radio, "async_ws_command", AsyncMock(return_value=self._zha_device_payload(radio_env))
-        )
+        self._serve_lantern(hass)
         async_expose_entity(hass, "conversation", radio_env["zha_bulb_eid"], True)
         access_key = _access_key(cap_diagnostics="allow")
         access_key.pass_through = True
@@ -1203,7 +1203,7 @@ class TestGetRadioDevice:
         )
         assert res[1] == "allowed", res
         hidden = _body(res)["neighbors"][1]
-        assert hidden["lqi"] == 90
+        assert hidden["lqi"] == 22
         assert hidden["ieee"] == "<redacted>" and hidden["nwk"] == "<redacted>"
 
 
@@ -2502,16 +2502,17 @@ class TestRemoveZigbeeDevice:
         body = _body(res)
         assert (body["removed"], body["verified"]) == (True, True)
 
-    async def test_zha_reads_the_device_list_back(self, hass, radio_env, broker, monkeypatch):
+    async def test_zha_reads_the_device_list_back(self, hass, hass_admin_user, radio_env, broker):
         hass.services.async_register("zha", "remove", AsyncMock())
-        listing = AsyncMock(return_value=[{"ieee": "00:00:00:00:00:00:00:01"}])
-        monkeypatch.setattr(radio, "async_ws_command", listing)
+        recorded = _zha_recording("devices")
+        listing = {"devices": [d for d in recorded if d["ieee"] != ZHA_BULB_IEEE]}
+        _serve_zha(hass, {"zha/devices": lambda _args: listing["devices"]})
         res = await _call_tool(
             "remove_zigbee_device", {"device_id": radio_env["zha_bulb"]},
             _light_access_key(cap_radio_write="allow"), hass, _data(),
         )
         assert _body(res)["verified"] is True
-        listing.return_value = [{"ieee": ZHA_BULB_IEEE.upper()}]
+        listing["devices"] = recorded
         res = await _call_tool(
             "remove_zigbee_device", {"device_id": radio_env["zha_bulb"]},
             _light_access_key(cap_radio_write="allow"), hass, _data(),
@@ -2926,74 +2927,45 @@ class TestZigbeeGroups:
         assert broker.published == []
 
     async def test_zha_group_lifecycle_uses_registry_ids(
-        self, hass, radio_env, broker, monkeypatch
+        self, hass, hass_admin_user, radio_env, broker
     ):
         hass.config.components.add("zha")
         entry = MockConfigEntry(domain="zha", entry_id="e_zha_groups")
         entry.add_to_hass(hass)
+        # The recorded "Porch Lights" group: the lantern and the wall light, anchored by the
+        # group's light entity, which both members' entity lists name.
+        [recorded] = _zha_recording("groups")
+        lantern, wall = sorted(recorded["members"], key=lambda m: m["device"]["ieee"] != ZHA_BULB_IEEE)
         group_entity = er.async_get(hass).async_get_or_create(
             "light",
             "zha",
-            "light_zha_group_0x002a",
+            f"light_zha_group_0x{recorded['group_id']:04x}",
             config_entry=entry,
             device_id=radio_env["zha_bulb"],
-            suggested_object_id="zha_test_group",
+            suggested_object_id="porch_lights",
         )
+        assert [e["entity_id"] for e in lantern["entities"]] == [group_entity.entity_id]
         hass.states.async_set(group_entity.entity_id, "off", {})
-        members = [
-            {
-                "endpoint_id": 1,
-                "device": {
-                    "ieee": ZHA_BULB_IEEE,
-                    "device_reg_id": radio_env["zha_bulb"],
-                },
-                "entities": [{"entity_id": group_entity.entity_id}],
-            }
-        ]
+        group = {**recorded, "members": [lantern]}
 
-        calls = []
+        def _added(args):
+            # ZHA answers with the new group: the asked-for members, before its entity exists.
+            added = _zha_recording("group_add")
+            wanted = {(str(m["ieee"]), m["endpoint_id"]) for m in args["members"]}
+            added["members"] = [m for m in added["members"] if (m["device"]["ieee"], m["endpoint_id"]) in wanted]
+            return {**added, "name": args["group_name"]}
 
-        async def _ws(_hass, command, payload, **kwargs):
-            calls.append((command, payload))
-            if command == "zha/groups":
-                return [{"group_id": 42, "name": "ZHA Test", "members": members}]
-            if command == "zha/devices/groupable":
-                return [
-                    {"endpoint_id": 1, "device": {"ieee": ZHA_BULB_IEEE}},
-                    {"endpoint_id": 1, "device": {"ieee": ZHA_TARGET_IEEE}},
-                ]
-            if command == "zha/group/add":
-                return {
-                    "group_id": 43,
-                    "name": payload["group_name"],
-                    "members": [
-                        {
-                            "endpoint_id": payload["members"][0]["endpoint_id"],
-                            "device": {
-                                "ieee": str(payload["members"][0]["ieee"]),
-                                "device_reg_id": radio_env["zha_target"],
-                            },
-                            "entities": [],
-                        }
-                    ],
-                }
-            if command == "zha/group/members/add":
-                members.append(
-                    {
-                        "endpoint_id": payload["members"][0]["endpoint_id"],
-                        "device": {
-                            "ieee": str(payload["members"][0]["ieee"]),
-                            "device_reg_id": radio_env["zha_target"],
-                        },
-                        "entities": [{"entity_id": group_entity.entity_id}],
-                    }
-                )
-                return {"group_id": 42, "name": "ZHA Test", "members": members}
-            if command == "zha/group/remove":
-                return []
-            raise AssertionError(command)
+        def _members_added(_args):
+            group["members"] = [lantern, wall]
+            return group
 
-        monkeypatch.setattr(radio, "async_ws_command", _ws)
+        calls = _serve_zha(hass, {
+            "zha/groups": lambda _args: [group],
+            "zha/devices/groupable": lambda _args: _zha_recording("devices_groupable"),
+            "zha/group/add": _added,
+            "zha/group/members/add": _members_added,
+            "zha/group/remove": lambda _args: [],
+        })
         access_key = _light_access_key(
             cap_diagnostics="allow",
             cap_radio_write="allow",
@@ -3018,7 +2990,7 @@ class TestZigbeeGroups:
             hass,
             _data(),
         )
-        assert created[1] == "allowed"
+        assert created[1] == "allowed", created
         create_payload = next(
             payload for command, payload in calls if command == "zha/group/add"
         )
@@ -3036,7 +3008,7 @@ class TestZigbeeGroups:
             hass,
             _data(),
         )
-        assert changed[1] == "allowed"
+        assert changed[1] == "allowed", changed
         assert ZHA_TARGET_IEEE not in json.dumps(_body(changed))
         removed = await _call_tool(
             "remove_zigbee_group",
@@ -3048,11 +3020,11 @@ class TestZigbeeGroups:
             hass,
             _data(),
         )
-        assert removed[1] == "allowed"
+        assert removed[1] == "allowed", removed
         remove_payload = next(
             payload for command, payload in calls if command == "zha/group/remove"
         )
-        assert remove_payload == {"group_ids": [42]}
+        assert remove_payload == {"group_ids": [recorded["group_id"]]}
 
 
 class TestRadioZ2mPlumbing:

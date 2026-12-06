@@ -115,6 +115,8 @@ async def test_zha_reads_are_allowlisted():
     from custom_components.phoenix_mcp.ws_dispatch import ALLOWED_WS_COMMANDS
 
     assert "zha/device" in ALLOWED_WS_COMMANDS
+    # remove_zigbee_device reads the device list back; without it a ZHA removal never confirms.
+    assert "zha/devices" in ALLOWED_WS_COMMANDS
     assert "zha/network/settings" in ALLOWED_WS_COMMANDS
 
 

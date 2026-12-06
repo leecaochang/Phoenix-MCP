@@ -1,0 +1,493 @@
+[
+  {
+    "active_coordinator": true,
+    "area_id": null,
+    "available": true,
+    "device_reg_id": "00000000000000000000000000000001",
+    "device_type": "Coordinator",
+    "endpoint_names": [
+      {
+        "name": "CONFIGURATION_TOOL"
+      }
+    ],
+    "entities": [],
+    "exposes_features": [],
+    "ieee": "00:0d:6f:00:0a:90:00:01",
+    "last_seen": "2026-12-06T09:01:01",
+    "lqi": 200,
+    "manufacturer": "Garden Works",
+    "manufacturer_code": 4660,
+    "model": "GW-COORD-1",
+    "name": "Garden Works GW-COORD-1",
+    "neighbors": [
+      {
+        "depth": "2",
+        "device_type": "Router",
+        "extended_pan_id": "00:0d:6f:00:0a:90:00:01",
+        "ieee": "00:0d:6f:00:0a:90:00:11",
+        "lqi": "210",
+        "nwk": "0x3A11",
+        "permit_joining": "NotAccepting",
+        "relationship": "Child",
+        "rx_on_when_idle": "On"
+      },
+      {
+        "depth": "2",
+        "device_type": "Router",
+        "extended_pan_id": "00:0d:6f:00:0a:90:00:01",
+        "ieee": "00:0d:6f:00:0a:90:00:14",
+        "lqi": "190",
+        "nwk": "0x2D44",
+        "permit_joining": "NotAccepting",
+        "relationship": "Child",
+        "rx_on_when_idle": "On"
+      }
+    ],
+    "nwk": 0,
+    "power_source": "Mains",
+    "quirk_applied": false,
+    "quirk_class": "zigpy.device.ZigbeeDevice",
+    "routes": [],
+    "rssi": -45,
+    "signature": {
+      "endpoints": {
+        "1": {
+          "device_type": "0x0005",
+          "input_clusters": [
+            "0x0000",
+            "0x0004"
+          ],
+          "output_clusters": [],
+          "profile_id": "0x0104"
+        }
+      },
+      "manufacturer": "Garden Works",
+      "model": "GW-COORD-1",
+      "node_descriptor": {
+        "aps_flags": 0,
+        "complex_descriptor_available": 0,
+        "descriptor_capability_field": 0,
+        "frequency_band": 8,
+        "logical_type": 0,
+        "mac_capability_flags": 143,
+        "manufacturer_code": 4660,
+        "maximum_buffer_size": 82,
+        "maximum_incoming_transfer_size": 82,
+        "maximum_outgoing_transfer_size": 82,
+        "reserved": 0,
+        "server_mask": 11264,
+        "user_descriptor_available": 0
+      }
+    },
+    "user_given_name": null
+  },
+  {
+    "active_coordinator": false,
+    "area_id": "porch",
+    "available": true,
+    "device_reg_id": "00000000000000000000000000000002",
+    "device_type": "Router",
+    "endpoint_names": [
+      {
+        "name": "SMART_PLUG"
+      }
+    ],
+    "entities": [
+      {
+        "entity_id": "button.garden_works_gw_plug_1_identify",
+        "name": "Garden Works GW-PLUG-1"
+      },
+      {
+        "entity_id": "select.garden_works_gw_plug_1_power_on_behavior",
+        "name": "Garden Works GW-PLUG-1"
+      },
+      {
+        "entity_id": "switch.garden_works_gw_plug_1",
+        "name": "Garden Works GW-PLUG-1"
+      },
+      {
+        "entity_id": "update.garden_works_gw_plug_1_firmware",
+        "name": "Garden Works GW-PLUG-1"
+      }
+    ],
+    "exposes_features": [],
+    "ieee": "00:0d:6f:00:0a:90:00:11",
+    "last_seen": "2026-12-06T09:01:04",
+    "lqi": 200,
+    "manufacturer": "Garden Works",
+    "manufacturer_code": 4660,
+    "model": "GW-PLUG-1",
+    "name": "Garden Works GW-PLUG-1",
+    "neighbors": [
+      {
+        "depth": "0",
+        "device_type": "Coordinator",
+        "extended_pan_id": "00:0d:6f:00:0a:90:00:01",
+        "ieee": "00:0d:6f:00:0a:90:00:01",
+        "lqi": "205",
+        "nwk": "0x0000",
+        "permit_joining": "NotAccepting",
+        "relationship": "Parent",
+        "rx_on_when_idle": "On"
+      },
+      {
+        "depth": "2",
+        "device_type": "Router",
+        "extended_pan_id": "00:0d:6f:00:0a:90:00:01",
+        "ieee": "00:0d:6f:00:0a:90:00:12",
+        "lqi": "180",
+        "nwk": "0x5B22",
+        "permit_joining": "NotAccepting",
+        "relationship": "Child",
+        "rx_on_when_idle": "On"
+      }
+    ],
+    "nwk": 14865,
+    "power_source": "Mains",
+    "quirk_applied": false,
+    "quirk_class": "zigpy.device.ZigbeeDevice",
+    "routes": [],
+    "rssi": -52,
+    "signature": {
+      "endpoints": {
+        "1": {
+          "device_type": "0x0051",
+          "input_clusters": [
+            "0x0000",
+            "0x0003",
+            "0x0004",
+            "0x0006"
+          ],
+          "output_clusters": [
+            "0x0019"
+          ],
+          "profile_id": "0x0104"
+        }
+      },
+      "manufacturer": "Garden Works",
+      "model": "GW-PLUG-1",
+      "node_descriptor": {
+        "aps_flags": 0,
+        "complex_descriptor_available": 0,
+        "descriptor_capability_field": 0,
+        "frequency_band": 8,
+        "logical_type": 1,
+        "mac_capability_flags": 142,
+        "manufacturer_code": 4660,
+        "maximum_buffer_size": 82,
+        "maximum_incoming_transfer_size": 82,
+        "maximum_outgoing_transfer_size": 82,
+        "reserved": 0,
+        "server_mask": 11264,
+        "user_descriptor_available": 0
+      }
+    },
+    "user_given_name": "Porch Plug"
+  },
+  {
+    "active_coordinator": false,
+    "area_id": "porch",
+    "available": true,
+    "device_reg_id": "00000000000000000000000000000003",
+    "device_type": "Router",
+    "endpoint_names": [
+      {
+        "name": "DIMMABLE_LIGHT"
+      }
+    ],
+    "entities": [
+      {
+        "entity_id": "button.garden_works_gw_lantern_1_identify",
+        "name": "Garden Works GW-LANTERN-1"
+      },
+      {
+        "entity_id": "light.garden_works_gw_lantern_1",
+        "name": "Garden Works GW-LANTERN-1"
+      },
+      {
+        "entity_id": "number.garden_works_gw_lantern_1_on_off_transition_time",
+        "name": "Garden Works GW-LANTERN-1"
+      },
+      {
+        "entity_id": "number.garden_works_gw_lantern_1_on_level",
+        "name": "Garden Works GW-LANTERN-1"
+      },
+      {
+        "entity_id": "number.garden_works_gw_lantern_1_power_on_level",
+        "name": "Garden Works GW-LANTERN-1"
+      },
+      {
+        "entity_id": "select.garden_works_gw_lantern_1_power_on_behavior",
+        "name": "Garden Works GW-LANTERN-1"
+      },
+      {
+        "entity_id": "update.garden_works_gw_lantern_1_firmware",
+        "name": "Garden Works GW-LANTERN-1"
+      }
+    ],
+    "exposes_features": [],
+    "ieee": "00:0d:6f:00:0a:90:00:12",
+    "last_seen": "2026-12-06T09:01:06",
+    "lqi": 175,
+    "manufacturer": "Garden Works",
+    "manufacturer_code": 4660,
+    "model": "GW-LANTERN-1",
+    "name": "Garden Works GW-LANTERN-1",
+    "neighbors": [
+      {
+        "depth": "1",
+        "device_type": "Router",
+        "extended_pan_id": "00:0d:6f:00:0a:90:00:01",
+        "ieee": "00:0d:6f:00:0a:90:00:11",
+        "lqi": "175",
+        "nwk": "0x3A11",
+        "permit_joining": "NotAccepting",
+        "relationship": "Parent",
+        "rx_on_when_idle": "On"
+      },
+      {
+        "depth": "2",
+        "device_type": "EndDevice",
+        "extended_pan_id": "00:0d:6f:00:0a:90:00:01",
+        "ieee": "00:0d:6f:00:0a:90:00:13",
+        "lqi": "22",
+        "nwk": "0x7C33",
+        "permit_joining": "NotAccepting",
+        "relationship": "Child",
+        "rx_on_when_idle": "Off"
+      }
+    ],
+    "nwk": 23330,
+    "power_source": "Mains",
+    "quirk_applied": false,
+    "quirk_class": "zigpy.device.ZigbeeDevice",
+    "routes": [],
+    "rssi": -61,
+    "signature": {
+      "endpoints": {
+        "1": {
+          "device_type": "0x0101",
+          "input_clusters": [
+            "0x0000",
+            "0x0003",
+            "0x0004",
+            "0x0006",
+            "0x0008"
+          ],
+          "output_clusters": [
+            "0x0019"
+          ],
+          "profile_id": "0x0104"
+        }
+      },
+      "manufacturer": "Garden Works",
+      "model": "GW-LANTERN-1",
+      "node_descriptor": {
+        "aps_flags": 0,
+        "complex_descriptor_available": 0,
+        "descriptor_capability_field": 0,
+        "frequency_band": 8,
+        "logical_type": 1,
+        "mac_capability_flags": 142,
+        "manufacturer_code": 4660,
+        "maximum_buffer_size": 82,
+        "maximum_incoming_transfer_size": 82,
+        "maximum_outgoing_transfer_size": 82,
+        "reserved": 0,
+        "server_mask": 11264,
+        "user_descriptor_available": 0
+      }
+    },
+    "user_given_name": "Porch Lantern"
+  },
+  {
+    "active_coordinator": false,
+    "area_id": "porch",
+    "available": true,
+    "device_reg_id": "00000000000000000000000000000004",
+    "device_type": "Router",
+    "endpoint_names": [
+      {
+        "name": "DIMMABLE_LIGHT"
+      }
+    ],
+    "entities": [
+      {
+        "entity_id": "button.garden_works_gw_wall_1_identify",
+        "name": "Garden Works GW-WALL-1"
+      },
+      {
+        "entity_id": "light.garden_works_gw_wall_1",
+        "name": "Garden Works GW-WALL-1"
+      },
+      {
+        "entity_id": "number.garden_works_gw_wall_1_on_off_transition_time",
+        "name": "Garden Works GW-WALL-1"
+      },
+      {
+        "entity_id": "number.garden_works_gw_wall_1_on_level",
+        "name": "Garden Works GW-WALL-1"
+      },
+      {
+        "entity_id": "number.garden_works_gw_wall_1_power_on_level",
+        "name": "Garden Works GW-WALL-1"
+      },
+      {
+        "entity_id": "select.garden_works_gw_wall_1_power_on_behavior",
+        "name": "Garden Works GW-WALL-1"
+      },
+      {
+        "entity_id": "update.garden_works_gw_wall_1_firmware",
+        "name": "Garden Works GW-WALL-1"
+      }
+    ],
+    "exposes_features": [],
+    "ieee": "00:0d:6f:00:0a:90:00:14",
+    "last_seen": "2026-12-06T09:01:08",
+    "lqi": 190,
+    "manufacturer": "Garden Works",
+    "manufacturer_code": 4660,
+    "model": "GW-WALL-1",
+    "name": "Garden Works GW-WALL-1",
+    "neighbors": [
+      {
+        "depth": "0",
+        "device_type": "Coordinator",
+        "extended_pan_id": "00:0d:6f:00:0a:90:00:01",
+        "ieee": "00:0d:6f:00:0a:90:00:01",
+        "lqi": "185",
+        "nwk": "0x0000",
+        "permit_joining": "NotAccepting",
+        "relationship": "Parent",
+        "rx_on_when_idle": "On"
+      }
+    ],
+    "nwk": 11588,
+    "power_source": "Mains",
+    "quirk_applied": false,
+    "quirk_class": "zigpy.device.ZigbeeDevice",
+    "routes": [],
+    "rssi": -55,
+    "signature": {
+      "endpoints": {
+        "1": {
+          "device_type": "0x0101",
+          "input_clusters": [
+            "0x0000",
+            "0x0003",
+            "0x0004",
+            "0x0006",
+            "0x0008"
+          ],
+          "output_clusters": [
+            "0x0019"
+          ],
+          "profile_id": "0x0104"
+        }
+      },
+      "manufacturer": "Garden Works",
+      "model": "GW-WALL-1",
+      "node_descriptor": {
+        "aps_flags": 0,
+        "complex_descriptor_available": 0,
+        "descriptor_capability_field": 0,
+        "frequency_band": 8,
+        "logical_type": 1,
+        "mac_capability_flags": 142,
+        "manufacturer_code": 4660,
+        "maximum_buffer_size": 82,
+        "maximum_incoming_transfer_size": 82,
+        "maximum_outgoing_transfer_size": 82,
+        "reserved": 0,
+        "server_mask": 11264,
+        "user_descriptor_available": 0
+      }
+    },
+    "user_given_name": "Porch Wall Light"
+  },
+  {
+    "active_coordinator": false,
+    "area_id": "porch",
+    "available": true,
+    "device_reg_id": "00000000000000000000000000000005",
+    "device_type": "EndDevice",
+    "endpoint_names": [
+      {
+        "name": "OCCUPANCY_SENSOR"
+      }
+    ],
+    "entities": [
+      {
+        "entity_id": "binary_sensor.garden_works_gw_motion_1",
+        "name": "Garden Works GW-MOTION-1"
+      },
+      {
+        "entity_id": "binary_sensor.garden_works_gw_motion_1_opening",
+        "name": "Garden Works GW-MOTION-1"
+      },
+      {
+        "entity_id": "button.garden_works_gw_motion_1_identify",
+        "name": "Garden Works GW-MOTION-1"
+      },
+      {
+        "entity_id": "sensor.garden_works_gw_motion_1_battery",
+        "name": "Garden Works GW-MOTION-1"
+      },
+      {
+        "entity_id": "update.garden_works_gw_motion_1_firmware",
+        "name": "Garden Works GW-MOTION-1"
+      }
+    ],
+    "exposes_features": [],
+    "ieee": "00:0d:6f:00:0a:90:00:13",
+    "last_seen": "2026-12-06T09:00:55",
+    "lqi": 22,
+    "manufacturer": "Garden Works",
+    "manufacturer_code": 4660,
+    "model": "GW-MOTION-1",
+    "name": "Garden Works GW-MOTION-1",
+    "neighbors": [],
+    "nwk": 31795,
+    "power_source": "Battery or Unknown",
+    "quirk_applied": false,
+    "quirk_class": "zigpy.device.ZigbeeDevice",
+    "routes": [],
+    "rssi": -91,
+    "signature": {
+      "endpoints": {
+        "1": {
+          "device_type": "0x0107",
+          "input_clusters": [
+            "0x0000",
+            "0x0001",
+            "0x0003",
+            "0x0406"
+          ],
+          "output_clusters": [
+            "0x0006",
+            "0x0019"
+          ],
+          "profile_id": "0x0104"
+        }
+      },
+      "manufacturer": "Garden Works",
+      "model": "GW-MOTION-1",
+      "node_descriptor": {
+        "aps_flags": 0,
+        "complex_descriptor_available": 0,
+        "descriptor_capability_field": 0,
+        "frequency_band": 8,
+        "logical_type": 2,
+        "mac_capability_flags": 128,
+        "manufacturer_code": 4660,
+        "maximum_buffer_size": 82,
+        "maximum_incoming_transfer_size": 82,
+        "maximum_outgoing_transfer_size": 82,
+        "reserved": 0,
+        "server_mask": 11264,
+        "user_descriptor_available": 0
+      }
+    },
+    "user_given_name": "Porch Motion"
+  }
+]
