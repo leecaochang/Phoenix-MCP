@@ -303,3 +303,28 @@ async def test_page_budget_includes_metadata_and_cursor(context):
     body, _, error = await _call(context, limit=100)
     assert not error and body["matched_blocks"] == 3 and body["has_more"]
     assert len(json.dumps(body).encode()) <= FAULT_LOG_MAX_PAGE_BYTES
+
+
+async def test_a_recorded_read_keeps_each_dump_whole_for_the_operator(context):
+    """The model reads masked paths and thread IDs; the Conversation Log's copy keeps them, minus sign-in values."""
+    *_, data, path = context
+    await data.store.async_patch_settings(conversation_log_enabled=True)
+    phoenix_key = "phx_" + "d" * 64
+    path.write_text(_dump("Aborted") + _dump("Segmentation fault").replace(
+        "Extension modules:", f"Message: key {phoenix_key} at https://example.invalid/x\nExtension modules:"))
+    body, outcome, _ = await _call(context, limit=1)
+    assert outcome == "allowed"
+    agent = body["entries"][0]["text"]
+    assert "Segmentation fault" in agent and "<redacted-path>" in agent and "0x000000001234abcd" not in agent
+    entry = data.conversations.detail(data.conversations.query()["entries"][0]["id"])
+    event = next(event for event in entry["events"] if event["kind"] == "tool_result")
+    assert json.loads(event["payload"]["result"]["content"][0]["text"]) == body
+    operator = json.loads(event["operator_payload"]["content"][0]["text"])
+    # The same page, entry for entry: only the text of each dump differs.
+    assert {**operator, "entries": None} == {**body, "entries": None}
+    whole = operator["entries"][0]["text"]
+    assert "Segmentation fault" in whole and "Aborted" not in whole
+    for kept in ("/usr/local/lib/python3.14/threading.py", "0x000000001234abcd", "https://example.invalid/x"):
+        assert kept in whole
+    assert phoenix_key not in json.dumps(event)
+

@@ -281,3 +281,42 @@ async def test_another_key_raising_through_phoenix_keeps_the_first_capture(hass,
         assert handler.newest({"demo"}, None, OWNER) and handler.newest({"demo"}, None, other)
     finally:
         async_detach_debug_capture(hass)
+
+
+async def test_a_recorded_read_keeps_each_message_whole_for_the_operator(hass, capture):
+    """The Conversation Log's copy keeps what the model's copy masks, except what signs someone in."""
+    from custom_components.phoenix_mcp.conversation_log import _operator_copy
+
+    er.async_get(hass).async_get_or_create("light", "hue", "bulb", suggested_object_id="bulb")
+    phoenix_key = "phx_" + "e" * 64
+    logging.getLogger("homeassistant.components.hue").debug(
+        "polling 192.168.1.40 for light.bulb and lock.vault with %s", phoenix_key)
+    holder: dict = {}
+    token = _operator_copy.set(holder)
+    try:
+        outcome, body = await _read(hass, _key())
+    finally:
+        _operator_copy.reset(token)
+    assert outcome == "allowed"
+    operator = json.loads(holder["result"]["content"][0]["text"])
+    assert [{**entry, "message": None} for entry in operator["entries"]] == [
+        {**entry, "message": None} for entry in body["entries"]]
+    agent, whole = body["entries"][0]["message"], operator["entries"][0]["message"]
+    assert "192.168.1.40" not in agent and "lock.vault" not in agent
+    assert "192.168.1.40" in whole and "lock.vault" in whole and phoenix_key not in whole
+
+
+async def test_a_read_with_nothing_hidden_offers_no_operator_copy(hass, capture):
+    """An identical copy would tell the operator values were hidden when none were."""
+    from custom_components.phoenix_mcp.conversation_log import _operator_copy
+
+    er.async_get(hass).async_get_or_create("light", "hue", "bulb", suggested_object_id="bulb")
+    logging.getLogger("homeassistant.components.hue").debug("polling light.bulb")
+    holder: dict = {}
+    token = _operator_copy.set(holder)
+    try:
+        outcome, body = await _read(hass, _key())
+    finally:
+        _operator_copy.reset(token)
+    assert outcome == "allowed" and body["entries"][0]["message"] == "polling light.bulb"
+    assert holder == {}

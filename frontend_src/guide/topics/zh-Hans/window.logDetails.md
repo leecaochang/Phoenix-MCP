@@ -23,4 +23,6 @@
 
 标题会概括对话：来自哪里、何时，以及包含多少轮次、工具调用和更改。其后是各个轮次，最早的在前，每次 25 个。
 
-每个轮次显示询问的内容、每次工具调用及其结果、带更改前后内容的更改，以及回复。长文本会被折叠。**{{label:conversations.copy}}** 会复制一段文本。**{{label:conversations.details}}** 和 **{{label:conversations.technical}}** 会显示精确记录的内容。
+每个轮次显示询问的内容、每次工具调用及其结果、带更改前后内容的更改，以及回复。长文本会被折叠。**{{label:conversations.copy}}** 会复制一段文本。
+
+**{{label:conversations.details}}** 和 **{{label:conversations.technical}}** 会以易读的布局显示记录，崩溃转储或日志消息会保留换行。在这两个视图中，**{{label:conversations.copy}}** 会按保存时的样子复制记录。

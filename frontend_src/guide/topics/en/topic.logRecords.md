@@ -80,7 +80,7 @@ A conversation holds each tool call and its result, changes with their state bef
 
 A tool result is recorded as the AI received it. If the access key behind the call can't read an entity, the result shows `<redacted-entity>` in its place. An approval is recorded as {{label:shell.tabApprovals}} shows it, with every entity named. With [{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids) off, Phoenix doesn't record conversation content.
 
-Some tools hide values from the AI, such as passwords in YAML configuration, secrets in log lines, or the webhook ID of an automation run. For those, the entry keeps both versions. **{{label:conversations.details}}** shows the result as the tool read it, and **{{label:conversations.agentCopy}}** shows what the AI received.
+Some tools hide values from the AI. Examples are passwords in YAML configuration, secrets in log lines, file paths in a crash log, and the webhook ID of an automation run. When a tool hides a value, the entry keeps both versions. **{{label:conversations.details}}** shows the result as the tool read it. **{{label:conversations.agentCopy}}** shows what the AI received.
 
 Only administrators can open this log. It keeps passwords and alarm or lock codes as written. Before saving, Phoenix hides only what signs someone in: Phoenix access keys, access tokens, sign-in headers, API keys for AI providers, and private keys.
 

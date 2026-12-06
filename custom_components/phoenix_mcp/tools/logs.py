@@ -49,7 +49,9 @@ from ..policy_engine import (
     resolve_device_registry_access, resolve_read, resolve_registry_access,
 )
 from ..recorder_queries import iso_utc
-from ..redaction import entity_domains, redact_inaccessible_entity_ids_in_text, service_not_entity
+from ..redaction import (
+    entity_domains, redact_inaccessible_entity_ids_in_text, scrub_sign_in_credentials, service_not_entity,
+)
 from ..request_authority import check_request_authority, request_authority, write_boundary
 from ..tool_common import _CAP_FORBIDDEN_MESSAGE, _gate, _tool_error, _tool_success, longest_fitting
 from ..tool_contracts import normalize_tool_args
@@ -257,8 +259,20 @@ async def _offer_log_operator_copy(result: tuple[dict, str, str], read: Any) -> 
         seen = await read()
     finally:
         OPERATOR_PASS.reset(token)
-    if seen[1] == "allowed":
+    # Only a copy that differs: an identical one would say values were hidden when none were.
+    if seen[1] == "allowed" and _read_body(seen[0]) != _read_body(result[0]):
         offer_operator_copy(seen[0])
+
+
+def _read_body(result: dict) -> Any:
+    """A log read's answer less the moment it was read, which differs between two reads of the same lines."""
+    try:
+        body = json.loads(result["content"][0]["text"])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return result
+    if isinstance(body, dict) and isinstance(body.get("source"), dict):
+        body["source"].pop("read_at", None)
+    return body
 
 
 _LOG_DETAIL_KEYS = ("detail_ref", "detail_field", "message_index", "detail_offset")
@@ -346,6 +360,8 @@ def _integration_debug_query(args: dict, access_key: AccessKeyRecord, hass: Home
         return _tool_success(json.dumps({"source": {**source, "status": "unavailable"}, "count": 0,
                                          "has_more": False, "next_cursor": None, "entries": []})), "allowed", tool
     entries: list[dict[str, Any]] = []
+    # Each kept record's message as the administrator reads it, for the Conversation Log.
+    whole: list[str] = []
     has_more = False
     reads_all = _reads_all_debug_records(access_key)
     rows = capture.newest(domains, int(cursor) if cursor else None, access_key.id, reads_all)
@@ -360,6 +376,7 @@ def _integration_debug_query(args: dict, access_key: AccessKeyRecord, hass: Home
         entries.append({"sequence": sequence, "time": datetime.fromtimestamp(created, timezone.utc).isoformat(),
                         "level": level, "integration": integration_domain(logger), "logger": logger,
                         "message": safe, "truncated": truncated})
+        whole.append(scrub_sign_in_credentials(message))
     source.update(status="available", retained=capture.retained_for(access_key.id, reads_all, visible),
                   capturing_since=capture.attached_at.isoformat(),
                   capturing=sorted(capture.domains_for(access_key.id) & domains),
@@ -373,6 +390,10 @@ def _integration_debug_query(args: dict, access_key: AccessKeyRecord, hass: Home
         "next_cursor": str(entries[-1]["sequence"]) if has_more and entries else None,
         "entries": entries,
     }
+    if operator_copy_wanted() and whole != [entry["message"] for entry in entries]:
+        offer_operator_copy(_tool_success(json.dumps({
+            **body, "entries": [{**entry, "message": text} for entry, text in zip(entries, whole, strict=True)],
+        }, default=str)))
     return _tool_success(json.dumps(body, default=str)), "allowed", tool
 
 

@@ -219,9 +219,9 @@ describe("ConversationsView", () => {
     expect(view.getByText("Kitchen client")).toBeTruthy();
     expect(view.getByText("selected-model")).toBeTruthy();
     const technical = view.container.querySelector(".conversation-technical")!;
-    expect(technical.textContent).toContain('"source": "agentcli"');
-    expect(technical.textContent).toContain('"response_outcome": "failed"');
-    expect(technical.textContent).toContain('"access_key_id": "access-key-id"');
+    expect(technical.textContent).toContain("\nsource: agentcli\n");
+    expect(technical.textContent).toContain("\nresponse_outcome: failed\n");
+    expect(technical.textContent).toContain("\naccess_key_id: access-key-id\n");
   });
 
   it("rejects malformed API envelopes", () => {
@@ -361,4 +361,24 @@ it.each(["missing", "rejected", "unavailable"])("copies through HTTP fallback an
   expect(command).toHaveBeenCalledWith("copy");
   expect(document.querySelector("textarea")).toBeNull();
   expect(document.activeElement).toBe(button);
+});
+
+it("lays a tool result out to read, while Copy copies it as recorded", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  const recorded = { jsonrpc: "2.0", id: 1, result: { content: [{ type: "text", text: JSON.stringify({
+    entries: [{ text: 'Fatal Python error: Aborted\n\n  File "<redacted-path>", line 10 in wait' }], note: "{not json",
+  }) }] } };
+  vi.mocked(api.getConversation).mockResolvedValue({ ...detail, events: [detail.events[0],
+    { kind: "tool_result", timestamp: summary.updated_at, tool_id: "t1", payload: recorded, outcome: "allowed" }] });
+  const view = render(<Logs />);
+  fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
+  const shown = await view.findByText(/Fatal Python error: Aborted/, { selector: "pre" });
+  // The JSON in the result's text opens up, and the dump keeps its lines, with no escaped quotes.
+  expect(shown.textContent).toContain("      text:\n        entries:\n          - text: |-\n");
+  expect(shown.textContent).toContain('\n                File "<redacted-path>", line 10 in wait');
+  expect(shown.textContent).toContain("note: '{not json'");
+  expect(shown.textContent).not.toContain("\\n");
+  fireEvent.click(shown.closest(".conversation-evidence")!.querySelector("button")!);
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith(JSON.stringify(recorded, null, 2)));
 });

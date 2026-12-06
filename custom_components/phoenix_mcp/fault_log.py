@@ -20,8 +20,9 @@ from .const import (
     FAULT_LOG_FILENAME, FAULT_LOG_MAX_BYTES, FAULT_LOG_MAX_LINES,
     FAULT_LOG_MAX_BLOCK_BYTES, FAULT_LOG_MAX_PAGE_BYTES,
 )
+from .conversation_log import offer_operator_copy, operator_copy_wanted
 from .log_read import _safe_log_path, _strict_diagnostic_text, _strict_phoenix_log_text, masks_addresses
-from .redaction import mask_addresses
+from .redaction import mask_addresses, scrub_sign_in_credentials
 from .capability import effective_cap
 from .request_authority import check_request_authority, request_authority
 from .tool_common import _tool_error, _tool_success
@@ -146,8 +147,13 @@ def _cursor_offset(cursor, fingerprint, access_key):
     return value["offset"]
 
 
-def fault_log_page(snapshot, access_key, hass: HomeAssistant, *, search, order, limit, cursor):
-    """Scrub before matching and paginate complete retained blocks only."""
+def fault_log_page(snapshot, access_key, hass: HomeAssistant, *, search, order, limit, cursor,
+                   whole: list[str] | None = None):
+    """Scrub before matching and paginate complete retained blocks only.
+
+    ``whole``, when given, receives each returned entry's block as the administrator reads it:
+    paths, thread IDs and addresses kept, only what signs someone in masked.
+    """
     source = {
         "kind": "home_assistant_fault_log", "status": snapshot.status,
         "semantics": "faulthandler_blocks", "pagination": "bounded_snapshot",
@@ -188,7 +194,7 @@ def fault_log_page(snapshot, access_key, hass: HomeAssistant, *, search, order, 
         if len(json.dumps({"text": safe}).encode("utf-8")) > FAULT_LOG_MAX_BLOCK_BYTES:
             omitted = True
             continue
-        blocks.append(safe)
+        blocks.append((safe, block))
     if omitted:
         source["status"] = "degraded"
         body["warnings"] = ["Older, partial, unrecognized or oversized dump content was omitted. This is not complete crash history."]
@@ -197,22 +203,24 @@ def fault_log_page(snapshot, access_key, hass: HomeAssistant, *, search, order, 
     # Bind to the entire safe snapshot, so changed coverage also invalidates a
     # cursor. Hidden text is never hashed into access-key-visible cursor metadata.
     fingerprint = hashlib.sha256(json.dumps(
-        [source, body["filters"], blocks], sort_keys=True
+        [source, body["filters"], [safe for safe, _block in blocks]], sort_keys=True
     ).encode()).hexdigest()
     offset = _cursor_offset(cursor, fingerprint, access_key) if cursor else 0
-    matched = [block for block in blocks if not search or search.casefold() in block.casefold()]
+    matched = [(safe, block) for safe, block in blocks if not search or search.casefold() in safe.casefold()]
     if cursor and offset >= len(matched):
         raise ValueError("Invalid or stale fault-log cursor. Restart the query.")
     entries = []
     # Include envelope/filter/warning bytes and reserve the largest permitted
     # cursor. The reserve also covers count growth and entry separators.
     size = len(json.dumps(body).encode("utf-8")) + FAULT_LOG_MAX_CURSOR_LEN
-    for block in matched[offset:offset + limit]:
-        entry = {"text": block}
+    for safe, block in matched[offset:offset + limit]:
+        entry = {"text": safe}
         entry_size = len(json.dumps(entry).encode("utf-8"))
         if size + entry_size > FAULT_LOG_MAX_PAGE_BYTES:
             break
         entries.append(entry)
+        if whole is not None:
+            whole.append(scrub_sign_in_credentials(block).strip())
         size += entry_size
     next_offset = offset + len(entries)
     body.update(entries=entries, count=len(entries), total=len(matched), matched_blocks=len(matched),
@@ -261,11 +269,15 @@ async def async_fault_log_query(args, access_key, hass: HomeAssistant):
         access_key = authority.current_access_key()
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in ("cap_log_read", "cap_diagnostics")):
         return _tool_error("Forbidden."), "denied", resource
+    whole: list[str] | None = [] if operator_copy_wanted() else None
     try:
         body = fault_log_page(snapshot, access_key, hass, search=search or None,
-                              order=order, limit=limit, cursor=cursor or None)
+                              order=order, limit=limit, cursor=cursor or None, whole=whole)
     except ValueError as exc:
         return _tool_error(str(exc)), "invalid_request", resource
     unavailable = body["source"]["status"] == "unavailable"
+    if whole and not unavailable and whole != [entry["text"] for entry in body["entries"]]:
+        # The same page for the Conversation Log, with each dump as the file holds it.
+        offer_operator_copy(_tool_success(json.dumps({**body, "entries": [{"text": text} for text in whole]})))
     result = _tool_error if unavailable else _tool_success
     return result(json.dumps(body)), "invalid_request" if unavailable else "allowed", resource

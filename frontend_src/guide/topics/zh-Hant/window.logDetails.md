@@ -23,4 +23,6 @@
 
 標題會概括對話：來自哪裡、何時，以及包含多少輪次、工具呼叫和變更。其後是各個輪次，最早的在前，每次 25 個。
 
-每個輪次顯示詢問的內容、每次工具呼叫及其結果、帶變更前後內容的變更，以及回覆。長文字會被摺疊。**{{label:conversations.copy}}** 會複製一段文字。**{{label:conversations.details}}** 和 **{{label:conversations.technical}}** 會顯示精確記錄的內容。
+每個輪次顯示詢問的內容、每次工具呼叫及其結果、帶變更前後內容的變更，以及回覆。長文字會被摺疊。**{{label:conversations.copy}}** 會複製一段文字。
+
+**{{label:conversations.details}}** 和 **{{label:conversations.technical}}** 會以易讀的版面顯示記錄，當機傾印或日誌訊息會保留換行。在這兩個檢視中，**{{label:conversations.copy}}** 會按儲存時的樣子複製記錄。

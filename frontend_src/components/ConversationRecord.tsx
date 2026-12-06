@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import yaml from "js-yaml";
 import { api, currentHass } from "../api";
 import type { ConversationEntry, ConversationEvent, ConversationSummary } from "../types";
 import { hasMessage, t, tn } from "../i18n";
@@ -107,11 +108,43 @@ function raw(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value, null, 2);
 }
 
+// How deep text holding JSON is opened: a tool result's text is one level, JSON quoted inside it a second.
+const OPENED_JSON_DEPTH = 3;
+
+/**
+ * Recorded data laid out to read, as YAML: text that holds a JSON object or list is shown as that
+ * object, and text with line breaks keeps its lines. Only the view changes; Copy copies the record.
+ */
+export function readableData(value: unknown): string {
+  const open = (item: unknown, depth: number): unknown => {
+    if (typeof item === "string") {
+      const trimmed = item.trim();
+      if (depth < OPENED_JSON_DEPTH && /^[[{]/.test(trimmed)) {
+        try {
+          const parsed: unknown = JSON.parse(trimmed);
+          if (parsed !== null && typeof parsed === "object") return open(parsed, depth + 1);
+        } catch { /* Text that only starts like JSON stays text. */ }
+      }
+      return item;
+    }
+    if (Array.isArray(item)) return item.map((entry) => open(entry, depth));
+    if (item !== null && typeof item === "object") return Object.fromEntries(Object.entries(item).map(([key, entry]) => [key, open(entry, depth)]));
+    return item;
+  };
+  try {
+    return yaml.dump(open(value, 0), { indent: 2, lineWidth: -1, noRefs: true, sortKeys: false }).trimEnd();
+  } catch {
+    return raw(value);
+  }
+}
+
 /** Recorded text with its copy button: inside the box's top corner for code, beside the text for prose. */
 function TextEvidence({ value, code = false }: { value: unknown; code?: boolean }) {
   const text = raw(value);
-  const fold = (body: ReactNode) => (text.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", text.length, { count: localeNumber(text.length) })}</summary>{body}</details> : body);
-  if (code) return <div className="conversation-evidence is-code">{fold(<CopyBox text={text} label={t("conversations.copy")} help="help.copyText"><pre>{text}</pre></CopyBox>)}</div>;
+  // Recorded data reads as YAML; a line of text, such as a tool call, is shown as written.
+  const shown = code && typeof value !== "string" ? readableData(value) : text;
+  const fold = (body: ReactNode) => (shown.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", shown.length, { count: localeNumber(shown.length) })}</summary>{body}</details> : body);
+  if (code) return <div className="conversation-evidence is-code">{fold(<CopyBox text={text} label={t("conversations.copy")} help="help.copyText"><pre>{shown}</pre></CopyBox>)}</div>;
   return <div className="conversation-evidence">
     <div className="conversation-evidence-content">{fold(<div className="conversation-prose">{text}</div>)}</div>
     <CopyButton text={text} label={t("conversations.copy")} help="help.copyText" />

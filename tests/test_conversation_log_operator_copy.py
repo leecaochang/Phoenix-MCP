@@ -87,3 +87,15 @@ async def test_a_log_read_keeps_the_unscrubbed_lines_for_the_operator(hass, data
     assert "broker-canary" not in json.dumps(result[0])
     operator = json.dumps(_result_event(value)["operator_payload"])
     assert "broker-canary" in operator and PHOENIX_KEY not in operator
+
+
+async def test_a_log_read_with_nothing_hidden_keeps_no_second_copy(hass, data):
+    from tests.log_fixtures import attach_log_store, make_log_entry, make_log_store
+
+    value, key = data
+    key.cap_log_read = "allow"
+    await attach_log_store(hass, make_log_store([make_log_entry(
+        name="homeassistant.components.mqtt", message="Connected to the broker")]))
+    result = await _dispatch_mcp("tools/call", 1, {"name": "get_logs", "arguments": {}}, key, hass, value, "127.0.0.1", "")
+    assert result[3] == "allowed", result
+    assert "operator_payload" not in _result_event(value)

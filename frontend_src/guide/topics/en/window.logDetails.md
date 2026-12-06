@@ -23,4 +23,6 @@ A request made by one of Phoenix's AI models shows its {{label:conversations.pro
 
 The heading sums up the conversation: where it came from, when, and how many turns, tool calls, and changes it holds. Its turns follow, oldest first, 25 at a time.
 
-Each turn shows what was asked, each tool call with its result, changes with their before and after, and the reply. Long text is folded, and **{{label:conversations.copy}}** copies a block of text. **{{label:conversations.details}}** and **{{label:conversations.technical}}** show exactly what was recorded.
+Each turn shows what was asked, each tool call with its result, changes with their before and after, and the reply. Long text is folded. **{{label:conversations.copy}}** copies a block of text.
+
+**{{label:conversations.details}}** and **{{label:conversations.technical}}** show the record in a readable layout. A crash dump or log message keeps its line breaks there. In either view, **{{label:conversations.copy}}** copies the record as it was saved.
