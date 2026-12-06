@@ -34,8 +34,9 @@ from .base import _MODEL_LIST_MAX_PAGES, _error_body, _parse_provider_error, _re
 _OPENAI_IMAGE_TOOL_MODEL_RE = re.compile(
     r"^(?:chat-latest|gpt-5\.(?:[2-9]|\d{2,})|gpt-6(?:\.\d+)?)(?:-(?:pro|mini|cyber|luna|sol|terra|astra))?$")
 
-# MiniMax's image model, and Qwen's two that answer in base64 (its 2.1 models answer with URLs).
-_MINIMAX_IMAGE_MODEL = "MiniMax-H3-Image"
+# MiniMax's two image models (the second is faster and not on every plan), and Qwen's two that answer in
+# base64 (its 2.1 models answer with URLs).
+_MINIMAX_IMAGE_MODELS = ("MiniMax-H3-Image", "MiniMax-H3-Image-Highspeed")
 _QWEN_IMAGE_MODELS = ("qwen-image-3.0", "qwen-image-3.0-pro")
 _QWEN_IMAGE_MODEL_RE = re.compile(r"^qwen-image-3\.0(?:-pro)?$")
 
@@ -209,7 +210,8 @@ async def async_generate_image(
     if wire == "minimax":
         # base64 replies have an area limit that the default (4K) can exceed.
         body["area"] = "1K"
-    path = "images/edits" if images and wire not in ("qwen", "minimax") else "images/generations"
+    # Qwen edits on the generation path. MiniMax's generation path ignores source pictures, so it edits.
+    path = "images/edits" if images and wire != "qwen" else "images/generations"
     reply = await _post(session, f"{base}/{path}", cfg, body)
     row = _first(reply.get("data") if isinstance(reply, dict) else None)
     refusal = row.get("error")
@@ -305,8 +307,8 @@ async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -
                     break
                 token = following
         elif cfg.kind == "minimax":
-            # MiniMax documents no model list for images; this is its documented model.
-            models = [_MINIMAX_IMAGE_MODEL]
+            # MiniMax documents no model list for images; these are its documented models.
+            models = list(_MINIMAX_IMAGE_MODELS)
         else:
             path, key = {"grok": ("image-generation-models", "models"),
                          "openrouter": ("images/models", "data")}.get(cfg.kind, ("models", "data"))

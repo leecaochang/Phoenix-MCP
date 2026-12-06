@@ -163,6 +163,8 @@ OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或
 
 製作圖片的模型，從該帳戶自己的清單中選擇。對於 OpenAI 帳戶，清單中還有 gpt-6.1-terra 等聊天模型。聊天模型會閱讀你的指示和來源圖片並改寫提示詞，然後由 OpenAI 的影像工具據此繪製圖片。你需要同時為聊天模型的權杖和圖片付費。
 
+MiniMax 帳戶的清單包含 MiniMax-H3-Image 和 MiniMax-H3-Image-Highspeed。MiniMax-H3-Image-Highspeed 並非每個 MiniMax 方案都包含。如果你的方案不含它，請選擇 MiniMax-H3-Image。
+
 如果模型在 5 分鐘內沒有傳送圖片，任務會失敗。
 
 ## {{label:settings.aiDecisionsHeading}} {#ai-decisions}

@@ -165,6 +165,8 @@ The list leaves out accounts on endpoints with no image API, such as xAI's Unite
 
 The model that makes the pictures, from the account's own list. For an OpenAI account, the list also has chat models such as gpt-6.1-terra. A chat model reads your instructions and source pictures and rewrites the prompt. OpenAI's image tool then draws the picture from it. You pay for the chat model's tokens as well as the picture.
 
+A MiniMax account's list has MiniMax-H3-Image and MiniMax-H3-Image-Highspeed. MiniMax-H3-Image-Highspeed isn't included in every MiniMax plan. If your plan lacks it, choose MiniMax-H3-Image.
+
 If the model sends no picture within 5 minutes, the task fails.
 
 ## {{label:settings.aiDecisionsHeading}} {#ai-decisions}

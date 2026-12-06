@@ -859,9 +859,14 @@ async def test_opencode_refuses_the_zen_route_and_models_it_cannot_route():
 async def test_minimax_asks_for_base64_on_its_v1_host_with_a_small_area():
     session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
     cfg = _acct("minimax", "https://api.minimax.io/anthropic", "MiniMax-H3-Image", "global")
+    await async_generate_image(session, cfg, "a bridge", [])
+    assert session.calls[0]["url"] == "https://api.minimax.io/v1/images/generations"
+    assert "images" not in session.calls[0]["body"]
+    session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
     await async_generate_image(session, cfg, "a bridge", [_SOURCE])
     call = session.calls[0]
-    assert call["url"] == "https://api.minimax.io/v1/images/generations"
+    # Its generation path ignores source pictures; only the edit path uses them.
+    assert call["url"] == "https://api.minimax.io/v1/images/edits"
     assert call["body"]["response_format"] == "b64_json" and call["body"]["area"] == "1K"
     assert call["body"]["images"] == [{"image_url": f"data:image/jpeg;base64,{_SOURCE['data']}"}]
 
@@ -912,7 +917,8 @@ async def test_image_models_of_the_added_kinds():
     assert console.calls[0]["url"] == "https://opencode.ai/inference/v1/models"
     assert await async_list_image_models(_Session(), _acct("opencode", "https://opencode.ai/zen/v1", "m", "zen")) == []
 
-    assert await async_list_image_models(_Session(), _acct("minimax", "https://api.minimax.io/anthropic")) == ["MiniMax-H3-Image"]
+    assert await async_list_image_models(_Session(), _acct("minimax", "https://api.minimax.io/anthropic")) == [
+        "MiniMax-H3-Image", "MiniMax-H3-Image-Highspeed"]
 
     base = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
     listed = _Session((200, {"data": [{"id": "qwen3.8-max"}, {"id": "qwen-image-3.0-pro"}, {"id": "qwen-image-2.1"}]}))

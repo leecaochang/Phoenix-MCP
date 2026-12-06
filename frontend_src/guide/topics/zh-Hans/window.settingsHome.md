@@ -163,6 +163,8 @@ Home Assistant 会把每张图片保存在其媒体的 **AI generated images** �
 
 制作图片的模型，从该账户自己的列表中选择。对于 OpenAI 账户，列表中还有 gpt-6.1-terra 等聊天模型。聊天模型会阅读你的指令和源图片并改写提示词，然后由 OpenAI 的图像工具据此绘制图片。你需要同时为聊天模型的令牌和图片付费。
 
+MiniMax 账户的列表包含 MiniMax-H3-Image 和 MiniMax-H3-Image-Highspeed。MiniMax-H3-Image-Highspeed 并非每个 MiniMax 套餐都包含。如果你的套餐不含它，请选择 MiniMax-H3-Image。
+
 如果模型在 5 分钟内没有发送图片，任务就会失败。
 
 ## {{label:settings.aiDecisionsHeading}} {#ai-decisions}
