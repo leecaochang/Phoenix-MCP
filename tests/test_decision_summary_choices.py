@@ -85,6 +85,18 @@ async def test_every_selector_must_independently_meet_the_existing_threshold(mod
         assert not confident_choice(answers['summary_scope'])
 
 
+def test_factored_choices_name_each_class_domain_and_keep_none_for_a_named_missing_selector():
+    """A class names its domains, and no-class or no-area requests have their own choice, not none."""
+    payload = {'questions': {'summary_scope': {}}}
+    assert factor_summary_choices(payload, catalog())
+    classes = payload['questions']['summary_device_class']['criteria']
+    assert classes['device_class:motion'] == 'Only binary_sensor entities of device class motion.'
+    assert 'No device-class restriction' in classes['all_device_classes']
+    nones = {question: payload['questions'][question]['criteria']['none'] for question in DECISION_SUMMARY_COMPONENTS}
+    assert len(set(nones.values())) == 3
+    assert 'names no device class' in nones['summary_device_class'] and 'names no area' in nones['summary_area']
+
+
 def test_factoring_keeps_existing_grouped_path_when_one_axis_exceeds_choice_limit():
     scopes = catalog()
     for index, item in enumerate(scopes.values()):
