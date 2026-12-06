@@ -49,6 +49,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | `cerebras` | 對話 | `api_key` |
 | `cloudflare`（Cloudflare Workers AI） | 對話 | `account_id`、`api_key` |
 | `azure`（Microsoft Azure） | 對話 | `base_url`、`api_key` |
+| `bedrock`（Amazon Bedrock） | 對話 | `api_key`、`endpoint_id`：帳戶表單列出的 AWS 區域代碼，例如 `us-east-1`（預設）、`us-west-2` 或 `eu-central-1` |
 | `fireworks` | 對話 | `api_key` |
 | `qwen` | 對話 | `api_key`、`base_url` |
 | `zai` | 對話 | `api_key`、`endpoint_id`：`standard`、`coding`、`china` |

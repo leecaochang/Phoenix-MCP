@@ -2,6 +2,7 @@
   "agentcli_provider_kinds": [
     "azure",
     "azure_decision",
+    "bedrock",
     "cerebras",
     "chatgpt",
     "claude",

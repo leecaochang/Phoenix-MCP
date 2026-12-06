@@ -267,7 +267,7 @@ export interface AiTaskPreferredStatus {
 export type AgentCliProviderKind =
   "claude" | "deepseek" | "chatgpt" | "gemini" | "grok" | "kimi" | "meta"
   | "minimax" | "mistral" | "openrouter" | "nvidia" | "ollama" | "ollama_cloud"
-  | "zai" | "groq" | "together" | "cerebras" | "fireworks" | "qwen" | "opencode" | "mimo" | "tencent" | "infron" | "azure"
+  | "zai" | "groq" | "together" | "cerebras" | "fireworks" | "qwen" | "opencode" | "mimo" | "tencent" | "infron" | "azure" | "bedrock"
   | "cloudflare" | "local_openai" | "typesafe" | "opencode_decision" | "cloudflare_decision" | "gemini_decision" | "openai_decision" | "local_decision"
   | "azure_decision";
 

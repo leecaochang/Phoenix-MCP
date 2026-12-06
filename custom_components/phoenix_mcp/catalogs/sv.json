@@ -2778,6 +2778,7 @@
       "providerCerebras": "Cerebras",
       "providerCloudflare": "Cloudflare Workers AI",
       "providerAzure": "Microsoft Azure",
+      "providerBedrock": "Amazon Bedrock",
       "providerChecksHelp": "Kontrollera leverantörer efter nya och indragna modeller enligt ett schema. På som standard.",
       "providerChecksHoursHelp": "Ange hur ofta Phoenix kontrollerar varje leverantör efter modelländringar.",
       "providerChecksHoursLabel": "Kontrollintervall (timmar)",

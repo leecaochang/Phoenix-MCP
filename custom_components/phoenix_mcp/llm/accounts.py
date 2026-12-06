@@ -25,7 +25,8 @@ from ..provider_constants import (
     AGENT_CHAT_CEREBRAS_BASE_URL, AGENT_CHAT_CLAUDE_BASE_URL, AGENT_CHAT_CLOUDFLARE_BASE_URL, AGENT_CHAT_DEEPSEEK_BASE_URL,
     AGENT_CHAT_FIREWORKS_BASE_URL, AGENT_CHAT_GEMINI_BASE_URL, AGENT_CHAT_GROK_BASE_URL,
     AGENT_CHAT_GROK_US_BASE_URL, AGENT_CHAT_GROQ_BASE_URL, AGENT_CHAT_INFRON_BALANCE_URL, AGENT_CHAT_LOCAL_SERVER_KINDS, AGENT_CHAT_LOCAL_SERVER_NAMES,
-    AGENT_CHAT_AZURE_HOST_SUFFIXES, AGENT_CHAT_INFRON_BASE_URL, AGENT_CHAT_KIMI_BASE_URL,
+    AGENT_CHAT_AZURE_HOST_SUFFIXES, AGENT_CHAT_BEDROCK_BASE_URL, AGENT_CHAT_BEDROCK_CONTROL_URL,
+    AGENT_CHAT_BEDROCK_MODELS_PATH, AGENT_CHAT_BEDROCK_REGIONS, AGENT_CHAT_INFRON_BASE_URL, AGENT_CHAT_KIMI_BASE_URL,
     AGENT_CHAT_KIMI_CHINA_BASE_URL, AGENT_CHAT_LEARNABLE_OPTIONS, AGENT_CHAT_LEARNED_REFUSAL_TTL_DAYS, REFUSED_LEVEL_PREFIX,
     AGENT_CHAT_MAX_CATALOG_MODELS, AGENT_CHAT_MAX_MODEL_ID_LENGTH,
     AGENT_CHAT_MAX_TOOLS_PER_REQUEST, AGENT_CHAT_META_BASE_URL, AGENT_CHAT_MIMO_BASE_URL,
@@ -313,6 +314,14 @@ def _region_field(choices: tuple[ProviderChoice, ...]) -> ProviderField:
 
 
 _GLOBAL = ("global", "Global", "settings.agentcliRegionGlobal")
+# A Region is named by its code, which is the same in every language.
+_BEDROCK_ENDPOINTS = tuple(
+    ProviderChoice(
+        region, region, None, AGENT_CHAT_BEDROCK_BASE_URL.format(region=region),
+        AGENT_CHAT_BEDROCK_CONTROL_URL.format(region=region) + AGENT_CHAT_BEDROCK_MODELS_PATH,
+    )
+    for region in AGENT_CHAT_BEDROCK_REGIONS
+)
 _KIMI_ENDPOINTS = (
     ProviderChoice(*_GLOBAL, AGENT_CHAT_KIMI_BASE_URL),
     ProviderChoice("china", "China", "settings.agentcliRegionChina", AGENT_CHAT_KIMI_CHINA_BASE_URL),
@@ -369,6 +378,7 @@ _STORED_DEFAULT_ENDPOINT = {"opencode": "zen"}
 _PROVIDER_LABEL_KEYS = {
     "claude": "settings.providerAnthropic",
     "azure": "settings.providerAzure",
+    "bedrock": "settings.providerBedrock",
     "deepseek": "settings.providerDeepSeek",
     "chatgpt": "settings.providerOpenAI",
     "gemini": "settings.providerGemini",
@@ -486,6 +496,12 @@ PROVIDER_DEFINITIONS: dict[str, ProviderDefinition] = {
         # per deployment, refusing a level the model lacks, so the levels are probed.
         _definition("azure", "Microsoft Azure", "", fields=(_AZURE_URL_FIELD, _API_KEY_FIELD), include_usage=True,
                     reasoning="probed_effort", model_filter="azure", models_shape="azure",
+                    max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST),
+        # Bedrock hosts OpenAI's models too, so the OpenAI tool cap is kept. It lists what each model
+        # supports and refuses a reasoning level a model lacks, so the levels are probed.
+        _definition("bedrock", "Amazon Bedrock", AGENT_CHAT_BEDROCK_BASE_URL.format(region=AGENT_CHAT_BEDROCK_REGIONS[0]),
+                    fields=(_region_field(_BEDROCK_ENDPOINTS), _API_KEY_FIELD), endpoints=_BEDROCK_ENDPOINTS,
+                    include_usage=True, reasoning="probed_effort", model_filter="bedrock", models_shape="bedrock",
                     max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST),
         # Workers AI accepts stream_options and reasoning_effort; it documents no cap on tools,
         # so the OpenAI limit is kept as a precaution.

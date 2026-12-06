@@ -563,6 +563,7 @@ function shippedCaps(kind: AgentCliProviderKind, model: string, thinkingOn: bool
     case "openrouter":
     case "infron":
     case "azure":
+    case "bedrock":
     case "nvidia":
     case "opencode":
     case "tencent":
@@ -845,7 +846,7 @@ export function clampPosToViewport(
 const MEMORY_TRIMMED = "memory_trimmed";
 
 /** Providers whose thinking levels exist only once a model is checked, and whose check is a few short hosted requests. */
-const CHECK_ON_SELECT_KINDS: ReadonlySet<AgentCliProviderKind> = new Set(["azure", "infron", "nvidia", "opencode", "tencent"]);
+const CHECK_ON_SELECT_KINDS: ReadonlySet<AgentCliProviderKind> = new Set(["azure", "bedrock", "infron", "nvidia", "opencode", "tencent"]);
 
 /** Statuses a card never asks about again. */
 /** How long Agent Chat gathers Health plan decisions before telling the agent about them. */

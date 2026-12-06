@@ -2778,6 +2778,7 @@
       "providerCerebras": "Cerebras",
       "providerCloudflare": "Cloudflare Workers AI",
       "providerAzure": "Microsoft Azure",
+      "providerBedrock": "Amazon Bedrock",
       "providerChecksHelp": "Sjekk leverandører for nye og utgåtte modeller etter en tidsplan. På som standard.",
       "providerChecksHoursHelp": "Angi hvor ofte Phoenix sjekker hver leverandør for modellendringer.",
       "providerChecksHoursLabel": "Sjekk hver (timer)",

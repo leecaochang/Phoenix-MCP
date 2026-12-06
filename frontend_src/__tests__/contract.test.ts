@@ -142,6 +142,7 @@ const PROVIDER_KINDS = {
   openrouter: true,
   infron: true,
   azure: true,
+  bedrock: true,
   nvidia: true,
   opencode: true,
   mimo: true,

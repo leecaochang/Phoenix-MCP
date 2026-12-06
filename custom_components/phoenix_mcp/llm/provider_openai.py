@@ -7,6 +7,7 @@ import json
 import logging
 import re
 import time
+from urllib.parse import quote
 from typing import Any, AsyncIterator, Iterator
 
 from aiohttp import ClientError, ClientSession, SocketTimeoutError
@@ -16,7 +17,7 @@ from ..catalog_text import LocalizedReason
 from .accounts import PROVIDER_DEFINITIONS, ProviderConfig
 from .base import (
     _ArgumentText, _bounded_catalog, _CHAT_TIMEOUT, _LOCAL_CHAT_TIMEOUT, SilentStreamError, _created_map, _epoch, _error_body, _FINISH_FAILURES,
-    _GEMINI_BAD_KEY, _gemini_tool_slot, _http_failure, _http_failure_code, _IMAGE_PROBE_TIMEOUT,
+    _GEMINI_BAD_KEY, _MODEL_LIST_MAX_PAGES, _gemini_tool_slot, _http_failure, _http_failure_code, _IMAGE_PROBE_TIMEOUT,
     _invalid_tool_calls, _invalid_tools_error, _is_expired, _json_error_hint,
     _MISTRAL_RATE_LIMIT_HEADER_FIELDS, _model_result_text, _norm,
     _infron_capabilities, _norm_stop, _ollama_capabilities, _openrouter_capabilities, _parse_provider_error,
@@ -35,7 +36,7 @@ from ..provider_constants import (
     AGENT_CHAT_REASONING_PROBE_MAX_TOKENS, AGENT_CHAT_CLOUDFLARE_MODELS_QUERY, AGENT_CHAT_LOCAL_NATIVE_MODELS_PATH,
     AGENT_CHAT_LOCAL_NATIVE_SERVER, AGENT_CHAT_LOCAL_REASONING_WIRE, AGENT_CHAT_LOCAL_SERVER_OWNERS,
     AGENT_CHAT_LOCAL_PROPS_PATH, AGENT_CHAT_LOCAL_THINKING_OFF_METHODS,
-    AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_AZURE_API_PATH, AGENT_CHAT_AZURE_DEPLOYMENTS_PATH,
+    AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_BEDROCK_PROFILES_PATH, AGENT_CHAT_AZURE_API_PATH, AGENT_CHAT_AZURE_DEPLOYMENTS_PATH,
     AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS, AGENT_CHAT_LOCAL_SERVER_KINDS, GEMINI_ROUTED_MODELS,
 )
 
@@ -191,6 +192,47 @@ def _azure_deployments(deployments: Any, catalog: Any) -> tuple[list[str], dict[
                 continue
         names.append(name)
         stamp = _epoch((listed or {}).get("created_at")) or _epoch(row.get("created_at"))
+        if stamp:
+            created[name] = stamp
+    return sorted(names), created
+
+
+def _bedrock_models(models: Any, profiles: Any) -> tuple[list[str], dict[str, float]]:
+    """The models a Bedrock account can chat with, and each one's release time.
+
+    Only a model that lists the OpenAI chat API, answers in text and is not retired is kept. One that
+    allows on-demand calls is named by its own id; one that is cross-Region only is named by its
+    profile, a Region-group one before a global one, and is left out when the Region offers none.
+    """
+    by_model: dict[str, list[str]] = {}
+    for row in profiles if isinstance(profiles, list) else []:
+        if not isinstance(row, dict) or row.get("status") != "ACTIVE" or not isinstance(row.get("inferenceProfileId"), str):
+            continue
+        for member in row.get("models") or []:
+            arn = member.get("modelArn") if isinstance(member, dict) else None
+            if isinstance(arn, str) and "foundation-model/" in arn:
+                by_model.setdefault(arn.rsplit("foundation-model/", 1)[1], []).append(row["inferenceProfileId"])
+    names: list[str] = []
+    created: dict[str, float] = {}
+    for row in models if isinstance(models, list) else []:
+        if not isinstance(row, dict) or not isinstance(row.get("modelId"), str):
+            continue
+        apis = row.get("inferenceAPIsSupported")
+        lifecycle = row.get("modelLifecycle")
+        if not (isinstance(apis, dict) and apis.get("openAiChatCompletions") is True
+                and row.get("outputModalities") == ["TEXT"]
+                and isinstance(lifecycle, dict) and lifecycle.get("status") == "ACTIVE"):
+            continue
+        modes = row.get("inferenceTypesSupported")
+        if isinstance(modes, list) and "ON_DEMAND" in modes:
+            name = row["modelId"]
+        else:
+            ids = sorted(by_model.get(row["modelId"], []), key=lambda value: (value.startswith("global."), value))
+            if not ids:
+                continue
+            name = ids[0]
+        names.append(name)
+        stamp = _epoch(lifecycle.get("startOfLifeTime"))
         if stamp:
             created[name] = stamp
     return sorted(names), created
@@ -488,6 +530,34 @@ class OpenAICompatProvider:
                 return choice.models_url
         return f"{self.cfg.base_url}/models"
 
+    async def _bedrock_list(self, session: ClientSession) -> list[str]:
+        """The chat models of the account's Region (see _bedrock_models); the stored model when none is read."""
+        control = self._models_url().split("/foundation-models", 1)[0]
+        try:
+            async with session.get(self._models_url(), headers=self._headers(),
+                                   timeout=_PROBE_TIMEOUT, allow_redirects=False) as resp:
+                if resp.status != 200:
+                    return self._model_fallback()
+                body = await _read_json(resp)
+            profiles: list = []
+            token = ""
+            for _ in range(_MODEL_LIST_MAX_PAGES):
+                async with session.get(f"{control}{AGENT_CHAT_BEDROCK_PROFILES_PATH}" + (f"&nextToken={quote(token, safe='')}" if token else ""),
+                                       headers=self._headers(), timeout=_PROBE_TIMEOUT, allow_redirects=False) as resp:
+                    if resp.status != 200:
+                        break
+                    page = await _read_json(resp)
+                rows = page.get("inferenceProfileSummaries") if isinstance(page, dict) else None
+                profiles.extend(rows if isinstance(rows, list) else [])
+                following = page.get("nextToken") if isinstance(page, dict) else None
+                if not isinstance(following, str) or not following:
+                    break
+                token = following
+        except (ClientError, asyncio.TimeoutError, ValueError):
+            return self._model_fallback()
+        models, self.model_created = _bedrock_models(body.get("modelSummaries") if isinstance(body, dict) else None, profiles)
+        return models or self._model_fallback()
+
     @property
     def _is_opencode_console(self) -> bool:
         return self.kind == "opencode" and self.cfg.base_url == AGENT_CHAT_OPENCODE_CONSOLE_BASE_URL
@@ -662,6 +732,8 @@ class OpenAICompatProvider:
 
     @_bounded_catalog
     async def list_models(self, session: ClientSession) -> list[str]:
+        if self.definition.models_shape == "bedrock":
+            return await self._bedrock_list(session)
         try:
             if self._is_ollama:
                 async with session.get(f"{self.cfg.base_url}/api/tags",

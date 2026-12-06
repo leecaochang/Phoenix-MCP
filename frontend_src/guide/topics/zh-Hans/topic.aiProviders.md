@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.aiProviders", "title": "AI 提供商要求", "parent": "window.settingsProviders", "order": 10, "keywords": ["API 密钥", "账户", "模型", "LLM"], "sectionKeywords": { "provider-kinds": ["Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌", "离线", "本地模型", "区域"], "coding-plans": ["Coding Plan", "Token Plan", "编程工具", "条款", "封禁"], "tool-limits": ["128 个工具", "工具太多"], "billing-limits": ["价格", "计费", "付款", "免费套餐", "每分钟 Token", "限流", "Contributor"] } }
+{ "id": "topic.aiProviders", "title": "AI 提供商要求", "parent": "window.settingsProviders", "order": 10, "keywords": ["API 密钥", "账户", "模型", "LLM"], "sectionKeywords": { "provider-kinds": ["Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌", "离线", "本地模型", "区域"], "coding-plans": ["Coding Plan", "Token Plan", "编程工具", "条款", "封禁"], "tool-limits": ["128 个工具", "工具太多"], "billing-limits": ["价格", "计费", "付款", "免费套餐", "每分钟 Token", "限流", "Contributor"] } }
 ---
 在[添加账户](guide:window.settingsProviders#provider-add)之前，先查看你的提供商需要什么，以及哪些限制会影响 Phoenix。
 
@@ -15,8 +15,11 @@
 - {{label:settings.providerQwen}}：API 密钥和你的工作区基础 URL，后者是一个公开的 HTTPS 地址。
 - Cloudflare Workers AI：你的 Cloudflare 账户 ID，以及具有 Workers AI 权限的 API 令牌。Phoenix 只列出标记为可使用工具的模型。免费方案每天只有少量额度，部分模型需要 Workers Paid 方案。
 - Microsoft Azure：资源的终结点及其中一个密钥。也可以填写 Foundry 中的项目终结点。请先在 Foundry 中部署模型：Phoenix 按部署名称列出你的聊天模型部署。
+- Amazon Bedrock：Bedrock API 密钥，以及使用该密钥的 AWS 区域。默认区域是 us-east-1。Phoenix 列出该区域提供的聊天模型。
 - Ollama（本地）：你的 Ollama 服务器地址。Home Assistant 会连接它，因此请使用 Home Assistant 主机可以访问的地址。普通 `http://` 流量不加密；请参阅[哪些数据会离开你的家](guide:topic.security#leaves-home)。
 - {{label:settings.providerLocalOpenAI}}：你的 llama.cpp、vLLM、Bionic 或 LocalAI 服务器地址，例如 `http://host:8080/v1`。地址没有路径时，Phoenix 会加上 `/v1`。只有服务器需要时才填写 API 密钥。
+
+对于 Amazon Bedrock，如果你的 AWS 账户尚未启用某个模型，即使列出了它，调用仍可能被拒绝。请在 Bedrock 控制台中启用该模型，或另选一个模型。
 
 对于 Microsoft Azure，GPT-5.6 或 GPT-6 部署的名称请以模型名称开头，例如 `gpt-6.2-sol`。Phoenix 按名称让这些模型改走 Responses API，因为 Azure 在 Chat Completions 上限制它们的工具调用。
 
@@ -28,7 +31,7 @@
 
 ## 工具数量限制 {#tool-limits}
 
-Groq、Mistral AI 和 Z.ai 每个请求最多接受 128 个工具。Phoenix 对 Gemini、Kimi、OpenRouter、Infron、Cloudflare Workers AI、Microsoft Azure 和本地 OpenAI 兼容服务器也采用同样的上限。
+Groq、Mistral AI 和 Z.ai 每个请求最多接受 128 个工具。Phoenix 对 Gemini、Kimi、OpenRouter、Infron、Cloudflare Workers AI、Microsoft Azure、Amazon Bedrock 和本地 OpenAI 兼容服务器也采用同样的上限。
 
 访问密钥的工具超过 128 个时，无论[{{label:settings.toolLoadingLabel}}](guide:window.settingsProviders#tool-loading)如何设置，Phoenix 都会为这些提供商分批加载工具。Home Assistant 自己的 Gemini 集成使用 Phoenix 的工具时，不受这个上限限制。
 

@@ -26,7 +26,7 @@ AGENT_CHAT_PROVIDERS = frozenset({
     "claude", "deepseek", "chatgpt", "gemini", "grok", "kimi", "meta",
     "minimax", "mistral", "openrouter", "nvidia", "ollama", "ollama_cloud",
     "zai", "groq", "together", "cerebras", "cloudflare", "fireworks", "qwen", "opencode", "mimo", "tencent", "infron",
-    "local_openai", "azure"})
+    "local_openai", "azure", "bedrock"})
 # Kinds whose models run on a server the operator supplies (often on the home network), so its
 # address may be private and its first reply includes loading the model on the operator's hardware.
 # `local_decision` is a decision account; only the address rules apply to it.
@@ -131,6 +131,20 @@ AGENT_CHAT_AZURE_API_PATH = "/openai/v1"
 # The v1 model list is Azure's whole catalog, not what the resource can run; a request names a deployment.
 # Only this older data-plane version still lists deployments with an API key; newer versions answer 404.
 AGENT_CHAT_AZURE_DEPLOYMENTS_PATH = "/openai/deployments?api-version=2023-03-15-preview"
+# Amazon Bedrock serves its OpenAI-compatible chat from a runtime host per Region. A Bedrock API key
+# also reads the control-plane host of the same Region, which lists the models, and only Regions
+# named here are ever contacted, so the key never goes to another host.
+AGENT_CHAT_BEDROCK_REGIONS = (
+    "us-east-1", "us-east-2", "us-west-2", "ca-central-1", "sa-east-1", "eu-west-1", "eu-west-2",
+    "eu-west-3", "eu-central-1", "eu-north-1", "ap-south-1", "ap-northeast-1", "ap-northeast-2",
+    "ap-southeast-1", "ap-southeast-2",
+)
+AGENT_CHAT_BEDROCK_BASE_URL = "https://bedrock-runtime.{region}.amazonaws.com/openai/v1"
+AGENT_CHAT_BEDROCK_CONTROL_URL = "https://bedrock.{region}.amazonaws.com"
+# The model list reads two control-plane collections: what each model supports, and the cross-Region
+# profiles that models without on-demand access are called through.
+AGENT_CHAT_BEDROCK_MODELS_PATH = "/foundation-models?byOutputModality=TEXT"
+AGENT_CHAT_BEDROCK_PROFILES_PATH = "/inference-profiles?maxResults=1000&typeEquals=SYSTEM_DEFINED"
 AGENT_CHAT_FIREWORKS_BASE_URL = "https://api.fireworks.ai/inference/v1"
 AGENT_CHAT_MIMO_BASE_URL = "https://api.xiaomimimo.com/v1"
 AGENT_CHAT_TENCENT_SINGAPORE_BASE_URL = "https://tokenhub-intl.tencentcloudmaas.com/v1"

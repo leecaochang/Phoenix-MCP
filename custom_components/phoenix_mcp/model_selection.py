@@ -44,6 +44,9 @@ TIER_PREFERENCES: dict[str, tuple[str, ...]] = {
     "groq": (r"gpt-oss-120b", r"gpt-oss-20b"),
     # NVIDIA gives every row one creation time, so families with NIM tool calling lead.
     "nvidia": (r"nemotron", r"kimi", r"deepseek", r"glm", r"gpt-oss"),
+    # Bedrock lists models a third party sells only once the account subscribes to them, and its own
+    # Amazon models need nothing more, so automatic mode starts with those.
+    "bedrock": (r"(?:^|\.)amazon\.",),
     # OpenCode gives every row one creation time too; the plain GLM model, not its flash tier.
     "opencode": (r"^glm-[\d.]+$",),
 }

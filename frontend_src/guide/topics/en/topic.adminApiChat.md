@@ -49,6 +49,7 @@ Every account has a `kind`. Kinds with endpoints also take an `endpoint_id`, and
 | `cerebras` | conversation | `api_key` |
 | `cloudflare` (Cloudflare Workers AI) | conversation | `account_id`, `api_key` |
 | `azure` (Microsoft Azure) | conversation | `base_url`, `api_key` |
+| `bedrock` (Amazon Bedrock) | conversation | `api_key`, `endpoint_id`: an AWS Region code the account form lists, such as `us-east-1` (the default), `us-west-2`, or `eu-central-1` |
 | `fireworks` | conversation | `api_key` |
 | `qwen` | conversation | `api_key`, `base_url` |
 | `zai` | conversation | `api_key`, `endpoint_id`: `standard`, `coding`, `china` |
