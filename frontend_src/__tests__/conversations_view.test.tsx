@@ -341,6 +341,19 @@ it("shows copyable tool invocations and explains provider purpose, output and ch
   expect(view.getAllByText("dim the lamp")).toHaveLength(1);
 });
 
+it("shows a refused decision request's HTTP status and the provider's own sentence", async () => {
+  vi.mocked(api.getConversation).mockResolvedValue({ ...detail, events: [
+    ...detail.events,
+    { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: {
+      route: "decision_provider", result: "failed", operation: "batch", http_status: 400,
+      provider_detail: "criteria: must have between 2 and 255 options", input: { text: "how many fans are on" } } },
+  ] });
+  const view = render(<Logs />);
+  fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
+  expect(await view.findByText("Provider returned HTTP 400.")).toBeTruthy();
+  expect(view.getByText("Provider detail: criteria: must have between 2 and 255 options")).toBeTruthy();
+});
+
 
 it.each(["missing", "rejected", "unavailable"])("copies through HTTP fallback and reports the actual result (%s)", async mode => {
   const writeText = vi.fn().mockRejectedValue(new Error("Not allowed"));

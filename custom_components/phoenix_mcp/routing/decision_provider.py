@@ -47,12 +47,14 @@ from ..conversation_log import routing_span
 from ..entity_commands import value_choices
 from ..helpers import log_internal_failure
 from ..catalog_text import LocalizedReason
+from ..provider_error_text import provider_error_detail
 from .decision_types import DecisionError, confident_choice
 
 if TYPE_CHECKING:
     from ..llm.accounts import ProviderConfig
 
 
+_LOGGER = logging.getLogger(__name__)
 _Outcome = TypeVar("_Outcome")
 
 
@@ -545,29 +547,48 @@ class DecisionProvider:
                 del answers[question]
             answers[name] = selected[0] if selected else pages[0]
 
-    async def _http_error_reason(self, response: ClientResponse) -> str:
-        """Recognize bounded TypeSafe error codes without retaining their bodies."""
-        if response.status in (401, 403):
+    async def _http_error_reason(self, response: ClientResponse, receipt: dict | None = None) -> str:
+        """Classify a refusal; the provider's own sentence reaches the operator's logs, never a model."""
+        text = ""
+        try:
+            raw = bytearray()
+            async for chunk in response.content.iter_chunked(1024):
+                raw.extend(chunk)
+                if len(raw) > DECISION_MAX_ERROR_BYTES:
+                    raw.clear()
+                    break
+            text = raw.decode()
+        except (TimeoutError, ClientError, UnicodeError):
+            # The known HTTP refusal survives an incomplete or unreadable body.
+            pass
+        reason = self._http_error_class(response.status, text)
+        detail = provider_error_detail(text, self.cfg.api_key)
+        if receipt is not None:
+            receipt["http_status"] = response.status
+            if detail:
+                receipt["provider_detail"] = detail
+        _LOGGER.warning("Decision provider %s answered HTTP %s (%s): %s", self.cfg.kind, response.status, reason,
+                        detail or "no error message")
+        return reason
+
+    def _http_error_class(self, status: int, text: str) -> str:
+        """Recognize bounded error codes in a refusal's status and body."""
+        if status in (401, 403):
             return "authentication"
-        if response.status == 429:
+        if status == 429:
             return "rate_limited"
-        if response.status == 529 or response.status >= 500:
+        if status == 529 or status >= 500:
             # TypeSafe's 529 is "temporarily overloaded"; a 5xx is a server failure, neither a refusal.
             return "unavailable"
         # OpenCode serves JEV and relays TypeSafe's error body; OpenAI uses its usual error object;
         # Google answers an invalid or unusable key with 400 rather than 401; a local server names
         # a prompt longer than the context it runs the model with; Azure refuses one with a 422
         # sentence naming the limit.
-        if (response.status, self.cfg.kind) != (422, "azure_decision") and (response.status != 400 or self.cfg.kind not in (
+        if (status, self.cfg.kind) != (422, "azure_decision") and (status != 400 or self.cfg.kind not in (
                 "typesafe", "opencode_decision", "openai_decision", "gemini_decision", "local_decision")):
             return "http_error"
         try:
-            raw = bytearray()
-            async for chunk in response.content.iter_chunked(1024):
-                raw.extend(chunk)
-                if len(raw) > DECISION_MAX_ERROR_BYTES:
-                    return "http_error"
-            body = json.loads(raw, object_pairs_hook=_object)
+            body = json.loads(text, object_pairs_hook=_object)
             if self.cfg.kind == "gemini_decision":
                 error = body.get("error") if isinstance(body, dict) else None
                 details = error.get("details") if isinstance(error, dict) else None
@@ -591,8 +612,8 @@ class DecisionProvider:
             code = detail.get("error_type") if isinstance(detail, dict) else None
             if isinstance(code, str):
                 return DECISION_TYPESAFE_HTTP_ERRORS.get(code, "http_error")
-        except (TimeoutError, ClientError, UnicodeError, json.JSONDecodeError, RecursionError, DecisionError):
-            # The known HTTP refusal survives malformed or incomplete diagnostics.
+        except (ValueError, RecursionError, DecisionError):
+            # The known HTTP refusal survives malformed diagnostics.
             pass
         return "http_error"
 
@@ -655,7 +676,8 @@ class DecisionProvider:
             operation = ("models" if method == "GET" else
                          "tool" if any(q.startswith("tool_") for q in questions) else
                          "reference" if questions == set(DECISION_REFERENCE_CHECKS) else
-                         "batch" if {"route", "target"} <= questions else
+                         # A count request offers no entity and so carries no target question.
+                         "batch" if "route" in questions and questions & {"target", "summary"} else
                          "context" if questions == set(DECISION_CONTEXT_CHECKS) else
                          "target" if "target" in questions else "classify")
         if input_facts is None:
@@ -672,7 +694,7 @@ class DecisionProvider:
                                            json=wire, allow_redirects=False,
                                            timeout=ClientTimeout(total=timeout_ms / 1000)) as response:
                     if response.status != 200:
-                        raise DecisionError(await self._http_error_reason(response))
+                        raise DecisionError(await self._http_error_reason(response, receipt))
                     raw = bytearray()
                     async for chunk in response.content.iter_chunked(8192):
                         raw.extend(chunk)
@@ -1318,6 +1340,12 @@ class DecisionProvider:
             payload["questions"]["route"]["criteria"] = {
                 key: value for key, value in payload["questions"]["route"]["criteria"].items() if key in available
             }
+        if not targets:
+            # A Choice needs at least two options (Google refuses one), and with no listed entity
+            # there is no single-entity reading to decline, so the target question is not asked.
+            if not summary_scopes:
+                raise DecisionError("no_target")
+            del payload["questions"]["target"]
         components = (factor_summary_choices(payload, summary_scopes)
                       if summary_scopes and self.supports_exact_percentages() else None)
         if components is not None:

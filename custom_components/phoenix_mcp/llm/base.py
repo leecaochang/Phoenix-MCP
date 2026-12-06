@@ -17,7 +17,10 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.dt import utcnow
 
 from ..const import MAX_TOOL_NAME_LENGTH
-from ..conversation_log import record_event, record_rejected_tool, sanitized
+from ..conversation_log import record_event, record_rejected_tool
+from ..provider_error_text import (
+    envelope_message as _envelope_message, error_envelope as _error_envelope, provider_error_detail as _provider_error_detail,
+)
 from ..data import PhoenixData
 from .accounts import PROVIDER_DEFINITIONS
 from ..provider_constants import (
@@ -26,7 +29,7 @@ from ..provider_constants import (
     AGENT_CHAT_LOAD_TOOLS_NAME, AGENT_CHAT_MAX_CATALOG_MODELS, AGENT_CHAT_MAX_JSON_BYTES,
     AGENT_CHAT_MAX_MODEL_ID_LENGTH, AGENT_CHAT_MAX_SSE_BUFFER_BYTES, AGENT_CHAT_MAX_STREAM_BYTES,
     AGENT_CHAT_MAX_TOOL_ARGUMENT_CHARS,
-    AGENT_CHAT_PROVIDER_DETAIL_CHARS, AGENT_CHAT_PROVIDER_ERROR_BYTES,
+    AGENT_CHAT_PROVIDER_ERROR_BYTES,
     AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS, AGENT_CHAT_STREAM_READ_TIMEOUT_SECONDS, AGENT_CHAT_TOOL_LOADING_DEFAULT, AGENT_CHAT_TOOL_LOADING_MODES,
     AGENT_CHAT_TOOL_SEARCH_BLOCKS,
 )
@@ -238,58 +241,6 @@ def _usage_int(value: Any) -> int:
         return 0
 
 
-# Provider error bodies are JSON {"error": {"message", "type", "code"}} on both
-# the Anthropic and OpenAI-compatible surfaces. Variants: Gemini wraps the
-# envelope in a one-item list; some backends put a bare string under "error", or
-# their code, type and message at the top level (xAI, Cerebras, Mistral); NVIDIA
-# has used an RFC 7807 problem body with "detail"; Cloudflare's API answers with
-# an "errors" list of {code, message}.
-def _error_envelope(text: str) -> dict | None:
-    """The error body as a dict, unwrapping Gemini's one-item list; None if not JSON."""
-    try:
-        obj = json.loads((text or "").strip())
-    except (ValueError, TypeError):
-        return None
-    if isinstance(obj, list) and len(obj) == 1:
-        obj = obj[0]
-    return obj if isinstance(obj, dict) else None
-
-
-def _detail_text(value: Any) -> str:
-    """A validation detail as one sentence: a string, or a list of {msg, loc} items.
-
-    Mistral and Fireworks answer HTTP 422 with FastAPI-style `detail` lists, which
-    Mistral nests inside `message`.
-    """
-    if isinstance(value, str):
-        return value.strip()
-    if isinstance(value, dict):
-        return _detail_text(value.get("detail"))
-    if isinstance(value, list):
-        parts = []
-        for item in value[:5]:
-            if isinstance(item, dict) and isinstance(item.get("msg"), str):
-                loc = item.get("loc")
-                field = ".".join(str(p) for p in loc if p != "body") if isinstance(loc, list) else ""
-                parts.append(f"{field}: {item['msg']}" if field else item["msg"])
-        return "; ".join(parts)
-    return ""
-
-
-def _envelope_message(obj: dict | None) -> str:
-    """The provider's human sentence from an error envelope, unclipped, or ""."""
-    if obj is None:
-        return ""
-    err = obj.get("error")
-    errors = obj.get("errors")
-    listed = errors[0].get("message") if isinstance(errors, list) and errors and isinstance(errors[0], dict) else None
-    for message in ((err.get("message") if isinstance(err, dict) else err), obj.get("message"), obj.get("detail"), listed):
-        text = _detail_text(message)
-        if text:
-            return text
-    return ""
-
-
 def _provider_error_codes(obj: dict | None) -> list[str]:
     """Every machine code an error envelope carries, lowercased, primary first.
 
@@ -319,27 +270,6 @@ def _parse_provider_error(text: str) -> tuple[str, str | None]:
     obj = _error_envelope(text)
     codes = _provider_error_codes(obj)
     return _envelope_message(obj) or (text or "").strip(), (codes[0] if codes else None)
-
-
-def _provider_error_detail(text: str, api_key: str | None = None) -> str:
-    """The provider's own error sentence for an administrator, or "".
-
-    Only a JSON error envelope's message qualifies. It reaches the admin panel, the conversation log
-    and the Home Assistant log, never a model, Voice or AI Task.
-    """
-    # Key formats differ by provider, so the configured key is removed verbatim first. Clipping and
-    # scrubbing as conversation-log text then redacts a key, bearer token or address a provider
-    # echoes.
-    message = _envelope_message(_error_envelope(text))
-    if not message:
-        return ""
-    if api_key:
-        message = message.replace(api_key, "<redacted>")
-    clipped = " ".join(message.split())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
-    try:
-        return str(sanitized(clipped, max_bytes=8 * AGENT_CHAT_PROVIDER_DETAIL_CHARS, hide_ip=True))
-    except ValueError:
-        return ""
 
 
 # An ACCOUNT billing refusal: no credit, no balance, a spending limit reached or

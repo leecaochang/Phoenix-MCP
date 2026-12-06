@@ -355,6 +355,9 @@ async def test_summary_question_instructions_are_independent_and_consistent():
         assert 'counts, comparisons' not in questions['route']['instructions']
         assert 'across the whole accessible home' in questions['summary_scope']['criteria']['s0'].lower()
         assert 'Independently select the requested count' in questions['summary']['instructions']
+        # No entity was offered: a one-option target Choice is refused by Google's Decisions API.
+        assert 'target' not in questions
+        assert all(len(question['criteria'])>=2 for question in questions.values())
         selected={'act':'act_now','route':'state_summary','target':'none','summary_scope':'s0','summary':'on'}
         return {'model':'jev-1.13.0','answers':{
             name:{'type':'choice','choice':selected[name],'confidence':1,

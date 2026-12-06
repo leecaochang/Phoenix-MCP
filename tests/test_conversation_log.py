@@ -1206,6 +1206,70 @@ async def test_decision_input_is_sanitized_projection_of_actual_http_payload(con
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize('questions,operation', [
+    ({'route', 'act'}, 'classify'), ({'catalog'}, 'classify'),
+    ({'route', 'target', 'act'}, 'batch'), ({'route', 'summary_scope', 'summary', 'act'}, 'batch'),
+])
+async def test_decision_operation_names_a_count_request_without_a_target_as_batch(
+        conversation_data, socket_enabled, questions, operation):
+    from aiohttp import ClientSession, web
+    from aiohttp.test_utils import TestServer
+    from custom_components.phoenix_mcp.llm.accounts import ProviderConfig
+    from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider
+    data, _ = conversation_data
+    log = history.recorder(data)
+    handle = log.begin('agentcli', prompt='test')
+    ctx = history._current.set(handle)
+    async def handler(request):
+        return web.json_response({'answers': {}})
+    app = web.Application()
+    app.router.add_post('/systemone', handler)
+    try:
+        async with TestServer(app) as server, ClientSession() as session:
+            provider = DecisionProvider(ProviderConfig('typesafe', 'test-model', str(server.make_url('')).rstrip('/'), ''), 'systemone')
+            await provider._request(session, 'POST', 'systemone', 1000,
+                                    {'state': {'utterance': 'how many fans are on'}, 'questions': dict.fromkeys(questions, {})})
+        assert log.detail(handle[1])['events'][-1]['payload']['operation'] == operation
+    finally:
+        history._current.reset(ctx)
+
+
+@pytest.mark.asyncio
+async def test_decision_refusal_keeps_status_and_provider_sentence_without_the_key(conversation_data, socket_enabled, caplog):
+    """A refused decision request shows the operator why, in the conversation log and the Home Assistant log."""
+    from aiohttp import ClientSession, web
+    from aiohttp.test_utils import TestServer
+    from custom_components.phoenix_mcp.llm.accounts import ProviderConfig
+    from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider
+    from custom_components.phoenix_mcp.routing.decision_types import DecisionError
+    data, _ = conversation_data
+    log = history.recorder(data)
+    handle = log.begin('agentcli', prompt='test')
+    ctx = history._current.set(handle)
+    key = 'AIza-private-test-key'
+    async def handler(request):
+        return web.json_response({'error': {'code': 'invalid_request', 'message': (
+            '* CreateDecisionRequest.questions[target].choice.criteria: must have between 2 and 255 options '
+            f'(key {key})')}}, status=400)
+    app = web.Application()
+    app.router.add_post('/decisions', handler)
+    try:
+        async with TestServer(app) as server, ClientSession() as session:
+            provider = DecisionProvider(ProviderConfig('gemini_decision', 'gemini-decision-1',
+                                                       str(server.make_url('')).rstrip('/'), key), 'gemini_decisions')
+            with pytest.raises(DecisionError, match='^http_error$'):
+                await provider._request(session, 'POST', 'gemini_decisions', 1000,
+                                        {'model': 'gemini-decision-1', 'state': {'utterance': 'command'}, 'questions': {}})
+        event = log.detail(handle[1])['events'][-1]['payload']
+        assert event['result'] == 'failed' and event['http_status'] == 400
+        assert 'must have between 2 and 255 options' in event['provider_detail']
+        assert key not in json.dumps(event) and key not in caplog.text
+        assert 'Decision provider gemini_decision answered HTTP 400 (http_error)' in caplog.text
+    finally:
+        history._current.reset(ctx)
+
+
+@pytest.mark.asyncio
 async def test_context_review_records_why_no_decision_request_was_made(hass, conversation_data):
     from custom_components.phoenix_mcp.routing.decision_context import async_prepare_chat_context
     data, access_key = conversation_data

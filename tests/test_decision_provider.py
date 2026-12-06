@@ -542,6 +542,16 @@ async def test_grouped_choice_limit_refuses_before_provider_request():
     request.assert_not_called()
 
 
+async def test_no_entities_and_no_collections_refuses_before_provider_request():
+    from custom_components.phoenix_mcp.routing.routing_tables import DECISION_TYPESAFE_BASE_URL
+    provider = DecisionProvider(llm_accounts.ProviderConfig('typesafe', 'jev-latest', DECISION_TYPESAFE_BASE_URL),
+                                'systemone')
+    with patch.object(provider, '_request') as request:
+        with pytest.raises(DecisionError, match='no_target'):
+            await provider.route_and_target(None, 'Turn on a lamp', {}, 5000)
+    request.assert_not_called()
+
+
 @pytest.mark.parametrize('kind', ['entity', 'collection'])
 @pytest.mark.parametrize('failure', [None, 'authority', 'uncertain', 'declined', 'model_changed'])
 async def test_oversized_catalog_kind_selection_keeps_complete_relevant_catalog(kind, failure):
@@ -558,6 +568,8 @@ async def test_oversized_catalog_kind_selection_keeps_complete_relevant_catalog(
         if not first:
             assert payload['state']['targets'] == (targets if kind == 'entity' else {})
             assert payload['state'].get('summary_scopes') == (scopes if kind == 'collection' else None)
+            assert ('target' in payload['questions']) == (kind == 'entity')
+            assert all(len(spec['criteria']) >= 2 for spec in payload['questions'].values())
         answers = {}
         for question, spec in payload['questions'].items():
             selected = {'catalog': kind, 'route': 'light_on' if kind == 'entity' else 'state_summary',
@@ -697,9 +709,9 @@ async def test_capacity_error_body_obeys_deadline_and_cancellation(cancel, socke
         cfg = llm_accounts.ProviderConfig('typesafe', 'jev-latest', str(server.make_url('')).rstrip('/'))
         provider = DecisionProvider(cfg, 'systemone')
         original = provider._http_error_reason
-        async def observe(reply):
+        async def observe(reply, *args):
             entered.set()
-            return await original(reply)
+            return await original(reply, *args)
         with patch.object(provider, '_http_error_reason', side_effect=observe):
             task = asyncio.create_task(provider._request(session, 'POST', 'systemone', 1000 if cancel else 50,
                                                          {'state': {'utterance': 'command'}, 'questions': {}}))

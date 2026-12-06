@@ -191,9 +191,11 @@ async def async_prepare_batch(hass: HomeAssistant, authority: RoutingAuthority, 
         changed = True
     if changed:
         raise DecisionError("targets_changed")
-    category, target = answer["route"], answer["target"]
+    # No target answer means no single entity was offered, so only a collection read can follow.
+    category, target = answer["route"], answer.get("target")
     qualified = DECISION_PERCENTAGE_EXECUTION_MODELS if numeric else DECISION_BATCH_EXECUTION_MODELS
-    if not revision_admitted(qualified, provider.cfg, category["model"]) or target["model"] != category["model"]:
+    if (not revision_admitted(qualified, provider.cfg, category["model"])
+            or (target is not None and target["model"] != category["model"])):
         raise DecisionError("model_unverified")
     selection: dict = {"reason": "provider_fallback", "decision": None, "executed": False}
     if category["choice"] == "provider":
@@ -207,14 +209,14 @@ async def async_prepare_batch(hass: HomeAssistant, authority: RoutingAuthority, 
     selection["decision"] = target
     is_summary = category['choice'] == 'state_summary'
     if is_summary:
-        if target['choice'] != 'none' or not confident_choice(target):
+        if target is not None and (target['choice'] != 'none' or not confident_choice(target)):
             return category, {**selection, 'reason': 'category_mismatch'}
         if summaries is None:
             raise DecisionError('category_mismatch')
         target = answer['summary_scope']
     elif answer.get('summary_scope', {}).get('choice', 'none') != 'none':
         return category, {**selection, 'reason': 'category_mismatch'}
-    if target["choice"] == "none":
+    if target is None or target["choice"] == "none":
         return category, {**selection, "reason": "target_declined"}
     if not confident_choice(target):
         return category, {**selection, "reason": "low_probability"}
@@ -398,15 +400,15 @@ async def async_preview_batch(hass: HomeAssistant, data: Any, access_key: Any, s
                 reason, temporal_candidate = temporal_proposal(answer, targets, temporal, sentence, lang,
                                                                 identity_competitors(hass, targets))
                 return result(reason, decision=answer, proposal=temporal_candidate)
-            category, target = answer["route"], answer["target"]
+            category, target = answer["route"], answer.get("target")
             is_summary = category['choice'] == 'state_summary'
             if is_summary:
-                if target['choice'] != 'none' or not confident_choice(target):
+                if target is not None and (target['choice'] != 'none' or not confident_choice(target)):
                     return result('category_mismatch', decision=answer)
                 target = answer['summary_scope']
             elif answer.get('summary_scope', {}).get('choice', 'none') != 'none':
                 return result('category_mismatch', decision=answer)
-            if category["choice"] == "provider" or target["choice"] == "none":
+            if category["choice"] == "provider" or target is None or target["choice"] == "none":
                 return result("provider_fallback", decision=answer)
             if not all(confident_choice(choice) for choice in answer.values()):
                 return result("low_probability", decision=answer)

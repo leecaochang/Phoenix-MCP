@@ -244,6 +244,12 @@ function RoutingEvidence({ payload }: { payload: Record<string, unknown> }) {
       {typeof payload.provider_detail === "string" && payload.provider_detail
         && <p className="conversation-error-message">{t("agentchat.providerDetail", { detail: payload.provider_detail })}</p>}
     </>}
+    {payload.route === "decision_provider" && <>
+      {typeof payload.http_status === "number"
+        && <p className="conversation-error-message">{t("adminError.providerHttpStatus", { status: payload.http_status })}</p>}
+      {typeof payload.provider_detail === "string" && payload.provider_detail
+        && <p className="conversation-error-message">{t("agentchat.providerDetail", { detail: payload.provider_detail })}</p>}
+    </>}
     {payload.route === "assist" && payload.matched === true && <p>{t("conversations.routing.assistMatched")}</p>}
     {ROUTING_REASON[reason] && <p>{t(ROUTING_REASON[reason])}</p>}
     {typeof input?.text === "string" && <details className="phx-fold">

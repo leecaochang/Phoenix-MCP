@@ -58,7 +58,9 @@ def wire_targets(payload):
 
 
 def wire_response(payload, category='light_on', target='t0'):
-    choices = [('route', category), ('target', target)] + ([('act', 'act_now')] if 'act' in payload['questions'] else [])
+    # A request that offered no entity asks no target question.
+    choices = [('route', category)] + ([('target', target)] if 'target' in payload['questions'] else []) + (
+        [('act', 'act_now')] if 'act' in payload['questions'] else [])
     choices.extend((key, 'none') for key in ('value', 'attribute', 'color', 'summary', 'summary_scope', 'percentage') if key in payload['questions'])
     choices.extend((key, 'none') for key in payload['questions']
                    if key.startswith(('target_', 'summary_scope_')))
@@ -823,6 +825,33 @@ async def test_low_confidence_scope_component_cannot_prepare_execution(hass, bat
             'Count all the lights that are currently on', 'en', 'chat')
     assert result['reason'] == 'low_probability' and '_plan' not in result
     prepare.assert_not_called()
+
+
+@pytest.mark.parametrize('route', ['state_summary', 'light_on'])
+async def test_a_collection_request_without_offered_entities_needs_no_target_answer(hass, batch_home, route):
+    """A request that offered no single entity has no target answer; only a collection read can follow."""
+    from custom_components.phoenix_mcp.routing.command_routing import RoutingAuthority
+    from custom_components.phoenix_mcp.routing.decision_batch import async_prepare_batch
+    data, access_key, store, account, _ = batch_home
+    provider = DecisionProvider(store.resolve(account, purpose='decision'), 'systemone')
+    snapshot = capture_batch_targets(hass, access_key, extended=True)
+    scope_key = next(iter(snapshot[1]['state_summary'].targets))
+    def answer(choice):
+        return {'choice': choice, 'model': 'jev-1.13.0', 'confidence': 1,
+                'probabilities': {choice: 1.0, 'other': 0.0}}
+    with patch.object(provider, 'route_and_target', AsyncMock(return_value={
+            'route': answer(route), 'summary_scope': answer(scope_key if route == 'state_summary' else 'none'),
+            'summary': answer('on' if route == 'state_summary' else 'none'),
+            'act': {'choice': 'act_now', 'model': 'jev-1.13.0', 'confidence': 1,
+                    'probabilities': {'act_now': 1.0, 'not_now': 0.0}}})):
+        _, result = await async_prepare_batch(
+            hass, RoutingAuthority.capture(data, access_key), provider, None,
+            'Count all the lights that are currently on', 'en', 'chat')
+    if route == 'state_summary':
+        assert result['reason'] == 'target_selected' and result['proposal']['intent'] == 'PhoenixStateSummary'
+        assert '_plan' in result
+    else:
+        assert result['reason'] == 'target_declined' and '_plan' not in result
 
 
 @pytest.mark.parametrize('ingress', ['preview', 'execution'])
