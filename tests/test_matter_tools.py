@@ -52,7 +52,7 @@ from matter_server.common.models import (
 )
 
 FIXTURES = Path(__file__).parent / "fixtures" / "matter"
-PLUG, CONTACT, LIGHT, BRIDGE = 61, 9, 30, 1
+PLUG, CONTACT, LIGHT, BRIDGE = 61, 9, 30, 1001
 COLLECTED = 1_795_400_000
 
 
