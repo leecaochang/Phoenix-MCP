@@ -23,7 +23,7 @@ Phoenix MCP 与其他适用于 Home Assistant 的 MCP 服务器不同。它不�
 - 接入 Home Assistant 自带的语音智能体、数据生成、图像生成、Assist 工具提供商和决策提供商功能，让它们借助您所选的模型获得 Phoenix 完整的安全框架。
 - 借助您的 AI 模型对 Home Assistant 进行全面的健康检查，Phoenix 会引导您自己或通过智能体完成修复。
 
-Phoenix MCP 完全在 Home Assistant 内运行，无需部署单独的服务。它支持 26 个 API 提供商，包括 Ollama、llama.cpp 和 vLLM 等本地服务器，面板提供 16 种语言。
+Phoenix MCP 完全在 Home Assistant 内运行，无需部署单独的服务。它支持 27 个 API 提供商，包括 Ollama、llama.cpp 和 vLLM 等本地服务器，面板提供 16 种语言。
 
 引导式设置让您在几分钟内从安装到获得可用的智能体。其背后是 184 个用于读取、控制和编写您的配置的工具。面板采用熟悉的窗口式界面。完整文档已内置。
 

@@ -23,7 +23,7 @@ Et ekstra sikkerhedslag, [MESA](https://github.com/leecaochang/mesa-core), kan g
 - Tilslut dig de indbyggede funktioner i Home Assistant (Stemmeagent, Datagenerering, Billedgenerering, Assist-værktøjsudbyder og beslutningsudbyder), så de får Phoenix' fulde sikkerhedsramme med den model, du vælger.
 - Gennemfør et omfattende sundhedstjek af Home Assistant med hjælp fra din AI-model, og Phoenix guider dig til at håndtere reparationerne selv eller via en agent.
 
-Phoenix MCP kører helt inde i Home Assistant, uden en separat tjeneste at implementere. Det fungerer med 26 API-udbydere, herunder lokale servere som Ollama, llama.cpp og vLLM, og panelet findes på 16 sprog.
+Phoenix MCP kører helt inde i Home Assistant, uden en separat tjeneste at implementere. Det fungerer med 27 API-udbydere, herunder lokale servere som Ollama, llama.cpp og vLLM, og panelet findes på 16 sprog.
 
 En guidet opsætning fører dig fra installation til en fungerende agent på få minutter. Bag den ligger 184 værktøjer til at læse, styre og oprette din konfiguration. Panelet bruger en velkendt vinduesbaseret grænseflade. Den komplette dokumentation er indbygget.
 

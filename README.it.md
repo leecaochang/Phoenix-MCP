@@ -23,7 +23,7 @@ Un ulteriore livello di sicurezza, [MESA](https://github.com/leecaochang/mesa-co
 - Integrati con le funzioni proprie di Home Assistant (Agente vocale, Generazione dei dati, Generazione immagine, Provider di strumenti Assist e provider di decisioni), così ottengono l'intero framework di sicurezza di Phoenix con il modello che preferisci.
 - Esegui un controllo di salute completo di Home Assistant con l'aiuto del tuo modello di IA, e Phoenix ti guiderà a gestire le riparazioni da solo o tramite un agente.
 
-Phoenix MCP funziona interamente all'interno di Home Assistant, senza servizi separati da distribuire. Funziona con 26 provider API, inclusi server locali come Ollama, llama.cpp e vLLM, e il pannello è disponibile in 16 lingue.
+Phoenix MCP funziona interamente all'interno di Home Assistant, senza servizi separati da distribuire. Funziona con 27 provider API, inclusi server locali come Ollama, llama.cpp e vLLM, e il pannello è disponibile in 16 lingue.
 
 Una configurazione guidata ti porta dall'installazione a un agente funzionante in pochi minuti. Dietro ci sono 184 strumenti per leggere, controllare e creare la tua configurazione. Il pannello usa un'interfaccia a finestre familiare. La documentazione completa è integrata.
 

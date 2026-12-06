@@ -23,7 +23,7 @@ Ylimääräinen turvakerros, [MESA](https://github.com/leecaochang/mesa-core), v
 - Liity Home Assistant -järjestelmän omiin toimintoihin (Ääniagentti, Tiedonluonti, Kuvanluonti, Assist-työkalujen tarjoaja ja päätöstarjoaja), jotta ne saavat Phoenixin täyden tietoturvakehyksen valitsemallasi mallilla.
 - Tee kattava Home Assistant -järjestelmän kuntotarkastus tekoälymallisi avulla, ja Phoenix opastaa sinua hoitamaan korjaukset itse tai agentin kautta.
 
-Phoenix MCP toimii kokonaan Home Assistant -järjestelmän sisällä, ilman erillistä käyttöönotettavaa palvelua. Se toimii 26 API-palveluntarjoajan kanssa, mukaan lukien paikalliset palvelimet kuten Ollama, llama.cpp ja vLLM, ja paneeli on saatavilla 16 kielellä.
+Phoenix MCP toimii kokonaan Home Assistant -järjestelmän sisällä, ilman erillistä käyttöönotettavaa palvelua. Se toimii 27 API-palveluntarjoajan kanssa, mukaan lukien paikalliset palvelimet kuten Ollama, llama.cpp ja vLLM, ja paneeli on saatavilla 16 kielellä.
 
 Opastettu käyttöönotto vie sinut asennuksesta toimivaan agenttiin minuuteissa. Sen takana on 184 työkalua konfiguraatiosi lukemiseen, ohjaamiseen ja luomiseen. Paneelissa on tuttu ikkunapohjainen käyttöliittymä. Täydellinen dokumentaatio on sisäänrakennettu.
 
