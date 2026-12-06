@@ -319,6 +319,8 @@ async def test_restore_audit_keeps_admin_actor_and_opaque_source_identity(hass):
     assert entry["access_key_id"] == "admin"
     assert entry["ha_user_id"] == "admin-user"
     assert entry["originating_access_key_id"] == "source-identity"
+    assert json.loads(entry["payload"]) == {"action": "restore", "target": {
+        "id": record.id, "resource_type": "automation", "resource_id": "fixture"}, "side": None}
 
 
 @pytest.mark.asyncio

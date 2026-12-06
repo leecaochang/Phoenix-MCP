@@ -8,6 +8,7 @@ it. The kill switch refuses everything here except listing and removing sign-ins
 from __future__ import annotations
 
 import asyncio
+from typing import Any
 from urllib.parse import urlencode, urlsplit
 
 from aiohttp import web
@@ -22,6 +23,7 @@ from ..oauth_flow import (
     ClientVerdict, PendingRequest, configured_public_url, is_loopback_redirect, redirect_host,
 )
 from ..view_base import PhoenixView, _err
+from .audit_payload import action, deleted, target_of
 from .common import _audit_admin, _ok, _read_body, require_admin
 
 
@@ -153,7 +155,9 @@ class PhoenixAdminOAuthRequestApproveView(PhoenixView):
         if pending.state is not None:
             params["state"] = pending.state
         params["iss"] = pending.issuer
-        _audit_admin(self.hass, request, rid, request.path)
+        # Never the code: it signs the app in.
+        _audit_admin(self.hass, request, rid, request.path, action(
+            "approve_sign_in", target_of(access_key), app=_app(pending)))
         return _ok({"redirect_to": _redirect(pending.redirect_uri, params)}, request_id=rid)
 
 
@@ -182,8 +186,14 @@ class PhoenixAdminOAuthRequestDenyView(PhoenixView):
                 params["state"] = pending.state
             params["iss"] = pending.issuer
             redirect_to = _redirect(pending.redirect_uri, params)
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, action("deny_sign_in", app=_app(pending)))
         return _ok({"redirect_to": redirect_to}, request_id=rid)
+
+
+def _app(pending: Any) -> dict[str, Any]:
+    """The app a sign-in request came from, as its audit row names it: name and client id."""
+    verdict = getattr(pending, "verdict", None)
+    return {"name": getattr(verdict, "name", None), "client_id": pending.client_id}
 
 
 def _status(view: PhoenixView, data: PhoenixData, access_key) -> dict:
@@ -276,7 +286,9 @@ class PhoenixAdminAccessKeyOAuthWindowView(PhoenixView):
                 400, rid, key="oauthNoHttps",
             )
         data.oauth.open_window(access_key.id)
-        _audit_admin(self.hass, request, rid, request.path)
+        until = data.oauth.window_until(access_key.id)
+        _audit_admin(self.hass, request, rid, request.path, action(
+            "open_sign_in_window", target_of(access_key), until=until.isoformat() if until else None))
         return _ok(_status(self, data, access_key), request_id=rid)
 
     @require_admin
@@ -288,7 +300,7 @@ class PhoenixAdminAccessKeyOAuthWindowView(PhoenixView):
         if access_key is None:
             return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
         data.oauth.close_window(access_key.id)
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, action("close_sign_in_window", target_of(access_key)))
         return _ok(_status(self, data, access_key), request_id=rid)
 
 
@@ -317,5 +329,6 @@ class PhoenixAdminAccessKeyOAuthSignInView(PhoenixView):
         await async_cancel_sign_in_approvals(
             self.hass, data, access_key_id, REASON_OAUTH_SIGN_IN_REMOVED, sign_in_id=sign_in_id,
         )
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, deleted(
+            id=sign_in_id, app=grant.audit_label(), access_key_id=access_key_id))
         return web.Response(status=204, headers={"X-Phoenix-Request-ID": rid})

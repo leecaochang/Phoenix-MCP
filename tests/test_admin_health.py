@@ -335,3 +335,113 @@ async def test_a_group_fix_naming_an_unknown_finding_queues_nothing(hass, health
         known = await view.post(make_admin_request(body=json.dumps({"refs": ["hf_a", "hf_b"]}).encode()))
     assert known.status == 200
     queue.assert_awaited_once_with("admin-user-id", ["hf_a", "hf_b"])
+
+
+# ---- audit rows ----
+
+@pytest.fixture
+def audited(health):
+    """The Health views over a real audit log, so a test reads back the row a write records."""
+    health.audit = AuditLog()
+    return health
+
+
+def _row(data: PhoenixData) -> dict:
+    rows = data.audit.query(limit=1)
+    assert rows, "no audit row"
+    return json.loads(rows[0].payload)
+
+
+async def _admin_request_as(hass: HomeAssistant, body: bytes = b"{}"):
+    """An administrator's request from a real Home Assistant administrator, as Health access needs."""
+    from homeassistant.components.http.const import KEY_HASS_USER
+
+    admin = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    request = make_admin_request(body=body)
+    request.get(KEY_HASS_USER).id = admin.id
+    return request, admin.id
+
+
+async def test_access_scan_and_report_writes_record_their_action(hass, audited):
+    manager = audited.health
+    request, _ = await _admin_request_as(hass)
+    grant = _view(PhoenixAdminHealthGrantView, hass)
+    assert (await grant.post(request)).status == 200
+    assert _row(audited) == {"action": "start_access"}
+    request.content.read = AsyncMock(return_value=b'{"action": "extend"}')
+    assert (await grant.patch(request)).status == 200
+    assert _row(audited) == {"action": "extend_access"}
+
+    request.content.read = AsyncMock(return_value=json.dumps({"instance_id": "acct1", "model": "m-1"}).encode())
+    with patch.object(manager, "async_scan", AsyncMock(return_value={"status": "running"})), \
+            patch.object(admin_health, "health_model", AsyncMock(return_value=("acct1", "m-1"))):
+        assert (await _view(PhoenixAdminHealthScanView, hass).post(request)).status == 200
+    assert _row(audited) == {"action": "start_scan", "provider": "acct1", "model": "m-1"}
+
+    manager.scan_progress = {"started_by": "other-admin", "status": "running"}
+    with patch.object(manager, "scan_running", return_value=True), patch.object(manager, "cancel_scan", return_value=True), \
+            patch.object(manager, "async_end", AsyncMock()):
+        await _view(PhoenixAdminHealthScanView, hass).delete(make_admin_request())
+    assert _row(audited) == {"action": "cancel_scan", "started_by": "other-admin"}
+
+    manager.scan_progress = None
+    assert (await _view(PhoenixAdminHealthReportView, hass).delete(make_admin_request())).status == 200
+    assert _row(audited) == {"action": "clear_results"}
+
+    request.content.read = AsyncMock(return_value=b'{"action": "end"}')
+    assert (await grant.patch(request)).status == 200
+    assert _row(audited) == {"action": "end_access"}
+
+
+async def test_translating_the_report_records_the_language_and_model(hass, audited):
+    request, user_id = await _admin_request_as(hass, json.dumps({"language": "de"}).encode())
+    await audited.health.async_start(user_id)
+    audited.health_store.add_scan({"findings": [], "language": "en"})
+    with patch.object(admin_health, "health_model", AsyncMock(return_value=("acct1", "m-1"))), \
+            patch.object(admin_health, "translate_scan", AsyncMock(return_value={"summary": "Zusammenfassung"})):
+        response = await _view(admin_health.PhoenixAdminHealthTranslateView, hass).post(request)
+    assert response.status == 200, response.text
+    assert _row(audited) == {"action": "translate", "language": "de", "provider": "acct1", "model": "m-1"}
+
+
+@pytest.mark.parametrize(("view_cls", "field", "first", "second"), [
+    (PhoenixAdminHealthIgnoreView, "mode", "seven_days", "always"),
+    (PhoenixAdminHealthVerdictView, "verdict", "expected", "real"),
+])
+async def test_ignores_and_verdicts_record_the_finding_and_the_changed_choice(hass, audited, view_cls, field, first, second):
+    audited.health_store.add_scan({"findings": [
+        {"ref": "hf_a", "fingerprint": "fp", "section": "logs", "panel": {"name": "Kitchen sensor"}}]})
+    view = _view(view_cls, hass)
+    target = {"ref": "hf_a", "section": "logs", "name": "Kitchen sensor"}
+    for old, new in ((None, first), (first, second)):
+        response = await view.put(make_admin_request(body=json.dumps({field: new}).encode()), ref="hf_a")
+        assert response.status == 200, response.text
+        assert _row(audited) == {"target": target, "changed": {field: {"from": old, "to": new}}}
+    assert (await view.delete(make_admin_request(), ref="hf_a")).status == 200
+    assert _row(audited) == {"target": target, "changed": {field: {"from": second, "to": None}}}
+
+
+async def test_settings_and_exclusions_record_what_changed(hass, audited):
+    settings = _view(PhoenixAdminHealthSettingsView, hass)
+    days = audited.health_store.settings.to_dict()["battery_high_days"]
+    assert days != 7
+    await settings.put(make_admin_request(body=b'{"battery_high_days": 7, "sections": {"logs": false}}'))
+    assert _row(audited) == {"changed": {"battery_high_days": {"from": days, "to": 7},
+                                         "sections": {"logs": {"from": True, "to": False}}}}
+    # Sent again unchanged: nothing to record but the row itself.
+    await settings.put(make_admin_request(body=b'{"battery_high_days": 7}'))
+    assert _row(audited) == {"changed": {}}
+
+    exclusions = _view(PhoenixAdminHealthExclusionsView, hass)
+    await exclusions.put(make_admin_request(body=json.dumps({"areas": ["attic", "garage"]}).encode()))
+    assert _row(audited) == {"changed": {"areas": {"added": ["attic", "garage"], "removed": []}}}
+    await exclusions.put(make_admin_request(body=json.dumps({"areas": ["garage", "shed"], "labels": ["test"]}).encode()))
+    assert _row(audited) == {"changed": {"areas": {"added": ["shed"], "removed": ["attic"]},
+                                         "labels": {"added": ["test"], "removed": []}}}
+
+
+async def test_forgetting_places_records_whose_and_how_many(hass, audited):
+    audited.health_store.signin_places = {"u1": {"81.2.69.160": "2026-11-20T08:00:00+00:00"}}
+    body = json.dumps({"user_id": "u1", "address": "81.2.69.160"}).encode()
+    assert (await _view(PhoenixAdminHealthPlacesView, hass).post(make_admin_request(body=body))).status == 200
+    assert _row(audited) == {"action": "forget_places", "user_id": "u1", "address": "81.2.69.160", "forgotten": 1}

@@ -197,6 +197,15 @@ async def test_attention_is_ha_admin_only(hass, hass_client_no_auth, hass_access
         assert response.status == expected
 
 
+async def test_a_review_records_the_action_it_marked_reviewed(attention_env):
+    client, data, access_key = attention_env
+    await data.agent_recovery.begin(access_key.id, "call_service", "request")
+    data.agent_recovery.interrupted("request")
+    response = await client.post("/api/phoenix-mcp/admin/attention/agent/request", json={"checked_outcome": True})
+    assert response.status == 200
+    row = data.audit.query(access_key_id="admin", limit=1)[0]
+    assert json.loads(row.payload) == {"action": "mark_reviewed", "target": {"kind": "agent", "id": "request"}}
+
 async def test_concurrent_reviews_only_acknowledge_once():
     import asyncio
     disk = AsyncMock()

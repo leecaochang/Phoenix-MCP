@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.logRecords", "title": "日誌記錄的內容", "parent": "workspace.logs", "order": 10, "keywords": ["稽核", "歷史", "保留", "隱私", "遮蔽"], "sectionKeywords": { "audit-entries": ["工具呼叫", "管理", "核准", "MESA"], "not-audited": ["缺少", "401", "未授權"], "outcomes": ["已允許", "已拒絕存取", "速率受限", "待核准", "無效請求", "未找到", "未實現", "已取消", "結果未知"], "audit-keeping": ["保留", "儲存", "磁碟", "清除"], "conversation-sources": ["agent chat", "語音", "AI 任務", "資料生成", "影像生成", "Assist", "MCP 用戶端", "Home Companion"], "conversation-contents": ["工具結果", "提供者", "模型", "機密", "代碼"], "conversation-keeping": ["保留", "儲存", "限制"], "linked": ["請求 ID", "核准 ID"] } }
+{ "id": "topic.logRecords", "title": "日誌記錄的內容", "parent": "workspace.logs", "order": 10, "keywords": ["稽核", "歷史", "保留", "隱私", "遮蔽"], "sectionKeywords": { "audit-entries": ["工具呼叫", "管理", "核准", "MESA"], "admin-entries": ["舊值", "新值", "變更", "omitted", "建立", "刪除"], "not-audited": ["缺少", "401", "未授權"], "outcomes": ["已允許", "已拒絕存取", "速率受限", "待核准", "無效請求", "未找到", "未實現", "已取消", "結果未知"], "audit-keeping": ["保留", "儲存", "磁碟", "清除"], "conversation-sources": ["agent chat", "語音", "AI 任務", "資料生成", "影像生成", "Assist", "MCP 用戶端", "Home Companion"], "conversation-contents": ["工具結果", "提供者", "模型", "機密", "代碼"], "conversation-keeping": ["保留", "儲存", "限制"], "linked": ["請求 ID", "核准 ID"] } }
 ---
 Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。開啟{{label:conversations.title}}後，它會保留智慧體說過和做過的事情。
 
@@ -15,8 +15,20 @@ Phoenix 保留兩種日誌。稽核日誌是操作及其結果的簡短記錄。
 - OAuth 登入：應用程式每次完成登入，以及每次拒絕屬於某個金鑰的代碼或權杖。已登入應用程式的請求所寫入的任何條目，都會在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中註明該應用程式。
 - 健康檢查：每次掃描一筆 `health/scan` 條目，**{{label:health.checkAgain}}** 每檢查一個已開啟的部分一筆 `health/check` 條目。兩者統計發現數和檢查項數，不寫出實體。掃描呼叫的工具各有條目。
 - 核准：每個進入核准佇列的請求，以及它的後續結果：已核准、已執行、已拒絕、已取消或失敗。取消會註明原因，例如金鑰已輪換或登入已移除。
-- 你在面板中的變更：存取金鑰、權限、設定、MESA 策略、還原、清除、健康掃描等管理員操作，記為管理員而非金鑰。
-- 設定變更會列出每項設定的舊值和新值，即使是關閉日誌。
+- 你在面板中的變更：存取金鑰、權限、設定、MESA 策略、還原、清除、健康掃描等管理員操作。記為管理員而非金鑰，並顯示[你變更了什麼](guide:#admin-entries)。
+
+## 你的變更顯示什麼 {#admin-entries}
+
+你自己的變更在條目負載中顯示的內容取決於你做了什麼：
+
+- 變更會列出每個改變的值及其舊值和新值。清單顯示你新增和移除的項目。你送出但未改變的值不會列出。
+- 你建立或刪除的物件顯示其 ID 和名稱，因此刪除後條目仍能指明它。
+- 操作（如輪換金鑰、開始掃描或核准登入）顯示它作用於什麼以及你的選擇。
+- 較大的變更（如整個權限樹）顯示條目能容納的變更，其餘的數量記在 `omitted` 中。
+
+金鑰的機密值、AI 提供商的 API 金鑰和登入代碼絕不會出現在這些條目中。
+
+即使設定變更關閉了稽核日誌，Phoenix 也會記錄它。
 
 ## 什麼不被記錄 {#not-audited}
 

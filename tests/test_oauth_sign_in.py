@@ -1886,3 +1886,46 @@ async def test_a_host_that_forms_no_url_keeps_sign_in_dark_and_answers_no_500(oa
     unauthenticated = await app.post("/api/phoenix-mcp", json=_initialize(), headers={**HTTPS, "Host": host})
     assert unauthenticated.status == 401
     assert "resource_metadata" not in unauthenticated.headers.get("WWW-Authenticate", "")
+
+
+# Administrator audit rows
+
+def _admin_row(data) -> dict:
+    rows = data.audit.query(access_key_id="admin", limit=1)
+    assert rows, "no administrator audit row"
+    return json.loads(rows[0].payload)
+
+
+async def test_approving_a_sign_in_names_the_key_and_app_and_never_records_the_code(oauth):
+    app, admin, data, _fetch = oauth
+    access_key, _raw = await _key(data)
+    request_id = (await _authorize(app, _pkce()[1])).headers["Location"].rsplit("/", 1)[1]
+    # Opening the request in the panel checks the app, which gives it its name.
+    assert (await admin.get(f"/api/phoenix-mcp/admin/oauth/requests/{request_id}")).status == 200
+    assert (await admin.post(f"/api/phoenix-mcp/admin/oauth/requests/{request_id}/deny")).status == 200
+    assert _admin_row(data) == {"action": "deny_sign_in", "app": {"name": "Test App", "client_id": CLIENT_ID}}
+
+    code = await _approve(app, admin, _pkce()[1], access_key.id)
+    row = data.audit.query(access_key_id="admin", limit=1)[0]
+    assert code not in row.payload
+    assert json.loads(row.payload) == {"action": "approve_sign_in", "target": {"id": access_key.id, "name": "phone"},
+                                       "app": {"name": "Test App", "client_id": CLIENT_ID}}
+
+
+async def test_the_sign_in_window_and_a_removed_sign_in_name_their_key(oauth):
+    app, admin, data, _fetch = oauth
+    access_key, _raw = await _key(data)
+    target = {"id": access_key.id, "name": "phone"}
+    window = f"/api/phoenix-mcp/admin/access-keys/{access_key.id}/oauth/window"
+    assert (await admin.delete(window)).status == 200
+    assert _admin_row(data) == {"action": "close_sign_in_window", "target": target}
+    assert (await admin.post(window)).status == 200
+    row = _admin_row(data)
+    assert row == {"action": "open_sign_in_window", "target": target, "until": row["until"]}
+    assert row["until"] == data.oauth.window_until(access_key.id).isoformat()
+
+    await _sign_in(app, admin, access_key.id)
+    sign_in = data.oauth_grants.list_for_key(access_key.id)[0]
+    removed = await admin.delete(f"/api/phoenix-mcp/admin/access-keys/{access_key.id}/oauth/sign-ins/{sign_in.id}")
+    assert removed.status == 204
+    assert _admin_row(data) == {"deleted": {"id": sign_in.id, "app": APP_LABEL, "access_key_id": access_key.id}}

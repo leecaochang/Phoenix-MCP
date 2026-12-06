@@ -7,7 +7,6 @@ import json
 from typing import Any
 
 from aiohttp import web
-from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import (
     area_registry as ar, device_registry as dr, entity_registry as er, entity_registry as er_mod,
@@ -24,6 +23,7 @@ from ..policy_engine import (
     Permission, config_entry_registry_context, device_config_entry_ids, get_effective_hint, resolve,
 )
 from ..view_base import PhoenixView, _err
+from .audit_payload import changes, target_of
 from .common import (
     _ENTITY_RE, _audit_admin, _in_menu, _ok, _read_body, _validate_node_id, require_admin,
 )
@@ -386,6 +386,7 @@ class PhoenixAdminPermissionsView(PhoenixView):
             access_key = data.store.get_access_key_by_id(access_key_id)
             if access_key is None:
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
+            before = access_key.permissions.to_dict()
 
             updated = await data.store.async_set_permissions(access_key_id, new_tree)
             if updated is None:
@@ -394,17 +395,8 @@ class PhoenixAdminPermissionsView(PhoenixView):
                 # than dereference None.
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
 
-        user = request[KEY_HASS_USER]
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=data.store.get_settings(),
-        )
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            before, updated.permissions.to_dict(), target=target_of(updated)))
         return _ok(updated.permissions.to_dict(), request_id=rid)
 
 
@@ -503,7 +495,8 @@ class PhoenixAdminPermissionBulkSelectView(PhoenixView):
             access_key = data.store.get_access_key_by_id(access_key_id)
             if access_key is None:
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
-            permissions = PermissionTree.from_dict(access_key.permissions.to_dict())
+            before = access_key.permissions.to_dict()
+            permissions = PermissionTree.from_dict(before)
             for node_type, node_ids in (
                 ("devices", selection["device_ids"]),
                 ("entities", selection["entity_ids"]),
@@ -521,7 +514,9 @@ class PhoenixAdminPermissionBulkSelectView(PhoenixView):
             if updated is None:
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
 
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            before, updated.permissions.to_dict(), target=target_of(updated),
+            selector={"type": selector_type, "id": selector_id}))
         summary = {
             "selector_type": selector_type,
             "selector_id": selector_id,
@@ -622,6 +617,7 @@ async def _patch_permission_node(
         access_key = data.store.get_access_key_by_id(access_key_id)
         if access_key is None:
             return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
+        before = access_key.permissions.to_dict()
 
         updated = await data.store.async_patch_permission_node(
             access_key_id, node_type, node_id, state, hint
@@ -631,18 +627,11 @@ async def _patch_permission_node(
             # dereference None if the record vanished inside the lock.
             return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
 
-    user = request[KEY_HASS_USER]
-    data.audit.record(
-        request_id=rid,
-        access_key_id="admin",
-        access_key_name=f"admin:{user.id}",
-        method=request.method,
-        resource=request.path,
-        outcome="allowed",
-        client_ip=request.remote or "",
-        settings=data.store.get_settings(),
-    )
-    return _ok(updated.permissions.to_dict(), request_id=rid)
+    after = updated.permissions.to_dict()
+    _audit_admin(hass, request, rid, request.path, changes(
+        {node_type: {node_id: before[node_type].get(node_id)}}, {node_type: {node_id: after[node_type].get(node_id)}},
+        target=target_of(updated)))
+    return _ok(after, request_id=rid)
 
 
 class PhoenixAdminResolveView(PhoenixView):
@@ -812,17 +801,9 @@ class PhoenixAdminEntityHintView(PhoenixView):
                 )
 
         async with data.store.async_lock:
+            old_hint = data.store.get_entity_hints().get(entity_id)
             await data.store.async_set_entity_hint(entity_id, hint or None)
 
-        user = request[KEY_HASS_USER]
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=data.store.get_settings(),
-        )
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            {"hint": old_hint}, {"hint": data.store.get_entity_hints().get(entity_id)}, entity_id=entity_id))
         return _ok({"entity_hints": dict(data.store.get_entity_hints())}, request_id=rid)

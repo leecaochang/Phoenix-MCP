@@ -1188,3 +1188,132 @@ async def test_concurrent_create_only_profile_requests_have_one_winner(hass):
     assert sorted(response.status for response in responses) == [200, 412]
     winner = next(response for response in responses if response.status == 200)
     assert data.mesa.store.get("light.create_only").to_dict() == _body(winner)["stored"]
+
+
+# ---- audit rows ----
+
+async def _audited(hass: HomeAssistant) -> PhoenixData:
+    """MESA set up with a real audit log, so a test reads back the row a write records."""
+    data = await _setup(hass)
+    data.audit = AuditLog()
+    return data
+
+
+def _row(data: PhoenixData) -> dict:
+    rows = data.audit.query(limit=1)
+    assert rows, "no audit row"
+    return json.loads(rows[0].payload)
+
+
+def _mode_change(old: str | None, new: str) -> dict:
+    return {"control_mode": {"from": old, "to": new}}
+
+
+@pytest.mark.parametrize(("view_cls", "id_field", "identifier"), [
+    (PhoenixAdminMesaDomainView, "domain", "lock"),
+    (PhoenixAdminMesaDeviceView, "device_id", "dev-abc123"),
+    (PhoenixAdminMesaAreaView, "area_id", "kitchen"),
+    (PhoenixAdminMesaIntegrationView, "integration", "hue"),
+    (PhoenixAdminMesaProfileView, "entity_id", "light.kitchen"),
+])
+async def test_profile_writes_record_the_changed_values_and_deletes_name_the_profile(
+        hass: HomeAssistant, view_cls, id_field, identifier):
+    data = await _audited(hass)
+    view = view_cls()
+    view.hass = hass
+    route = {id_field: identifier}
+
+    assert (await view.put(_admin_request(body=_profile_body("confirm")), **route)).status == 200
+    row = _row(data)
+    assert row[id_field] == identifier
+    assert row["changed"]["semantic_profile"]["operational_boundaries"] == _mode_change(None, "confirm")
+
+    assert (await view.put(_admin_request(body=_profile_body("read_only")), **route)).status == 200
+    row = _row(data)
+    # Only the mode moved: the schema stamp and what the store adds (a domain's inheritance
+    # scope) are the same on both stored versions, so neither is recorded.
+    assert row["changed"] == {"semantic_profile": {
+        "operational_boundaries": _mode_change("confirm", "read_only")}}
+
+    assert (await view.delete(_admin_request(), **route)).status == 200
+    assert _row(data) == {"deleted": {id_field: identifier, "existed": True}}
+    assert (await view.delete(_admin_request(), **route)).status == 200
+    assert _row(data) == {"deleted": {id_field: identifier, "existed": False}}
+
+
+async def test_deployment_defaults_record_the_changed_default(hass: HomeAssistant):
+    data = await _audited(hass)
+    view = PhoenixAdminMesaDefaultsView()
+    view.hass = hass
+    for mode in ("confirm", "read_only"):
+        body = json.dumps({"deployment_defaults": {"default_control_mode": mode}}).encode()
+        assert (await view.put(_admin_request(body=body))).status == 200
+    assert _row(data) == {"changed": {"deployment_defaults": {
+        "default_control_mode": {"from": "confirm", "to": "read_only"}}}}
+
+
+async def test_orphan_clear_names_the_profiles_it_removed(hass: HomeAssistant):
+    data = await _audited(hass)
+    area = PhoenixAdminMesaAreaView()
+    area.hass = hass
+    await area.put(_admin_request(body=_profile_body()), area_id="ghost_area")
+    clear = PhoenixAdminMesaOrphansClearView()
+    clear.hass = hass
+    assert (await clear.post(_admin_request())).status == 200
+    assert _row(data) == {"action": "clear_orphans", "deleted": {
+        "entities": [], "devices": [], "areas": ["ghost_area"], "integrations": []}}
+
+
+async def test_export_counts_profiles_and_import_records_the_profiles_it_changed(hass: HomeAssistant):
+    from custom_components.phoenix_mcp.admin.mesa import PhoenixAdminMesaExportView, PhoenixAdminMesaImportView
+
+    data = await _audited(hass)
+    await _seed_profiles(hass)
+    export_view = PhoenixAdminMesaExportView()
+    export_view.hass = hass
+    archive = _body(await export_view.get(_admin_request()))
+    row = _row(data)
+    assert row["action"] == "export"
+    assert row["profiles"]["entities"] == 1 and row["profiles"]["domains"] == 1
+    # The archive's own metadata is not counted as profiles.
+    assert not {"format_version", "exported_at", "mesa_core_version", "deployment_defaults"} & set(row["profiles"])
+    assert isinstance(row["deployment_defaults"], bool)
+
+    entity = PhoenixAdminMesaProfileView()
+    entity.hass = hass
+    await entity.put(_admin_request(body=_profile_body("read_only")), entity_id="light.kitchen")
+    view = PhoenixAdminMesaImportView()
+    view.hass = hass
+    resp = await view.post(_admin_request(body=json.dumps({"archive": archive, "on_conflict": "overwrite"}).encode()))
+    assert resp.status == 200, resp.text
+    row = _row(data)
+    assert {k: row[k] for k in ("action", "on_conflict", "imported", "overwritten", "skipped", "invalid")} == {
+        "action": "import", "on_conflict": "overwrite", "imported": 0, "overwritten": 2, "skipped": 0, "invalid": 0}
+    # Only the entity differed from the archive; the domain profile came back unchanged.
+    assert row["changed"] == {"entities": {"light.kitchen": {"semantic_profile": {
+        "operational_boundaries": _mode_change("read_only", "confirm")}}}}
+
+
+async def test_suggestion_dismiss_and_restore_name_the_suggestion(hass: HomeAssistant):
+    from custom_components.phoenix_mcp.admin.mesa import (
+        PhoenixAdminMesaSuggestionDismissView, PhoenixAdminMesaSuggestionRestoreView,
+    )
+
+    data = await _audited(hass)
+    hass.states.async_set("lock.front", "locked")
+    hass.states.async_set("valve.main", "closed")
+    dismiss = PhoenixAdminMesaSuggestionDismissView()
+    dismiss.hass = hass
+    restore = PhoenixAdminMesaSuggestionRestoreView()
+    restore.hass = hass
+    key = "naked_risky:entity:lock.front"
+
+    assert (await dismiss.post(_admin_request(body=json.dumps({"key": key}).encode()))).status == 200
+    assert _row(data) == {"action": "dismiss_suggestion", "key": key}
+    assert (await restore.post(_admin_request(body=json.dumps({"key": key}).encode()))).status == 200
+    assert _row(data) == {"action": "restore_suggestion", "key": key}
+
+    for each in (key, "naked_risky:entity:valve.main"):
+        assert (await dismiss.post(_admin_request(body=json.dumps({"key": each}).encode()))).status == 200
+    assert (await restore.post(_admin_request(body=json.dumps({"all": True}).encode()))).status == 200
+    assert _row(data) == {"action": "restore_suggestion", "all": True, "count": 2}

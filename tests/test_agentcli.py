@@ -7831,3 +7831,96 @@ async def test_gpt_6_2_keeps_the_system_prompt_in_the_cacheable_prefix(model, as
 
 def test_a_key_spend_limit_is_a_billing_problem_not_a_rate_limit():
     assert "api_key_spend_limit_exceeded" in llm_base._DEFAULT_BILLING_CODES
+
+
+# --- provider account audit rows ---
+
+
+@pytest.fixture
+async def audited_accounts(hass, access_key_store):
+    """A real account store and a real audit log, with Phoenix's data in place."""
+    from homeassistant.helpers.storage import Store
+
+    from custom_components.phoenix_mcp.audit import AuditLog
+    from custom_components.phoenix_mcp.const import DOMAIN
+    from custom_components.phoenix_mcp.data import PhoenixData
+    from custom_components.phoenix_mcp.rate_limiter import RateLimiter
+
+    data = PhoenixData(store=access_key_store, rate_limiter=RateLimiter(), audit=AuditLog(), hass=hass)
+    hass.data[DOMAIN] = data
+    accounts = llm_accounts.AgentCliStore(Store(hass, 1, "phx_test_agentcli_audit"))
+    with patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=accounts)):
+        yield data, accounts
+
+
+def _audit_row(data) -> dict:
+    rows = data.audit.query(limit=1)
+    assert rows, "no audit row"
+    return json.loads(rows[0].payload)
+
+
+def _listing_provider(models: list[str]) -> MagicMock:
+    provider = MagicMock()
+    provider.validate = AsyncMock(return_value=(True, ""))
+    provider.list_models = AsyncMock(return_value=models)
+    provider.list_model_capabilities = AsyncMock(return_value={})
+    provider.model_created = {}
+    provider.model_remote = ()
+    provider.server_name = None
+    return provider
+
+
+@pytest.mark.asyncio
+async def test_provider_account_writes_record_what_they_did_and_never_the_api_key(hass, audited_accounts):
+    data, accounts = audited_accounts
+    secret = "sk-audit-row-secret-1234"
+    providers = agent_chat_views.PhoenixAgentCliProvidersView(); providers.hass = hass
+    account = agent_chat_views.PhoenixAgentCliProviderView(); account.hass = hass
+    with patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider",
+                       return_value=_listing_provider(["deepseek-v4-pro", "deepseek-v4-flash"])), \
+            patch("custom_components.phoenix_mcp.agent_chat_views.async_get_clientsession", return_value=MagicMock()):
+        response = await providers.post(_admin_request({"kind": "deepseek", "api_key": secret, "model": "deepseek-v4-pro"}))
+        assert response.status == 201, response.text
+        instance_id = json.loads(response.text)["instance"]["id"]
+        row = data.audit.query(limit=1)[0]
+        assert secret not in row.payload and "api_key" not in row.payload
+        made = json.loads(row.payload)["created"]
+        assert made["id"] == instance_id and made["kind"] == "deepseek" and made["model"] == "deepseek-v4-pro"
+        assert made["name"] == accounts.list_instances()[0]["name"]
+        target = {"id": instance_id, "kind": "deepseek", "name": made["name"]}
+
+        assert (await account.patch(_admin_request({"model": "deepseek-v4-flash"}), instance_id=instance_id)).status == 200
+        assert _audit_row(data) == {"target": target, "changed": {
+            "model": {"from": "deepseek-v4-pro", "to": "deepseek-v4-flash"}}}
+
+        assert (await account.patch(_admin_request({"tool_loading": "always"}), instance_id=instance_id)).status == 200
+        assert _audit_row(data) == {"target": target, "changed": {
+            "tool_loading": {"from": made.get("tool_loading"), "to": "always"}}}
+
+        refresh = agent_chat_views.PhoenixAgentCliRefreshView(); refresh.hass = hass
+        assert (await refresh.post(_admin_request(), instance_id=instance_id)).status == 200
+        assert _audit_row(data) == {"action": "refresh_models", "target": target, "models": 2}
+
+    probe = agent_chat_views.PhoenixAgentCliProbeCapsView(); probe.hass = hass
+    with patch.object(agent_chat_views, "async_probe_capabilities", AsyncMock(return_value=({"tools": True}, 1, False))), \
+            patch("custom_components.phoenix_mcp.agent_chat_views.async_get_clientsession", return_value=MagicMock()):
+        assert (await probe.post(_admin_request(), instance_id=instance_id)).status == 200
+    assert _audit_row(data) == {"action": "probe_capabilities", "target": target, "model": "deepseek-v4-flash",
+                                "capabilities": {"tools": True}}
+
+    assert (await account.delete(_admin_request(), instance_id=instance_id)).status == 200
+    assert _audit_row(data) == {"deleted": {**target, "settings_cleared": []}}
+    assert secret not in "".join(entry.payload or "" for entry in data.audit.query(limit=100))
+
+
+@pytest.mark.asyncio
+async def test_a_decision_threshold_change_records_the_old_and_new_bar(hass, audited_accounts):
+    data, accounts = audited_accounts
+    instance_id = await accounts.add("local_decision", {"base_url": "http://10.20.30.40:11434/v1", "model": "clef"})
+    before = accounts.list_instances()[0]
+    account = agent_chat_views.PhoenixAgentCliProviderView(); account.hass = hass
+    assert before["decision_threshold"] != 0.75
+    assert (await account.patch(_admin_request({"decision_threshold": 0.75}), instance_id=instance_id)).status == 200
+    assert _audit_row(data) == {
+        "target": {"id": instance_id, "kind": "local_decision", "name": before["name"]},
+        "changed": {"decision_threshold": {"from": before["decision_threshold"], "to": 0.75}}}

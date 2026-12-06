@@ -10,6 +10,7 @@ from ..const import DOMAIN
 from ..conversation_log import recorder
 from ..data import PhoenixData
 from ..view_base import PhoenixView, _err
+from .audit_payload import action
 from .common import _audit_admin, _ok, _parse_pagination, _read_body, _request_time, require_admin
 
 
@@ -91,7 +92,7 @@ class PhoenixAdminConversationsView(PhoenixView):
         if not log.available:
             return _err("service_unavailable", "Conversation history could not be saved.", 503, rid,
                         key="conversationStorageUnavailable")
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, action("clear_conversations"))
         return _ok({"cleared": True}, request_id=rid)
 
 

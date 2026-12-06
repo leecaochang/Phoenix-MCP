@@ -3371,7 +3371,7 @@ async def test_settings_patch_that_silences_logging_is_still_recorded(hass, sett
 
 @pytest.mark.asyncio
 async def test_settings_patch_audit_row_shows_each_old_and_stored_value(hass):
-    """The row carries what the administrator sent, as stored: a stored number, a cleared id, an unchanged flag."""
+    """The row carries each value that changed, as stored; a setting sent unchanged is left out."""
     from custom_components.phoenix_mcp.audit import AuditLog
 
     hass, data, holder = _patchable_hass(hass)
@@ -3386,9 +3386,8 @@ async def test_settings_patch_audit_row_shows_each_old_and_stored_value(hass):
     assert json.loads(row.payload) == {"changed": {
         "agentcli_home_focused": {"from": before.agentcli_home_focused, "to": after.agentcli_home_focused},
         "agentcli_max_iterations": {"from": before.agentcli_max_iterations, "to": after.agentcli_max_iterations},
-        "ai_task_model": {"from": before.ai_task_model, "to": after.ai_task_model},
-        "log_denied": {"from": before.log_denied, "to": before.log_denied},
     }}
+    assert before.ai_task_model is None and after.ai_task_model is None
     assert after.agentcli_home_focused is not before.agentcli_home_focused
     assert after.agentcli_max_iterations == 7
 

@@ -35,11 +35,37 @@ from ..tool_catalog import build_mcp_tool_list
 from ..tool_loading import catalog_bytes, tool_group
 from ..view_base import PhoenixView, _err
 from ..access_key_revoke import async_revoke_access_key
+from .audit_payload import action, changes, created, deleted, target_of
 from .common import (
     _INJECTION_CHARS, _audit_admin, _in_menu, _ok, _read_body, _request_time, require_admin,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Fields of an access key that change on their own or are recorded elsewhere, left out of
+# the before and after an edit compares: timestamps, presets (their own rows) and the
+# permission tree (its own endpoints, and a preset apply).
+_KEY_STATE_EXCLUDED = frozenset({"created_at", "updated_at", "last_used_at", "presets", "permissions"})
+# What a new access key's row names: its identity and the choices made at creation.
+_CREATED_FIELDS = frozenset({
+    "id", "name", "expires_at", "pass_through", "use_assist_exposure", "rate_limit_requests",
+    "rate_limit_burst", "oauth_enabled", "persona",
+})
+
+
+def _key_state(access_key: Any, *, permissions: bool = False) -> dict[str, Any]:
+    """An access key's admin fields as an audit row compares them; the tree only when asked."""
+    state = {k: v for k, v in access_key.to_dict().items() if k not in _KEY_STATE_EXCLUDED}
+    if permissions:
+        state["permissions"] = access_key.permissions.to_dict()
+    return state
+
+
+def _preset_name(data: PhoenixData, access_key_id: str, preset_id: str) -> str | None:
+    """A preset's current name, or None when the key or the preset is not there."""
+    access_key = data.store.get_access_key_by_id(access_key_id)
+    preset = next((p for p in access_key.presets if p.id == preset_id), None) if access_key else None
+    return preset.name if preset else None
 
 
 class PhoenixAdminArchivedAccessKeysView(PhoenixView):
@@ -67,20 +93,10 @@ class PhoenixAdminArchivedAccessKeyView(PhoenixView):
     async def delete(self, request: web.Request, access_key_id: str) -> web.Response:
         rid = request["phoenix_mcp_rid"]
         data: PhoenixData = self.hass.data[DOMAIN]
-        deleted = await data.store.async_delete_archived(access_key_id)
-        if not deleted:
+        name = next((t.name for t in data.store.list_archived() if t.id == access_key_id), None)
+        if not await data.store.async_delete_archived(access_key_id):
             return _err("not_found", "Archived access key not found.", 404, rid, key="archivedAccessKeyNotFound")
-        user = request[KEY_HASS_USER]
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=data.store.get_settings(),
-        )
+        _audit_admin(self.hass, request, rid, request.path, deleted(id=access_key_id, name=name, archived=True))
         return web.Response(status=204, headers={"X-Phoenix-Request-ID": rid})
 
 
@@ -223,16 +239,9 @@ class PhoenixAdminAccessKeysView(PhoenixView):
         if data.async_on_access_key_created:
             await data.async_on_access_key_created(record)
 
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=data.store.get_settings(),
-        )
+        # Never the raw key: the response is the only place it appears.
+        _audit_admin(self.hass, request, rid, request.path, created(
+            **{name: value for name, value in _key_state(record).items() if name in _CREATED_FIELDS}))
 
         # raw_access_key is included once in the creation response and never again.
         response_body = record.to_dict()
@@ -487,6 +496,7 @@ class PhoenixAdminAccessKeyView(PhoenixView):
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
             old_name = access_key.name
             oauth_was_enabled = access_key.oauth_enabled
+            before = _key_state(access_key)
 
             patchable, invalid = _validated_access_key_patch(body, access_key, access_key_id, data, rid, self.hass)
             if invalid is not None:
@@ -498,17 +508,8 @@ class PhoenixAdminAccessKeyView(PhoenixView):
                 # than dereference None.
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
 
-        user = request[KEY_HASS_USER]
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=data.store.get_settings(),
-        )
+        _audit_admin(self.hass, request, rid, request.path,
+                     changes(before, _key_state(updated), target=target_of(updated)))
 
         if updated is not None and old_name is not None and updated.name != old_name:
             await _rename_access_key_sensors(self.hass, access_key_id, old_name, updated)
@@ -527,18 +528,10 @@ class PhoenixAdminAccessKeyView(PhoenixView):
         rid = request["phoenix_mcp_rid"]
         data: PhoenixData = self.hass.data[DOMAIN]
         user = request[KEY_HASS_USER]
-        if await async_revoke_access_key(self.hass, data, access_key_id, revoked_by=user.id) is None:
+        name = await async_revoke_access_key(self.hass, data, access_key_id, revoked_by=user.id)
+        if name is None:
             return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=data.store.get_settings(),
-        )
+        _audit_admin(self.hass, request, rid, request.path, deleted(id=access_key_id, name=name))
 
         return web.Response(status=204, headers={"X-Phoenix-Request-ID": rid})
 
@@ -606,7 +599,9 @@ class PhoenixAdminAccessKeyPresetsView(PhoenixView):
             if updated is None:
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
 
-        _audit_admin(self.hass, request, rid, request.path)
+        preset = next((p for p in updated.presets if p.name == name), None)
+        _audit_admin(self.hass, request, rid, request.path, created(
+            id=preset.id if preset else None, name=name, key=target_of(updated)))
         return _ok(updated.to_dict(), status=201, request_id=rid)
 
 
@@ -633,6 +628,7 @@ class PhoenixAdminAccessKeyPresetView(PhoenixView):
             return name
 
         async with data.store.async_lock:
+            old_name = _preset_name(data, access_key_id, preset_id)
             try:
                 updated = await data.store.async_rename_preset(access_key_id, preset_id, name)
             except LookupError:
@@ -645,7 +641,8 @@ class PhoenixAdminAccessKeyPresetView(PhoenixView):
             if updated is None:
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
 
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            {"name": old_name}, {"name": name}, target={"id": preset_id}, key=target_of(updated)))
         return _ok(updated.to_dict(), request_id=rid)
 
     @require_admin
@@ -656,6 +653,7 @@ class PhoenixAdminAccessKeyPresetView(PhoenixView):
             return gate
 
         async with data.store.async_lock:
+            old_name = _preset_name(data, access_key_id, preset_id)
             try:
                 updated = await data.store.async_delete_preset(access_key_id, preset_id)
             except LookupError:
@@ -668,7 +666,8 @@ class PhoenixAdminAccessKeyPresetView(PhoenixView):
             if updated is None:
                 return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
 
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, deleted(
+            id=preset_id, name=old_name, key=target_of(updated)))
         return _ok(updated.to_dict(), request_id=rid)
 
 
@@ -710,6 +709,7 @@ class PhoenixAdminAccessKeyPresetApplyView(PhoenixView):
                     400, rid, key="presetPassThroughConfirmationRequired",
                 )
 
+            before = _key_state(access_key, permissions=True)
             # SWITCH: the outgoing preset absorbs the live state first, so
             # nothing the admin changed since the last switch is ever lost.
             # Applying the active preset itself skips this (that is the revert).
@@ -736,7 +736,9 @@ class PhoenixAdminAccessKeyPresetApplyView(PhoenixView):
 
         # New limits take effect cleanly rather than inheriting the old window.
         data.rate_limiter.destroy(access_key_id)
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            before, _key_state(access_key, permissions=True), action="apply_preset",
+            target=target_of(access_key), preset={"id": preset.id, "name": preset.name}))
         return _ok(access_key.to_dict(), request_id=rid)
 
 
@@ -883,16 +885,9 @@ class PhoenixAdminAccessKeyRotateView(PhoenixView):
             "timestamp": utcnow().isoformat(),
         })
 
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=data.store.get_settings(),
-        )
+        # Never the new raw key: the response is the only place it appears.
+        _audit_admin(hass, request, rid, request.path, action(
+            "rotate", target_of(access_key), approvals_cancelled=len(changed_approvals)))
 
         response_body = access_key.to_dict()
         response_body["access_key"] = raw_access_key

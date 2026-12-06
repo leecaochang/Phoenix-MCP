@@ -22,11 +22,15 @@ from ..mesa_core.portability import export_profiles, import_profiles
 from ..mesa_suggestions import refresh_suggestions
 from ..policy_engine import device_registry_entries
 from ..view_base import PhoenixView, _err
+from .audit_payload import action, changes, deleted
 from .common import (
     _DOMAIN_RE, _ENTITY_RE, _audit_admin, _ok, _read_body, _validate_node_id, require_admin,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+# Archive fields that describe the export, not a profile; an audit diff leaves them out.
+_ARCHIVE_METADATA = frozenset({"format_version", "exported_at", "mesa_core_version", "unreadable_profiles"})
 
 
 def _mesa_runtime(hass: HomeAssistant, rid: str) -> tuple[Any, web.Response | None]:
@@ -128,15 +132,25 @@ async def _new_mesa_profile(identifier: str, request: web.Request, rid: str) -> 
 
 async def _save_mesa_profile(
     runtime: Any, request: web.Request, rid: str, stored: Callable[[], Any], store: Callable[[], None],
-) -> web.Response | None:
-    """Store a profile under the runtime lock, refusing to create over an existing one."""
+) -> tuple[web.Response | None, dict | None]:
+    """Store a profile under the runtime lock, refusing to create over an existing one.
+
+    Returns the refusal, or None, and the profile it replaced as a dict, or None.
+    """
     async with runtime.lock:
-        if request.headers.get("If-None-Match") == "*" and stored() is not None:
+        prior = stored()
+        if request.headers.get("If-None-Match") == "*" and prior is not None:
             return _err("precondition_failed", "A profile already exists. Open it in Edit mode.",
-                        412, rid, key="mesaProfileExists")
+                        412, rid, key="mesaProfileExists"), None
         store()
         await runtime.async_save()
-    return None
+    return None, prior.to_dict() if prior is not None else None
+
+
+def _profile_docs(runtime: Any) -> dict[str, Any]:
+    """Every stored profile document by section, as an export holds them, for an audit diff."""
+    archive = export_profiles(runtime.store)["mesa_export"]
+    return {k: v for k, v in archive.items() if k not in _ARCHIVE_METADATA}
 
 
 class _MesaScopeProfileView(PhoenixView):
@@ -177,14 +191,17 @@ class _MesaScopeProfileView(PhoenixView):
         profile = await _new_mesa_profile(identifier, request, rid)
         if isinstance(profile, web.Response):
             return profile
-        refused = await _save_mesa_profile(
+        refused, prior = await _save_mesa_profile(
             runtime, request, rid,
             lambda: self._store_call(runtime, "get")(identifier),
             lambda: self._store_call(runtime, "set")(identifier, profile),
         )
         if refused is not None:
             return refused
-        _audit_admin(self.hass, request, rid, request.path)
+        # The stored profile, which can hold what the store adds (a domain's inheritance scope).
+        stored = self._store_call(runtime, "get")(identifier)
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            prior or {}, stored.to_dict() if stored is not None else {}, **{self.id_field: identifier}))
         return _ok({self.id_field: identifier, "stored": profile.to_dict()}, request_id=rid)
 
     @require_admin
@@ -195,9 +212,11 @@ class _MesaScopeProfileView(PhoenixView):
             return err
         identifier = route[self.id_field]
         async with runtime.lock:
+            existed = self._store_call(runtime, "get")(identifier) is not None
             self._store_call(runtime, "delete")(identifier)
             await runtime.async_save()
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, deleted(
+            **{self.id_field: identifier}, existed=existed))
         return _ok({self.id_field: identifier, "deleted": True}, request_id=rid)
 
 
@@ -243,7 +262,7 @@ class PhoenixAdminMesaProfileView(PhoenixView):
         profile = await _new_mesa_profile(entity_id, request, rid)
         if isinstance(profile, web.Response):
             return profile
-        refused = await _save_mesa_profile(
+        refused, prior = await _save_mesa_profile(
             runtime, request, rid,
             lambda: runtime.store.get(entity_id),
             lambda: runtime.store.set(entity_id, profile),
@@ -255,7 +274,9 @@ class PhoenixAdminMesaProfileView(PhoenixView):
         configs = await self.hass.async_add_executor_job(read_automation_configs, self.hass)
         issues = runtime.validator.validate_entity(entity_id, lambda: configs)
 
-        _audit_admin(self.hass, request, rid, request.path)
+        stored = runtime.store.get(entity_id)
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            prior or {}, stored.to_dict() if stored is not None else {}, entity_id=entity_id))
         return _ok(
             {
                 "entity_id": entity_id,
@@ -274,9 +295,10 @@ class PhoenixAdminMesaProfileView(PhoenixView):
         if not _ENTITY_RE.match(entity_id):
             return _err("invalid_request", "Invalid entity ID format.", 400, rid, key="badEntityId")
         async with runtime.lock:
+            existed = runtime.store.get(entity_id) is not None
             runtime.store.delete(entity_id)
             await runtime.async_save()
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, deleted(entity_id=entity_id, existed=existed))
         return _ok({"entity_id": entity_id, "deleted": True}, request_id=rid)
 
 
@@ -530,6 +552,7 @@ class PhoenixAdminMesaDefaultsView(PhoenixView):
             return body
         try:
             async with runtime.lock:
+                prior = runtime.store.get_deployment_defaults()
                 runtime.store.set_deployment_defaults(body)
                 await runtime.async_save()
         except (MesaValidationError, ValueError, KeyError, TypeError) as exc:
@@ -537,8 +560,9 @@ class PhoenixAdminMesaDefaultsView(PhoenixView):
                 "invalid_request", f"Invalid deployment defaults: {exc}", 400, rid,
                 key="deploymentDefaultsInvalid", params={"detail": str(exc)},
             )
-        _audit_admin(self.hass, request, rid, request.path)
         stored = runtime.store.get_deployment_defaults()
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            prior.to_dict() if prior is not None else {}, stored.to_dict() if stored is not None else {}))
         return _ok(
             {"deployment_defaults": stored.to_dict() if stored is not None else None},
             request_id=rid,
@@ -627,7 +651,9 @@ class PhoenixAdminMesaOrphansClearView(PhoenixView):
             if entities or devices or areas or integrations:
                 await runtime.async_save()
             refresh_orphans(self.hass, runtime)
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, action(
+            "clear_orphans", deleted={"entities": entities, "devices": devices, "areas": areas,
+                                      "integrations": integrations}))
         return _ok(
             {
                 "deleted": {
@@ -660,7 +686,11 @@ class PhoenixAdminMesaExportView(PhoenixView):
             return err
 
         archive = export_profiles(runtime.store)
-        _audit_admin(self.hass, request, rid, request.path)
+        inner = archive["mesa_export"]
+        _audit_admin(self.hass, request, rid, request.path, action(
+            "export", profiles={k: len(v) for k, v in inner.items()
+                                if k not in _ARCHIVE_METADATA and k != "deployment_defaults" and isinstance(v, dict)},
+            deployment_defaults="deployment_defaults" in inner))
         return _ok(archive, request_id=rid)
 
 
@@ -700,12 +730,14 @@ class PhoenixAdminMesaImportView(PhoenixView):
 
 
         async with runtime.lock:
+            before = _profile_docs(runtime)
             try:
                 result = import_profiles(runtime.store, archive, on_conflict=on_conflict)
             except MesaValidationError as exc:
                 return _err("invalid_request", str(exc), 400, rid, passthrough=True)
             if result.imported or result.overwritten:
                 await runtime.async_save()
+            after = _profile_docs(runtime)
             # An archive from another deployment can carry profiles for targets
             # that do not exist here; recompute so the orphan banner and the
             # suggestions card reflect the new store immediately. Best-effort:
@@ -720,7 +752,9 @@ class PhoenixAdminMesaImportView(PhoenixView):
                     "MESA import: post-import orphan/suggestion rescan failed rid=%s",
                     rid, exc_info=True,
                 )
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, changes(
+            before, after, action="import", on_conflict=on_conflict, imported=result.imported,
+            overwritten=result.overwritten, skipped=len(result.skipped_existing), invalid=len(result.invalid)))
         return _ok(
             {
                 "imported": result.imported,
@@ -778,7 +812,7 @@ class PhoenixAdminMesaSuggestionDismissView(PhoenixView):
             runtime.dismissed_suggestions.add(key)
             await runtime.async_save()
             refresh_suggestions(self.hass, runtime)
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, action("dismiss_suggestion", key=key))
         return _ok({"dismissed": key, **_suggestions_payload(runtime)}, request_id=rid)
 
 
@@ -824,5 +858,7 @@ class PhoenixAdminMesaSuggestionRestoreView(PhoenixView):
                 restored = str(key)
             await runtime.async_save()
             refresh_suggestions(self.hass, runtime)
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, (
+            action("restore_suggestion", all=True, count=restored) if restore_all
+            else action("restore_suggestion", key=restored)))
         return _ok({"restored": restored, **_suggestions_payload(runtime)}, request_id=rid)

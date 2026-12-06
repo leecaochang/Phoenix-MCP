@@ -698,6 +698,28 @@ async def test_admin_recovery_requires_ha_admin_and_keeps_active_records(hass):
     assert runtime.config_recovery.get(rid)["reviewed_by"] == "admin"
 
 
+async def test_an_admin_recovery_action_records_its_action_and_record(hass, hass_admin_user):
+    from homeassistant.components.http.const import KEY_AUTHENTICATED, KEY_HASS_USER
+    from custom_components.phoenix_mcp.admin.changes import PhoenixAdminConfigurationRecoveryRecordView
+    from custom_components.phoenix_mcp.audit import AuditLog
+    from custom_components.phoenix_mcp.const import DOMAIN
+    runtime = data()
+    runtime.audit = AuditLog()
+    hass.data[DOMAIN] = runtime
+    rid = await runtime.config_recovery.begin("helper:test", "delete", "t", {"name": "safe"})
+    runtime.config_recovery.leave(rid)
+    values = {KEY_HASS_USER: hass_admin_user, KEY_AUTHENTICATED: True, "phoenix_mcp_rid": "request"}
+    request = MagicMock()
+    request.get.side_effect = lambda k, default=None: values.get(k, default)
+    request.__getitem__.side_effect = values.__getitem__
+    view = PhoenixAdminConfigurationRecoveryRecordView()
+    view.hass = hass
+    # A record is reviewed before it can be deleted.
+    for action in ("reviewed", "delete"):
+        with patch("custom_components.phoenix_mcp.admin.changes._read_body", new=AsyncMock(return_value={"action": action})):
+            assert (await view.post(request, recovery_id=rid)).status == 200
+        assert json.loads(runtime.audit.query(limit=1)[0].payload) == {"action": action, "target": {"id": rid}, "side": None}
+
 @pytest.mark.parametrize(("active", "key"), [
     (True, "adminError.recoveryOperationActive"),
     (False, "adminError.recoveryReviewBeforeRestoring"),

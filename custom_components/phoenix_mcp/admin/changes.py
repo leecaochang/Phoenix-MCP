@@ -21,6 +21,7 @@ from ..tools.helper import _public_helper_config, _storage_items
 from ..tools.restore import async_restore_configuration, async_restore_version, restore_active_content, restore_refusal
 from ..view_base import PhoenixView, _err
 from ..ws_dispatch import async_ws_command
+from .audit_payload import action as action_row
 from .common import _audit_admin, _ok, _parse_pagination, _read_body, require_admin
 
 _LOGGER = logging.getLogger(__name__)
@@ -184,7 +185,8 @@ class PhoenixAdminAttentionReviewView(PhoenixView):
         if not reviewed:
             return _err("conflict", "This action is running or has already been reviewed. Refresh the list.",
                         409, rid, key="attentionReviewConflict")
-        _audit_admin(self.hass, request, rid, f"attention/{kind}/{record_id}")
+        _audit_admin(self.hass, request, rid, f"attention/{kind}/{record_id}", action_row(
+            "mark_reviewed", {"kind": kind, "id": record_id}))
         return _ok({"reviewed": True}, request_id=rid)
 
 
@@ -291,7 +293,8 @@ class PhoenixAdminConfigurationRecoveryRecordView(PhoenixView):
         data.audit.record(request_id=rid, access_key_id="admin", access_key_name=f"admin:{user.id}",
                           method=f"config_recovery/{action}", resource=recovery_id,
                           outcome=result.get("outcome", "allowed"),
-                          client_ip="", settings=data.store.get_settings())
+                          client_ip="", settings=data.store.get_settings(),
+                          payload=action_row(str(action), {"id": recovery_id}, side=body.get("side")))
         return _ok(result, request_id=rid)
 
 
@@ -439,6 +442,8 @@ class PhoenixAdminVersionRestoreView(PhoenixView):
             outcome=cast(Outcome, _outcome),
             client_ip="",
             settings=data.store.get_settings(),
+            payload=action_row("restore", {"id": version_id, "resource_type": record.resource_type,
+                                           "resource_id": record.resource_id}, side=side),
         )
         # A dispatched restore whose readback did not confirm the chosen version
         # reports status partial or unknown, as a success or (a recreated helper)

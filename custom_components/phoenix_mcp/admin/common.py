@@ -16,6 +16,7 @@ from homeassistant.components.http.const import KEY_AUTHENTICATED, KEY_HASS_USER
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import as_utc
 
+from ..access_key_store import GlobalSettings
 from ..const import ADMIN_BODY_READ_TIMEOUT_SECONDS, DOMAIN, MAX_REQUEST_BODY_BYTES, RUNTIME_READY_KEY
 from ..data import PhoenixData
 from ..durable_storage import MesaSaveError
@@ -192,7 +193,13 @@ def _parse_pagination(
     return min(limit, max_limit), offset
 
 
-def _audit_admin(hass: HomeAssistant, request, rid, resource) -> None:
+def _audit_admin(hass: HomeAssistant, request, rid, resource, payload: dict[str, Any], *,
+                 settings: GlobalSettings | None = None) -> None:
+    """Record an administrator write with what it changed, made, removed or did.
+
+    ``payload`` comes from ``admin.audit_payload``. ``settings`` overrides the current
+    settings as the logging toggles the row is judged by.
+    """
     data: PhoenixData = hass.data[DOMAIN]
     user = request[KEY_HASS_USER]
     data.audit.record(
@@ -204,5 +211,6 @@ def _audit_admin(hass: HomeAssistant, request, rid, resource) -> None:
         ha_user_id=user.id,
         outcome="allowed",
         client_ip=request.remote or "",
-        settings=data.store.get_settings(),
+        settings=settings if settings is not None else data.store.get_settings(),
+        payload=payload,
     )

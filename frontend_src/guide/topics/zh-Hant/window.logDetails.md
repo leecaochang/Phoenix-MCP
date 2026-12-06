@@ -11,7 +11,7 @@
 
 ## 稽核條目 {#audit-entry}
 
-你會看到條目的各項欄位，包括其{{label:audit.rowRequestId}}。工具呼叫還會顯示其{{label:audit.rowPayload}}：工具的名稱和參數，其中密碼、權杖、金鑰以及警報或門鎖代碼會被隱藏。過長的負載會被截斷。
+你會看到條目的各項欄位，包括其{{label:audit.rowRequestId}}。工具呼叫還會顯示其{{label:audit.rowPayload}}：工具的名稱和參數，其中密碼、權杖、金鑰以及警報或門鎖代碼會被隱藏。過長的負載會被截斷。對於你在面板中的變更，{{label:audit.rowPayload}}顯示[你變更了什麼](guide:topic.logRecords#admin-entries)。
 
 如果存取金鑰事後被重新命名，它的舊名稱會顯示在目前名稱後的括號中。
 

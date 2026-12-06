@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.logRecords", "title": "日志记录的内容", "parent": "workspace.logs", "order": 10, "keywords": ["审计", "历史", "保留", "隐私", "隐去"], "sectionKeywords": { "audit-entries": ["工具调用", "管理", "审批", "MESA"], "not-audited": ["缺失", "401", "未授权"], "outcomes": ["已允许", "已拒绝访问", "速率受限", "待审批", "无效请求", "未找到", "未实现", "已取消", "结果未知"], "audit-keeping": ["保留", "存储", "磁盘", "清除"], "conversation-sources": ["Agent Chat", "语音", "AI 任务", "数据生成", "图像生成", "Assist", "MCP 客户端", "Home Companion"], "conversation-contents": ["工具结果", "提供商", "模型", "机密", "代码"], "conversation-keeping": ["保留", "存储", "限制"], "linked": ["请求 ID", "审批 ID"] } }
+{ "id": "topic.logRecords", "title": "日志记录的内容", "parent": "workspace.logs", "order": 10, "keywords": ["审计", "历史", "保留", "隐私", "隐去"], "sectionKeywords": { "audit-entries": ["工具调用", "管理", "审批", "MESA"], "admin-entries": ["旧值", "新值", "更改", "omitted", "创建", "删除"], "not-audited": ["缺失", "401", "未授权"], "outcomes": ["已允许", "已拒绝访问", "速率受限", "待审批", "无效请求", "未找到", "未实现", "已取消", "结果未知"], "audit-keeping": ["保留", "存储", "磁盘", "清除"], "conversation-sources": ["Agent Chat", "语音", "AI 任务", "数据生成", "图像生成", "Assist", "MCP 客户端", "Home Companion"], "conversation-contents": ["工具结果", "提供商", "模型", "机密", "代码"], "conversation-keeping": ["保留", "存储", "限制"], "linked": ["请求 ID", "审批 ID"] } }
 ---
 Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。开启{{label:conversations.title}}后，它会保留智能体说过和做过的事情。
 
@@ -15,8 +15,20 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 - OAuth 登录：应用每次完成登录，以及每次拒绝属于某个密钥的代码或令牌。已登录应用的请求所写入的任何条目，都会在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中注明该应用。
 - 健康检查：每次扫描一条 `health/scan` 条目，**{{label:health.checkAgain}}** 每检查一个已开启的部分一条 `health/check` 条目。两者统计发现数和检查项数，不写出实体。扫描调用的工具各有条目。
 - 审批：每个进入审批队列的请求，以及它的后续结果：已批准、已执行、已拒绝、已取消或失败。取消会注明原因，例如密钥已轮换或登录已移除。
-- 你在面板中的更改：访问密钥、权限、设置、MESA 策略、还原、清除、健康扫描等管理员操作。显示为管理员而非密钥。
-- 设置更改会列出每项设置的旧值和新值，包括关闭日志。
+- 你在面板中的更改：访问密钥、权限、设置、MESA 策略、还原、清除、健康扫描等管理员操作。显示为管理员而非密钥，并显示[你更改了什么](guide:#admin-entries)。
+
+## 你的更改显示什么 {#admin-entries}
+
+你自己的更改在条目负载中显示的内容取决于你做了什么：
+
+- 更改会列出每个变化的值及其旧值和新值。列表显示你添加和移除的项。你发送但未变化的值不会列出。
+- 你创建或删除的对象显示其 ID 和名称，因此删除后条目仍能指明它。
+- 操作（如轮换密钥、开始扫描或批准登录）显示它作用于什么以及你的选择。
+- 较大的更改（如整个权限树）显示条目能容纳的更改，其余的数量记在 `omitted` 中。
+
+密钥的机密值、AI 提供商的 API 密钥和登录代码绝不会出现在这些条目中。
+
+即使设置更改关闭了审计日志，Phoenix 也会记录它。
 
 ## 什么不被记录 {#not-audited}
 

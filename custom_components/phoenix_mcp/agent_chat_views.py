@@ -22,6 +22,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util.dt import utcnow
 
 from .access_key_store import is_health
+from .admin import audit_payload as audit_row
 from .admin.common import _audit_admin, _ok, _read_body, require_admin
 from .view_base import _err
 from .agent_chat import async_run_agent_turn
@@ -66,6 +67,24 @@ from .time_text import parse_datetime
 
 
 _LOGGER = logging.getLogger(__name__)
+
+# What a model change on a provider account records: the model and whether it is chosen or automatic.
+_ACCOUNT_MODEL_FIELDS = ("model", "model_mode")
+# What an audit row keeps of a provider account: the panel's listing, which never holds a key.
+_ACCOUNT_ROW_FIELDS = frozenset({
+    "id", "kind", "name", "model", "model_mode", "base_url", "endpoint_id", "tool_loading", "decision_threshold",
+})
+
+
+def _account_row(store: Any, instance_id: str) -> dict[str, Any]:
+    """A provider account as its audit row records it, or just its id when it is not listed."""
+    listed = next((item for item in store.list_instances() if item.get("id") == instance_id), None)
+    return {k: v for k, v in listed.items() if k in _ACCOUNT_ROW_FIELDS} if listed else {"id": instance_id}
+
+
+def _account_target(row: dict[str, Any]) -> dict[str, Any]:
+    """The account an audit row is about: id, kind and the name the panel shows."""
+    return {k: row.get(k) for k in ("id", "kind", "name")}
 
 
 # --------------------------------------------------------------------------- #
@@ -660,7 +679,8 @@ class PhoenixAgentCliProvidersView(PhoenixView):
                 key="providerAlreadyConfigured",
             )
         if self.hass.data.get(DOMAIN) is not None:
-            _audit_admin(self.hass, request, rid, f"provider:{instance_id}")
+            # The account as the panel lists it, which never holds its key.
+            _audit_admin(self.hass, request, rid, f"provider:{instance_id}", audit_row.created(**_account_row(store, instance_id)))
         # Initial setup must establish the same declared model capabilities as
         # the explicit Refresh models action. This is metadata-only (no model
         # completion calls), but it may be one /api/show request per model for
@@ -731,6 +751,7 @@ class PhoenixAgentCliProviderView(PhoenixView):
             )
         store = await _get_secret_store(self.hass)
         record = store.get(instance_id)
+        before = _account_row(store, instance_id)
         if auto is True and record and provider_purpose(record.get("kind", "")) == "decision":
             # Decision accounts are qualified against exact model ids.
             return _err("invalid_request", "Decision accounts need an explicit model.", 400, rid,
@@ -765,7 +786,8 @@ class PhoenixAgentCliProviderView(PhoenixView):
                 key="providerAccountNotFound",
             )
         if self.hass.data.get(DOMAIN) is not None:
-            _audit_admin(self.hass, request, rid, f"provider:{instance_id}")
+            _audit_admin(self.hass, request, rid, f"provider:{instance_id}", audit_row.changes(
+                before, _account_row(store, instance_id), _ACCOUNT_MODEL_FIELDS, target=_account_target(before)))
         if auto is True:
             # Show the operator the model automatic mode resolves to right now.
             await async_refresh_catalog(self.hass, instance_id, force=True)
@@ -789,11 +811,13 @@ class PhoenixAgentCliProviderView(PhoenixView):
         record = store.get(instance_id)
         if record is None:
             return _err("not_found", "Provider account not found.", 404, rid, key="providerAccountNotFound")
+        before = _account_row(store, instance_id)
         if not await store.set_decision_threshold(instance_id, float(value)):
             return _err("invalid_request", "Only decision accounts have a threshold.", 400, rid,
                         key="decisionThresholdConversation")
         if self.hass.data.get(DOMAIN) is not None:
-            _audit_admin(self.hass, request, rid, f"provider:{instance_id}")
+            _audit_admin(self.hass, request, rid, f"provider:{instance_id}", audit_row.changes(
+                before, _account_row(store, instance_id), ("decision_threshold",), target=_account_target(before)))
         return _ok({"instance": {"id": instance_id, "decision_threshold": float(value)}}, request_id=rid)
 
     async def _set_tool_loading(self, request: web.Request, rid: str, instance_id: str, mode: object) -> web.Response | None:
@@ -807,10 +831,12 @@ class PhoenixAgentCliProviderView(PhoenixView):
         if record is not None and provider_purpose(record.get("kind", "")) == "decision":
             return _err("invalid_request", "Decision accounts declare no tools.", 400, rid,
                         key="toolLoadingDecision")
+        before = _account_row(store, instance_id)
         if record is None or not await store.set_tool_loading(instance_id, str(mode)):
             return _err("not_found", "Provider account not found.", 404, rid, key="providerAccountNotFound")
         if self.hass.data.get(DOMAIN) is not None:
-            _audit_admin(self.hass, request, rid, f"provider:{instance_id}")
+            _audit_admin(self.hass, request, rid, f"provider:{instance_id}", audit_row.changes(
+                before, _account_row(store, instance_id), ("tool_loading",), target=_account_target(before)))
         return None
 
     @require_admin
@@ -826,6 +852,7 @@ class PhoenixAgentCliProviderView(PhoenixView):
         # the provider and clear every dependent reference in one transaction so a
         # validated PATCH cannot persist the ID after it disappears.
         async with data.settings_update_lock:
+            gone = _account_target(_account_row(store, instance_id))
             await store.delete(instance_id)
             async with data.store.async_lock:
                 settings = data.store.get_settings()
@@ -878,7 +905,8 @@ class PhoenixAgentCliProviderView(PhoenixView):
                 # A surface is not fully configured; remove its entity
                 # from Home Assistant and its picker.
                 data.async_sync_ai_task()
-        _audit_admin(self.hass, request, rid, f"provider:{instance_id}")
+        _audit_admin(self.hass, request, rid, f"provider:{instance_id}", audit_row.deleted(
+            **gone, settings_cleared=sorted(patchable)))
         return _ok({"deleted": instance_id}, request_id=rid)
 
 
@@ -1027,7 +1055,8 @@ class PhoenixAgentCliRefreshView(PhoenixView):
                 getattr(provider, "model_remote", ()), server=getattr(provider, "server_name", None),
             )
         if self.hass.data.get(DOMAIN) is not None:
-            _audit_admin(self.hass, request, rid, f"provider_refresh:{instance_id}")
+            _audit_admin(self.hass, request, rid, f"provider_refresh:{instance_id}", audit_row.action(
+                "refresh_models", _account_target(_account_row(store, instance_id)), models=len(models)))
         # `declared` tells the panel whether this provider reports capabilities at
         # all, so it can say "this provider does not publish them" instead of
         # showing an empty result that reads like a failed refresh.
@@ -1106,7 +1135,9 @@ class PhoenixAgentCliProbeCapsView(PhoenixView):
                 key="providerAccountNotFound",
             )
         if self.hass.data.get(DOMAIN) is not None:
-            _audit_admin(self.hass, request, rid, f"provider_probe:{instance_id}")
+            _audit_admin(self.hass, request, rid, f"provider_probe:{instance_id}", audit_row.action(
+                "probe_capabilities", _account_target(_account_row(store, instance_id)), model=cfg.model,
+                capabilities=probed))
         return _ok({
             "model": cfg.model,
             "probed": probed,

@@ -8,6 +8,7 @@ Under the kill switch nothing starts, extends, checks or fixes, and no update no
 from __future__ import annotations
 
 import asyncio
+import copy
 from collections.abc import Mapping
 from datetime import timedelta
 import logging
@@ -36,6 +37,7 @@ from ..tools.service import update_reviews
 from ..health.translate import translate_scan
 from ..health.triage import OVERRIDE_VERDICTS, triage
 from ..view_base import PhoenixView, _err
+from .audit_payload import action as action_row, changes
 from .common import _audit_admin, _ok, _read_body, require_admin
 
 _LOGGER = logging.getLogger(__name__)
@@ -113,7 +115,7 @@ class PhoenixAdminHealthGrantView(PhoenixView):
             await found[1].async_start(user_id)
         except HealthGrantError as error:
             return _refused(error, rid)
-        _audit_admin(self.hass, request, rid, "health/grant")
+        _audit_admin(self.hass, request, rid, "health/grant", action_row("start_access"))
         return _ok(_grant_body(found[1], user_id), request_id=rid)
 
     @require_admin
@@ -136,7 +138,7 @@ class PhoenixAdminHealthGrantView(PhoenixView):
                 return _err("invalid_request", "action must be extend or end.", 400, rid, key="healthActionInvalid")
         except HealthGrantError as error:
             return _refused(error, rid)
-        _audit_admin(self.hass, request, rid, f"health/grant/{action}")
+        _audit_admin(self.hass, request, rid, f"health/grant/{action}", action_row(f"{action}_access"))
         return _ok(_grant_body(found[1], user_id), request_id=rid)
 
 
@@ -255,7 +257,8 @@ class PhoenixAdminHealthScanView(PhoenixView):
             progress = await manager.async_scan(user_id, judge=judge)
         except HealthGrantError as error:
             return _refused(error, rid)
-        _audit_admin(self.hass, request, rid, "health/scan")
+        _audit_admin(self.hass, request, rid, "health/scan", action_row(
+            "start_scan", provider=chat_instance or None, model=chat_model))
         return _ok({"running": True, "progress": progress}, request_id=rid)
 
     @require_admin
@@ -273,7 +276,7 @@ class PhoenixAdminHealthScanView(PhoenixView):
         if cancelled:
             for user_id in dict.fromkeys(item for item in (owner, request[KEY_HASS_USER].id) if isinstance(item, str)):
                 await manager.async_end(user_id)
-            _audit_admin(self.hass, request, rid, "health/scan/cancel")
+            _audit_admin(self.hass, request, rid, "health/scan/cancel", action_row("cancel_scan", started_by=owner))
         return _ok({"cancelled": cancelled}, request_id=rid)
 
 
@@ -312,8 +315,15 @@ class PhoenixAdminHealthReportView(PhoenixView):
         _data, manager = found
         if not await manager.async_clear_results():
             return _err("conflict", "Wait for the scan to finish first.", 409, rid, key="healthScanRunning")
-        _audit_admin(self.hass, request, rid, "health/clear")
+        _audit_admin(self.hass, request, rid, "health/clear", action_row("clear_results"))
         return _ok({"cleared": True}, request_id=rid)
+
+
+def _finding_target(finding: dict[str, Any] | None, ref: str | None = None) -> dict[str, Any]:
+    """The finding an audit row is about: its ref, section and the name the panel shows."""
+    finding = finding or {}
+    return {"ref": finding.get("ref", ref), "section": finding.get("section"),
+            "name": (finding.get("panel") or {}).get("name") or finding.get("name")}
 
 
 def _finding(data: PhoenixData, ref: str) -> dict[str, Any] | None:
@@ -474,6 +484,7 @@ class PhoenixAdminHealthIgnoreView(PhoenixView):
             return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
         now = utcnow()
         async with store.lock:
+            prior = store.ignores.get(ref)
             store.ignores[ref] = {
                 "ref": ref, "mode": mode, "fingerprint": finding.get("fingerprint"),
                 "by": request[KEY_HASS_USER].id, "at": now.isoformat(),
@@ -482,7 +493,8 @@ class PhoenixAdminHealthIgnoreView(PhoenixView):
             await store.async_save()
         # The finding binds no fix while ignored; every live grant's reach follows at once.
         await _rescope_grants(data)
-        _audit_admin(self.hass, request, rid, "health/ignore")
+        _audit_admin(self.hass, request, rid, "health/ignore", changes(
+            {"mode": (prior or {}).get("mode")}, {"mode": mode}, target=_finding_target(finding)))
         return _ok({"ref": ref, "mode": mode}, request_id=rid)
 
     @require_admin
@@ -491,12 +503,14 @@ class PhoenixAdminHealthIgnoreView(PhoenixView):
         data: PhoenixData = self.hass.data[DOMAIN]
         store = data.health_store
         async with store.lock:
-            removed = store.ignores.pop(ref, None) is not None
+            prior = store.ignores.pop(ref, None)
+            removed = prior is not None
             if removed:
                 await store.async_save()
         if removed:
             await _rescope_grants(data)
-            _audit_admin(self.hass, request, rid, "health/ignore/remove")
+            _audit_admin(self.hass, request, rid, "health/ignore/remove", changes(
+                {"mode": (prior or {}).get("mode")}, {"mode": None}, target=_finding_target(_finding(data, ref), ref)))
         return _ok({"ref": ref, "removed": removed}, request_id=rid)
 
 
@@ -522,22 +536,27 @@ class PhoenixAdminHealthVerdictView(PhoenixView):
         if finding is None or finding.get("agent_hidden"):
             return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
         async with store.lock:
+            prior = store.verdicts.get(ref)
             store.verdicts[ref] = {"ref": ref, "verdict": verdict, "by": request[KEY_HASS_USER].id,
                                    "at": utcnow().isoformat()}
             await store.async_save()
-        _audit_admin(self.hass, request, rid, "health/verdict")
+        _audit_admin(self.hass, request, rid, "health/verdict", changes(
+            {"verdict": (prior or {}).get("verdict")}, {"verdict": verdict}, target=_finding_target(finding)))
         return _ok({"ref": ref, "verdict": verdict}, request_id=rid)
 
     @require_admin
     async def delete(self, request: web.Request, ref: str) -> web.Response:
         rid = request["phoenix_mcp_rid"]
-        store = self.hass.data[DOMAIN].health_store
+        data: PhoenixData = self.hass.data[DOMAIN]
+        store = data.health_store
         async with store.lock:
-            removed = store.verdicts.pop(ref, None) is not None
+            prior = store.verdicts.pop(ref, None)
+            removed = prior is not None
             if removed:
                 await store.async_save()
         if removed:
-            _audit_admin(self.hass, request, rid, "health/verdict/remove")
+            _audit_admin(self.hass, request, rid, "health/verdict/remove", changes(
+                {"verdict": (prior or {}).get("verdict")}, {"verdict": None}, target=_finding_target(_finding(data, ref), ref)))
         return _ok({"ref": ref, "removed": removed}, request_id=rid)
 
 
@@ -568,7 +587,7 @@ class PhoenixAdminHealthSettingsView(PhoenixView):
                 merged["sections"] = {**current["sections"], **body["sections"]}
             store.settings = HealthSettings.from_dict(merged)
             await store.async_save()
-        _audit_admin(self.hass, request, rid, "health/settings")
+        _audit_admin(self.hass, request, rid, "health/settings", changes(current, store.settings.to_dict()))
         return _ok(store.settings.to_dict(), request_id=rid)
 
 
@@ -592,9 +611,10 @@ class PhoenixAdminHealthExclusionsView(PhoenixView):
             return body
         store = self.hass.data[DOMAIN].health_store
         async with store.lock:
+            before = copy.deepcopy(store.exclusions)
             store.set_exclusions(body)
             await store.async_save()
-        _audit_admin(self.hass, request, rid, "health/exclusions")
+        _audit_admin(self.hass, request, rid, "health/exclusions", changes(before, store.exclusions))
         return _ok(store.exclusions, request_id=rid)
 
 
@@ -654,7 +674,8 @@ class PhoenixAdminHealthPlacesView(PhoenixView):
         async with store.lock:
             forgotten = store.forget_places(user_id, address)
             await store.async_save()
-        _audit_admin(self.hass, request, rid, "health/places")
+        _audit_admin(self.hass, request, rid, "health/places", action_row(
+            "forget_places", user_id=user_id, address=address, forgotten=forgotten))
         return _ok({**await self._body(store), "forgotten": forgotten}, request_id=rid)
 
 
@@ -738,7 +759,8 @@ class PhoenixAdminHealthTranslateView(PhoenixView):
             if data.health_store.last_scan is scan:
                 scan.setdefault("translations", {})[language] = result
                 await data.health_store.async_save()
-        _audit_admin(self.hass, request, rid, "health/translate")
+        _audit_admin(self.hass, request, rid, "health/translate", action_row(
+            "translate", language=language, provider=found_model[0], model=found_model[1]))
         return _ok({"language": language, "translation": result}, request_id=rid)
 
 

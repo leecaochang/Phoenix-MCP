@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.logRecords", "title": "What the Logs Record", "parent": "workspace.logs", "order": 10, "keywords": ["audit", "history", "retention", "privacy", "redaction"], "sectionKeywords": { "audit-entries": ["tool call", "admin", "approval", "MESA"], "not-audited": ["missing", "401", "unauthorized"], "outcomes": ["allowed", "denied", "rate limited", "pending approval", "invalid request", "not found", "not implemented", "cancelled", "outcome unknown"], "audit-keeping": ["retention", "storage", "disk", "wipe"], "conversation-sources": ["agent chat", "voice", "AI Task", "data generation", "image generation", "Assist", "MCP client", "Home Companion"], "conversation-contents": ["tool result", "provider", "model", "secrets", "codes"], "conversation-keeping": ["retention", "storage", "limits"], "linked": ["request ID", "approval ID"] }, "covers": ["custom_components/phoenix_mcp/audit.py", "custom_components/phoenix_mcp/conversation_log.py", "custom_components/phoenix_mcp/mesa_audit.py", "custom_components/phoenix_mcp/const.py"] }
+{ "id": "topic.logRecords", "title": "What the Logs Record", "parent": "workspace.logs", "order": 10, "keywords": ["audit", "history", "retention", "privacy", "redaction"], "sectionKeywords": { "audit-entries": ["tool call", "admin", "approval", "MESA"], "admin-entries": ["old value", "new value", "changed", "omitted", "created", "deleted"], "not-audited": ["missing", "401", "unauthorized"], "outcomes": ["allowed", "denied", "rate limited", "pending approval", "invalid request", "not found", "not implemented", "cancelled", "outcome unknown"], "audit-keeping": ["retention", "storage", "disk", "wipe"], "conversation-sources": ["agent chat", "voice", "AI Task", "data generation", "image generation", "Assist", "MCP client", "Home Companion"], "conversation-contents": ["tool result", "provider", "model", "secrets", "codes"], "conversation-keeping": ["retention", "storage", "limits"], "linked": ["request ID", "approval ID"] }, "covers": ["custom_components/phoenix_mcp/audit.py", "custom_components/phoenix_mcp/admin/audit_payload.py", "custom_components/phoenix_mcp/conversation_log.py", "custom_components/phoenix_mcp/mesa_audit.py", "custom_components/phoenix_mcp/const.py"] }
 ---
 Phoenix keeps two logs. The audit log is a short record of actions and their outcomes. When the {{label:conversations.title}} is on, it keeps what agents said and did.
 
@@ -15,8 +15,20 @@ Phoenix keeps two logs. The audit log is a short record of actions and their out
 - OAuth sign-ins: each sign-in an app completes, and each refused code or token that belongs to a key. In [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry), entries for a signed-in app's requests also name the app.
 - Health Checkup: a `health/scan` entry for each scan, and a `health/check` entry each time **{{label:health.checkAgain}}** runs a section that is on. Both count findings and items checked, but name no entity. Tool calls the scan makes get their own entries.
 - Approvals: each request queued for approval, and what happened to it: approved, carried out, rejected, cancelled, or failed. The entry for a cancellation gives the reason, such as a rotated key or a removed sign-in.
-- Your changes in the panel: access keys, permissions, settings, MESA profiles, restores, wipes, Health scans, and other administrator actions. Each names the administrator, not an access key.
-- A settings change's entry shows each setting's old and new value, even if it turns logging off.
+- Your changes in the panel: access keys, permissions, settings, MESA profiles, restores, wipes, Health scans, and other administrator actions. Each names the administrator, not an access key, and shows [what you changed](guide:#admin-entries).
+
+## What your changes show {#admin-entries}
+
+The payload of an entry for your own change depends on what you did:
+
+- An entry for a change lists each value that changed, with its old and new value, and leaves out the rest. For a list, it shows what you added and removed.
+- Something you create or delete shows its ID and name, so the entry still names it after it's gone.
+- An action, such as rotating a key, starting a scan, or approving a sign-in, shows what it acted on and the choices you made.
+- A large change, such as a whole permission tree, shows as many changes as fit in the entry and counts the rest in `omitted`.
+
+These entries never include a key's secret, a provider's API key, or a sign-in code.
+
+Phoenix records a settings change even when that change turns off the audit log.
 
 ## What isn't recorded {#not-audited}
 

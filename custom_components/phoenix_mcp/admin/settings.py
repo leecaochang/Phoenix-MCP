@@ -7,7 +7,6 @@ import logging
 from typing import Any
 
 from aiohttp import web
-from homeassistant.components.http.const import KEY_HASS_USER
 from homeassistant.core import HomeAssistant
 
 from ..access_key_store import access_key_name_slug, valid_command_routing_languages
@@ -65,11 +64,16 @@ from ..voice_agent import (
     async_create_assist_pipeline, async_remove_assist_pipeline, async_set_assist_pipeline_preferred,
 )
 from ..ws_dispatch import async_lovelace_resources
+from .audit_payload import action, changes, created, deleted, fields_of
 from .common import (
     _audit_admin, _in_menu, _ok, _read_body, require_admin, require_admin_before_ready,
 )
 
 _LOGGER = logging.getLogger(__name__)
+# What an AI Task default change records: Home Assistant's default entity and its name.
+_AI_TASK_DEFAULT = ("gen_data_entity_id", "gen_data_name")
+_AI_EVALUATE_DEFAULT = ("evaluate_entity_id", "evaluate_name")
+_AI_IMAGE_DEFAULT = ("gen_image_entity_id", "gen_image_name")
 
 
 class PhoenixAdminInfoView(PhoenixView):
@@ -576,7 +580,7 @@ class PhoenixAdminRoutingStatisticsView(PhoenixView):
             return _err("invalid_request", "Choose Voice, Chat or AI Task and confirm the statistics reset.", 400, rid, key="routingStatisticsResetInvalid")
         data = self.hass.data[DOMAIN]
         await data.routing_statistics.async_reset(body["surface"])
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, action("reset_statistics", surface=body["surface"]))
         return _ok(data.routing_statistics.summary(), request_id=rid)
 
 
@@ -700,23 +704,12 @@ class PhoenixAdminSettingsView(PhoenixView):
                 self.hass, data, patchable, updated, old_kill_switch,
             )
 
-        user = request[KEY_HASS_USER]
         # The change that turns logging off is recorded under the settings it
-        # replaced, so the log says when it went quiet, and the row shows each
-        # setting the request sent with its old value and the value now stored.
+        # replaced, so the log says when it went quiet.
         logging_on = not updated.disable_all_logging and updated.log_allowed
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=updated if logging_on else settings_before,
-            payload={"changed": {name: {"from": getattr(settings_before, name, None), "to": getattr(updated, name, None)}
-                                 for name in sorted(patchable)}},
-        )
+        _audit_admin(self.hass, request, rid, request.path,
+                     changes(fields_of(settings_before, patchable), fields_of(updated, patchable)),
+                     settings=updated if logging_on else settings_before)
         body = _settings_response(updated, self.hass)
         if voice_assistant_kept:
             body["voice_agent_pipeline_kept"] = True
@@ -768,7 +761,8 @@ class PhoenixAdminVoiceAgentPipelineView(PhoenixView):
             reason = err.args[0] if err.args and isinstance(err.args[0], LocalizedReason) else LocalizedReason(
                 str(err) or "Could not create the Phoenix MCP Assist pipeline.", "assistPipelineFailed")
             return _err("invalid_request", str(reason), 400, rid, key=reason.key)
-        _audit_admin(self.hass, request, rid, "voice_agent_pipeline")
+        _audit_admin(self.hass, request, rid, "voice_agent_pipeline", created(
+            id=result.get("pipeline_id"), name=result.get("name"), preferred=result.get("preferred")))
         return _ok(result, request_id=rid)
 
     @require_admin
@@ -776,8 +770,9 @@ class PhoenixAdminVoiceAgentPipelineView(PhoenixView):
         rid = request["phoenix_mcp_rid"]
         data: PhoenixData = self.hass.data[DOMAIN]
         async with data.settings_update_lock:
+            pipeline_id = data.store.get_settings().voice_agent_pipeline_id
             kept = await async_remove_assist_pipeline(self.hass, data)
-        _audit_admin(self.hass, request, rid, "voice_agent_pipeline")
+        _audit_admin(self.hass, request, rid, "voice_agent_pipeline", deleted(id=pipeline_id, kept=kept))
         # kept: Home Assistant still has the pipeline (its only one, or deletion failed).
         return _ok({"ok": True, "kept": kept}, request_id=rid)
 
@@ -798,6 +793,7 @@ class PhoenixAdminVoiceAgentPreferredView(PhoenixView):
         data: PhoenixData = self.hass.data[DOMAIN]
         try:
             async with data.settings_update_lock:
+                was = assist_pipeline_preferred(self.hass, data.store.get_settings().voice_agent_pipeline_id)
                 result = await async_set_assist_pipeline_preferred(self.hass, data, preferred=preferred)
         except VoicePipelineError as err:
             _LOGGER.warning("Assist pipeline preference change failed", exc_info=True)
@@ -805,7 +801,8 @@ class PhoenixAdminVoiceAgentPreferredView(PhoenixView):
             reason = err.args[0] if err.args and isinstance(err.args[0], LocalizedReason) else LocalizedReason(
                 str(err) or "Could not change the preferred assistant.", "assistantPreferredFailed")
             return _err("invalid_request", str(reason), 400, rid, key=reason.key)
-        _audit_admin(self.hass, request, rid, "voice_agent_pipeline")
+        _audit_admin(self.hass, request, rid, "voice_agent_pipeline", changes(
+            {"preferred": was}, {"preferred": result.get("preferred")}, pipeline_id=result.get("pipeline_id")))
         return _ok(result, request_id=rid)
 
     @require_admin
@@ -854,8 +851,9 @@ class PhoenixAdminAiTaskPreferredView(PhoenixView):
                 key="setupMissing",
             )
         try:
+            before = ai_task_preferred_status(self.hass, entry)
             result = set_ai_task_preferred(self.hass, entry)
-            _audit_admin(self.hass, request, rid, "ai_task_preferred")
+            _audit_admin(self.hass, request, rid, "ai_task_preferred", changes(before, result, _AI_TASK_DEFAULT))
             return _ok(result, request_id=rid)
         except AiTaskSetupError as err:
             _LOGGER.warning("Data Generation default setup failed", exc_info=True)
@@ -873,8 +871,9 @@ class PhoenixAdminAiTaskPreferredView(PhoenixView):
                 "not_found", "Phoenix MCP is not set up.", 404, rid,
                 key="setupMissing",
             )
+        before = ai_task_preferred_status(self.hass, entry)
         result = clear_ai_task_preferred(self.hass, entry)
-        _audit_admin(self.hass, request, rid, "ai_task_preferred")
+        _audit_admin(self.hass, request, rid, "ai_task_preferred", changes(before, result, _AI_TASK_DEFAULT))
         return _ok(result, request_id=rid)
 
 
@@ -910,12 +909,13 @@ class PhoenixAdminAiEvaluatePreferredView(PhoenixView):
         entry = self._entry()
         if entry is None:
             return self._missing(rid)
+        before = ai_evaluate_preferred_status(self.hass, entry)
         try:
             result = set_ai_evaluate_preferred(self.hass, entry)
         except AiTaskSetupError as err:
             reason = err.args[0]
             return _err("invalid_request", str(reason), 400, rid, key=reason.key)
-        _audit_admin(self.hass, request, rid, "ai_evaluate_preferred")
+        _audit_admin(self.hass, request, rid, "ai_evaluate_preferred", changes(before, result, _AI_EVALUATE_DEFAULT))
         return _ok(result, request_id=rid)
 
     @require_admin
@@ -924,8 +924,9 @@ class PhoenixAdminAiEvaluatePreferredView(PhoenixView):
         entry = self._entry()
         if entry is None:
             return self._missing(rid)
+        before = ai_evaluate_preferred_status(self.hass, entry)
         result = clear_ai_evaluate_preferred(self.hass, entry)
-        _audit_admin(self.hass, request, rid, "ai_evaluate_preferred")
+        _audit_admin(self.hass, request, rid, "ai_evaluate_preferred", changes(before, result, _AI_EVALUATE_DEFAULT))
         return _ok(result, request_id=rid)
 
 
@@ -961,12 +962,13 @@ class PhoenixAdminAiImagePreferredView(PhoenixView):
         entry = self._entry()
         if entry is None:
             return self._missing(rid)
+        before = ai_image_preferred_status(self.hass, entry)
         try:
             result = set_ai_image_preferred(self.hass, entry)
         except AiTaskSetupError as err:
             reason = err.args[0]
             return _err("invalid_request", str(reason), 400, rid, key=reason.key)
-        _audit_admin(self.hass, request, rid, "ai_image_preferred")
+        _audit_admin(self.hass, request, rid, "ai_image_preferred", changes(before, result, _AI_IMAGE_DEFAULT))
         return _ok(result, request_id=rid)
 
     @require_admin
@@ -975,8 +977,9 @@ class PhoenixAdminAiImagePreferredView(PhoenixView):
         entry = self._entry()
         if entry is None:
             return self._missing(rid)
+        before = ai_image_preferred_status(self.hass, entry)
         result = clear_ai_image_preferred(self.hass, entry)
-        _audit_admin(self.hass, request, rid, "ai_image_preferred")
+        _audit_admin(self.hass, request, rid, "ai_image_preferred", changes(before, result, _AI_IMAGE_DEFAULT))
         return _ok(result, request_id=rid)
 
 
@@ -1012,7 +1015,6 @@ class PhoenixAdminWipeView(PhoenixView):
 
         hass = self.hass
         data: PhoenixData = hass.data[DOMAIN]
-        user = request[KEY_HASS_USER]
 
         # Selective scope. A non-boolean value (garbage) falls back to the
         # default, which for a destructive op means the safe direction: the two
@@ -1194,16 +1196,8 @@ class PhoenixAdminWipeView(PhoenixView):
                 except DurableStorageError as err:
                     raise MesaSaveError("MESA profiles could not be cleared.") from err
 
-        data.audit.record(
-            request_id=rid,
-            access_key_id="admin",
-            access_key_name=f"admin:{user.id}",
-            method=request.method,
-            resource=request.path,
-            outcome="allowed",
-            client_ip=request.remote or "",
-            settings=data.store.get_settings(),
-        )
+        _audit_admin(hass, request, rid, request.path,
+                     action("wipe", core=wipe_core, providers=wipe_providers, mesa=wipe_mesa))
 
         return web.Response(status=204, headers={"X-Phoenix-Request-ID": rid})
 
@@ -1250,7 +1244,8 @@ class PhoenixAdminCardCatalogView(PhoenixView):
             failed_imports=body.get("failed_imports"),
             resources=resources.items if resources is not None else None,
         )
-        _audit_admin(self.hass, request, rid, request.path)
+        _audit_admin(self.hass, request, rid, request.path, action(
+            "harvest_cards", cards=len(catalog.entries), failed_imports=len(catalog.failed_imports)))
         return _ok({
             "harvested": catalog.harvested,
             "harvested_at": catalog.harvested_at,
