@@ -1953,8 +1953,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                     "description": "Input cluster name listed for the selected endpoint.",
                 },
                 "attribute": {
-                    "type": ["string", "integer"],
-                    "description": "Zigbee attribute name or numeric ID within the selected cluster.",
+                    "type": "string",
+                    "description": "Zigbee attribute name within the selected cluster, such as currentLevel.",
                 },
                 "minimum_report_interval": {
                     "type": "integer",

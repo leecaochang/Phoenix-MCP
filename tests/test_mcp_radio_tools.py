@@ -306,6 +306,9 @@ def broker(monkeypatch) -> FakeBroker:
     fake.responders["device/bind"] = lambda req: _binding(req, "bind")
     fake.responders["device/unbind"] = lambda req: _binding(req, "unbind")
 
+    # zigbee-herdsman resolves an attribute name or id within its cluster and lists it by name.
+    attribute_names = {("genOnOff", 0): "onOff", ("genLevelCtrl", 0): "currentLevel"}
+
     def _reporting(req):
         devices = json.loads(fake.retained["zigbee2mqtt/bridge/devices"])
         device = next(item for item in devices if item["ieee_address"] == req["id"])
@@ -321,17 +324,22 @@ def broker(monkeypatch) -> FakeBroker:
             )
             if key in req
         }
+        desired["attribute"] = attribute_names.get((req["cluster"], req["attribute"]), req["attribute"])
         endpoint["configured_reportings"] = [
             item
             for item in endpoint["configured_reportings"]
             if not (
                 item["cluster"] == req["cluster"]
-                and item["attribute"] == req["attribute"]
+                and item["attribute"] == desired["attribute"]
             )
         ]
-        endpoint["configured_reportings"].append(desired)
+        # zigbee-herdsman keeps no record for the largest maximum interval, which turns reporting off.
+        if req["maximum_report_interval"] != 0xFFFF:
+            endpoint["configured_reportings"].append(desired)
         fake.retained["zigbee2mqtt/bridge/devices"] = json.dumps(devices)
-        return {"status": "ok", "data": {"id": req["id"], **desired, "endpoint": req["endpoint"]}}
+        # The reply echoes the request, the attribute as it was sent.
+        return {"status": "ok", "data": {"id": req["id"], **desired, "attribute": req["attribute"],
+                                         "endpoint": req["endpoint"]}}
 
     fake.responders["device/reporting/configure"] = _reporting
 
@@ -2358,6 +2366,8 @@ class TestConfigureZigbeeReporting:
             {"minimum_report_interval": -1},
             {"maximum_report_interval": 65536},
             {"reportable_change": -1},
+            # Zigbee2MQTT lists a configured attribute by name, so an id could never be confirmed.
+            {"attribute": 0},
         ],
     )
     async def test_invalid_endpoint_cluster_or_interval_never_publish(
@@ -2377,6 +2387,26 @@ class TestConfigureZigbeeReporting:
         )
         assert result[1] == "invalid_request"
         assert broker.published == []
+
+    async def test_the_largest_interval_turns_reporting_off_and_confirms_no_record(
+        self, hass, radio_env, broker
+    ):
+        access_key = _light_access_key(
+            cap_diagnostics="allow", cap_radio_write="allow"
+        )
+        data = _data()
+        args = await self._args(hass, radio_env, access_key)
+        assert (await _call_tool("configure_zigbee_reporting", args, access_key, hass, data))[1] == "allowed"
+        current = await self._current(hass, radio_env, access_key)
+        off = {**args, "maximum_report_interval": 0xFFFF, "expected_hash": current["content_hash"]}
+        result = await _call_tool("configure_zigbee_reporting", off, access_key, hass, data)
+        assert result[1] == "allowed", _text(result)
+        assert _body(result)["message"] == "Reporting turned off and confirmed."
+        endpoint = (await self._current(hass, radio_env, access_key))["endpoints"][0]
+        assert not [row for row in endpoint["configured_reportings"] if row["cluster"] == "genLevelCtrl"]
+        record = data.versions.list_for("device", radio_env["z2m_bulb"])[0]
+        assert record.before["reporting"]["maximum_report_interval"] == 60
+        assert record.after["reporting"] is None
 
     async def test_zha_and_stale_hash_fail_before_publish(
         self, hass, radio_env, broker

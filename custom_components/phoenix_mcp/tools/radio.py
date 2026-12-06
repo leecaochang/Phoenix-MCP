@@ -3460,6 +3460,7 @@ async def _apply_zigbee_reporting(
     except TimeoutError:
         return _z2m_unanswered(change.device.id, "reporting")
     label = change.device.name_by_user or change.device.name or change.device.id
+    turned_off = change.desired["maximum_report_interval"] == radio_backend.Z2M_REPORTING_OFF_INTERVAL
     snapshot_base = {
         "snapshot_type": "zigbee_reporting",
         "restorable": False,
@@ -3494,7 +3495,7 @@ async def _apply_zigbee_reporting(
         },
         after={
             **snapshot_base,
-            "reporting": change.desired,
+            "reporting": None if turned_off else change.desired,
             "content_hash": after_hash,
         },
         alias=label,
@@ -3514,7 +3515,10 @@ async def _apply_zigbee_reporting(
                     "reporting": change.desired,
                     "content_hash": after_hash,
                     "confirmation": "retained_reporting_state",
-                    "message": "Reporting configuration changed and confirmed.",
+                    "message": (
+                        "Reporting turned off and confirmed." if turned_off
+                        else "Reporting configuration changed and confirmed."
+                    ),
                 }
             )
         ),
