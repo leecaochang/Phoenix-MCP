@@ -281,11 +281,11 @@ Phoenix 只在提供者支援的地方使用每個選項。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
-| `thinking` | boolean | 開啟模型的推理。Claude 和 MiniMax 預設為 `true`。其他類型使用提供者自己的預設值。對於 Claude，`false` 會傳送模型宣告的關閉設定，`effort` 最高為 `high`。 |
-| `effort` | string | `none`、`minimal`、`low`、`medium`、`high`、`xhigh` 或 `max`，視模型而定。Claude 接受 `low` 到 `max`，預設為 `high`；其他類型使用提供者自己的預設值。MiniMax 僅在 MiniMax-M3.1-Flash 上接受 `low` 到 `max`。對於 Claude，任何其他值（包括空字串）都不傳送 effort。 |
+| `thinking` | boolean | 開啟模型的推理。Claude 和 MiniMax 預設為 `true`。其他類型使用提供者自己的預設值。對於 Claude，`false` 會傳送模型宣告的關閉設定，`effort` 最高為 `high`。MiniMax-M4 和 MiniMax-M3.1-Flash 始終思考，`false` 對它們沒有影響。 |
+| `effort` | string | `none`、`minimal`、`low`、`medium`、`high`、`xhigh` 或 `max`，視模型而定。Claude 接受 `low` 到 `max`，預設為 `high`；對於 Claude，任何其他值（包括空字串）都不傳送 effort。其他類型使用提供者自己的預設值。在 MiniMax 上，只有 MiniMax-M4 和 MiniMax-M3.1-Flash 接受 `low` 到 `max`。 |
 | `show_thinking` | boolean | 是否顯示模型的推理。 |
 | `temperature` | number | 提供者的取樣溫度。 |
-| `max_tokens` | integer | 模型最多可以寫入的 token 數。僅限 Claude 和 MiniMax。預設 32000。 |
+| `max_tokens` | integer | 模型最多可以寫入的 token 數。僅限 Claude 和 MiniMax。Claude 預設 32000，MiniMax 預設 131072。 |
 
 ### 影像 {#chat-images}
 

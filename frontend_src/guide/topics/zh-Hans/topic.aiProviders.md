@@ -21,6 +21,8 @@
 
 对于 Amazon Bedrock，如果你的 AWS 账户尚未启用某个模型，即使列出了它，调用仍可能被拒绝。请在 Bedrock 控制台中启用该模型，或另选一个模型。
 
+如果 MiniMax 套餐密钥达到用量上限，该密钥会停止工作，Phoenix 不会重试。要继续使用，请在 MiniMax 控制台中开启自动使用额度，或改用按量付费的密钥。
+
 对于 Microsoft Azure，GPT-5.6 或 GPT-6 部署的名称请以模型名称开头，例如 `gpt-6.2-sol`。Phoenix 按名称让这些模型改走 Responses API，因为 Azure 在 Chat Completions 上限制它们的工具调用。
 
 ## 编程方案 {#coding-plans}

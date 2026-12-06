@@ -274,7 +274,8 @@ class ClaudeProvider:
         }
         _apply_claude_options(body, options, self.kind,
                               thinking_off=self.cfg.thinking_off, effort_supported=self.cfg.effort)
-        if options.get("tool_choice") == "none" and tools:
+        # MiniMax documents only tool_choice "auto", so the closing round never asks it for "none".
+        if self.kind == "claude" and options.get("tool_choice") == "none" and tools:
             body["tool_choice"] = {"type": "none"}
         if (self.cfg.base_url, self.cfg.model) in _CLAUDE_NO_ADAPTIVE:
             _use_enabled_thinking(body)

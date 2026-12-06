@@ -21,6 +21,8 @@ Many providers need only an API key. Others need different or extra details, suc
 
 If your AWS account hasn't enabled an Amazon Bedrock model, Bedrock refuses it even though Phoenix lists it. Enable the model in the Bedrock console, or select another one.
 
+If a MiniMax plan key reaches its usage limit, the key stops working and Phoenix doesn't retry. To keep going, turn on automatic credit use in MiniMax's console, or use a pay-as-you-go key.
+
 For Microsoft Azure, start the name of a GPT-5.6 or GPT-6 deployment with its model name, for example `gpt-6.2-sol`. Phoenix uses the name to send these models through the Responses API, because Azure restricts their tool calls on Chat Completions.
 
 ## Coding plans {#coding-plans}

@@ -21,6 +21,8 @@
 
 對於 Amazon Bedrock，如果你的 AWS 帳戶尚未啟用某個模型，即使列出了它，呼叫仍可能被拒絕。請在 Bedrock 主控台中啟用該模型，或另選一個模型。
 
+如果 MiniMax 方案金鑰達到用量上限，該金鑰會停止運作，Phoenix 不會重試。要繼續使用，請在 MiniMax 主控台中開啟自動使用額度，或改用按量付費的金鑰。
+
 對於 Microsoft Azure，GPT-5.6 或 GPT-6 部署的名稱請以模型名稱開頭，例如 `gpt-6.2-sol`。Phoenix 依名稱讓這些模型改走 Responses API，因為 Azure 在 Chat Completions 上限制它們的工具呼叫。
 
 ## 程式設計方案 {#coding-plans}

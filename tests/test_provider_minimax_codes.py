@@ -44,8 +44,10 @@ class _Resp:
 class _Session:
     def __init__(self, resp: _Resp) -> None:
         self._resp = resp
+        self.bodies: list[dict] = []
 
-    def post(self, *_a, **_k):
+    def post(self, *_a, **kwargs):
+        self.bodies.append(kwargs.get("json") or {})
         return self._resp
 
 
@@ -116,3 +118,25 @@ async def test_a_plan_limit_inside_a_200_stream_is_final_only_for_minimax(kind, 
     assert events[-1]["type"] == llm_base.EV_ERROR and events[-1]["retryable"] is retryable
     if kind == "minimax":
         assert events[-1]["code"] == "plan_limit"
+
+
+@pytest.mark.parametrize(("kind", "options", "expected"), [
+    ("minimax", {}, 131072),
+    ("minimax", {"max_tokens": 5000}, 5000),
+    ("claude", {}, 32000),
+])
+def test_minimax_asks_for_the_output_cap_it_recommends(kind, options, expected):
+    body: dict = {"model": "MiniMax-M4"}
+    llm_base._apply_claude_options(body, options, kind)
+    assert body["max_tokens"] == expected
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("kind", "sent"), [("claude", True), ("minimax", False)])
+async def test_only_claude_is_asked_to_use_no_tools_in_the_closing_round(kind, sent):
+    session = _Session(_Resp(400, b"{}"))
+    provider = ClaudeProvider(ProviderConfig(kind=kind, model="m", base_url="https://h", api_key="k"))
+    tools = [{"name": "t", "description": "d", "input_schema": {"type": "object"}}]
+    [ev async for ev in provider.stream_turn(session, system_prompt="s", messages=[], tools=tools,
+                                             options={"tool_choice": "none"})]
+    assert ("tool_choice" in session.bodies[0]) is sent

@@ -191,6 +191,8 @@ AGENT_CHAT_GROK_US_BASE_URL = "https://us.api.x.ai/v1"
 # sits well above a normal answer. Every current Claude model accepts it; a model
 # that refuses it is retried once at the provider's default.
 AGENT_CHAT_DEFAULT_MAX_TOKENS = 32000
+# MiniMax recommends this output cap, which its models accept; thinking shares it.
+AGENT_CHAT_MINIMAX_MAX_TOKENS = 131072
 # Explicit output cap sent to DeepSeek only while thinking is OFF, where its
 # default (8K) can truncate a large tool call mid-JSON. With thinking on, its
 # defaults (64K, 128K at maximum effort) are larger, so nothing is sent. Other

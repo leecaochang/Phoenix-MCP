@@ -21,7 +21,7 @@ from ..conversation_log import record_event, record_rejected_tool, sanitized
 from ..data import PhoenixData
 from .accounts import PROVIDER_DEFINITIONS
 from ..provider_constants import (
-    AGENT_CHAT_CAPABILITY_CONCURRENCY, AGENT_CHAT_DEFAULT_EFFORT, AGENT_CHAT_DEFAULT_MAX_TOKENS,
+    AGENT_CHAT_CAPABILITY_CONCURRENCY, AGENT_CHAT_DEFAULT_EFFORT, AGENT_CHAT_DEFAULT_MAX_TOKENS, AGENT_CHAT_MINIMAX_MAX_TOKENS,
     AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_EFFORT_LEVELS, AGENT_CHAT_LEARNABLE_OPTIONS, REFUSED_LEVEL_PREFIX,
     AGENT_CHAT_LOAD_TOOLS_NAME, AGENT_CHAT_MAX_CATALOG_MODELS, AGENT_CHAT_MAX_JSON_BYTES,
     AGENT_CHAT_MAX_MODEL_ID_LENGTH, AGENT_CHAT_MAX_SSE_BUFFER_BYTES, AGENT_CHAT_MAX_STREAM_BYTES,
@@ -1235,7 +1235,8 @@ def _apply_claude_options(
     without effort gets none. MiniMax takes `{type: adaptive}`, and `output_config.effort` only on
     MiniMax-M3.1-Flash and M4.
     """
-    body["max_tokens"] = int(options.get("max_tokens") or AGENT_CHAT_DEFAULT_MAX_TOKENS)
+    body["max_tokens"] = int(options.get("max_tokens") or (
+        AGENT_CHAT_MINIMAX_MAX_TOKENS if kind == "minimax" else AGENT_CHAT_DEFAULT_MAX_TOKENS))
     thinking = options.get("thinking", True)
     off_type = thinking_off if kind == "claude" and thinking_off in _CLAUDE_THINKING_OFF_TYPES else None
     if not thinking and off_type:

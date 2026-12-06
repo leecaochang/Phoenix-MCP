@@ -280,11 +280,11 @@ Phoenix uses each option only where the provider supports it.
 
 | Field | Type | Notes |
 |---|---|---|
-| `thinking` | boolean | Turns the model's reasoning on. Default `true` for Claude and MiniMax. Other kinds use the provider's own default. For Claude, `false` sends the off setting the model declares, with `effort` at most `high`. |
-| `effort` | string | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`, depending on the model. Claude takes `low` to `max` and defaults to `high`. Other kinds use the provider's own default. MiniMax takes `low` to `max` on MiniMax-M3.1-Flash only. For Claude, Phoenix sends no effort for any other value, including an empty string. |
+| `thinking` | boolean | Turns the model's reasoning on. Default `true` for Claude and MiniMax. Other kinds use the provider's own default. For Claude, `false` sends the off setting the model declares, with `effort` at most `high`. `false` changes nothing for MiniMax-M4 and MiniMax-M3.1-Flash, which always think. |
+| `effort` | string | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`, depending on the model. Claude takes `low` to `max` and defaults to `high`. For Claude, Phoenix sends no effort for any other value, including an empty string. Other kinds use the provider's own default. On MiniMax, only MiniMax-M4 and MiniMax-M3.1-Flash accept `low` to `max`. |
 | `show_thinking` | boolean | Whether to show the model's reasoning. |
 | `temperature` | number | The provider's sampling temperature. |
-| `max_tokens` | integer | The most tokens the model can write. Claude and MiniMax only. Default 32,000. |
+| `max_tokens` | integer | The most tokens the model can write. Claude and MiniMax only. Default 32,000 for Claude and 131,072 for MiniMax. |
 
 ### Images {#chat-images}
 
