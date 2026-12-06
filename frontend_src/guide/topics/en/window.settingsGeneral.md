@@ -49,4 +49,4 @@ Related: [MESA](guide:workspace.mesa)
 
 Shows your edition, the Phoenix version, the panel's build, and the oldest Home Assistant version Phoenix supports, with links to this edition's repository and the other edition.
 
-Phoenix MCP comes in two editions: the Marketplace edition, which Home Assistant's Marketplace lists, and [Phoenix MCP Pro](guide:topic.pro). Pro adds tools the Marketplace doesn't allow, such as editing YAML and files. Install Pro from its own repository, not the Marketplace.
+Phoenix MCP comes in two editions: the Marketplace edition and [Phoenix MCP Pro](guide:topic.pro). Pro adds tools the Marketplace edition doesn't allow, such as writing files and changing YAML configuration. To install Pro, use **Add from link** in the Marketplace and enter Pro's GitHub link. [Switching to Pro](guide:topic.pro#switch) has the steps.

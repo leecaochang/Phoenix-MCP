@@ -73,7 +73,7 @@ Of installeer het zelf.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro is een tweede editie, die je niet vanuit de Marktplaats maar vanuit [een eigen repository](https://github.com/leecaochang/Phoenix-MCP-Pro) installeert. Het voegt toe wat de Marktplaats niet toestaat, zoals het wijzigen van je YAML-configuratie, bestanden en ESPHome-apparaatbestanden, en meer reparaties in Gezondheid. Sleutels waarvan de persona Pro-mogelijkheden bevat, krijgen die op Bevestigen, en elke andere Pro-mogelijkheid begint op Weigeren.
+Phoenix MCP Pro is een tweede editie, die je via [de GitHub-link](https://github.com/leecaochang/Phoenix-MCP-Pro) aan de Marktplaats toevoegt. Het voegt toe wat de Marktplaats niet toestaat, zoals het wijzigen van je YAML-configuratie, bestanden en ESPHome-apparaatbestanden, en meer reparaties in Gezondheid. Sleutels waarvan de persona Pro-mogelijkheden bevat, krijgen die op Bevestigen, en elke andere Pro-mogelijkheid begint op Weigeren.
 
 Pro vervangt deze editie, en je toegangssleutels en instellingen blijven behouden. De pagina **Phoenix MCP Pro** in de Gids legt uit hoe je overstapt en hoe je teruggaat.
 <!-- ha-marketplace:exclude-end -->

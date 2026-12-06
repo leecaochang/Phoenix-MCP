@@ -49,4 +49,4 @@
 
 顯示你的發行版、Phoenix 版本、面板建置版本，以及 Phoenix 支援的最舊 Home Assistant 版本，並附有本發行版儲存庫和另一發行版的連結。
 
-Phoenix MCP 有兩個發行版：Home Assistant 的 Marketplace 列出的 Marketplace 發行版，以及 [Phoenix MCP Pro](guide:topic.pro)。Pro 增加了 Marketplace 不允許的工具，例如編輯 YAML 和檔案。請從 Pro 自己的儲存庫安裝它，而不是從 Marketplace 安裝。
+Phoenix MCP 有兩個發行版：Marketplace 發行版和 [Phoenix MCP Pro](guide:topic.pro)。Pro 增加了 Marketplace 發行版不允許的工具，例如寫入檔案和變更 YAML 設定。要安裝 Pro，請在 Marketplace 中使用 **從連結新增** 並輸入 Pro 的 GitHub 連結。[切換到 Pro](guide:topic.pro#switch)中有詳細步驟。

@@ -73,7 +73,7 @@ Phoenix MCP は Home Assistant 内で完結して動作し、別途デプロイ�
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro はもう一つのエディションで、マーケットプレイスではなく[専用のリポジトリ](https://github.com/leecaochang/Phoenix-MCP-Pro)からインストールします。YAML 設定、ファイル、ESPHome デバイスファイルの変更など、マーケットプレイスでは許可されない機能と、ヘルスチェックの追加の修復を備えています。Pro の機能を含むペルソナを使うキーには、それらの機能が確認に設定されて付与されます。その他の Pro の機能は、最初はアクセス拒否に設定されています。
+Phoenix MCP Pro はもう一つのエディションで、[GitHubリンク](https://github.com/leecaochang/Phoenix-MCP-Pro)からマーケットプレイスに追加します。YAML 設定、ファイル、ESPHome デバイスファイルの変更など、マーケットプレイスでは許可されない機能と、ヘルスチェックの追加の修復を備えています。Pro の機能を含むペルソナを使うキーには、それらの機能が確認に設定されて付与されます。その他の Pro の機能は、最初はアクセス拒否に設定されています。
 
 Pro はこのエディションを置き換えますが、アクセスキーと設定はそのまま残ります。切り替え方法と元に戻す方法は、ガイドの **Phoenix MCP Pro** ページで説明しています。
 <!-- ha-marketplace:exclude-end -->

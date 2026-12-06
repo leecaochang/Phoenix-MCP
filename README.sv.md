@@ -73,7 +73,7 @@ Eller installera det själv.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro är en andra utgåva som installeras från [ett eget arkiv](https://github.com/leecaochang/Phoenix-MCP-Pro) i stället för från Marknadsplatsen. Den lägger till det som Marknadsplatsen inte tillåter, till exempel att ändra din YAML-konfiguration, filer och ESPHome-enhetsfiler, samt fler reparationer i Hälsokontroll. Nycklar vars persona omfattar Pro-funktioner får dem på Bekräfta, och varje annan Pro-funktion börjar på Neka.
+Phoenix MCP Pro är en andra utgåva som du lägger till i Marknadsplatsen från [dess GitHub-länk](https://github.com/leecaochang/Phoenix-MCP-Pro). Den lägger till det som Marknadsplatsen inte tillåter, till exempel att ändra din YAML-konfiguration, filer och ESPHome-enhetsfiler, samt fler reparationer i Hälsokontroll. Nycklar vars persona omfattar Pro-funktioner får dem på Bekräfta, och varje annan Pro-funktion börjar på Neka.
 
 Pro ersätter den här utgåvan, och dina åtkomstnycklar och inställningar finns kvar. Sidan **Phoenix MCP Pro** i guiden förklarar hur du byter och hur du går tillbaka.
 <!-- ha-marketplace:exclude-end -->

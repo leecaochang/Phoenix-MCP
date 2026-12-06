@@ -75,7 +75,7 @@ Or install it yourself.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro is a second edition, installed from [its own repository](https://github.com/leecaochang/Phoenix-MCP-Pro) instead of the Marketplace. It adds what the Marketplace doesn't allow, such as changing your YAML configuration, files, and ESPHome device files, and more Health repairs. Keys whose persona includes Pro capabilities get them at Confirm, and every other Pro capability starts at Deny.
+Phoenix MCP Pro is a second edition, which you add to the Marketplace from [its GitHub link](https://github.com/leecaochang/Phoenix-MCP-Pro). It adds what the Marketplace doesn't allow, such as changing your YAML configuration, files, and ESPHome device files, and more Health repairs. Keys whose persona includes Pro capabilities get them at Confirm, and every other Pro capability starts at Deny.
 
 Pro replaces this edition, and your access keys and settings stay. The Guide's **Phoenix MCP Pro** page explains how to switch, and how to go back.
 <!-- ha-marketplace:exclude-end -->

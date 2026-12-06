@@ -73,7 +73,7 @@ Phoenix MCP는 Home Assistant 안에서 완전히 실행되며 배포할 별도 
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro는 또 하나의 에디션으로, 마켓플레이스 대신 [자체 저장소](https://github.com/leecaochang/Phoenix-MCP-Pro)에서 설치합니다. YAML 구성, 파일, ESPHome 기기 파일 변경처럼 마켓플레이스에서 허용하지 않는 기능과 더 많은 상태 점검 수리 항목을 추가합니다. Pro 기능을 포함한 페르소나를 사용하는 키는 해당 기능을 확인으로 받고, 그 밖의 모든 Pro 기능은 접근 거부로 시작합니다.
+Phoenix MCP Pro는 또 하나의 에디션으로, [GitHub 링크](https://github.com/leecaochang/Phoenix-MCP-Pro)로 마켓플레이스에 추가합니다. YAML 구성, 파일, ESPHome 기기 파일 변경처럼 마켓플레이스에서 허용하지 않는 기능과 더 많은 상태 점검 수리 항목을 추가합니다. Pro 기능을 포함한 페르소나를 사용하는 키는 해당 기능을 확인으로 받고, 그 밖의 모든 Pro 기능은 접근 거부로 시작합니다.
 
 Pro는 이 에디션을 대체하며, 액세스 키와 설정은 그대로 유지됩니다. 전환하는 방법과 되돌리는 방법은 가이드의 **Phoenix MCP Pro** 페이지에서 설명합니다.
 <!-- ha-marketplace:exclude-end -->

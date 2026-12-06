@@ -73,7 +73,7 @@ Tai asenna se itse.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro on toinen painos, joka asennetaan Markkinapaikan sijaan [sen omasta repositoriosta](https://github.com/leecaochang/Phoenix-MCP-Pro). Se lisää sen, mitä Markkinapaikka ei salli, kuten YAML-konfiguraation, tiedostojen ja ESPHome-laitetiedostojen muuttamisen, sekä lisää korjauksia Kuntotarkastukseen. Avaimet, joiden personaan Pro-ominaisuudet kuuluvat, saavat ne Vahvista-tilassa, ja jokainen muu Pro-ominaisuus on aluksi Kiellä-tilassa.
+Phoenix MCP Pro on toinen painos, jonka lisäät Markkinapaikkaan [sen GitHub-linkistä](https://github.com/leecaochang/Phoenix-MCP-Pro). Se lisää sen, mitä Markkinapaikka ei salli, kuten YAML-konfiguraation, tiedostojen ja ESPHome-laitetiedostojen muuttamisen, sekä lisää korjauksia Kuntotarkastukseen. Avaimet, joiden personaan Pro-ominaisuudet kuuluvat, saavat ne Vahvista-tilassa, ja jokainen muu Pro-ominaisuus on aluksi Kiellä-tilassa.
 
 Pro korvaa tämän painoksen, ja käyttöavaimesi ja asetuksesi säilyvät. Oppaan **Phoenix MCP Pro** -sivu kertoo, miten vaihdat ja miten palaat takaisin.
 <!-- ha-marketplace:exclude-end -->

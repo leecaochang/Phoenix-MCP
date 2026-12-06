@@ -73,7 +73,7 @@ O instálalo tú mismo.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro es una segunda edición, que se instala desde [su propio repositorio](https://github.com/leecaochang/Phoenix-MCP-Pro) en lugar de desde el Marketplace. Añade lo que el Marketplace no permite, como cambiar tu configuración YAML, archivos y archivos de dispositivos ESPHome, y más reparaciones de Salud. Las claves cuya persona incluye capacidades de Pro las reciben en Confirmar, y cualquier otra capacidad de Pro empieza en Denegar.
+Phoenix MCP Pro es una segunda edición, que añades al Marketplace desde [su enlace de GitHub](https://github.com/leecaochang/Phoenix-MCP-Pro). Añade lo que el Marketplace no permite, como cambiar tu configuración YAML, archivos y archivos de dispositivos ESPHome, y más reparaciones de Salud. Las claves cuya persona incluye capacidades de Pro las reciben en Confirmar, y cualquier otra capacidad de Pro empieza en Denegar.
 
 Pro sustituye a esta edición, y tus claves de acceso y ajustes se conservan. La página **Phoenix MCP Pro** de la Guía explica cómo cambiar y cómo volver atrás.
 <!-- ha-marketplace:exclude-end -->

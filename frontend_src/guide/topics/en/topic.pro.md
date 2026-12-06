@@ -1,7 +1,7 @@
 ---
-{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "after": ["upgrade", "persona", "right away"], "adds": ["write files", "capability", "core configuration", "Health repair", "badge", "debug logs"], "switch": ["install", "custom repository", "uninstall", "repair"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
+{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "after": ["upgrade", "persona", "right away"], "adds": ["write files", "capability", "core configuration", "Health repair", "badge", "debug logs"], "switch": ["install", "Add from link", "GitHub link", "uninstall", "repair"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
 ---
-Phoenix MCP Pro is the edition of Phoenix MCP you install from its own repository instead of the Marketplace. It adds tools the Marketplace doesn't allow, such as writing files, and changing YAML configuration and ESPHome device files. Access keys, permissions, MESA, and approvals work the same way in both editions.
+Phoenix MCP Pro is the edition of Phoenix MCP you add to the Marketplace from its GitHub link. It adds tools the Marketplace edition doesn't allow, such as writing files and changing YAML configuration and ESPHome device files. Access keys, permissions, MESA, and approvals work the same way in both editions.
 
 ## What Pro adds {#adds}
 
@@ -32,7 +32,7 @@ For debug logs from every integration, turn on [{{label:settings.debugCaptureAll
 Pro replaces the Marketplace edition, so you can't install both. Your access keys, settings, and history stay.
 
 1. In the Marketplace, uninstall Phoenix MCP. Don't delete the integration in **Settings** > **Devices & services**.
-2. In the Marketplace, add `https://github.com/leecaochang/Phoenix-MCP-Pro` as a custom repository with the type **Integration**.
+2. In the Marketplace, open the **Add from link** tab. In the **GitHub link** field, enter `https://github.com/leecaochang/Phoenix-MCP-Pro` and select **Add**. If Home Assistant asks for the **Type**, select **Integration**.
 3. Install Phoenix MCP Pro, then restart Home Assistant.
 
 [{{label:settings.about}}](guide:window.settingsGeneral#about) shows which edition is running.

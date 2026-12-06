@@ -73,7 +73,7 @@ Albo zainstaluj go samodzielnie.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro to drugie wydanie, instalowane z [własnego repozytorium](https://github.com/leecaochang/Phoenix-MCP-Pro) zamiast z Katalogu społeczności. Dodaje to, na co Katalog społeczności nie pozwala, na przykład zmiany w Twojej konfiguracji YAML, plikach i plikach urządzeń ESPHome, oraz więcej napraw w Przeglądzie stanu. Klucze, których persona obejmuje możliwości Pro, otrzymują je z ustawieniem Potwierdź, a każda inna możliwość Pro ma na początku ustawienie Odmów.
+Phoenix MCP Pro to drugie wydanie, które dodajesz do Katalogu społeczności przez [jego link do GitHub](https://github.com/leecaochang/Phoenix-MCP-Pro). Dodaje to, na co Katalog społeczności nie pozwala, na przykład zmiany w Twojej konfiguracji YAML, plikach i plikach urządzeń ESPHome, oraz więcej napraw w Przeglądzie stanu. Klucze, których persona obejmuje możliwości Pro, otrzymują je z ustawieniem Potwierdź, a każda inna możliwość Pro ma na początku ustawienie Odmów.
 
 Pro zastępuje to wydanie, a Twoje klucze dostępu i ustawienia pozostają. Strona **Phoenix MCP Pro** w Przewodniku wyjaśnia, jak przejść na Pro i jak wrócić.
 <!-- ha-marketplace:exclude-end -->
