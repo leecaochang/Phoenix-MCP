@@ -1740,9 +1740,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "description": (
             "Have a device's own radio integration learn it again, for a device that misbehaves after a re-pair "
             "or firmware update, or whose entities look wrong or stale. What happens depends on the device's "
-            "radio. A Zigbee device (ZHA or Zigbee2MQTT) has its endpoints read again and its bindings and "
-            "reporting re-applied; a battery device must be awake. A Matter device has every attribute read again "
-            "by the Matter server; a bridged device is read through its bridge, which reads the bridge and every "
+            "radio. A Zigbee device has its bindings and reporting applied again; ZHA first reads its endpoints "
+            "again, Zigbee2MQTT does not. A battery Zigbee device must be awake. A Matter device has every "
+            "attribute read again by the Matter server; a bridged device is read through its bridge, which reads the bridge and every "
             "device on it again, and a battery device answers when it next wakes. A Z-Wave device is interviewed "
             "again from the start; a battery device waits until it next wakes. Completion can take a minute or "
             "more. Requires WRITE access to the device (and a Matter device's bridge) and cap_radio_write (often "

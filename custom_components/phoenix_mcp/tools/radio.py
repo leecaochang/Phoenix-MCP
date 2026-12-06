@@ -1567,11 +1567,18 @@ async def _build_diff_reconfigure_zigbee_device(
         return {"kind": "system_action", **_summary("zigbee_reconfigure"), "preview": {}}
     device, ieee = resolved.device, resolved.ieee
     preview = _radio_device_diff_preview(device, ieee)
-    preview["note"] = "Re-interviews the device; it may be briefly unresponsive. Battery devices must be awake."
+    # ZHA re-interviews, reading the endpoints again; Zigbee2MQTT's device/configure only applies
+    # the converter's bindings and reporting again.
+    z2m = resolved.backend == radio_backend.BACKEND_Z2M
+    preview["note"] = (
+        "Applies the device's bindings and reporting again; it may be briefly unresponsive. Battery devices must be awake."
+        if z2m else
+        "Re-interviews the device; it may be briefly unresponsive. Battery devices must be awake."
+    )
     label = preview["device"]
     return {
         "kind": "system_action",
-        **_summary("zigbee_reconfigure.device", label=label),
+        **_summary("zigbee_reconfigure.device.z2m" if z2m else "zigbee_reconfigure.device", label=label),
         "target": {"type": "device", "id": device.id, "label": label},
         "preview": preview,
     }

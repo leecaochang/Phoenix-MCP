@@ -1424,6 +1424,29 @@ class TestReconfigureZigbeeDevice:
         assert "background" in _body(res)["message"]
         started.assert_awaited_once_with(hass, ZHA_BULB_IEEE)
 
+    @pytest.mark.parametrize(
+        ("device", "summary_key", "note"),
+        [
+            # Zigbee2MQTT's device/configure applies bindings and reporting again without reading
+            # the endpoints; ZHA re-interviews the device first.
+            ("z2m_bulb", "zigbee_reconfigure.device.z2m", "Applies the device's bindings and reporting again"),
+            ("zha_bulb", "zigbee_reconfigure.device", "Re-interviews the device"),
+        ],
+    )
+    async def test_the_approval_says_what_each_backend_does(
+        self, hass, radio_env, broker, device, summary_key, note
+    ):
+        hass.config.components.add("mqtt")
+        data, store = _appr_data()
+        res = await _call_tool(
+            "reinterview_radio_device", {"device_id": radio_env[device]},
+            _light_access_key(cap_radio_write="confirm"), hass, data,
+        )
+        assert res[1] == "pending_approval", res
+        diff = store._p[0]["diff"]
+        assert diff["summary_key"] == f"diff.{summary_key}"
+        assert diff["preview"]["note"].startswith(note)
+
     async def test_confirm_read_only_rejected_before_pending(self, hass, radio_env, broker):
         data, store = _appr_data()
         res = await _call_tool(
