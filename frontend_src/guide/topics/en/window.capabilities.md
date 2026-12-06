@@ -114,6 +114,8 @@ Even on {{label:caps.modeAllow}}, a change that adds any of these needs your app
 - A blueprint
 - A templated action name
 - A restart or update
+- A change to the home location or the default log level
+- A camera snapshot, camera recording, or image snapshot saved to a file
 - A call that runs code or reaches the host
 
 {{tools:cap_automation_write}}
@@ -268,10 +270,16 @@ Reads Home Assistant's YAML configuration files and runs its reload actions. It 
 ### {{label:caps.cap_file_write.label}} {{pro}} {#file-write}
 Creates and replaces text files in the www, themes, and custom_templates folders. It's available only in [Phoenix MCP Pro](guide:topic.pro). Files in www open without signing in. A script written there runs in any browser that loads it. [Some personas](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}. Pass-through never allows it.
 
+Phoenix refuses to add a tag such as `!secret` to a YAML file or to any file that `configuration.yaml` loads. A theme that refers to a secret sends its value to everyone who signs in.
+
 {{tools:cap_file_write}}
 
 ### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
 Rewrites a YAML file, or changes one key in it. It's available only in [Phoenix MCP Pro](guide:topic.pro). The agent also needs {{label:caps.cap_yaml_edit.label}}, because it reads a file before changing it. Phoenix refuses changes to the sign-in, HTTP, packages, frontend module, and dashboard resource settings. [Some personas](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}. Pass-through never allows it.
+
+A change to an automation, script, or scene also needs the matching capability: {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}}. Phoenix applies the same checks as the automation, script, and scene tools. If {{label:caps.cap_yaml_write.label}} or that capability is {{label:caps.modeConfirm}}, the change waits for your approval.
+
+A change that adds an item from the list under [{{label:caps.cap_automation_write.label}}](guide:#automation-write) needs your approval, even on {{label:caps.modeAllow}}. A new or changed shell command, command line, or REST command also needs your approval. It runs commands or sends requests from the Home Assistant host.
 
 With this capability, the automation, script, and scene tools can also change automations, scripts, and scenes in files that `configuration.yaml` includes. If {{label:caps.cap_yaml_write.label}} is {{label:caps.modeConfirm}}, each of those changes waits for your approval, even when {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}} is {{label:caps.modeAllow}}.
 

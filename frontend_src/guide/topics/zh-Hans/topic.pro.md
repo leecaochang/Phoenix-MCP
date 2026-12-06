@@ -41,4 +41,4 @@ Pro 会取代 Marketplace 发行版，因此不能同时安装两者。你的访
 
 ## 切换回去 {#back}
 
-在 Marketplace 中卸载 Phoenix MCP Pro，安装 Phoenix MCP，然后重启 Home Assistant。Marketplace 发行版会移除所有 Pro 能力的授权。如果你再次切换到 Pro，它们会是{{label:caps.modeDeny}}。
+在 Marketplace 中卸载 Phoenix MCP Pro，安装 Phoenix MCP，然后重启 Home Assistant。Phoenix MCP 启动时会从你的密钥中移除所有 Pro 能力。如果你再次切换到 Pro，仍在使用[带有 Pro 能力的角色](guide:window.persona#pro)的密钥会获得该角色的 Pro 能力，设为{{label:caps.modeConfirm}}。其他每项 Pro 能力都是{{label:caps.modeDeny}}。

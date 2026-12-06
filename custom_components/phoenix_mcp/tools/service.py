@@ -62,7 +62,7 @@ from ..redaction import redact_diagnostics, redact_inaccessible_entity_ids_in_te
 from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..request_authority import _approved_exec_ctx
 from ..tool_contracts import normalize_tool_args, service_name_error
-from .camera import media_read_refusal, remember_generated_image
+from .camera import media_read_refusal, picture_file_refusal, remember_generated_image
 from .esphome import _ESPHOME_DOMAIN
 from .system import _execute_restart_ha
 
@@ -171,6 +171,9 @@ async def _tool_call_service(
         if refusal := speech_target_refusal(domain, service, args.get("entity_id"), targets):
             return _tool_refused_before_write(refusal), "denied", "call_service"
         reach = call_reach(domain, service, args.get("service_data"), targets, access_key, hass)
+        if picture := await picture_file_refusal(domain, service, args.get("service_data"), targets,
+                                                 access_key, hass, data, request_id, client_ip):
+            return _tool_refused_before_write(picture[0]), picture[1], "call_service"
 
     bound_args = bind_service_plan(args, hass, data, access_key)
     if bound_args is None:
@@ -548,6 +551,10 @@ async def _execute_call_service(
     reach = call_reach(domain, service, service_data, permitted_entities, access_key, hass)
     if reach.refusal:
         return _tool_refused_before_write(reach.refusal), "denied", resource
+    # Rechecked for a saved approval: the file may exist by now, and access may have changed.
+    if picture := await picture_file_refusal(domain, service, service_data, permitted_entities,
+                                             access_key, hass, data, request_id, client_ip):
+        return _tool_refused_before_write(picture[0]), picture[1], resource
 
     if not service_plan_is_current(args, hass, data, access_key, permitted_entities):
         return _tool_error("Command targets or configuration changed."), "denied", resource

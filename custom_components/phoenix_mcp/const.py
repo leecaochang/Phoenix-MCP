@@ -1087,11 +1087,17 @@ UPDATE_INSTALL_SERVICE = "update/install"
 # Services whose effect belongs to the device, not the entity they name. MESA judges every
 # entity of the device and its children, and the call runs on all of them or not at all.
 WHOLE_DEVICE_SERVICES = PHYSICAL_COMMAND_SERVICES | {UPDATE_INSTALL_SERVICE}
+# Services that save a camera or image picture to a file the call names. Home Assistant writes
+# it as itself, so it may land in www/, which it serves without a sign-in, or replace a file.
+PICTURE_FILE_SERVICES = frozenset({"camera/snapshot", "camera/record", "image/snapshot"})
 # What a saved automation, script or blueprint may not gain without a person's review, whatever
-# its capability's mode. These run code, reach the host or replace software, and a saved config
-# runs as Home Assistant, past every check call_service makes.
+# its capability's mode. These run code, reach the host, replace software, move the home, raise
+# every logger, or write a file wherever a saved template points, and a saved config runs as
+# Home Assistant, past every check call_service makes.
 REVIEWED_ACTION_DOMAINS = frozenset({"hassio", "pyscript", "python_script", "rest_command", "shell_command"})
-REVIEWED_ACTION_SERVICES = DUAL_GATE_SERVICES | {UPDATE_INSTALL_SERVICE}
+REVIEWED_ACTION_SERVICES = DUAL_GATE_SERVICES | PICTURE_FILE_SERVICES | {
+    UPDATE_INSTALL_SERVICE, "homeassistant/set_location", "logger/set_default_level",
+}
 # What a raw command or an ESPHome device action can operate on a device, so a key sending one
 # needs write access to each. Buttons, numbers, selects and texts drive the device too.
 DEVICE_ACTUATOR_DOMAINS = PHYSICAL_GATE_DOMAINS | {

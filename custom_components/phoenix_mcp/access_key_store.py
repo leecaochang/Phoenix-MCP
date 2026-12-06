@@ -124,6 +124,25 @@ def _adopt_edition_persona_caps(records: Iterable[AccessKeyRecord]) -> bool:
     return changed
 
 
+def _holds_unknown_capability(value: Any, _depth: int = 0) -> bool:
+    """Whether a stored record, its presets included, names a capability this build does not know.
+
+    Such a capability is never read, but it stays in the file until the next save: an edition
+    switched back before that save would find the grant as it was. Loading saves at once instead.
+    """
+    if _depth > 8:
+        return False
+    if isinstance(value, dict):
+        return any(
+            (isinstance(key, str) and key.startswith("cap_") and key not in ALL_CAPABILITY_NAMES)
+            or _holds_unknown_capability(item, _depth + 1)
+            for key, item in value.items()
+        )
+    if isinstance(value, list):
+        return any(_holds_unknown_capability(item, _depth + 1) for item in value)
+    return False
+
+
 def _load_rate(value: Any, default: int) -> int:
     """Coerce a stored rate-limit field to an int in [0, 100000].
 
@@ -1124,7 +1143,10 @@ class AccessKeyStore:
 
         self._durable = json_bytes(self._payload())
         self._durable_records = dict(self._access_keys)
-        if normalized or approvals_cleaned or adopted:
+        # Another edition's capabilities are dropped from the file now, not at some later save.
+        foreign = _holds_unknown_capability(raw.get("access_keys")) or _holds_unknown_capability(
+            raw.get("archived_access_keys"))
+        if normalized or approvals_cleaned or adopted or foreign:
             # Persist the cleaned form so a one-time corruption does not have to
             # be re-normalized on every load, and a persona adoption happens once.
             await self.async_save()

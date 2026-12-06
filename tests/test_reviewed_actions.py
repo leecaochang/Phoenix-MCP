@@ -36,6 +36,16 @@ def test_restart_stop_and_update_are_found(name):
     assert reviewed_actions({"sequence": [_action(name)]}) == {name}
 
 
+@pytest.mark.parametrize("name", ["homeassistant.set_location", "logger.set_default_level"])
+def test_moving_the_home_and_raising_every_logger_are_found(name):
+    assert reviewed_actions({"sequence": [_action(name)]}) == {name}
+
+
+@pytest.mark.parametrize("name", ["camera.snapshot", "camera.record", "image.snapshot"])
+def test_saving_a_picture_to_a_file_is_found_because_its_name_may_be_a_template(name):
+    assert reviewed_actions({"actions": [{"action": name, "data": {"filename": "/config/www/{{ now() }}.jpg"}}]}) == {name}
+
+
 @pytest.mark.parametrize("wrap", [
     lambda step: {"action": [step]},
     lambda step: {"sequence": [{"choose": [{"conditions": [], "sequence": [step]}], "default": []}]},
@@ -161,6 +171,17 @@ async def test_allow_still_holds_a_dangerous_automation_for_a_person(allowed):
     assert result[1] == "pending_approval", result
     assert held[0]["diff"]["reviewed_actions"] == ["shell_command.wipe"]
     assert "shell_command" not in path.read_text()
+
+
+@pytest.mark.parametrize("name", [
+    "homeassistant.set_location", "logger.set_default_level", "camera.snapshot", "image.snapshot",
+])
+async def test_allow_holds_an_automation_that_moves_the_home_raises_logging_or_saves_a_picture(allowed, name):
+    hass, key, data, held, path = allowed
+    result = await _call_tool("create_automation", {"config": _automation(name)}, key, hass, data)
+    assert result[1] == "pending_approval", result
+    assert held[0]["diff"]["reviewed_actions"] == [name]
+    assert name not in path.read_text()
 
 
 async def test_allow_saves_an_ordinary_automation_at_once(allowed):

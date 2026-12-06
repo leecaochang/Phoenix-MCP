@@ -109,7 +109,7 @@
 
 读取、创建、编辑和删除自动化。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)不限制它们，因此自动化可以操作密钥无法访问的实体。
 
-有些添加始终需要您审批，即使设为{{label:caps.modeAllow}}也一样。它们是蓝图、模板化的动作名称、重启或更新，以及运行代码或触及主机的调用。
+有些添加始终需要您审批，即使设为{{label:caps.modeAllow}}也一样。它们是蓝图、模板化的动作名称、重启或更新，以及更改家的位置或默认日志级别。把摄像头或图像的快照或摄像头录像保存为文件，以及运行代码或触及主机的调用，也是如此。
 
 {{tools:cap_automation_write}}
 
@@ -256,10 +256,16 @@ Phoenix 会先试运行仪表盘更改中的新模板。如果某个模板崩溃
 ### {{label:caps.cap_file_write.label}} {{pro}} {#file-write}
 在 www、themes 和 custom_templates 文件夹中创建和替换文本文件。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。www 中的文件无需登录即可打开，因此写在那里的脚本会在任何加载它的浏览器中运行。[部分角色](guide:window.persona#pro)将它设为{{label:caps.modeConfirm}}。直通模式从不允许它。
 
+Phoenix 拒绝向 YAML 文件或 `configuration.yaml` 加载的任何其他文件添加 `!secret` 之类的标签。引用机密的主题会把它的值发送给每个登录的人。
+
 {{tools:cap_file_write}}
 
 ### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
 重写 YAML 文件，或更改其中的一个键。它仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。智能体还需要{{label:caps.cap_yaml_edit.label}}，因为它会先读取文件再更改。Phoenix 拒绝更改登录、HTTP、packages、前端模块和仪表板资源设置。[部分角色](guide:window.persona#pro)将它设为{{label:caps.modeConfirm}}。直通模式从不允许它。
+
+对自动化、脚本或场景的更改还需要相应的能力：{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}。它会接受与自动化、脚本和场景工具相同的检查。只要{{label:caps.cap_yaml_write.label}}或该能力为{{label:caps.modeConfirm}}，更改就会等待你的批准。
+
+添加[{{label:caps.cap_automation_write.label}}](guide:#automation-write)下列表中任何内容的更改都需要你的批准，即使设为{{label:caps.modeAllow}}也一样。新增或更改 shell 命令、命令行或 REST 命令也需要你的批准，因为它会从 Home Assistant 主机运行命令或发送请求。
 
 有了这项能力，自动化、脚本和场景工具还可以更改 `configuration.yaml` 所包含文件中的自动化、脚本和场景。如果{{label:caps.cap_yaml_write.label}}为{{label:caps.modeConfirm}}，即使{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}为{{label:caps.modeAllow}}，每项此类更改也会等待你的批准。
 

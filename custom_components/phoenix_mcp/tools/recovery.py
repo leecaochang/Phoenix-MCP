@@ -174,6 +174,14 @@ _FILE_RECORD_REFUSED = (
 )
 
 
+def _adapter_denied(adapter: Any, access_key) -> bool:
+    """Whether the key holds none of the capabilities an edition's recovery adapter declares.
+
+    Checked here, before the adapter runs, so an adapter that omits its own check still refuses.
+    """
+    return all(effective_cap(access_key, cap) == "deny" for cap in adapter.caps)
+
+
 async def _tool_restore_configuration(
     args: dict,
     access_key,
@@ -219,6 +227,8 @@ async def _tool_restore_configuration(
             args, record, side, access_key, hass, data, request_id, client_ip,
         )
     if isinstance(selected, dict) and (adapter := RECOVERY_ADAPTERS.get(str(selected.get("snapshot_type")))):
+        if _adapter_denied(adapter, access_key):
+            return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", tool
         return await adapter.request(args, record, side, access_key, hass, data, request_id, client_ip)
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("authored_file", "yaml_file"):
         return _tool_error(_FILE_RECORD_REFUSED), "invalid_request", tool
@@ -738,6 +748,8 @@ async def _execute_restore_configuration(
         except Exception as exc:  # family adapter owns the recovery outcome
             return _restore_failed("Energy restoration failed", started, exc), "invalid_request", tool
     if isinstance(selected, dict) and (adapter := RECOVERY_ADAPTERS.get(str(selected.get("snapshot_type")))):
+        if _adapter_denied(adapter, access_key):
+            return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", tool
         return await adapter.execute(args, record, side, selected, access_key, hass, data)
     if isinstance(selected, dict) and selected.get("snapshot_type") in ("authored_file", "yaml_file"):
         return _tool_error(_FILE_RECORD_REFUSED), "invalid_request", tool

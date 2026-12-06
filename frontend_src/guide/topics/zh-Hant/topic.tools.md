@@ -70,6 +70,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 - 公告播放需要{{label:caps.cap_broadcast.label}}：`assist_satellite.announce`、`start_conversation`、`ask_question`、`music_assistant.play_announcement`、帶 `announce` 的 `media_player.play_media` 和 `tts.speak`。
 - `tts.speak` 還需要對其指定的每個喇叭有 W。一般播放只需要 W。
 - 操作資料中以 `media-source://camera/<entity_id>` 或 `media-source://image/<entity_id>` 指定的攝影機或影像，需要 {{label:caps.cap_camera_read.label}} 和對它的 R，與取得靜態影像相同。
+- `camera.snapshot`、`camera.record` 和 `image.snapshot` 需要 {{label:caps.cap_camera_read.label}}，與任何影像讀取相同。Phoenix 會拒絕把檔案儲存到 `www`，因為任何能存取 Home Assistant 的人都能在那裡開啟它。它也會拒絕取代已存在的檔案。
 - 以 `media-source://` ID 指定的 Nest、UniFi Protect、Reolink、motionEye 或 Netatmo 錄影，需要 {{label:caps.cap_camera_read.label}} 和對該整合每部攝影機的 R。只要有一部攝影機不可見，全部錄影都會被拒絕。
 - Google Photos、Immich、iCloud、Synology Photos、System Bridge、Xbox、上傳的影像以及此處未列出的任何媒體來源（例如 Frigate 的）需要 {{label:caps.cap_camera_read.label}}，直通模式下也是如此。它涵蓋所有項目，因此只在你願意全部分享時授予。
 - 金鑰自己用 {{label:settings.aiTaskCard}}產生的影像、本機媒體、電台、語音朗讀、Jellyfin 和 DLNA 伺服器不需要額外權限。
@@ -285,6 +286,8 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 Phoenix 拒絕寫入看起來像密碼或金鑰的文字。不要在 www 中放置私密內容，因為任何能存取 Home Assistant 的人都可以開啟那裡的檔案。
 
+`write_file` 拒絕在 YAML 檔案或 `configuration.yaml` 載入的任何其他檔案中加入 `!secret` 之類的標籤。引用機密的主題會把它的值傳送給每個登入的人。
+
 {{label:caps.cap_yaml_edit.label}}讓智慧體讀取你的 YAML 檔案，名稱中含有 secret 的檔案、esphome 資料夾和隱藏檔案除外。檔名可以使用任何語言，但含有控制字元或改變文字方向的隱藏標記的檔名會被拒絕。
 
 名稱暗示機密的值以及提到機密的註解會顯示為 `<redacted>`，命令中的密碼也是如此，例如 curl 的 `-u` 或 `Authorization` 標頭。警報控制面板的代碼和密碼模式文字欄位的初始值也是如此。使用普通名稱的密碼可見。
@@ -294,6 +297,8 @@ Phoenix 拒絕寫入看起來像密碼或金鑰的文字。不要在 www 中放�
 有 YAML 錯誤的檔案不會顯示，智慧體只會得到需要修復的行號。寫入 YAML 設定需要 Phoenix MCP Pro 和{{label:caps.cap_yaml_write.label}}。`set_yaml_config` 取代整個檔案。`patch_yaml_config` 變更一個鍵或清單項目，並保留它的註解。兩者都需要讀取檔案時得到的 `content_hash`，{{label:shell.tabChanges}}會保留先前的版本。
 
 Phoenix 拒絕變更登入、HTTP、packages、前端模組和儀表板資源設定。它也會拒絕仍包含被遮蔽值的整個檔案寫入，因此寫入絕不會用 `<redacted>` 取代真實密碼。
+
+對自動化、腳本或場景的變更會接受與自動化、腳本和場景工具相同的能力、範圍和核准檢查。新增或變更 shell 命令、命令列或 REST 命令一律會等待你的核准。
 
 允許它的能力：[{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem)、[{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)
 

@@ -67,6 +67,7 @@ Agents can also run Home Assistant actions on targets they have Write on, and pr
 - Notify actions, which send messages, need {{label:caps.cap_notify.label}}. So does an integration's own action that sends through a notify entity. A legacy notify action other than a phone's always needs your approval.
 - Announcements need {{label:caps.cap_broadcast.label}}: `assist_satellite.announce`, `start_conversation`, `ask_question`, `music_assistant.play_announcement`, `media_player.play_media` with `announce`, and `tts.speak`. `tts.speak` also needs Write on every speaker it names. Ordinary playback needs only Write.
 - A camera or image named in an action's data as `media-source://camera/<entity_id>` or `media-source://image/<entity_id>` needs {{label:caps.cap_camera_read.label}} and Read on it, as with any still.
+- `camera.snapshot`, `camera.record`, and `image.snapshot` need {{label:caps.cap_camera_read.label}}, like any image read. Phoenix refuses to save the file in `www`, where anyone who can reach Home Assistant can open it. It also refuses to replace an existing file.
 - A Nest, UniFi Protect, Reolink, motionEye, or Netatmo recording named as a `media-source://` ID needs {{label:caps.cap_camera_read.label}} and Read on every camera of that integration. One hidden camera blocks them all.
 - Google Photos, Immich, iCloud, Synology Photos, System Bridge, Xbox, and uploaded images need {{label:caps.cap_camera_read.label}}, even with pass-through. So does any media source this list doesn't name, such as Frigate's. Grant it only where you'd share every item.
 - These media sources need nothing extra: the key's own {{label:settings.aiTaskCard}} images, local media, radio, text-to-speech, Jellyfin, and DLNA servers.
@@ -280,6 +281,8 @@ Writing files needs Phoenix MCP Pro. {{label:caps.cap_file_write.label}} lets an
 
 Phoenix refuses to write text that looks like a password or key. Don't put anything private in www, because anyone who can reach Home Assistant can open files there.
 
+`write_file` refuses to add a tag such as `!secret` to a YAML file or to any file that `configuration.yaml` loads. A theme that refers to a secret sends its value to everyone who signs in.
+
 {{label:caps.cap_yaml_edit.label}} lets an agent read your YAML files, apart from any file with secret in its name, the esphome folder, and hidden files. File names can be in any language, but Phoenix refuses one with control characters or hidden marks that change the text direction.
 
 Values under names that suggest a secret, and comments that mention one, show as `<redacted>`. Phoenix also masks alarm panel codes and the starting value of a text field in password mode. In a command, it masks a password, for example after curl's `-u` or in an `Authorization` header. A password under an ordinary name is visible.
@@ -291,6 +294,8 @@ If a file has a YAML mistake, Phoenix gives the agent the line to fix instead of
 Writing YAML configuration needs Phoenix MCP Pro and {{label:caps.cap_yaml_write.label}}. `set_yaml_config` replaces a whole file, while `patch_yaml_config` changes one key or list entry and keeps its comments. Both need the file's `content_hash` from a read, and {{label:shell.tabChanges}} keeps the earlier version.
 
 Phoenix refuses changes to the sign-in, HTTP, packages, frontend module, and dashboard resource settings. It also refuses a whole-file write that still contains a masked value, which keeps `<redacted>` from replacing a real password.
+
+Changes to automations, scripts, and scenes get the same capability, scope, and approval checks as the automation, script, and scene tools. A new or changed shell command, command line, or REST command always waits for your approval.
 
 Allowed by: [{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem), [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)
 

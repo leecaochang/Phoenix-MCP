@@ -863,7 +863,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "create_automation",
         "description": (
             "Create a new Home Assistant automation in automations.yaml, which configuration.yaml must load "
-            "with a plain !include; any other layout is refused. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. Do not include an 'id' (Phoenix MCP "
+            "with a plain !include; any other layout is refused. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, a camera or image snapshot or recording, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. Do not include an 'id' (Phoenix MCP "
             "assigns and returns it unless automation_id is supplied). Creation refuses an occupied ID, "
             "even with the same alias; use get_automation then edit_automation for replacement. "
             "HA validates before saving; invalid configs are rejected with an "
@@ -886,7 +886,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Replace the configuration of an existing Home Assistant automation. "
             "The 'config' object ENTIRELY replaces the current automation configuration, so call "
             "get_automation first and resend every part you want to keep; anything you omit is "
-            "destroyed. Only entries written inline in automations.yaml can be changed; one defined in hand-written YAML, an included file or a package is refused. A config holding !secret or !include text cannot be written. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. "
+            "destroyed. Only entries written inline in automations.yaml can be changed; one defined in hand-written YAML, an included file or a package is refused. A config holding !secret or !include text cannot be written. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, a camera or image snapshot or recording, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. "
             "The automation_id is preserved - do not include it in 'config'. "
             "Pass get_automation's content_hash as expected_hash (required): if the automation changed since "
             "that read, the edit is refused; read it again and reapply your change. "
@@ -956,7 +956,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     {
         "name": "create_script",
         "description": (
-            "Create a new Home Assistant script in scripts.yaml, which configuration.yaml must load with a plain !include; any other layout is refused. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. Provide a unique script_id slug (e.g. "
+            "Create a new Home Assistant script in scripts.yaml, which configuration.yaml must load with a plain !include; any other layout is refused. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, a camera or image snapshot or recording, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. Provide a unique script_id slug (e.g. "
             "'morning_routine'). HA validates before saving; invalid "
             "configs are rejected with an error. To build from a blueprint instead, pass 'use_blueprint' "
             "({'path': ..., 'input': {...}}) in place of 'sequence'; see list_blueprints."
@@ -979,7 +979,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Replace the configuration of an existing Home Assistant script. "
             "The 'config' object ENTIRELY replaces the current script configuration, so call "
             "get_script first and resend every part you want to keep; anything you omit is "
-            "destroyed. Only entries written inline in scripts.yaml can be changed; one defined in hand-written YAML, an included file or a package is refused. A config holding !secret or !include text cannot be written. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. "
+            "destroyed. Only entries written inline in scripts.yaml can be changed; one defined in hand-written YAML, an included file or a package is refused. A config holding !secret or !include text cannot be written. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, a camera or image snapshot or recording, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. "
             "Returns the updated configuration. "
             "The config is validated by HA before saving - invalid configs are rejected with an error. "
             "Use the script_id storage key from list_scripts; a renamed entity_id may have a different suffix. "

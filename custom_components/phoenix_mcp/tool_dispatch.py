@@ -213,8 +213,8 @@ async def async_execute_approved_tool(
     data: PhoenixData,
 ) -> tuple[dict, str, str]:
     """Run the executor for a tool call that was gated and then approved.
-    Refuses invalid stored arguments and changed bound targets (TARGETS_CHANGED), then runs
-    under confirm-approved MESA semantics. ExecutorNotRegistered is the only proof nothing
+    Refuses invalid stored arguments, a declared capability now at Deny and changed bound
+    targets (TARGETS_CHANGED), then runs under confirm-approved MESA semantics. ExecutorNotRegistered is the only proof nothing
     dispatched.
     """
     # The refusals below precede the executor, so nothing can have been written.
@@ -223,6 +223,10 @@ async def async_execute_approved_tool(
     fn = _EXECUTOR_REGISTRY.get(tool_name)
     if fn is None:
         raise ExecutorNotRegistered(f"No executor registered for tool {tool_name!r}")
+    # Every capability the tool's definition declares, not only the one its handler queued under,
+    # is checked again here, so an executor that skips its own check cannot run once one is Deny.
+    if _tool_capability_denied(_NATIVE_TOOL_NAMES.get(tool_name, tool_name), access_key, args):
+        return _tool_refused_before_write(_CAP_FORBIDDEN_MESSAGE), "denied", tool_name
     if APPROVAL_TARGETS_KEY in args:
         binding = args[APPROVAL_TARGETS_KEY]
         entities = binding.get("entity_ids") if isinstance(binding, dict) else None

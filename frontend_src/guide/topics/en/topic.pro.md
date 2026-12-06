@@ -41,4 +41,4 @@ If you install Pro without uninstalling Phoenix MCP first, Home Assistant shows 
 
 ## Going back {#back}
 
-Uninstall Phoenix MCP Pro in the Marketplace, install Phoenix MCP, and restart Home Assistant. The Marketplace edition removes any grants of Pro capabilities. If you switch to Pro again, they're {{label:caps.modeDeny}}.
+Uninstall Phoenix MCP Pro in the Marketplace, install Phoenix MCP, and restart Home Assistant. When Home Assistant starts, Phoenix MCP removes every Pro capability from your keys. If you switch to Pro again, keys that still use [a persona with Pro capabilities](guide:window.persona#pro) get that persona's Pro capabilities set to {{label:caps.modeConfirm}}. Every other Pro capability is set to {{label:caps.modeDeny}}.

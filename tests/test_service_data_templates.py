@@ -72,13 +72,15 @@ async def test_call_service_refuses_a_templated_field_before_dispatch(hass, came
     assert not camera
 
 
-async def test_call_service_forwards_a_plain_field(hass, camera):
+async def test_call_service_forwards_a_plain_field(hass, camera, tmp_path):
+    """A snapshot needs camera image access and a new file outside www/."""
+    filename = str(tmp_path / "snapshots" / "front.jpg")
     _content, outcome, _ = await _call_tool("call_service", {
         "domain": "camera", "service": "snapshot", "target": {"entity_id": "camera.front"},
-        "service_data": {"filename": "/config/www/front.jpg"},
-    }, _access_key(), hass, _data())
+        "service_data": {"filename": filename},
+    }, _access_key(cap_camera_read="allow"), hass, _data())
     assert outcome == "allowed"
-    assert [call.data["filename"] for call in camera] == ["/config/www/front.jpg"]
+    assert [call.data["filename"] for call in camera] == [filename]
 
 
 async def test_approved_reexecution_refuses_a_templated_field(hass, camera):

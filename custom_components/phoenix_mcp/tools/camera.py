@@ -12,6 +12,7 @@ import base64
 from contextlib import nullcontext
 import json
 import logging
+import os
 from typing import Any
 
 from homeassistant.const import STATE_UNAVAILABLE
@@ -19,7 +20,10 @@ from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
-from ..const import AI_TASK_ATTACHMENT_FIELD, AI_TASK_GENERATED_IMAGES_KEPT, AI_TASK_IMAGE_SERVICE, CAP_ALLOW, MESA_MODE_OFF
+from ..const import (
+    AI_TASK_ATTACHMENT_FIELD, AI_TASK_GENERATED_IMAGES_KEPT, AI_TASK_IMAGE_SERVICE, CAP_ALLOW, MESA_MODE_OFF,
+    PICTURE_FILE_SERVICES,
+)
 from ..data import PhoenixData
 from ..tool_input import str_arg
 from ..capability import effective_cap
@@ -175,6 +179,78 @@ def media_read_refusal(
            for source in recordings):
         return RECORDING_READ_REFUSAL, "denied"
     return None
+
+
+PICTURE_FILE_READ_REFUSAL = (
+    "This action saves a camera or image picture to a file, so it needs camera image access to "
+    "every target, as get_entity_image does. No action was dispatched."
+)
+PICTURE_FILE_SERVED_REFUSAL = (
+    "This action would save a picture into www/, which Home Assistant serves to anyone who can "
+    "reach it, without a sign-in. Choose a file outside www/. No action was dispatched."
+)
+PICTURE_FILE_EXISTS_REFUSAL = (
+    "This action would replace a file that already exists. Choose a file name that is not in use. "
+    "No action was dispatched."
+)
+
+
+def _within(path: str, directory: str) -> bool:
+    """Whether path is directory or lies under it, judged by the file system, not by spelling."""
+    if not os.path.isdir(directory):
+        return False
+    current = path
+    while True:
+        try:
+            if os.path.samefile(current, directory):
+                return True
+        except OSError:
+            pass
+        parent = os.path.dirname(current)
+        if parent == current:
+            return False
+        current = parent
+
+
+def _picture_file_problem(config_dir: str, filename: str) -> str | None:
+    """The refusal for saving a picture to this file name, or None. Runs in the executor.
+
+    Resolved as Home Assistant opens it, links followed. Anything at that name, a dangling link
+    included, is a file the call would replace.
+    """
+    resolved = os.path.realpath(filename)
+    if _within(resolved, os.path.join(config_dir, "www")):
+        return PICTURE_FILE_SERVED_REFUSAL
+    if os.path.lexists(filename) or os.path.lexists(resolved):
+        return PICTURE_FILE_EXISTS_REFUSAL
+    return None
+
+
+async def picture_file_refusal(
+    domain: str, service: str, service_data: object, targets: list[str], access_key: AccessKeyRecord,
+    hass: HomeAssistant, data: PhoenixData, request_id: str = "", client_ip: str | None = None,
+    *, preview: bool = False,
+) -> tuple[str, str] | None:
+    """Return (message, outcome) when a call would save a picture the key may not have saved.
+
+    A snapshot or recording is a picture read that ends in a file, so it needs cap_camera_read
+    and the read check of get_entity_image on every target. The file may not land in www/,
+    which no capability lets a key write and Home Assistant serves without a sign-in, nor
+    replace a file, as nothing keeps a copy to restore.
+    """
+    if f"{domain}/{service}" not in PICTURE_FILE_SERVICES:
+        return None
+    if effective_cap(access_key, "cap_camera_read") != CAP_ALLOW:
+        return _CAP_FORBIDDEN_MESSAGE, "denied"
+    if any(picture_read_denied(target, access_key, hass, data, request_id, client_ip,
+                               caller="call_service", preview=preview) is not None for target in targets):
+        return PICTURE_FILE_READ_REFUSAL, "denied"
+    filename = service_data.get("filename") if isinstance(service_data, dict) else None
+    # Home Assistant reads any scalar as the template text of the name.
+    if filename is None or isinstance(filename, (dict, list)):
+        return None
+    problem = await hass.async_add_executor_job(_picture_file_problem, hass.config.config_dir, str(filename))
+    return (problem, "denied") if problem else None
 
 
 def remember_generated_image(

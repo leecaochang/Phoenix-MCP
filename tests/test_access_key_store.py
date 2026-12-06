@@ -595,6 +595,29 @@ class TestAccessKeyStoreLoad:
         assert [t.id for t in store.list_access_keys()] == ["tok1"]
         mock_store.async_save.assert_not_awaited()
 
+    async def test_load_drops_another_editions_capabilities_from_the_file_at_once(self, hass):
+        """A grant another edition wrote is saved away while loading, so switching back finds none."""
+        now = utcnow()
+        existing = {
+            "version": STORAGE_VERSION,
+            "access_keys": [{
+                "id": "tok1", "name": "myaccesskey", "access_key_hash": "h",
+                "created_at": now.isoformat(), "created_by": "admin", "persona": "custom",
+                "cap_from_another_edition": "allow",
+            }],
+            "archived_access_keys": [],
+            "pending_approvals": [],
+            "settings": GlobalSettings().to_dict(),
+            "entity_hints": {},
+        }
+        mock_store = AsyncMock()
+        mock_store.async_load = AsyncMock(return_value=existing)
+        mock_store.async_save = AsyncMock()
+        with patch("custom_components.phoenix_mcp.access_key_store._PhoenixStore", return_value=mock_store):
+            await AccessKeyStore.async_create(hass)
+        mock_store.async_save.assert_awaited()
+        assert "cap_from_another_edition" not in str(mock_store.async_save.await_args)
+
     async def test_load_falsy_root_healed_but_fresh_install_not(self, hass):
         # `[]`, `""`, and `0` are corrupt roots and should heal to disk; None
         # (no stored file yet) is a fresh install and must NOT trigger a save.

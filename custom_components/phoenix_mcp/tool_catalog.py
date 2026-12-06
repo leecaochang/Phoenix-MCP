@@ -8,7 +8,9 @@ from typing import Any, cast
 from homeassistant.core import HomeAssistant
 
 from .access_key_store import AccessKeyRecord, is_health
-from .const import CALL_SERVICE_NO_TARGET_CAPS, CAP_DENY, HOME_COMPANION_TOOLS
+from .const import (
+    CALL_SERVICE_NO_TARGET_CAPS, CAP_DENY, HEALTH_SECURITY_FIX_TOOL, HOME_COMPANION_TOOLS, MESA_APPROVED_EXECUTOR,
+)
 from .health.agent import finding_tool, security_fix_tool
 from .health.fixes import HEALTH_TOOLS
 from .data import PhoenixData
@@ -162,8 +164,20 @@ async def run_security_fix(arguments: dict, access_key: Any, hass: HomeAssistant
     return await _SECURITY_FIX[0](arguments, access_key, hass, data, request_id, client_ip)
 
 
+# Approved executors with no published tool: the MESA confirm re-run and the Health-only repair.
+_EXECUTORS_WITHOUT_TOOL = frozenset({MESA_APPROVED_EXECUTOR, HEALTH_SECURITY_FIX_TOOL})
+
+
 def _register_executor(tool_name: str, fn: Any) -> None:
-    """Record an executor function for a tool. Called once at module import."""
+    """Record an executor function for a tool. Called once at module import.
+
+    Refuses a second binding, so an edition registering later cannot replace a core executor, and a
+    name that is neither a defined tool nor one of the executors without a tool.
+    """
+    if tool_name in _EXECUTOR_REGISTRY:
+        raise ValueError(f"duplicate executor registration: {tool_name}")
+    if tool_name not in _DEFINED_HANDLER_NAMES and tool_name not in _EXECUTORS_WITHOUT_TOOL:
+        raise ValueError(f"executor for a tool without a definition: {tool_name}")
     _EXECUTOR_REGISTRY[tool_name] = fn
 
 
@@ -208,10 +222,13 @@ def _register_tool(name: str, handler: Any, /, **bound: Any) -> None:
     """Bind a tool name to its handler. Called once per tool at module import.
     Parameter names come from the code object, as inspect.signature can evaluate annotations
     on Python 3.14. ``bound`` holds per-registration constants; name and handler stay
-    positional-only.
+    positional-only. A name without a definition is refused, because its capability check would
+    find nothing to deny.
     """
     if name in _TOOL_HANDLERS:
         raise ValueError(f"duplicate tool registration: {name}")
+    if name not in _DEFINED_HANDLER_NAMES:
+        raise ValueError(f"handler for a tool without a definition: {name}")
     code = handler.__code__
     accepted = set(code.co_varnames[: code.co_argcount + code.co_kwonlyargcount])
     wanted = tuple(p for p in _TOOL_CONTEXT_PARAMS if p in accepted)
@@ -222,6 +239,10 @@ _TOOL_DEFS_BY_NAME: dict[str, dict] = {
     definition["name"]: definition
     for definition in (*_ENTITY_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *mesa_tool_defs())
 }
+# Registry names of the defined tools: a native tool registers under its internal name.
+_DEFINED_HANDLER_NAMES: frozenset[str] = frozenset(
+    _NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(name, name) for name in _TOOL_DEFS_BY_NAME
+)
 
 
 

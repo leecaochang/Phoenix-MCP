@@ -92,8 +92,8 @@ def register_recovery_adapter(snapshot_type: str, adapter: RecoveryAdapter) -> N
     """Claim one recovery snapshot type the core leaves to an edition; each is claimed once."""
     if snapshot_type not in _CLAIMABLE_SNAPSHOT_TYPES or snapshot_type in RECOVERY_ADAPTERS:
         raise ValueError(f"recovery snapshot type {snapshot_type!r} cannot be claimed")
-    if not set(adapter.caps) <= set(EDITION.recovery_caps):
-        raise ValueError("a recovery adapter's capabilities must be declared in recovery_caps")
+    if not adapter.caps or not set(adapter.caps) <= set(EDITION.recovery_caps):
+        raise ValueError("a recovery adapter needs capabilities, all declared in recovery_caps")
     RECOVERY_ADAPTERS[snapshot_type] = adapter
 
 
