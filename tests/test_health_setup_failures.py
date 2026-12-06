@@ -8,6 +8,7 @@ setup and loader lines name the integration in the message, and every warning is
 
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -51,9 +52,22 @@ async def test_an_integration_that_is_found_but_never_started_offers_a_reload(ha
     entry = MockConfigEntry(domain="sun", state=ConfigEntryState.NOT_LOADED)
     entry.add_to_hass(hass)
     assert "sun" not in hass.config.components
-    finding = _broken(await sections.integrations(_ctx(hass)))[entry.entry_id]
+    ctx = _ctx(hass)
+    ctx.data.health_store.first_seen[f"entry|{entry.entry_id}|not_set_up"] = (utcnow() - timedelta(days=1)).isoformat()
+    finding = _broken(await sections.integrations(ctx))[entry.entry_id]
     assert finding.fix == {"kind": "reload_integration", "tool": "reload_integration", "target": entry.entry_id}
     assert finding.evidence["reason"] == sections._NOT_SET_UP_REASON
+
+
+async def test_an_integration_found_but_not_set_up_waits_out_the_grace(hass):
+    # Home Assistant runs once start-up passes its wait, while a slow integration may still be setting up.
+    entry = MockConfigEntry(domain="sun", state=ConfigEntryState.NOT_LOADED)
+    entry.add_to_hass(hass)
+    ctx = _ctx(hass)
+    assert entry.entry_id not in _broken(await sections.integrations(ctx))
+    grace = timedelta(minutes=ctx.settings.offline_grace_minutes)
+    ctx.data.health_store.first_seen[f"entry|{entry.entry_id}|not_set_up"] = (utcnow() - grace * 2).isoformat()
+    assert entry.entry_id in _broken(await sections.integrations(ctx))
 
 
 async def test_a_failed_yaml_setup_is_reported_until_it_loads(hass):

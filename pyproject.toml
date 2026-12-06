@@ -5,7 +5,7 @@ asyncio_default_fixture_loop_scope = "function"
 # Home Assistant installs its httpx alias before respx is imported.
 addopts = "-p no:respx --strict-markers --strict-config"
 # Skipped outside CI unless --crash-tests is given (tests/conftest.py).
-markers = ["crashes_interpreter: ends a child Python interpreter in C on purpose", "fail_open: the test makes a Home Assistant read fail behind a fail-open default on purpose"]
+markers = ["crashes_interpreter: ends a child Python interpreter in C on purpose", "fail_open(reason): the test function makes a Home Assistant read fail behind a fail-open default on purpose; the reason names the failure (tests/conftest.py)"]
 # Per test, fixtures included. A hang fails with every thread's stack instead of
 # holding the job until its limit. Far above the slowest test, so load cannot reach it.
 timeout = 120

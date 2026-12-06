@@ -56,6 +56,23 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 _Outcome = TypeVar("_Outcome")
+# A provider refusing every request (a revoked key, a rate limit) warns once per kind, status and
+# reason in this many seconds, then at debug: each request's receipt still keeps its status and
+# sentence, so the Home Assistant log need not repeat them at the request rate.
+_REFUSAL_WARNING_SECONDS = 900.0
+_refusal_warned: dict[tuple[str, int, str], float] = {}
+
+
+def _log_refusal(kind: str, status: int, reason: str, detail: str) -> None:
+    """Log a provider's refusal at WARNING once per window for its kind, status and reason."""
+    now = monotonic()
+    key = (kind, status, reason)
+    last = _refusal_warned.get(key)
+    level = logging.DEBUG if last is not None and now - last < _REFUSAL_WARNING_SECONDS else logging.WARNING
+    if level == logging.WARNING:
+        _refusal_warned[key] = now
+    _LOGGER.log(level, "Decision provider %s answered HTTP %s (%s): %s", kind, status, reason,
+                detail or "no error message")
 
 
 async def _evaluate_guarded(
@@ -567,8 +584,7 @@ class DecisionProvider:
             receipt["http_status"] = response.status
             if detail:
                 receipt["provider_detail"] = detail
-        _LOGGER.warning("Decision provider %s answered HTTP %s (%s): %s", self.cfg.kind, response.status, reason,
-                        detail or "no error message")
+        _log_refusal(str(self.cfg.kind), response.status, reason, detail)
         return reason
 
     def _http_error_class(self, status: int, text: str) -> str:

@@ -236,6 +236,9 @@ class HealthStore:
                                if isinstance(value, dict)}
 
     def _payload(self) -> dict[str, Any]:
+        """The saved record; trims ``first_seen`` to the newest entries, as loading does, so it stays bounded between restarts."""
+        if len(self.first_seen) > _MAX_REVIEWS:
+            self.first_seen = dict(list(self.first_seen.items())[-_MAX_REVIEWS:])
         return {
             "settings": self.settings.to_dict(),
             "exclusions": self.exclusions,

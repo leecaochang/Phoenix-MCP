@@ -73,7 +73,7 @@ Eller installer det selv.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro er en annen utgave, som installeres fra [sitt eget repository](https://github.com/leecaochang/Phoenix-MCP-Pro) i stedet for fra Markedsplassen. Den legger til det Markedsplassen ikke tillater, som å endre YAML-konfigurasjonen din, filer og ESPHome-enhetsfiler, og flere reparasjoner i Helsesjekk. Hver Pro-kapabilitet starter på Nekt for hver tilgangsnøkkel.
+Phoenix MCP Pro er en annen utgave, som installeres fra [sitt eget repository](https://github.com/leecaochang/Phoenix-MCP-Pro) i stedet for fra Markedsplassen. Den legger til det Markedsplassen ikke tillater, som å endre YAML-konfigurasjonen din, filer og ESPHome-enhetsfiler, og flere reparasjoner i Helsesjekk. Nøkler med en persona som inkluderer Pro-kapabiliteter, får dem på Bekreft, og alle andre Pro-kapabiliteter starter på Nekt.
 
 Pro erstatter denne utgaven, og tilgangsnøklene og innstillingene dine beholdes. Siden **Phoenix MCP Pro** i veiledningen forklarer hvordan du bytter, og hvordan du går tilbake.
 <!-- ha-marketplace:exclude-end -->

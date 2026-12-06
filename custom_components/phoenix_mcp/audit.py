@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import heapq
+import ipaddress
 import itertools
 import json
 import logging
@@ -60,28 +61,60 @@ _INTERNAL_SOURCES = frozenset({
     AGENT_CHAT_CLIENT_IP, ASSIST_CLIENT_IP, VOICE_AGENT_CLIENT_IP, AI_TASK_CLIENT_IP, HOME_COMPANION_CLIENT_IP,
     HEALTH_CLIENT_IP,
 })
-# Payload keys that hold entity IDs, hidden with the resource when Log entity IDs is off.
+# Payload keys that hold entity IDs, hidden with the resource when Log entity IDs is off, and
+# the endings of keys that name one (a MESA profile's presence_entity).
 _ENTITY_KEYS = frozenset({"entity_id", "entity_ids", "entity", "entities"})
+_ENTITY_KEY_ENDINGS = ("_entity", "_entities", "_entity_id", "_entity_ids")
+# Longer than any written IPv6 address with a zone, so a long text is never parsed.
+_ADDRESS_MAX_CHARS = 64
+
+
+def _entity_key(key: Any) -> bool:
+    return isinstance(key, str) and (key in _ENTITY_KEYS or key.endswith(_ENTITY_KEY_ENDINGS))
 
 
 def _without_entity_ids(value: Any, depth: int = 0) -> Any:
-    """Return a payload with nothing that identifies an entity.
+    """Return a payload with no field that identifies an entity.
 
     Entity-ID fields are replaced, and a tool's arguments keep only their names, leaving out
-    dotted names, as any argument can identify an entity.
+    dotted names, as any argument can identify an entity. Free text keeps what it says.
     """
     if depth > CONVERSATION_LOG_MAX_DEPTH:
         return _REDACTED
     if isinstance(value, dict):
         return {
             k: _argument_names(v) if k == "arguments"
-            else _REDACTED if k in _ENTITY_KEYS
+            else _REDACTED if _entity_key(k)
             else _without_entity_ids(v, depth + 1)
             for k, v in value.items()
         }
     if isinstance(value, list):
         return [_without_entity_ids(v, depth + 1) for v in value]
     return value
+
+
+def _is_address(value: str) -> bool:
+    if len(value) > _ADDRESS_MAX_CHARS:
+        return False
+    try:
+        ipaddress.ip_address(value.strip())
+    except ValueError:
+        return False
+    return True
+
+
+def _without_addresses(value: Any, depth: int = 0) -> Any:
+    """Return a payload with every value that is an IP address replaced.
+
+    A tool call's arguments keep theirs, as the Guide says, and so does free text.
+    """
+    if depth > CONVERSATION_LOG_MAX_DEPTH:
+        return _REDACTED
+    if isinstance(value, dict):
+        return {k: v if k == "arguments" else _without_addresses(v, depth + 1) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_without_addresses(v, depth + 1) for v in value]
+    return _REDACTED if isinstance(value, str) and _is_address(value) else value
 
 
 def _argument_names(arguments: Any) -> Any:
@@ -148,7 +181,21 @@ MAX_AUDIT_FIELD_LEN = 256
 
 
 def _logged_payload(payload: Any) -> str | None:
-    """Return a payload as the audit log keeps it: redacted, then capped, or None.
+    """Return a payload as the audit log keeps it: redacted, then capped, or None."""
+    clean = _scrubbed_payload(payload)
+    if clean is None:
+        return None
+    return clean if len(clean) <= MAX_AUDIT_PAYLOAD_BYTES else clean[:MAX_AUDIT_PAYLOAD_BYTES] + "...[truncated]"
+
+
+def stored_payload_size(payload: Any) -> int:
+    """Length of a payload as the audit log stores it, before the row cap; 0 if it is left out."""
+    clean = _scrubbed_payload(payload)
+    return 0 if clean is None else len(clean)
+
+
+def _scrubbed_payload(payload: Any) -> str | None:
+    """Return a payload redacted, uncapped, or None.
     Uses the Conversation Log's sanitizer, which also hides device codes and bounds the scan,
     so a hidden value costs nothing and what does not fit leaves with its key. A clipped or
     legacy string is cleaned as text. A payload that cannot be sanitized is left out, never
@@ -175,7 +222,7 @@ def _logged_payload(payload: Any) -> str | None:
     except Exception as error:  # never keep the raw value
         log_internal_failure(_LOGGER, "audit_payload_sanitize", error)
         return None
-    return clean if len(clean) <= MAX_AUDIT_PAYLOAD_BYTES else clean[:MAX_AUDIT_PAYLOAD_BYTES] + "...[truncated]"
+    return clean
 
 
 def generate_request_id() -> str:
@@ -354,6 +401,8 @@ class AuditLog:
 
         if payload is not None and not settings.log_entity_names:
             payload = _without_entity_ids(payload)
+        if payload is not None and not settings.log_client_ip:
+            payload = _without_addresses(payload)
         logged_payload = None if payload is None else _logged_payload(payload)
 
 

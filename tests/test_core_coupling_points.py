@@ -16,7 +16,6 @@ import inspect
 import pathlib
 import re
 
-import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.helpers import entity_registry as er, service as ha_service
 from homeassistant.helpers.storage import Store
@@ -150,9 +149,14 @@ async def test_store_still_writes_through_the_method_phoenix_overrides(hass: Hom
 
 
 def test_zigpy_coordinator_field():
-    """radio.py reads ControllerApplication._device and ZHA's websocket shapes; neither is in the test venv."""
-    application = pytest.importorskip("zigpy.application", reason="zigpy is not installed; the ZHA emulator entry covers it")
-    assert "_device" in ast.unparse(ast.parse(pathlib.Path(application.__file__).read_text(encoding="utf-8")))
+    """radio.py reads the coordinator as `getattr(app, "_device", None)` off zigpy's
+    ControllerApplication; without it the topology loses its root without an error. zigpy
+    is pinned in both test stacks; ZHA's websocket shapes are not, and the ZHA emulator
+    entry covers them."""
+    from zigpy.application import ControllerApplication
+
+    coordinator = inspect.getattr_static(ControllerApplication, "_device")
+    assert isinstance(coordinator, property) and coordinator.fget is not None
 
 
 def test_entity_trigger_and_condition_classes_keep_the_primary_flag():
@@ -162,7 +166,7 @@ def test_entity_trigger_and_condition_classes_keep_the_primary_flag():
     from homeassistant.helpers.trigger.entity_trigger import EntityTriggerBase
 
     assert isinstance(EntityTriggerBase._primary_entities_only, bool)
-    assert isinstance(getattr(EntityConditionBase, "_primary_entities_only", True), bool)
+    assert isinstance(EntityConditionBase._primary_entities_only, bool)
 
 
 async def test_system_log_keeps_the_records_get_logs_reads(hass: HomeAssistant):

@@ -3,8 +3,9 @@
 Built on Home Assistant's real device and entity registries. A disabled entity still counts as an
 entity; a disabled device, a service, a hub, a parent of child devices, a device whose integration is
 not running, and a device younger than a day are never reported. A child device is checked like any
-other. When its one integration can remove a device the fix asks it to through remove_device, and the
-Health grant may make exactly that call; otherwise the step is Home Assistant's.
+other. When its one integration can remove a device and MESA would not refuse a device with no
+entity, the fix asks it to through remove_device, and the Health grant may make exactly that call;
+otherwise the step is Home Assistant's.
 """
 
 from __future__ import annotations
@@ -19,16 +20,22 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.phoenix_mcp.health import tidy
+from custom_components.phoenix_mcp.access_key_store import GlobalSettings
+from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.health import sections, tidy
 from custom_components.phoenix_mcp.health.fixes import health_call_refusal
+from custom_components.phoenix_mcp.mesa import async_setup_mesa
+from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.health.context import ScanContext
 from custom_components.phoenix_mcp.health.store import HealthSettings
 from custom_components.phoenix_mcp.policy_engine import Permission
+from tests.runtime_fixtures import mesa_off_store
 
 
-def _ctx(hass, *, days: float = 2, exclusions=None) -> ScanContext:
-    return ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), exclusions or {}, frozenset(),
+def _ctx(hass, *, days: float = 2, exclusions=None, data=None) -> ScanContext:
+    data = data or PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    return ScanContext(hass, data, MagicMock(), HealthSettings(), exclusions or {}, frozenset(),
                        utcnow() + timedelta(days=days))
 
 
@@ -121,6 +128,31 @@ async def test_a_device_its_integration_can_remove_gets_the_removal_fix(hass, ga
     assert health_call_refusal(scope, "remove_device", {"device_id": device.id, "config_entry_id": garden.entry_id}) is None
     for refused in ({"device_id": "other"}, {"device_id": device.id, "name": "Valve"}):
         assert health_call_refusal(scope, "remove_device", refused), refused
+
+
+@pytest.mark.parametrize(("mode", "stored_profile", "offered"), [
+    ("off", False, True),
+    ("advisory", False, True),
+    ("advisory", True, False),
+    ("enforced", False, False),
+], ids=["off", "advisory", "advisory_with_profile", "enforced"])
+async def test_the_removal_fix_is_offered_only_where_mesa_lets_it_run(hass, garden, mode, stored_profile, offered):
+    # A device with no entity gives MESA nothing to resolve policy through; where MESA then refuses,
+    # remove_device always would, so the step stays Home Assistant's.
+    device = _device(hass, garden, "Old valve")
+    store = mesa_off_store()
+    store.get_settings.return_value = GlobalSettings(mesa_mode=mode)
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=await async_setup_mesa(hass, mode))
+    if stored_profile:
+        data.mesa.store.set_device_profile(device.id, SemanticProfile.from_dict(
+            device.id, {"semantic_profile": {"operational_boundaries": {"control_mode": "prohibited"}}},
+            default_origin=MetadataOrigin.USER))
+    ctx = _ctx(hass, data=data)
+    [finding] = sections._runnable_removals(ctx, await _found(hass, ctx, hook=lambda *_args: True))
+    if offered:
+        assert finding.fix == {"kind": "device_remove", "tool": "remove_device", "target": device.id}
+    else:
+        assert finding.fix is None and finding.manual == "remove_in_ha"
 
 
 async def test_a_bluetooth_adapter_has_no_entity_by_design(hass):

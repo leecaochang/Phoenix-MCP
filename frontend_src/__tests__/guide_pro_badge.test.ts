@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { EDITION } from "../edition/active";
 import { topicSections } from "../guide/search";
 import { renderTopic } from "../shell/guide";
+import { t } from "../i18n";
 
 const BODY = "## Writing {#writing}\n\n### Write files {{pro}} {#file-write}\n\nChanges files.";
 
@@ -22,6 +23,10 @@ describe("the PRO badge", () => {
       expect(badge).not.toBeNull();
       expect(badge![0]).toContain('data-guide-topic="topic.pro"');
       expect(badge![1]).toBe("PRO");
+      // Its name says where it goes, not just "PRO", and is the catalog's.
+      expect(badge![0]).toContain(`aria-label="${t("guide.proBadgeName")}"`);
+      expect(t("guide.proBadgeName")).toMatch(/Pro/);
+      expect(t("guide.proBadgeName")).not.toBe("guide.proBadgeName");
     }
   });
 

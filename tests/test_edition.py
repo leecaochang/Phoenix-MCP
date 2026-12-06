@@ -243,17 +243,6 @@ def test_the_core_builder_allowlist_holds_no_forbidden_command():
     assert _ALLOWED_COMMANDS == ESPHOME_BUILDER_ALLOWED_COMMANDS | edition.EDITION.builder_commands
 
 
-@pytest.mark.parametrize("resource_type", ["file", "yaml_config", "esphome_yaml"])
-def test_the_conversation_log_keeps_a_file_version_as_written(resource_type):
-    from custom_components.phoenix_mcp.tool_common import _logged_side
-
-    # Only the administrator reads the log, which masks what signs someone in as it saves.
-    side = {"content": "wifi:\n  password: hunter2hunter2\n", "path": "x"}
-    assert _logged_side(resource_type, side) == side
-    assert _logged_side("automation", {"alias": "x"}) == {"alias": "x"}
-    assert _logged_side(resource_type, None) is None
-
-
 @pytest.mark.parametrize("spec", [
     EditionSpec(name=EDITION_PRO, health_repair_actions=("recorder_exclude",)),  # no description sentence
     EditionSpec(name=EDITION_PRO, health_repair_actions=("Bad-Name",), health_repair_text="x"),

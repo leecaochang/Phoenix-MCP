@@ -4,7 +4,7 @@ A restart resets an entity's last_changed, so a problem sensor's time comes from
 run of "on"; a crash names its error, when the newest dump was written and the crashing
 thread's frames; a problem sensor names its integration and its device's other readings, never
 an excluded one; a growing age is not a change that wakes an "ignore until it changes", and a
-different list of missing entities is.
+different list of missing entities is. The first-seen times stay bounded when saved.
 """
 
 from __future__ import annotations
@@ -15,7 +15,9 @@ from types import SimpleNamespace
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.health import sections
+from custom_components.phoenix_mcp.health import store as store_module
 from custom_components.phoenix_mcp.health.findings import Finding
+from custom_components.phoenix_mcp.health.store import HealthStore
 
 
 def test_a_reported_state_holds_since_its_run_began_not_since_the_last_restart():
@@ -112,3 +114,13 @@ async def test_an_update_offered_today_carries_its_age_in_hours(hass):
 def test_a_battery_empty_within_a_day_carries_its_hours():
     assert sections._empty_in(0.25) == {"days": 0, "hours": 6.0}
     assert sections._empty_in(9.6) == {"days": 10, "hours": 230.4}
+
+
+def test_first_seen_times_stay_bounded_between_restarts():
+    # A scan adds keys as it goes; saving keeps the newest ones, the same rule loading applies.
+    store = HealthStore()
+    limit = store_module._MAX_REVIEWS
+    store.first_seen = {f"entry|{index}|setup_error": "2026-01-01T00:00:00+00:00" for index in range(limit + 20)}
+    saved = store._payload()["first_seen"]
+    assert len(saved) == limit and "entry|19|setup_error" not in saved and f"entry|{limit + 19}|setup_error" in saved
+    assert store.first_seen == saved

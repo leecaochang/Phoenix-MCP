@@ -1,8 +1,9 @@
 """Guard: the declared Home Assistant floor must match what the code imports.
 
-`MIN_HA_VERSION` is a compatibility claim that HACS reads from `hacs.json` and
-trusts. If it names a release that lacks an API imported at module level, the
-install proceeds and then raises `ImportError` before setup finishes. The suite
+`MIN_HA_VERSION` is a compatibility claim that Home Assistant's Marketplace (and
+HACS before it) reads from `hacs.json` and trusts. If it names a release that
+lacks an API imported at module level, the install proceeds and then raises
+`ImportError` before setup finishes. The suite
 runs on one modern HA, so the checks here are the ones that work offline:
 
   1. The number is stated identically in every file that restates it.
@@ -49,6 +50,9 @@ FLOOR = _version(MIN_HA_VERSION)
 # it can never constrain the floor. Anything with a real version was checked
 # against that tag's source at
 # https://raw.githubusercontent.com/home-assistant/core/<tag>/<path>.
+# "2026.7.0" was the floor when those names were recorded: each was checked present
+# there and its first release was not looked up, so the value only bounds it from
+# above. The floor has since moved to 2026.11, which the floor CI job runs.
 KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     # Entity-command feature exports verified in each component's 2024.5.0
     # __init__.py, older than any claimed floor.
@@ -78,7 +82,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "PLATFORM_SCHEMA": "0.0.0",
     },
     "homeassistant.components.frontend": {
-        # Present in the 2026.7.0 floor stack (HassKey since 2024.6.0).
+        # Present in 2026.7.0, an earlier floor (HassKey since 2024.6.0).
         "DATA_EXTRA_JS_URL_ES5": "0.0.0",
         "DATA_DEFAULT_DARK_THEME": "0.0.0",
         "DATA_DEFAULT_THEME": "0.0.0",
@@ -136,9 +140,9 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "SensorStateClass": "0.0.0",
     },
     "homeassistant.components.sensor.const": {
-        # Health tidy-ups read the classes each unit allows; verified present in the 2026.7.0 tag.
+        # Health tidy-ups read the classes each unit allows; verified present in 2026.7.0.
         "DEVICE_CLASS_UNITS": "2026.7.0",
-        # set_entity judges a sensor unit as the sensor does; verified present in the 2026.7.0 stack.
+        # set_entity judges a sensor unit as the sensor does; verified present in 2026.7.0.
         "SensorDeviceClass": "2026.7.0",
         "UNIT_CONVERTERS": "2026.7.0",
     },
@@ -215,7 +219,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "EVENT_DATA_ENTRY_FLOW_PROGRESSED": "0.0.0",
         "FlowResultType": "0.0.0",
         "UnknownFlow": "0.0.0",
-        # Form sections; verified present in the 2026.7.0 reference stack.
+        # Form sections; verified present in 2026.7.0.
         "section": "2026.7.0",
     },
     "homeassistant.exceptions": {
@@ -227,21 +231,21 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     },
     "homeassistant.components.homeassistant.scene": {"PLATFORM_SCHEMA": "0.0.0"},
     "homeassistant.helpers.hassio": {
-        # The Security Checkup's apps section; verified present in the 2026.7.0 reference stack.
+        # The Security Checkup's apps section; verified present in 2026.7.0.
         "is_hassio": "2026.7.0",
     },
     "homeassistant.helpers.device_registry": {
-        # Health tidy-ups skip service devices; verified present in the 2026.7.0 tag.
+        # Health tidy-ups skip service devices; verified present in 2026.7.0.
         "DeviceEntryType": "2026.7.0",
     },
     "homeassistant.helpers": {
         "area_registry": "0.0.0",
         # Verified absent in 2024.3.3, present in 2024.4.0.
         "category_registry": "2024.4.0",
-        # Verified present in the 2026.7.0 reference stack.
+        # Verified present in 2026.7.0.
         "chat_session": "2026.7.0",
         # Automation helpers whose validate, initialize and check entry points test_trigger
-        # and test_condition call, verified in the 2026.7.0 reference stack and long older.
+        # and test_condition call, verified in 2026.7.0 and long older.
         "condition": "0.0.0",
         "service": "0.0.0",
         "config_validation": "0.0.0",
@@ -259,7 +263,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "llm": "2026.7.0",
         "sun": "0.0.0",
         # Core's target expansion, which test_trigger uses to prove a target's reach.
-        # Verified present in the 2026.7.0 reference stack.
+        # Verified present in 2026.7.0.
         "target": "2026.7.0",
         "trace": "0.0.0",
         "trigger": "0.0.0",
@@ -548,7 +552,7 @@ def test_the_floor_is_stated_identically_everywhere() -> None:
     hacs = json.loads((ROOT / "hacs.json").read_text(encoding="utf-8"))
     assert hacs["homeassistant"] == MIN_HA_VERSION, (
         f"hacs.json says {hacs['homeassistant']}, const.py says {MIN_HA_VERSION}. "
-        "HACS reads hacs.json to decide whether an install may proceed."
+        "The Marketplace reads hacs.json to decide whether an install may proceed."
     )
 
     readme = (ROOT / "README.md").read_text(encoding="utf-8")

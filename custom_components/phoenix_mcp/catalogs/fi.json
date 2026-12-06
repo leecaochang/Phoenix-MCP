@@ -3674,7 +3674,8 @@
       "welcomeSearchHint": "Kokeile ”{word}”",
       "searchHistory": "Hakuhistoria",
       "proBadge": "PRO",
-      "proBadgeTitle": "Saatavilla vain Phoenix MCP Prossa. Valitse lukeaksesi lisää."
+      "proBadgeTitle": "Saatavilla vain Phoenix MCP Prossa. Valitse lukeaksesi lisää.",
+      "proBadgeName": "Vain Phoenix MCP Prossa: avaa Phoenix MCP Pro -sivu"
     },
     "logs": {
       "filters": "Suodattimet",

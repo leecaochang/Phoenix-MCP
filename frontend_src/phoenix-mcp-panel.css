@@ -591,13 +591,15 @@
 .phx-help-text.is-idle { color: var(--phx-text-2); }
 
 /* The Guide: a window of its own outside the workspace, fixed on screen. */
-/* A section only Phoenix MCP Pro has, in the Marketplace edition's Guide: a small link to the Pro page. */
+/* A section only Phoenix MCP Pro has, in the Marketplace edition's Guide: a small link to the Pro page,
+   underlined at rest so it reads as a link without relying on colour. */
 .phx-guide-body .phx-pro-badge {
   display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; vertical-align: middle;
-  font-size: 10px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.5; text-decoration: none;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.04em; line-height: 1.5;
+  text-decoration: underline; text-underline-offset: 2px;
   background: var(--phx-info-bg); color: var(--phx-text);
 }
-.phx-guide-body .phx-pro-badge:hover, .phx-guide-body .phx-pro-badge:focus-visible { text-decoration: underline; }
+.phx-guide-body .phx-pro-badge:hover, .phx-guide-body .phx-pro-badge:focus-visible { text-decoration-thickness: 2px; }
 
 .phx-guide {
   position: fixed;
@@ -888,6 +890,9 @@
 /* Review reads as Finding Details does (see the details windows block): its title as a finding's name. */
 .phx-review-title { margin: 0; font-size: 1.1em; font-weight: 600; overflow-wrap: anywhere; }
 .phx-review-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* A value the request asks for: its label over the field, on a line of its own above Approve and Reject. */
+.phx-review-secret { display: flex; flex-direction: column; gap: 4px; flex: 1 1 100%; min-width: 0; }
+.phx-review-secret > .approval-reason-input { max-width: 28em; }
 /* The reason and its two buttons on one line, in place of Approve and Reject: the field takes what the buttons leave. */
 .phx-review .approval-reject-row.phx-review-reason { flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 0; }
 .phx-review-reason > .btn { flex: none; }

@@ -33,7 +33,7 @@ from .const import (
 )
 from .helpers import RepeatedFailureLog, log_internal_failure
 from .policy_engine import is_sensitive_key
-from .redaction import redact_secrets_in_text, scrub_sign_in_credentials
+from .redaction import redact_secrets_in_text, scrub_sign_in_credentials, signs_in
 from .time_text import parse_datetime
 
 _LOGGER = logging.getLogger(__name__)
@@ -71,26 +71,6 @@ def service_context(obj: dict, inherited: bool = False) -> bool:
     return inherited or isinstance(obj.get("service"), (str, dict)) or (
         isinstance(obj.get("action"), str) and obj["action"].startswith(("alarm_control_panel.", "lock."))
     ) or _names_guarded_domain(obj.get("domain"))
-
-
-def redact_device_codes(value: Any, _service: bool = False, _depth: int = 0) -> Any:
-    """Hide device codes (`pin`, `psk`, `encryption_key`, and `code` in a service context) by key.
-
-    Only the keys change, so a dashboard or automation in the value keeps its shape;
-    `sanitized` also rewrites text and media, which an admin preview must not lose.
-    """
-    if _depth > CONVERSATION_LOG_MAX_DEPTH:
-        return value
-    if isinstance(value, dict):
-        service = service_context(value, _service)
-        return {
-            key: _REDACTED if isinstance(key, str) and sensitive_key(key, service)
-            else redact_device_codes(item, service or key in {"service", "service_data"}, _depth + 1)
-            for key, item in value.items()
-        }
-    if isinstance(value, list):
-        return [redact_device_codes(item, _service, _depth + 1) for item in value]
-    return value
 
 
 def _names_guarded_domain(value: Any) -> bool:
@@ -157,7 +137,8 @@ def sanitized(
     node and character costs one, a hidden value costs nothing, and a key that does not fit
     leaves with its value. ``operator`` is the Conversation Log's own copy, which only an
     administrator reads and no model is given: it masks only what signs someone in
-    (scrub_sign_in_credentials) and private binding keys, and keeps every other value as written.
+    (scrub_sign_in_credentials in text, signs_in by key) and private binding keys, and keeps every
+    other value as written.
     """
     remaining = max_bytes
     nodes = 0
@@ -251,7 +232,7 @@ def sanitized(
                     budget = 0
                     break
                 safe_key = text(key)
-                if key.startswith("_") or (not operator and sensitive_key(key, service)):
+                if key.startswith("_") or (signs_in(key, item) if operator else sensitive_key(key, service)):
                     result[safe_key] = _REDACTED
                 elif key in {"blob", "base64"}:
                     result[safe_key] = "<attachment omitted>"
@@ -535,19 +516,28 @@ class ConversationLog:
         self._dirty = True
 
     def _bound(self, entry: dict) -> None:
-        # Compact evidence before dropping event headers. Outcome bookkeeping is
+        # Compact evidence before dropping event headers: first the operator copies, which the
+        # masked payload still stands in for, then the payloads. Outcome bookkeeping is
         # independent, so neither operation can erase a refusal or late approval.
+        budget = self.entry_budget - CONVERSATION_LOG_RESERVE_BYTES
+        copies_dropped = False
         for event in entry["events"]:
-            if self._sizes[entry["id"]] <= self.entry_budget - CONVERSATION_LOG_RESERVE_BYTES:
+            if self._sizes[entry["id"]] <= budget:
+                break
+            if event.pop("operator_payload", None) is not None:
+                copies_dropped = True
+                self._changed(entry, "events")
+        for event in entry["events"]:
+            if self._sizes[entry["id"]] <= budget:
                 break
             if event.get("payload") is not None:
                 event.update(payload=None, omission="size_limit")
                 self._changed(entry, "events")
-        while entry["events"] and self._sizes[entry["id"]] > self.entry_budget - CONVERSATION_LOG_RESERVE_BYTES:
+        while entry["events"] and self._sizes[entry["id"]] > budget:
             entry["events"].pop(0)
             entry["omitted_events"] += 1
             self._changed(entry, "events", "omitted_events")
-        if entry["omitted_events"] or any(e.get("omission") == "size_limit" for e in entry["events"]):
+        if copies_dropped or entry["omitted_events"] or any(e.get("omission") == "size_limit" for e in entry["events"]):
             if "size_limit" not in entry["omissions"]:
                 entry["omissions"].append("size_limit")
             self._changed(entry, "omissions")

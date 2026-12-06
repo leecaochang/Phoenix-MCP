@@ -3163,7 +3163,8 @@ async def _history_states(hass: HomeAssistant, start: Any, end: Any, entity_ids:
 def _recorded_state(row: dict) -> str | None:
     """A history row's state, or None where the recorder stored the entity's removal.
 
-    Home Assistant records a removed entity as a row whose state is the empty string.
+    Home Assistant records a removed entity as a row whose state is the empty string. A cleared text
+    value is recorded the same way and its attributes may be unrecorded, so it reads as None too.
     """
     return row.get("state") or None
 

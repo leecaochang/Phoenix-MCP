@@ -2461,17 +2461,8 @@ async def test_context_json_entity_with_hint(hass: HomeAssistant):
         from custom_components.phoenix_mcp.policy_engine import Permission
         mock_resolve.return_value = Permission.WRITE
 
-        with patch("custom_components.phoenix_mcp.tool_dispatch.er") as mock_er_mod:
-            with patch("custom_components.phoenix_mcp.tool_dispatch.dr") as mock_dr_mod:
-                mock_registry = MagicMock()
-                mock_registry.async_get.return_value = None
-                mock_er_mod.async_get.return_value = mock_registry
-
-                mock_dev_reg = MagicMock()
-                mock_dr_mod.async_get.return_value = mock_dev_reg
-
-                hass = await _with_states(hass, data, ["switch.relay_1"])
-                payload = _build_context_json(access_key, hass)
+        hass = await _with_states(hass, data, ["switch.relay_1"])
+        payload = _build_context_json(access_key, hass)
 
     entity_entry = next(e for e in payload["entities"] if e["entity_id"] == "switch.relay_1")
     assert entity_entry["hint"] == "Holiday lights power switch"
@@ -2490,17 +2481,8 @@ async def test_context_json_entity_without_hint_has_no_hint_key(hass: HomeAssist
         from custom_components.phoenix_mcp.policy_engine import Permission
         mock_resolve.return_value = Permission.WRITE
 
-        with patch("custom_components.phoenix_mcp.tool_dispatch.er") as mock_er_mod:
-            with patch("custom_components.phoenix_mcp.tool_dispatch.dr") as mock_dr_mod:
-                mock_registry = MagicMock()
-                mock_registry.async_get.return_value = None
-                mock_er_mod.async_get.return_value = mock_registry
-
-                mock_dev_reg = MagicMock()
-                mock_dr_mod.async_get.return_value = mock_dev_reg
-
-                hass = await _with_states(hass, data, ["light.hall"])
-                payload = _build_context_json(access_key, hass)
+        hass = await _with_states(hass, data, ["light.hall"])
+        payload = _build_context_json(access_key, hass)
 
     entity_entry = next(e for e in payload["entities"] if e["entity_id"] == "light.hall")
     assert "hint" not in entity_entry
@@ -2515,13 +2497,8 @@ async def test_context_json_includes_capability_flags(hass: HomeAssistant):
         from custom_components.phoenix_mcp.policy_engine import Permission
         mock_resolve.return_value = Permission.NO_ACCESS
 
-        with patch("custom_components.phoenix_mcp.tool_dispatch.er") as mock_er_mod:
-            with patch("custom_components.phoenix_mcp.tool_dispatch.dr") as mock_dr_mod:
-                mock_er_mod.async_get.return_value = MagicMock()
-                mock_dr_mod.async_get.return_value = MagicMock()
-
-                hass = await _with_states(hass, data, [])
-                payload = _build_context_json(access_key, hass)
+        hass = await _with_states(hass, data, [])
+        payload = _build_context_json(access_key, hass)
 
     assert payload["capability_flags"]["cap_config_read"] == "allow"
     assert payload["capability_flags"]["cap_restart"] == "allow"
@@ -2555,11 +2532,7 @@ async def test_context_endpoint_returns_json_with_format_param(hass: HomeAssista
         query={"format": "json"},
     )
 
-    with patch("custom_components.phoenix_mcp.tool_dispatch.er") as mock_er_mod:
-        with patch("custom_components.phoenix_mcp.tool_dispatch.dr") as mock_dr_mod:
-            mock_er_mod.async_get.return_value = MagicMock()
-            mock_dr_mod.async_get.return_value = MagicMock()
-            result = await view.get(request)
+    result = await view.get(request)
 
     assert result.status == 200
     assert "application/json" in result.content_type

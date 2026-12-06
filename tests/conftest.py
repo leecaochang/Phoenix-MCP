@@ -6,6 +6,7 @@ import contextvars
 import importlib
 import logging
 import os
+import re
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -160,19 +161,50 @@ def isolated_config_dir(hass, tmp_path):
     return tmp_path
 
 
-@pytest.fixture(autouse=True)
-def _no_unexpected_fail_open(request, caplog):
-    """Fail a test in which Phoenix fell back from a failed Home Assistant read, unless the
-    test is marked fail_open: a fallback the test did not cause means its model of Home
-    Assistant is wrong somewhere, which the default would otherwise hide."""
-    from custom_components.phoenix_mcp.helpers import FAIL_OPEN_MARKER
+class _FailOpenRecords(logging.Handler):
+    """Collects Phoenix's fail-open warnings; its own handler, so caplog.clear() keeps them."""
 
-    yield
-    if request.node.get_closest_marker("fail_open"):
+    def __init__(self, marker: str) -> None:
+        super().__init__(level=logging.DEBUG)
+        self.marker = marker
+        self.messages: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.getMessage().startswith(self.marker):
+            self.messages.append(record.getMessage())
+
+
+# Words a fail_open reason needs at the least.
+_FAIL_OPEN_REASON_WORDS = 3
+
+
+@pytest.fixture(autouse=True)
+def _no_unexpected_fail_open(request):
+    """Fail a test in which Phoenix fell back from a failed Home Assistant read, unless the
+    test function itself is marked `fail_open("what the test makes fail")`: a fallback the
+    test did not cause means its model of Home Assistant is wrong somewhere, which the
+    default would otherwise hide. A module or class mark would exempt tests that never
+    asked for it, so it is refused; a marked test must log the fallback it names."""
+    from custom_components.phoenix_mcp import helpers
+
+    own = [mark for mark in request.node.own_markers if mark.name == "fail_open"]
+    if request.node.get_closest_marker("fail_open") and not own:
+        pytest.fail("mark the test function itself with fail_open, not its module or class")
+    reason = own[0].args[0] if own and own[0].args else ""
+    if own and (not isinstance(reason, str) or len(re.findall(r"\w+", reason)) < _FAIL_OPEN_REASON_WORDS):
+        pytest.fail('fail_open needs a reason: @pytest.mark.fail_open("what the test makes fail")')
+    helpers._fail_open_warned.clear()  # each test sees a site's first warning
+    records = _FailOpenRecords(helpers.FAIL_OPEN_MARKER)
+    root = logging.getLogger()
+    root.addHandler(records)
+    try:
+        yield
+    finally:
+        root.removeHandler(records)
+    if own:
+        assert records.messages, f"marked fail_open ({reason}) but Phoenix logged no fallback"
         return
-    fell_back = [record.getMessage() for record in caplog.get_records("call")
-                 if record.getMessage().startswith(FAIL_OPEN_MARKER)]
-    assert not fell_back, f"Phoenix fell back from a failed Home Assistant read: {fell_back}"
+    assert not records.messages, f"Phoenix fell back from a failed Home Assistant read: {records.messages}"
 
 
 # Domains whose real services a test may reach; each sets up with an empty config.
@@ -256,7 +288,7 @@ def esphome_entries(hass):
 
     with (
         patch.object(hass.config_entries, "async_entries", _async_entries),  # Core cannot: load esphome with no device
-        patch.object(hass.config_entries, "async_get_entry", _async_get_entry),  # Core cannot: as above
+        patch.object(hass.config_entries, "async_get_entry", _async_get_entry),  # Core cannot: load esphome with no device
     ):
         yield entries
 

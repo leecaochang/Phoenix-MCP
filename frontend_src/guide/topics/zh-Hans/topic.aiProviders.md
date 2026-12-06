@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.aiProviders", "title": "AI 提供商要求", "parent": "window.settingsProviders", "order": 10, "keywords": ["API 密钥", "账户", "模型", "LLM"], "sectionKeywords": { "provider-kinds": ["Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌", "离线", "本地模型", "区域"], "coding-plans": ["Coding Plan", "Token Plan", "编程工具", "条款", "封禁"], "tool-limits": ["128 个工具", "工具太多"], "billing-limits": ["价格", "计费", "付款", "免费套餐", "每分钟 Token", "限流", "Contributor"] } }
+{ "id": "topic.aiProviders", "title": "AI 提供商要求", "parent": "window.settingsProviders", "order": 10, "keywords": ["API 密钥", "账户", "模型", "LLM"], "sectionKeywords": { "provider-kinds": ["Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌", "离线", "本地模型", "区域", "跨区域", "推理配置文件", "数据驻留"], "coding-plans": ["Coding Plan", "Token Plan", "编程工具", "条款", "封禁"], "tool-limits": ["128 个工具", "工具太多"], "billing-limits": ["价格", "计费", "付款", "免费套餐", "每分钟 Token", "限流", "Contributor"] } }
 ---
 在[添加账户](guide:window.settingsProviders#provider-add)之前，先查看你的提供商需要什么，以及哪些限制会影响 Phoenix。
 
@@ -20,6 +20,8 @@
 - {{label:settings.providerLocalOpenAI}}：你的 llama.cpp、vLLM、Bionic 或 LocalAI 服务器地址，例如 `http://host:8080/v1`。地址没有路径时，Phoenix 会加上 `/v1`。只有服务器需要时才填写 API 密钥。
 
 对于 Amazon Bedrock，如果你的 AWS 账户尚未启用某个模型，即使列出了它，调用仍可能被拒绝。请在 Bedrock 控制台中启用该模型，或另选一个模型。
+
+名称以区域组开头（例如 `us.` 或 `eu.`）的 Bedrock 模型通过跨区域推理配置文件运行。AWS 可能会在该组的任一区域处理它的请求。以 `global.` 开头时，可能是任一 AWS 商业区域。
 
 如果 MiniMax 套餐密钥达到用量上限，该密钥会停止工作，Phoenix 不会重试。要继续使用，请在 MiniMax 控制台中开启自动使用额度，或改用按量付费的密钥。
 

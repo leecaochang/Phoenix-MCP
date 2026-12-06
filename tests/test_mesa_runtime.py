@@ -389,7 +389,7 @@ async def test_trigger_validator_flags_none_entity_behind_device_trigger(
 
 
 @pytest.mark.asyncio
-@pytest.mark.fail_open
+@pytest.mark.fail_open("a registry failure expanding a device target")
 async def test_trigger_validator_reports_a_target_it_could_not_expand(hass: HomeAssistant):
     """A registry failure while expanding a device target marks the automation uninspectable.
 

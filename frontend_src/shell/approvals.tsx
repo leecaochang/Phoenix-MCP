@@ -32,12 +32,23 @@ export const APPROVALS_PAGE = 50;
 /** The server's MAX_BATCH_APPROVALS: a larger batch is refused whole. */
 export const MAX_BATCH_APPROVALS = 50;
 
-/** A pending request past its expiry, which the server closes as Expired instead of running. */
-/** Approving this request needs a value the administrator types in Review. */
-export function needsSecretValue(record: ApprovalRecord): boolean {
-  return typeof record.diff?.approver_input?.name === "string";
+/**
+ * Whether an approval's diff asks the approver for a typed value: its `approver_input` is an
+ * object (not an array) with a string `name`. The server and Agent Chat apply the same test.
+ */
+export function asksForValue(diff: unknown): boolean {
+  if (typeof diff !== "object" || diff === null || Array.isArray(diff)) return false;
+  const input = (diff as { approver_input?: unknown }).approver_input;
+  return typeof input === "object" && input !== null && !Array.isArray(input)
+    && typeof (input as { name?: unknown }).name === "string";
 }
 
+/** Approving this request needs a value the administrator types in Review. */
+export function needsSecretValue(record: ApprovalRecord): boolean {
+  return asksForValue(record.diff);
+}
+
+/** A pending request past its expiry, which the server closes as Expired instead of running. */
 export function isOverdue(r: ApprovalRecord, now: number = Date.now()): boolean {
   const expires = Date.parse(r.expires_at);
   return r.status === "pending" && !Number.isNaN(expires) && expires <= now;

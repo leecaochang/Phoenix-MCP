@@ -73,7 +73,7 @@ Oder installiere es selbst.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro ist eine zweite Ausgabe, die du nicht aus dem Marketplace, sondern aus [ihrem eigenen Repository](https://github.com/leecaochang/Phoenix-MCP-Pro) installierst. Sie ergänzt, was der Marketplace nicht erlaubt, etwa Änderungen an deiner YAML-Konfiguration, an Dateien und an ESPHome-Gerätedateien, sowie weitere Reparaturen im Gesundheitscheck. Jede Pro-Fähigkeit steht bei jedem Zugriffsschlüssel zunächst auf Verweigern.
+Phoenix MCP Pro ist eine zweite Ausgabe, die du nicht aus dem Marketplace, sondern aus [ihrem eigenen Repository](https://github.com/leecaochang/Phoenix-MCP-Pro) installierst. Sie ergänzt, was der Marketplace nicht erlaubt, etwa Änderungen an deiner YAML-Konfiguration, an Dateien und an ESPHome-Gerätedateien, sowie weitere Reparaturen im Gesundheitscheck. Schlüssel, deren Persona Pro-Fähigkeiten enthält, erhalten sie auf Bestätigen, und jede andere Pro-Fähigkeit steht zunächst auf Verweigern.
 
 Pro ersetzt diese Ausgabe, und deine Zugriffsschlüssel und Einstellungen bleiben erhalten. Die Seite **Phoenix MCP Pro** im Leitfaden erklärt, wie du wechselst und wie du zurückwechselst.
 <!-- ha-marketplace:exclude-end -->

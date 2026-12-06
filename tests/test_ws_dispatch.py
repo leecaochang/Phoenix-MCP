@@ -206,8 +206,8 @@ async def test_zha_reconfigure_dispatches_task_via_gateway(hass, monkeypatch):
     zha_helpers.get_zha_gateway = lambda hass: gateway
     zha_pkg = types.ModuleType("homeassistant.components.zha")
     zha_pkg.helpers = zha_helpers
-    monkeypatch.setitem(sys.modules, "homeassistant.components.zha", zha_pkg)
-    monkeypatch.setitem(sys.modules, "homeassistant.components.zha.helpers", zha_helpers)
+    monkeypatch.setitem(sys.modules, "homeassistant.components.zha", zha_pkg)  # Core cannot: ZHA is not in the test venv
+    monkeypatch.setitem(sys.modules, "homeassistant.components.zha.helpers", zha_helpers)  # Core cannot: ZHA is not in the test venv
 
     class _EUI64(str):
         @classmethod

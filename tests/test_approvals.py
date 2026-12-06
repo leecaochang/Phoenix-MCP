@@ -878,8 +878,10 @@ class TestArgsRedaction:
     def test_the_admin_view_shows_args_as_sent_but_masks_what_signs_in(self):
         approval = self._approval()
         approval.args["note"] = "use phx_" + "d" * 64
+        approval.args["wifi"] = "password: hunter2hunter2"
         d = approval.to_dict()
-        assert d["args"]["content"] == "api_key: abc123secret"
+        assert d["args"]["content"] == "api_key: <redacted>"
+        assert d["args"]["wifi"] == "password: hunter2hunter2"
         assert d["args"]["path"] == "author/secrets.yaml"
         assert "phx_" + "d" * 64 not in d["args"]["note"]
 

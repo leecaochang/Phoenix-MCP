@@ -479,13 +479,13 @@ async def test_the_listing_says_when_a_required_field_cannot_be_authorized(hass)
     assert rows["media_player.media_play"]["available"] is True
 
 
+@pytest.mark.fail_open("unreadable service descriptions")
 async def test_unreadable_descriptions_are_logged_once(hass, caplog):
     entity_id = _entity(hass, "light")
     with patch("custom_components.phoenix_mcp.service_targets.async_get_all_descriptions", side_effect=RuntimeError):
         await unbound_service_targets(hass, [entity_id], domain="light", service="turn_on")
         await unbound_service_targets(hass, [entity_id], domain="light", service="turn_off")
     assert caplog.text.count("service descriptions could not be read") == 1
-    caplog.clear()
 
 
 async def test_a_rest_command_keeps_refusing_a_decoy(hass):
@@ -520,7 +520,7 @@ async def test_a_purge_cannot_widen_past_its_resolved_targets(hass, selector):
     assert calls == []
 
 
-@pytest.mark.fail_open
+@pytest.mark.fail_open("unreadable service descriptions")
 async def test_unreadable_descriptions_fall_back_to_the_own_domain_and_the_generic_services(hass, caplog):
     async_mock_service(hass, "music_assistant", "play_media")
     player = _entity(hass, "media_player", "music_assistant")

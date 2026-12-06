@@ -3674,7 +3674,8 @@
       "welcomeSearchHint": "Prova ”{word}”",
       "searchHistory": "Sökhistorik",
       "proBadge": "PRO",
-      "proBadgeTitle": "Endast tillgängligt i Phoenix MCP Pro. Välj för att läsa mer."
+      "proBadgeTitle": "Endast tillgängligt i Phoenix MCP Pro. Välj för att läsa mer.",
+      "proBadgeName": "Endast i Phoenix MCP Pro: öppna sidan Phoenix MCP Pro"
     },
     "logs": {
       "filters": "Filter",

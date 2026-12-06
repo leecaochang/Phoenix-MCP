@@ -2572,6 +2572,18 @@ class TestRemoveZigbeeDevice:
         )
         assert (_body(res)["removed"], _body(res)["verified"]) == (False, False)
 
+    async def test_an_unreadable_device_list_leaves_the_removal_unconfirmed(self, hass, hass_admin_user, radio_env, broker):
+        hass.services.async_register("zha", "remove", AsyncMock())
+        _serve_zha(hass, {"zha/devices": lambda _args: {"unexpected": "shape"}})
+        res = await _call_tool(
+            "remove_zigbee_device", {"device_id": radio_env["zha_bulb"]},
+            _light_access_key(cap_radio_write="allow"), hass, _data(),
+        )
+        assert res[1] == "allowed"
+        body = _body(res)
+        assert (body["removed"], body["verified"]) == (None, None)
+        assert "could not be read" in body["message"] and "Device removed" not in body["message"]
+
     async def test_z2m_allow_removes(self, hass, radio_env, broker):
         hass.config.components.add("mqtt")
         res = await _call_tool(
@@ -3222,8 +3234,8 @@ class TestAnnouncementGating:
 
 
 def test_the_radio_preview_reads_a_child_device_without_core_reports(hass):
-    # manufacturer and model are compatibility shims on a child device.
-    from unittest.mock import patch as _patch
+    # manufacturer and model are compatibility shims on a child device, which Core
+    # reports when integration code reads them; no_core_deprecation_names_phoenix fails on that.
     from pytest_homeassistant.common import MockConfigEntry
     from custom_components.phoenix_mcp.tools.radio import _radio_device_diff_preview
 
@@ -3234,10 +3246,8 @@ def test_the_radio_preview_reads_a_child_device_without_core_reports(hass):
                                           manufacturer="Acme", model="Plug", name="Plug")
     child = registry.async_get_or_create_child(config_entry_id=entry.entry_id, identifiers={("zha", "00:aa-2")},
                                                parent_device_id=parent.id)
-    with _patch("homeassistant.helpers.device_registry.report_usage") as report:
-        preview = _radio_device_diff_preview(child, "00:aa-2")
-        main = _radio_device_diff_preview(registry.async_get(parent.id), "00:aa")
-    report.assert_not_called()
+    preview = _radio_device_diff_preview(child, "00:aa-2")
+    main = _radio_device_diff_preview(registry.async_get(parent.id), "00:aa")
     assert (preview["manufacturer"], preview["model"]) == (None, None)
     assert (main["manufacturer"], main["model"]) == ("Acme", "Plug")
 

@@ -14,6 +14,7 @@ import pytest
 import yaml
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.components.recorder.common import async_wait_recording_done
@@ -590,6 +591,25 @@ class TestCompareState:
         assert outcome == "allowed"
         comp = _json(content)["comparisons"][0]
         assert (comp["state_at_t1"], comp["state_at_t2"], comp["changed"]) == ("on", None, None)
+
+    async def test_a_cleared_text_value_reads_as_unknown_like_a_removal(self, recorder_mock, hass, freezer):
+        """Core records a cleared text helper as the empty string and leaves its own attributes
+        unrecorded, so its row matches a removal's; the tool says unknown rather than guess."""
+        now = utcnow()
+        freezer.move_to(now - timedelta(hours=30))
+        assert await async_setup_component(hass, "input_text", {"input_text": {"note": {"initial": "abc!"}}})
+        await async_wait_recording_done(hass)
+        freezer.move_to(now - timedelta(hours=1))
+        await hass.services.async_call("input_text", "set_value", {"entity_id": "input_text.note", "value": ""},
+                                       blocking=True)
+        await async_wait_recording_done(hass)
+        freezer.move_to(now)
+        key = _access_key()
+        key.permissions = PermissionTree(domains={"input_text": PermissionNode(state="GREEN")})
+        content, outcome, _ = await _call("compare_state", {"entity_id": "input_text.note", "t1": "24h"}, key, hass)
+        assert outcome == "allowed"
+        comp = _json(content)["comparisons"][0]
+        assert (comp["state_at_t1"], comp["state_at_t2"], comp["changed"]) == ("abc!", None, None)
 
     async def test_invalid_t1(self, hass):
         hass.states.async_set("light.kitchen", "on", {})

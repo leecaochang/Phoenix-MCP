@@ -3090,7 +3090,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Compare the state of accessible entities between two times (ISO or relative like 24h, 7d). "
             "Returns each entity's state at each time and whether those two snapshots differ: a change that "
             "reverted in between is not shown (use recent_activity or get_history summary), and changed is null "
-            "when either time has no recorded state."
+            "when either time has no recorded state. An empty state, such as a cleared text helper, reads as null "
+            "too, since Home Assistant records a removal the same way."
         ),
         "cap": "cap_search",
         "inputSchema": {

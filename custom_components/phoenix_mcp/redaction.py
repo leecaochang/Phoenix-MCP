@@ -54,7 +54,7 @@ _AUTH_SCHEME_RE = re.compile(r"(?i)\b((?:bearer|basic|digest)\s+)[A-Za-z0-9._~+/
 # Provider key shapes that carry no key name in front of them.
 _PROVIDER_KEY_RE = re.compile(
     r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{16,}|AKIA[A-Z0-9]{16}|"
-    r"AIza[A-Za-z0-9_-]{30,}|(?:gsk_|xai-|nvapi-)[A-Za-z0-9_-]{20,})\b"
+    r"AIza[A-Za-z0-9_-]{30,}|(?:gsk_|xai-|nvapi-)[A-Za-z0-9_-]{20,}|[sr]k_(?:live|test)_[A-Za-z0-9]{16,})\b"
 )
 
 # Credentials that are a URL's path: a Telegram bot token and Slack and Discord webhook paths.
@@ -113,12 +113,14 @@ def _container_end(text: str, start: int) -> int:
     return len(text)
 
 
-def _redact_keyed_values(text: str, reader: bool = True) -> str:
+def _redact_keyed_values(text: str, reader: bool = True, credential: Callable[[Any], bool] | None = None) -> str:
     """Replace the value of every sensitively named key, a bracketed value whole.
 
-    A reader also masks the keys only readers hide (is_credential_key); a copy masks sensitive keys.
+    A reader also masks the keys only readers hide (is_credential_key); a copy masks sensitive keys;
+    ``credential`` names the keys to mask instead.
     """
-    credential = is_credential_key if reader else is_sensitive_key
+    if credential is None:
+        credential = is_credential_key if reader else is_sensitive_key
     parts: list[str] = []
     cursor = 0
     for match in _KEYED_VALUE_RE.finditer(text):
@@ -157,22 +159,55 @@ def _redact_keyed_pairs(text: str, credential: Any) -> str:
 _PEM_PRIVATE_KEY_RE = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)", re.S)
 
 
+# Names whose value signs someone in: sign-in headers, access and refresh tokens, API keys,
+# OAuth client secrets and private keys. A password or a lock code is not one of them, so the
+# operator's own views keep those as written (user decision).
+_SIGN_IN_KEYS = frozenset({
+    "authorization", "cookie", "set_cookie", "token", "accesstoken", "refreshtoken", "api_key", "apikey",
+    "access_key", "accesskey", "client_secret", "private_key",
+})
+_SIGN_IN_KEY_ENDINGS = ("_token", "_api_key", "_apikey", "_authorization", "_access_key", "_private_key")
+# A query parameter: what follows ? or & up to the next one. Group 2 is the name.
+_URL_QUERY_PARAM_RE = re.compile(r"([?&])([A-Za-z_][\w-]{0,63}+)=([^\s&#\"'<>]++)")
+
+
+def is_sign_in_key(key: Any) -> bool:
+    """Whether a key or header name holds what signs someone in; a dash or space reads as an underscore."""
+    if not isinstance(key, str) or len(key) > 64:
+        return False
+    lowered = key.lower().replace("-", "_").replace(" ", "_")
+    return lowered in _SIGN_IN_KEYS or lowered.endswith(_SIGN_IN_KEY_ENDINGS)
+
+
+def signs_in(key: Any, value: Any) -> bool:
+    """Whether a mapping entry holds a sign-in value: a sign-in key over non-empty text or a container."""
+    return is_sign_in_key(key) and isinstance(value, (str, list, tuple, dict)) and bool(value)
+
+
 def scrub_sign_in_credentials(text: str) -> str:
-    """Mask only what signs someone in somewhere: Phoenix keys, access tokens, authorization headers,
-    provider API keys and private keys. The operator's own views keep everything else as written."""
+    """Mask only what signs someone in somewhere: Phoenix keys, access tokens, sign-in headers,
+    API keys, service URL tokens and private keys. The operator's own views keep everything else,
+    passwords included, as written."""
     text = _PEM_PRIVATE_KEY_RE.sub(_REDACTED_TEXT, text)
     text = _PHOENIX_ACCESS_KEY_SCRUB_RE.sub(_REDACTED_TEXT, text)
     text = _JWT_SCRUB_RE.sub(lambda match: match[1] + _REDACTED_TEXT, text)
     text = _AUTH_SCHEME_RE.sub(lambda match: match[1] + _REDACTED_TEXT, text)
-    return _PROVIDER_KEY_RE.sub(_REDACTED_TEXT, text)
+    text = _PROVIDER_KEY_RE.sub(_REDACTED_TEXT, text)
+    text = _SERVICE_URL_TOKEN_RE.sub(lambda match: f"{match[1] or match[2]}{_REDACTED_TEXT}", text)
+    text = _BARE_SERVICE_TOKEN_RE.sub(_REDACTED_TEXT, text)
+    text = _URL_QUERY_PARAM_RE.sub(
+        lambda match: f"{match[1]}{match[2]}={_REDACTED_TEXT}" if is_sign_in_key(match[2]) else match[0], text)
+    return _redact_keyed_values(text, credential=is_sign_in_key)
 
 
 def scrub_sign_in_structure(value: Any, _depth: int = 0) -> Any:
-    """scrub_sign_in_credentials over every string of a JSON-able structure, keys kept."""
+    """scrub_sign_in_credentials over every string of a JSON-able structure, keys kept, and the
+    whole value of a sign-in key (signs_in) masked."""
     if _depth > 25:
         return _REDACTED_TEXT
     if isinstance(value, dict):
-        return {key: scrub_sign_in_structure(item, _depth + 1) for key, item in value.items()}
+        return {key: _REDACTED_TEXT if signs_in(key, item) else scrub_sign_in_structure(item, _depth + 1)
+                for key, item in value.items()}
     if isinstance(value, (list, tuple)):
         return [scrub_sign_in_structure(item, _depth + 1) for item in value]
     if isinstance(value, str):

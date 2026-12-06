@@ -1083,6 +1083,7 @@ async def _stream_turn_resilient(
     call_seconds: float | None = None,
     rate_limit_wait: float | None = None,
     authority_stop: Callable[[], dict | None] | None = None,
+    added_note: str | None = None,
 ) -> AsyncIterator[dict]:
     """Wrap provider.stream_turn with a bounded retry for a transient connection failure.
     Retries only before any content, until _CONNECT_RETRY_WINDOW_SECONDS, then surfaces the
@@ -1093,6 +1094,7 @@ async def _stream_turn_resilient(
     Before a retry, ``authority_stop`` names the error that ends a turn whose key may no longer
     act, which is yielded instead of sending the request again. A response carrying more than
     AGENT_MAX_TOOL_CALLS_PER_RESPONSE tool calls ends as too_many_tool_calls, none of them run.
+    ``added_note`` is the text Phoenix joined to the last message, which the receipt leaves out.
     """
     loop_time = asyncio.get_running_loop().time
     started = loop_time()
@@ -1110,7 +1112,7 @@ async def _stream_turn_resilient(
         retry = False
         events = _cancelable_provider_events(provider_events(provider.stream_turn(
             session, system_prompt=system_prompt, messages=messages, tools=tools, options=options,
-        ), config=getattr(provider, "cfg", None), messages=messages), cancel, call_deadline)
+        ), config=getattr(provider, "cfg", None), messages=messages, added_note=added_note), cancel, call_deadline)
         # The deadline only covers the wait for a retry's (or a bounded surface's)
         # first event, during which this generator is awaiting the provider, never
         # suspended at a yield.
@@ -2097,6 +2099,7 @@ async def _read_headless_round(
     async for ev in _stream_turn_resilient(
         run.provider, run.session, system_prompt=round_system,
         messages=_with_final_note(run.messages) if final_note else run.messages,
+        added_note=_FINAL_ROUND_SYSTEM.strip() if final_note else None,
         tools=tools, options={"tool_choice": "none"} if final_note else {}, cancel=run.cancel,
         dispatch_started=run.dispatch_started,
         write_started=run.write_started, first_reply_seconds=run.first_reply_seconds,

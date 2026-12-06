@@ -248,7 +248,7 @@ async def test_every_cloud_host_is_scrubbed_with_a_custom_domain(hass, monkeypat
     cloud.CloudNotAvailable = type("CloudNotAvailable", (Exception,), {})
     cloud.async_remote_ui_url = lambda hass: urls[-1]
     cloud.async_remote_ui_urls = lambda hass: urls
-    monkeypatch.setitem(sys.modules, "homeassistant.components.cloud", cloud)
+    monkeypatch.setitem(sys.modules, "homeassistant.components.cloud", cloud)  # Core cannot: remote UI addresses need a signed-in Nabu Casa account
     monkeypatch.setattr(homeassistant.components, "cloud", cloud, raising=False)  # Core cannot: remote UI addresses come from a signed-in Nabu Casa account outside the test process
     hass.config.components.add("cloud")
     assert redact_diagnostics("home.example.net abcdefgh.ui.nabu.casa") == "<redacted-host> <redacted-host>"
@@ -261,12 +261,12 @@ async def test_the_cloud_remote_host_is_scrubbed(hass, monkeypatch):
     cloud.CloudNotAvailable = type("CloudNotAvailable", (Exception,), {})
     cloud.async_remote_ui_url = lambda hass: "https://abcdefgh.ui.nabu.casa"
     cloud.async_remote_ui_urls = lambda hass: ["https://abcdefgh.ui.nabu.casa"]
-    monkeypatch.setitem(sys.modules, "homeassistant.components.cloud", cloud)
+    monkeypatch.setitem(sys.modules, "homeassistant.components.cloud", cloud)  # Core cannot: the installed cloud component does not import here
     hass.config.components.add("cloud")
     assert redact_diagnostics("remote abcdefgh.ui.nabu.casa") == "remote <redacted-host>"
 
 
-@pytest.mark.fail_open
+@pytest.mark.fail_open("identifier reads that raise")
 async def test_a_failed_identifier_read_never_fails_the_scrub(instance, monkeypatch):
     def broken(*_args, **_kwargs):
         raise RuntimeError("read failed")

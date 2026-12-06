@@ -1099,7 +1099,8 @@
       "welcomeReadAbout": "Read more about {page}",
       "welcomeSearchHint": "Try “{word}”",
       "proBadge": "PRO",
-      "proBadgeTitle": "Available only in Phoenix MCP Pro. Select to learn more."
+      "proBadgeTitle": "Available only in Phoenix MCP Pro. Select to learn more.",
+      "proBadgeName": "Only in Phoenix MCP Pro: open the Phoenix MCP Pro page"
     },
     "logs": {
       "filters": "Filters",

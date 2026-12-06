@@ -21,6 +21,7 @@ import { chatNoticeText, failureDetailText } from "../utils/chat_notice";
 import { approvalListTitle, localizedExecutorError } from "../utils/approval_text";
 import { PAGE_SUSPEND } from "../edition/active";
 import { subscribeApprovalEvents } from "../utils/approval_events";
+import { asksForValue } from "../shell/approvals";
 import {
   AGENTCHAT_REVIEW_CLOSED_EVENT,
   AGENTCHAT_REVIEW_DECIDED_EVENT,
@@ -879,12 +880,6 @@ async function readHealth(grantId: string): Promise<SessionHealth | null> {
 
 /** How checking a Health conversation ended: it may send ("same", or "changed" to a new one), or may not. */
 type HealthCheck = "same" | "changed" | "ended" | "failed" | "superseded";
-
-/** Whether an approval_required event's diff asks the approver for a typed value. */
-function asksForValue(diff: unknown): boolean {
-  const input = typeof diff === "object" && diff !== null ? (diff as { approver_input?: unknown }).approver_input : undefined;
-  return typeof input === "object" && input !== null;
-}
 
 export function AgentCliWindow({
   accessKeys, instances, memoryChars, initialAccessKeyId, onClose, hass = null, getHass: getLiveHass,

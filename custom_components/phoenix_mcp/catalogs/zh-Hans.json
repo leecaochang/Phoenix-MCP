@@ -3668,7 +3668,8 @@
       "welcomeSearchHint": "试试“{word}”",
       "searchHistory": "搜索历史",
       "proBadge": "PRO",
-      "proBadgeTitle": "仅在 Phoenix MCP Pro 中提供。选择以了解更多。"
+      "proBadgeTitle": "仅在 Phoenix MCP Pro 中提供。选择以了解更多。",
+      "proBadgeName": "仅限 Phoenix MCP Pro：打开 Phoenix MCP Pro 页面"
     },
     "logs": {
       "filters": "筛选",

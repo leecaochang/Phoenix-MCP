@@ -31,12 +31,13 @@ from homeassistant.util import dt as dt_util
 from ..const import (
     DOMAIN, HEALTH_DATABASE_USAGE_SECONDS, HEALTH_HEAVY_ENTITY_MAX, HEALTH_HEAVY_ENTITY_MEDIUM_PERCENT,
     HEALTH_HEAVY_ENTITY_MEGABYTES, HEALTH_HEAVY_ENTITY_PERCENT, HEALTH_SLOW_START_MAX,
-    HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS,
+    HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS, MESA_MODE_OFF,
 )
 from ..fault_log import read_fault_snapshot
 from ..helpers import log_fail_open
 from ..log_read import raw_log_messages
 from ..device_semantics import device_entry_value
+from ..mesa import unresolved_context_refused
 from ..policy_engine import device_config_entry_ids
 from ..recorder_queries import (
     count_state_rows, oldest_stored_state, read_all_statistic_issues, read_statistic_metadata,
@@ -154,10 +155,13 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
         seen_key = f"entry|{entry.entry_id}|{state}"
         first = parse_datetime(store.first_seen.setdefault(seen_key, ctx.now.isoformat())) or ctx.now
         age = ctx.now - first
+        grace = timedelta(minutes=ctx.settings.offline_grace_minutes)
+        if state == "not_set_up" and found and age < grace:
+            # Home Assistant runs once start-up passes its wait, while a slow integration may still be setting up.
+            continue
         reauth = any(flow.get("context", {}).get("source") == "reauth"
                      and flow.get("context", {}).get("entry_id") == entry.entry_id
                      for flow in ctx.hass.config_entries.flow.async_progress_by_handler(entry.domain))
-        grace = timedelta(minutes=ctx.settings.offline_grace_minutes)
         if reauth:
             kind, severity = "sign_in", "high"
         elif state == "setup_retry" and age < grace:
@@ -395,10 +399,17 @@ def _owner_not_loaded(ctx: ScanContext, entry: Any) -> bool:
 
     At start Home Assistant writes a restored unavailable state for every enabled entity that has no
     state yet, so each entity of an integration that failed to start looks left over. Removing them
-    would lose their settings and history; the integration's own finding is the thing to fix.
+    would lose their settings and history; the integration's own finding is the thing to fix. An
+    entity with no config entry (set up from YAML) counts as not loaded when neither its integration
+    nor its platform loaded, or when its platform is on Home Assistant's setup error list.
     """
     if not entry.config_entry_id:
-        return False
+        components = ctx.hass.config.components
+        path = f"{entry.platform}.{entry.domain}"
+        if path in components:
+            return False
+        errors = ctx.hass.data.get(_SETUP_ERRORS_KEY)
+        return entry.platform not in components or (isinstance(errors, dict) and path in errors)
     owner = ctx.hass.config_entries.async_get_entry(entry.config_entry_id)
     return owner is not None and owner.state is not ConfigEntryState.LOADED
 
@@ -1415,34 +1426,50 @@ def _integration_of(logger: str, message: str = "") -> str:
     return logger.split(".", 1)[0] or "unknown"
 
 
-def _first_message(bucket: dict[str, Any]) -> str:
+def _bucket_parts(bucket: dict[str, Any]) -> list[tuple[str, list[str]]]:
+    """A log bucket's messages by the integration each names, in the bucket's order.
+
+    Home Assistant merges lines with the same logger, source line and root cause into one bucket, so
+    one bucket of setup failures can hold the lines of several integrations.
+    """
+    logger = str(bucket.get("logger") or "")
     messages = bucket.get("messages") or bucket.get("message") or []
-    return str(messages[0] if isinstance(messages, list) and messages else messages)
+    messages = [str(message) for message in messages] if isinstance(messages, list) else [str(messages)]
+    parts: dict[str, list[str]] = {}
+    for message in messages or [""]:
+        parts.setdefault(_integration_of(logger, message), []).append(message)
+    return list(parts.items())
 
 
 async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -> list[Finding]:
-    """Log hotspots grouped by integration, plus a recorded crash."""
+    """Log hotspots grouped by integration, plus a recorded crash.
+
+    A bucket whose lines name several integrations counts toward each; each is credited with its own
+    distinct lines, a lower bound, since the bucket's count is not kept per line.
+    """
     body = await call("get_logs", {"limit": _LOG_LIMIT})
     grouped: dict[str, dict[str, Any]] = {}
     events: list[dict[str, Any]] = []
     for bucket in body.get("entries", body.get("items", [])) or []:
         if not isinstance(bucket, dict):
             continue
-        integration = _integration_of(str(bucket.get("logger") or ""), _first_message(bucket))
-        # An excluded integration's lines reach neither a finding nor the reviewer's home events.
-        if ctx.excluded_integration(integration):
-            continue
-        if len(events) < _LOG_EVENTS:
-            # When each problem happened, so a reviewer can line an outage up with it.
-            messages = bucket.get("messages") or bucket.get("message") or []
-            events.append({key: bucket.get(key) for key in ("logger", "level", "first_occurred", "latest_occurred", "occurrences")}
-                          | {"message": _excerpt(str(messages[0] if isinstance(messages, list) and messages else messages), 200)})
-        group = grouped.setdefault(integration, {"errors": 0, "warnings": 0, "samples": []})
-        count = int(bucket.get("occurrences") or 1)
-        group["errors" if str(bucket.get("level")).upper() in ("ERROR", "CRITICAL") else "warnings"] += count
-        if len(group["samples"]) < 3:
-            messages = bucket.get("messages") or bucket.get("message") or []
-            group["samples"].append(_excerpt(str(messages[0] if isinstance(messages, list) and messages else messages), 300))
+        parts = _bucket_parts(bucket)
+        total = int(bucket.get("occurrences") or 1)
+        for index, (integration, messages) in enumerate(parts):
+            # An excluded integration's lines reach neither a finding nor the reviewer's home events.
+            if ctx.excluded_integration(integration):
+                continue
+            count = total if len(parts) == 1 else len(messages)
+            if len(events) < _LOG_EVENTS:
+                # When each problem happened, so a reviewer can line an outage up with it.
+                events.append({key: bucket.get(key) for key in ("logger", "level", "first_occurred", "latest_occurred")}
+                              | {"occurrences": count, "message": _excerpt(messages[0], 200)})
+            group = grouped.setdefault(integration, {"errors": 0, "warnings": 0, "samples": [], "paired": True})
+            group["errors" if str(bucket.get("level")).upper() in ("ERROR", "CRITICAL") else "warnings"] += count
+            if len(group["samples"]) < 3:
+                group["samples"].append(_excerpt(messages[0], 300))
+                # The unscrubbed copy holds each bucket's first line only, so a later part cannot pair with it.
+                group["paired"] = group["paired"] and index == 0
     findings = []
     for integration, group in grouped.items():
         ctx.cover("logs").checked += 1
@@ -1463,12 +1490,14 @@ async def logs(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -
     # and kept only where they pair up, so a line never shows beside another's place.
     whole = _whole_samples(ctx.hass, _LOG_LIMIT)
     for finding in findings:
-        _keep_whole(finding, "samples", whole.get(finding.object_id))
+        if grouped[finding.object_id]["paired"]:
+            _keep_whole(finding, "samples", whole.get(finding.object_id))
     # An integration that started slowly carries its own log lines, for the reviewer to say why.
     for integration, slow in ctx.shared.get("slow_starts", {}).items():
         if (logged := grouped.get(integration)) is not None and logged["samples"]:
             slow.evidence["samples"] = logged["samples"]
-            _keep_whole(slow, "samples", whole.get(integration))
+            if logged["paired"]:
+                _keep_whole(slow, "samples", whole.get(integration))
     fault = await call("get_logs", {"source": "fault_log", "limit": 1})
     if fault.get("crash_recorded"):
         crash = _crash(ctx, fault)
@@ -1538,7 +1567,20 @@ async def control(ctx: ScanContext) -> list[Finding]:
 async def tidy(ctx: ScanContext) -> list[Finding]:
     """Devices with no area, sensors with a unit but no device class, unused helpers and scripts, and a
     default theme that no longer exists."""
-    return await find_tidy_ups(ctx) + await find_unused(ctx) + await theme.themes(ctx)
+    return _runnable_removals(ctx, await find_tidy_ups(ctx)) + await find_unused(ctx) + await theme.themes(ctx)
+
+
+def _runnable_removals(ctx: ScanContext, findings: list[Finding]) -> list[Finding]:
+    """Leave a device removal to Home Assistant where MESA refuses it: a device with no entity gives
+    MESA nothing to resolve policy through, and remove_device applies the same test."""
+    data = ctx.data
+    active = ((data.mesa is not None or data.mesa_setup_failed is True)
+              and data.store.get_settings().mesa_mode != MESA_MODE_OFF)
+    for finding in findings:
+        if (active and finding.fix and finding.fix.get("kind") == "device_remove"
+                and unresolved_context_refused(data, finding.object_id)):
+            finding.fix, finding.manual = None, "remove_in_ha"
+    return findings
 
 
 async def radio(ctx: ScanContext) -> list[Finding]:

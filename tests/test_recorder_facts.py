@@ -80,7 +80,7 @@ async def test_a_window_the_recorder_still_holds_is_not_warned_about(recorder_mo
     assert not any(OLDEST in warning or CONFIGURED in warning for warning in body["warnings"])
 
 
-@pytest.mark.fail_open
+@pytest.mark.fail_open("an unreadable oldest recorded state")
 async def test_an_unreadable_oldest_state_falls_back_to_the_configured_retention(recorder_mock, hass):
     hass.states.async_set("sensor.kept", "1")
     await async_wait_recording_done(hass)
@@ -154,7 +154,7 @@ async def test_the_oldest_state_is_read_once_for_close_calls(hass):
     assert first == second and instance.async_add_executor_job.await_count == 1
 
 
-@pytest.mark.fail_open
+@pytest.mark.fail_open("a recorder validation that raises")
 async def test_a_validation_failure_adds_no_warning(hass):
     instance = MagicMock()
     instance.async_add_executor_job = AsyncMock(side_effect=RuntimeError("platform failed"))

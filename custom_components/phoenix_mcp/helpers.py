@@ -372,12 +372,31 @@ class RepeatedFailureLog:
 
 # The fixed start of every fail-open warning; the test suite fails a test that logs it unexpectedly.
 FAIL_OPEN_MARKER = "Phoenix fell back"
+# A fail-open site warns once per exception type in this many seconds and logs at debug
+# in between, so a lasting failure on a per-call read does not fill the log.
+_FAIL_OPEN_REPEAT_SECONDS = 3600
+# Sites remembered at most; past it the memory starts over and each site warns once more.
+_FAIL_OPEN_SITES_MAX = 256
+_fail_open_warned: dict[tuple[str, str, str], float] = {}
 
 
 def log_fail_open(logger: logging.Logger, what: str, exc: BaseException) -> None:
     """Log that a Home Assistant read failed and Phoenix went on with a less strict or less
     complete default. Warning level with the exception type only, never its text, so a
-    changed Home Assistant shape is seen in the log instead of hiding behind the default."""
+    changed Home Assistant shape is seen in the log instead of hiding behind the default.
+
+    A site (the logger and `what`) warns once per exception type an hour; repeats in
+    between go to debug with the same text.
+    """
+    key = (logger.name, what, type(exc).__name__)
+    now = time.monotonic()
+    last = _fail_open_warned.get(key)
+    if last is not None and now - last < _FAIL_OPEN_REPEAT_SECONDS:
+        logger.debug("%s: %s (%s)", FAIL_OPEN_MARKER, what, type(exc).__name__)
+        return
+    if len(_fail_open_warned) >= _FAIL_OPEN_SITES_MAX:
+        _fail_open_warned.clear()
+    _fail_open_warned[key] = now
     logger.warning("%s: %s (%s)", FAIL_OPEN_MARKER, what, type(exc).__name__)
 
 

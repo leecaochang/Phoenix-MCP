@@ -3853,17 +3853,21 @@ async def _remove_zigbee_device(
         _LOGGER.error("remove_zigbee_device failed for %s: %s", ieee, _scrub_log_text(str(exc)))
         return _tool_reported_failure("Failed to remove the device."), "invalid_request", device.id
     verified = await radio_backend.async_confirm_device_removed(hass, backend, ieee)
+    if verified is None:
+        message = ("The network accepted the removal, but its device list could not be read to confirm it. "
+                   "Check with get_radio_device before retrying.")
+    elif verified:
+        message = "Device removed. Re-pair it to rejoin the network."
+    else:
+        message = "The network accepted the removal, but it still lists the device."
     return (
         _tool_success(json.dumps({
             "success": True,
-            "removed": verified is not False,
+            "removed": verified,
             "verified": verified,
             "ieee": ieee,
             "backend": backend,
-            "message": (
-                "The network accepted the removal, but it still lists the device."
-                if verified is False else "Device removed. Re-pair it to rejoin the network."
-            ),
+            "message": message,
         })),
         "allowed",
         device.id,

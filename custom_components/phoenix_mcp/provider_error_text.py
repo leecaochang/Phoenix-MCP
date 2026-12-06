@@ -9,8 +9,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .conversation_log import sanitized
-from .provider_constants import AGENT_CHAT_PROVIDER_DETAIL_CHARS
+from .conversation_log import clip_text, sanitized
+from .provider_constants import AGENT_CHAT_PROVIDER_DETAIL_CHARS, AGENT_CHAT_PROVIDER_ERROR_BYTES
 
 
 # Provider error bodies are JSON {"error": {"message", "type", "code"}} on both
@@ -71,16 +71,18 @@ def provider_error_detail(text: str, api_key: str | None = None) -> str:
     Only a JSON error envelope's message qualifies. It reaches the admin panel, the conversation log
     and the Home Assistant log, never a model, Voice or AI Task.
     """
-    # Key formats differ by provider, so the configured key is removed verbatim first. Clipping and
-    # scrubbing as conversation-log text then redacts a key, bearer token or address a provider
-    # echoes.
+    # Key formats differ by provider, so the configured key is removed verbatim first. Scrubbing as
+    # conversation-log text then redacts a key, bearer token or address a provider echoes, before
+    # the sentence is clipped, so a credential across the cut is already gone. The body is read
+    # bounded, and a longer message is cut at a word before it is scanned.
     message = envelope_message(error_envelope(text))
     if not message:
         return ""
     if api_key:
         message = message.replace(api_key, "<redacted>")
-    clipped = " ".join(message.split())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
     try:
-        return str(sanitized(clipped, max_bytes=8 * AGENT_CHAT_PROVIDER_DETAIL_CHARS, hide_ip=True))
+        clean = sanitized(" ".join(message.split()), max_bytes=16 * AGENT_CHAT_PROVIDER_ERROR_BYTES, hide_ip=True,
+                          text_chars=AGENT_CHAT_PROVIDER_ERROR_BYTES)
     except ValueError:
         return ""
+    return clip_text(" ".join(str(clean).split()), AGENT_CHAT_PROVIDER_DETAIL_CHARS)

@@ -488,7 +488,7 @@ async def test_changed_configuration_remains_visible_after_response_failure(conv
         handle = history._current.get()
         data.conversations.event(handle, "tool_call", {"name": "update_script"})
         await _record_version(data, access_key, resource_type="script", resource_id="smoke", action="update",
-                              before={"text": "api_key: canary-before\nold"}, after={"text": "api_key: canary-after\nnew"})
+                              before={"text": "password: canary-before\nold"}, after={"text": "password: canary-after\nnew"})
         data.conversations.event(handle, "tool_result", {"success": True}, outcome="allowed")
         await kwargs["emit"]("error", {"code": "provider_error", "message": "Unavailable"})
 
@@ -638,6 +638,28 @@ def test_oversize_result_preserves_later_denial_and_reply(conversation_data):
     assert entry["response"] == "One change succeeded and one was denied."
     assert entry["events"][1]["omission"] == "size_limit"
     assert log.query(outcome="denied")["total"] == 1
+
+
+def test_a_full_entry_drops_operator_copies_before_any_event(conversation_data):
+    data, _ = conversation_data
+    log = history.recorder(data)
+    handle = log.begin("agentcli", prompt="Read the configuration twenty times")
+    seen = {"lines": ["wifi password hunter2 " * 20] * 120}
+    for index in range(20):
+        ctx = history._tool.set(f"read-{index}")
+        try:
+            log.event(handle, "tool_call", {"name": "get_yaml_config", "arguments": {}})
+            log.event(handle, "tool_result", {"content": f"masked {index}"}, outcome="allowed",
+                      operator={"index": index, **seen})
+        finally:
+            history._tool.reset(ctx)
+    entry = only(log)
+    assert entry["omitted_events"] == 0 and len(entry["events"]) == 40
+    results = [event for event in entry["events"] if event["kind"] == "tool_result"]
+    assert all(event["payload"] is not None for event in results)
+    assert "operator_payload" not in results[0] and results[-1]["operator_payload"]["index"] == 19
+    assert "size_limit" in entry["omissions"]
+    assert history.json_size(entry) <= log.entry_budget
 
 
 @pytest.mark.asyncio
@@ -1254,10 +1276,12 @@ async def test_decision_refusal_keeps_status_and_provider_sentence_without_the_k
     app = web.Application()
     app.router.add_post('/decisions', handler)
     try:
+        # Another test's refusal of the same kind would turn this one's warning into a debug line.
         async with TestServer(app) as server, ClientSession() as session:
             provider = DecisionProvider(ProviderConfig('gemini_decision', 'gemini-decision-1',
                                                        str(server.make_url('')).rstrip('/'), key), 'gemini_decisions')
-            with pytest.raises(DecisionError, match='^http_error$'):
+            with pytest.raises(DecisionError, match='^http_error$'), \
+                    patch.dict('custom_components.phoenix_mcp.routing.decision_provider._refusal_warned', clear=True):
                 await provider._request(session, 'POST', 'gemini_decisions', 1000,
                                         {'model': 'gemini-decision-1', 'state': {'utterance': 'command'}, 'questions': {}})
         event = log.detail(handle[1])['events'][-1]['payload']

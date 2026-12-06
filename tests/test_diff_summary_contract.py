@@ -17,6 +17,8 @@ import pathlib
 import re
 import string
 
+from homeassistant.core import HomeAssistant
+
 from custom_components.phoenix_mcp.edition_types import PRO_SUMMARY_KEYS
 from custom_components.phoenix_mcp.catalog_templates import (
     APPROVAL_SUMMARY_TEMPLATES, DIFF_SUMMARY_TEMPLATES, VERSION_SUMMARY_TEMPLATES,
@@ -216,19 +218,14 @@ def test_notification_templates_match_the_catalog() -> None:
     assert stored == dict(sorted(NOTIFICATION_TEMPLATES.items()))
 
 
-def test_notification_text_falls_back_to_english() -> None:
+def test_notification_text_falls_back_to_english(hass: HomeAssistant) -> None:
     """An unknown language, or a missing key, still produces the English."""
     from custom_components.phoenix_mcp.catalog_text import notification_text
 
-    class _Config:
-        language = "xx-NOPE"
-
-    class _Hass:
-        config = _Config()
-
-    assert notification_text(_Hass(), "rate_limit.title") == "Phoenix MCP Alert"
+    hass.config.language = "xx-NOPE"
+    assert notification_text(hass, "rate_limit.title") == "Phoenix MCP Alert"
     assert "hit its rate limit" in notification_text(
-        _Hass(), "rate_limit.message", access_key="daily"
+        hass, "rate_limit.message", access_key="daily"
     )
 
 

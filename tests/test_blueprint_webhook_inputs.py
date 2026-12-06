@@ -2,8 +2,9 @@
 
 The automation stores the input under the blueprint's own name, so only the blueprint says which
 input is the webhook ID (`webhook_id: !input hook`). Its other inputs stay readable. A blueprint that
-cannot be read masks every input of the automations using it, and the reply says why. A script
-blueprint has no trigger, so its inputs stay readable.
+cannot be read, or whose path no file can have, masks every input of the automations using it, and
+the reply says why. A script blueprint has no trigger, so its inputs stay readable. Inputs given
+through YAML merge keys are found where the merged mapping puts them.
 """
 
 from __future__ import annotations
@@ -124,3 +125,30 @@ async def test_a_file_without_blueprints_reads_as_before(hass, isolated_config_d
     (isolated_config_dir / "automations.yaml").write_text("- id: a\n  alias: A\n", encoding="utf-8")
     body = await _read(hass)
     assert "note" not in body and "alias: A" in body["content"]
+
+
+MERGED = {
+    "merge_under_input": "- id: a\n  use_blueprint:\n    path: me/hook.yaml\n    input:\n      <<: {hook: HOOKID-1}\n",
+    "merge_around_use_blueprint": "- id: a\n  use_blueprint:\n    <<: {path: me/hook.yaml, input: {hook: HOOKID-1}}\n",
+    "merge_of_anchor": "- id: a\n  use_blueprint:\n    path: me/hook.yaml\n    input:\n      <<: &h {hook: HOOKID-1}\n",
+    "merge_of_a_list": ("- id: a\n  use_blueprint:\n    path: me/hook.yaml\n    input:\n"
+                        "      <<: [{light: {entity_id: light.porch}}, {hook: HOOKID-1}]\n"),
+    "merged_automation": "- <<: {use_blueprint: {path: me/hook.yaml, input: {hook: HOOKID-1}}}\n  id: a\n",
+}
+
+
+@pytest.mark.parametrize("name", sorted(MERGED))
+async def test_a_webhook_input_reached_through_a_merge_key_is_masked(hass, config_dir, name):
+    (config_dir / "automations.yaml").write_text(MERGED[name], encoding="utf-8")
+    content = (await _read(hass))["content"]
+    assert "HOOKID-1" not in content
+    assert "me/hook.yaml" in content
+
+
+async def test_a_blueprint_path_with_a_nul_masks_every_input_and_says_so(hass, config_dir):
+    (config_dir / "automations.yaml").write_text(
+        '- id: a\n  use_blueprint:\n    path: "me/ho\\0ok.yaml"\n    input: {hook: HOOKID-2, light: porch-light}\n',
+        encoding="utf-8")
+    body = await _read(hass)
+    assert "HOOKID-2" not in body["content"] and "porch-light" not in body["content"]
+    assert "note" in body

@@ -3755,7 +3755,8 @@
       "welcomeSearchHint": "Probeer ‘{word}’",
       "searchHistory": "Zoekgeschiedenis",
       "proBadge": "PRO",
-      "proBadgeTitle": "Alleen beschikbaar in Phoenix MCP Pro. Selecteer voor meer informatie."
+      "proBadgeTitle": "Alleen beschikbaar in Phoenix MCP Pro. Selecteer voor meer informatie.",
+      "proBadgeName": "Alleen in Phoenix MCP Pro: open de pagina Phoenix MCP Pro"
     },
     "logs": {
       "filters": "Filters",

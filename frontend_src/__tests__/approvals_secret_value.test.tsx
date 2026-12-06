@@ -9,7 +9,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fireEvent, waitFor } from "@testing-library/react";
 import { api } from "../api";
-import { needsSecretValue } from "../shell/approvals";
+import { asksForValue, needsSecretValue } from "../shell/approvals";
+import { t } from "../i18n";
 import { renderApprovals } from "./approvals_harness";
 import type { ApprovalRecord } from "../types";
 
@@ -40,6 +41,39 @@ describe("a request that asks for a typed value", () => {
     expect(needsSecretValue(record({ diff: { kind: "system_action", summary: "Restart" } }))).toBe(false);
   });
 
+  it("asks only when approver_input is an object with a string name, as the server decides", () => {
+    expect(asksForValue({ approver_input: { name: "api_key" } })).toBe(true);
+    expect(asksForValue({ approver_input: { name: "" } })).toBe(true);
+    for (const input of [{}, { name: 7 }, { name: null }, ["api_key"], [{ name: "api_key" }], "api_key", null, undefined]) {
+      expect(asksForValue({ approver_input: input })).toBe(false);
+    }
+    for (const diff of [null, undefined, "approver_input", [{ approver_input: { name: "api_key" } }]]) {
+      expect(asksForValue(diff)).toBe(false);
+    }
+  });
+
+  it("labels the field where it stays visible and keeps password managers away from it", async () => {
+    vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [record()], total: 1, limit: 50, offset: 0 });
+    const { findByText, findByRole, findByLabelText } = renderApprovals();
+    fireEvent.click(await findByText("Add ESPHome secret 'api_key'"));
+
+    const field = await findByLabelText("Value for api_key") as HTMLInputElement;
+    const label = field.ownerDocument.querySelector(`label[for="${field.id}"]`);
+    expect(label?.textContent).toBe("Value for api_key");
+    expect(field.placeholder).toBe("");
+    expect(field.autocomplete).toBe("new-password");
+    expect(field.dataset["1pIgnore"]).toBe("true");
+    expect(field.dataset.lpignore).toBe("true");
+    // While the field is empty, the field and the unavailable Approve both say why.
+    const why = t("adminError.approvalSecretValueMissing");
+    const approve = await findByRole("button", { name: "Approve" });
+    expect(field.ownerDocument.getElementById(field.getAttribute("aria-describedby") ?? "")?.textContent).toBe(why);
+    expect(approve.getAttribute("aria-describedby")).toBe(field.getAttribute("aria-describedby"));
+    fireEvent.change(field, { target: { value: "typed value" } });
+    expect(field.hasAttribute("aria-describedby")).toBe(false);
+    expect(approve.hasAttribute("aria-describedby")).toBe(false);
+  });
+
   it("approves only with a value, and sends it with that request", async () => {
     vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [record()], total: 1, limit: 50, offset: 0 });
     vi.mocked(api.approveApproval).mockResolvedValue(record({ status: "approved" }));
@@ -48,7 +82,6 @@ describe("a request that asks for a typed value", () => {
 
     const field = await findByLabelText("Value for api_key") as HTMLInputElement;
     expect(field.type).toBe("password");
-    expect(field.autocomplete).toBe("off");
     fireEvent.click(await findByRole("button", { name: "Approve" }));
     expect(api.approveApproval).not.toHaveBeenCalled();
 

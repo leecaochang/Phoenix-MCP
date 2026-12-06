@@ -3668,7 +3668,8 @@
       "welcomeSearchHint": "Versuche „{word}“",
       "searchHistory": "Suchverlauf",
       "proBadge": "PRO",
-      "proBadgeTitle": "Nur in Phoenix MCP Pro verfügbar. Für mehr Informationen auswählen."
+      "proBadgeTitle": "Nur in Phoenix MCP Pro verfügbar. Für mehr Informationen auswählen.",
+      "proBadgeName": "Nur in Phoenix MCP Pro: Seite Phoenix MCP Pro öffnen"
     },
     "logs": {
       "filters": "Filter",

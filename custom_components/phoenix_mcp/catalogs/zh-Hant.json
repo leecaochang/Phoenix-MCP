@@ -3674,7 +3674,8 @@
       "welcomeSearchHint": "試試「{word}」",
       "searchHistory": "搜尋記錄",
       "proBadge": "PRO",
-      "proBadgeTitle": "僅在 Phoenix MCP Pro 中提供。選擇以了解更多。"
+      "proBadgeTitle": "僅在 Phoenix MCP Pro 中提供。選擇以了解更多。",
+      "proBadgeName": "僅限 Phoenix MCP Pro：開啟 Phoenix MCP Pro 頁面"
     },
     "logs": {
       "filters": "篩選",

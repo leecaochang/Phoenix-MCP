@@ -247,8 +247,9 @@ export function renderTopic(body: string): string {
   while (open.pop() !== undefined) out.push("</section>");
   return out.join("\n").replace(PRO_BADGE, (_m, space: string) => (
     // Pro has every such section, so its own Guide shows no badge.
-    EDITION === "pro" ? "" : `${space}<a href="#" class="phx-guide-link phx-pro-badge" data-guide-topic="topic.pro" title="${
-      escapeHtml(t("guide.proBadgeTitle"))}">${escapeHtml(t("guide.proBadge"))}</a>`
+    // Its name says where it goes, since "PRO" alone does not, and a title is not read by every screen reader.
+    EDITION === "pro" ? "" : `${space}<a href="#" class="phx-guide-link phx-pro-badge" data-guide-topic="topic.pro" aria-label="${
+      escapeHtml(t("guide.proBadgeName"))}" title="${escapeHtml(t("guide.proBadgeTitle"))}">${escapeHtml(t("guide.proBadge"))}</a>`
   )).replace(LABEL, (_m, key: string) => (
     hasMessage(key) ? escapeHtml(t(key)) : `<code class="phx-guide-missing">${escapeHtml(key)}</code>`
   ));

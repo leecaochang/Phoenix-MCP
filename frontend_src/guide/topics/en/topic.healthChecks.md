@@ -63,6 +63,8 @@ If a device has no area, Home Assistant leaves it out of area commands, cards, a
 
 If a device has no entities, not even disabled ones, it does nothing in Home Assistant. It's usually left over from removing or re-pairing a device. Phoenix skips hubs, devices with child devices, and devices whose integration isn't running. If the device's integration can remove devices, select **{{label:health.removeOne}}** and approve the request.
 
+If MESA is {{label:settings.mesaModeEnforced}}, or the device has its own MESA profile, remove the device in Home Assistant instead. MESA blocks the removal because the device has no entity for it to check.
+
 If a sensor has a unit but no device class, Home Assistant can't show its value in another unit. The agent sets one of the device classes that unit allows, and changes nothing else.
 
 A helper or script you made counts as unused when all of these are true:

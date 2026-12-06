@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING, Any
 from homeassistant.util.dt import utcnow
 
 from .access_key_store import HealthGrantKey
+from .approval_secret import approver_input_error
 from .approval_targets import bind_targets, bound_preview, targets_bound
 from .agent_recovery import current_turn
 from .health.fixes import FIX_KINDS, HEALTH_FINDING_ARG, matching_bindings
@@ -323,8 +324,11 @@ async def async_create_pending_approval(
     sign-in comes from the request's authority. Caller must hold store.async_lock if creating
     from a multi-step path. A household user's repeat of an action still pending returns that
     approval with ``reused`` set. Raises PendingApprovalCapacityError at the per-access-key
-    cap, or a household user's MAX_PENDING_APPROVALS_PER_HOUSEHOLD_USER.
+    cap, or a household user's MAX_PENDING_APPROVALS_PER_HOUSEHOLD_USER. Raises ValueError for
+    a diff whose ``approver_input`` is malformed, since its name labels a password field in Review.
     """
+    if (problem := approver_input_error(diff)) is not None:
+        raise ValueError(problem)
     raw = store.get_pending_approvals()
     household = household_authority.get()
     sign_in_id, oauth_app = _queuing_sign_in(access_key_id)

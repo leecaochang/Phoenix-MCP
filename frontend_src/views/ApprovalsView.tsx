@@ -380,6 +380,7 @@ export function ReviewWindow() {
   // cleared when another request is shown or this one is decided.
   const [secretValue, setSecretValue] = useState("");
   const secretId = useId();
+  const secretHintId = useId();
   useEffect(() => { setSecretValue(""); }, [r?.id, r?.status]);
   const split = useSplit({ id: REVIEW_SPLIT_ID, label: t("approvals.planSplitLabel"), help: "help.planSplit" });
   // Deciding removes Approve and Reject, with focus on one of them: focus goes to the request's
@@ -415,19 +416,26 @@ export function ReviewWindow() {
   const actions = pending && (a.rejecting ? <ReasonRow a={a} locked={locked} decisions={decisions} onCancel={() => { refocusReject.current = true; }} /> : (
     <div ref={decisions} className="phx-review-actions" role="group" aria-label={t("workspace.review")}>
       {!overdue && asksValue && (
-        <input id={secretId} type="password" className="approval-reason-input phx-review-secret" autoComplete="off" spellCheck={false}
-          data-help="help.approvalSecretValue" data-guide="window.review#approve" value={secretValue}
-          aria-label={t("approvals.secretValueLabel", { name: r.diff.approver_input?.name ?? "" })}
-          placeholder={t("approvals.secretValueLabel", { name: r.diff.approver_input?.name ?? "" })}
-          readOnly={locked} aria-disabled={locked || undefined}
-          onChange={(e) => setSecretValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (isImeKey(e)) return;
-            if (e.key === "Enter") { e.preventDefault(); if (!locked) approve(); }
-          }} />
+        // A visible label, since a placeholder goes while typing; password managers are told to leave the field alone,
+        // as the value is for this one request.
+        <div className="phx-review-secret">
+          <label htmlFor={secretId} className="approval-reason-label">{t("approvals.secretValueLabel", { name: r.diff.approver_input?.name ?? "" })}</label>
+          <input id={secretId} type="password" className="approval-reason-input" autoComplete="new-password" spellCheck={false}
+            data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other"
+            data-help="help.approvalSecretValue" data-guide="window.review#approve" value={secretValue}
+            aria-describedby={secretValue ? undefined : secretHintId}
+            readOnly={locked} aria-disabled={locked || undefined}
+            onChange={(e) => setSecretValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (isImeKey(e)) return;
+              if (e.key === "Enter") { e.preventDefault(); if (!locked) approve(); }
+            }} />
+          {!secretValue && <span id={secretHintId} className="sr-only">{t("adminError.approvalSecretValueMissing")}</span>}
+        </div>
       )}
       {!overdue && <ActionButton icon="check" label={t("approvals.approve")} help="help.approve" guide="window.review#approve" busy={locked || a.rejecting}
-        disabled={asksValue && !secretValue} onClick={approve} className="btn btn-sm phx-decision-approve" />}
+        disabled={asksValue && !secretValue} describedBy={asksValue && !secretValue ? secretHintId : undefined}
+        onClick={approve} className="btn btn-sm phx-decision-approve" />}
       <ActionButton icon="reject" label={t("approvals.reject")} help="help.reject" guide="window.review#reject" busy={locked} pressed={a.rejecting} onClick={() => a.setRejecting(!a.rejecting)} className="btn btn-sm phx-decision-reject" />
     </div>
   ));

@@ -6,7 +6,7 @@
  * inert text; nothing recorded is executed.
  */
 
-import { useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import yaml from "js-yaml";
 import { api, currentHass } from "../api";
 import type { ConversationEntry, ConversationEvent, ConversationSummary } from "../types";
@@ -110,12 +110,16 @@ function raw(value: unknown): string {
 
 // How deep text holding JSON is opened: a tool result's text is one level, JSON quoted inside it a second.
 const OPENED_JSON_DEPTH = 3;
+/** Recorded data longer than this, as written, is shown as written: laying it out would stall the page. */
+export const MAX_READABLE_DATA = 256 * 1024;
 
 /**
  * Recorded data laid out to read, as YAML: text that holds a JSON object or list is shown as that
  * object, and text with line breaks keeps its lines. Only the view changes; Copy copies the record.
+ * `recorded` is the data as written, when the caller already has it.
  */
-export function readableData(value: unknown): string {
+export function readableData(value: unknown, recorded: string = raw(value)): string {
+  if (recorded.length > MAX_READABLE_DATA) return recorded;
   const open = (item: unknown, depth: number): unknown => {
     if (typeof item === "string") {
       const trimmed = item.trim();
@@ -134,15 +138,16 @@ export function readableData(value: unknown): string {
   try {
     return yaml.dump(open(value, 0), { indent: 2, lineWidth: -1, noRefs: true, sortKeys: false }).trimEnd();
   } catch {
-    return raw(value);
+    return recorded;
   }
 }
 
 /** Recorded text with its copy button: inside the box's top corner for code, beside the text for prose. */
-function TextEvidence({ value, code = false }: { value: unknown; code?: boolean }) {
-  const text = raw(value);
+export function TextEvidence({ value, code = false }: { value: unknown; code?: boolean }) {
+  // Laid out once per recorded value, not on every render of the row that holds it.
+  const text = useMemo(() => raw(value), [value]);
   // Recorded data reads as YAML; a line of text, such as a tool call, is shown as written.
-  const shown = code && typeof value !== "string" ? readableData(value) : text;
+  const shown = useMemo(() => (code && typeof value !== "string" ? readableData(value, text) : text), [code, value, text]);
   const fold = (body: ReactNode) => (shown.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", shown.length, { count: localeNumber(shown.length) })}</summary>{body}</details> : body);
   if (code) return <div className="conversation-evidence is-code">{fold(<CopyBox text={text} label={t("conversations.copy")} help="help.copyText"><pre>{shown}</pre></CopyBox>)}</div>;
   return <div className="conversation-evidence">

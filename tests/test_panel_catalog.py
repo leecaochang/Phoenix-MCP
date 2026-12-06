@@ -23,6 +23,7 @@ import json
 from unittest.mock import MagicMock
 
 import pytest
+from homeassistant.core import HomeAssistant
 
 from custom_components.phoenix_mcp import catalog_text
 from custom_components.phoenix_mcp.admin.settings import PhoenixAdminCatalogView
@@ -130,7 +131,7 @@ def test_regional_language_variants_use_the_closest_catalog(tmp_path, monkeypatc
     assert catalog_text.panel_catalog("de-DE")["label"] == "Deutsch"
 
 
-def test_backend_rendered_strings_use_the_same_locale_mapping(tmp_path, monkeypatch) -> None:
+def test_backend_rendered_strings_use_the_same_locale_mapping(hass: HomeAssistant, tmp_path, monkeypatch) -> None:
     _fake_catalogs(
         tmp_path,
         monkeypatch,
@@ -142,22 +143,9 @@ def test_backend_rendered_strings_use_the_same_locale_mapping(tmp_path, monkeypa
         **{"zh-Hant": {"voice": {"unavailable": "繁體中文語音"}}},
     )
 
-    class _Config:
-        language = "de-DE"
-
-    class _Hass:
-        config = _Config()
-
-    assert catalog_text.notification_text(_Hass(), "rate_limit.title") == "Nederlandse melding"
+    hass.config.language = "de-DE"
+    assert catalog_text.notification_text(hass, "rate_limit.title") == "Nederlandse melding"
     assert catalog_text.voice_text("zh-HK", "unavailable") == "繁體中文語音"
-
-
-class _GermanConfig:
-    language = "de-DE"
-
-
-class _GermanHass:
-    config = _GermanConfig()
 
 
 @pytest.mark.parametrize(
@@ -170,12 +158,13 @@ class _GermanHass:
         "Schlüssel '{access_key!z}' am Limit.",        # parses, cannot format
     ],
 )
-def test_backend_rendered_mismatch_keeps_the_english(tmp_path, monkeypatch, translated) -> None:
+def test_backend_rendered_mismatch_keeps_the_english(hass: HomeAssistant, tmp_path, monkeypatch, translated) -> None:
     """Notification and voice text fall back like the panel, rather than raising.
 
     These render after an approval is saved and inside voice error handling, so an
     exception there would leave a pending approval with no notification.
     """
+    hass.config.language = "de-DE"
     _fake_catalogs(
         tmp_path,
         monkeypatch,
@@ -184,14 +173,15 @@ def test_backend_rendered_mismatch_keeps_the_english(tmp_path, monkeypatch, tran
             "voice": {"local_state": translated.replace("access_key", "state")},
         },
     )
-    assert catalog_text.notification_text(_GermanHass(), "rate_limit.message", access_key="k1") == (
+    assert catalog_text.notification_text(hass, "rate_limit.message", access_key="k1") == (
         "Phoenix MCP: access key 'k1' has hit its rate limit."
     )
     assert catalog_text.voice_text("de", "local_state", name="Lampe", state="an") == "Lampe: an."
 
 
-def test_backend_rendered_matching_translation_is_used(tmp_path, monkeypatch) -> None:
+def test_backend_rendered_matching_translation_is_used(hass: HomeAssistant, tmp_path, monkeypatch) -> None:
     """The guard above must not be refusing everything."""
+    hass.config.language = "de-DE"
     _fake_catalogs(
         tmp_path,
         monkeypatch,
@@ -200,7 +190,7 @@ def test_backend_rendered_matching_translation_is_used(tmp_path, monkeypatch) ->
             "voice": {"local_state": "{name} ist {state}."},
         },
     )
-    assert catalog_text.notification_text(_GermanHass(), "rate_limit.message", access_key="k1") == (
+    assert catalog_text.notification_text(hass, "rate_limit.message", access_key="k1") == (
         "Schlüssel 'k1' am Limit."
     )
     assert catalog_text.voice_text("de", "local_state", name="Lampe", state="an") == "Lampe ist an."

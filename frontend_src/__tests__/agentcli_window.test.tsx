@@ -1424,6 +1424,9 @@ describe("AgentCliWindow streaming", () => {
         diff: { kind: "system_action", summary: "Add ESPHome secret 'api_key'", approver_input: { name: "api_key" } } });
       onEvent("approval_required", { approval_id: "ap2", tool_name: "call_service", review_url: "/x",
         diff: { kind: "service_preview", summary: "Turn on" } });
+      // A list is not a request for a value, here as in Review and on the server.
+      onEvent("approval_required", { approval_id: "ap3", tool_name: "call_service", review_url: "/x",
+        diff: { kind: "service_preview", summary: "Turn off", approver_input: ["api_key"] } });
     });
     render(
       <AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000}
@@ -1434,9 +1437,9 @@ describe("AgentCliWindow streaming", () => {
     fireEvent.change(textarea, { target: { value: "store the key" } });
     fireEvent.keyDown(textarea, { key: "Enter" });
 
-    await waitFor(() => expect(screen.getAllByRole("button", { name: "Review…" })).toHaveLength(2));
-    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Reject" })).toHaveLength(2);
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "Review…" })).toHaveLength(3));
+    expect(screen.getAllByRole("button", { name: "Approve" })).toHaveLength(2);
+    expect(screen.getAllByRole("button", { name: "Reject" })).toHaveLength(3);
   });
 
   it("pauses at the round-cap checkpoint and resumes with continue:true on Continue", async () => {

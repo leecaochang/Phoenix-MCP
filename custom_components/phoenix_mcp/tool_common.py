@@ -778,12 +778,6 @@ def _version_change_summary(
     return None
 
 
-def _logged_side(resource_type: str, side: dict | None) -> dict | None:
-    """One side of a version as the conversation log records it: as written, since only the administrator
-    reads the log; the log itself masks what signs someone in and bounds the size."""
-    return side
-
-
 async def _record_version(
     data: PhoenixData,
     access_key: AccessKeyRecord,
@@ -802,10 +796,10 @@ async def _record_version(
     ``approved_by_user_id`` is set only on the admin restore path. ``summary`` overrides the
     computed one-line description. ``persist=False`` leaves the save to `_record_versions`.
     Returns whether the change is in the saved history; when not, the call's reply says so.
+    The Conversation Log records both sides as written, masking only what signs someone in.
     """
     record_event(data, "change", {"resource_type": resource_type, "resource_id": resource_id, "action": action,
-                                  "before": _logged_side(resource_type, before),
-                                  "after": _logged_side(resource_type, after)})
+                                  "before": before, "after": after})
     ctx = _restore_ctx.get()
     approved_by_user_id = None
     if ctx is not None:

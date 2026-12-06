@@ -20,6 +20,7 @@ from .yaml_includes import YAML_READ_ERRORS, SecretsFileError, TaggedValue, load
 # Blueprint folders by the domain a use_blueprint path resolves in; only an automation has triggers.
 _BLUEPRINT_DIRS = ("automation", "script")
 _INPUT_TAG = "!input"
+_MERGE_KEY = "<<"
 _NOTHING: frozenset[str] = frozenset()
 
 
@@ -41,7 +42,10 @@ def _blueprint_webhook_inputs(config_dir: str, rel: str) -> frozenset[str] | Non
     root = os.path.realpath(os.path.join(config_dir, "blueprints"))
     for domain in _BLUEPRINT_DIRS:
         folder = os.path.join(root, domain)
-        path = os.path.realpath(os.path.join(folder, rel))
+        try:
+            path = os.path.realpath(os.path.join(folder, rel))
+        except ValueError:  # a NUL in the name: no file has it, so the blueprint counts as unreadable
+            return None
         if os.path.commonpath([path, folder]) != folder or not os.path.isfile(path):
             continue
         if domain != "automation":
@@ -56,6 +60,26 @@ def _blueprint_webhook_inputs(config_dir: str, rel: str) -> frozenset[str] | Non
     return None
 
 
+def _without_merges(path: tuple[str, ...]) -> tuple[str, ...]:
+    """A scalar's path with YAML merge keys left out, as the merged mapping reads.
+
+    `<<: {hook: X}` and `<<: [*a, *b]` add a merge step (and a list index) that the merged
+    mapping does not have.
+    """
+    out: list[str] = []
+    after_merge = False
+    for segment in path:
+        if segment == _MERGE_KEY:
+            after_merge = True
+            continue
+        if after_merge and segment.startswith("[") and segment.endswith("]"):
+            after_merge = False
+            continue
+        after_merge = False
+        out.append(segment)
+    return tuple(out)
+
+
 def webhook_input_paths(config_dir: str, text: str) -> tuple[Callable[[tuple[str, ...]], bool] | None, list[str]]:
     """A path test for the blueprint inputs of a YAML file that hold a webhook ID, and the blueprints not read.
 
@@ -66,7 +90,8 @@ def webhook_input_paths(config_dir: str, text: str) -> tuple[Callable[[tuple[str
         return None, []
     masked: dict[tuple[str, ...], frozenset[str] | None] = {}
     unreadable: set[str] = set()
-    for path, value in scalar_paths(text):
+    for raw, value in scalar_paths(text):
+        path = _without_merges(raw)
         if path[-2:] != ("use_blueprint", "path") or not isinstance(value, str) or not value.strip():
             continue
         names = _blueprint_webhook_inputs(config_dir, value.strip())
@@ -77,7 +102,8 @@ def webhook_input_paths(config_dir: str, text: str) -> tuple[Callable[[tuple[str
     if not masked:
         return None, sorted(unreadable)
 
-    def secret(path: tuple[str, ...]) -> bool:
+    def secret(raw: tuple[str, ...]) -> bool:
+        path = _without_merges(raw)
         for prefix, names in masked.items():
             size = len(prefix)
             if len(path) > size and path[:size] == prefix and (names is None or path[size] in names):

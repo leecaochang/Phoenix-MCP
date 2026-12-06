@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from contextvars import ContextVar
+import re
 from copy import deepcopy
 from dataclasses import dataclass, field
 from functools import wraps
@@ -186,13 +187,31 @@ def decision_usage(scope: str, body: Any) -> None:
 
 _TEXT_BLOCKS = frozenset({"text", "input_text"})
 _FILE_BLOCKS = frozenset({"image", "image_url", "input_image"})
+# The time note as Phoenix writes it (agent_turn._agentcli_time_context): one line that ends the
+# message and closes its bracket. A marker the user typed with more text after it is not one.
+_TIME_NOTE_RE = re.compile(r"(?:\A|\n\n)" + re.escape(TIME_CONTEXT_LEAD.lstrip("\n")) + r"[^\n\]]*+\]\Z")
 
 
-def _user_text(last: Any) -> str | None:
+def _without_suffix(text: str, note: str | None) -> str:
+    """The text less a note Phoenix joined on at its end, or the whole text when it is not there."""
+    if note is None:
+        return text
+    if text == note:
+        return ""
+    return text.removesuffix("\n\n" + note)
+
+
+def _without_time_note(text: str) -> str:
+    match = _TIME_NOTE_RE.search(text)
+    return text if match is None else text[:match.start()]
+
+
+def _user_text(last: Any, added_note: str | None = None) -> str | None:
     """The words the user sent in a request's last message; None for a tool-result round.
 
     Images and files are left out, and a message holding anything but text and images is not the user's.
-    The time note Phoenix adds to the message is left out too: it is Phoenix's, not the user's.
+    What Phoenix adds at the message's end is left out too, as text or as its own block: the
+    ``added_note`` of a closing round, then the turn's time note. Text the user typed stays whole.
     """
     if not isinstance(last, dict) or last.get("role") != "user":
         return None
@@ -201,19 +220,26 @@ def _user_text(last: Any) -> str | None:
         blocks = [block for block in content if isinstance(block, dict)]
         if len(blocks) != len(content) or any(block.get("type") not in _TEXT_BLOCKS | _FILE_BLOCKS for block in blocks):
             return None
-        content = "\n\n".join(block["text"] for block in blocks
-                              if block.get("type") in _TEXT_BLOCKS and isinstance(block.get("text"), str))
+        texts = [block["text"] for block in blocks
+                 if block.get("type") in _TEXT_BLOCKS and isinstance(block.get("text"), str)]
+        if texts and added_note is not None and texts[-1] == added_note:
+            texts.pop()
+        if texts:
+            texts[-1] = _without_time_note(texts[-1])
+        content = "\n\n".join(text for text in texts if text)
+    elif isinstance(content, str):
+        content = _without_time_note(_without_suffix(content, added_note))
     if not isinstance(content, str):
         return None
-    # The note is the message's last part, whether it was joined on as text or added as its own block.
-    content = content.split(TIME_CONTEXT_LEAD, 1)[0]
-    if content.startswith(TIME_CONTEXT_LEAD.lstrip("\n")):
-        content = ""
     return content or None
 
 
-async def provider_events(events, *, config=None, messages=None):
-    """Replace cumulative usage within each actual request, then add requests once."""
+async def provider_events(events, *, config=None, messages=None, added_note: str | None = None):
+    """Replace cumulative usage within each actual request, then add requests once.
+
+    ``added_note`` is text Phoenix joined to the last message for this request, kept out of the
+    receipt's user text.
+    """
     turn = _current.get()
     usage = None
     if turn is not None:
@@ -226,7 +252,7 @@ async def provider_events(events, *, config=None, messages=None):
     content = last.get("content")
     tool_results = last.get("role") == "tool" or (last.get("role") == "user" and isinstance(content, list)
         and any(isinstance(block, dict) and block.get("type") == "tool_result" for block in content))
-    text = _user_text(last)
+    text = _user_text(last, added_note)
     with routing_span("provider", provider=getattr(config, "kind", None), model=getattr(config, "model", None),
                       purpose="tool_results" if tool_results else "conversation", message_count=len(messages or []),
                       text_characters=0, tool_call_count=0, **({"input": {"text": text}} if text else {})) as receipt:
