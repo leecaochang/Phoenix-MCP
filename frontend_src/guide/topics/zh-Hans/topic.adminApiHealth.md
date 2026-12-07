@@ -68,6 +68,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 `GET` 按 Home Assistant 当前显示的样子完整返回三个字段：修复的 `name` 和 `evidence.description`，以及失败集成的 `evidence.reason`。带上 `language`（例如 `?language=de`）时，如果 Home Assistant 有该语言的翻译，它们使用该语言，否则使用英文。
 
+修复还带有 `repair_actions`，列出其文字中提到的动作。这些动作看起来像实体 ID（例如 `light.turn_on`），但它们不是实体。
+
 Home Assistant 重启后，在集成再次提出该修复之前，`GET` 返回扫描时保存的修复完整英文文字。
 
 智能体和 AI 模型读取的是保存的发现，其中隐藏的实体、地址和路径已移除，长文本已缩短。两个名称不同时，`agent_name` 保存的是已存的那个名称。

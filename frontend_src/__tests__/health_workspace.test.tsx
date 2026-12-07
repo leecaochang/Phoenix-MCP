@@ -732,6 +732,33 @@ describe("Health workspace", () => {
     window.history.pushState(null, "", "/");
   });
 
+  it("shows a repair's text as Home Assistant writes it: paragraphs, code, bold, its entity a reference and its action code", async () => {
+    hassState.value = { states: { "automation.fans": { attributes: { friendly_name: "Ceiling Fans Control" } },
+      "pyscript.rf_ready": { attributes: {} } } };
+    getHealthReport.mockResolvedValue(report([finding("rp", { section: "repairs", problem: "repair_open", severity: "high",
+      object_kind: "repair", object_id: "automation.fans_issue", name: "Ceiling Fans Control uses an unknown action",
+      repair_actions: ["pyscript.rf_transmit_code"],
+      evidence: { description: "The automation \"Ceiling Fans Control\" (`automation.fans`) has an unknown action: `pyscript.rf_transmit_code`.\n\n"
+        + "This error prevents the automation from running correctly.\n\nSelect **Submit** below to confirm you have fixed this automation." } })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    const text = await waitFor(() => details.querySelector<HTMLElement>(".phx-health-repair-text")!);
+    expect(text.querySelectorAll("p")).toHaveLength(3);
+    // No Markdown is left as typed.
+    expect(text.textContent).not.toMatch(/[`*]/);
+    // The entity is linked by the ID the sentence wrote, its name on hover.
+    expect(within(text).getByRole("link", { name: "automation.fans" })).toHaveAttribute("title", "Ceiling Fans Control");
+    // The action shares its domain with an entity of this home, yet it is plain code, with no link or entity copy button.
+    expect([...text.querySelectorAll("code")].filter((code) => !code.closest("a")).map((code) => code.textContent)).toEqual(["pyscript.rf_transmit_code"]);
+    expect(within(text).getAllByRole("button", { name: "Copy entity ID" })).toHaveLength(1);
+    expect(within(text).getByText("Submit").tagName).toBe("STRONG");
+    // The reference sits inside its sentence, not on a line of its own.
+    expect(within(text).getByRole("link", { name: "automation.fans" }).closest("p")!.textContent)
+      .toBe("The automation \"Ceiling Fans Control\" (automation.fans) has an unknown action: pyscript.rf_transmit_code.");
+  });
+
   it("steps to the record before and after in the order Findings shows, and stops at either end", async () => {
     getHealthReport.mockResolvedValue(report([
       finding("h1", { name: "Alpha", severity: "high" }), finding("m1", { name: "Bravo", severity: "medium" }),

@@ -68,6 +68,8 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 `GET` 依 Home Assistant 目前顯示的樣子完整回傳三個欄位：修復的 `name` 和 `evidence.description`，以及失敗整合的 `evidence.reason`。帶上 `language`（例如 `?language=de`）時，如果 Home Assistant 有該語言的翻譯，它們使用該語言，否則使用英文。
 
+修復還帶有 `repair_actions`，列出其文字中提到的動作。這些動作看起來像實體 ID（例如 `light.turn_on`），但它們不是實體。
+
 Home Assistant 重新啟動後，在整合再次提出該修復之前，`GET` 回傳掃描時保存的修復完整英文文字。
 
 代理和 AI 模型讀取的是儲存的發現，其中隱藏的實體、位址和路徑已移除，長文字已縮短。兩個名稱不同時，`agent_name` 保存的是已儲存的那個名稱。

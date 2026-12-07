@@ -68,6 +68,8 @@ Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `prob
 
 `GET` answers the full text that Home Assistant shows now for a repair's `name` and `evidence.description`, and for a failed integration's `evidence.reason`. If you add `language`, such as `?language=de`, the text is in that language, or in English when Home Assistant has no translation.
 
+A repair also has `repair_actions`, the list of actions its text mentions. They look like entity IDs, such as `light.turn_on`, but they aren't entities.
+
 After a Home Assistant restart, `GET` answers a repair's full English text kept at scan time until the integration raises the repair again.
 
 Agents and the AI model read the stored finding instead, which leaves out hidden entities, addresses, and paths, and shortens long text. If the stored name differs from `name`, `agent_name` holds the stored name.

@@ -28,6 +28,8 @@ _LOGGER = logging.getLogger(__name__)
 ISSUE_TITLE_MAX = 200
 ISSUE_DESCRIPTION_MAX = 600
 _LINK = re.compile(r"\[([^\]]+)\]\([^)]*\)")
+# A placeholder that names an action (`service`, `action`), whose value has an entity ID's shape but is not one.
+_ACTION_PLACEHOLDER = re.compile(r"service|action", re.IGNORECASE)
 # A language, then at most a script and a region, which may be a number (es-419).
 _LANGUAGE = re.compile(r"[a-z]{2,3}(-[A-Za-z0-9]{2,4}){0,2}")
 
@@ -47,6 +49,12 @@ async def async_issue_strings(hass: HomeAssistant, language: str, domains: Itera
     except Exception as exc:  # translations are a courtesy; the issue's own fields still describe it
         log_fail_open(_LOGGER, "Home Assistant's repair issue text could not be read", exc)
         return {}
+
+
+def repair_actions(placeholders: Mapping[str, Any] | None) -> list[str]:
+    """The actions a repair's placeholders name, so the panel shows them as code and not as entities."""
+    return sorted({value.strip() for key, value in (placeholders or {}).items()
+                   if isinstance(key, str) and _ACTION_PLACEHOLDER.search(key) and isinstance(value, str) and value.strip()})
 
 
 def _clean(text: str, placeholders: Mapping[str, Any], limit: int | None) -> str:
@@ -153,6 +161,8 @@ def _kept_panel_text(row: dict[str, Any]) -> dict[str, Any]:
                                                       isinstance(value, list) and all(isinstance(line, str) for line in value)))}}
     if isinstance(kept.get("description"), str):
         evidence["description"] = kept["description"]
+    if isinstance(kept.get("actions"), list) and all(isinstance(action, str) for action in kept["actions"]):
+        changed["repair_actions"] = kept["actions"]
     if evidence:
         changed["evidence"] = evidence
     return changed
@@ -193,5 +203,7 @@ async def async_panel_repair_text(hass: HomeAssistant, rows: list[dict[str, Any]
             changed.setdefault("agent_name", row.get("name"))
         if description:
             changed["evidence"] = {**(row.get("evidence") or {}), "description": description}
+        if actions := repair_actions(placeholders):
+            changed["repair_actions"] = actions
         out.append(changed)
     return out

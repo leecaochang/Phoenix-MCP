@@ -1040,6 +1040,8 @@ export interface HealthFinding {
   name: string;
   /** The stored name, when the panel shows Home Assistant's fuller one; what Ask the Agent sends. */
   agent_name?: string;
+  /** The actions a repair's description names, which look like entity IDs but are not. Panel only. */
+  repair_actions?: string[];
   params: Record<string, unknown>;
   area: string | null;
   since: string | null;

@@ -1096,15 +1096,16 @@ function liveStates(): Record<string, { attributes?: Record<string, unknown> }> 
  * An entity as a reference: a live one by its name, linked to its settings in Home Assistant; a missing
  * one by its ID. Its ID can be copied either way, since a missing one is what an editor needs to find.
  */
-function EntityRef({ id }: { id: string }) {
+function EntityRef({ id, asId = false }: { id: string; asId?: boolean }) {
   const state = liveStates()[id];
   const path = `/config/entities?search=${encodeURIComponent(id)}`;
   const name = typeof state?.attributes?.friendly_name === "string" ? state.attributes.friendly_name : "";
   // A live entity by its name, linked, its ID on hover and to copy; a missing one by the ID it was.
+  // Where the text wrote the ID itself (asId), the link keeps the ID, as the sentence around it expects.
   return (
     <span className="phx-health-entity-ref">
       {state
-        ? <a href={path} title={id} onClick={(event) => openHaPage(event.nativeEvent, path)} data-help="help.healthEntityLink">{name || id}</a>
+        ? <a href={path} title={asId ? name || id : id} onClick={(event) => openHaPage(event.nativeEvent, path)} data-help="help.healthEntityLink">{asId ? <code>{id}</code> : name || id}</a>
         : <code>{id}</code>}
       <CopyButton text={id} label={t("health.copyEntityId")} help="help.healthCopyEntityId" />
     </span>
@@ -1123,18 +1124,65 @@ const ENTITY_DOMAINS = new Set([
   "time", "timer", "todo", "tts", "update", "vacuum", "valve", "wake_word", "water_heater", "weather", "zone",
 ]);
 
-function LinkedText({ text }: { text: string }) {
-  const domains = new Set([...ENTITY_DOMAINS, ...Object.keys(liveStates()).map((id) => id.split(".", 1)[0])]);
+/** The domains an entity ID in text may have: Home Assistant's own and every one this home has entities of. */
+function entityDomains(): Set<string> {
+  return new Set([...ENTITY_DOMAINS, ...Object.keys(liveStates()).map((id) => id.split(".", 1)[0])]);
+}
+
+/** A sentence with each entity ID in it as a reference; `notEntities` are dotted names known to be something else. */
+function LinkedText({ text, notEntities }: { text: string; notEntities?: ReadonlySet<string> }) {
+  const domains = entityDomains();
   const parts: ReactNode[] = [];
   let last = 0;
   for (const match of text.matchAll(ENTITY_IN_TEXT)) {
     const id = match[1];
-    if (!domains.has(id.split(".", 1)[0])) continue;
+    if (!domains.has(id.split(".", 1)[0]) || notEntities?.has(id)) continue;
     parts.push(text.slice(last, match.index), <EntityRef key={`${id}-${match.index}`} id={id} />);
     last = (match.index ?? 0) + id.length;
   }
   parts.push(text.slice(last));
   return <>{parts}</>;
+}
+
+/** Inline Markdown in Home Assistant's repair text: code spans and bold. Links arrive as their text alone. */
+const REPAIR_INLINE = /`([^`\n]+)`|\*\*([^*\n]+)\*\*/g;
+
+/** One line of repair text: a code span holding an entity ID becomes its reference by that ID, any other is code. */
+function repairLine(line: string, notEntities: ReadonlySet<string>, key: string): ReactNode[] {
+  const domains = entityDomains();
+  const parts: ReactNode[] = [];
+  let last = 0;
+  for (const match of line.matchAll(REPAIR_INLINE)) {
+    const at = match.index ?? 0;
+    parts.push(<LinkedText key={`${key}-${last}`} text={line.slice(last, at)} notEntities={notEntities} />);
+    const [, code, bold] = match;
+    if (bold !== undefined) parts.push(<strong key={`${key}-${at}`}><LinkedText text={bold} notEntities={notEntities} /></strong>);
+    else if (ENTITY_ID.test(code) && domains.has(code.split(".", 1)[0]) && !notEntities.has(code)) parts.push(<EntityRef key={`${key}-${at}`} id={code} asId />);
+    else parts.push(<code key={`${key}-${at}`}>{code}</code>);
+    last = at + match[0].length;
+  }
+  parts.push(<LinkedText key={`${key}-${last}`} text={line.slice(last)} notEntities={notEntities} />);
+  return parts;
+}
+
+/**
+ * Home Assistant's own description of a repair, as its Repairs page shows it: paragraphs, code spans and
+ * bold, with entity IDs as references. The repair's action names are code, never taken for entities.
+ */
+function RepairText({ text, notEntities }: { text: string; notEntities: ReadonlySet<string> }) {
+  return (
+    <div className="phx-health-repair-text">
+      {text.split(/\n\s*\n/).map((paragraph, p) => paragraph.trim() && (
+        <p key={p}>{paragraph.trim().split("\n").flatMap((line, l) => [
+          ...(l ? [<br key={`br-${l}`} />] : []), ...repairLine(line, notEntities, `${p}-${l}`)])}</p>
+      ))}
+    </div>
+  );
+}
+
+/** The actions a repair names, which share an entity ID's shape but are not one. */
+function repairActions(finding?: HealthFinding): Set<string> {
+  return new Set((finding?.repair_actions ?? []).filter((action): action is string => typeof action === "string"));
 }
 
 /** Opens a Home Assistant page inside Home Assistant, as its own links do. */
@@ -1898,6 +1946,7 @@ function evidenceValue(key: string, value: unknown, finding?: HealthFinding) {
     return <ul className="phx-health-entity-list">{value.map((item, i) => <li key={i}><LinkedText text={String(item)} /></li>)}</ul>;
   }
   if (typeof value === "boolean") return t(value ? "mesa.yes" : "mesa.no");
+  if (key === "description" && typeof value === "string") return <RepairText text={value} notEntities={repairActions(finding)} />;
   if (typeof value === "string") return <LinkedText text={value} />;
   if (typeof value === "number") return localeNumber(value);
   return typeof value === "object" ? null : String(value);

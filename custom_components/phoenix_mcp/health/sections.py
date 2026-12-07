@@ -54,7 +54,7 @@ from .context import ScanContext, writable_by_grant
 from .control import control_map
 from .findings import Finding
 from . import outside as outside_lookups
-from ..repair_text import async_exception_strings, async_issue_strings, exception_text, issue_text
+from ..repair_text import async_exception_strings, async_issue_strings, exception_text, issue_text, repair_actions
 from . import apps as app_checks, core_changes as core_change_checks, frontend_code, host as host_checks, notices as notice_checks, security
 from .mesh import mesh as find_mesh_problems
 from . import theme
@@ -932,7 +932,8 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
             params={"domain": issue.domain, "translation_key": issue.translation_key, "placeholders": placeholders},
             evidence={"description": description} if description else {},
             since=issue.created.isoformat() if issue.created else None,
-            panel={key: value for key, value in (("name", whole_title), ("description", whole_description)) if value},
+            panel={key: value for key, value in (("name", whole_title), ("description", whole_description),
+                                                 ("actions", repair_actions(issue.translation_placeholders))) if value},
         )
         if issue.created:
             finding.params["hours"] = _hours(ctx.now - issue.created)

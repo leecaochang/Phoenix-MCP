@@ -195,3 +195,39 @@ async def test_the_agent_never_reads_the_panels_whole_repair_text():
     content, outcome, _ = await run_get_finding({"ref": "hf_r"}, object(), object(), data)
     text = content["content"][0]["text"]
     assert outcome == "allowed" and "/config/www" not in text and "panel" not in json.loads(text)
+
+
+async def test_the_panel_names_a_repairs_actions_live_and_after_a_restart(hass: HomeAssistant):
+    """An action in a repair's text has an entity ID's shape: the panel learns it is an action from the
+    placeholder that holds it, from the live issue or, once Home Assistant restores the issue without its
+    placeholders, from the copy the scan kept."""
+    placeholders = {"name": "Fans", "entity_id": "automation.fans", "service": "pyscript.rf_transmit_code",
+                    "edit": "/config/automation/edit/1"}
+    ir.async_create_issue(hass, "automation", "automation.fans_pyscript.rf_transmit_code", is_fixable=True,
+                          severity=ir.IssueSeverity.ERROR, translation_key="service_not_found",
+                          translation_placeholders=placeholders)
+    # Home Assistant's own text for this repair, from its automation integration.
+    english = {"component.automation.issues.service_not_found.title": "{name} uses an unknown action",
+               "component.automation.issues.service_not_found.fix_flow.step.confirm.description":
+                   "The automation \"{name}\" (`{entity_id}`) has an unknown action: `{service}`.\n\n"
+                   "To fix this error, [edit the automation]({edit}) and remove this action."}
+
+    async def strings(_hass, _language, _domains):
+        return english
+
+    with pytest.MonkeyPatch.context() as patcher:
+        patcher.setattr(sections, "async_issue_strings", strings)
+        patcher.setattr(repair_text, "async_issue_strings", strings)
+        stored = (await sections.repairs(_ctx(hass)))[0].seal().to_dict()
+        assert stored["panel"]["actions"] == ["pyscript.rf_transmit_code"]
+        live = (await repair_text.async_panel_repair_text(hass, [stored], "en"))[0]
+        assert live["repair_actions"] == ["pyscript.rf_transmit_code"]
+        assert "`pyscript.rf_transmit_code`" in live["evidence"]["description"]
+        registry = ir.async_get(hass)
+        key = ("automation", "automation.fans_pyscript.rf_transmit_code")
+        registry.issues[key] = dataclasses.replace(registry.issues[key], active=False, translation_placeholders=None)
+        restored = (await repair_text.async_panel_repair_text(hass, [stored], "en"))[0]
+    assert restored["repair_actions"] == ["pyscript.rf_transmit_code"]
+    # Only the panel's copy names them; the stored finding that agents read carries no such field.
+    assert "repair_actions" not in stored
+    assert repair_text.repair_actions({"entity_id": "light.a", "action": " script.b ", "other_service": 3}) == ["script.b"]
