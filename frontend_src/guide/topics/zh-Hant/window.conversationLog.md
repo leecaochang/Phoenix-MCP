@@ -15,6 +15,8 @@
 
 顯示工具名稱而不是提示的列，是來自 MCP 用戶端、Assist 或 Home Companion 的工具呼叫。這些用戶端不會傳送使用者說的話。
 
+{{label:conversations.source.health}}列顯示向模型提問的檢查步驟，例如{{label:conversations.healthStep.summary}}。在{{label:workspace.logDetails}}中開啟該列，可查看 Phoenix 傳送給模型的內容。
+
 清單每次顯示 25 個對話。選擇 **{{label:common.loadMore}}** 載入更多。依其他欄排序前，先載入所需的全部對話，因為排序只涵蓋已載入的列。
 
 ## {{label:logs.filters}} {#filters}

@@ -15,6 +15,8 @@
 
 显示工具名称而不是提示词的行，是来自 MCP 客户端、Assist 或 Home Companion 的工具调用。这些客户端不会发送用户说的话。
 
+{{label:conversations.source.health}}行显示向模型提问的检查步骤，例如{{label:conversations.healthStep.summary}}。在{{label:workspace.logDetails}}中打开该行，可查看 Phoenix 发送给模型的内容。
+
 列表每次显示 25 个对话。选择 **{{label:common.loadMore}}** 加载更多。按其他列排序前，先加载所需的全部对话，因为排序只涵盖已加载的行。
 
 ## {{label:logs.filters}} {#filters}

@@ -3183,7 +3183,8 @@
         "assist": "Dostawca narzędzi Assist",
         "mcp": "Zewnętrzny klient MCP",
         "home_companion": "Home Companion",
-        "ai_image": "Generowanie obrazu"
+        "ai_image": "Generowanie obrazu",
+        "health": "Przegląd stanu"
       },
       "coverage": {
         "full_turn": "Pełna tura",
@@ -3336,7 +3337,17 @@
         "assist": "Wywołania narzędzi z Assist. Wypowiedź osoby nie jest przekazywana.",
         "mcp": "Wywołania narzędzi z klientów MCP. Tekst wpisany przez osobę nie jest przekazywany.",
         "home_companion": "Żądania z kluczy Home Companion, z każdym wywołaniem narzędzia i jego wynikiem.",
-        "ai_image": "Zadania generowania obrazu, z instrukcjami oraz typem i rozmiarem obrazu."
+        "ai_image": "Zadania generowania obrazu, z instrukcjami oraz typem i rozmiarem obrazu.",
+        "health": "Każde zapytanie przeglądu stanu do modelu, z wysłanymi danymi i odpowiedzią modelu."
+      },
+      "healthStep": {
+        "review": "Przejrzyj wyniki kontroli",
+        "control": "Sprawdź automatyzacje sterujące tymi samymi urządzeniami",
+        "summary": "Napisz podsumowanie kontroli",
+        "translate": "Przetłumacz tekst kontroli",
+        "decision": "Oceń wynik",
+        "replacement": "Wybierz zamiennik brakującej encji",
+        "updates": "Oceń informacje o wydaniu aktualizacji"
       },
       "outcomeHelp": {
         "completed": "Zakończono bez błędów.",

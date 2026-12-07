@@ -1807,7 +1807,8 @@
         "home_companion": "Home Companion",
         "mcp": "Ulkoinen MCP-asiakasohjelma",
         "voice": "Ääniagentti",
-        "ai_image": "Kuvanluonti"
+        "ai_image": "Kuvanluonti",
+        "health": "Kuntotarkastus"
       },
       "sourceFilter": "Suodata lähteen mukaan",
       "sourceLabel": "Lähde",
@@ -1847,7 +1848,17 @@
         "assist": "Assistin työkalukutsut. Henkilön sanomaa ei välitetä.",
         "mcp": "MCP-asiakasohjelmien työkalukutsut. Henkilön kirjoittamaa ei välitetä.",
         "home_companion": "Home Companion -avainten pyynnöt, mukana jokainen työkalukutsu ja sen tulos.",
-        "ai_image": "Kuvanluontitehtävät, mukana ohjeet sekä kuvan tyyppi ja koko."
+        "ai_image": "Kuvanluontitehtävät, mukana ohjeet sekä kuvan tyyppi ja koko.",
+        "health": "Jokainen kerta, kun kuntotarkastus kysyy mallilta, mukana lähetetyt tiedot ja mallin vastaus."
+      },
+      "healthStep": {
+        "review": "Käy läpi tarkistuksen havainnot",
+        "control": "Tarkista automaatiot, jotka ohjaavat samoja laitteita",
+        "summary": "Kirjoita tarkistuksen yhteenveto",
+        "translate": "Käännä tarkistuksen teksti",
+        "decision": "Arvioi havainto",
+        "replacement": "Valitse korvaaja puuttuvalle entiteetille",
+        "updates": "Arvioi päivityksen julkaisutiedot"
       },
       "outcomeHelp": {
         "completed": "Päättyi ilman virheitä.",

@@ -1778,7 +1778,7 @@ CONVERSATION_LOG_STATUS_PRIORITY = (
 )
 CONVERSATION_LOG_METADATA = frozenset({
     "request_id", "client_ip", "conversation_id", "session_ref", "provider", "model",
-    "access_key_id", "access_key_name",
+    "access_key_id", "access_key_name", "health_step",
 })
 
 # Seconds a refused legacy MCP initialize waits when the access key's own sessions
@@ -1839,6 +1839,8 @@ HEALTH_CONVERSATION_STYLE = CONVERSATION_STYLE_DIRECT
 HEALTH_DETAIL_LEVEL = DETAIL_LEVEL_BALANCED
 # Audit source of the scanner's own reads; Agent Chat turns keep the chat's source.
 HEALTH_CLIENT_IP = "health"
+# What one Health model call does, kept with its Conversation Log entry so the panel names the entry.
+HEALTH_LOG_STEPS = frozenset({"review", "control", "summary", "translate", "decision", "replacement", "updates"})
 # The Health-only read that hands the agent one finding, as untrusted data.
 HEALTH_FINDING_TOOL = "get_health_finding"
 # The Health-only Security Checkup repair, and the capability that sends each use to an administrator:

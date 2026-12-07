@@ -12,7 +12,7 @@ import { useAccessKeyList } from "../utils/access_key_list";
 import { readSticky, writeSticky } from "../utils/stickySelection";
 import type { AuditEntry, ConversationSummary } from "../types";
 import { AuditEntryDetail, auditEntryKey } from "../components/AuditEntry";
-import { ConversationDetail, EntryDetail, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
+import { ConversationDetail, EntryDetail, conversationTitle, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
 import { DetailBar, StatusBlock } from "../components/DetailParts";
 import { localeDateTime, localeNumber, t, tn } from "../i18n";
 import { ActionButton } from "../ui/ActionButton";
@@ -175,8 +175,7 @@ export function useLogSelection(): LogSelection | null {
  */
 function ConversationHeading({ entry }: { entry: ConversationSummary }) {
   const status = rowStatus(entry);
-  const title = entry.excerpt || (entry.prompt_attachments ? t("conversations.attachmentPrompt") : entry.first_tool)
-    || t(entry.coverage === "tool_exchange" ? "conversations.toolExchange" : "conversations.promptUnavailable");
+  const title = conversationTitle(entry);
   const counts = [entry.turns ? t("conversations.turns", { count: localeNumber(entry.turns.length) }) : "",
     entry.tool_count > 0 ? tn("conversations.toolCount", entry.tool_count) : "",
     entry.change_count ? tn("conversations.changeCount", entry.change_count) : "",

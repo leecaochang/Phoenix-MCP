@@ -1807,7 +1807,8 @@
         "home_companion": "Home Companion",
         "mcp": "Ekstern MCP-klient",
         "voice": "Stemmeagent",
-        "ai_image": "Billedgenerering"
+        "ai_image": "Billedgenerering",
+        "health": "Sundhedstjek"
       },
       "sourceFilter": "Filtrér efter kilde",
       "sourceLabel": "Kilde",
@@ -1847,7 +1848,17 @@
         "assist": "Værktøjskald fra Assist. Det, personen sagde, sendes ikke videre.",
         "mcp": "Værktøjskald fra MCP-klienter. Det, personen skrev, sendes ikke videre.",
         "home_companion": "Anmodninger fra Home Companion-nøgler, med hvert værktøjskald og dets resultat.",
-        "ai_image": "Billedgenereringsopgaver med instruktionerne og billedets type og størrelse."
+        "ai_image": "Billedgenereringsopgaver med instruktionerne og billedets type og størrelse.",
+        "health": "Hver gang et sundhedstjek spørger en model, med det, der blev sendt, og modellens svar."
+      },
+      "healthStep": {
+        "review": "Gennemgå tjekkets fund",
+        "control": "Kontrollér automatiseringer, der styrer de samme enheder",
+        "summary": "Skriv tjekkets opsummering",
+        "translate": "Oversæt tjekkets tekst",
+        "decision": "Vurder et fund",
+        "replacement": "Vælg en erstatning for en manglende entitet",
+        "updates": "Vurder en opdaterings udgivelsesnoter"
       },
       "outcomeHelp": {
         "completed": "Afsluttet uden fejl.",

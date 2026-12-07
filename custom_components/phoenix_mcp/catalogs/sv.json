@@ -1807,7 +1807,8 @@
         "home_companion": "Home Companion",
         "mcp": "Extern MCP-klient",
         "voice": "Röstagent",
-        "ai_image": "Bildgenerering"
+        "ai_image": "Bildgenerering",
+        "health": "Hälsokontroll"
       },
       "sourceFilter": "Filtrera efter källa",
       "sourceLabel": "Källa",
@@ -1847,7 +1848,17 @@
         "assist": "Verktygsanrop från Assist. Det personen sa skickas inte vidare.",
         "mcp": "Verktygsanrop från MCP-klienter. Det personen skrev skickas inte vidare.",
         "home_companion": "Begäranden från Home Companion-nycklar, med varje verktygsanrop och dess resultat.",
-        "ai_image": "Uppgifter för bildgenerering, med instruktionerna samt bildens typ och storlek."
+        "ai_image": "Uppgifter för bildgenerering, med instruktionerna samt bildens typ och storlek.",
+        "health": "Varje gång en hälsokontroll frågar en modell, med det som skickades och modellens svar."
+      },
+      "healthStep": {
+        "review": "Gå igenom kontrollens fynd",
+        "control": "Kontrollera automatiseringar som styr samma enheter",
+        "summary": "Skriv kontrollens sammanfattning",
+        "translate": "Översätt kontrollens text",
+        "decision": "Bedöm ett fynd",
+        "replacement": "Välj en ersättning för en saknad entitet",
+        "updates": "Bedöm en uppdaterings versionsinformation"
       },
       "outcomeHelp": {
         "completed": "Slutfördes utan fel.",

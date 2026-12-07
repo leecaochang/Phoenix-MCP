@@ -3541,7 +3541,8 @@
         "ai_image": "Image Generation",
         "assist": "Assist Tool Provider",
         "mcp": "External MCP Client",
-        "home_companion": "Home Companion"
+        "home_companion": "Home Companion",
+        "health": "Health Checkup"
       },
       "sourceHelp": {
         "agentcli": "Turns typed in Agent Chat, with your words, the reply, and every tool call.",
@@ -3550,7 +3551,17 @@
         "ai_image": "Image generation tasks, with the instructions and the picture's type and size.",
         "assist": "Tool calls from Assist. What the person said isn't passed on.",
         "mcp": "Tool calls from MCP clients. What the person typed isn't passed on.",
-        "home_companion": "Requests from Home Companion keys, with each tool call and its result."
+        "home_companion": "Requests from Home Companion keys, with each tool call and its result.",
+        "health": "Each time a Health checkup asks a model, with what was sent and the model's answer."
+      },
+      "healthStep": {
+        "review": "Review the checkup's findings",
+        "control": "Check automations that control the same devices",
+        "summary": "Write the checkup summary",
+        "translate": "Translate the checkup's text",
+        "decision": "Judge a finding",
+        "replacement": "Pick a replacement for a missing entity",
+        "updates": "Rate an update's release notes"
       },
       "coverage": {
         "full_turn": "Full turn",

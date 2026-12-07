@@ -31,7 +31,7 @@ from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
 from ..locales import canonical_language
 from .language import LANGUAGE_NAMES
-from .model import review_calls, review_turn, stop_on_failure
+from .model import recorded_review, review_calls, review_turn, stop_on_failure
 from .triage import _json_object, _reason
 
 _LOGGER = logging.getLogger(__name__)
@@ -150,13 +150,14 @@ async def translate_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey, in
     async def one(part: list[str]) -> dict[str, str]:
         nonlocal done
         ids = {f"t{index + 1}": text for index, text in enumerate(part)}
-        turn = await review_turn(lambda: _run_headless_turn(
+        seed = json.dumps(ids, ensure_ascii=False)
+        turn = await recorded_review(data, key, cfg, "translate", seed, lambda: review_turn(lambda: _run_headless_turn(
             hass, data, key, provider, session, "",
-            system=system + UNTRUSTED_TOOL_DATA, seed=json.dumps(ids, ensure_ascii=False),
+            system=system + UNTRUSTED_TOOL_DATA, seed=seed,
             client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
             routing_language=language, response_only=True, closing_note=False,
             turn_seconds=_headless_call_seconds(provider),
-        ))
+        )))
         done += 1
         if on_part is not None:
             on_part(done, len(parts))

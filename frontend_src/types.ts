@@ -975,6 +975,8 @@ export interface ConversationSummary {
   response_status: ConversationResponseOutcome;
   excerpt: string;
   prompt_attachments?: number;
+  /** For a Health Checkup entry, the checkup step its model call made. */
+  health_step?: string | null;
   first_tool?: string;
   finished_at?: string;
   omitted_events?: number;

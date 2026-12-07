@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.logRecords", "title": "日志记录的内容", "parent": "workspace.logs", "order": 10, "keywords": ["审计", "历史", "保留", "隐私", "隐去"], "sectionKeywords": { "audit-entries": ["工具调用", "管理", "审批", "MESA"], "admin-entries": ["旧值", "新值", "更改", "omitted", "创建", "删除"], "not-audited": ["缺失", "401", "未授权"], "outcomes": ["已允许", "已拒绝访问", "速率受限", "待审批", "无效请求", "未找到", "未实现", "已取消", "结果未知"], "audit-keeping": ["保留", "存储", "磁盘", "清除"], "conversation-sources": ["Agent Chat", "语音", "AI 任务", "数据生成", "图像生成", "Assist", "MCP 客户端", "Home Companion"], "conversation-contents": ["工具结果", "提供商", "模型", "机密", "代码"], "conversation-keeping": ["保留", "存储", "限制"], "linked": ["请求 ID", "审批 ID"] } }
+{ "id": "topic.logRecords", "title": "日志记录的内容", "parent": "workspace.logs", "order": 10, "keywords": ["审计", "历史", "保留", "隐私", "隐去"], "sectionKeywords": { "audit-entries": ["工具调用", "管理", "审批", "MESA"], "admin-entries": ["旧值", "新值", "更改", "omitted", "创建", "删除"], "not-audited": ["缺失", "401", "未授权"], "outcomes": ["已允许", "已拒绝访问", "速率受限", "待审批", "无效请求", "未找到", "未实现", "已取消", "结果未知"], "audit-keeping": ["保留", "存储", "磁盘", "清除"], "conversation-sources": ["Agent Chat", "语音", "AI 任务", "数据生成", "图像生成", "Assist", "MCP 客户端", "Home Companion", "健康检查"], "conversation-contents": ["工具结果", "提供商", "模型", "机密", "代码"], "conversation-keeping": ["保留", "存储", "限制"], "linked": ["请求 ID", "审批 ID"] } }
 ---
 Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。开启{{label:conversations.title}}后，它会保留智能体说过和做过的事情。
 
@@ -62,6 +62,7 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 - {{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}：每个轮次，包含你的话、回复以及每次工具调用。
 - {{label:settings.aiImageCard}}：每个任务的指令、它发送的摄像头和图像、模型改写后的提示词，以及图片的类型和大小。
 - MCP 客户端、Assist 和 {{label:personas.home_companion.label}}：每次工具调用及其结果。Phoenix 看不到用户输入的内容，因此没有提示词。
+- {{label:conversations.source.health}}：检查每次询问模型时，Phoenix 发送的内容和模型的回答。检查自己进行的工具调用只记在审计日志中。
 
 图像任务完成后不久，它的条目会链接到已保存的图片。条目会显示小预览和该图片在 Home Assistant 媒体面板中的位置。如果你删除了该图片，预览会显示它已被删除。
 
@@ -69,7 +70,7 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 
 ## 对话包含什么 {#conversation-contents}
 
-对话包含每次工具调用及其结果、带更改前后内容的更改、审批、错误，以及请求经过的路由。来自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}的条目还会注明 AI 提供商和模型。
+对话包含每次工具调用及其结果、带更改前后内容的更改、审批、错误，以及请求经过的路由。来自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:conversations.source.health}}的条目还会注明 AI 提供商和模型。
 
 工具结果按 AI 收到的样子记录。如果发起调用的访问密钥无法读取某个实体，结果中该实体显示为 `<redacted-entity>`。审批按{{label:shell.tabApprovals}}中显示的样子记录，会写出每个实体。关闭[{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids)后，Phoenix 不记录对话内容。
 

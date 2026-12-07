@@ -223,7 +223,7 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
         if progress["sections"].get("updates") == "done":
             try:
                 async with asyncio.timeout(SECTION_SECONDS):
-                    await review_updates(hass, data, findings)
+                    await review_updates(hass, data, findings, ctx.key)
             except TimeoutError:
                 _LOGGER.info("Health update review ran out of time; unscored updates stay unscored")
     await _offer_edition_repairs(hass, data, findings)

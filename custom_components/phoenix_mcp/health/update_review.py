@@ -21,7 +21,7 @@ from ..redaction import redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
 from .findings import Finding
-from .model import decision_guard
+from .model import decision_guard, recorded_review
 from .outside import OUTSIDE, is_core_update, review_core
 
 _LOGGER = logging.getLogger(__name__)
@@ -86,7 +86,7 @@ def notes_readable(notes: str) -> bool:
     return bool(_TAG.sub(" ", _ALERT.sub(" ", notes)).strip())
 
 
-async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]) -> None:
+async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding], key: Any = None) -> None:
     """Score pending updates in place; possibly breaking ones become High.
 
     An update whose notes cannot be read is marked not read, never scored: empty notes would read
@@ -153,7 +153,9 @@ async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]
             answer = provider._parse_choice(body, REVIEW_CHOICES, "impact")
             return str(answer["choice"]) if confident_choice(answer) else "unsure"
 
-        score = await _evaluate_guarded(_LOGGER, "health update review", ask(), lambda _reason: "")
+        score = await recorded_review(data, key, cfg, "updates", {"facts": facts, "choices": sorted(REVIEW_CHOICES)}, lambda:
+                                      _evaluate_guarded(_LOGGER, "health update review", ask(), lambda _reason: ""),
+                                      lambda answer: answer or None)
         if not score:
             continue  # unanswered: try again on the next scan
         reviews[cache_key] = score

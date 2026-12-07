@@ -3038,7 +3038,8 @@
         "assist": "Assist 도구 제공업체",
         "mcp": "외부 MCP 클라이언트",
         "home_companion": "Home Companion",
-        "ai_image": "이미지 생성"
+        "ai_image": "이미지 생성",
+        "health": "상태 점검"
       },
       "coverage": {
         "full_turn": "전체 턴",
@@ -3183,7 +3184,17 @@
         "assist": "Assist의 도구 호출입니다. 사용자가 말한 내용은 전달되지 않습니다.",
         "mcp": "MCP 클라이언트의 도구 호출입니다. 사용자가 입력한 내용은 전달되지 않습니다.",
         "home_companion": "Home Companion 키의 요청으로, 각 도구 호출과 그 결과를 포함합니다.",
-        "ai_image": "이미지 생성 작업으로, 지시 사항과 이미지의 유형 및 크기를 포함합니다."
+        "ai_image": "이미지 생성 작업으로, 지시 사항과 이미지의 유형 및 크기를 포함합니다.",
+        "health": "상태 점검이 모델에 요청할 때마다의 기록으로, 전송된 내용과 모델의 답변을 포함합니다."
+      },
+      "healthStep": {
+        "review": "점검의 발견 항목 검토",
+        "control": "같은 기기를 제어하는 자동화 확인",
+        "summary": "점검 요약 작성",
+        "translate": "점검 텍스트 번역",
+        "decision": "발견 항목 판정",
+        "replacement": "누락된 엔티티의 대체 항목 선택",
+        "updates": "업데이트 릴리스 노트 평가"
       },
       "outcomeHelp": {
         "completed": "오류 없이 끝났습니다.",

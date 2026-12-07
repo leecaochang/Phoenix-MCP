@@ -395,3 +395,21 @@ it("lays a tool result out to read, while Copy copies it as recorded", async () 
   fireEvent.click(shown.closest(".conversation-evidence")!.querySelector("button")!);
   await waitFor(() => expect(writeText).toHaveBeenCalledWith(JSON.stringify(recorded, null, 2)));
 });
+
+it("names a Health Checkup entry by its step and shows the text it sent once", async () => {
+  const sent = '{"items": [{"id": "c1", "name": "Black Fan"}]}';
+  const health: ConversationSummary = { ...summary, id: "h1", source: "health", coverage: "partial_conversation", excerpt: sent, health_step: "control" };
+  vi.mocked(api.getConversations).mockImplementation(async () => list([health, { ...health, id: "h2", health_step: "not-a-step" }]));
+  vi.mocked(api.getConversation).mockResolvedValue({ ...health, prompt: sent, response: "{}", metadata: {}, events: [
+    { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "provider", result: "completed", provider: "p", model: "m", purpose: "conversation", text_characters: 2, tool_call_count: 0, input: { text: sent } } },
+  ] });
+  const view = render(<Logs />);
+  const row = await view.findByText("Check automations that control the same devices");
+  // A step the panel does not know falls back to the data sent, never a raw key.
+  expect(view.getByText(sent)).toBeTruthy();
+  fireEvent.click(row.closest("tr")!);
+  await view.findByText("Text Sent");
+  expect(view.getAllByRole("heading", { name: "Check automations that control the same devices" })).toHaveLength(1);
+  const folds = [...view.container.querySelectorAll(".conversation-timeline details")].map(d => d.textContent ?? "");
+  expect(folds.filter(text => text.includes("Black Fan"))).toHaveLength(1);
+});

@@ -29,7 +29,7 @@ from .const import (
     CONVERSATION_LOG_ENTRY_BYTES, CONVERSATION_LOG_PAYLOAD_BYTES, CONVERSATION_LOG_TEXT_SCAN_CHARS, CONVERSATION_LOG_SCAN_BYTES,
     CONVERSATION_LOG_MAX_EVENTS, CONVERSATION_LOG_MAX_OPERATIONS, CONVERSATION_LOG_MAX_APPROVALS,
     CONVERSATION_LOG_OUTCOMES, CONVERSATION_LOG_FLUSH_SECONDS, CONVERSATION_LOG_STATUS_PRIORITY,
-    TURN_DELIVERED_EVENT,
+    HEALTH_CLIENT_IP, HEALTH_LOG_STEPS, TURN_DELIVERED_EVENT,
 )
 from .helpers import RepeatedFailureLog, log_internal_failure
 from .policy_engine import is_sensitive_key
@@ -740,7 +740,7 @@ class ConversationLog:
         keys = {"id", "source", "started_at", "updated_at", "finished_at", "coverage", "status", "execution_status", "response_status", "tool_count", "change_count", "omissions", "omitted_events", "first_tool"}
         def summary(e: dict) -> dict:
             return {**{k: deepcopy(v) for k, v in e.items() if k in keys}, "excerpt": prompt_excerpt(e["prompt"]),
-                    "prompt_attachments": prompt_attachments(e["prompt"])}
+                    "prompt_attachments": prompt_attachments(e["prompt"]), "health_step": e["metadata"].get("health_step")}
 
         if grouped:
             selected = {e.get("thread_id", e["id"]) for e in entries}
@@ -946,6 +946,10 @@ def recorded_exchange(run: Callable) -> Callable:
     async def wrapped(*args: Any, **kwargs: Any) -> Any:
         values = _arguments(run, args, kwargs)
         if values["method"] != "tools/call":
+            return await run(*args, **kwargs)
+        if values["client_ip"] == HEALTH_CLIENT_IP and _current.get() is None:
+            # A Health checkup's own reads and queued fixes: no model, no prompt, no reply. Not a
+            # conversation; the audit log keeps a row for each call.
             return await run(*args, **kwargs)
         data = values["data"]
         if values.get("request_id") is None:
@@ -1153,6 +1157,20 @@ def record_identity(*, access_key: Any = None, config: Any = None, request_id: s
         log.assign(handle, "metadata", metadata, content=False)
     except Exception as error:
         log_internal_failure(_LOGGER, "conversation_identity", error)
+
+
+def record_health_step(step: str) -> None:
+    """Name the Health checkup step the current entry records, one of a fixed set."""
+    try:
+        handle = _current.get()
+        if handle is None or step not in HEALTH_LOG_STEPS:
+            return
+        log = handle[0]
+        entry = log.entry(handle)
+        if entry is not None:
+            log.assign(handle, "metadata", {**entry["metadata"], "health_step": step}, content=False)
+    except Exception as error:
+        log_internal_failure(_LOGGER, "conversation_health_step", error)
 
 
 def record_current(kind: str, payload: Any = None, **facts: Any) -> None:

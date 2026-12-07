@@ -38,7 +38,7 @@ from ..tools.discovery import _domain_entries
 from .context import ScanContext
 from .findings import Finding
 from .language import write_in
-from .model import review_turn, stop_on_failure
+from .model import recorded_review, review_turn, stop_on_failure
 from .triage import SEVERITIES, _json_object, _reason, _scrub
 
 _LOGGER = logging.getLogger(__name__)
@@ -386,13 +386,14 @@ async def judge_control(hass: HomeAssistant, data: Any, key: HealthGrantKey, ins
     if not ids:
         return
     provider = build_provider(cfg)
-    turn = await review_turn(lambda: _run_headless_turn(
+    seed = json.dumps(payload, ensure_ascii=False)
+    turn = await recorded_review(data, key, cfg, "control", seed, lambda: review_turn(lambda: _run_headless_turn(
         hass, data, key, provider, async_get_clientsession(hass), "",
-        system=CONTROL_SYSTEM + write_in(scan) + UNTRUSTED_TOOL_DATA, seed=json.dumps(payload, ensure_ascii=False),
+        system=CONTROL_SYSTEM + write_in(scan) + UNTRUSTED_TOOL_DATA, seed=seed,
         client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
         routing_language=hass.config.language, response_only=True, closing_note=False,
         turn_seconds=_headless_call_seconds(provider),
-    ))
+    )))
     stop_on_failure(turn)
     findings = parse_control(turn.text or "", ids)
     if findings is None:

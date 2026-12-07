@@ -41,7 +41,7 @@ from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
 from .findings import SEVERITIES, SEVERITY_ORDER, model_params
 from .language import write_in
-from .model import HealthModelError, decision_guard, review_calls, review_turn, stop_on_failure
+from .model import HealthModelError, decision_guard, recorded_review, review_calls, review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
 
 _LOGGER = logging.getLogger(__name__)
@@ -561,13 +561,14 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     system = TRIAGE_SYSTEM + write_in(scan) + UNTRUSTED_TOOL_DATA
 
     async def judge(payload: dict[str, Any], ids: dict[str, list[str]]) -> Any:
-        turn = await review_turn(lambda: _run_headless_turn(
+        seed = json.dumps(payload, ensure_ascii=False, default=str)
+        turn = await recorded_review(data, key, cfg, "review", seed, lambda: review_turn(lambda: _run_headless_turn(
             hass, data, key, provider, session, "",
-            system=system, seed=json.dumps(payload, ensure_ascii=False, default=str),
+            system=system, seed=seed,
             client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
             routing_language=hass.config.language, response_only=True, closing_note=False,
             turn_seconds=_headless_call_seconds(provider),
-        ))
+        )))
         if on_call is not None:
             on_call(len(batches))
         stop_on_failure(turn)
@@ -599,7 +600,7 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
     return True
 
 
-async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, Any]) -> bool:
+async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, Any], key: Any = None) -> bool:
     """Verdicts alone from the decision model account, for a home with no chat model; no reasons.
 
     Nothing is asked under the kill switch.
@@ -631,10 +632,11 @@ async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, A
             answer = provider._parse_choice(body, DECISION_CHOICES, "verdict")
             return str(answer["choice"]) if confident_choice(answer) else "unsure"
 
-        verdict = await _evaluate_guarded(_LOGGER, "health triage", ask(), lambda _reason: "")
+        verdict = await recorded_review(data, key, cfg, "decision", {"facts": facts, "choices": sorted(DECISION_CHOICES)}, lambda:
+                                        _evaluate_guarded(_LOGGER, "health triage", ask(), lambda _reason: ""), lambda answer: answer or None)
         if verdict:
             verdicts[str(finding.get("ref"))] = {"verdict": verdict, "severity": None, "reason": ""}
-            picks = await _decide_replacements(hass, provider, session, settings, finding, facts)
+            picks = await _decide_replacements(hass, data, key, cfg, provider, session, settings, finding, facts)
             if picks:
                 verdicts[str(finding.get("ref"))]["replacements"] = picks
     if not verdicts:
@@ -644,7 +646,7 @@ async def triage_with_decision(hass: HomeAssistant, data: Any, scan: dict[str, A
     return True
 
 
-async def _decide_replacements(hass: HomeAssistant, provider: Any, session: Any, settings: Any,
+async def _decide_replacements(hass: HomeAssistant, data: Any, key: Any, cfg: Any, provider: Any, session: Any, settings: Any,
                                finding: dict[str, Any], facts: dict[str, Any]) -> dict[str, str | None]:
     """For a broken reference, the decision model's choice for each missing entity among its candidates, or
     none; a missing entity it is not sure about is left out, as the chat review leaves it out."""
@@ -665,7 +667,8 @@ async def _decide_replacements(hass: HomeAssistant, provider: Any, session: Any,
             answer = provider._parse_choice(body, choices, "replacement")
             return str(answer["choice"]) if confident_choice(answer) else ""
 
-        choice = await _evaluate_guarded(_LOGGER, "health replacement", ask(), lambda _reason: "")
+        choice = await recorded_review(data, key, cfg, "replacement", {"facts": state, "choices": sorted(choices)}, lambda:
+                                       _evaluate_guarded(_LOGGER, "health replacement", ask(), lambda _reason: ""), lambda answer: answer or None)
         if choice == "none":
             picks[missing] = None
         elif choice in offered:
@@ -679,7 +682,7 @@ async def triage(hass: HomeAssistant, data: Any, key: HealthGrantKey, instance_i
     try:
         if await triage_with_model(hass, data, key, instance_id, model, scan, on_call):
             return
-        if await triage_with_decision(hass, data, scan):
+        if await triage_with_decision(hass, data, scan, key):
             return
     except HealthModelError:
         raise

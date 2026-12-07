@@ -3119,7 +3119,8 @@
         "assist": "Assist-toolprovider",
         "mcp": "Externe MCP-client",
         "home_companion": "Home Companion",
-        "ai_image": "Afbeeldingsgeneratie"
+        "ai_image": "Afbeeldingsgeneratie",
+        "health": "Gezondheidscheck"
       },
       "coverage": {
         "full_turn": "Volledige beurt",
@@ -3264,7 +3265,17 @@
         "assist": "Toolaanroepen vanuit Assist. Wat de persoon zei, wordt niet doorgegeven.",
         "mcp": "Toolaanroepen van MCP-clients. Wat de persoon typte, wordt niet doorgegeven.",
         "home_companion": "Verzoeken van Home Companion-sleutels, met elke toolaanroep en het resultaat ervan.",
-        "ai_image": "Taken voor afbeeldingsgeneratie, met de instructies en het type en formaat van de afbeelding."
+        "ai_image": "Taken voor afbeeldingsgeneratie, met de instructies en het type en formaat van de afbeelding.",
+        "health": "Elke keer dat de gezondheidscheck een model iets vraagt, met wat er is verzonden en het antwoord van het model."
+      },
+      "healthStep": {
+        "review": "Bevindingen van de controle beoordelen",
+        "control": "Automatiseringen controleren die dezelfde apparaten bedienen",
+        "summary": "Samenvatting van de controle schrijven",
+        "translate": "Tekst van de controle vertalen",
+        "decision": "Een bevinding beoordelen",
+        "replacement": "Vervanging kiezen voor een ontbrekende entiteit",
+        "updates": "Releaseopmerkingen van een update beoordelen"
       },
       "outcomeHelp": {
         "completed": "Zonder fouten afgerond.",

@@ -11,7 +11,7 @@ import { api } from "../api";
 import type { AccessKeyRecord, ConversationSummary } from "../types";
 import { BusyButton } from "../components/BusyButton";
 import { RefreshIcon, ResultCount, StatusRegion } from "../components/common";
-import { SignalIcon, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
+import { SignalIcon, conversationTitle, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
 import { displayedLanguage, localeDateTime, localeDateTimeShort, localeNumber, t } from "../i18n";
 import { useWindowVisible } from "../shell/visibility";
 import { useLogSelection } from "../shell/logDetails";
@@ -27,7 +27,6 @@ import { FilterInput } from "../components/FilterInput";
 /** The server's own order, newest first; any other sort covers only the loaded conversations. */
 const SERVER_SORT = { column: "latest", dir: "desc" } as const;
 
-/** A conversation's prompt, or an honest description of what is missing. */
 /** What each filter choice means, for the Help window. */
 const SOURCE_HELP: Record<string, string> = {
   agentcli: "conversations.sourceHelp.agentcli",
@@ -37,6 +36,7 @@ const SOURCE_HELP: Record<string, string> = {
   assist: "conversations.sourceHelp.assist",
   mcp: "conversations.sourceHelp.mcp",
   home_companion: "conversations.sourceHelp.home_companion",
+  health: "conversations.sourceHelp.health",
 };
 const OUTCOME_HELP: Record<string, string> = {
   completed: "conversations.outcomeHelp.completed",
@@ -48,11 +48,6 @@ const OUTCOME_HELP: Record<string, string> = {
   unknown: "conversations.outcomeHelp.unknown",
   running: "conversations.outcomeHelp.running",
 };
-
-export function conversationTitle(entry: ConversationSummary): string {
-  return entry.excerpt || (entry.prompt_attachments ? t("conversations.attachmentPrompt") : entry.first_tool)
-    || t(entry.coverage === "tool_exchange" ? "conversations.toolExchange" : "conversations.promptUnavailable");
-}
 
 const NO_KEYS: AccessKeyRecord[] = [];
 
@@ -191,7 +186,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
       <div className="filter-row">
         <select className="input input-auto" data-filter="source" data-help="help.conversationSource" aria-label={t("conversations.sourceFilter")} value={source} onChange={e => { setSource(e.target.value); resetPage(); }}>
           <option value="">{t("conversations.allSources")}</option>
-          {["agentcli", "voice", "ai_task", "ai_image", "assist", "mcp", "home_companion"].map(value => <option key={value} value={value} data-help={SOURCE_HELP[value]}>{label("source", value)}</option>)}
+          {["agentcli", "voice", "ai_task", "ai_image", "assist", "mcp", "home_companion", "health"].map(value => <option key={value} value={value} data-help={SOURCE_HELP[value]}>{label("source", value)}</option>)}
         </select>
         <select className="input input-auto" data-filter="outcome" data-help="help.conversationOutcome" aria-label={t("conversations.outcomeFilter")} value={outcome} onChange={e => { setOutcome(e.target.value); resetPage(); }}>
           <option value="">{t("conversations.allOutcomes")}</option>

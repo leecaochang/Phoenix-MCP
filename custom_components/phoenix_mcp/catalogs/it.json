@@ -3032,7 +3032,8 @@
         "assist": "Provider di strumenti Assist",
         "mcp": "Client MCP esterno",
         "home_companion": "Home Companion",
-        "ai_image": "Generazione immagine"
+        "ai_image": "Generazione immagine",
+        "health": "Controllo di salute"
       },
       "coverage": {
         "full_turn": "Turno completo",
@@ -3177,7 +3178,17 @@
         "assist": "Chiamate agli strumenti da Assist. Ciò che la persona ha detto non viene trasmesso.",
         "mcp": "Chiamate agli strumenti dai client MCP. Ciò che la persona ha scritto non viene trasmesso.",
         "home_companion": "Richieste dalle chiavi Home Companion, con ogni chiamata a uno strumento e il suo risultato.",
-        "ai_image": "Attività di generazione immagine, con le istruzioni e il tipo e le dimensioni dell'immagine."
+        "ai_image": "Attività di generazione immagine, con le istruzioni e il tipo e le dimensioni dell'immagine.",
+        "health": "Ogni volta che il controllo di salute interroga un modello, con ciò che è stato inviato e la risposta del modello."
+      },
+      "healthStep": {
+        "review": "Esaminare i rilevamenti del controllo",
+        "control": "Verificare le automazioni che controllano gli stessi dispositivi",
+        "summary": "Scrivere il riepilogo del controllo",
+        "translate": "Tradurre il testo del controllo",
+        "decision": "Valutare un rilevamento",
+        "replacement": "Scegliere un sostituto per un'entità mancante",
+        "updates": "Valutare le note di rilascio di un aggiornamento"
       },
       "outcomeHelp": {
         "completed": "Terminato senza errori.",

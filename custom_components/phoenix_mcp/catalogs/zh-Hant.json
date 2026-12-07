@@ -3038,7 +3038,8 @@
         "assist": "Assist 工具提供者",
         "mcp": "外部 MCP 用戶端",
         "home_companion": "Home Companion",
-        "ai_image": "影像生成"
+        "ai_image": "影像生成",
+        "health": "健康檢查"
       },
       "coverage": {
         "full_turn": "完整回合",
@@ -3183,7 +3184,17 @@
         "assist": "來自 Assist 的工具呼叫。使用者所說的內容不會傳入。",
         "mcp": "來自 MCP 用戶端的工具呼叫。使用者輸入的內容不會傳入。",
         "home_companion": "來自 Home Companion 金鑰的請求，包括每次工具呼叫及其結果。",
-        "ai_image": "影像生成任務，包括指令以及圖片的類型和尺寸。"
+        "ai_image": "影像生成任務，包括指令以及圖片的類型和尺寸。",
+        "health": "健康檢查每次詢問模型的記錄，包括傳送的內容和模型的回答。"
+      },
+      "healthStep": {
+        "review": "審查健康檢查的發現",
+        "control": "檢查控制同一裝置的自動化",
+        "summary": "撰寫檢查摘要",
+        "translate": "翻譯檢查文字",
+        "decision": "判定一項發現",
+        "replacement": "為缺少的實體選擇替代項",
+        "updates": "評估更新的版本說明"
       },
       "outcomeHelp": {
         "completed": "已完成，沒有錯誤。",

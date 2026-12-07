@@ -26,7 +26,8 @@ const LABEL_KEYS: Record<string, Record<string, string>> = {
     "ai_image": "conversations.source.ai_image",
     "assist": "conversations.source.assist",
     "mcp": "conversations.source.mcp",
-    "home_companion": "conversations.source.home_companion"
+    "home_companion": "conversations.source.home_companion",
+    "health": "conversations.source.health"
   },
   "coverage": {
     "full_turn": "conversations.coverage.full_turn",
@@ -193,6 +194,22 @@ export function SignalIcon({ name, signal = "neutral" }: { name: IconName; signa
   return <Icon name={name} size={20} className={`conversation-icon conversation-signal-${signal}`} />;
 }
 
+/** What each step of a Health checkup asked a model, which names its entry in place of the data sent. */
+const HEALTH_STEPS: Record<string, string> = {
+  review: "conversations.healthStep.review", control: "conversations.healthStep.control",
+  summary: "conversations.healthStep.summary", translate: "conversations.healthStep.translate",
+  decision: "conversations.healthStep.decision", replacement: "conversations.healthStep.replacement",
+  updates: "conversations.healthStep.updates",
+};
+
+/** A conversation's name: a Health step, its prompt, or an honest description of what is missing. */
+export function conversationTitle(entry: ConversationSummary): string {
+  const step = entry.source === "health" && entry.health_step ? HEALTH_STEPS[entry.health_step] : undefined;
+  if (step) return t(step);
+  return entry.excerpt || (entry.prompt_attachments ? t("conversations.attachmentPrompt") : entry.first_tool)
+    || t(entry.coverage === "tool_exchange" ? "conversations.toolExchange" : "conversations.promptUnavailable");
+}
+
 export function rowStatus(entry: ConversationSummary): string {
   if (["failed", "cancelled", "interrupted", "paused"].includes(entry.status)) return entry.status;
   if (["error", "warning"].includes(outcomeSignal(entry.execution_status))) return entry.execution_status;
@@ -313,6 +330,15 @@ export function SavedPicture({ mediaId }: { mediaId: string }) {
   </div>;
 }
 
+/** A route's record without the text it sent or checked, which its own fold above already shows. */
+function withoutSentText(payload: Record<string, unknown>): Record<string, unknown> {
+  const input = payload.input && typeof payload.input === "object" ? payload.input as Record<string, unknown> : null;
+  if (typeof input?.text !== "string") return payload;
+  const { text: _text, ...rest } = input;
+  const { input: _input, ...others } = payload;
+  return Object.keys(rest).length ? { ...others, input: rest } : others;
+}
+
 function EventRow({ event, responseStatus }: { event: ConversationEvent; responseStatus?: ConversationEntry["response_status"] }) {
   const payload = event.payload && typeof event.payload === "object" && !Array.isArray(event.payload)
     ? event.payload as Record<string, unknown> : null;
@@ -365,7 +391,7 @@ function EventRow({ event, responseStatus }: { event: ConversationEvent; respons
         </>
       : <DetailFold icon={event.kind === "change" ? "change" : "code"} help={event.kind === "change" ? "help.changeEvidence" : "help.rawData"}
           label={t(event.kind === "change" ? "conversations.changeEvidence" : "conversations.details")}>
-          <TextEvidence value={event.payload} code />
+          <TextEvidence value={event.kind === "routing" && payload ? withoutSentText(payload) : event.payload} code />
         </DetailFold>
       : <p className="conversation-secondary">{t("conversations.payloadUnavailable")}</p>}
     </div>

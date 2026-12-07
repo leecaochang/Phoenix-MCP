@@ -13,7 +13,7 @@ from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp import conversation_log as history
 from custom_components.phoenix_mcp.audit import AuditLog
-from custom_components.phoenix_mcp.const import CONVERSATION_LOG_MAX_DEPTH, CONVERSATION_LOG_SCAN_BYTES, DOMAIN, TIME_CONTEXT_LEAD
+from custom_components.phoenix_mcp.const import CONVERSATION_LOG_MAX_DEPTH, CONVERSATION_LOG_SCAN_BYTES, DOMAIN, HEALTH_CLIENT_IP, TIME_CONTEXT_LEAD
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _dispatch_mcp
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
@@ -148,6 +148,20 @@ async def test_real_external_dispatch_keeps_full_result_and_denials(hass, conver
     assert result[3] == "denied"
     denied = data.conversations.detail(data.conversations.query()["entries"][0]["id"])
     assert denied["execution_status"] == "denied"
+
+
+@pytest.mark.asyncio
+async def test_health_checkup_tool_calls_are_not_conversations(hass, conversation_data):
+    """A Health scan's own tool call has no model, prompt or reply, so it is never logged as an
+    external client's exchange; the same call from a client still is."""
+    data, access_key = conversation_data
+    hass.states.async_set("sensor.conversation_test", "ok")
+    params = {"name": "get_state", "arguments": {"entity_id": "sensor.conversation_test"}}
+    result = await _dispatch_mcp("tools/call", 1, params, access_key, hass, data, HEALTH_CLIENT_IP, "")
+    assert result[3] == "allowed", result
+    assert data.conversations.query()["entries"] == []
+    await _dispatch_mcp("tools/call", 2, params, access_key, hass, data, "127.0.0.1", "")
+    assert only(data.conversations)["source"] == "mcp"
 
 
 @pytest.mark.asyncio

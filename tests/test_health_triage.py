@@ -501,3 +501,75 @@ def test_the_review_picks_a_replacement_only_from_the_offered_candidates():
     picks = {finding["ref"]: finding["triage"].get("replacements") for finding in scan["findings"]}
     assert picks == {"r1": {"switch.garden_pump": "switch.garden_pump_zb"}, "r2": None,
                      "r3": {"switch.garden_pump": None}, "r4": None}
+
+
+def _logged_data(verdicts: dict | None = None) -> SimpleNamespace:
+    """Health data whose Conversation Log records, as a real install's does."""
+    from custom_components.phoenix_mcp.access_key_store import GlobalSettings
+    store = MagicMock()
+    store.get_settings.return_value = GlobalSettings(conversation_log_enabled=True)
+    return SimpleNamespace(store=store, health_store=SimpleNamespace(verdicts=verdicts or {}))
+
+
+async def test_each_review_call_is_a_health_checkup_conversation(hass: HomeAssistant):
+    """What a triage call sent, the model's answer, its step and the Health key, provider and model are logged."""
+    from custom_components.phoenix_mcp.agent_turn import TURN_PROVIDER_ERROR
+    from custom_components.phoenix_mcp.health import model
+    scan = {"findings": [_finding("r0")]}
+    sent: list[str] = []
+    answer = json.dumps({"verdicts": [{"id": "f1", "verdict": "real"}]})
+
+    async def turn(*_a, **kw):
+        sent.append(kw["seed"])
+        return SimpleNamespace(text=answer, outcome="ok")
+
+    cfg = SimpleNamespace(model="m1", kind="anthropic")
+    key = SimpleNamespace(id="health_1", name="Health checkup")
+    data = _logged_data()
+    with patch.object(triage, "_get_secret_store", AsyncMock(return_value=SimpleNamespace(resolve=lambda *_a, **_kw: cfg))), \
+         patch.object(triage, "build_provider", return_value=object()), \
+         patch.object(triage, "_headless_call_seconds", return_value=30), \
+         patch.object(triage, "_run_headless_turn", turn):
+        assert await triage.triage_with_model(hass, data, key, "acct", None, scan)
+    rows = data.conversations.query()["entries"]
+    assert len(rows) == 1 and rows[0]["health_step"] == "review"
+    entry = data.conversations.detail(rows[0]["id"])
+    assert entry["source"] == "health" and entry["status"] == "completed"
+    assert entry["prompt"] == sent[0] and entry["response"] == answer
+    assert {k: entry["metadata"].get(k) for k in ("access_key_id", "access_key_name", "provider", "model")} == {
+        "access_key_id": "health_1", "access_key_name": "Health checkup", "provider": "anthropic", "model": "m1"}
+
+    async def failed() -> SimpleNamespace:
+        return SimpleNamespace(text="", outcome=TURN_PROVIDER_ERROR)
+
+    await model.recorded_review(data, key, cfg, "summary", "sent", failed)
+    row = data.conversations.query()["entries"][0]
+    entry = data.conversations.detail(row["id"])
+    assert entry["status"] == "failed" and entry["response"] is None and row["health_step"] == "summary"
+
+    # Only a known step names an entry; anything else leaves it unnamed.
+    await model.recorded_review(data, key, cfg, "<b>made up</b>", "sent", failed)
+    assert data.conversations.query()["entries"][0]["health_step"] is None
+
+
+async def test_a_review_runs_unrecorded_when_the_log_cannot_be_opened():
+    """Recording never changes a review's result: a log that fails to open leaves the call as it was."""
+    from custom_components.phoenix_mcp.health import model
+
+    async def call() -> str:
+        return "answer"
+
+    assert await model.recorded_review(SimpleNamespace(), None, None, "review", "sent", call) == "answer"
+
+
+def test_every_health_model_call_names_a_known_step_with_a_panel_name():
+    """Each recorded Health call passes a step the log keeps, and every step has its name in the panel catalog."""
+    import pathlib
+    import re
+    from custom_components.phoenix_mcp.const import HEALTH_LOG_STEPS
+    health = pathlib.Path(triage.__file__).parent
+    used = {step for path in health.glob("*.py")
+            for step in re.findall(r'recorded_review\(data, key, cfg, "([^"]+)"', path.read_text(encoding="utf-8"))}
+    assert used == HEALTH_LOG_STEPS
+    catalog = json.loads((health.parent / "catalogs" / "en.json").read_text(encoding="utf-8"))
+    assert set(catalog["panel"]["conversations"]["healthStep"]) == HEALTH_LOG_STEPS

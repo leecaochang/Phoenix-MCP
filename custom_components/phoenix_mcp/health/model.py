@@ -17,6 +17,8 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from ..agent_turn import TURN_AUTHORITY_LOST, TURN_OUTCOME_UNKNOWN, TURN_PROVIDER_ERROR
+from ..conversation_log import record_current, record_health_step, record_identity, recorded_turn, recorder
+from ..helpers import log_internal_failure
 from ..llm.accounts import _get_secret_store, provider_purpose
 from ..provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
 from ..routing.decision_types import DecisionError
@@ -50,6 +52,42 @@ async def review_turn(call: Callable[[], Awaitable[Any]]) -> Any:
         await asyncio.sleep(REVIEW_RETRY_SECONDS)
         turn = await call()
     return turn
+
+
+def turn_reply(turn: Any) -> str | None:
+    """What the model answered in one review call, for the Conversation Log."""
+    return getattr(turn, "text", None) or None
+
+
+@recorded_turn("health", "prompt", transform=lambda answer, call: call.get("reply", turn_reply)(answer))
+async def _recorded_review(data: Any, key: Any, cfg: Any, prompt: Any, call: Callable[[], Awaitable[Any]],
+                           reply: Callable[[Any], Any] = turn_reply, step: str = "") -> Any:
+    """Run one Health model call as its own Conversation Log entry, with its key, provider, model and step."""
+    record_identity(access_key=key, config=cfg)
+    record_health_step(step)
+    answer = await call()
+    outcome = getattr(answer, "outcome", None)
+    if isinstance(outcome, str):
+        record_current("turn_outcome", {"outcome": outcome})
+    return answer
+
+
+async def recorded_review(data: Any, key: Any, cfg: Any, step: str, prompt: Any, call: Callable[[], Awaitable[Any]],
+                          reply: Callable[[Any], Any] = turn_reply) -> Any:
+    """Run one Health model call, recorded in the Conversation Log as a Health Checkup entry.
+
+    The entry keeps what was sent, the model's answer, the Health key, the account's provider and
+    model, and ``step``, one of ``HEALTH_LOG_STEPS``, which the panel shows as the entry's name in
+    place of the data sent. A call that ends without an answer records its outcome, so the entry
+    reads as failed. A log that cannot be opened leaves the call unrecorded, never failed. The
+    checkup's own tool calls involve no model and are not logged here.
+    """
+    try:
+        recorder(data)
+    except Exception as error:
+        log_internal_failure(_LOGGER, "health_review_log", error)
+        return await call()
+    return await _recorded_review(data, key, cfg, prompt, call, reply, step)
 
 
 def decision_guard(data: Any) -> Callable[[], None]:
