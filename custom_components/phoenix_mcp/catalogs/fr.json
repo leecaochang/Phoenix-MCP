@@ -338,6 +338,13 @@
       "tierConfigWrite": "Modifications de configuration",
       "tierSystem": "Actions système",
       "tierIrreversible": "Risque élevé",
+      "tierHelp": {
+        "read": "Capacités qui permettent à l’agent de lire votre maison sans rien changer.",
+        "everyday": "Capacités pour les actions courantes et à faible risque de l’agent.",
+        "config_write": "Capacités qui créent et modifient des parties de votre configuration Home Assistant.",
+        "system": "Capacités aux effets étendus sur Home Assistant, vos appareils ou les personnes de votre maison.",
+        "irreversible": "Capacités dont les effets sont durables et difficiles à annuler."
+      },
       "modeDeny": "Refuser",
       "modeAllow": "Autoriser",
       "modeConfirm": "Confirmer",

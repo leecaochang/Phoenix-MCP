@@ -338,6 +338,13 @@
       "tierConfigWrite": "設定の変更",
       "tierSystem": "システムアクション",
       "tierIrreversible": "高リスク",
+      "tierHelp": {
+        "read": "エージェントが何も変更せずに家の状態を読み取るための機能。",
+        "everyday": "エージェントが行う、日常的でリスクの低いアクションのための機能。",
+        "config_write": "Home Assistant の設定の一部を作成・変更する機能。",
+        "system": "Home Assistant、デバイス、または家にいる人に広く影響する機能。",
+        "irreversible": "効果が長く残り、元に戻しにくい機能。"
+      },
       "modeDeny": "アクセス拒否",
       "modeAllow": "許可",
       "modeConfirm": "確認",

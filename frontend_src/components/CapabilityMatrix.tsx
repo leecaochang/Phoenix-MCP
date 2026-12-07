@@ -1,4 +1,4 @@
-import React, { useContext } from "react";
+import React, { useContext, useId, type KeyboardEvent } from "react";
 import type { CapMode, CapName, CapTier, AccessKeyRecord, PatchAccessKeyBody } from "../types";
 import { api } from "../api";
 import { t } from "../i18n";
@@ -308,6 +308,27 @@ const TIER_LABEL_KEYS: Record<CapTier, string> = {
 
 const TIER_ORDER: CapTier[] = ["read", "everyday", "config_write", "system", "irreversible"];
 
+/** What each group's tab is for, in the Help bar. */
+const TIER_HELP_KEYS: Record<CapTier, string> = {
+  read: "caps.tierHelp.read",
+  everyday: "caps.tierHelp.everyday",
+  config_write: "caps.tierHelp.config_write",
+  system: "caps.tierHelp.system",
+  irreversible: "caps.tierHelp.irreversible",
+};
+
+/** Each group's section of the Capabilities Guide page. */
+const TIER_GUIDE: Record<CapTier, string> = {
+  read: "window.capabilities#reads",
+  everyday: "window.capabilities#everyday",
+  config_write: "window.capabilities#config-changes",
+  system: "window.capabilities#system",
+  irreversible: "window.capabilities#high-risk",
+};
+
+/** The tab last shown, kept while another key is selected, as Key Settings keeps its own. */
+let lastTier: CapTier = "read";
+
 const MODE_LABEL_KEYS: Record<CapMode, string> = {
   deny: "caps.modeDeny",
   allow: "caps.modeAllow",
@@ -337,6 +358,11 @@ export function CapabilityMatrix({ accessKey, onUpdate, esphome }: Props) {
   const [error, setError] = React.useState<string | null>(null);
   // Descriptions show in icons-and-text mode; in icons-only mode they are in Help.
   const iconsOnly = useContext(DisplayModeContext) === "icons";
+  const [tierShown, setTierShown] = React.useState<CapTier>(lastTier);
+  // The window can be open in two workspaces at once, so each keeps ids of its own.
+  const uid = useId();
+  const tabId = (tier: CapTier) => `phx-cap-tab-${tier}-${uid}`;
+  const panelId = (tier: CapTier) => `phx-cap-panel-${tier}-${uid}`;
 
   async function setMode(cap: CapName, mode: CapMode) {
     if (saving.has(cap) || accessKey[cap] === mode) return;
@@ -362,6 +388,20 @@ export function CapabilityMatrix({ accessKey, onUpdate, esphome }: Props) {
     irreversible: [],
   };
   for (const def of CAPS) grouped[def.tier].push(def);
+  const tiers = TIER_ORDER.filter((tier) => grouped[tier].length > 0);
+  const current = tiers.includes(tierShown) ? tierShown : tiers[0];
+  const choose = (tier: CapTier) => { lastTier = tier; setTierShown(tier); };
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const at = tiers.indexOf(current);
+    const last = tiers.length - 1;
+    const next = e.key === "ArrowRight" ? tiers[(at + 1) % tiers.length]
+      : e.key === "ArrowLeft" ? tiers[(at + last) % tiers.length]
+        : e.key === "Home" ? tiers[0] : e.key === "End" ? tiers[last] : null;
+    if (!next) return;
+    e.preventDefault();
+    choose(next);
+    (e.currentTarget.parentElement?.querySelector(`[id="${tabId(next)}"]`) as HTMLElement | null)?.focus();
+  };
 
   return (
     <div className="capability-matrix">
@@ -373,12 +413,20 @@ export function CapabilityMatrix({ accessKey, onUpdate, esphome }: Props) {
           </p>
         </div>
       )}
-      {TIER_ORDER.map((tier) => {
+      <div className="phx-local-tabs" role="tablist" aria-label={t("accessKeys.cardCapabilities")}>
+        {tiers.map((tier) => (
+          <button key={tier} id={tabId(tier)} type="button" role="tab" className="phx-local-tab" aria-selected={tier === current}
+            data-guide={TIER_GUIDE[tier]} data-help={TIER_HELP_KEYS[tier]} aria-controls={panelId(tier)}
+            tabIndex={tier === current ? 0 : -1} onClick={() => choose(tier)} onKeyDown={onKeyDown}>
+            {t(TIER_LABEL_KEYS[tier])}
+          </button>
+        ))}
+      </div>
+      {tiers.map((tier) => {
         const items = grouped[tier];
-        if (items.length === 0) return null;
         return (
-          <div key={tier} className="cap-tier-group">
-            <div className="cap-tier-header">{t(TIER_LABEL_KEYS[tier])}</div>
+          <div key={tier} id={panelId(tier)} role="tabpanel" aria-labelledby={tabId(tier)} hidden={tier !== current}
+            className="cap-tier-group" data-guide={TIER_GUIDE[tier]}>
             {items.map((cap) => {
               const current = accessKey[cap.key];
               const isSaving = saving.has(cap.key);

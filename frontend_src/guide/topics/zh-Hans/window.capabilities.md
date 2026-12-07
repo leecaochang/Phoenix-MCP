@@ -3,6 +3,8 @@
 ---
 能力决定密钥可以使用哪些工具。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)决定这些工具可以作用于哪些设备和实体。
 
+Phoenix 按风险把能力分组放在各个标签页中，从{{label:caps.tierRead}}到{{label:caps.tierIrreversible}}。
+
 每项能力可设为{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。用{{label:accessKeys.createAccessKey}}创建的密钥，每项能力都从{{label:caps.modeDeny}}开始。设置向导创建的密钥从你在向导中选择的角色开始。
 
 ## {{label:caps.modeDeny}}、{{label:caps.modeAllow}}和{{label:caps.modeConfirm}} {#modes}

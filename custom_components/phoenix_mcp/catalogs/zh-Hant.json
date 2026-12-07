@@ -1263,6 +1263,13 @@
       "tierConfigWrite": "設定變更",
       "tierEveryday": "日常操作",
       "tierIrreversible": "高風險",
+      "tierHelp": {
+        "read": "讓 AI 代理讀取家中情況而不做任何變更的能力。",
+        "everyday": "用於 AI 代理執行的例行、低風險操作的能力。",
+        "config_write": "建立和變更 Home Assistant 設定各部分的能力。",
+        "system": "對 Home Assistant、你的裝置或家中人員影響廣泛的能力。",
+        "irreversible": "效果持久且難以復原的能力。"
+      },
       "tierRead": "讀取",
       "tierSystem": "系統操作",
       "updateFailed": "更新能力失敗。",

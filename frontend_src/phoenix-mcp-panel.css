@@ -2465,14 +2465,9 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 /* ============================================================
    Capability Matrix
    ============================================================ */
-.capability-matrix { display: flex; flex-direction: column; gap: 16px; }
+.capability-matrix { display: flex; flex-direction: column; gap: 12px; }
+/* One group of capabilities, on its own tab. */
 .cap-tier-group { border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); overflow: hidden; }
-.cap-tier-header {
-  background: var(--phx-surface-2); padding: 6px 12px;
-  font-size: 11px;
-  font-weight: 600; color: var(--phx-text-2);
-  border-bottom: 1px solid var(--phx-border);
-}
 .cap-row {
   display: flex; align-items: center; justify-content: space-between;
   padding: 10px 12px; gap: 12px;

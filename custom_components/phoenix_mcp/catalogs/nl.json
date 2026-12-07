@@ -574,6 +574,13 @@
       "tierConfigWrite": "Configuratiewijzigingen",
       "tierEveryday": "Dagelijkse acties",
       "tierIrreversible": "Hoog risico",
+      "tierHelp": {
+        "read": "Mogelijkheden waarmee de agent je huis leest zonder iets te wijzigen.",
+        "everyday": "Mogelijkheden voor routinematige acties met weinig risico die de agent uitvoert.",
+        "config_write": "Mogelijkheden die delen van je Home Assistant-configuratie maken en wijzigen.",
+        "system": "Mogelijkheden met verstrekkende gevolgen voor Home Assistant, je apparaten of de mensen in je huis.",
+        "irreversible": "Mogelijkheden met blijvende gevolgen die moeilijk ongedaan te maken zijn."
+      },
       "tierRead": "Lezen",
       "tierSystem": "Systeemacties",
       "updateFailed": "Mogelijkheid bijwerken is mislukt.",

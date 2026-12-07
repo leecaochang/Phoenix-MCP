@@ -515,6 +515,13 @@
       "tierConfigWrite": "Konfigurationsänderungen",
       "tierSystem": "Systemaktionen",
       "tierIrreversible": "Hohes Risiko",
+      "tierHelp": {
+        "read": "Fähigkeiten, mit denen der Agent dein Zuhause liest, ohne etwas zu ändern.",
+        "everyday": "Fähigkeiten für routinemäßige, risikoarme Aktionen des Agenten.",
+        "config_write": "Fähigkeiten, die Teile deiner Home-Assistant-Einrichtung anlegen und ändern.",
+        "system": "Fähigkeiten mit weitreichender Wirkung auf Home Assistant, deine Geräte oder die Menschen in deinem Zuhause.",
+        "irreversible": "Fähigkeiten, deren Wirkung bleibend und schwer rückgängig zu machen ist."
+      },
       "modeDeny": "Verweigern",
       "modeAllow": "Erlauben",
       "modeConfirm": "Bestätigen",

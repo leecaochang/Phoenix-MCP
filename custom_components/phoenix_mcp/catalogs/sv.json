@@ -1486,6 +1486,13 @@
       "tierConfigWrite": "Konfigurationsändringar",
       "tierEveryday": "Vardagliga åtgärder",
       "tierIrreversible": "Hög risk",
+      "tierHelp": {
+        "read": "Funktioner som låter agenten läsa ditt hem utan att ändra något.",
+        "everyday": "Funktioner för rutinmässiga åtgärder med låg risk som agenten utför.",
+        "config_write": "Funktioner som skapar och ändrar delar av din Home Assistant-konfiguration.",
+        "system": "Funktioner med långtgående effekter på Home Assistant, dina enheter eller människorna i ditt hem.",
+        "irreversible": "Funktioner vars effekter är bestående och svåra att ångra."
+      },
       "tierRead": "Läsningar",
       "tierSystem": "Systemåtgärder",
       "updateFailed": "Det gick inte att uppdatera funktionen.",

@@ -3,6 +3,8 @@
 ---
 Capabilities decide which tools the key can use. The [{{label:accessKeys.permissionsTree}}](guide:window.permissions) decides which devices and entities those tools can act on.
 
+Phoenix groups capabilities on tabs by risk, from {{label:caps.tierRead}} to {{label:caps.tierIrreversible}}.
+
 Each capability is {{label:caps.modeDeny}}, {{label:caps.modeAllow}}, or {{label:caps.modeConfirm}}. A key you create with {{label:accessKeys.createAccessKey}} starts with all capabilities set to {{label:caps.modeDeny}}. A key from the setup wizard starts with the persona you select there.
 
 ## {{label:caps.modeDeny}}, {{label:caps.modeAllow}}, and {{label:caps.modeConfirm}} {#modes}

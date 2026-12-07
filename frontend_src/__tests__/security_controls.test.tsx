@@ -159,6 +159,7 @@ it("saves a capability only on explicit activation and retains focus while savin
   const accessKey = { id: "test", cap_automation_write: "deny" } as AccessKeyRecord;
   const onUpdate = vi.fn();
   render(<CapabilityMatrix accessKey={accessKey} onUpdate={onUpdate} />);
+  fireEvent.click(screen.getByRole("tab", { name: "Configuration Changes" }));
   const group = screen.getByRole("group", { name: "Manage automations" });
   const deny = within(group).getByRole("button", { name: "Deny" });
   const confirm = within(group).getByRole("button", { name: "Confirm" });
@@ -179,6 +180,7 @@ it("offers no Allow on a capability that always needs approval", async () => {
   vi.mocked(api.patchAccessKey).mockClear();
   const accessKey = { id: "test", cap_dashboard_resources: "deny" } as AccessKeyRecord;
   render(<CapabilityMatrix accessKey={accessKey} onUpdate={vi.fn()} />);
+  fireEvent.click(screen.getByRole("tab", { name: "High Risk" }));
   const group = screen.getByRole("group", { name: "Dashboard resources" });
   const allow = within(group).getByRole("button", { name: "Allow" });
   expect(allow).toBeDisabled();

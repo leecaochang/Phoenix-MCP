@@ -309,6 +309,13 @@
       "tierConfigWrite": "구성 변경",
       "tierSystem": "시스템 작업",
       "tierIrreversible": "고위험",
+      "tierHelp": {
+        "read": "에이전트가 아무것도 바꾸지 않고 집을 읽을 수 있게 하는 기능입니다.",
+        "everyday": "에이전트가 하는 일상적이고 위험이 낮은 작업을 위한 기능입니다.",
+        "config_write": "Home Assistant 구성의 일부를 만들고 바꾸는 기능입니다.",
+        "system": "Home Assistant, 기기 또는 집에 있는 사람에게 폭넓게 영향을 주는 기능입니다.",
+        "irreversible": "효과가 오래 남고 되돌리기 어려운 기능입니다."
+      },
       "modeDeny": "접근 거부",
       "modeAllow": "허용",
       "modeConfirm": "확인",

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 vi.mock("../api", () => ({ api: {} }));
 
@@ -70,6 +70,7 @@ describe("ESPHome availability in the panel", () => {
         esphome={{ integration: false, builder: false }}
       />,
     );
+    fireEvent.click(screen.getByRole("tab", { name: "Everyday Actions" }));
     const group = screen.getByRole("group", { name: "ESPHome device YAML" });
     const radios = Array.from(group.querySelectorAll("button"))
       .filter((r) => r.textContent !== "Confirm");

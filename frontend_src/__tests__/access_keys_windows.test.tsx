@@ -128,8 +128,31 @@ describe("Persona", () => {
 });
 
 describe("Capabilities", () => {
+  it("shows one group of capabilities per tab, moves between them by keyboard, and keeps the tab shown", async () => {
+    const first = show(<CapabilitiesWindow />);
+    const tabs = await screen.findAllByRole("tab");
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Reads", "Everyday Actions", "Configuration Changes", "System Actions", "High Risk"]);
+    fireEvent.click(tabs[0]);
+    expect(screen.getByRole("group", { name: "Configuration read" })).toBeVisible();
+    expect(screen.queryByRole("group", { name: "Manage automations" })).toBeNull();
+    expect(tabs[0]).toHaveAttribute("data-help", "caps.tierHelp.read");
+    tabs[0].focus();
+    fireEvent.keyDown(tabs[0], { key: "End" });
+    expect(tabs[4]).toHaveAttribute("aria-selected", "true");
+    expect(tabs[4]).toHaveFocus();
+    fireEvent.keyDown(tabs[4], { key: "ArrowRight" });
+    expect(tabs[0]).toHaveAttribute("aria-selected", "true");
+    fireEvent.keyDown(tabs[0], { key: "ArrowLeft" });
+    expect(screen.getByRole("group", { name: "Backup" })).toBeVisible();
+    first.unmount();
+    // Another key opens on the tab last shown.
+    show(<CapabilitiesWindow />);
+    expect(await screen.findByRole("tab", { name: "High Risk", selected: true })).toBeTruthy();
+  });
+
   it("hides descriptions in icons-only mode and marks the four risky capabilities", async () => {
     const { container, unmount } = show(<CapabilitiesWindow />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Configuration Changes" }));
     await screen.findByRole("group", { name: "Manage automations" });
     expect(container.querySelectorAll(".cap-row-desc").length).toBe(CAP_NAMES.length);
     expect(container.querySelector(".cap-row-warning")).toBeNull();
@@ -487,6 +510,9 @@ describe("the Guide", () => {
     persona.unmount();
 
     const caps = inWindow("capabilities", <CapabilitiesWindow />);
+    const systemTab = await screen.findByRole("tab", { name: "System Actions" });
+    expect(guideTargetFor(systemTab)).toMatchObject({ topic: "window.capabilities", anchor: "system" });
+    fireEvent.click(systemTab);
     const physical = await screen.findByRole("group", { name: "Physical control" });
     expect(guideTargetFor(within(physical).getAllByRole("button")[2])).toMatchObject({ topic: "window.capabilities", anchor: "physical-control" });
     caps.unmount();

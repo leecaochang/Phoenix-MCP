@@ -1486,6 +1486,13 @@
       "tierConfigWrite": "Kokoonpanomuutokset",
       "tierEveryday": "Arjen toiminnot",
       "tierIrreversible": "Korkea riski",
+      "tierHelp": {
+        "read": "Ominaisuudet, joilla agentti lukee kotiasi muuttamatta mitään.",
+        "everyday": "Ominaisuudet rutiininomaisiin, vähäriskisiin toimintoihin, joita agentti tekee.",
+        "config_write": "Ominaisuudet, jotka luovat ja muuttavat Home Assistant -kokoonpanosi osia.",
+        "system": "Ominaisuudet, joilla on laajat vaikutukset Home Assistantiin, laitteisiisi tai kotisi ihmisiin.",
+        "irreversible": "Ominaisuudet, joiden vaikutukset ovat pysyviä ja vaikeita perua."
+      },
       "tierRead": "Lukutoiminnot",
       "tierSystem": "Järjestelmätoiminnot",
       "updateFailed": "Ominaisuuden päivitys epäonnistui.",

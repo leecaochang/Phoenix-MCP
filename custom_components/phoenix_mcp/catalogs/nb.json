@@ -1486,6 +1486,13 @@
       "tierConfigWrite": "Konfigurasjonsendringer",
       "tierEveryday": "Hverdagshandlinger",
       "tierIrreversible": "Høy risiko",
+      "tierHelp": {
+        "read": "Kapabiliteter som lar agenten lese hjemmet ditt uten å endre noe.",
+        "everyday": "Kapabiliteter for rutinemessige handlinger med lav risiko som agenten utfører.",
+        "config_write": "Kapabiliteter som oppretter og endrer deler av Home Assistant-oppsettet ditt.",
+        "system": "Kapabiliteter med vidtrekkende virkning på Home Assistant, enhetene dine eller menneskene i hjemmet ditt.",
+        "irreversible": "Kapabiliteter med varige virkninger som er vanskelige å angre."
+      },
       "tierRead": "Lesing",
       "tierSystem": "Systemhandlinger",
       "updateFailed": "Kunne ikke oppdatere kapabiliteten.",

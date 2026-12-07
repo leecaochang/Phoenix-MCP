@@ -584,6 +584,13 @@
       "tierConfigWrite": "Zmiany konfiguracji",
       "tierEveryday": "Codzienne akcje",
       "tierIrreversible": "Wysokie ryzyko",
+      "tierHelp": {
+        "read": "Możliwości, które pozwalają agentowi odczytywać dom bez zmieniania czegokolwiek.",
+        "everyday": "Możliwości do rutynowych akcji o niskim ryzyku, które wykonuje agent.",
+        "config_write": "Możliwości, które tworzą i zmieniają części konfiguracji Home Assistant.",
+        "system": "Możliwości o szerokim wpływie na Home Assistant, Twoje urządzenia lub osoby w domu.",
+        "irreversible": "Możliwości, których skutki są trwałe i trudne do cofnięcia."
+      },
       "tierRead": "Odczyt",
       "tierSystem": "Akcje systemowe",
       "updateFailed": "Nie udało się zaktualizować możliwości.",

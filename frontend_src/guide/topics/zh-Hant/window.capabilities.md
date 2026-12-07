@@ -3,6 +3,8 @@
 ---
 能力決定金鑰可以使用哪些工具。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定這些工具可以作用於哪些裝置和實體。
 
+Phoenix 依風險把能力分組放在各個分頁中，從{{label:caps.tierRead}}到{{label:caps.tierIrreversible}}。
+
 每項能力可設為{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。用{{label:accessKeys.createAccessKey}}建立的金鑰，每項能力都從{{label:caps.modeDeny}}開始。設定精靈建立的金鑰從你在精靈中選擇的角色開始。
 
 ## {{label:caps.modeDeny}}、{{label:caps.modeAllow}}和{{label:caps.modeConfirm}} {#modes}

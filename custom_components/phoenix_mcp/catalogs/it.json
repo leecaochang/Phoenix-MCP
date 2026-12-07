@@ -1276,6 +1276,13 @@
       "tierConfigWrite": "Modifiche di configurazione",
       "tierEveryday": "Azioni quotidiane",
       "tierIrreversible": "Alto rischio",
+      "tierHelp": {
+        "read": "Capacità che permettono all’agente di leggere la tua casa senza cambiare nulla.",
+        "everyday": "Capacità per azioni di routine a basso rischio svolte dall’agente.",
+        "config_write": "Capacità che creano e modificano parti della tua configurazione di Home Assistant.",
+        "system": "Capacità con effetti ampi su Home Assistant, sui tuoi dispositivi o sulle persone della tua casa.",
+        "irreversible": "Capacità i cui effetti sono duraturi e difficili da annullare."
+      },
       "tierRead": "Letture",
       "tierSystem": "Azioni di sistema",
       "updateFailed": "Impossibile aggiornare la capacità.",

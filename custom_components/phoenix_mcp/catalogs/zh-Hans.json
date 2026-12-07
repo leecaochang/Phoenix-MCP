@@ -197,6 +197,13 @@
       "tierConfigWrite": "配置变更",
       "tierEveryday": "日常操作",
       "tierIrreversible": "高风险",
+      "tierHelp": {
+        "read": "让智能体读取家中情况而不做任何更改的能力。",
+        "everyday": "用于智能体执行的常规、低风险操作的能力。",
+        "config_write": "创建和更改 Home Assistant 配置各部分的能力。",
+        "system": "对 Home Assistant、你的设备或家中人员影响广泛的能力。",
+        "irreversible": "效果持久且难以撤销的能力。"
+      },
       "tierRead": "读取",
       "tierSystem": "系统操作",
       "updateFailed": "更新能力失败。",
