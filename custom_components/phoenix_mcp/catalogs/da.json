@@ -1790,7 +1790,10 @@
         "contextUnavailable": "Samtalen kunne ikke deles sikkert til beslutningsvurdering.",
         "contextUnverified": "Phoenix kan ikke køre en handling direkte ud fra en beslutning med denne kontekst.",
         "conversation": "Sendte samtalen til modellen for at fastslå næste trin.",
-        "input": "Tekst kontrolleret",
+        "input": {
+          "one": "Tekst kontrolleret ({count} tegn)",
+          "other": "Tekst kontrolleret ({count} tegn)"
+        },
         "invalidContext": "Den tilgængelige historik kunne ikke bruges til beslutningsvurdering.",
         "legacy": "Denne post har ingen registreret input/output-oversigt.",
         "models": "Formål: kontrollér de tilgængelige beslutningsmodeller.",
@@ -1802,7 +1805,10 @@
         "targetDeclined": "Beslutningsudbyderen valgte ikke et entydigt mål.",
         "tool": "Formål: gennemgå det næste foreslåede værktøj.",
         "toolResults": "Sendte værktøjsresultater og samtalekontekst til modellen til næste trin.",
-        "sent": "Tekst sendt"
+        "sent": {
+          "one": "Tekst sendt ({count} tegn)",
+          "other": "Tekst sendt ({count} tegn)"
+        }
       },
       "routingOnly": "Kun routingkontrol; udførelsen registreres separat.",
       "search": "Søg i registreret tekst",

@@ -3158,9 +3158,15 @@
         "output": "Zurückgegebener Text: {characters} Zeichen. Vorgeschlagene Werkzeugaufrufe: {tools}. Die Ausführung wird separat protokolliert.",
         "legacy": "Dieser Eintrag enthält keine Zusammenfassung der Ein- und Ausgabe.",
         "assistMatched": "Assist hat einen möglichen Befehl erkannt. Die Ausführung wird separat protokolliert.",
-        "input": "Geprüfter Text",
+        "input": {
+          "one": "Geprüfter Text ({count} Zeichen)",
+          "other": "Geprüfter Text ({count} Zeichen)"
+        },
         "requestCompleted": "Modellanfrage abgeschlossen",
-        "sent": "Gesendeter Text"
+        "sent": {
+          "one": "Gesendeter Text ({count} Zeichen)",
+          "other": "Gesendeter Text ({count} Zeichen)"
+        }
       },
       "attachmentPrompt": "Anfrage mit Bild oder Datei",
       "clearShort": "Verlauf löschen",

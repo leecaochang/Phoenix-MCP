@@ -3164,9 +3164,15 @@
         "output": "回傳文字：{characters} 個字元。擬呼叫工具：{tools} 次。工具執行情況另行記錄。",
         "legacy": "此項目未記錄輸入和輸出摘要。",
         "assistMatched": "Assist 已識別到候選命令，執行情況另行記錄。",
-        "input": "檢查的文字",
+        "input": {
+          "one": "檢查的文字（{count} 個字元）",
+          "other": "檢查的文字（{count} 個字元）"
+        },
         "requestCompleted": "模型請求已完成",
-        "sent": "傳送的文字"
+        "sent": {
+          "one": "傳送的文字（{count} 個字元）",
+          "other": "傳送的文字（{count} 個字元）"
+        }
       },
       "attachmentPrompt": "圖片或檔案提示內容",
       "clearShort": "清除歷史",

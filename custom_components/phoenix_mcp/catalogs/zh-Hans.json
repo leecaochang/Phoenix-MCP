@@ -3158,9 +3158,15 @@
         "output": "返回文本：{characters} 个字符。拟调用工具：{tools} 次。工具执行情况单独记录。",
         "legacy": "此条目未记录输入和输出摘要。",
         "assistMatched": "Assist 已识别到候选命令，执行情况单独记录。",
-        "input": "检查的文本",
+        "input": {
+          "one": "检查的文本（{count} 个字符）",
+          "other": "检查的文本（{count} 个字符）"
+        },
         "requestCompleted": "模型请求已完成",
-        "sent": "发送的文本"
+        "sent": {
+          "one": "发送的文本（{count} 个字符）",
+          "other": "发送的文本（{count} 个字符）"
+        }
       },
       "attachmentPrompt": "图片或文件提示内容",
       "clearShort": "清除历史",

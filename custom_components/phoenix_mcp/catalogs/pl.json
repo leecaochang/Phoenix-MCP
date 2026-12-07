@@ -3313,9 +3313,19 @@
         "output": "Zwrócony tekst: {characters} znaków. Proponowane wywołania narzędzi: {tools}. Wykonanie jest rejestrowane osobno.",
         "legacy": "Ten wpis nie zawiera zapisanego podsumowania danych wejściowych i wyjściowych.",
         "assistMatched": "Assist rozpoznał możliwe polecenie. Wykonanie jest rejestrowane osobno.",
-        "input": "Sprawdzony tekst",
+        "input": {
+          "one": "Sprawdzony tekst ({count} znak)",
+          "other": "Sprawdzony tekst ({count} znaków)",
+          "few": "Sprawdzony tekst ({count} znaki)",
+          "many": "Sprawdzony tekst ({count} znaków)"
+        },
         "requestCompleted": "Żądanie do modelu zakończone",
-        "sent": "Wysłany tekst"
+        "sent": {
+          "one": "Wysłany tekst ({count} znak)",
+          "other": "Wysłany tekst ({count} znaków)",
+          "few": "Wysłany tekst ({count} znaki)",
+          "many": "Wysłany tekst ({count} znaków)"
+        }
       },
       "attachmentPrompt": "Wiadomość z obrazem lub plikiem",
       "clearShort": "Wyczyść historię",

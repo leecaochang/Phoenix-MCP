@@ -3158,9 +3158,15 @@
         "output": "Texte renvoyé : {characters} caractères. Appels d’outils proposés : {tools}. L’exécution est consignée séparément.",
         "legacy": "Cette entrée ne contient aucun résumé des entrées et sorties.",
         "assistMatched": "Assist a reconnu une commande possible. L’exécution est consignée séparément.",
-        "input": "Texte vérifié",
+        "input": {
+          "one": "Texte vérifié ({count} caractère)",
+          "other": "Texte vérifié ({count} caractères)"
+        },
         "requestCompleted": "Demande au modèle terminée",
-        "sent": "Texte envoyé"
+        "sent": {
+          "one": "Texte envoyé ({count} caractère)",
+          "other": "Texte envoyé ({count} caractères)"
+        }
       },
       "attachmentPrompt": "Message avec image ou fichier",
       "clearShort": "Effacer l’historique",

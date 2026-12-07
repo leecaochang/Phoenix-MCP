@@ -334,8 +334,8 @@ it("shows copyable tool invocations and explains provider purpose, output and ch
   expect(view.getByText("Sent tool results and conversation context to the model for the next step.")).toBeTruthy();
   expect(view.getByText("Returned text: 25 characters. Proposed tool calls: 1. Tool execution is recorded separately.")).toBeTruthy();
   expect(view.getByText("The conversation could not safely be shared for decision review.")).toBeTruthy();
-  expect(view.getAllByText("Text Checked")).toHaveLength(2);
-  expect(view.getAllByText("Text Sent")).toHaveLength(1);
+  expect(view.getAllByText("Text Checked (16 Characters)")).toHaveLength(2);
+  expect(view.getAllByText("Text Sent (12 Characters)")).toHaveLength(1);
   expect(view.getAllByText("Model request completed")).toHaveLength(3);
   expect(view.getAllByText("turn on the lamp")).toHaveLength(2);
   expect(view.getAllByText("dim the lamp")).toHaveLength(1);
@@ -408,8 +408,26 @@ it("names a Health Checkup entry by its step and shows the text it sent once", a
   // A step the panel does not know falls back to the data sent, never a raw key.
   expect(view.getByText(sent)).toBeTruthy();
   fireEvent.click(row.closest("tr")!);
-  await view.findByText("Text Sent");
+  await view.findByText(`Text Sent (${sent.length} Characters)`);
   expect(view.getAllByRole("heading", { name: "Check automations that control the same devices" })).toHaveLength(1);
   const folds = [...view.container.querySelectorAll(".conversation-timeline details")].map(d => d.textContent ?? "");
   expect(folds.filter(text => text.includes("Black Fan"))).toHaveLength(1);
+});
+
+it("folds long text once: under its length on its own, under the fold that holds it otherwise", async () => {
+  const long = "word ".repeat(400).trim();
+  vi.mocked(api.getConversation).mockResolvedValue({ ...detail, response: long, response_status: "produced", events: [
+    { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "provider", result: "completed", provider: "p", model: "m", purpose: "conversation", text_characters: 0, tool_call_count: 0, input: { text: long } } },
+    { kind: "routing", tool_id: null, timestamp: summary.started_at, payload: { route: "assist", matched: false, reason: "no_match", input: { text: long } } },
+    { kind: "error", tool_id: null, timestamp: summary.started_at, payload: { note: long } },
+  ] });
+  const view = render(<Logs />);
+  fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
+  const count = long.length.toLocaleString("en-US");
+  await view.findByText(`Text Sent (${count} Characters)`);
+  expect(view.getByText(`Text Checked (${count} Characters)`)).toBeTruthy();
+  // Only the reply, outside any fold, folds under its own length; Text Sent, Text Checked and Recorded Data hold their text directly.
+  expect(view.getAllByText(/^Show Full Text/)).toHaveLength(1);
+  const lengthFolds = [...view.container.querySelectorAll("summary[data-help='help.fullText']")];
+  expect(lengthFolds.filter(summary => summary.parentElement!.parentElement!.closest("details"))).toHaveLength(0);
 });

@@ -3700,8 +3700,14 @@
         "output": "Returned text: {characters} characters. Proposed tool calls: {tools}. Tool execution is recorded separately.",
         "legacy": "This entry has no recorded input/output summary.",
         "assistMatched": "Assist recognized a candidate command. Execution is recorded separately.",
-        "input": "Text Checked",
-        "sent": "Text Sent",
+        "input": {
+          "one": "Text Checked ({count} Character)",
+          "other": "Text Checked ({count} Characters)"
+        },
+        "sent": {
+          "one": "Text Sent ({count} Character)",
+          "other": "Text Sent ({count} Characters)"
+        },
         "requestCompleted": "Model request completed"
       },
       "retention": "Retention",

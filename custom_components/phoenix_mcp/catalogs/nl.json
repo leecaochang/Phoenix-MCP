@@ -3245,9 +3245,15 @@
         "output": "Teruggegeven tekst: {characters} tekens. Voorgestelde hulpmiddelaanroepen: {tools}. Uitvoering wordt apart vastgelegd.",
         "legacy": "Dit item heeft geen vastgelegde samenvatting van invoer en uitvoer.",
         "assistMatched": "Assist herkende een mogelijke opdracht. Uitvoering wordt apart vastgelegd.",
-        "input": "Gecontroleerde tekst",
+        "input": {
+          "one": "Gecontroleerde tekst ({count} teken)",
+          "other": "Gecontroleerde tekst ({count} tekens)"
+        },
         "requestCompleted": "Modelverzoek voltooid",
-        "sent": "Verzonden tekst"
+        "sent": {
+          "one": "Verzonden tekst ({count} teken)",
+          "other": "Verzonden tekst ({count} tekens)"
+        }
       },
       "attachmentPrompt": "Bericht met afbeelding of bestand",
       "clearShort": "Geschiedenis wissen",

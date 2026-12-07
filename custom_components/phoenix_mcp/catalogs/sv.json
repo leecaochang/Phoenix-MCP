@@ -1790,7 +1790,10 @@
         "contextUnavailable": "Konversationen kunde inte delas på ett säkert sätt för beslutsgranskning.",
         "contextUnverified": "Phoenix kan inte köra en åtgärd direkt utifrån ett beslut med den här kontexten.",
         "conversation": "Skickade konversationen till modellen för att avgöra nästa steg.",
-        "input": "Text som kontrollerades",
+        "input": {
+          "one": "Text som kontrollerades ({count} tecken)",
+          "other": "Text som kontrollerades ({count} tecken)"
+        },
         "invalidContext": "Den tillgängliga historiken kunde inte användas för beslutsgranskningen.",
         "legacy": "Den här posten har ingen registrerad sammanfattning av indata och utdata.",
         "models": "Syfte: kontrollera de tillgängliga beslutsmodellerna.",
@@ -1802,7 +1805,10 @@
         "targetDeclined": "Beslutsleverantören valde inget entydigt mål.",
         "tool": "Syfte: granska nästa föreslagna verktyg.",
         "toolResults": "Skickade verktygsresultat och konversationskontext till modellen för nästa steg.",
-        "sent": "Skickad text"
+        "sent": {
+          "one": "Skickad text ({count} tecken)",
+          "other": "Skickad text ({count} tecken)"
+        }
       },
       "routingOnly": "Endast routningskontroll; körningen registreras separat.",
       "search": "Sök i registrerad text",

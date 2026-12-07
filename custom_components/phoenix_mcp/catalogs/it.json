@@ -3158,9 +3158,15 @@
         "output": "Testo restituito: {characters} caratteri. Chiamate a strumenti proposte: {tools}. L’esecuzione viene registrata separatamente.",
         "legacy": "Questa voce non contiene un riepilogo registrato di input e output.",
         "assistMatched": "Assist ha riconosciuto un possibile comando. L’esecuzione viene registrata separatamente.",
-        "input": "Testo verificato",
+        "input": {
+          "one": "Testo verificato ({count} carattere)",
+          "other": "Testo verificato ({count} caratteri)"
+        },
         "requestCompleted": "Richiesta al modello completata",
-        "sent": "Testo inviato"
+        "sent": {
+          "one": "Testo inviato ({count} carattere)",
+          "other": "Testo inviato ({count} caratteri)"
+        }
       },
       "attachmentPrompt": "Messaggio con immagine o file",
       "clearShort": "Cancella cronologia",

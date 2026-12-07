@@ -143,13 +143,16 @@ export function readableData(value: unknown, recorded: string = raw(value)): str
   }
 }
 
-/** Recorded text with its copy button: inside the box's top corner for code, beside the text for prose. */
-export function TextEvidence({ value, code = false }: { value: unknown; code?: boolean }) {
+/**
+ * Recorded text with its copy button: inside the box's top corner for code, beside the text for prose.
+ * Long text folds under its length, except inside a fold of its own (inFold): opening that one already asked for it.
+ */
+export function TextEvidence({ value, code = false, inFold = false }: { value: unknown; code?: boolean; inFold?: boolean }) {
   // Laid out once per recorded value, not on every render of the row that holds it.
   const text = useMemo(() => raw(value), [value]);
   // Recorded data reads as YAML; a line of text, such as a tool call, is shown as written.
   const shown = useMemo(() => (code && typeof value !== "string" ? readableData(value, text) : text), [code, value, text]);
-  const fold = (body: ReactNode) => (shown.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", shown.length, { count: localeNumber(shown.length) })}</summary>{body}</details> : body);
+  const fold = (body: ReactNode) => (!inFold && shown.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", shown.length, { count: localeNumber(shown.length) })}</summary>{body}</details> : body);
   if (code) return <div className="conversation-evidence is-code">{fold(<CopyBox text={text} label={t("conversations.copy")} help="help.copyText"><pre>{shown}</pre></CopyBox>)}</div>;
   return <div className="conversation-evidence">
     <div className="conversation-evidence-content">{fold(<div className="conversation-prose">{text}</div>)}</div>
@@ -227,7 +230,7 @@ function PromptEvidence({ value }: { value: unknown }) {
   if (!Array.isArray(value)) return <TextEvidence value={value} />;
   const text = value.filter(block => block && ["text", "input_text"].includes(block.type) && typeof block.text === "string").map(block => block.text).join("\n\n");
   const attachmentOnly = !text && value.some(block => block?.attachment === true);
-  return <>{text && <TextEvidence value={text} />}{attachmentOnly && <p className="conversation-secondary">{t("conversations.attachmentPrompt")}</p>}<DetailFold icon="code" help="help.rawData" label={t("conversations.details")}><TextEvidence value={value} code /></DetailFold></>;
+  return <>{text && <TextEvidence value={text} />}{attachmentOnly && <p className="conversation-secondary">{t("conversations.attachmentPrompt")}</p>}<DetailFold icon="code" help="help.rawData" label={t("conversations.details")}><TextEvidence value={value} code inFold /></DetailFold></>;
 }
 
 function routeHeading(payload: Record<string, unknown> | null): string {
@@ -276,9 +279,9 @@ function RoutingEvidence({ payload }: { payload: Record<string, unknown> }) {
     {ROUTING_REASON[reason] && <p>{t(ROUTING_REASON[reason])}</p>}
     {typeof input?.text === "string" && <details className="phx-fold">
       <summary data-help={payload.route === "provider" ? "help.textSent" : "help.textChecked"}>
-        {t(payload.route === "provider" ? "conversations.routing.sent" : "conversations.routing.input")}
+        {tn(payload.route === "provider" ? "conversations.routing.sent" : "conversations.routing.input", input.text.length, { count: localeNumber(input.text.length) })}
       </summary>
-      <TextEvidence value={input.text} />
+      <TextEvidence value={input.text} inFold />
     </details>}
   </>;
 }
@@ -383,15 +386,15 @@ function EventRow({ event, responseStatus }: { event: ConversationEvent; respons
       : event.kind === "tool_result" && event.operator_payload != null ? <>
           <p className="conversation-secondary">{t("conversations.hiddenFromAgent")}</p>
           <DetailFold icon="code" help="help.operatorCopy" label={t("conversations.details")}>
-            <TextEvidence value={event.operator_payload} code />
+            <TextEvidence value={event.operator_payload} code inFold />
           </DetailFold>
           <DetailFold icon="code" help="help.agentCopy" label={t("conversations.agentCopy")}>
-            <TextEvidence value={event.payload} code />
+            <TextEvidence value={event.payload} code inFold />
           </DetailFold>
         </>
       : <DetailFold icon={event.kind === "change" ? "change" : "code"} help={event.kind === "change" ? "help.changeEvidence" : "help.rawData"}
           label={t(event.kind === "change" ? "conversations.changeEvidence" : "conversations.details")}>
-          <TextEvidence value={event.kind === "routing" && payload ? withoutSentText(payload) : event.payload} code />
+          <TextEvidence value={event.kind === "routing" && payload ? withoutSentText(payload) : event.payload} code inFold />
         </DetailFold>
       : <p className="conversation-secondary">{t("conversations.payloadUnavailable")}</p>}
     </div>
@@ -480,7 +483,7 @@ export function EntryDetail({ id, revision, accessKeyNames }: { id: string; revi
       entry_id: entry.id, source: entry.source, ...entry.metadata, access_key_name: accessKeyName, started_at: entry.started_at, updated_at: entry.updated_at,
       coverage: entry.coverage, status: entry.status, execution_outcome: entry.execution_status, response_outcome: entry.response_status,
       tool_count: entry.tool_count, change_count: entry.change_count, omissions: entry.omissions,
-    }} code /></DetailFold>
+    }} code inFold /></DetailFold>
   </div>;
 }
 

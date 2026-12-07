@@ -3164,9 +3164,15 @@
         "output": "반환된 텍스트: {characters}자. 제안된 도구 호출: {tools}회. 실행은 별도로 기록됩니다.",
         "legacy": "이 항목에는 입력 및 출력 요약이 기록되지 않았습니다.",
         "assistMatched": "Assist가 명령 후보를 인식했습니다. 실행은 별도로 기록됩니다.",
-        "input": "확인한 텍스트",
+        "input": {
+          "one": "확인한 텍스트({count}자)",
+          "other": "확인한 텍스트({count}자)"
+        },
         "requestCompleted": "모델 요청 완료",
-        "sent": "보낸 텍스트"
+        "sent": {
+          "one": "보낸 텍스트({count}자)",
+          "other": "보낸 텍스트({count}자)"
+        }
       },
       "attachmentPrompt": "이미지 또는 파일 메시지",
       "clearShort": "기록 지우기",

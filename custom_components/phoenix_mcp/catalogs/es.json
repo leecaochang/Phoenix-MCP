@@ -3158,9 +3158,15 @@
         "output": "Texto devuelto: {characters} caracteres. Llamadas a herramientas propuestas: {tools}. La ejecución se registra por separado.",
         "legacy": "Esta entrada no tiene un resumen de entrada y salida registrado.",
         "assistMatched": "Assist reconoció un posible comando. La ejecución se registra por separado.",
-        "input": "Texto comprobado",
+        "input": {
+          "one": "Texto comprobado ({count} carácter)",
+          "other": "Texto comprobado ({count} caracteres)"
+        },
         "requestCompleted": "Solicitud al modelo completada",
-        "sent": "Texto enviado"
+        "sent": {
+          "one": "Texto enviado ({count} carácter)",
+          "other": "Texto enviado ({count} caracteres)"
+        }
       },
       "attachmentPrompt": "Mensaje con imagen o archivo",
       "clearShort": "Borrar historial",

@@ -1790,7 +1790,10 @@
         "contextUnavailable": "Keskustelua ei voitu jakaa turvallisesti päätöstarkistusta varten.",
         "contextUnverified": "Phoenix ei voi suorittaa toimintoa suoraan päätöksen perusteella tällä kontekstilla.",
         "conversation": "Lähetti keskustelun mallille seuraavan vaiheen määrittämiseksi.",
-        "input": "Teksti tarkistettu",
+        "input": {
+          "one": "Teksti tarkistettu ({count} merkki)",
+          "other": "Teksti tarkistettu ({count} merkkiä)"
+        },
         "invalidContext": "Käytettävissä olevaa historiaa ei voitu käyttää päätöstarkistukseen.",
         "legacy": "Tällä merkinnällä ei ole tallennettua syöte- ja tulosteyhteenvetoa.",
         "models": "Tarkoitus: tarkistaa käytettävissä olevat päätösmallit.",
@@ -1802,7 +1805,10 @@
         "targetDeclined": "Päätöstarjoaja ei valinnut yksiselitteistä kohdetta.",
         "tool": "Tarkoitus: tarkistaa seuraava ehdotettu työkalu.",
         "toolResults": "Lähetti työkalun tulokset ja keskustelukontekstin mallille seuraavaa vaihetta varten.",
-        "sent": "Teksti lähetetty"
+        "sent": {
+          "one": "Teksti lähetetty ({count} merkki)",
+          "other": "Teksti lähetetty ({count} merkkiä)"
+        }
       },
       "routingOnly": "Vain reititystarkistus; suoritus tallennetaan erikseen.",
       "search": "Hae tallennettua tekstiä",

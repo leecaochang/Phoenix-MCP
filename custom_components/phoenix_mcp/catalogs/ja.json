@@ -3158,9 +3158,15 @@
         "output": "返されたテキスト：{characters} 文字。提案されたツール呼び出し：{tools} 件。実行は別途記録されます。",
         "legacy": "この項目には入力と出力の概要が記録されていません。",
         "assistMatched": "Assist はコマンド候補を認識しました。実行は別途記録されます。",
-        "input": "確認したテキスト",
+        "input": {
+          "one": "確認したテキスト（{count} 文字）",
+          "other": "確認したテキスト（{count} 文字）"
+        },
         "requestCompleted": "モデルへのリクエスト完了",
-        "sent": "送信したテキスト"
+        "sent": {
+          "one": "送信したテキスト（{count} 文字）",
+          "other": "送信したテキスト（{count} 文字）"
+        }
       },
       "attachmentPrompt": "画像またはファイルのメッセージ",
       "clearShort": "履歴を消去",

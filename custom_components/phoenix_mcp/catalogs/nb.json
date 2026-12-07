@@ -1790,7 +1790,10 @@
         "contextUnavailable": "Samtalen kunne ikke deles på en trygg måte for beslutningsvurdering.",
         "contextUnverified": "Phoenix kan ikke kjøre en handling direkte fra en beslutning med denne konteksten.",
         "conversation": "Sendte samtalen til modellen for å avgjøre neste trinn.",
-        "input": "Tekst sjekket",
+        "input": {
+          "one": "Tekst sjekket ({count} tegn)",
+          "other": "Tekst sjekket ({count} tegn)"
+        },
         "invalidContext": "Den tilgjengelige historikken kunne ikke brukes til beslutningsvurdering.",
         "legacy": "Denne oppføringen har ingen registrert oppsummering av inn- og utdata.",
         "models": "Formål: sjekk de tilgjengelige beslutningsmodellene.",
@@ -1802,7 +1805,10 @@
         "targetDeclined": "Beslutningsleverandøren valgte ikke et entydig mål.",
         "tool": "Formål: vurder det neste foreslåtte verktøyet.",
         "toolResults": "Sendte verktøyresultater og samtalekontekst til modellen for neste trinn.",
-        "sent": "Tekst sendt"
+        "sent": {
+          "one": "Tekst sendt ({count} tegn)",
+          "other": "Tekst sendt ({count} tegn)"
+        }
       },
       "routingOnly": "Bare rutingsjekk; utførelsen registreres separat.",
       "search": "Søk i registrert tekst",
