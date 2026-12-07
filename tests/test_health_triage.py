@@ -221,6 +221,18 @@ def test_only_the_requested_json_about_sent_findings_counts():
     assert triage.parse_triage('{"verdict": "real"}', ids) is None
 
 
+def test_stray_brackets_after_a_complete_answer_leave_it_read_and_a_cut_off_answer_is_still_refused():
+    ids = {"f1": ["hf_a"], "f2": ["hf_b"]}
+    answer = json.dumps({"verdicts": [{"id": "f1", "verdict": "real", "severity": "low", "reason": "Weak link."}],
+                         "causes": [{"ids": ["f1", "f2"], "cause": "One coordinator restarted."}]})
+    for text in (answer + "]}", answer + "\n]}", "```json\n" + answer + "]}\n```", answer + " {\"verdicts\": []}"):
+        verdicts, causes = triage.parse_triage(text, ids)
+        assert verdicts == {"hf_a": {"verdict": "real", "severity": "low", "reason": "Weak link."}}
+        assert causes == [{"refs": ["hf_a", "hf_b"], "cause": "One coordinator restarted."}]
+    assert triage.parse_triage(answer[:-2], ids) is None
+    assert triage.parse_triage("]}" + answer[:-1], ids) is None
+
+
 def test_the_rule_severity_stays_and_an_administrator_overrules_the_model():
     scan = {"findings": [_finding("hf_a", severity="high"), _finding("hf_b"), _finding("hf_c")]}
     triage.apply_triage(scan, {"hf_a": {"verdict": "expected", "severity": "low", "reason": "Seasonal."}},

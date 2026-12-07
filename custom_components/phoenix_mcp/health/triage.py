@@ -416,6 +416,10 @@ def _scrub_events(events: Any, outside: bool = True) -> dict[str, Any]:
 
 
 def _json_object(text: str) -> dict[str, Any] | None:
+    """The reply's JSON object, read from its first brace; None when there is none.
+
+    Text after a complete object is ignored: a model may close its answer with stray brackets.
+    """
     body = _FENCE.sub("", (text or "").strip())
     start, end = body.find("{"), body.rfind("}")
     if start < 0 or end <= start:
@@ -423,7 +427,10 @@ def _json_object(text: str) -> dict[str, Any] | None:
     try:
         parsed = json_loads(body[start:end + 1])
     except ValueError:
-        return None
+        try:
+            parsed, _end = json.JSONDecoder().raw_decode(body, start)
+        except ValueError:
+            return None
     return parsed if isinstance(parsed, dict) else None
 
 
