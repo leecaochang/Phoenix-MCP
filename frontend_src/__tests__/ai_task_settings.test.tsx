@@ -212,4 +212,15 @@ describe("AiTaskSettings", () => {
     expect(screen.queryByLabelText("Tool selection review")).toBeNull();
   });
 
+
+  it("lists a model that cannot call tools but does not offer it", async () => {
+    getAgentCliProviders.mockResolvedValue({ instances: [{ id: "i1", kind: "ollama", name: "Ollama", model: "",
+      capabilities: { "embed:latest": { tools: false } } }] });
+    getAgentCliModels.mockResolvedValue({ models: ["embed:latest", "chat:latest"] });
+    render(<AiTaskSettings settings={settings({ ai_task_provider_id: "i1" })} onChange={vi.fn()} saving={false} />);
+    const option = await screen.findByRole("option", { name: "embed:latest (no tool calling)" }) as HTMLOptionElement;
+    expect(option.disabled).toBe(true);
+    expect((screen.getByRole("option", { name: "chat:latest" }) as HTMLOptionElement).disabled).toBe(false);
+    expect(screen.getByLabelText("Data Generation model")).toContainElement(option);
+  });
 });

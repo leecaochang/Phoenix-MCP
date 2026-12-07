@@ -1,4 +1,4 @@
-import type { AccessKeyRecord } from "./types";
+import type { AccessKeyRecord, AgentCliInstance } from "./types";
 import { localeDate, localeDateTime, t } from "./i18n";
 
 export const HIGH_RISK_DOMAINS = new Set([
@@ -26,6 +26,21 @@ export function modelLabel(kind: string | undefined, id: string): string {
   if (kind !== "local_openai" || !/^(?:\/|[A-Za-z]:[\\/])|\.gguf$/i.test(id)) return id;
   const name = id.split(/[/\\]/).pop()?.replace(/\.gguf$/i, "").replace(/-\d{5}-of-\d{5}$/, "");
   return name || id;
+}
+
+/**
+ * The model declared, or showed in a real turn, that it cannot call tools. Every Phoenix
+ * conversation (Agent Chat, Health, the voice agent, data generation) calls tools, so a model
+ * list shows such a model but does not offer it.
+ */
+export function cannotCallTools(account: Pick<AgentCliInstance, "capabilities"> | undefined, model: string): boolean {
+  return account?.capabilities?.[model]?.tools === false;
+}
+
+/** A model's name in a list of models to converse with, saying so when it cannot call tools. */
+export function chatModelLabel(account: Pick<AgentCliInstance, "kind" | "capabilities"> | undefined, model: string): string {
+  const name = modelLabel(account?.kind, model);
+  return cannotCallTools(account, model) ? t("settings.agentcliModelNoTools", { model: name }) : name;
 }
 
 /** Readable label for an approval's tool_name, humanizing the MESA sentinel. */

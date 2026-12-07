@@ -5,7 +5,7 @@ import { api } from "../api";
 import { ActionButton } from "../ui/ActionButton";
 import { useClickAway } from "../ui/useClickAway";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
-import { effortLevelLabel, formatDateTime, modelLabel } from "../utils";
+import { cannotCallTools, effortLevelLabel, formatDateTime, modelLabel } from "../utils";
 import type { AgentCliInstance, AgentCliProviderType, GlobalSettings, ToolLoadingMode } from "../types";
 import { t } from "../i18n";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
@@ -272,8 +272,6 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
    *  which a genuinely broken account needs read. A BANNER means only "this
    *  account is broken, fix it".
    */
-  const cannotCallTools = (inst: AgentCliInstance, model: string) =>
-    inst.capabilities?.[model]?.tools === false;
   /** The model the provider answers this id with instead (Google's routed Gemini ids), if any. */
   const routedTo = (inst: AgentCliInstance, model: string) => inst.capabilities?.[model]?.routed_to;
 

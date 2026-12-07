@@ -45,7 +45,7 @@
 
 - **{{label:agentchat.accessKey}}**：智慧體只能做此金鑰的權限和能力允許的事，MESA 照常適用。
 - **{{label:agentchat.provider}}**：執行智慧體的 AI 提供者帳戶。
-- **{{label:agentchat.model}}**：要使用的模型，來自該帳戶的清單。
+- **{{label:agentchat.model}}**：要使用的模型，來自該帳戶的清單。無法使用工具的模型會顯示為灰色。
 - **{{label:agentchat.thinking}}** 和 **{{label:agentchat.temperature}}**：僅在模型提供它們時顯示。{{label:agentchat.thinking}}從模型自己的預設級別開始。只有模型能停止思考時才提供{{label:agentchat.levelOff}}。**{{label:agentchat.temperature}}**留空表示使用提供者的預設值。
 
 有些提供者要在檢查模型選項後才知道它的思考級別，因此選擇從未檢查過的模型時，會[檢查](guide:window.settingsProviders#check-options)一次。

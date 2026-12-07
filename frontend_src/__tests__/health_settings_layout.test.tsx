@@ -143,6 +143,16 @@ describe("Settings > Health Checkup layout", () => {
     expect(two).toHaveValue("i-claude");
   });
 
+  it("lists a model that cannot call tools but does not offer it, as the Health agent calls tools", async () => {
+    getAgentCliProviders.mockResolvedValue({ instances: [{ id: "i-claude", kind: "ollama", name: "Ollama", model: "",
+      capabilities: { "embed:latest": { tools: false } } }] });
+    getAgentCliModels.mockResolvedValue({ models: ["embed:latest", "chat:latest"] });
+    render(<HealthSettingsBody />);
+    const option = await screen.findByRole("option", { name: "embed:latest (no tool calling)" }) as HTMLOptionElement;
+    expect(option.disabled).toBe(true);
+    expect((screen.getByRole("option", { name: "chat:latest" }) as HTMLOptionElement).disabled).toBe(false);
+  });
+
   it("offers no places list while the Security Checkup is off", async () => {
     getHealthSettings.mockResolvedValue({ ...SETTINGS, security_enabled: false });
     render(<HealthSettingsBody />);

@@ -42,7 +42,7 @@ import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { useRowLimit } from "../ui/table/rowLimit";
 import { ShownRows } from "../ui/table/ShownRows";
 import { useSplit } from "../ui/split";
-import { formatDate, formatDateTime, modelLabel } from "../utils";
+import { cannotCallTools, chatModelLabel, formatDate, formatDateTime } from "../utils";
 import { isImeKey } from "../utils/ime";
 import { matchesListSearch } from "../utils/list_search";
 import { csvSeparator, csvText } from "../utils/csv";
@@ -2866,7 +2866,7 @@ function HealthModelChoice({ settings, saving, save }: { settings: HealthSetting
             value={settings.model} busy={saving} onChange={(e) => void save({ model: e.target.value })}>
             <option value="">{t("health.setModelDefault")}</option>
             {settings.model && !models.includes(settings.model) && <option value={settings.model}>{settings.model}</option>}
-            {models.map((model) => <option key={model} value={model}>{account ? modelLabel(account.kind, model) : model}</option>)}
+            {models.map((model) => <option key={model} value={model} disabled={cannotCallTools(account, model)}>{chatModelLabel(account, model)}</option>)}
           </BusySelect>
         </div>
       )}

@@ -2,7 +2,7 @@ import { BusyInput, BusySelect } from "./BusyButton";
 import { useEffect, useState } from "react";
 import type { GlobalSettings, AgentCliInstance, AiTaskPreferredStatus } from "../types";
 import { api } from "../api";
-import { modelLabel } from "../utils";
+import { cannotCallTools, chatModelLabel } from "../utils";
 import { useAccessKeyList } from "../utils/access_key_list";
 import { t } from "../i18n";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
@@ -38,6 +38,7 @@ export function AiTaskSettings({
   const supported = settings.ai_task_supported !== false;
   const enabled = !!settings.ai_task_enabled;
   const providerId = settings.ai_task_provider_id ?? "";
+  const account = instances.find((i) => i.id === providerId);
   const accessKeyId = settings.ai_task_access_key_id ?? "";
   const model = settings.ai_task_model ?? "";
   const noProviders = instances.length === 0;
@@ -185,7 +186,7 @@ export function AiTaskSettings({
         >
           <option value="">{t("settings.noneChoice")}</option>
           {models.map((m) => (
-            <option key={m} value={m}>{modelLabel(instances.find((i) => i.id === providerId)?.kind, m)}</option>
+            <option key={m} value={m} disabled={cannotCallTools(account, m)}>{chatModelLabel(account, m)}</option>
           ))}
         </BusySelect>
       </div>

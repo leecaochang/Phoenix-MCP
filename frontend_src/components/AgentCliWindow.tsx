@@ -14,7 +14,7 @@ import {
   AGENT_CHAT_TEXT_SIZE_MIN_PT, AGENT_CHAT_TEXT_SIZE_MAX_PT, AGENT_CHAT_TEXT_SIZE_STEP_PT,
   normalizeAgentCliTextSize,
 } from "../utils/agentcli_state";
-import { approvalStatusLabel, effortLevelLabel, modelLabel } from "../utils";
+import { approvalStatusLabel, cannotCallTools, chatModelLabel, effortLevelLabel, modelLabel } from "../utils";
 import { clearReasonDraft, getReasonDraft } from "../utils/approval_reason_draft";
 import { localizedApprovalReason } from "../utils/approval_reason";
 import { chatNoticeText, failureDetailText } from "../utils/chat_notice";
@@ -1237,7 +1237,9 @@ export function AgentCliWindow({
         if (cancelled) return;
         setModels(r.models);
         setModelsFor(instanceId);
-        setModel((m) => (r.models.includes(m) ? m : (instanceModel || r.models[0] || "")));
+        // A model that cannot call tools is listed but never chosen, nor kept from an earlier session.
+        const usable = r.models.filter((m) => !cannotCallTools(instance, m));
+        setModel((m) => (usable.includes(m) ? m : (usable.includes(instanceModel) ? instanceModel : usable[0] || "")));
       })
       .catch(() => { if (!cancelled) setModels([]); });
     return () => { cancelled = true; };
@@ -1508,7 +1510,8 @@ export function AgentCliWindow({
   const shownInstanceId = shownInstance?.id ?? instanceId;
   const shownKind: AgentCliProviderKind = shownInstance?.kind ?? kind;
   const shownModels = healthInstance && healthInstance.id !== instanceId ? healthModels : models;
-  const shownModel = healthInstance ? (health?.model || healthInstance.model || shownModels[0] || "") : model;
+  const shownModel = healthInstance
+    ? (health?.model || healthInstance.model || shownModels.find((m) => !cannotCallTools(healthInstance, m)) || "") : model;
   const shownDeclared = shownInstance?.capabilities?.[shownModel];
   const shownCaps = useMemo(() => (healthInstance ? modelCaps(shownKind, shownModel, options.thinking, shownDeclared) : caps),
                             [healthInstance, shownKind, shownModel, options.thinking, shownDeclared, caps]);
@@ -2804,7 +2807,7 @@ export function AgentCliWindow({
                     {noInstances
                       ? <option value="">{t("common.none")}</option>
                       : shownModels.length
-                        ? shownModels.map((m) => <option key={m} value={m}>{modelLabel(shownKind, m)}</option>)
+                        ? shownModels.map((m) => <option key={m} value={m} disabled={cannotCallTools(shownInstance, m)}>{chatModelLabel(shownInstance, m)}</option>)
                         : <option value="">{t("agentchat.noModels")}</option>}
                   </select>
                 </label>

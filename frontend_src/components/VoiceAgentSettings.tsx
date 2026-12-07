@@ -4,7 +4,7 @@ import { CommandRoutingToggle } from "./CommandRoutingToggle";
 import { useEffect, useState, type ReactNode } from "react";
 import type { GlobalSettings, AgentCliInstance } from "../types";
 import { api } from "../api";
-import { modelLabel } from "../utils";
+import { cannotCallTools, chatModelLabel } from "../utils";
 import { useAccessKeyList } from "../utils/access_key_list";
 import { t } from "../i18n";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
@@ -51,6 +51,7 @@ export function VoiceAgentSettings({
 
   const enabled = !!settings.voice_agent_enabled;
   const providerId = settings.voice_agent_provider_id ?? "";
+  const account = instances.find((i) => i.id === providerId);
   const accessKeyId = settings.voice_agent_access_key_id ?? "";
   const model = settings.voice_agent_model ?? "";
   const pipelineId = settings.voice_agent_pipeline_id ?? "";
@@ -236,7 +237,7 @@ export function VoiceAgentSettings({
         >
           <option value="">{t("settings.noneChoice")}</option>
           {models.map((m) => (
-            <option key={m} value={m}>{modelLabel(instances.find((i) => i.id === providerId)?.kind, m)}</option>
+            <option key={m} value={m} disabled={cannotCallTools(account, m)}>{chatModelLabel(account, m)}</option>
           ))}
         </BusySelect>
       </div>
