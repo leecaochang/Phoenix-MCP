@@ -13,9 +13,9 @@
 
 每一列顯示最先詢問的內容、結果、來源，以及它包含多少輪次、工具呼叫和變更。選擇一列，即可在[{{label:workspace.logDetails}}](guide:window.logDetails)中閱讀它。
 
-顯示工具名稱而不是提示的列，是來自 MCP 用戶端、Assist 或 Home Companion 的工具呼叫。它們不會傳遞使用者說的話。
+顯示工具名稱而不是提示的列，是來自 MCP 用戶端、Assist 或 Home Companion 的工具呼叫。這些用戶端不會傳送使用者說的話。
 
-清單顯示 25 個對話；選擇 **{{label:common.loadMore}}** 載入更多。依最新優先之外的任何順序排序，只會對已載入的列排序。
+清單每次顯示 25 個對話。選擇 **{{label:common.loadMore}}** 載入更多。依其他欄排序前，先載入所需的全部對話，因為排序只涵蓋已載入的列。
 
 ## {{label:logs.filters}} {#filters}
 

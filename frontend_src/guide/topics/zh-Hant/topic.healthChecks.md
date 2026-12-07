@@ -33,7 +33,7 @@ Phoenix 會列出 Home Assistant 在**設定**中顯示的修復項，措辭與�
 
 如果自動化、儀表板卡片或其他任何東西指向已不存在的實體，該發現會列出缺少的實體。若是儀表板，它還會顯示每個實體所在的位置：檢視、區段、卡片以及卡片中的項目。
 
-對於每個缺少的實體，[審核](guide:window.healthSummary#review)會選出現在發揮相同作用的實體，或說明無法確定。它在 ID 與舊 ID 有相同詞語的同類實體中選擇，例如為 `switch.garden_pump` 選出 `switch.garden_pump_zb`。
+對於每個缺少的實體，[審核](guide:topic.healthReview)會建議現在發揮相同作用的實體，或說明無法確定。它在 ID 與舊 ID 有相同詞語的同類或相關類型的實體中選擇，例如為 `switch.garden_pump` 選出 `switch.garden_pump_zb`。
 
 如果 Phoenix 無法讀取健康模型的審核結果，則改由決策帳戶選出實體，但僅限最嚴重的 30 個發現。
 
@@ -41,11 +41,13 @@ Phoenix 會列出 Home Assistant 在**設定**中顯示的修復項，措辭與�
 
 Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的欄位不一定是實體 ID。
 
-在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。你核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所包含檔案中的自動化、腳本或場景裡失效的參照。
+### YAML 修復 {{pro}} {#yaml-repairs}
+
+**{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。你核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所包含檔案中的自動化、腳本或場景裡失效的參照。
 
 ## {{label:health.sectionControl}} {#control-paths}
 
-[審閱](guide:window.healthSummary#review)發現同一裝置上的多個自動化相互抵銷，或在同一時間彼此重複時，會出現這個發現。它會讀取這些自動化驅動每個裝置的方式：直接控制、透過場景或腳本，或依區域、樓層、標籤或裝置。
+[審閱](guide:topic.healthReview#automations)發現同一裝置上的多個自動化相互抵銷，或在同一時間彼此重複時，會出現這個發現。它會讀取這些自動化驅動每個裝置的方式：直接控制、透過場景或腳本，或依區域、樓層、標籤或裝置。
 
 例如一個自動化在日落時開燈、另一個在日落時關同一盞燈，它們就屬於衝突。一個時間開、另一個時間關屬於正常。
 
@@ -126,7 +128,7 @@ Phoenix 會讀取 System Monitor 整合過去一週的長期統計。它檢查�
 
 System Monitor 的記憶體、處理器、負載、溫度和壓力感測器預設關閉，請開啟它們以啟用這些檢查。沒有這些統計時，Phoenix 只檢查檢查期間記憶體是否幾乎已滿。
 
-Phoenix 對每個條件分別統計一週中的小時數，某個條件累計達到至少 24 小時就會回報：
+Phoenix 對每個條件分別統計一週中的小時數。某個條件累計達到至少 24 小時就會回報，處理器過熱則為 6 小時：
 
 - 記憶體幾乎已滿：使用率達到 90% 或更高，或記憶體讓所有工作停頓至少一小時的 10%。如果 95% 或更高持續 24 小時，該發現的等級為{{label:health.severityHigh}}。
 - 處理器繁忙：使用率達到 90% 或更高、15 分鐘負載達到核心數的兩倍或更高，或處理器有一半時間讓工作等待。
@@ -145,7 +147,7 @@ System Monitor 監視的其他磁碟（例如 `/media` 或 `/share`）也會檢�
 
 ## {{label:health.sectionBatteries}} {#batteries}
 
-如果電池開始更快耗電，其圖表上的虛線只依最近一週的讀數繪製。
+電池的圖表上有一條虛線，將電池的趨勢延伸到[{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds)中設定的電量。如果電池開始更快耗電，虛線只依最近一週的讀數繪製。
 
 會充電再放電的電池沒有虛線。以大幅階梯方式回報的電池，只有在電量從未上升時才有虛線。
 

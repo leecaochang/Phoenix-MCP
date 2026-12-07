@@ -66,7 +66,7 @@ describe("batch approve", () => {
     expect(pickBoxes()).toHaveLength(2);
     fireEvent.click(getByRole("button", { name: "Cancel Selection" }));
     expect(pickBoxes()).toHaveLength(0);
-    expect(queryByRole("button", { name: /Approve \d Selected/ })).toBeNull();
+    expect(queryByRole("button", { name: /Approve Selected \(\d+\)/ })).toBeNull();
   });
 
   it("sends the ticked ids in the order shown", async () => {
@@ -86,7 +86,7 @@ describe("batch approve", () => {
     // "stopped at" names a row the operator can find.
     fireEvent.click(pickBoxes()[2]);
     fireEvent.click(pickBoxes()[0]);
-    fireEvent.click(getByRole("button", { name: "Approve 2 Selected" }));
+    fireEvent.click(getByRole("button", { name: "Approve Selected (2)" }));
     await waitFor(() => expect(api.batchApproveApprovals).toHaveBeenCalled());
     expect(vi.mocked(api.batchApproveApprovals).mock.calls[0][0]).toEqual(["a", "c"]);
   });
@@ -104,14 +104,14 @@ describe("batch approve", () => {
     expect(listRows()[1].getAttribute("aria-label")).not.toMatch(/selected for batch approval/);
     expect(document.querySelector('.approvals-list-view > .sr-only[role="status"]')?.textContent).toBe("2 selected");
     expect(within(reviewWindow()).getByText("Edit b")).toBeTruthy();
-    expect(getByRole("button", { name: "Approve 2 Selected" })).toBeTruthy();
+    expect(getByRole("button", { name: "Approve Selected (2)" })).toBeTruthy();
   });
 
   it("select-all ticks every selectable row", async () => {
     const { getByRole, findByRole } = await renderPending([record("a"), record("b")]);
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    expect(await findByRole("button", { name: "Approve 2 Selected" })).toBeTruthy();
+    expect(await findByRole("button", { name: "Approve Selected (2)" })).toBeTruthy();
   });
 
   it("will not tick an approval that is already executing", async () => {
@@ -148,7 +148,7 @@ describe("batch approve", () => {
     );
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    fireEvent.click(getByRole("button", { name: "Approve 2 Selected" }));
+    fireEvent.click(getByRole("button", { name: "Approve Selected (2)" }));
     expect(await findByText("Approved 2.")).toBeTruthy();
 
     // A new approval arrives on the next poll.
@@ -173,7 +173,7 @@ describe("batch approve", () => {
     }));
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    fireEvent.click(getByRole("button", { name: "Approve 2 Selected" }));
+    fireEvent.click(getByRole("button", { name: "Approve Selected (2)" }));
     expect(await findByText("Approved 2.")).toBeTruthy();
     await new Promise((r) => setTimeout(r, 80));
     expect(getByText("Approved 2.")).toBeTruthy();
@@ -193,7 +193,7 @@ describe("batch approve", () => {
       .mockResolvedValue({ approvals: [], total: 0, limit: 50, offset: 0 });
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    fireEvent.click(getByRole("button", { name: "Approve 2 Selected" }));
+    fireEvent.click(getByRole("button", { name: "Approve Selected (2)" }));
     expect(await findByText("Approved 2.")).toBeTruthy();
     update({ refreshSignal: 1 });
     await waitFor(() => expect(api.listApprovals).toHaveBeenCalledTimes(3));
@@ -215,7 +215,7 @@ describe("batch approve", () => {
     );
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    fireEvent.click(getByRole("button", { name: "Approve 3 Selected" }));
+    fireEvent.click(getByRole("button", { name: "Approve Selected (3)" }));
 
     expect(await findByText("Approved 1.")).toBeTruthy();
     expect(await findByText(/Capability is now denied/)).toBeTruthy();
@@ -234,7 +234,7 @@ describe("batch approve", () => {
     const { getByRole, findByText, queryByText } = await renderPending([record("a"), record("b")]);
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    fireEvent.click(getByRole("button", { name: "Approve 2 Selected" }));
+    fireEvent.click(getByRole("button", { name: "Approve Selected (2)" }));
     expect(await findByText(/Execution failed/)).toBeTruthy();
     expect(queryByText(/execution_failed/)).toBeNull();
   });
@@ -244,7 +244,7 @@ describe("batch approve", () => {
     const { getByRole, findByRole } = await renderPending(many);
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    expect(await findByRole("button", { name: "Approve 50 Selected" })).toBeTruthy();
+    expect(await findByRole("button", { name: "Approve Selected (50)" })).toBeTruthy();
     // The rest cannot be ticked one by one either, until one is unticked.
     expect(pickBoxes()[54].disabled).toBe(true);
     fireEvent.click(pickBoxes()[0]);
@@ -274,9 +274,9 @@ describe("batch approve", () => {
     );
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    fireEvent.click(getByRole("button", { name: "Approve 3 Selected" }));
+    fireEvent.click(getByRole("button", { name: "Approve Selected (3)" }));
     // One click retries exactly the remainder once the cause is dealt with.
-    expect(await findByRole("button", { name: "Approve 1 Selected" })).toBeTruthy();
+    expect(await findByRole("button", { name: "Approve Selected (1)" })).toBeTruthy();
   });
 
   it("ends selection once nothing is left", async () => {
@@ -288,7 +288,7 @@ describe("batch approve", () => {
     const { getByRole, findByRole } = await renderPending([record("a"), record("b")]);
     fireEvent.click(getByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
-    fireEvent.click(getByRole("button", { name: "Approve 2 Selected" }));
+    fireEvent.click(getByRole("button", { name: "Approve Selected (2)" }));
     expect(await findByRole("button", { name: "Select Multiple" })).toBeTruthy();
     expect(pickBoxes()).toHaveLength(0);
   });

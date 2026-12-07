@@ -63,4 +63,4 @@ Approving a sign-in ends the period, and Phoenix shows which app signed in. Sele
 
 Lists the apps approved for this key, where each one returns to, and when it was last used. An app stays signed in for as long as the key lasts. To sign out an app you no longer use, select **{{label:oauth.remove}}**, then **{{label:common.confirm}}**. Select anywhere else to cancel. A key can have up to 10 signed-in apps.
 
-Deleting or disconnecting the app on its own side doesn't always tell Phoenix. An app that tells Phoenix disappears from this list. Any other app stays until you remove it here. The last-used time shows which ones have stopped.
+Deleting or disconnecting an app on its own side doesn't always tell Phoenix. Apps that do tell Phoenix leave this list, and the rest stay until you remove them here. The last-used time shows which ones have stopped.

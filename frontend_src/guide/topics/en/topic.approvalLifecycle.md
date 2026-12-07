@@ -39,7 +39,7 @@ Phoenix checks the request again before running it:
 
 If the request passes these checks, Phoenix records your decision before it runs anything. It also checks each action's targets, permissions, and MESA rules again. If the targeted devices have changed since the request, Phoenix refuses it, and the agent must ask again.
 
-If what you reviewed has changed since, Phoenix refuses the change the same way. This applies to edits of an automation, script, scene, blueprint, or dashboard, and to removing a blueprint. Someone might have edited it in Home Assistant, or another approval might have moved the cards. Nothing is overwritten, and the agent must ask again.
+If what you reviewed has changed since, Phoenix refuses the change the same way. This applies to edits of an automation, script, scene, blueprint, or dashboard, and to removing a blueprint. Someone might have edited the item in Home Assistant, or another approval might have moved a dashboard's cards. Phoenix overwrites nothing, and the agent must ask again.
 
 A request can reach more than it names, such as a raw command that works on a whole device. It lists the rest as `also_reaches`, and those entities count as targets.
 
@@ -57,7 +57,7 @@ The agent receives your reason. If you gave none, Phoenix tells it to ask you. A
 
 ## What ends a request early {#cancelled}
 
-Restarting Home Assistant cancels every pending request. Reloading Phoenix doesn't cancel them. An approved action that's already running also carries on, as it does if you reload or close the page. If you revoke a key or it expires, Phoenix cancels its pending requests. Deleting core data cancels every pending request.
+Restarting Home Assistant or deleting core data cancels every pending request. Reloading Phoenix doesn't cancel them. An approved action that's already running carries on, as it does when you reload or close the page. If you revoke a key or it expires, Phoenix cancels its pending requests.
 
 Rotating a key signs out every app that uses OAuth with it. It also cancels the requests that apps and {{label:agentchat.title}} made with the key, but not those from the {{label:settings.voiceCard}}, Assist, or {{label:settings.aiTaskCard}}.
 
@@ -75,4 +75,4 @@ Related: [Home Assistant notifications](guide:window.settingsLogs#notify-approva
 
 ## History {#history}
 
-Phoenix keeps decided requests for seven days, up to the newest 500, and clears their arguments, change, and result about an hour after the decision. Interrupted requests stay in the list so you can check what happened, and Phoenix clears their arguments, change, and result after seven days.
+Phoenix keeps decided requests for seven days, up to the newest 500, and clears their arguments, change, and result about an hour after the decision. Interrupted requests stay in the list so you can check what happened. Phoenix clears the same details from them after seven days.

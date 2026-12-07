@@ -11,7 +11,7 @@
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-两种日志的总开关。关闭它会停止写入新条目，其他日志设置也会灰显。默认开启。
+两种日志的总开关。关闭它会停止写入新条目，审计日志、{{label:conversations.title}}和{{label:settings.privacySection}}中的其他设置也会灰显。默认开启。
 
 Phoenix 的传感器会继续计数，通知仍会到达。
 
@@ -27,13 +27,9 @@ Phoenix 的传感器会继续计数，通知仍会到达。
 
 记录因密钥发送过多而被拒绝的请求。默认开启。
 
-这三个开关只影响新条目。已有条目保持不变。
+这三个开关只影响新条目。
 
-**{{label:settings.logEnableLabel}}** 开启时，Phoenix 始终会记录等待审批的请求、你的审批决定，以及在更改可能已运行时中断的请求。
-
-每个密钥每分钟的前 30 个格式错误、不受支持或超出速率限制的请求各有一条条目。该分钟内其余的此类请求共用一条条目，并在其负载中计数。
-
-被权限或 MESA 拒绝的请求，以及指向不存在内容的请求，从不共用条目。可能已运行的写入也是如此。
+日志记录开启时，Phoenix 始终会记录等待审批的请求、你的审批决定，以及在更改可能已运行时中断的请求。
 
 ### {{label:settings.flushIntervalLabel}} {#log-flush}
 
@@ -43,13 +39,11 @@ Phoenix 的传感器会继续计数，通知仍会到达。
 
 审计日志保留多少条目：100、1,000、5,000 或 10,000（默认）。降低它会立即移除最旧的条目。磁盘上的副本会在下次保存时缩小。
 
-Phoenix 把审批决定和结果以及管理员条目保存在一个大小相同的单独列表中。智能体的请求不会将它们挤出。等待审批的请求及其过期，与该密钥的其他请求保存在一起。
-
 ## {{label:conversations.title}} {#conversation-log}
 
 **{{label:conversations.enable}}** 会保留智能体说了什么、做了什么：{{label:agentchat.title}} 和语音对话、{{label:settings.aiTaskCard}}，以及 MCP 客户端、Assist 和{{label:personas.home_companion.label}}的工具调用。在{{label:workspace.logs}}工作区中查看。默认关闭。关闭它会保留已记录的内容。
 
-只有[{{label:settings.logEnableLabel}}](guide:#log-enable)开启时才会记录。
+只有[日志记录开启](guide:#log-enable)时才会记录。
 
 三个限制控制保留多少内容。每个限制在你更改后片刻保存。日志超过限制时，最旧的对话会先被移除。
 
@@ -63,7 +57,7 @@ Phoenix 把审批决定和结果以及管理员条目保存在一个大小相同
 
 ### {{label:conversations.limit.mb}} {#conversation-size}
 
-日志可以占用多少空间：1 到 250 MB（默认 25）。当前使用的空间显示在限制下方。日志较大时，Home Assistant 启动时加载它所需的时间更长，内存占用也可能达到日志大小的约两倍。
+日志可以占用多少空间：1 到 250 MB（默认 25）。当前使用的空间显示在限制下方。日志较大时，Home Assistant 启动时加载它所需的时间更长。
 
 ## {{label:settings.privacySection}} {#privacy}
 
@@ -77,22 +71,23 @@ Phoenix 把审批决定和结果以及管理员条目保存在一个大小相同
 
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
-关闭时，两种日志都会隐藏调用方的 IP 地址。默认开启。写入工具调用参数中的地址会留在审计负载中。{{label:agentchat.title}}、语音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍会按名称显示。
+关闭时，审计日志会隐藏调用方的 IP 地址，{{label:conversations.title}}会隐藏它记录的所有 IP 地址。默认开启。写入工具调用参数中的地址会留在审计负载中。{{label:agentchat.title}}、语音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍会按名称显示。
 
 ## {{label:settings.debugCaptureSection}} {#debug-capture}
 
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
-保留每个集成的信息和调试日志记录，包括你自己开启的调试日志。仅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。默认关闭。
 
-只有当[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)设为{{label:caps.modeAllow}}时，智能体才能读取这些记录。Phoenix 会从每条记录中移除密码和其他机密。密钥只能看到它可以访问的集成的记录。
+保留每个集成的信息和调试日志记录，包括你自己开启的调试日志。默认关闭。
 
-调试日志仍可能透露其他客户端的请求和设备。只对你信任、可以看到这些内容的密钥允许它。
+只有当[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)设为{{label:caps.modeAllow}}时，智能体才能读取这些记录，而且只能读取其密钥可以访问的集成的记录。Phoenix 会从每条记录中移除密码和其他机密。
 
-此设置单独保留最新的 1,000 条记录，与密钥调高某个集成的日志级别后保留的记录分开。繁忙的集成不会把那些记录挤出。关闭此设置会删除仅由它保留的记录。
+调试日志仍可能透露其他客户端的请求和设备。只为你信任、可以看到这些内容的密钥把{{label:caps.cap_debug_read.label}}设为{{label:caps.modeAllow}}。
+
+此设置单独保留自己最新的 1,000 条记录，与密钥调高某个集成的日志级别后保留的记录分开。它的记录从不会把密钥的记录挤出。关闭此设置会删除仅由它保留的记录。
 
 ## {{label:settings.haNotifications}} {#notifications}
 
-Phoenix 可以发送 Home Assistant 通知，它们会出现在 Home Assistant 侧边栏中。
+Phoenix 可以发送出现在 Home Assistant 侧边栏中的通知。
 
 ### {{label:settings.notifyApprovalLabel}} {#notify-approval}
 

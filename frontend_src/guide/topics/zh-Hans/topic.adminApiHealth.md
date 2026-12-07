@@ -3,7 +3,7 @@
 ---
 这些端点运行健康检查。它扫描整个家庭而不更改任何内容，并对存在的问题排序。之后你或智能体可以逐一修复它发现的问题，每次修复都需要批准。登录、错误正文和请求正文的工作方式见[管理 API](guide:topic.adminApi)。
 
-每个端点都需要 Home Assistant 管理员。“{{label:settings.healthEnableLabel}}”关闭时，访问、扫描、`check`、`fix`、`fixes`、地点和翻译端点都返回 `conflict` 和 `adminError.healthDisabled`。对报告的 `DELETE` 也是如此。如果 Phoenix 尚未设置好健康检查，以上所有端点都返回 `service_unavailable` 和 `adminError.healthUnavailable`。
+每个端点都需要 Home Assistant 管理员。关闭{{label:settings.healthLabel}}后，访问、扫描、`check`、`fix`、`fixes`、地点和翻译端点都返回 `conflict` 和 `adminError.healthDisabled`。对报告的 `DELETE` 也是如此。如果 Phoenix 尚未设置好{{label:settings.healthLabel}}，以上所有端点都返回 `service_unavailable` 和 `adminError.healthUnavailable`。
 
 关闭健康检查后，报告的 `GET` 以及 `series`、`notes`、忽略、判断、设置和排除端点仍会照常响应。
 
@@ -12,6 +12,7 @@
 - 访问的 `POST`，以及用 `PATCH` 延长访问
 - 扫描的 `POST`
 - `check`、`fix` 和 `fixes`
+- 翻译的 `POST`
 - `notes`，因为集成可能从互联网获取说明
 
 开启紧急停止开关还会取消正在运行的扫描（`reason` 为 `access_ended`），并结束所有健康检查访问。其他操作照常工作，例如读取报告、更改忽略和设置、忘记登录地点、清除结果以及结束访问。
@@ -42,7 +43,7 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 `POST` 以你的健康检查访问开始扫描。整个家庭同一时间只运行一个扫描，因此再次 `POST` 会返回正在运行的扫描的进度。
 
-扫描结束时，由 AI 模型审阅发现并写一段简短摘要。Phoenix 使用 [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 设置中选择的模型。如果没有选择，或该账户已不存在，则使用你发送的 `instance_id` 和 `model`。两者都没有时，`POST` 返回 `conflict` 和 `adminError.healthNoModel`，扫描不会开始，你的健康检查访问也会结束。
+扫描结束时，由 AI 模型审阅发现并写一段简短摘要。Phoenix 使用 [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 设置中选择的模型。如果没有选择，或该账户已不存在，则使用你发送的 `instance_id` 和 `model`。两者都没有时，`POST` 返回 `conflict` 和 `adminError.healthNoModel`。扫描不会开始，你的健康检查访问也会结束。
 
 发送 `language`（面板语言，例如 `zh-Hans`）时，模型用该语言写原因、成因和摘要；不发送时用英文。
 
@@ -163,7 +164,7 @@ PUT /api/phoenix-mcp/admin/health/settings
 
 这些端点读取和更新扫描排序所用的阈值、`sections` 中每个部分的开关，以及 `security_enabled` 中的安全检查开关。它们还读取和更新为扫描审阅和健康检查智能体选定的账户和模型。
 
-`PUT` 只更改它发送的字段。超出范围或类型错误的值会恢复为默认值，且不报错。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都会打开开关。
+`PUT` 只更改它发送的字段。超出范围或类型错误的值会恢复为默认值，且不报错。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都会打开开关。`outside` 部分是例外：只有 `true` 才会打开它。
 
 | 设置 | 默认值 | 范围 |
 |---|---|---|

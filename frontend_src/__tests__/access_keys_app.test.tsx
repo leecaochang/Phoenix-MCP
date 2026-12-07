@@ -281,14 +281,14 @@ describe("Access Keys", () => {
     expect(archivedTool()).toHaveAttribute("aria-label", "Show Archived");
   });
 
-  it("shows Enable Pass-Through in the list's Mode at once, with no banner above the list", async () => {
+  it("shows Turn On Pass-Through in the list's Mode at once, with no banner above the list", async () => {
     const el = mountPanel();
     await waitFor(() => expect(visible(el, "accessKeys")?.textContent).toContain("shell-access-key"));
     act(() => { fireEvent.click(keyRow(el)); });
     const keyActions = () => [...sr(el).querySelectorAll<HTMLButtonElement>(".phx-toolbar-tools button")].find((b) => b.getAttribute("aria-label") === "Key Actions");
     await waitFor(() => expect(keyActions()?.disabled).toBe(false));
     act(() => { keyActions()!.click(); });
-    const item = [...sr(el).querySelectorAll<HTMLElement>('.phx-menu [role="menuitem"]')].find((i) => i.textContent?.trim() === "Enable Pass-Through")!;
+    const item = [...sr(el).querySelectorAll<HTMLElement>('.phx-menu [role="menuitem"]')].find((i) => i.textContent?.trim() === "Turn On Pass-Through")!;
     act(() => { item.click(); });
     const confirm = await waitFor(() => visible(el, "accessKeys")!.querySelector<HTMLElement>(".phx-inline-confirm")!);
     act(() => { fireEvent.click(confirm.querySelector<HTMLInputElement>('input[type="checkbox"]')!); });

@@ -329,7 +329,7 @@ describe("the connection fields", () => {
     await settle();
     const toggle = screen.getByTitle("Change Connection");
     fireEvent.click(toggle);
-    const key = screen.getByLabelText("Access Key");
+    const key = screen.getByLabelText("Access key");
     key.focus();
     fireEvent.keyDown(key, { key: "Escape", isComposing: true });
     expect(toggle).toHaveAttribute("aria-expanded", "true");

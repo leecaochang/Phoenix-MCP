@@ -5,7 +5,7 @@
 
 ## 工具列 {#toolbar}
 
-按鈕用於切換工作區。**{{label:shell.tabApprovals}}** 會顯示有多少請求正在等待。**{{label:shell.agentChat}}** 會開啟 Agent Chat，**{{label:shell.help}}** 會開啟或關閉快速說明和指南。
+第一列為每個工作區提供一個按鈕。**{{label:shell.tabApprovals}}** 會顯示有多少請求正在等待。**{{label:shell.agentChat}}** 會開啟 Agent Chat，**{{label:shell.help}}** 會開啟或關閉快速說明和指南。
 
 第二列是你已開啟視窗的工具，例如{{label:logs.filters}}或{{label:common.refresh}}。多個視窗共用的工具只會顯示一次，但會作用於所有視窗。
 
@@ -17,7 +17,7 @@
 
 - 選擇工具列按鈕的顯示方式：**{{label:workspace.iconsAndText}}**（預設）、**{{label:workspace.iconsOnly}}** 或 **{{label:workspace.textOnly}}**。視窗中的按鈕也會套用你的選擇。
 - **{{label:workspace.singleRow}}** 在放得下時把工具與工作區按鈕放在同一列，放不下時恢復為兩列。
-- **{{label:workspace.singleColumn}}** 在工具列停駐在側邊或直立浮動時起同樣作用：用一欄代替兩欄。它與 {{label:workspace.singleRow}} 是同一個選項，所以工具列轉向後仍然保留。
+- **{{label:workspace.singleColumn}}** 在工具列停駐在側邊或直立浮動時，放得下就排成一欄，放不下就排成兩欄。它與 {{label:workspace.singleRow}} 是同一個選項，所以工具列轉向後仍然保留。
 - 把工具列停駐到任意邊緣，或用 **{{label:workspace.floatToolbar}}** 將它放到任意位置。你也可以拖曳它的握把使其浮動。
 - **{{label:workspace.collapseToolbar}}** 將浮動的工具列收起到握把。停駐的工具列不會收起。收起後，選單只提供 **{{label:workspace.expandToolbar}}**。
 
@@ -71,7 +71,7 @@
 
 ## 你的排列 {#defaults}
 
-**{{label:workspace.options}}** 也可以在空白處按右鍵開啟。
+在工作區的空白處按右鍵也會開啟 **{{label:workspace.options}}**。
 
 - **{{label:workspace.saveMyDefault}}** 會保留此工作區的排列，包括表格欄。**{{label:workspace.restoreMyDefault}}** 會恢復它。
 - **{{label:workspace.restoreOriginal}}** 會把此工作區恢復為 Phoenix 最初的排列，並重設其表格欄。你的「我的預設佈局」會保留。
@@ -79,7 +79,7 @@
 
 ## 排列如何儲存 {#saved}
 
-你的排列會在你工作時儲存，歸屬於你的 Home Assistant 使用者。另一台電腦下次載入 Phoenix 時會採用它。手機保有自己的排列。最大化的視窗會依它在排列中的位置儲存，而不是儲存為最大化。
+Phoenix 會在你工作時為你的 Home Assistant 使用者儲存排列，另一台電腦下次載入 Phoenix 時會採用它。手機保有自己的排列。最大化的視窗會依它在排列中的位置儲存，而不是儲存為最大化。
 
 只要瀏覽器分頁保持開啟，每個視窗還會記住你選取的列。如果你點選連結前往 Home Assistant 頁面後再回來，仍會選取同一個發現、請求、變更、記錄或設定檔。你開啟的篩選器會保持開啟並保留其值，即使重新載入頁面也是如此。
 
@@ -97,11 +97,11 @@
 
 長清單一次顯示 10 列。**{{label:common.loadMore}}** 會再新增 10 列，清單會在視窗內捲動，而不會變高。
 
-指南會在欄的底部開啟。快速說明和通知歷史在手機上無法使用。
+指南會在欄的底部開啟。{{label:help.title}}和{{label:notifications.title}}在手機上無法使用。
 
 ## 鍵盤 {#keyboard}
 
-F6 會移動到下一個區域：工具列、依你看到的順序排列的每個視窗、指南和 Agent Chat。Shift+F6 會反向移動。回到某個區域會回到你上次在該區域的位置，Tab 仍會在其中控制項之間移動。
+F6 會移動到下一個區域：工具列、依你看到的順序排列的每個視窗、指南和{{label:shell.agentChat}}。Shift+F6 會反向移動。回到某個區域會回到你上次在該區域的位置，Tab 仍會在其中控制項之間移動。
 
 每個選單都可以用 Enter、空格或下方向鍵開啟。使用方向鍵、Home 和 End 在其中移動，按 Escape 關閉。鍵盤的選單鍵會開啟焦點所在控制項的選單。
 

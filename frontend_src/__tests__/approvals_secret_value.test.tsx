@@ -105,7 +105,7 @@ describe("a request that asks for a typed value", () => {
     fireEvent.click(await findByRole("button", { name: "Select Multiple" }));
     fireEvent.click(getByRole("checkbox", { name: "Select all" }));
     // Select all ticks the two plain requests and leaves the one that asks for a value.
-    fireEvent.click(await findByRole("button", { name: "Approve 2 Selected" }));
+    fireEvent.click(await findByRole("button", { name: "Approve Selected (2)" }));
     await waitFor(() => expect(api.batchApproveApprovals).toHaveBeenCalled());
     expect(vi.mocked(api.batchApproveApprovals).mock.calls[0][0]).toEqual(expect.not.arrayContaining(["appr_1"]));
   });

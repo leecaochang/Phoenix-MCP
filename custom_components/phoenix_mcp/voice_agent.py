@@ -649,7 +649,9 @@ async def async_set_assist_pipeline_preferred(hass: HomeAssistant, data: Any, *,
     except VoicePipelineError:
         raise
     except Exception as err:  # HA store errors become one clear failure
-        raise VoicePipelineError(LocalizedReason("Could not change the preferred assistant.", "assistantPreferredFailed")) from err
+        raise VoicePipelineError(LocalizedReason(
+            "Could not change the preferred assistant. Check the Home Assistant log, then try again.",
+            "assistantPreferredFailed")) from err
     return {"pipeline_id": pipeline_id, "preferred": _is_preferred(store, pipeline_id)}
 
 

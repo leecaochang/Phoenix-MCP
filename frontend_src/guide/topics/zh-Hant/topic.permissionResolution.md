@@ -13,27 +13,27 @@
 
 ## 拒絕存取優先 {#deny}
 
-這些層級中任何一級的 D 都會拒絕存取，即使實體本身設為 W。
+這些層級中任何一級的 {{label:perms.letterRed}} 都會拒絕存取，即使實體本身設為 {{label:perms.letterGreen}}。
 
-含有 D 成員的群組也會被拒絕，因為對群組的操作會觸及該成員。在範圍更大的請求中（例如整個分區），Phoenix 會略過該群組，只對其餘實體執行操作。Switch as X 實體算作包含其背後開關的群組。場景、腳本和自動化不算作群組。
+含有 {{label:perms.letterRed}} 成員的群組也會被拒絕，因為對群組的操作會觸及該成員。在範圍更大的請求中（例如整個分區），Phoenix 會略過該群組，只對其餘實體執行操作。Switch as X 實體算作包含其背後開關的群組。場景、腳本和自動化不算作群組。
 
 ## 最近的授權決定結果 {#nearest}
 
-否則由最近的 R 或 W 決定。實體自身的設定最先，然後依次是其裝置、其主裝置和其域的設定。如果每一層都是 N，結果為 {{label:perms.stateNoAccess}}。
+否則由最近的 {{label:perms.letterYellow}} 或 {{label:perms.letterGreen}} 決定。實體自身的設定最先，然後依次是其裝置、其主裝置和其域的設定。如果每一層都是 {{label:perms.letterGrey}}，結果為 {{label:perms.stateNoAccess}}。
 
 ## 範例 {#examples}
 
 ### 讀取所有燈，控制一個房間 {#example-one-room}
 
-把燈域設為 R，把客廳的燈設為 W。其他每盞燈都是 {{label:perms.stateRead}}。客廳的燈是 {{label:perms.stateWrite}}，因為它自身的設定最近。
+把燈域設為 {{label:perms.letterYellow}}，把客廳的燈設為 {{label:perms.letterGreen}}。其他每盞燈都是 {{label:perms.stateRead}}。客廳的燈是 {{label:perms.stateWrite}}，因為它自身的設定最近。
 
 ### 控制所有燈，除了一間臥室 {#example-except}
 
-把燈域設為 W，把客臥的裝置設為 D。其他每盞燈都是 {{label:perms.stateWrite}}，客臥的燈是 {{label:perms.stateDeny}}。
+把燈域設為 {{label:perms.letterGreen}}，把客臥的裝置設為 {{label:perms.letterRed}}。其他每盞燈都是 {{label:perms.stateWrite}}，客臥的燈是 {{label:perms.stateDeny}}。
 
 ### 在你允許的裝置上封鎖一個感測器 {#example-one-sensor}
 
-把媒體播放器的裝置設為 W，把它的訊號強度感測器設為 D。智慧體可以控制播放器，但看不到該感測器。
+把媒體播放器的裝置設為 {{label:perms.letterGreen}}，把它的訊號強度感測器設為 {{label:perms.letterRed}}。智慧體可以控制播放器，但看不到該感測器。
 
 ## Assist 和語音智慧體 {#household}
 
@@ -47,13 +47,13 @@
 
 ## 權限樹顯示什麼 {#tree-label}
 
-權限樹在每個名稱後顯示依這些規則得出的結果。在 {{label:personas.home_companion.label}} 金鑰上，它還會顯示 Home Companion 的限制：它無法存取的裝置顯示 {{label:perms.stateNoAccess}}，感測器上的 W 顯示 {{label:perms.stateRead}}。它不會考慮說話者。
+權限樹在每個名稱後顯示依這些規則得出的結果。在 {{label:personas.home_companion.label}} 金鑰上，它還會顯示 Home Companion 的限制：它無法存取的裝置顯示 {{label:perms.stateNoAccess}}，感測器上的 {{label:perms.letterGreen}} 顯示 {{label:perms.stateRead}}。權限樹不會考慮說話者。
 
 ## 透過自動化、腳本和場景控制 {#indirect}
 
-自動化、腳本或場景以 Home Assistant 身分執行，而不是智慧體。因此，對其中一個的 W 可以讓智慧體觸發其自身金鑰無法存取的操作。對門鎖為 D 的金鑰，仍可以透過執行會開鎖的自動化來開鎖。
+自動化、腳本或場景以 Home Assistant 身分執行，而不是智慧體。因此，對其中一個的 {{label:perms.letterGreen}} 可以讓智慧體觸發其自身金鑰無法存取的操作。例如，對門鎖為 {{label:perms.letterRed}} 的金鑰，仍可以透過執行會開鎖的自動化來開鎖。
 
-R 用於觸發是安全的：智慧體可以看到這些實體，但無法執行它們。權限樹會用「!」標記這些域。
+{{label:perms.letterYellow}} 對自動化、腳本和場景是安全的：智慧體可以看到它們，但無法執行它們。權限樹會用「!」標記這些域。
 
 若要保護觸發器，請為自動化、腳本或場景設定一個設為{{label:mesa.modeConfirm}}的 MESA 策略。除非{{label:settings.mesaModeLabel}}為{{label:settings.mesaModeOff}}，否則當該模式或該策略為{{label:settings.mesaModeEnforced}}時，智慧體發起的每次執行都會等待你的核准，無論其操作做什麼。在{{label:settings.mesaModeAdvisory}}下，執行會直接進行。
 

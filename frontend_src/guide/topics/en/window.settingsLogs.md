@@ -11,7 +11,7 @@ Related: [What the logs record](guide:topic.logRecords)
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-The main switch for both logs. Turning it off stops new entries and grays out the other logging settings. On by default.
+The main switch for both logs. Turning it off stops new entries and grays out the other audit log settings, the {{label:conversations.title}} settings, and the {{label:settings.privacySection}} settings. On by default.
 
 Phoenix's sensors keep counting, and notifications still arrive.
 
@@ -27,13 +27,9 @@ Records refused, malformed, and unsupported requests, plus requests naming somet
 
 Records requests turned away because a key sent too many. On by default.
 
-These three switches affect new entries only. Existing entries stay.
+These three switches affect new entries only.
 
-While **{{label:settings.logEnableLabel}}** is on, Phoenix always records requests waiting for approval, your approval decisions, and interrupted requests that might have changed something.
-
-A key's first 30 malformed, unsupported, or rate-limited requests in a minute each get an entry. Any more in that minute share one entry, which counts them in its payload.
-
-Requests refused by permissions or MESA, and those naming something that doesn't exist, never share an entry. Changes that might have run don't share one either.
+While logging is on, Phoenix always records requests waiting for approval, your approval decisions, and interrupted requests that might have changed something.
 
 ### {{label:settings.flushIntervalLabel}} {#log-flush}
 
@@ -43,13 +39,11 @@ How often Phoenix saves the audit log to disk: every 5, 10, 15 (default), 30, or
 
 How many entries the audit log keeps: 100, 1,000, 5,000, or 10,000 (default). Lowering it removes the oldest entries straight away. The copy on disk shrinks at the next save.
 
-Phoenix keeps approval decisions and results, and administrator entries, in a separate list of the same size. Agents' requests never push them out. A request waiting for approval, and its expiry, stay with the key's other requests.
-
 ## {{label:conversations.title}} {#conversation-log}
 
 **{{label:conversations.enable}}** keeps a record of what agents say and do. It covers {{label:agentchat.title}} and voice conversations, {{label:settings.aiTaskCard}}, and the tool calls of MCP clients, Assist, and {{label:personas.home_companion.label}}. Review the recordings in the {{label:workspace.logs}} workspace. Off by default. Turning it off keeps what was already recorded.
 
-Recording works only while [{{label:settings.logEnableLabel}}](guide:#log-enable) is on.
+Recording works only while [logging is on](guide:#log-enable).
 
 Three limits control how much is kept. Each one saves automatically after you change it. When the log goes over a limit, Phoenix removes the oldest conversations first.
 
@@ -63,7 +57,7 @@ How many days to keep a conversation: 1 to 365 (default 7).
 
 ### {{label:conversations.limit.mb}} {#conversation-size}
 
-How much space the log can use: 1 to 250 MB (default 25). Below the three limits, Phoenix shows how much space the log uses now. A large log takes longer to load when Home Assistant starts, and can use about twice its size in memory.
+How much space the log can use: 1 to 250 MB (default 25). Below the three limits, Phoenix shows how much space the log uses now. A large log takes longer to load when Home Assistant starts.
 
 ## {{label:settings.privacySection}} {#privacy}
 
@@ -71,28 +65,29 @@ Choose what the logs show about your home and the people using Phoenix.
 
 ### {{label:settings.logEntityIdsLabel}} {#log-entity-ids}
 
-When off, the audit log's {{label:audit.rowResource}} column shows [redacted], and {{label:conversations.title}} leaves out what was said and done. On by default.
+When it's off, the audit log's {{label:audit.rowResource}} column shows [redacted], and {{label:conversations.title}} leaves out what was said and done. On by default.
 
 The audit log's payload then keeps only the names of a tool call's arguments, not their values. Other payload text, such as an approval's reason, can still name an entity. The next time Phoenix starts, it removes conversation content already recorded.
 
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
-When it's off, both logs hide the caller's IP address. On by default. An address written into a tool call's arguments stays in the audit payload. {{label:agentchat.title}}, voice, Assist, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, and the {{label:settings.healthLabel}} still show by name.
+When it's off, the audit log hides the caller's IP address, and {{label:conversations.title}} hides every IP address it records. On by default. An address written into a tool call's arguments stays in the audit payload. {{label:agentchat.title}}, voice, Assist, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, and the {{label:settings.healthLabel}} still show by name.
 
 ## {{label:settings.debugCaptureSection}} {#debug-capture}
 
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
-Keeps the info and debug log records of every integration, including debug logging you turn on yourself. Available only in [Phoenix MCP Pro](guide:topic.pro). Off by default.
 
-Agents can read these records only when [{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read) is set to {{label:caps.modeAllow}}. Phoenix removes passwords and other secrets from each record. A key sees records only for the integrations it can access.
+Keeps the info and debug log records of every integration, including debug logging you turn on yourself. Off by default.
 
-Debug logs can still reveal other clients' requests and devices. Allow it only for keys you trust to see that.
+Agents can read these records only when [{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read) is set to {{label:caps.modeAllow}}, and only for the integrations their key can access. Phoenix removes passwords and other secrets from each record.
 
-This setting keeps the newest 1,000 records of its own, separate from the records a key keeps after turning up an integration's logging. A busy integration can't push those records out. Turning this setting off deletes the records that only it kept.
+Debug logs can still reveal other clients' requests and devices. Set {{label:caps.cap_debug_read.label}} to {{label:caps.modeAllow}} only for keys you trust to see them.
+
+This setting keeps its own newest 1,000 records. A key that raises an integration's log level keeps its records separately, so this setting never pushes them out. Turning this setting off deletes the records that only it kept.
 
 ## {{label:settings.haNotifications}} {#notifications}
 
-Phoenix can send Home Assistant notifications, which appear in the Home Assistant sidebar.
+Phoenix can send notifications that appear in the Home Assistant sidebar.
 
 ### {{label:settings.notifyApprovalLabel}} {#notify-approval}
 

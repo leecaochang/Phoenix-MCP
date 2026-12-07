@@ -556,7 +556,7 @@ function AccessKeysContent() {
   const keyActions = useKeyActionsTool();
   const controller = useContext(ControllerContext);
   const wizard = view.name === "wizard";
-  // An edit to the selected key (Enable Pass-Through, rename, rotate) shows in the list at once,
+  // An edit to the selected key (Turn On Pass-Through, rename, rotate) shows in the list at once,
   // not at its next quiet update.
   const edited = detail && !detail.stale ? detail.accessKey?.updated_at : undefined;
   const updateList = d.updateAccessKeys;

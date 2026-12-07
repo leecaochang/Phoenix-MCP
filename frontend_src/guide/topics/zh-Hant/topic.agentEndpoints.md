@@ -73,7 +73,7 @@ POST   /api/phoenix-mcp/oauth/revoke
 - 只接受 S256 PKCE。如果傳送了 `resource`，它必須是你的位址加上 `/api/phoenix-mcp`。
 - 授權會把瀏覽器轉到 Phoenix 面板，由管理員為一個金鑰核准此次登入。無論登入時段是否開啟，它的回應都一樣。授權回應帶有 `iss`。
 - 授權碼只能使用一次，且須在 60 秒內使用。用戶端、重新導向位址、resource 或 PKCE 驗證碼不對時，授權碼會被用掉。再次使用授權碼會結束它產生的登入。
-- 存取權杖（`phxo_`）有效期為一小時。一小時結束時已在執行的工具呼叫仍會完成並傳回結果。每次重新整理都會替換重新整理權杖（`phxr_`）。
+- 存取權杖（`phxo_`）有效期為一小時，但一小時結束時已在執行的工具呼叫仍會完成並傳回結果。每次重新整理都會替換重新整理權杖（`phxr_`）。
 - 在 60 秒內，應用程式可以再使用被替換的重新整理權杖兩次，以防回應遺失或同時發起了多次重新整理。
 - 第四次使用、之後的任何使用，或再次使用更早的重新整理權杖，都會結束此次登入。
 - 撤銷端點接受任一種權杖，並結束整個登入。
@@ -86,9 +86,9 @@ POST   /api/phoenix-mcp/oauth/revoke
 
 ## 瀏覽器來源 {#origin}
 
-MCP 端點在 POST 和 DELETE 上都會拒絕來自其他網站網頁的請求。`Origin` 標頭不是 Home Assistant 自己的 URL 之一的請求會傳回 `403`、`forbidden` 和訊息 "Origin not allowed."。Phoenix 會在檢查金鑰之前檢查這一點。
+MCP 端點和內容路由都會拒絕來自其他網站網頁的請求。`Origin` 標頭不是 Home Assistant 自己的 URL 之一的請求會傳回 `403`、`forbidden` 和訊息 "Origin not allowed."。Phoenix 會在檢查金鑰之前檢查這一點。
 
-桌面和命令列應用程式不傳送 `Origin`，因此不受影響。內容路由不檢查來源。
+桌面和命令列應用程式不傳送 `Origin`，因此不受影響。
 
 ## MCP 端點 {#mcp}
 
@@ -170,7 +170,7 @@ Home Companion 金鑰只會收到 `access_key_name`、`persona`、空的 `entiti
 
 ## 技能 {#skill}
 
-`GET /api/phoenix-mcp/skill` 以 Markdown（`text/markdown`）傳回完整的 Phoenix MCP 技能指南。此路由不需要金鑰，也不受速率限制。該指南不包含關於你家的任何內容，對所有人都是相同的。
+`GET /api/phoenix-mcp/skill` 以 Markdown（`text/markdown`）傳回完整的 Phoenix MCP 技能指南。此路由不需要金鑰，也不受速率限制。此路由提供的指南不包含關於你家的任何內容，對所有人都是相同的。
 
 Phoenix 正在啟動或關閉，或緊急停止開關開啟時，它傳回 `503` 和純文字 "Service unavailable."。其回應不帶有 `X-Phoenix-Request-ID`。
 

@@ -309,7 +309,7 @@ it("does not label a missing tool receipt as still running after interruption", 
   const view = render(<Logs />);
   fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
   await view.findByText("get_state");
-  expect(view.container.querySelector(".conversation-event-body > .conversation-outcome")?.textContent).toBe("Outcome unknown");
+  expect(view.container.querySelector(".conversation-event-body > .conversation-outcome")?.textContent).toBe("Outcome Unknown");
 });
 
 it("shows copyable tool invocations and explains provider purpose, output and checked text", async () => {

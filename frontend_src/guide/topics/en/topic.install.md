@@ -27,13 +27,13 @@ Each access key also gets a device in Home Assistant, with sensors for its statu
 
 ## Language {#language}
 
-The panel supports 16 languages and follows your Home Assistant profile by default. To use another language in this browser, choose it in [{{label:settings.languageLabel}}](guide:window.settingsGeneral#language). The Guide shows each page in your language when a translation exists. If there's none, it shows the page in English.
+The panel supports 16 languages and follows your Home Assistant profile by default. To use another language in this browser, choose it in [{{label:settings.languageLabel}}](guide:window.settingsGeneral#language). If a page is translated, the Guide shows it in your language. Otherwise, it shows the page in English.
 
 ## Removing Phoenix MCP {#removing}
 
-Deleting the integration revokes every access key, cancels requests waiting for approval, and erases every AI provider account and its API key. It also unlinks Phoenix from Assist, the Voice Agent, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and the decision provider. Any log level an agent raised for a set time goes back straight away.
+Deleting the integration revokes every access key, cancels requests waiting for approval, and erases every AI provider account and its API key. It also unlinks Phoenix from Assist, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and the decision provider. Any log level an agent raised for a set time returns to its earlier level straight away.
 
-Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The Health Checkup loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
+Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The {{label:settings.healthLabel}} loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
 
 Everything else stays in Home Assistant's storage. That includes your settings, such as the kill switch and MESA mode. It also includes the audit log, the {{label:conversations.title}}, MESA profiles, change history, and safety copies. If you add Phoenix again, it picks them up. The revoked keys appear in {{label:accessKeys.archivedTitle}}.
 

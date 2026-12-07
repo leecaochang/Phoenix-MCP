@@ -37,7 +37,7 @@
 
 ### {{label:accessKeys.passThroughMode}} {#key-pass-through}
 
-讓金鑰略過權限樹，從而可以存取所有實體。只對你完全信任的智慧體使用。預設為關閉。建立前請開啟確認。
+讓金鑰略過權限樹，從而可以存取除 Phoenix 自身實體以外的所有實體。只對你完全信任的智慧體使用。預設為關閉。建立前請開啟 **{{label:accessKeys.createPtUnderstand}}**。
 
 相關：[直通模式會開放什麼](guide:topic.passThrough)
 
@@ -50,7 +50,7 @@
 Phoenix 會詢問你將如何使用新金鑰：
 
 - **{{label:accessKeys.postCreateConnectTitle}}**：你的應用程式的設定步驟，已填入金鑰。
-- **{{label:accessKeys.postCreateChatTitle}}**：開啟設定，以便在 Agent Chat、語音智慧體、{{label:settings.aiTaskCard}}或{{label:settings.aiImageCard}}中使用該金鑰。不會顯示金鑰的值。
+- **{{label:accessKeys.postCreateChatTitle}}**：開啟{{label:shell.tabSettings}}，以便在{{label:agentchat.title}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或 Assist 中使用該金鑰。不會顯示金鑰的值。
 - **{{label:accessKeys.postCreateShowTitle}}**：金鑰的值，供複製。
 
 在關閉此對話方塊前複製金鑰。Phoenix 只儲存它的雜湊，無法再次顯示。如果遺失，請輪換金鑰。
@@ -67,7 +67,7 @@ Phoenix 會詢問你將如何使用新金鑰：
 
 為金鑰提供新的機密值並顯示它。金鑰會保留其權限和歷史。舊值會立即失效，因此請更新使用它的每個應用程式。同一對話方塊中的 **{{label:accessKeys.helpConnect}}** 會顯示每個應用程式使用新值的設定。
 
-輪換後，透過 OAuth 使用該金鑰的每個應用程式都必須重新登入。輪換也會取消應用程式和 Agent Chat 用該金鑰排隊的核准，因為持有舊值的人可能發出了這些請求。來自語音智慧體、Assist 和{{label:settings.aiTaskCard}}的核准會保留。
+輪換後，透過 OAuth 使用該金鑰的每個應用程式都必須重新登入。輪換也會取消應用程式和{{label:agentchat.title}}用該金鑰排隊的核准，因為持有舊值的人可能發出了這些請求。來自{{label:settings.voiceCard}}、Assist 和{{label:settings.aiTaskCard}}的核准會保留。
 
 ### {{label:accessKeys.enablePtLabel}} {#enable-pass-through}
 
@@ -77,7 +77,7 @@ Phoenix 會詢問你將如何使用新金鑰：
 
 ### {{label:accessKeys.revoke}} {#revoke}
 
-永久結束金鑰。Phoenix 會拒絕它的請求，並取消它等待中的核准。Phoenix 還會將它從語音智慧體、AI 任務、{{label:settings.aiDecisionsHeading}}和 Assist 工具提供者中移除，並移到 {{label:accessKeys.archivedTitle}}。此操作無法復原。適用於你不再需要的金鑰。如果金鑰外洩，請改為輪換它。
+永久結束金鑰。Phoenix 會拒絕它的請求，並取消它等待中的核准。Phoenix 還會將它從{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}中移除，並移到 {{label:accessKeys.archivedTitle}}。此操作無法復原。適用於你不再需要的金鑰。如果金鑰外洩，請改為輪換它。
 
 ## 重新連線智慧體 {#reconnect}
 
@@ -85,4 +85,4 @@ Phoenix 會詢問你將如何使用新金鑰：
 
 關閉橫幅只會把它隱藏。請重新連線智慧體，讓它取得新的工具清單。
 
-在權限樹中首次給金鑰寫入權限，或移除其最後一個寫入權限，也會變更其工具，並同樣顯示橫幅。
+在權限樹中首次給金鑰{{label:perms.levelWrite}}權限，或移除其最後一個{{label:perms.levelWrite}}權限，也會變更其工具並顯示橫幅。

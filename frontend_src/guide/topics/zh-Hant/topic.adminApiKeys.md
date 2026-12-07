@@ -66,7 +66,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 
 ### 能力欄位 {#capability-fields}
 
-每個金鑰都有這 33 個欄位。每個欄位接受 `deny` 或 `allow`，標記為「是」的欄位還接受 `confirm`。唯一的例外是 `cap_dashboard_resources`，它拒絕 `allow`。
+每個金鑰都有這 33 個欄位，在 [Phoenix MCP Pro](guide:topic.pro) 中還多 5 個。每個欄位接受 `deny` 或 `allow`，標記為「是」的欄位還接受 `confirm`。`cap_dashboard_resources` 和 Pro 的 `cap_core_config` 拒絕 `allow`。
 
 | 欄位 | 接受 `confirm` | 能力 |
 |---|---|---|
@@ -103,6 +103,8 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `cap_yaml_edit` | 是 | [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit) |
 | `cap_esphome_yaml` | 否 | [{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml) |
 | `cap_esphome_flash` | 是 | [{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash) |
+
+Pro 新增 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core_config` 和 `cap_debug_read`。這五個欄位都接受 `confirm`。
 
 相關：[拒絕存取、允許和確認](guide:window.capabilities#modes)
 
@@ -292,9 +294,7 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 
 `DELETE /access-keys/{id}/oauth/sign-ins/{sign_in_id}` 結束一個登入並傳回 `204`。它還會取消該登入排隊的核准，原因為 `oauth_sign_in_removed`。緊急停止開關開啟時它也能使用。
 
-`GET /oauth/requests/{request_id}` 傳回一個等待中的請求。其欄位為 `id`、`client_id`、`client_host`、`client_name`、`verified`、`problem` 和 `redirect_host`。
-
-它還有 `loopback_only`、`created_at`、`expires_at` 和 `keys`。首次呼叫會擷取應用程式的中繼資料文件，每個請求只擷取一次。
+`GET /oauth/requests/{request_id}` 傳回一個等待中的請求。其欄位為 `id`、`client_id`、`client_host`、`client_name`、`verified`、`problem`。它還有 `redirect_host`、`loopback_only`、`created_at`、`expires_at` 和 `keys`。首次呼叫會擷取應用程式的中繼資料文件，每個請求只擷取一次。
 
 `keys` 列出允許 OAuth 登入且登入時段處於開啟狀態的有效金鑰。`at_cap` 為 `true` 的金鑰已達到登入數量上限。
 
@@ -571,7 +571,7 @@ GET    /api/phoenix-mcp/admin/entity-hints
 PUT    /api/phoenix-mcp/admin/entity-hints/{entity_id}
 ```
 
-全域提示會告訴每個智慧體某個實體的情況，無論使用哪個金鑰。金鑰自己權限節點上的提示優先於全域提示。
+全域提示會向金鑰能看到該實體的每個智慧體描述這個實體。
 
 智慧體會先看到金鑰實體節點上的提示，然後是裝置節點，再是域節點，最後才是全域提示。Phoenix 會移除看起來像機密的文字，並把金鑰無法存取的實體 ID 替換為 `<redacted-entity>`。
 

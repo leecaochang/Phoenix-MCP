@@ -71,6 +71,19 @@ def test_audit_reports_copy_without_a_stamp_or_an_agent_text_and_stamps_without_
     assert problems["orphaned"] == ["parameter.t.old"]
 
 
+def test_reader_copy_of_a_pro_tool_absent_from_this_build_is_set_aside() -> None:
+    """The core build has no Pro agent text; the Pro build checks that copy. Any other tool still counts."""
+    from custom_components.phoenix_mcp.edition_types import PRO_TOOLS
+
+    pro_tool = sorted(PRO_TOOLS)[0]
+    copy = {f"description.{pro_tool}": "Writes.", f"parameter.{pro_tool}.file": "The file.", "description.gone": "Gone."}
+    problems = stamper.audit(agent={"description.t": "Reads."}, copy=copy, stamped={})
+    assert problems["unknown"] == ["description.gone"]
+    with_pro = stamper.audit(agent={f"description.{pro_tool}": "Writes it."}, copy=copy, stamped={})
+    assert with_pro["unstamped"] == [f"description.{pro_tool}"]
+    assert with_pro["unknown"] == ["description.gone", f"parameter.{pro_tool}.file"]
+
+
 def test_a_tool_or_parameter_without_reader_copy_is_not_drift() -> None:
     problems = stamper.audit(agent={"description.t": "Reads.", "parameter.t.a": "A."}, copy={}, stamped={})
     assert problems == {"stale": [], "unstamped": [], "unknown": [], "orphaned": []}

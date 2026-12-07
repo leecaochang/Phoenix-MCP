@@ -13,9 +13,9 @@ The log is empty until you turn on **{{label:conversations.enable}}** in [{{labe
 
 Each row shows the first thing asked, the outcome, where it came from, and how many turns, tool calls, and changes it holds. Select a row to read it in [{{label:workspace.logDetails}}](guide:window.logDetails).
 
-A row that shows a tool's name instead of a prompt is a tool call from an MCP client, Assist, or Home Companion. They don't pass on what the person said.
+A row that shows a tool's name instead of a prompt is a tool call from an MCP client, Assist, or Home Companion. These clients don't send what the person said.
 
-The list shows 25 conversations. Select **{{label:common.loadMore}}** for more. Sorting by anything other than newest first sorts only the rows loaded so far.
+The list shows 25 conversations at a time. Select **{{label:common.loadMore}}** for more. Load all you need before you sort by another column, because sorting covers only the rows loaded so far.
 
 ## {{label:logs.filters}} {#filters}
 

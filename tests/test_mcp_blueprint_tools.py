@@ -639,7 +639,7 @@ class TestDelete:
         _write_existing(bp_env)
         with _patch_ws(side_effect=WsDispatchError(
                 "home_assistant_error: Blueprint author/existing.yaml is in use")), \
-             _patch_consumers(["automation.a"]):
+             _patch_consumers([]):
             content, outcome, _ = await _call(
                 "delete_blueprint",
                 {"domain": "automation", "path": "author/existing.yaml"},
@@ -648,7 +648,25 @@ class TestDelete:
         assert "in use" in _text(content)
         assert isinstance(content, UncertainOutcome)
 
-    async def test_a_blueprint_in_use_is_refused_through_core_and_nothing_is_deleted(self, hass, bp_env, hass_admin_user):
+    async def test_a_blueprint_in_use_is_refused_before_approval_and_nothing_is_deleted(self, hass, bp_env, hass_admin_user):
+        """Core would refuse the delete, so it gets no approval: refused before the gate, nothing sent."""
+        from homeassistant.setup import async_setup_component
+        target = _write_existing(bp_env)
+        assert await async_setup_component(hass, "automation", {"automation": [{
+            "id": "uses_it", "alias": "Uses it",
+            "use_blueprint": {"path": "author/existing.yaml", "input": {"trigger_entity": "sun.sun"}}}]})
+        await hass.async_block_till_done()
+        data = _data()[0]
+        with _patch_ws(return_value=None) as dispatch, patch.object(blueprint_tools, "_gate", AsyncMock()) as gate:
+            content, outcome, _ = await _call(
+                "delete_blueprint", {"domain": "automation", "path": "author/existing.yaml"}, _access_key(), hass, data)
+        assert outcome == "invalid_request" and isinstance(content, RefusedBeforeWrite), content
+        assert "automation.uses_it" in _text(content)
+        gate.assert_not_called()
+        dispatch.assert_not_called()
+        assert os.path.exists(target)
+
+    async def test_a_blueprint_put_in_use_after_the_check_is_refused_through_core(self, hass, bp_env, hass_admin_user):
         """Core's own blueprint/delete refuses a used blueprint before removing it: a definite refusal."""
         from homeassistant.setup import async_setup_component
         target = _write_existing(bp_env)
@@ -657,8 +675,9 @@ class TestDelete:
             "use_blueprint": {"path": "author/existing.yaml", "input": {"trigger_entity": "sun.sun"}}}]})
         await hass.async_block_till_done()
         data = _data()[0]
-        content, outcome, _ = await _call(
-            "delete_blueprint", {"domain": "automation", "path": "author/existing.yaml"}, _access_key(), hass, data)
+        with _patch_consumers([]):
+            content, outcome, _ = await _call(
+                "delete_blueprint", {"domain": "automation", "path": "author/existing.yaml"}, _access_key(), hass, data)
         assert outcome == "invalid_request" and isinstance(content, RefusedBeforeWrite), content
         assert "used by an automation or script" in _text(content)
         assert os.path.exists(target)

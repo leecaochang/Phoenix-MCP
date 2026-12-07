@@ -7,4 +7,4 @@ An archived key keeps its name, dates, and who created it. Its capabilities, per
 
 ## {{label:accessKeys.deletePermanently}} {#delete-permanently}
 
-Removes a key from this list. Select **{{label:accessKeys.deletePermanently}}** on the key's row, then **{{label:accessKeys.confirmDelete}}**. To cancel, select anywhere else.
+Removes a key from this list for good. Select **{{label:accessKeys.deletePermanently}}** on the key's row, then **{{label:accessKeys.confirmDelete}}**. To cancel, select anywhere else.

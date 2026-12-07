@@ -1567,7 +1567,7 @@ describe("AgentCliWindow streaming", () => {
     fireEvent.change(textarea, { target: { value: "retry" } });
     fireEvent.keyDown(textarea, { key: "Enter" });
 
-    const localized = "The provider did not answer after retrying for about 12 s. raw upstream detail";
+    const localized = "Phoenix retried for about 12 s, but the provider did not answer. raw upstream detail";
     expect(await screen.findByText(localized)).toBeInTheDocument();
     const announcer = document.querySelector(".agentcli-window .sr-only[role='status']");
     await waitFor(() => expect(announcer?.textContent).toBe(`Error: ${localized}`));
@@ -1641,7 +1641,7 @@ describe("AgentCliWindow streaming", () => {
     fireEvent.keyDown(textarea, { key: "Enter" });
 
     const expected =
-      "The provider's rate limit remained exceeded after retrying for about 12 s. " +
+      "Phoenix retried for about 12 s, but the provider's rate limit was still exceeded. " +
       "Provider detail: Rate limit exceeded\n" +
       "Tokens this minute: 0 remaining of 50,000.\n" +
       "Tokens this month: 3,991,234 remaining of 4,000,000.\n" +
@@ -1672,7 +1672,7 @@ describe("AgentCliWindow streaming", () => {
     fireEvent.keyDown(textarea, { key: "Enter" });
 
     // A refused request is not an outage, and the operator sees why it was refused.
-    const expected = "The provider refused this request. It will not be retried.\n"
+    const expected = "The provider refused this request. Phoenix won't retry it.\n"
       + "Provider detail: input_schema does not support oneOf, allOf, or anyOf at the top level";
     await waitFor(() => expect(document.querySelector(".agentcli-error")?.textContent).toBe(`Error: ${expected}`));
   });
@@ -2393,7 +2393,7 @@ describe("AgentCliWindow streaming", () => {
     );
     await waitFor(() => expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe("m-a"));
     fireEvent.change(screen.getByLabelText("Model"), { target: { value: "m-b" } });
-    fireEvent.change(screen.getByLabelText("Access Key"), { target: { value: "t2" } });
+    fireEvent.change(screen.getByLabelText("Access key"), { target: { value: "t2" } });
     pickChatMenu("Show Verbose Output");
 
     await waitFor(() => expect(getDurable().model).toBe("m-b"));
@@ -2406,7 +2406,7 @@ describe("AgentCliWindow streaming", () => {
                       initialAccessKeyId="t1" onClose={() => {}} />,
     );
     // Restored from persistence, not reset to defaults.
-    await waitFor(() => expect((screen.getByLabelText("Access Key") as HTMLSelectElement).value).toBe("t2"));
+    await waitFor(() => expect((screen.getByLabelText("Access key") as HTMLSelectElement).value).toBe("t2"));
     expect((screen.getByLabelText("Model") as HTMLSelectElement).value).toBe("m-b");
   });
 });
@@ -2713,11 +2713,11 @@ describe("AgentCliWindow held-tool progress", () => {
       ["tool_call", { id: "tc1", name: "wait_for_esphome_job", arguments: {} }],
       ["tool_progress", { id: "tc1", message: "Compiling rf-blaster2: 20%" }],
       ["tool_progress", { id: "tc1", message: "Compiling rf-blaster2: 80%" }],
-      ["tool_progress", { id: "tc1", message: "Flashing rf-blaster2: 50%" }],
+      ["tool_progress", { id: "tc1", message: "Installing rf-blaster2: 50%" }],
     ]);
 
     await waitFor(() =>
-      expect(screen.getByText("Flashing rf-blaster2: 50%")).toBeInTheDocument());
+      expect(screen.getByText("Installing rf-blaster2: 50%")).toBeInTheDocument());
     expect(screen.queryByText("Compiling rf-blaster2: 20%")).toBeNull();
     expect(screen.queryByText("Compiling rf-blaster2: 80%")).toBeNull();
     expect(document.querySelectorAll(".agentcli-progress").length).toBe(1);

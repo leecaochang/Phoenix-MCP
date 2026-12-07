@@ -18,7 +18,7 @@
 
 - Agent Chat 輪次
 - 為金鑰開啟 OAuth 登入、開放登入時段，以及讀取或核准應用程式的登入請求
-- 開啟或延長健康檢查存取、開始掃描、檢查或修復發現，以及讀取更新說明的[健康檢查呼叫](guide:topic.adminApiHealth)
+- 開啟或延長健康檢查存取、開始掃描、檢查或修復發現、翻譯審閱結果，以及讀取更新說明的[健康檢查呼叫](guide:topic.adminApiHealth)
 - 核准等待中的請求（同時會取消該請求），設定復原審核除外
 
 相關：[管理員這一側](guide:topic.security#admin)
@@ -27,7 +27,7 @@
 
 成功的呼叫會傳回 `200` 或 `201` 和 JSON 本文，或傳回 `204` 且沒有本文。來自 Phoenix 的每個回應都帶有 `X-Phoenix-Request-ID`。Home Assistant 的日誌會在 info 層級記錄它，變更的稽核條目也會記錄它。帶本文的回應還會新增 `Cache-Control: no-store`，但 Agent Chat 串流除外，它傳送 `no-cache`。
 
-{{label:settings.logEnableLabel}}和{{label:settings.logAllowedLabel}}開啟時，Phoenix 會以發起變更的管理員身分，把你透過 API 所做的變更記錄到稽核日誌中。除了 MESA 匯出，讀取不會被記錄。
+日誌記錄已開啟且「{{label:settings.logAllowedLabel}}」開啟時，Phoenix 會以發起變更的管理員身分，把你透過 API 所做的變更記錄到稽核日誌中。除了 MESA 匯出，讀取不會被記錄。
 
 ## 錯誤 {#errors}
 

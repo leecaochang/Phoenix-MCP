@@ -66,7 +66,7 @@ Most endpoints answer with the key's record. It never contains the key itself.
 
 ### Capability fields {#capability-fields}
 
-Each key has these 33 fields. Each takes `deny` or `allow`, and the fields marked Yes also accept `confirm`. The one exception is `cap_dashboard_resources`, which refuses `allow`.
+Each key has these 33 fields, plus five more in [Phoenix MCP Pro](guide:topic.pro). Each takes `deny` or `allow`, and the fields marked Yes also accept `confirm`. `cap_dashboard_resources` and Pro's `cap_core_config` refuse `allow`.
 
 | Field | Accepts `confirm` | Capability |
 |---|---|---|
@@ -103,6 +103,8 @@ Each key has these 33 fields. Each takes `deny` or `allow`, and the fields marke
 | `cap_yaml_edit` | Yes | [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit) |
 | `cap_esphome_yaml` | No | [{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml) |
 | `cap_esphome_flash` | Yes | [{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash) |
+
+Pro adds `cap_file_write`, `cap_yaml_write`, `cap_esphome_write`, `cap_core_config`, and `cap_debug_read`. All five accept `confirm`.
 
 Related: [Deny, Allow, and Confirm](guide:window.capabilities#modes)
 
@@ -292,9 +294,7 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 
 `DELETE /access-keys/{id}/oauth/sign-ins/{sign_in_id}` ends one sign-in and answers `204`, even while the kill switch is on. It also cancels the approvals that sign-in queued, with reason `oauth_sign_in_removed`.
 
-`GET /oauth/requests/{request_id}` answers with a waiting request. Its fields are `id`, `client_id`, `client_host`, `client_name`, `verified`, `problem`, and `redirect_host`.
-
-It also has `loopback_only`, `created_at`, `expires_at`, and `keys`. Phoenix fetches the app's metadata document once for each request, on the first call.
+`GET /oauth/requests/{request_id}` answers with a waiting request. Its fields are `id`, `client_id`, `client_host`, `client_name`, `verified`, and `problem`. It also has `redirect_host`, `loopback_only`, `created_at`, `expires_at`, and `keys`. Phoenix fetches the app's metadata document once for each request, on the first call.
 
 `keys` lists the active keys that allow OAuth sign-in and have an open sign-in period. A key whose `at_cap` is `true` already has the maximum number of sign-ins.
 
@@ -366,7 +366,7 @@ A preset holds the key's settings: `caps` (every capability), `persona`, `permis
 
 It also holds `confirm_inline_wait_seconds`, `rate_limit_requests`, and `rate_limit_burst`, plus its own `id`, `name`, and `created_at`. The key's name and notes aren't part of it.
 
-Each key holds up to 8 presets. A preset name is 1 to 40 characters after trimming, without `<`, `>`, `"`, `'`, `&`, or `;`. Names must differ within a key, ignoring case.
+Each key holds up to eight presets. A preset name is 1 to 40 characters after trimming, without `<`, `>`, `"`, `'`, `&`, or `;`. Names must differ within a key, ignoring case.
 
 Every preset endpoint can also answer:
 
@@ -573,7 +573,7 @@ GET    /api/phoenix-mcp/admin/entity-hints
 PUT    /api/phoenix-mcp/admin/entity-hints/{entity_id}
 ```
 
-Global hints tell every agent something about an entity, whichever key it uses. A hint on a key's own permission node wins over the global one.
+A global hint describes an entity to every agent whose key can see it.
 
 Agents see the hint from the key's entity node first, then its device nodes, then its domain node, and only then the global hint. Phoenix removes text that looks like a secret, and replaces entity IDs the key can't reach with `<redacted-entity>`.
 

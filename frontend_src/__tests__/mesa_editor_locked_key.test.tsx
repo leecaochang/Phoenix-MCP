@@ -3,7 +3,7 @@
  * The permission tree and the in-context injector both open the profile editor
  * for a row the operator just clicked, so the target is a fact, not a choice. An
  * unlocked editor with no picker source finds the pre-filled key in an empty
- * option list and refuses it ("No matching device. Pick one from the list.") on
+ * option list and refuses it ("No matching device. Select one from the list.") on
  * an id the panel itself just handed over.
  *
  * `deviceOptions` is deliberately NOT passed here: a locked editor must be

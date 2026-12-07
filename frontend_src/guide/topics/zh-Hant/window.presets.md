@@ -1,15 +1,17 @@
 ---
 { "id": "window.presets", "title": "{{label:accessKeys.cardPresets}}", "parent": "workspace.accessKeys", "order": 7, "keywords": ["快照", "設定組合", "切換設定"] }
 ---
-預設是此金鑰已儲存的一組設定。在預設之間切換可快速變更金鑰，例如一個謹慎的日常預設和一個範圍較廣的維護預設。當[{{label:workspace.general}}](guide:window.settingsGeneral#presets)中的 **{{label:settings.presetsLabel}}** 開啟時，此視窗會出現。
+預設是此金鑰已儲存的一組設定。在預設之間切換可快速變更金鑰，例如一個謹慎的日常預設和一個範圍較廣的維護預設。在[{{label:workspace.general}}](guide:window.settingsGeneral#presets)中選擇 **{{label:settings.presetsLabel}}** 後，此視窗會出現。
 
 預設包含金鑰的角色、能力、權限樹、直通模式、Assist 公開範圍、工具宣告、核准等待和速率限制。它不包含金鑰的名稱或指引。
 
-每個金鑰最多可以有 8 個預設。正在使用的預設顯示 {{label:accessKeys.presetActive}}。{{label:accessKeys.presetModified}} 表示金鑰自該預設上次儲存以來已變更。
+每個金鑰最多可以有八個預設。正在使用的預設顯示 {{label:accessKeys.presetActive}}。{{label:accessKeys.presetModified}} 表示金鑰自該預設上次儲存以來已變更。
 
 ## {{label:accessKeys.presetSwitchTo}} {#switch-to}
 
-先顯示變更內容並請你確認，然後套用你選擇的預設。如果預設會開啟直通模式，也要確認這一點。你確認後，Phoenix 會在切換前把金鑰的目前設定儲存到目前的預設。如果想捨棄這些設定，請在切換前使用 **{{label:accessKeys.presetRevertToSaved}}**。
+你確認後，套用所選的預設。Phoenix 會先向你顯示會變更什麼，如果預設會開啟直通模式，你也要確認這一點。
+
+切換前，Phoenix 會把金鑰的目前設定儲存到目前的預設。如果想捨棄這些設定，請在切換前使用 **{{label:accessKeys.presetRevertToSaved}}**。
 
 切換會告知已連線的智慧體其工具已變更，並重新開始金鑰的速率限制計數。
 

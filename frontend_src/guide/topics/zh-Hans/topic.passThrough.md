@@ -16,12 +16,12 @@
 
 其他所有能力保持各自的设置。包括{{label:caps.cap_physical_control.label}}、{{label:caps.cap_restart.label}}、{{label:caps.cap_notify.label}}、{{label:caps.cap_camera_read.label}}、{{label:caps.cap_log_read.label}}、{{label:caps.cap_filesystem.label}}、{{label:caps.cap_esphome_yaml.label}}以及所有配置更改。设为{{label:caps.modeConfirm}}的能力仍会请求你的审批。
 
-锁、警报控制面板、卷帘和阀门仍然需要 {{label:caps.cap_physical_control.label}}。敏感属性，例如摄像头流地址，仍会被移除。
+锁、警报控制面板、卷帘和阀门仍然需要 {{label:caps.cap_physical_control.label}}。Phoenix 仍会移除敏感属性，例如摄像头流地址。
 
 ## 收窄范围 {#limit}
 
-要把直通密钥收窄到你向 Assist 公开的实体，请在[{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure)中开启 **{{label:accessKeys.assistExposureLabel}}**。{{label:personas.home_companion.label}} 密钥完全不能使用直通模式。
+要把直通密钥收窄到你向 Assist 公开的实体，请在[{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure)中开启 **{{label:accessKeys.assistExposureLabel}}**。{{label:personas.home_companion.label}} 密钥不能使用直通模式。
 
 ## 关闭它 {#off}
 
-在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)窗口中选择 **{{label:accessKeys.switchToScoped}}**。密钥会再次使用其保存的权限树。如果权限树没有任何授权，密钥将无法访问任何实体。如果智能体仍需要访问，请先授予权限。
+在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)窗口中选择 **{{label:accessKeys.switchToScoped}}**。密钥会再次使用其保存的权限树，因此如果权限树没有任何授权，密钥将无法访问任何实体。请在权限树中授予智能体仍需要的访问权限。

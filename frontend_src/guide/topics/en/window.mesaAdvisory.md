@@ -7,9 +7,9 @@ This window lists things MESA noticed while checking your profiles and automatio
 
 Some automations use templates or blueprints, so MESA couldn't read every entity they touch. Select **{{label:mesa.viewAutomationDetails}}** to list those automations. You don't need to do anything.
 
-## Trigger findings {#validation}
+## Trigger notices {#validation}
 
-A finding appears when an entity's profile sets {{label:mesa.fieldTriggersAutomations}} to {{label:mesa.trigNone}}, but an automation still uses that entity. A use in a trigger is an error, and a use in a condition is a warning. Each finding says what to change, in the profile or in the automation.
+A notice appears when an entity's profile sets {{label:mesa.fieldTriggersAutomations}} to {{label:mesa.trigNone}}, but an automation still uses that entity. If a trigger uses the entity, the notice is an error. If a condition uses it, the notice is a warning. Each notice says what to change, in the profile or in the automation.
 
 Related: [{{label:mesa.fieldTriggersAutomations}}](guide:window.mesaEditor#triggers-automations)
 
@@ -19,8 +19,8 @@ These profiles point to an entity, device, area, or integration that no longer e
 
 ## {{label:mesa.dismiss}} {#dismiss}
 
-Hides one group of findings in this browser. It comes back when a new finding joins the group. Select **{{label:mesa.restoreNotices}}** in the **{{label:mesa.menu}}** menu to see dismissed findings again.
+Hides one group of notices in this browser. It comes back when a new notice joins the group. Select **{{label:mesa.restoreNotices}}** in the **{{label:mesa.menu}}** menu to see dismissed notices again.
 
-## When findings update {#refresh}
+## When notices update {#refresh}
 
-MESA checks again when Home Assistant starts, when automations reload, and when you save, delete, or import a profile in Phoenix. A finding you've fixed then goes away. **{{label:mesa.rescan}}** checks again straight away.
+MESA checks again when Home Assistant starts, when automations reload, and when you save, delete, or import a profile in Phoenix. A notice you've fixed then goes away. **{{label:mesa.rescan}}** checks again straight away.

@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.configurationHistory", "title": "變更記錄的內容", "parent": "workspace.changes", "order": 10, "keywords": ["歷史", "版本", "保留", "復原", "還原"], "sectionKeywords": { "restore": ["復原", "還原", "重建"], "not-recorded": ["缺少", "儀表板資源", "行事曆"], "recovery": ["安全副本", "restore_configuration"] } }
+{ "id": "topic.configurationHistory", "title": "變更記錄的內容", "parent": "workspace.changes", "order": 10, "keywords": ["歷史", "版本", "保留", "復原", "還原"], "sectionKeywords": { "restore": ["復原", "還原", "重建"], "not-recorded": ["缺少", "儀表板資源", "行事曆"], "recovery": ["安全副本", "restore_configuration"], "pro": ["Pro", "檔案", "YAML", "ESPHome", "configuration.yaml"] } }
 ---
 智慧體的寫入成功後，Phoenix 會記錄一次變更，包含變更前後的項目。Phoenix 也會以相同方式記錄你在{{label:shell.tabApprovals}}中核准的變更。你拒絕的請求不會記錄任何內容。
 
@@ -20,13 +20,13 @@
 
 已移除的待辦事項無法找回，因此核准移除時請核對這些事項。
 
-有些記錄只作為證據存在，無法還原，例如移除裝置，或移除範本輔助項目以外的整合。
+有些記錄無法還原，只顯示發生了什麼，例如移除裝置，或移除範本輔助項目以外的整合。
 
 ## 保留多久 {#retention}
 
 Phoenix 會保留每個項目最新的 20 次變更，重新啟動後仍在，沒有時間限制。如果 Phoenix 無法儲存某筆記錄（例如磁碟已滿），智慧體的回覆會提醒你。重新啟動後，這筆記錄可能會遺失。要清除所有記錄，請使用[{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core)中的 **{{label:settings.wipeCoreLabel}}**。
 
-記錄會原樣儲存設定，因此還原可以把它放回去。只有管理員可以看到它們。
+記錄會儲存設定當時的樣子，因此還原可以把它放回去。只有管理員可以看到它們。
 
 ## 還原可以放回什麼 {#restore}
 
@@ -41,10 +41,16 @@ Phoenix 會保留每個項目最新的 20 次變更，重新啟動後仍在，�
 
 ## 安全副本 {#recovery}
 
-在某些有風險的寫入之前，Phoenix 還會保留一份安全副本，與{{label:shell.tabChanges}}分開。如果寫入可能未完成，Phoenix 會在{{label:shell.tabApprovals}}中詢問是否放回副本。安全副本在刪除核心資料後仍會保留。
+在某些寫入之前，Phoenix 還會保留一份安全副本，與{{label:shell.tabChanges}}分開。這類寫入包括變更儀表板、儀表板資源、藍圖、輔助項目、能源儀表板或統計資料。如果寫入可能未完成，Phoenix 會在{{label:shell.tabApprovals}}中詢問是否放回副本。**{{label:settings.wipeCoreLabel}}** 會保留安全副本。
 
-將儀表板還原到它存在之前的副本會刪除該儀表板及其檢視。Phoenix 會先保留檢視的安全副本，審核中也會說明該儀表板將被刪除。
+將儀表板還原到它存在之前的副本會刪除該儀表板及其檢視。Phoenix 會先保留檢視的安全副本。審核會告訴你還原將刪除該儀表板。
 
-Phoenix 不會保留含有機密的副本，也不會保留巢狀超過 100 層的儀表板佈局，而是拒絕該變更。對於儀表板，傳給智慧體的訊息會指出佈局中的位置。`max_tokens` 或 `session` 標籤等普通卡片設定沒有問題。
+如果變更的安全副本會含有機密，或儀表板佈局巢狀超過 100 層，Phoenix 會拒絕該變更。對於儀表板，傳給智慧體的訊息會指出佈局中的位置。`max_tokens` 或 `session` 標籤等普通卡片設定不算機密。
 
 Phoenix 每 30 秒以及啟動時檢查未完成的寫入。它最多保留 256 份安全副本，每份最大 1 MiB。已處理的副本保留 30 天，每個項目最多 20 份。
+
+## Pro 中的檔案和 YAML {{pro}} {#pro}
+
+Phoenix MCP Pro 還會記錄對 `www`、`themes` 和 `custom_templates` 資料夾中文字檔案的寫入、對 YAML 設定的寫入，以及對 ESPHome 裝置檔案的寫入。像其他記錄一樣，從{{label:shell.tabChanges}}中還原它們。Pro 在寫入文字檔案或 YAML 設定之前，還會保留一份安全副本。
+
+如果你切換回 Marketplace 發行版，{{label:shell.tabChanges}}會把這些記錄保留為僅供檢視的歷史。從記錄中複製你需要的文字，然後手動套用。

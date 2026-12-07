@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsProviders", "title": "{{label:workspace.aiProviders}}", "parent": "workspace.settings", "order": 1, "keywords": ["API key", "model", "LLM", "account", "credit", "TypeSafe", "JEV", "Clef", "Gemini Decision"], "sectionKeywords": { "provider-add": ["new account", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "offline", "local model", "price", "pricing", "billing", "free tier", "tokens per minute"], "decision-threshold": ["threshold", "confidence", "probability", "0.90"], "decision-provider": ["TypeSafe", "JEV", "fast path", "OpenCode", "System One", "Gemini Decision", "GPT Luna Decision", "Cloudflare", "Workers AI", "Clef", "Clef Flash", "account ID", "OpenAI Decisions", "gpt-6-luna", "Local / System One", "llama.cpp", "OLLAMA_KEEP_ALIVE"], "tool-loading": ["load_tools", "deferred tools", "tool search", "tokens", "too many tools", "context"] }, "covers": ["frontend_src/components/LlmProviderSettings.tsx", "frontend_src/components/ProviderAddForm.tsx", "frontend_src/components/DecisionProviderSettings.tsx", "custom_components/phoenix_mcp/tool_loading.py", "custom_components/phoenix_mcp/model_selection.py", "custom_components/phoenix_mcp/routing/decision_budget.py"] }
+{ "id": "window.settingsProviders", "title": "{{label:workspace.aiProviders}}", "parent": "workspace.settings", "order": 1, "keywords": ["API key", "model", "LLM", "account", "credit", "TypeSafe", "JEV", "Clef", "Gemini Decision"], "sectionKeywords": { "provider-add": ["new account", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "offline", "local model", "price", "pricing", "billing", "free tier", "tokens per minute"], "decision-threshold": ["threshold", "confidence", "probability", "0.90"], "decision-provider": ["TypeSafe", "JEV", "fast path", "OpenCode", "Cloudflare"], "tool-loading": ["load_tools", "deferred tools", "tool search", "tokens", "too many tools", "context"] }, "covers": ["frontend_src/components/LlmProviderSettings.tsx", "frontend_src/components/ProviderAddForm.tsx", "frontend_src/components/DecisionProviderSettings.tsx", "custom_components/phoenix_mcp/tool_loading.py", "custom_components/phoenix_mcp/model_selection.py", "custom_components/phoenix_mcp/routing/decision_budget.py"] }
 ---
 Add the AI accounts Phoenix uses. Each account needs an API key or, for a local model, a server address.
 
@@ -17,17 +17,11 @@ If something is wrong with an account, such as a model the provider no longer of
 
 Select one of the models the provider offers. Models that can't use tools are grayed out, because Phoenix needs tools to act.
 
-**{{label:settings.agentcliModelAuto}}** uses a current model suited to agent work. It skips previews and models announced for retirement. If you pick a model yourself, Phoenix keeps it until the provider retires it.
-
-After that, Phoenix switches to the successor the provider names. Without one, it uses the newest model of the same family, or else of the same tier, such as another Haiku model.
-
-If there's none, Phoenix keeps the retired model and shows a warning so you can select another model.
-
-Phoenix replaces a model whose name ends in `:free` only with another free model. On a local Ollama server, Phoenix switches only within the family, and **{{label:settings.agentcliModelAuto}}** never chooses a cloud model there.
-
-Google still lists some older Gemini models, but a newer model answers in their place, at its own prices. The account's options and the model list name the model that answers. **{{label:settings.agentcliModelAuto}}** skips these models.
+**{{label:settings.agentcliModelAuto}}** uses a current model suited to agent work. Phoenix keeps a model you pick yourself until the provider retires it, then switches to a replacement. If there's none, Phoenix keeps the retired model and warns you to select another.
 
 When **{{label:settings.agentcliVerifyOptions}}** is on, saving also checks which options the model supports. This uses a little API credit.
+
+Related: [How Phoenix picks a model](guide:topic.modelChoice)
 
 ### {{label:settings.accountRefreshModels}} {#refresh-models}
 
@@ -39,27 +33,27 @@ Finds out which thinking levels the model supports and whether it can read image
 
 This uses a little credit, so Phoenix asks first. Hover over the button to see when it last ran.
 
-Microsoft Azure, Amazon Bedrock, Infron, NVIDIA NIM, OpenCode, and Tencent Cloud TokenHub show no thinking levels for a model until it's checked. When you select such a model in Agent Chat's dropdown, Agent Chat checks it once without asking.
+Microsoft Azure, Amazon Bedrock, Infron, NVIDIA NIM, OpenCode, and Tencent Cloud TokenHub show no thinking levels for a model until it's checked. When you select such a model in the {{label:shell.agentChat}} dropdown, {{label:shell.agentChat}} checks it once without asking.
 
 ### Removing an account {#remove-account}
 
 Deletes the account and its stored key after you confirm.
 
-If the Voice Agent, {{label:settings.aiTaskCard}}, or {{label:settings.aiImageCard}} used the account, they lose it. Phoenix also removes the Assist assistant and the entities it created for them. Home Assistant keeps the assistant if it's the only one.
+If the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, or {{label:settings.aiImageCard}} used the account, they lose it. Phoenix also removes the voice assistant and the entities it created for them. Home Assistant keeps the voice assistant if it's the only one.
 
-Related: [Voice Agent](guide:window.settingsHome#voice-agent), [{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task), [{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image)
+Related: [{{label:settings.voiceCard}}](guide:window.settingsHome#voice-agent), [{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task), [{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image)
 
 ### {{label:settings.toolLoadingLabel}} {#tool-loading}
 
-Decides how Agent Chat, the Voice Agent, and {{label:settings.aiTaskCard}} give this account's model the access key's tools.
+Sets whether {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}} send the access key's tools to this account's model all at once or in parts.
 
-**{{label:settings.toolLoadingAuto}}** (default) sends a small set of everyday tools and lists the rest by group. The model loads more when a request needs them. Phoenix does this when the access key has many or large tools, or more tools than the provider accepts. Otherwise, Phoenix sends every tool at once.
-
-Loading in parts sends far fewer tokens with each request, with the same results. A request that needs a tool not loaded yet takes one extra step. The Voice Agent starts with the device control tools, so spoken commands don't wait for that step.
+**{{label:settings.toolLoadingAuto}}** (default) loads tools in parts when the access key has many or large tools, or more tools than the provider accepts. Otherwise, Phoenix sends every tool at once.
 
 **{{label:settings.toolLoadingAlways}}** loads in parts however few tools the key has. **{{label:settings.toolLoadingNever}}** sends every tool each time, except to [providers that accept only 128 tools](guide:topic.aiProviders#tool-limits).
 
-Loading tools in parts never gives the model more access, and Phoenix checks every call as usual. The {{label:settings.toolLoadingLabel}} setting doesn't affect {{label:personas.home_companion.label}} keys.
+The {{label:settings.toolLoadingLabel}} setting doesn't affect {{label:personas.home_companion.label}} keys.
+
+Related: [Loading tools in parts](guide:topic.toolLoading)
 
 ## Adding an account {#provider-add}
 
@@ -94,21 +88,11 @@ A decision provider is a small, fast model that carries out simple commands, so 
 
 It works with **{{label:routing.enableChat}}** and **{{label:routing.enableVoice}}**. Phoenix tries Home Assistant's own sentence matching first. The decision provider handles the commands that sentence matching misses.
 
-Choose from these decision providers:
-
-- Cloudflare / Clef: Clef or Clef Flash on Workers AI, with your Cloudflare account ID and an API token.
-- Google / Gemini Decision: Google's Gemini Decision model, with a Gemini API key.
-- {{label:settings.providerLocalSystemOne}}: a decision model on your server, such as Ollama or llama.cpp. For Ollama, set `OLLAMA_KEEP_ALIVE` to keep the model loaded, and raise `num_ctx` to `16384`. For the `d3` model, raise `num_batch` too.
-- Microsoft / Decision: Microsoft-Decision-1 in Azure AI Foundry, with your resource's endpoint and key.
-- OpenAI / Decisions: OpenAI's gpt-6-luna decision model, with an OpenAI API key.
-- OpenCode / System One: JEV, Gemini Decision, or GPT Luna Decision, with an OpenCode Console API key.
-- TypeSafe / JEV: TypeSafe's JEV model, with a TypeSafe API key. Its jev-preview model only observes and never carries out commands.
+Decision providers come from Cloudflare, Google, Microsoft, OpenAI, OpenCode, and TypeSafe, or run on your own server. [Decision providers](guide:topic.decisionProviders) lists each one and what it needs.
 
 Add an account and select its model, which shows beside the account's name. Phoenix uses only one decision provider at a time, but you can add several accounts for a local server, one for each of its models.
 
 A decision account is separate from any AI provider account from the same company. If you already use that key for an AI provider account, add it here again.
-
-Every decision provider except Microsoft / Decision also handles follow-up messages that depend on the conversation. With {{label:settings.providerLocalSystemOne}}, only the clef model handles them. See [Follow-up messages](guide:topic.commandRouting#follow-ups). {{label:settings.providerLocalSystemOne}} and Microsoft / Decision also pass commands with a number, such as a brightness level, to your main AI model.
 
 To use a decision provider, select its account. To rely on sentence matching alone, select **{{label:routing.noProvider}}**.
 
@@ -128,9 +112,7 @@ How sure the decision provider must be to carry out a command: 0.70 to 1.00 (def
 
 A lower threshold sends fewer commands to your main AI model. Depending on the model, it might also let more mistakes through.
 
-The decision provider first checks a follow-up against the conversation. It checks whether the message is a real request, whether an earlier instruction rules it out, and what "it" refers to. That check always needs at least 0.90, whatever the threshold.
-
-The threshold still applies when the provider chooses the device and action.
+The decision provider checks a follow-up command against the conversation. That check always needs at least 0.90, whatever the threshold, but the threshold still applies when the provider chooses the device and action.
 
 ## {{label:routing.connectionSettings}} {#decision-connection}
 

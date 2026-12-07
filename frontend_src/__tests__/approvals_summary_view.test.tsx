@@ -125,7 +125,7 @@ describe("Review and Request Details", () => {
     fireEvent.click(view.getByRole("button", { name: "Reject" }));
     const input = await view.findByLabelText("Optional reason");
     expect(document.activeElement).toBe(input);
-    expect(input).toHaveAttribute("placeholder", "Optional: Explain why this was rejected");
+    expect(input).toHaveAttribute("placeholder", "Optional: explain why this was rejected");
     // The reason row stands in place of Approve and Reject, with Cancel before Confirm Rejection on one line.
     expect(view.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(view.queryByRole("button", { name: "Reject" })).toBeNull();

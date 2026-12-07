@@ -529,7 +529,7 @@ async def _probe_config(kind: str, body: dict) -> ProviderConfig | ProbeConfigEr
             if not base_url:
                 return ProbeConfigError(
                     "Enter your Azure endpoint: an https address ending in .services.ai.azure.com, "
-                    ".openai.azure.com or .cognitiveservices.azure.com.",
+                    ".openai.azure.com, or .cognitiveservices.azure.com.",
                     "providerAzureEndpointInvalid",
                 )
         err = await _validate_base_url(base_url, allow_private=kind in AGENT_CHAT_LOCAL_SERVER_KINDS)

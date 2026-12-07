@@ -353,7 +353,7 @@ _GROK_ENDPOINTS = (
     ProviderChoice("us", "United States", "settings.agentcliRegionUs", AGENT_CHAT_GROK_US_BASE_URL),
 )
 _MIMO_ENDPOINTS = (
-    ProviderChoice("payg", "Pay as you go", "settings.agentcliMimoPayg", AGENT_CHAT_MIMO_BASE_URL),
+    ProviderChoice("payg", "Pay as You Go", "settings.agentcliMimoPayg", AGENT_CHAT_MIMO_BASE_URL),
     # A Token Plan key works only on the host its subscription page names, and its
     # terms forbid use from application backends.
     ProviderChoice("token_plan", "Token Plan (China)", "settings.agentcliMimoTokenPlan", AGENT_CHAT_MIMO_TOKEN_PLAN_BASE_URL,

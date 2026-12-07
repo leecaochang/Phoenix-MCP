@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.logs", "title": "Logs Workspace", "order": 50, "keywords": ["history", "records", "activity"] }
 ---
-Logs shows what agents did through Phoenix and what they said.
+{{label:workspace.logs}} shows what agents did through Phoenix and what they said.
 
 - {{label:shell.tabAudit}} lists each action, who made it, and its outcome.
 - Once you turn recording on, {{label:conversations.title}} keeps agent conversations.

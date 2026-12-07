@@ -9,7 +9,7 @@
 
 當超過八個發現回報同一個問題時，例如實體已不再記錄的統計資料，它們會合併為一列。選擇該列即可一次對它們全部執行操作，或展開該列，讓每個發現各占一列顯示。
 
-被[審閱](guide:window.healthSummary#review)判斷為對這個家來說正常的發現（例如過季後拔掉的裝飾燈）會合併為末尾的一列 **{{label:health.verdictExpected}}**。它們仍留在清單中，但嚴重程度計數和工具列徽章不計入它們。展開該列並選擇一個發現，即可查看其理由。
+被[審閱](guide:topic.healthReview#verdicts)判斷為對這個家來說正常的發現（例如過季後拔掉的裝飾燈）會合併為末尾的一列 **{{label:health.verdictExpected}}**。它們仍留在清單中，但嚴重程度計數和工具列徽章不計入它們。展開該列並選擇一個發現，即可查看其理由。
 
 原因相同的問題合併為一個發現。當集線器或整合停止運作時，它的發現會列出其背後的裝置。
 
@@ -27,7 +27,7 @@
 
 把清單儲存為 CSV 檔案，每個發現佔一行，包括摺疊在同一行中的發現。要選擇放入哪些發現，請先篩選清單。
 
-檔案把最嚴重的發現排在最前，「{{label:health.verdictExpected}}」的發現排在最後，各欄為{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。檔案不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中顯示的證據。
+檔案把最嚴重的發現排在最前，「{{label:health.verdictExpected}}」的發現排在最後。各欄為{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。檔案不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中顯示的證據。
 
 如果清單中有安全檢查的發現，Phoenix 會詢問是否把它們放入檔案。如果你打算分享檔案，請選擇「{{label:health.exportExclude}}」。
 

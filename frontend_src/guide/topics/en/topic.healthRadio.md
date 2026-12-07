@@ -9,7 +9,7 @@ For a router other devices depend on, the finding lists the devices that lose th
 
 A link can also be good one way and poor the other. When a device hears its main neighbor well but the neighbor hears it poorly, or the reverse, the finding shows the link quality each way. Move the device, or add a router between them.
 
-ZHA usually keeps its own map of the mesh, but Zigbee2MQTT doesn't. With Zigbee2MQTT, Phoenix can't find routers other devices depend on or weak links until you map the mesh. Phoenix uses each map until it's more than 30 days old.
+ZHA usually keeps its own map of the mesh, but Zigbee2MQTT doesn't. With Zigbee2MQTT, Phoenix can't find weak links or routers that other devices depend on until you map the mesh. Phoenix uses each map until it's more than 30 days old.
 
 If Phoenix reports that the mesh isn't mapped, select **{{label:health.mapMesh}}** and approve the request. Mapping slows the mesh while it runs, for a few minutes on a large mesh.
 
@@ -37,7 +37,7 @@ If there's no map, or it's more than 30 days old, Phoenix reports the Matter net
 
 Phoenix builds Z-Wave findings from what Z-Wave JS records about normal traffic, without contacting the devices. That includes each device's status, signal strength, dropped messages, and the route its last messages took.
 
-A dead device is one Z-Wave JS can't reach. Check its power, then ping it from its device page in Home Assistant. If Z-Wave JS hasn't heard from a dead device for 14 days, the finding shows **{{label:health.removeFailed}}**. Select the button and approve the request only if you're ready to pair the device again to bring it back.
+A dead device is one Z-Wave JS can't reach. Check its power, then ping it from its device page in Home Assistant. If Z-Wave JS hasn't heard from it for 14 days, the finding shows **{{label:health.removeFailed}}**. Select the button and approve the request only if you're ready to pair the device again.
 
 If several devices route their messages through one device, the finding lists the devices that lose their route if that device fails. Add another mains-powered Z-Wave device near it. When devices are dead because the device they route through is dead, Phoenix reports them in one finding on that device.
 

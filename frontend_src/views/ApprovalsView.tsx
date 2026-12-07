@@ -422,7 +422,7 @@ export function ReviewWindow() {
           <label htmlFor={secretId} className="approval-reason-label">{t("approvals.secretValueLabel", { name: r.diff.approver_input?.name ?? "" })}</label>
           <input id={secretId} type="password" className="approval-reason-input" autoComplete="new-password" spellCheck={false}
             data-1p-ignore="true" data-lpignore="true" data-bwignore="true" data-form-type="other"
-            data-help="help.approvalSecretValue" data-guide="window.review#approve" value={secretValue}
+            data-help="help.approvalSecretValue" data-guide="window.review#value" value={secretValue}
             aria-describedby={secretValue ? undefined : secretHintId}
             readOnly={locked} aria-disabled={locked || undefined}
             onChange={(e) => setSecretValue(e.target.value)}

@@ -66,7 +66,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 
 ### 能力字段 {#capability-fields}
 
-每个密钥都有这 33 个字段。每个字段接受 `deny` 或 `allow`，标记为“是”的字段还接受 `confirm`。唯一的例外是 `cap_dashboard_resources`，它拒绝 `allow`。
+每个密钥都有这 33 个字段，在 [Phoenix MCP Pro](guide:topic.pro) 中还多 5 个。每个字段接受 `deny` 或 `allow`，标记为“是”的字段还接受 `confirm`。`cap_dashboard_resources` 和 Pro 的 `cap_core_config` 拒绝 `allow`。
 
 | 字段 | 接受 `confirm` | 能力 |
 |---|---|---|
@@ -103,6 +103,8 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `cap_yaml_edit` | 是 | [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit) |
 | `cap_esphome_yaml` | 否 | [{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml) |
 | `cap_esphome_flash` | 是 | [{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash) |
+
+Pro 增加 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core_config` 和 `cap_debug_read`。这五个字段都接受 `confirm`。
 
 相关：[拒绝访问、允许和确认](guide:window.capabilities#modes)
 
@@ -292,9 +294,7 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 
 `DELETE /access-keys/{id}/oauth/sign-ins/{sign_in_id}` 结束一个登录并返回 `204`。它还会取消该登录排队的审批，原因为 `oauth_sign_in_removed`。紧急停止开关开启时它也能使用。
 
-`GET /oauth/requests/{request_id}` 返回一个等待中的请求。其字段为 `id`、`client_id`、`client_host`、`client_name`、`verified`、`problem` 和 `redirect_host`。
-
-它还有 `loopback_only`、`created_at`、`expires_at` 和 `keys`。首次调用会获取应用的元数据文档，每个请求只获取一次。
+`GET /oauth/requests/{request_id}` 返回一个等待中的请求。其字段为 `id`、`client_id`、`client_host`、`client_name`、`verified`、`problem`。它还有 `redirect_host`、`loopback_only`、`created_at`、`expires_at` 和 `keys`。首次调用会获取应用的元数据文档，每个请求只获取一次。
 
 `keys` 列出允许 OAuth 登录且登录时段处于打开状态的有效密钥。`at_cap` 为 `true` 的密钥已达到登录数量上限。
 
@@ -571,7 +571,7 @@ GET    /api/phoenix-mcp/admin/entity-hints
 PUT    /api/phoenix-mcp/admin/entity-hints/{entity_id}
 ```
 
-全局提示会告诉每个智能体某个实体的情况，无论使用哪个密钥。密钥自己权限节点上的提示优先于全局提示。
+全局提示会向密钥能看到该实体的每个智能体描述这个实体。
 
 智能体会先看到密钥实体节点上的提示，然后是设备节点，再是域节点，最后才是全局提示。Phoenix 会移除看起来像机密的文本，并把密钥无法访问的实体 ID 替换为 `<redacted-entity>`。
 

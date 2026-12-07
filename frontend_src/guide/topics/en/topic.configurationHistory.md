@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.configurationHistory", "title": "What Changes Records", "parent": "workspace.changes", "order": 10, "keywords": ["history", "versions", "retention", "undo", "recovery"], "sectionKeywords": { "restore": ["undo", "revert", "recreate"], "not-recorded": ["missing", "dashboard resources", "calendar"], "recovery": ["safety copy", "restore_configuration"] }, "covers": ["custom_components/phoenix_mcp/version_store.py", "custom_components/phoenix_mcp/tool_common.py", "custom_components/phoenix_mcp/tools/restore.py", "custom_components/phoenix_mcp/config_recovery.py", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/config_reconciliation.py", "custom_components/phoenix_mcp/recovery_storage.py", "custom_components/phoenix_mcp/template_recovery.py", "custom_components/phoenix_mcp/template_snapshots.py"] }
+{ "id": "topic.configurationHistory", "title": "What Changes Records", "parent": "workspace.changes", "order": 10, "keywords": ["history", "versions", "retention", "undo", "recovery"], "sectionKeywords": { "restore": ["undo", "revert", "recreate"], "not-recorded": ["missing", "dashboard resources", "calendar"], "recovery": ["safety copy", "restore_configuration"], "pro": ["Pro", "file", "YAML", "ESPHome", "configuration.yaml"] }, "covers": ["custom_components/phoenix_mcp/version_store.py", "custom_components/phoenix_mcp/tool_common.py", "custom_components/phoenix_mcp/tools/restore.py", "custom_components/phoenix_mcp/config_recovery.py", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/config_reconciliation.py", "custom_components/phoenix_mcp/recovery_storage.py", "custom_components/phoenix_mcp/template_recovery.py", "custom_components/phoenix_mcp/template_snapshots.py"] }
 ---
 After an agent's write succeeds, Phoenix records the change, with the item as it was before and after. It records changes you approve in {{label:shell.tabApprovals}} the same way, but nothing for requests you reject.
 
@@ -20,13 +20,13 @@ Changes made outside Phoenix, in Home Assistant itself, aren't recorded. Neither
 
 A removed to-do item can't be brought back. Before you approve a removal, check the items.
 
-Some records, such as the removal of a device or of an integration other than a Template helper, exist only as evidence and can't be restored.
+Some records only show what happened and can't be restored, such as removing a device or an integration (except a Template helper).
 
 ## How long it's kept {#retention}
 
 Phoenix keeps the 20 newest changes to each item through restarts, with no time limit. If Phoenix can't save a record, for example because the disk is full, the agent's reply warns you. After a restart, that record might be missing. To clear all records, use **{{label:settings.wipeCoreLabel}}** in [{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core).
 
-Records hold the configuration exactly as it was, so a restore can put it back. Only administrators can see them.
+Records hold the configuration as it was, so a restore can put it back. Only administrators can see them.
 
 ## What a restore can put back {#restore}
 
@@ -41,10 +41,16 @@ A restore usually replaces the whole helper, which removes any fields added sinc
 
 ## Safety copies {#recovery}
 
-Before some risky writes, Phoenix also saves a safety copy, separate from {{label:shell.tabChanges}}. If a write might not have finished, Phoenix asks in {{label:shell.tabApprovals}} whether to put the copy back. Deleting core data keeps the safety copies.
+Before some writes, such as changes to dashboards, dashboard resources, blueprints, helpers, the Energy dashboard, or statistics, Phoenix also saves a safety copy. It is separate from {{label:shell.tabChanges}}. If a write might not have finished, Phoenix asks in {{label:shell.tabApprovals}} whether to put the copy back. **{{label:settings.wipeCoreLabel}}** keeps the safety copies.
 
-If a safety copy dates from before a dashboard existed, restoring it deletes the dashboard and its views. Phoenix first saves a safety copy of the views, and the review tells you that the restore deletes the dashboard.
+If a safety copy dates from before a dashboard existed, restoring it deletes the dashboard and its views. The review tells you so, and Phoenix saves a safety copy of the views before it deletes them.
 
-Phoenix refuses a change if its safety copy would hold a secret, or if a dashboard layout is nested more than 100 levels deep. For a dashboard, the agent's reply names the place in the layout. Ordinary card settings such as `max_tokens` or a `session` label are fine.
+If a change's safety copy would hold a secret, or a dashboard layout is nested more than 100 levels deep, Phoenix refuses the change. For a dashboard, the agent's reply names the place in the layout. Ordinary card settings such as `max_tokens` or a `session` label don't count as secrets.
 
 Phoenix checks unfinished writes every 30 seconds and at startup. It keeps up to 256 safety copies, each up to 1 MiB. Resolved copies are kept for 30 days, and at most 20 per item.
+
+## Files and YAML in Pro {{pro}} {#pro}
+
+Phoenix MCP Pro also records writes to text files in the `www`, `themes`, and `custom_templates` folders, to your YAML configuration, and to ESPHome device files. Restore them from {{label:shell.tabChanges}} like other records. Before Pro writes a text file or your YAML configuration, it saves a safety copy.
+
+If you switch back to the Marketplace edition, {{label:shell.tabChanges}} keeps these records as history only. Copy the text you need from a record and apply it by hand.

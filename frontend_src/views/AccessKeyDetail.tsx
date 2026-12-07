@@ -966,9 +966,9 @@ function useLoadedKey(): { detail: AccessKeyDetail; accessKey: AccessKeyRecord }
 }
 
 /**
- * Rotate, Revoke or Enable Pass-Through awaiting confirmation, shown above the
+ * Rotate, Revoke or Turn On Pass-Through awaiting confirmation, shown above the
  * key list. What each does reads in Help, for the box and its controls, not in
- * it; Rotate confirms in the same gold as Enable Pass-Through.
+ * it; Rotate confirms in the same gold as Turn On Pass-Through.
  */
 const KEY_ACTION_GUIDE: Record<Exclude<AccessKeyAction, "clearPerms">, string> = {
   rotate: "window.accessKeys#rotate",

@@ -1,5 +1,5 @@
 /**
- * Raw Data in a conversation record: recorded data is laid out as YAML once per value, not on every
+ * Recorded Data in a conversation record: recorded data is laid out as YAML once per value, not on every
  * render of the row that holds it, and data too large to lay out quickly is shown as written.
  */
 

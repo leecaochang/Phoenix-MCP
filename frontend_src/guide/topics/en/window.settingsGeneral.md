@@ -7,7 +7,7 @@ Choose the panel's language and theme, turn optional features on or off, and see
 
 The panel's language. **{{label:settings.languageAuto}}** uses your Home Assistant profile's language, or English if Phoenix doesn't have it. Each language is listed in its own name.
 
-This choice applies to this browser only, and changes the panel and Agent Chat straight away.
+This choice applies to this browser only and changes the panel and {{label:agentchat.title}} straight away.
 
 ## {{label:settings.themeLabel}} {#theme}
 
@@ -15,7 +15,7 @@ Switches the panel, the Guide, and {{label:agentchat.title}} between light and d
 
 ## {{label:settings.colorThemeLabel}} {#color-theme}
 
-Changes the colors of the whole panel, the Guide, and Agent Chat. Each color theme has a light and a dark version, and {{label:settings.themeLabel}} picks which one you see. This choice applies to this browser only, and changes everything straight away.
+Changes the colors of the whole panel, the Guide, and {{label:agentchat.title}} straight away. Each color theme has a light and a dark version, and {{label:settings.themeLabel}} picks which one you see. The choice applies to this browser only.
 
 - **{{label:settings.colorTheme.aubergine}}**: a deep plum toolbar band with plum buttons, like a popular team chat app.
 - **{{label:settings.colorTheme.autumn}}**: a rust-brown toolbar band over warm paper, with tan window title bars and burnt-orange buttons.
@@ -25,7 +25,7 @@ Changes the colors of the whole panel, the Guide, and Agent Chat. Each color the
 - **{{label:settings.colorTheme.spartan}}** (default): black and white, with color only where it means something.
 - **{{label:settings.colorTheme.wayfinding}}**: like {{label:settings.colorTheme.spartan}}, but each workspace has its own color on its toolbar button, on its tools, and on the icons in its windows.
 
-Status colors keep their meaning in every theme: green for allowed, red for denied, amber for waiting on you. In {{label:settings.colorTheme.mist}} and {{label:settings.colorTheme.office}}, Read access shows in violet, because blue is already their button color.
+Status colors keep their meaning in every theme: green for allowed, red for denied, amber for waiting on you. In {{label:settings.colorTheme.mist}} and {{label:settings.colorTheme.office}}, {{label:perms.levelRead}} access shows in violet, because blue is already their button color.
 
 Every theme except {{label:settings.colorTheme.spartan}} also colors three personas: {{label:personas.home_companion.label}} gold, {{label:personas.new_user.label}} green, and {{label:personas.custom.label}} blue.
 
@@ -47,6 +47,6 @@ Related: [MESA](guide:workspace.mesa)
 
 ## {{label:settings.about}} {#about}
 
-Shows your edition, the Phoenix version, the panel's build, and the oldest Home Assistant version Phoenix supports, with links to this edition's repository and the other edition.
+Shows your edition, the Phoenix version, the panel's build, and the oldest Home Assistant version Phoenix supports. It also links to this edition's repository and to the other edition.
 
 Phoenix MCP comes in two editions: the Marketplace edition and [Phoenix MCP Pro](guide:topic.pro). Pro adds tools the Marketplace edition doesn't allow, such as writing files and changing YAML configuration. To install Pro, use **Add from link** in the Marketplace and enter Pro's GitHub link. [Switching to Pro](guide:topic.pro#switch) has the steps.

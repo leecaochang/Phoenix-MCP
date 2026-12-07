@@ -33,7 +33,7 @@
 
 刪除所有存取金鑰、待處理核准和實體提示，並把所有設定重設為預設值。這也會關閉緊急停止開關。
 
-它還會刪除稽核日誌、{{label:conversations.title}}、變更歷史、路由統計和速率限制計數。它還會移除 Phoenix 建立的語音助理，除非它是 Home Assistant 唯一的助理。Agent Chat 對話也會被刪除，但僅限此瀏覽器。
+它還會刪除稽核日誌、{{label:conversations.title}}、變更歷史、路由統計和速率限制計數。它還會移除 Phoenix 建立的語音助理，除非它是 Home Assistant 唯一的助理。{{label:agentchat.title}}對話也會被刪除，但僅限此瀏覽器。
 
 它會讓每個透過 OAuth 使用 Phoenix 的應用程式登出，停止正在執行的健康檢查掃描，並清空{{label:attention.title}}。健康檢查會失去它的設定、結果、排除項目、已忽略的發現和{{label:health.placesTitle}}。每小時決策請求上限的計數會重設，智慧體限時調高的日誌層級會立即恢復。
 
@@ -41,7 +41,7 @@
 
 ### {{label:settings.wipeProvidersLabel}} {#wipe-providers}
 
-刪除所有 AI 和決策提供者帳戶及其金鑰。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和命令路由會失去帳戶，{{label:settings.aiDecisionsHeading}}也會關閉。Phoenix 也會移除它建立的語音助理，除非它是 Home Assistant 唯一的助理。
+刪除所有 AI 和決策提供者帳戶及其金鑰。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和命令路由會失去帳戶，{{label:settings.aiDecisionsHeading}}也會關閉。Phoenix 也會移除它建立的語音助理，除非它是 Home Assistant 唯一的助理。
 
 ### {{label:settings.wipeMesaLabel}} {#wipe-mesa}
 

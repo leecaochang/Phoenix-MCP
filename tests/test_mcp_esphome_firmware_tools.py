@@ -335,7 +335,7 @@ class TestInstall:
 
         diff = store._p[0]["diff"]
         assert diff["kind"] == "system_action"
-        assert "Flash" in diff["summary"]
+        assert "Install ESPHome firmware" in diff["summary"]
         assert "reflashed over a cable" in diff["preview"]["warning"]
 
     async def test_executor_sends_install_over_ota(self, hass, esphome_dir):
@@ -1189,7 +1189,7 @@ class TestWaiting:
             "wait_for_esphome_job", {"job_id": JOB}, _yaml_access_key(), hass, builder)
 
         # The phase label switches, which is what a user reads.
-        assert any(p and p.startswith("Flashing") for p in progress), progress
+        assert any(p and p.startswith("Installing") for p in progress), progress
         body = _json(content)
         # Answers about the job the caller named, not the upload it followed.
         assert body["job_id"] == JOB

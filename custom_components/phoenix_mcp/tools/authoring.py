@@ -858,7 +858,7 @@ async def _tool_delete_automation(
     request_id: str = "",
     client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    """MCP tool: permanently delete a UI automation."""
+    """MCP tool: delete a UI automation."""
     requested = str_arg(args.get("automation_id")).strip()
     args = _with_stored_id(hass, args, "automation")
     if effective_cap(access_key, "cap_automation_write") == CAP_DENY:
@@ -1235,7 +1235,7 @@ async def _tool_delete_script(
     request_id: str = "",
     client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    """MCP tool: permanently delete a script from scripts.yaml."""
+    """MCP tool: delete a script from scripts.yaml."""
     args = _with_stored_id(hass, args, "script")
     if effective_cap(access_key, "cap_script_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", "delete_script"
@@ -2243,6 +2243,12 @@ async def _authoring_consumers(hass: HomeAssistant, domain: str, item_id: str) -
     return await _registry_relationship_preview(hass, entity_id)
 
 
+def _deleted_warning(kind: str) -> str:
+    """The delete preview's note: Changes recreates the item, except from a version holding YAML tags."""
+    return (f"This {kind} will be deleted. Changes can restore it unless its configuration uses "
+            "YAML tags such as !secret or !include.")
+
+
 async def _build_diff_delete_automation(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, reviewed: Any = _ENTRY_NOT_CAPTURED
 ) -> dict:
@@ -2256,7 +2262,7 @@ async def _build_diff_delete_automation(
         **_summary("delete_automation", automation_id=automation_id),
         "target": {"type": "automation", "id": automation_id, "label": label},
         "before": before,
-        "preview": {"warning": "This automation will be removed permanently.",
+        "preview": {"warning": _deleted_warning("automation"),
                     "relationships": await _authoring_consumers(hass, "automation", automation_id)},
     }
 
@@ -2346,7 +2352,7 @@ async def _build_diff_delete_scene(
         **_summary("delete_scene", scene_id=scene_id),
         "target": {"type": "scene", "id": scene_id, "label": label},
         "before": before,
-        "preview": {"warning": "This scene will be removed permanently.",
+        "preview": {"warning": _deleted_warning("scene"),
                     "relationships": await _authoring_consumers(hass, "scene", scene_id)},
     }
 
@@ -2397,6 +2403,6 @@ async def _build_diff_delete_script(
         **_summary("delete_script", script_id=script_id),
         "target": {"type": "script", "id": script_id, "label": label},
         "before": before,
-        "preview": {"warning": "This script will be removed permanently.",
+        "preview": {"warning": _deleted_warning("script"),
                     "relationships": await _authoring_consumers(hass, "script", script_id)},
     }

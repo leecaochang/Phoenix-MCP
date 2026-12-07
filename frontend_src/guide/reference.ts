@@ -20,7 +20,7 @@
  * the reader copy each language puts in them ships in that language's Guide file.
  */
 
-import { PRO_CAPABILITIES } from "../edition/pro_names";
+import { PRO_CAPABILITIES, PRO_TOOLS } from "../edition/pro_names";
 import { HEADING, lengthProblems, parseTopic, voiceProblems, type GuideBundle } from "./compile";
 
 export interface ToolData {
@@ -492,7 +492,15 @@ export function referencePages(
   const readerText: Record<string, string> = {};
   for (const [key, said] of Object.entries(written)) {
     const known = keys.get(key);
-    if (!known) { problems.push(`${language}: guideTools.${key} names no tool description or parameter with a description`); continue; }
+    if (!known) {
+      // A Pro tool's copy in a build without the tool still meets the length and voice rules; the Pro build checks the rest.
+      if (PRO_TOOLS.includes(key.split(".")[1]) && !data.tools.some((tool) => tool.name === key.split(".")[1])) {
+        for (const p of [...lengthProblems(said), ...(language === "en" ? voiceProblems(said) : [])]) problems.push(`${language}: guideTools.${key}: ${p}`);
+        continue;
+      }
+      problems.push(`${language}: guideTools.${key} names no tool description or parameter with a description`);
+      continue;
+    }
     // A parameter's copy is one line inside its list item, which a line break or a list marker would leave.
     if (key.startsWith("parameter.") && (/\n/.test(said) || /^\s*([-*+]|\d+\.)\s/.test(said))) {
       problems.push(`${language}: guideTools.${key}: a parameter's reader copy is one line that starts no list`);

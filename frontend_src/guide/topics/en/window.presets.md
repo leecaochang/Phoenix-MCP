@@ -1,15 +1,17 @@
 ---
 { "id": "window.presets", "title": "{{label:accessKeys.cardPresets}}", "parent": "workspace.accessKeys", "order": 7, "keywords": ["snapshot", "profile", "switch setup"], "covers": ["frontend_src/views/AccessKeyDetail.tsx"] }
 ---
-A preset is a saved setup for this key. Switch presets to change the key quickly, for example from a careful everyday setup to a broader one for maintenance. To show this window, turn on **{{label:settings.presetsLabel}}** in [{{label:workspace.general}}](guide:window.settingsGeneral#presets).
+A preset is a saved setup for this key. Switch presets to change the key quickly, for example from a careful everyday setup to a broader one for maintenance. To show this window, select **{{label:settings.presetsLabel}}** in [{{label:workspace.general}}](guide:window.settingsGeneral#presets).
 
 A preset holds the key's persona, capabilities, permissions tree, pass-through, Assist exposure, tool announcement, approval wait, and rate limits. It doesn't hold the key's name or guidance.
 
-Each key can have up to 8 presets. The preset in use shows {{label:accessKeys.presetActive}}. {{label:accessKeys.presetModified}} means the key has changed since that preset was last saved.
+Each key can have up to eight presets. The preset in use shows {{label:accessKeys.presetActive}}, and {{label:accessKeys.presetModified}} means the key has changed since that preset was last saved.
 
 ## {{label:accessKeys.presetSwitchTo}} {#switch-to}
 
-Applies the selected preset once you confirm. Before that, Phoenix shows you what changes. If the preset turns on pass-through, confirm that too. When you confirm, Phoenix saves the key's current settings into the active preset before switching. If you don't want to keep your changes in that preset, select **{{label:accessKeys.presetRevertToSaved}}** before you switch.
+Applies the selected preset once you confirm. Phoenix first shows you what changes, and if the preset turns on pass-through, you confirm that too.
+
+Before it switches, Phoenix saves the key's current settings into the active preset. If you don't want to keep your changes in that preset, select **{{label:accessKeys.presetRevertToSaved}}** before you switch.
 
 Switching tells connected agents that their tools changed, and restarts the key's rate limit count.
 

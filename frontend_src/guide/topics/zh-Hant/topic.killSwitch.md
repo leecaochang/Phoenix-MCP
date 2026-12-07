@@ -6,9 +6,9 @@
 ## 什麼會停止 {#stops}
 
 - 透過 MCP 連線的外部應用程式會被拒絕。已在執行的請求會在下一次檢查時停止。
-- Agent Chat 會關閉，開關開啟期間你無法再次開啟它。
+- {{label:agentchat.title}} 會關閉，開關開啟期間你無法再次開啟它。
 - 正在執行的 Agent Chat、語音智慧體或 AI 任務對話不會再向其 AI 模型傳送任何內容。仍在接收中的語音智慧體或 AI 任務回覆會在一秒內停止。
-- 語音智慧體只會回覆它無法使用。
+- {{label:settings.voiceCard}}只會回覆它無法使用。
 - Phoenix MCP Data Generation 和 Phoenix MCP Image Generation 實體會變成無法使用。
 - Assist 工具提供者不再提供任何工具。
 - 核准等待中的請求會改為取消它。設定復原審核是例外：它仍會執行。
@@ -21,7 +21,7 @@
 
 ## 什麼繼續運作 {#keeps}
 
-此面板繼續運作，讓你可以查看發生了什麼並重新關閉開關。你仍然可以在{{label:shell.tabChanges}}中還原更改、編輯 MESA 策略，內容相關的策略按鈕也會保留。你仍然可以查看並移除已登入某個金鑰的應用程式。
+此面板繼續運作，讓你可以查看發生了什麼並重新關閉開關。你仍然可以在{{label:shell.tabChanges}}中還原更改、編輯 MESA 策略，以及查看並移除已登入某個金鑰的應用程式。{{label:settings.injectLabel}}也會繼續運作。
 
 在健康工作區中，你仍然可以閱讀上次的結果、忽略發現、變更[{{label:health.scopeTitle}}](guide:window.healthScope)和健康檢查設定，以及清除結果。
 

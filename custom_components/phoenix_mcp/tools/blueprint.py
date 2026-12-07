@@ -4,7 +4,8 @@ Reads gate on cap_config_read. Writes need both cap_blueprint_write and the doma
 blueprint edit reloads every automation or script built from it while those configs stay
 byte-identical; for the same reason the approval diff names the consumer entities. Writes use HA's
 blueprint/save and blueprint/delete commands, which refuse deleting a blueprint in use. Phoenix
-validates first with the same BLUEPRINT_SCHEMA, so a doomed write gets no approval. This module
+validates first with the same BLUEPRINT_SCHEMA and refuses a delete while the blueprint is in use,
+so a doomed write gets no approval. This module
 never imports the dispatcher.
 """
 
@@ -578,6 +579,15 @@ async def _tool_delete_blueprint(
     pre = await _blueprint_recovery_precheck(hass, target, args["domain"], rel, None, "delete_blueprint")
     if pre is not None:
         return pre
+    # Core refuses to delete a blueprint in use, so such a delete gets no approval. One put in use
+    # after this check is still refused by Core at the write, below.
+    consumers = await hass.async_add_executor_job(_blueprint_consumers, hass, args["domain"], rel)
+    if consumers:
+        shown = ", ".join(consumers[:MAX_PREVIEW_ENTITY_IDS])
+        more = f" and {len(consumers) - MAX_PREVIEW_ENTITY_IDS} more" if len(consumers) > MAX_PREVIEW_ENTITY_IDS else ""
+        return _tool_refused_before_write(
+            f"This blueprint is used by {shown}{more}, and Home Assistant refuses to delete a blueprint in "
+            "use, so nothing was deleted. Remove or change those first."), "invalid_request", "delete_blueprint"
     args = _bind_reviewed(args, current)
     blocked = await _gate(
         _blueprint_gate_cap(access_key, args.get("domain")), access_key, hass, data,

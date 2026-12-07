@@ -2518,8 +2518,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "a comment that names or quotes one. Entity IDs this key cannot read show as "
             "<redacted-entity>. A file that does not parse is refused, as its credentials cannot be "
             "located, and so is one whose device cannot be told apart from an adopted device this "
-            "key cannot reach. Files named like secrets are never readable. Read-only: "
-            "the operator edits device YAML in the ESPHome dashboard. content_hash changes "
+            "key cannot reach. Files named like secrets are never readable. This tool only reads. "
+            "content_hash changes "
             "when the visible content does. defined_secrets lists the secret NAMES available "
             "for !secret references."
         ),
@@ -3904,9 +3904,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     {
         "name": "set_dashboard_resource",
         "description": (
-            "Add, change or remove one dashboard resource. Every browser that opens a dashboard, and an administrator's "
-            "browser that opens the Phoenix MCP panel, runs a registered JavaScript file with that person's Home "
-            "Assistant access, so register only a file the operator "
+            "Add, change or remove one dashboard resource. Every browser that opens a dashboard runs a registered "
+            "JavaScript file with that person's Home Assistant access, and an administrator's browser that opens the "
+            "Phoenix MCP panel also runs a module resource, so register only a file the operator "
             "asked for. An administrator reviews every change. url must be a local path under /local/ or "
             "/hacsfiles/; remote URLs are refused. HACS and the Marketplace register the cards they install; do not add those "
             "again. create needs url and type; update needs resource_id and url, type or both; delete needs "

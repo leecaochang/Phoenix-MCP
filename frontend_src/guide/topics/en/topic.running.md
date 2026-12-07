@@ -93,7 +93,7 @@ Phoenix can show Home Assistant notifications, which an automation can also dism
 
 ## Where Phoenix keeps its data {#storage}
 
-Phoenix keeps its data in Home Assistant's `.storage` folder, in files whose names start with `phoenix_mcp`. They hold the access keys, settings, AI provider accounts, OAuth sign-ins, MESA profiles, audit log, Conversation Log, change history, safety copies, and routing statistics.
+Phoenix keeps its data in Home Assistant's `.storage` folder, in files whose names start with `phoenix_mcp`. They hold the access keys, settings, AI provider accounts, OAuth sign-ins, MESA profiles, audit log, {{label:conversations.title}}, change history, safety copies, and routing statistics.
 
 The {{label:settings.healthLabel}} also keeps data there: results, settings, exclusions, ignored findings, {{label:health.placesTitle}}, and any current Health access. The location data that the Security Checkup downloads goes in `.cache/phoenix_mcp` in the configuration folder instead.
 

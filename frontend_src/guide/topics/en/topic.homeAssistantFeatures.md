@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.homeAssistantFeatures", "title": "Voice Agent, Data Generation, or Assist Tool Provider", "parent": "window.settingsHome", "order": 2, "keywords": ["conversation agent", "LLM API", "AI tools", "Control Home Assistant", "Device control", "which model"], "covers": ["custom_components/phoenix_mcp/voice_agent.py", "custom_components/phoenix_mcp/conversation.py", "custom_components/phoenix_mcp/ai_task.py", "custom_components/phoenix_mcp/assist_api.py", "custom_components/phoenix_mcp/assist_gemini.py"] }
+{ "id": "topic.homeAssistantFeatures", "title": "Voice Agent, Data Generation, or Assist Tool Provider", "parent": "window.settingsHome", "order": 2, "keywords": ["conversation agent", "LLM API", "AI tools", "Control Home Assistant", "Device control", "which model"], "sectionKeywords": { "time-limits": ["timeout", "time out", "slow", "local server"] }, "covers": ["custom_components/phoenix_mcp/voice_agent.py", "custom_components/phoenix_mcp/conversation.py", "custom_components/phoenix_mcp/ai_task.py", "custom_components/phoenix_mcp/assist_api.py", "custom_components/phoenix_mcp/assist_gemini.py"] }
 ---
 Phoenix can work with Home Assistant's AI features in three ways. The difference is whose model answers, and what the access key controls.
 
@@ -23,6 +23,16 @@ Phoenix can also use your decision provider to answer Home Assistant's Evaluate 
 
 Related: [Decisions](guide:window.settingsHome#ai-decisions)
 
+## Time limits {#time-limits}
+
+The {{label:settings.voiceCard}} waits up to 30 seconds for the model to start answering, except on a local Ollama or OpenAI-compatible server. After that, it waits up to 3 minutes for anything new.
+
+Each {{label:settings.voiceCard}} reply can take up to 10 minutes, or up to an hour on a local server. The whole answer, with all its steps, has the same limit.
+
+If the {{label:settings.aiTaskCard}} model sends nothing new for 3 minutes, the task fails. It also fails if one reply, or the whole task with all its steps, takes over 10 minutes. On a local Ollama or OpenAI-compatible server, that limit is an hour, and the model has up to 15 minutes to start answering.
+
+If the {{label:settings.aiImageCard}} model sends no picture within 5 minutes, the task fails.
+
 ## Assist Tool Provider {#assist-tool-provider}
 
 Another integration's model answers, and Phoenix only lends it tools. The bound access key decides which tools that model gets, and the Home Assistant user who asked limits them further. Phoenix runs no model here, and uses none of your credit.
@@ -39,6 +49,6 @@ If the key can run `ai_task.generate_data` on an AI Task entity that takes attac
 
 The AI Task entity's model describes the picture, so the picture goes to that model's provider. Phoenix asks the agent's model to tell the person that another model wrote the description.
 
-A conversation keeps the tools it started with. A change to the key's guidance or permissions reaches the model with its next tool call. If the model calls a tool it has lost, Phoenix refuses it straight away. A tool you add needs a new conversation.
+A conversation keeps the tools it started with, so a tool you add needs a new conversation. If you change the key's guidance or permissions, the change reaches the model with its next tool call. If the model calls a tool it has lost, Phoenix refuses it straight away.
 
 Related: [{{label:workspace.homeAssistant}}](guide:window.settingsHome)

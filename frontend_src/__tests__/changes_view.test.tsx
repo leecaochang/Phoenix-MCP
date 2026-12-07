@@ -116,7 +116,7 @@ describe("the Changes list", () => {
     vi.mocked(api.getVersion).mockImplementation(async (id: string) => record(all.find((v) => v.id === id)!));
     const view = renderChanges();
     fireEvent.click(await view.findByText("Step 99"));
-    const next = () => within(comparisonWindow()).getByRole("button", { name: "Next Record" });
+    const next = () => within(comparisonWindow()).getByRole("button", { name: "Next Entry" });
     const off = () => next().getAttribute("aria-disabled") === "true" || (next() as HTMLButtonElement).disabled;
     await waitFor(() => expect(off()).toBe(true));
     fireEvent.click(view.getByText("Load More"));
@@ -313,7 +313,7 @@ describe("Comparison and Restore", () => {
     renderChanges();
     await choose("motion.yaml");
     const [before, after] = openRestore();
-    expect(before).toHaveAccessibleDescription("This snapshot was too large to store, so it cannot be restored.");
+    expect(before).toHaveAccessibleDescription("This snapshot was too large to store, so it can't be restored.");
     expect(after).not.toHaveAttribute("aria-disabled", "true");
   });
 
@@ -334,7 +334,7 @@ describe("Comparison and Restore", () => {
     fireEvent.click(openRestore()[0]);
     const confirm = within(comparisonWindow()).getByRole("group", { name: "Restore" });
     expect(confirm.textContent).toMatch(/Restore My automation to its Before state from .+\?/);
-    expect(confirm.textContent).toContain("later edits to the same settings are lost");
+    expect(confirm.textContent).toContain("discards later edits to the same settings");
     fireEvent.click(within(confirm).getByRole("button", { name: "Confirm Restore" }));
     // The newest change seen goes too, so the server refuses if another lands first.
     await waitFor(() => expect(api.restoreVersion).toHaveBeenCalledWith("v1", "before", "v1"));
@@ -342,7 +342,7 @@ describe("Comparison and Restore", () => {
     expect(center.history[0].text).toMatch(/^Restored My automation to its Before state from /);
     expect(within(comparisonWindow()).queryByRole("group", { name: "Restore" })).toBeNull();
     // The restore's own change joins the order, so Next steps back to the change restored.
-    await waitFor(() => expect(within(comparisonWindow()).getByRole("button", { name: "Next Record" })).toBeEnabled());
+    await waitFor(() => expect(within(comparisonWindow()).getByRole("button", { name: "Next Entry" })).toBeEnabled());
   });
 
   it("warns before restoring active content the layout no longer has", async () => {

@@ -76,13 +76,13 @@ describe("the Changes list and Comparison", () => {
     const view = renderChanges();
     fireEvent.click(await within(listWindow()).findByText("Second"));
     await waitFor(() => expect(within(comparisonWindow()).getByRole("heading", { name: "Second" })).toBeTruthy());
-    fireEvent.click(within(comparisonWindow()).getByRole("button", { name: "Next Record" }));
+    fireEvent.click(within(comparisonWindow()).getByRole("button", { name: "Next Entry" }));
     await waitFor(() => expect(within(comparisonWindow()).getByRole("heading", { name: "First" })).toBeTruthy());
-    expect(within(comparisonWindow()).getByRole("button", { name: "Next Record" })).toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(within(comparisonWindow()).getByRole("button", { name: "Previous Record" }));
-    fireEvent.click(await within(comparisonWindow()).findByRole("button", { name: "Previous Record" }));
+    expect(within(comparisonWindow()).getByRole("button", { name: "Next Entry" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(within(comparisonWindow()).getByRole("button", { name: "Previous Entry" }));
+    fireEvent.click(await within(comparisonWindow()).findByRole("button", { name: "Previous Entry" }));
     await waitFor(() => expect(within(comparisonWindow()).getByRole("heading", { name: "Third" })).toBeTruthy());
-    expect(within(comparisonWindow()).getByRole("button", { name: "Previous Record" })).toHaveAttribute("aria-disabled", "true");
+    expect(within(comparisonWindow()).getByRole("button", { name: "Previous Entry" })).toHaveAttribute("aria-disabled", "true");
     expect(view).toBeTruthy();
   });
 });
@@ -94,9 +94,9 @@ describe("Approvals Review", () => {
     // Newest first by default.
     fireEvent.click((await view.findAllByText("Newer request"))[0]);
     await waitFor(() => expect(within(reviewWindow()).getByRole("heading", { name: "Newer request" })).toBeTruthy());
-    expect(within(reviewWindow()).getByRole("button", { name: "Previous Record" })).toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Next Record" }));
+    expect(within(reviewWindow()).getByRole("button", { name: "Previous Entry" })).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Next Entry" }));
     await waitFor(() => expect(within(reviewWindow()).getByRole("heading", { name: "Older request" })).toBeTruthy());
-    expect(within(reviewWindow()).getByRole("button", { name: "Next Record" })).toHaveAttribute("aria-disabled", "true");
+    expect(within(reviewWindow()).getByRole("button", { name: "Next Entry" })).toHaveAttribute("aria-disabled", "true");
   });
 });

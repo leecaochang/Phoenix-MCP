@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.logs", "title": "日志工作区", "order": 50, "keywords": ["历史", "记录", "活动"] }
 ---
-日志显示智能体通过 Phoenix 做了什么，以及说了什么。
+{{label:workspace.logs}}显示智能体通过 Phoenix 做了什么，以及说了什么。
 
 - {{label:shell.tabAudit}}列出每个操作、发起者及其结果。
 - {{label:conversations.title}}在你开启记录后，保存智能体对话。

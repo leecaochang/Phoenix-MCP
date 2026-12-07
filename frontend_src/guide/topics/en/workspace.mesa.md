@@ -6,7 +6,7 @@ MESA is Phoenix's device safety layer. A profile tells MESA how to treat an enti
 - [{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles): a list of your MESA profiles. Select one to open it, or select **{{label:mesa.addProfile}}** to start a new one. Import and export profiles from the **{{label:mesa.menu}}** menu.
 - [{{label:workspace.profileEditor}}](guide:window.mesaEditor): where you change the selected profile and save it.
 - [{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions): devices and automations that might need a profile. Nothing changes until you save one.
-- [{{label:workspace.advisory}}](guide:window.mesaAdvisory): findings from MESA. The window appears only when it has a finding to show.
+- [{{label:workspace.advisory}}](guide:window.mesaAdvisory): notices from MESA. The window appears only when MESA has a notice to show.
 
 Set how strictly MESA acts with **{{label:settings.mesaModeLabel}}** in [Settings](guide:window.settingsSafety#mesa-mode). In {{label:settings.mesaModeAdvisory}} mode, the default, most rules only warn the agent.
 

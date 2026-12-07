@@ -206,14 +206,14 @@ describe("Agent Chat Health mode", () => {
     act(() => followUp("again", "i-claude"));
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(3));
     fireEvent.click(screen.getByTitle("Change Connection"));
-    const key = screen.getByLabelText("Access Key") as HTMLSelectElement;
+    const key = screen.getByLabelText("Access key") as HTMLSelectElement;
     expect(key).toBeDisabled();
     expect([...key.options].map((option) => option.text)).toEqual(["Health Checkup"]);
     // Leave, with its own icon, puts the chat's own keys back.
     const leave = screen.getByRole("button", { name: "Leave" });
     expect(leave.querySelector(".phx-icon-leave")).not.toBeNull();
     fireEvent.click(leave);
-    fireEvent.change(screen.getByLabelText("Access Key"), { target: { value: "t2" } });
+    fireEvent.change(screen.getByLabelText("Access key"), { target: { value: "t2" } });
     type("on beta");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(4));
     expect(body(3)).toMatchObject({ access_key_id: "t2", instance_id: "i-azure" });

@@ -11,7 +11,7 @@ Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出�
 
 - 應用程式必須在 Authorization 標頭中傳送金鑰。放在網址中的金鑰會被拒絕。
 - MCP 連線會拒絕來自 Home Assistant 之外頁面的瀏覽器請求，因此惡意網站無法透過你的瀏覽器存取它。
-- 已撤銷或已過期的金鑰會立即失效。已在執行的請求會在下一次檢查時停止。Agent Chat、語音智慧體、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}會在每次向 AI 模型發出請求前檢查。
+- 已撤銷或已過期的金鑰會立即失效。已在執行的請求會在下一次檢查時停止。{{label:agentchat.title}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}會在每次向 AI 模型發出請求前檢查金鑰。
 - 金鑰過期時，Phoenix 會解除它與{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}的關聯。
 - 應用程式使用未知、已撤銷或已過期的金鑰時，Home Assistant 日誌會記下來源位址。這樣你就能找到仍在使用舊金鑰的應用程式。
 - 透過 OAuth 登入的應用程式會取得只對 Phoenix 有效的權杖，僅用於管理員核准的那一個金鑰。Home Assistant 自己的登入權杖永遠無法用作存取金鑰。
@@ -37,7 +37,7 @@ Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出�
 - ESPHome 檔案會隱藏相同的值，以及 ESPHome 的 secrets.yaml 中 8 個字元或更長的任何值，無論它們出現在哪裡。檔案其他位置的較短密碼是可見的。
 - 日誌是自由文字。Phoenix 會移除存取金鑰、權杖、登入請求標頭和網址中的密碼，也會隱藏名稱看似機密的任何值，與 YAML 設定中的做法相同。
 
-只把這些能力授予需要它們的智慧體。
+只把 **{{label:caps.cap_yaml_edit.label}}**、**{{label:caps.cap_esphome_yaml.label}}** 和 **{{label:caps.cap_log_read.label}}** 授予需要它們的智慧體。
 
 相關：[檔案和 YAML](guide:topic.tools#files)、[設定、模板和日誌](guide:topic.tools#configuration)
 
@@ -52,8 +52,8 @@ Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出�
 ## 請求限制 {#request-limits}
 
 - 請求體最大 1 MiB，批次最多 50 個請求。批次中的每個請求都計入速率限制。
-- 外部應用程式依金鑰套用速率限制，預設每分鐘 60 個請求、每秒 10 個。Agent Chat、語音智慧體、Assist、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}不受限制。
-- 透過語音智慧體、Assist 或{{label:settings.aiTaskCard}}，一位 Home Assistant 使用者在每個金鑰上最多可有 10 個等待核准的請求。
+- 外部應用程式依金鑰套用速率限制，預設每分鐘 60 個請求、每秒 10 個。{{label:agentchat.title}}、{{label:settings.voiceCard}}、{{label:settings.assistCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}不受速率限制。
+- 透過{{label:settings.voiceCard}}、{{label:settings.assistCard}}或{{label:settings.aiTaskCard}}，一位 Home Assistant 使用者在每個金鑰上最多可有 10 個等待核准的請求。
 - 金鑰達到限制時，Phoenix 會告訴應用程式何時重試。
 
 相關：[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
@@ -66,13 +66,13 @@ Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出�
 
 請保持管理員數量精簡，並保護他們的權杖。
 
-Phoenix 的速率限制不適用於透過 Home Assistant 的 MCP Server 傳來的請求。MCP Server 是否需要管理員，取決於 Home Assistant 的版本和該伺服器的選項。非管理員只取得家庭工具，且限於自己的 Home Assistant 權限。該途徑使用在[{{label:settings.assistCard}}](guide:topic.homeAssistantFeatures#assist-tool-provider)中設定的存取金鑰，因此請選擇權限很少的金鑰。
+Phoenix 的速率限制不適用於透過 Home Assistant 的 Model Context Protocol 整合傳來的請求。`/api/mcp` 只在該整合要求管理員的選項開啟時才需要管理員。非管理員只取得家庭工具，且限於自己的 Home Assistant 權限。該整合使用在[{{label:settings.assistCard}}](guide:topic.homeAssistantFeatures#assist-tool-provider)中設定的存取金鑰，因此請選擇權限很少的金鑰。
 
-相關：[透過 Home Assistant 的 MCP Server](guide:topic.connecting#ha-mcp-server)
+相關：[透過 Home Assistant 的 Model Context Protocol 整合](guide:topic.connecting#ha-mcp-server)
 
 ## 什麼儲存在哪裡 {#stored}
 
-Phoenix 會把資料儲存在 Home Assistant 的儲存資料夾中。存取金鑰只以雜湊值形式儲存。AI 提供者的 API 金鑰和記錄的對話會按原樣儲存在那裡，並未加密。記錄的對話包含工具讀取到的密碼和代碼，即使 Phoenix 向 AI 隱藏了它們。
+Phoenix 會把資料儲存在 Home Assistant 的 `.storage` 資料夾中。它只儲存存取金鑰的雜湊值，但儲存 AI 提供者的 API 金鑰和記錄的對話時不加密。記錄的對話包含工具讀取到的密碼和代碼，即使 Phoenix 向 AI 隱藏了它們。
 
 Home Assistant 備份會包含該資料夾。請把備份和設定資料夾視為機密。
 
@@ -82,7 +82,7 @@ Home Assistant 備份會包含該資料夾。請把備份和設定資料夾視�
 
 Phoenix 在 Home Assistant 內執行，但你的 AI 模型不一定如此。Phoenix 傳送給雲端提供者的內容都會離開你的家，並受該提供者的條款約束。
 
-- Agent Chat 每次傳送訊息時都會傳送對話，包括你附加的圖片。
+- {{label:agentchat.title}} 每次傳送訊息時都會傳送對話，包括你附加的圖片。
 - 工具結果也會傳送：狀態、名稱、歷史記錄、日誌、YAML 檔案和攝影機影像，也就是存取金鑰允許智慧體讀取的任何內容。
 - {{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和 {{label:personas.home_companion.label}} 會把對話和工具結果傳送給它們所用的提供者帳戶。{{label:settings.aiTaskCard}}還會傳送附加到任務的圖片。
 - {{label:settings.aiImageCard}}會把任務的指示和任何來源圖片傳送給帳戶的影像模型。
@@ -90,11 +90,11 @@ Phoenix 在 Home Assistant 內執行，但你的 AI 模型不一定如此。Phoe
 - 如果健康模型沒有提供可用的審查結果，{{label:settings.healthLabel}}會改為把最多 30 個發現傳送給你的決策提供者。決策提供者會逐一判斷它們，並為缺少的實體挑選替代實體。
 - 如果你使用決策提供者，{{label:settings.healthLabel}}還會把待處理更新的版本資訊傳送給它。決策提供者會判斷每個更新是否可能造成破壞。
 - 開啟 {{label:health.sectionOutside}} 時，{{label:settings.healthLabel}}會查詢自訂整合所用 Python 套件的已知漏洞。它會把這些套件的名稱和版本傳送給 OSV。
-- 決策會把自動化傳入的問題和資料傳送到你的決策提供者。
+- {{label:settings.aiDecisionsHeading}}會把自動化傳入的問題和資料傳送到你的決策提供者。
 - 決策提供者會收到使用者所說的話。某些檢查還會讓它收到最近的訊息，以及可供選擇的裝置或工具清單。
 - 外部應用程式會把讀取到的內容傳送給自己的模型。傳送到哪裡由該應用程式的設定決定。
 
-有些提供者會保留收到的內容。對於 2026 年 10 月 26 日以後建立的付費 Gemini 專案，Google 預設保存請求 55 天。使用 Gemini 免費方案時，Google 可以用你傳送的內容改進其產品，也可能有人工審查。
+有些提供者會保留收到的內容。提供者也可能用這些內容改進其產品，並可能有人工審查。請查看你的提供者的條款。
 
 若要讓一切都留在家中，請使用 Ollama 或其他本機伺服器上的本機模型，並保持{{label:health.sectionOutside}}關閉。決策方面，請使用{{label:settings.providerLocalSystemOne}}，或不使用決策提供者。使用雲端提供者時，只給金鑰你願意分享的攝影機、日誌和 YAML 存取權限。
 
@@ -117,7 +117,7 @@ Phoenix 依你提供的位址存取本機 Ollama 伺服器或 OpenAI 相容伺�
 
 ## 出問題時怎麼辦 {#emergency}
 
-如果金鑰洩漏，請輪換它。舊值會立即失效，因此請把新的值交給使用該金鑰的每個應用程式。輪換也會讓透過 OAuth 使用該金鑰的每個應用程式登出，並取消應用程式和 Agent Chat 用該金鑰排隊的核准。不再使用的金鑰請撤銷。
+如果金鑰洩漏，請輪換它。舊值會立即失效，因此請把新的值交給使用該金鑰的每個應用程式。輪換也會讓透過 OAuth 使用該金鑰的每個應用程式登出，並取消應用程式和 {{label:agentchat.title}} 用該金鑰排隊的核准。不再使用的金鑰請撤銷。
 
 如果問題出在某個已登入的應用程式，請在金鑰的 OAuth 設定中移除它的登入。這會取消它發出的核准，該金鑰的其他應用程式仍可正常使用。
 
@@ -125,12 +125,10 @@ Phoenix 依你提供的位址存取本機 Ollama 伺服器或 OpenAI 相容伺�
 
 ## 完全移除 Phoenix {#removing}
 
-刪除整合會撤銷金鑰並清除所有 AI 提供者帳戶。Assist、語音智慧體、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和決策提供者會失去與 Phoenix 的關聯。智慧體限時調高的日誌層級會立即恢復。
-
-刪除整合也會移除所有 OAuth 登入，以及安全檢查下載的位置資料。健康檢查會失去它的設定、結果、排除項目、已忽略的發現和{{label:health.placesTitle}}。
+刪除整合會撤銷所有存取金鑰，並移除 AI 提供者帳戶、OAuth 登入以及[移除 Phoenix MCP](guide:topic.install#removing)列出的其他所有內容。
 
 其他設定、日誌和{{label:accessKeys.archivedTitle}}中的金鑰會保留。要同時移除 Phoenix 的資料，請在刪除整合前使用{{label:settings.dataCard}}中的 **{{label:settings.wipeCoreLabel}}**。
 
-這樣仍會留下安全副本、行事曆變更記錄、儀表板資源記錄，以及 MESA 策略（除非你選擇了[{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa)）。刪除整合後，請刪除 `.storage` 資料夾中所有以 `phoenix_mcp` 開頭的剩餘檔案。
+「{{label:settings.wipeCoreLabel}}」會留下安全副本、行事曆變更記錄和儀表板資源記錄。除非你同時選擇[{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa)，它也會留下 MESA 策略。刪除整合後，請刪除 `.storage` 資料夾中所有以 `phoenix_mcp` 開頭的剩餘檔案。
 
 相關：[移除 Phoenix MCP](guide:topic.install#removing)、[{{label:settings.wipeCoreLabel}}](guide:window.settingsSafety#wipe-core)

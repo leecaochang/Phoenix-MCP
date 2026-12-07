@@ -1,7 +1,7 @@
 ---
 { "id": "window.settingsChat", "title": "{{label:settings.agentcliCard}}", "parent": "workspace.settings", "order": 2, "keywords": ["chat"], "sectionKeywords": { "chat-global": ["Shift+A", "shortcut", "keyboard"], "chat-memory": ["history", "memory", "context"], "chat-steps": ["steps", "tool calls"], "chat-style": ["tone", "style"] }, "covers": ["frontend_src/components/AgentCliSettings.tsx", "frontend_src/components/CommandRoutingToggle.tsx", "frontend_src/components/ConversationBehaviorControls.tsx"] }
 ---
-These settings control Agent Chat, Phoenix's own chat window. Select the access key, account, and model in the chat window itself.
+These settings control {{label:agentchat.title}}, Phoenix's own chat window. Select the access key, account, and model in the chat window itself.
 
 ## {{label:routing.enableChat}} {#chat-commands}
 
@@ -15,17 +15,17 @@ Related: [{{label:routing.providerSection}}](guide:window.settingsProviders#deci
 
 ## {{label:settings.agentcliGlobalLabel}} {#chat-global}
 
-Lets Agent Chat open on any Home Assistant page, not just in this panel. Press Shift+A to show or hide it. On by default.
+Lets {{label:agentchat.title}} open on any Home Assistant page, not just in this panel. Press Shift+A to show or hide it. On by default.
 
 Shift+A needs keyboard shortcuts turned on in your Home Assistant profile. In this panel, Shift+A works even when this setting is off.
 
-A change takes effect the next time the page fully loads. Turning on the {{label:settings.killSwitchCard}} closes Agent Chat everywhere.
+A change applies when you reload the page. Turning on the {{label:settings.killSwitchCard}} closes {{label:agentchat.title}} everywhere.
 
 ## {{label:settings.agentcliMemoryLabel}} {#chat-memory}
 
 How much earlier conversation Phoenix sends with each new message, in characters: 0 to 960,000 (default 200,000). Your new message counts toward it.
 
-Tool results count too, and they're often the largest part. Older turns are dropped whole, oldest first. At 0, no earlier turns are sent.
+Tool results count too, and they're often the largest part. Phoenix drops older turns whole, oldest first. At 0, it sends no earlier turns.
 
 Characters outside basic Latin, such as Chinese, count as six each.
 
@@ -37,7 +37,7 @@ Related: [Long messages](guide:window.agentChat#memory-warning)
 
 The maximum tool steps the model can take for one message: 3 to 100 (default 20). Steps spent fixing a malformed tool call count too.
 
-At the limit, Agent Chat asks whether to continue. The Voice Agent and {{label:settings.aiTaskCard}} use the same limit, but stop instead.
+At the limit, {{label:agentchat.title}} asks whether to continue. The {{label:settings.voiceCard}} and {{label:settings.aiTaskCard}} use the same limit but stop without asking.
 
 ## {{label:settings.conversationStyle}} {#chat-style}
 
@@ -72,6 +72,6 @@ Related: [{{label:shell.tabAccessKeys}}](guide:workspace.accessKeys)
 
 ## {{label:routingStats.title}} {#chat-statistics}
 
-**{{label:routingStats.show}}** opens a window that counts how Agent Chat's messages were handled: by sentence matching, the decision provider, or your AI model.
+**{{label:routingStats.show}}** opens a window that counts how {{label:agentchat.title}}'s messages were handled: by sentence matching, the decision provider, or your AI model.
 
 Related: [Reading the statistics](guide:topic.routingStatistics)

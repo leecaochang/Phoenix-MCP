@@ -11,4 +11,4 @@
 
 对设备的授权会覆盖其下的实体。对整个灯域的授权会覆盖每一盏灯，包括之后添加的灯。
 
-如果 Home Assistant 中没有灯，这一步会说明情况，并在消息旁显示 **{{label:wizard.showAllDevices}}**。它会列出所有域，你可以改为授予其他设备。之后还可以在{{label:accessKeys.permissionsTree}}中授予更多权限。
+如果 Home Assistant 中没有灯，这一步会说明情况，并在消息旁显示 **{{label:wizard.showAllDevices}}**。选择它即可列出所有域，改为授予其他设备。之后在{{label:accessKeys.permissionsTree}}中授予更多权限。

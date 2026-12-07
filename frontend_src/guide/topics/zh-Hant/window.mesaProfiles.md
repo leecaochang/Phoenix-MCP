@@ -31,21 +31,21 @@
 
 - [{{label:mesa.importTitle}}](guide:#import) 和 [{{label:mesa.exportTitle}}](guide:#export)
 - **{{label:mesa.suggestTitle}}**，用於顯示或隱藏該視窗
-- **{{label:mesa.rescan}}**，會立即尋找新的[建議](guide:window.mesaSuggestions)和{{label:workspace.advisory}}中的發現
+- **{{label:mesa.rescan}}**，會更新[建議](guide:window.mesaSuggestions)和{{label:workspace.advisory}}中的提示，不必等待它們下一次自動檢查
 - **{{label:mesa.restoreDismissed}}**，會為所有管理員恢復所有已忽略的建議
-- **{{label:mesa.restoreNotices}}**，會恢復你在[{{label:workspace.advisory}}](guide:window.mesaAdvisory)中忽略的發現，僅限此瀏覽器
+- **{{label:mesa.restoreNotices}}**，會恢復你在[{{label:workspace.advisory}}](guide:window.mesaAdvisory)中忽略的提示，僅限此瀏覽器
 
 ## {{label:mesa.importTitle}} {#import}
 
 從 MESA 存檔檔案（例如你匯出的檔案）中新增策略。選擇 **{{label:mesa.browse}}** 並選擇檔案。Phoenix 會在匯入前顯示存檔包含的內容。
 
-這裡已存在的策略會保持原樣。開啟 **{{label:mesa.replaceExisting}}** 可改為覆蓋它們；按鈕隨後顯示 **{{label:mesa.importAndReplace}}**。不會再要求確認。
+這裡已存在的策略會保持原樣。開啟 **{{label:mesa.replaceExisting}}** 可改為覆蓋它們。按鈕隨後顯示 **{{label:mesa.importAndReplace}}**，選擇它會立即匯入。
 
 匯入的策略會立即生效。Phoenix 會檢查每條策略，並列出它拒絕的策略。針對此家庭沒有的目標的策略會出現在[{{label:workspace.advisory}}](guide:window.mesaAdvisory#orphans)中。
 
 存檔可以包含{{label:workspace.profileEditor}}無法設定的欄位，例如宣告限制、時間範圍和部署預設設定。
 
-相關：[{{label:workspace.profileEditor}}無法設定什麼](guide:topic.mesaRules#not-in-editor)
+相關：[{{label:workspace.profileEditor}}無法設定什麼](guide:topic.mesaCoverage#not-in-editor)
 
 ## {{label:mesa.exportTitle}} {#export}
 

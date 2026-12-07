@@ -18,7 +18,7 @@ While the kill switch is on, the admin API keeps working. Phoenix refuses only t
 
 - {{label:agentchat.title}} turns
 - Turning on OAuth sign-in for a key, opening a sign-in period, and reading or approving an app's sign-in request
-- [{{label:settings.healthLabel}} calls](guide:topic.adminApiHealth) that start or extend Health access, start a scan, check or fix findings, or read update notes
+- [{{label:settings.healthLabel}} calls](guide:topic.adminApiHealth) that start or extend Health access, start a scan, check or fix findings, translate the review, or read update notes
 - Approving a waiting request, which also cancels it. Configuration recovery reviews are the exception.
 
 Related: [The administrator side](guide:topic.security#admin)
@@ -27,7 +27,7 @@ Related: [The administrator side](guide:topic.security#admin)
 
 A successful call answers `200` or `201` with a JSON body, or `204` with no body. Every response from Phoenix carries `X-Phoenix-Request-ID`. Phoenix writes it to Home Assistant's log at the info level, and to the audit entry of a change. Responses with a body add `Cache-Control: no-store`, except the {{label:agentchat.title}} stream, which sends `no-cache`.
 
-While {{label:settings.logEnableLabel}} and {{label:settings.logAllowedLabel}} are on, Phoenix records API changes in the audit log under the administrator who made them. Phoenix doesn't record reads, except a MESA export.
+While logging is turned on and {{label:settings.logAllowedLabel}} is on, Phoenix records API changes in the audit log under the administrator who made them. Phoenix doesn't record reads, except a MESA export.
 
 ## Errors {#errors}
 

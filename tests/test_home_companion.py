@@ -463,7 +463,7 @@ async def test_failed_reads_explain_name_or_access_without_revealing_hidden_enti
                           json.dumps({'status':'completed','message':'Unsupported claim.'})])
     result = payload(await rpc(hass,companion))
     assert result['status'] == 'refused'
-    assert 'name, filters or permissions' in result['message']
+    assert 'name, filters, or permissions' in result['message']
     assert 'try again with the complete request' in result['message']
     assert entity not in result['message']
 

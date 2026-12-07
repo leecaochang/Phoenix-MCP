@@ -1,7 +1,7 @@
 ---
 { "id": "window.settingsChat", "title": "{{label:settings.agentcliCard}}", "parent": "workspace.settings", "order": 2, "keywords": ["聊天"], "sectionKeywords": { "chat-global": ["Shift+A", "快速鍵", "鍵盤"], "chat-memory": ["歷史", "記憶", "上下文"], "chat-steps": ["步驟", "工具呼叫"], "chat-style": ["語氣", "風格"] } }
 ---
-Agent Chat（Phoenix 自己的聊天視窗）的設定。請在聊天視窗本身選擇存取金鑰、帳戶和模型。
+{{label:agentchat.title}}（Phoenix 自己的聊天視窗）的設定。請在聊天視窗本身選擇存取金鑰、帳戶和模型。
 
 ## {{label:routing.enableChat}} {#chat-commands}
 
@@ -15,17 +15,17 @@ Agent Chat（Phoenix 自己的聊天視窗）的設定。請在聊天視窗本�
 
 ## {{label:settings.agentcliGlobalLabel}} {#chat-global}
 
-讓 Agent Chat 可以在任何 Home Assistant 頁面開啟，而不只是此面板。按 Shift+A 顯示或隱藏它。預設為開啟。
+讓 {{label:agentchat.title}} 可以在任何 Home Assistant 頁面開啟，而不只是此面板。按 Shift+A 顯示或隱藏它。預設為開啟。
 
 Shift+A 需要你的 Home Assistant 個人資料中開啟鍵盤快速鍵。在此面板中，即使該設定關閉，Shift+A 仍然有效。
 
-變更會在頁面下次完整載入時生效。{{label:settings.killSwitchCard}}會在所有地方關閉 Agent Chat。
+變更會在頁面下次完整載入時生效。{{label:settings.killSwitchCard}}會在所有地方關閉 {{label:agentchat.title}}。
 
 ## {{label:settings.agentcliMemoryLabel}} {#chat-memory}
 
 Phoenix 隨每則新訊息傳送的較早對話量，以字元計：0 到 960,000（預設 200,000）。你的新訊息也計入其中。
 
-工具結果同樣計入，而且通常占比最大。較早的輪次會整體捨棄，從最早的開始。設為 0 時不傳送較早的輪次。
+工具結果同樣計入，而且通常占比最大。Phoenix 會整體捨棄較早的輪次，從最早的開始。設為 0 時，它不傳送較早的輪次。
 
 基本拉丁字母以外的字元（例如中文）每個按六個計算。
 
@@ -37,7 +37,7 @@ Phoenix 隨每則新訊息傳送的較早對話量，以字元計：0 到 960,00
 
 模型針對一則訊息可以執行的最大工具步驟數：3 到 100（預設 20）。修正格式錯誤工具呼叫所用的步驟也計入。
 
-達到限制時，Agent Chat 會詢問是否繼續。語音智慧體和{{label:settings.aiTaskCard}}使用相同的限制，但會停止。
+達到限制時，{{label:agentchat.title}} 會詢問是否繼續。{{label:settings.voiceCard}}和{{label:settings.aiTaskCard}}使用相同的限制，但會直接停止，不詢問。
 
 ## {{label:settings.conversationStyle}} {#chat-style}
 
@@ -72,6 +72,6 @@ Phoenix 隨每則新訊息傳送的較早對話量，以字元計：0 到 960,00
 
 ## {{label:routingStats.title}} {#chat-statistics}
 
-**{{label:routingStats.show}}** 會開啟一個視窗，統計 Agent Chat 的訊息如何處理：由句子比對、決策提供者還是你的 AI 模型。
+**{{label:routingStats.show}}** 會開啟一個視窗，統計 {{label:agentchat.title}} 的訊息如何處理：由句子比對、決策提供者還是你的 AI 模型。
 
 相關：[閱讀統計](guide:topic.routingStatistics)

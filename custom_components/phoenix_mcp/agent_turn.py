@@ -201,7 +201,7 @@ def _chat_attachments(value: Any, rid: str) -> list[dict[str, str]] | web.Respon
             return _attachment_too_large(rid)
         header = image_kind_and_size(decoded)
         if header is None or header[0] != declared.lower().strip():
-            return _err("invalid_request", "Attach a JPEG, PNG or GIF image.", 400, rid, key="attachmentUnsupported")
+            return _err("invalid_request", "Attach a JPEG, PNG, or GIF image.", 400, rid, key="attachmentUnsupported")
         kind, width, height = header
         if not (0 < width <= AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX and 0 < height <= AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX):
             return _err("invalid_request",
@@ -1132,8 +1132,8 @@ async def _stream_turn_resilient(
                     if calls > AGENT_MAX_TOOL_CALLS_PER_RESPONSE:
                         # A turn runs its tools only after a complete response, so none of these ran.
                         too_many = {"type": EV_ERROR, "status": 0, "code": "too_many_tool_calls", "retryable": False,
-                                    "message": (f"The AI model asked for more than {AGENT_MAX_TOOL_CALLS_PER_RESPONSE} "
-                                                "actions in one reply, so nothing from that reply ran."),
+                                    "message": (f"The model asked for more than {AGENT_MAX_TOOL_CALLS_PER_RESPONSE} "
+                                                "tool calls in one reply, so nothing from that reply ran."),
                                     "message_params": {"limit": str(AGENT_MAX_TOOL_CALLS_PER_RESPONSE)}}
                         yield _after_dispatch_failure(too_many, write_started) if dispatch_started else too_many
                         return
@@ -1185,12 +1185,12 @@ async def _stream_turn_resilient(
                 raise
             if attempt == 1:
                 slow = {"type": EV_ERROR, "status": 0, "code": "provider_slow", "retryable": False,
-                        "message": f"The provider sent no reply within {limit:g}s.",
+                        "message": f"The provider sent no reply within {limit:g} s.",
                         "message_params": {"seconds": f"{limit:g}"}}
                 yield _after_dispatch_failure(slow, write_started) if dispatch_started else slow
                 return
             stalled = {"type": EV_ERROR, "status": 0, "code": "network", "retryable": True,
-                       "message": f"The provider sent no reply within {limit:g}s."}
+                       "message": f"The provider sent no reply within {limit:g} s."}
             yield _retry_exhausted(stalled, int(loop_time() - started), first_detail)
             return
         if not retry or cancel.is_set():
@@ -1219,10 +1219,10 @@ def _retry_exhausted(ev: dict, seconds: int, first_detail: str) -> dict:
     detail = str(ev.get("message") or "").strip()
     if ev.get("status") == 429 and ev.get("code") == "rate_limit":
         code = "provider_rate_limit_exhausted"
-        message = f"The provider's rate limit remained exceeded after retrying for about {seconds}s. Provider detail: {detail}"
+        message = f"Phoenix retried for about {seconds} s, but the provider's rate limit was still exceeded. Provider detail: {detail}"
     else:
         code = "provider_retry_exhausted"
-        message = f"The provider did not answer after retrying for about {seconds}s. {detail}"
+        message = f"Phoenix retried for about {seconds} s, but the provider did not answer. {detail}"
     extra = {"provider_detail": first_detail} if first_detail and not ev.get("provider_detail") else {}
     return {**ev, **extra, "code": code, "message": message.strip(),
             "message_params": {"seconds": seconds, "detail": detail, "detail_code": str(ev.get("code") or "")}}

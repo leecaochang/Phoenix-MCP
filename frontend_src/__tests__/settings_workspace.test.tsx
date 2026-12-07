@@ -31,7 +31,7 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
-const killSwitch = () => screen.getByRole("checkbox", { name: "Refuse all agent connections" });
+const killSwitch = () => screen.getByRole("checkbox", { name: "Refuse all agent requests" });
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -481,7 +481,7 @@ describe("help in the Help window", () => {
   it("shows a setting's help for its row and the controls in it, and each tab's purpose over the tab", async () => {
     renderSettings();
     const safety = settingsWindow("Safety");
-    expect(helpFor(safety.getByRole("checkbox", { name: "Refuse all agent connections" }))).toBe(t("settings.killSwitchInactiveHelp"));
+    expect(helpFor(safety.getByRole("checkbox", { name: "Refuse all agent requests" }))).toBe(t("settings.killSwitchInactiveHelp"));
     // The mode's help adds what Enforced means without profiles only while Enforced is chosen.
     const modeHelp = t("settings.mesaModeHelp");
     expect(helpFor(safety.getByText(t("settings.mesaModeLabel")))).toBe(modeHelp);

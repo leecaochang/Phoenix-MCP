@@ -1,6 +1,6 @@
 /**
  * The logging master switch: stored as disable_all_logging,
- * shown as Enable logging, on by default. Turning it off stores the flag as
+ * shown as Turn on logging, on by default. Turning it off stores the flag as
  * true and greys the other logging switches.
  */
 
@@ -11,10 +11,10 @@ import type { GlobalSettings } from "../types";
 
 const SETTINGS = { disable_all_logging: false, log_allowed: true, log_denied: true, log_rate_limited: true, log_entity_names: true, log_client_ip: true } as GlobalSettings;
 
-it("shows Enable logging on by default, and turning it off stores disable_all_logging as true", () => {
+it("shows Turn on logging on by default, and turning it off stores disable_all_logging as true", () => {
   const onToggle = vi.fn();
   const view = render(<LoggingSettings settings={SETTINGS} saving={false} onToggle={onToggle} />);
-  const master = view.getByLabelText("Enable logging") as HTMLInputElement;
+  const master = view.getByLabelText("Turn on logging") as HTMLInputElement;
   expect(master.checked).toBe(true);
   expect(view.queryByLabelText(/Disable all logging/)).toBeNull();
   fireEvent.click(master);
@@ -24,7 +24,7 @@ it("shows Enable logging on by default, and turning it off stores disable_all_lo
 it("shows it off while logging is disabled, greys the rest, and turning it on stores the flag as false", () => {
   const onToggle = vi.fn();
   const view = render(<LoggingSettings settings={{ ...SETTINGS, disable_all_logging: true }} saving={false} onToggle={onToggle} />);
-  const master = view.getByLabelText("Enable logging") as HTMLInputElement;
+  const master = view.getByLabelText("Turn on logging") as HTMLInputElement;
   expect(master.checked).toBe(false);
   expect(view.getByLabelText("Log allowed requests")).toBeDisabled();
   fireEvent.click(master);

@@ -52,9 +52,9 @@ def test_approval_summary_and_all_catalogs_state_the_review_limitations():
     for phrase in (
         "agent-provided values",
         "has not validated",
-        "Browser or OAuth",
+        "browser, OAuth, or",
         "asynchronous progress",
-        "cannot automatically roll",
+        "cannot roll this change back automatically",
     ):
         assert phrase in english
     catalog_dir = Path(__file__).parents[1] / "custom_components/phoenix_mcp/catalogs"

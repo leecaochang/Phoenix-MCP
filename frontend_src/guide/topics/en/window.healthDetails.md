@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "step": ["previous", "next", "record"], "evidence": ["details", "battery chart", "days left", "dashed line", "chart", "readings", "offline", "states per hour"], "judgement": ["verdict", "probably fine", "needs attention", "overrule", "reason"], "actions": ["toolbar", "follow up", "ask", "ignore", "check again", "open", "review", "remove", "suggested areas", "group"]}, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx", "frontend_src/components/HealthHistoryChart.tsx", "frontend_src/components/EvidenceGrid.tsx", "frontend_src/utils/health_duration.ts"]}
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "step": ["previous", "next", "record"], "evidence": ["details", "chart", "log excerpt", "crash"], "judgement": ["verdict", "probably fine", "needs attention", "overrule"], "actions": ["toolbar", "follow up", "ask", "ignore", "check again", "open", "review", "remove", "suggested areas", "group"]}, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx", "frontend_src/components/HealthHistoryChart.tsx", "frontend_src/components/EvidenceGrid.tsx", "frontend_src/utils/health_duration.ts"]}
 ---
 This window shows one finding: what's wrong, since when, and what to do about it.
 
@@ -23,34 +23,19 @@ For a crash, you see when Home Assistant crashed and where in its code. Home Ass
 
 Select an entity ID to open its settings in Home Assistant, or select its copy button to copy it. Select a device named in a log excerpt to open its device page.
 
-A battery finding charts the battery level over the last 90 days, with a dashed line that extends its trend to the level set in [{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds).
+Some findings have a chart, such as a battery finding or a stuck reading. To see a point's values, hover over a chart, or focus it and use the arrow keys. To read every value at once, select **{{label:health.chartTable}}**.
 
-Some other findings have a chart too:
-
-- For a stuck reading, or one outside the usual range, the chart shows the sensor's last 14 days. For one outside the range, it also marks the range's lowest and highest values for that kind of sensor.
-- For a device that drops out or goes offline, the chart shows its last 14 days, one row a day. The chart marks each time the device was offline, so drop-outs at the same time each night line up.
-- For drop-outs, the finding counts only those of 30 minutes or less in the 7 days before the scan, and the chart highlights them.
-- For an entity that fills the database, the chart shows how many states it recorded in each hour of the last 7 days.
-
-To see a point's values, hover over a chart, or focus it and use the arrow keys. To read every value at once, select **{{label:health.chartTable}}**.
+Related: [Finding charts](guide:topic.healthCharts)
 
 ## The review {#judgement}
 
-If the [review](guide:window.healthSummary#review) judged the finding real, {{label:health.verdictReal}} shows in the top row. If the review changed the severity, you see the new one. A {{label:health.verdictExpected}} verdict replaces the severity, but an {{label:health.verdictUnsure}} verdict shows next to the severity. If the review gave a reason, the {{label:health.sectionWhy}} section shows it.
-
-For many problems, the {{label:health.sectionWhy}} section also says what usually causes them or why they matter. For a {{label:health.verdictExpected}} verdict, it leaves that out and shows only the review's reason.
-
-The review never judges a security finding.
-
-If the verdict is {{label:health.verdictExpected}}, the {{label:health.sectionTodo}} section says there's nothing to do now and gives the step to take if the problem keeps happening.
-
-The review can also name a cause that several findings share. In the [summary](guide:window.healthSummary#review), that cause heads the group of findings it explains. In the {{label:health.sectionWhy}} section, you see it only when the review gave the finding no reason of its own.
+If the [review](guide:topic.healthReview#verdicts) judged the finding, the top row shows its verdict, and the {{label:health.sectionWhy}} section shows any reason it gave.
 
 The review can be wrong. If it called a real problem {{label:health.verdictExpected}}, select **{{label:health.markReal}}**, which also puts back the severity the rules gave. If it flagged something that's normal in your home, select **{{label:health.markFine}}**. The toolbar shows **{{label:health.markReal}}** only while the verdict is {{label:health.verdictExpected}}, and **{{label:health.markFine}}** for any other verdict.
 
-Your verdict replaces the review's for every administrator and lasts as long as the finding does. Later reviews skip the finding while your verdict stands.
+If you agree with the review, select **{{label:health.useReviewerVerdict}}** to remove the administrator's verdict and show the review's verdict again. The button appears only while a finding has an administrator verdict.
 
-A finding keeps one administrator's verdict, whoever set it last. If you agree with the review, select **{{label:health.useReviewerVerdict}}** to remove that verdict and show the review's verdict again. The button appears only while a finding has an administrator verdict.
+Related: [Verdicts on a finding](guide:topic.healthVerdicts)
 
 ## Stepping through findings {#step}
 
@@ -58,7 +43,7 @@ A finding keeps one administrator's verdict, whoever set it last. If you agree w
 
 ## Actions {#actions}
 
-The toolbar at the top of the window shows the actions that apply to this finding. For a row of several findings, its actions apply to all of them at once.
+The toolbar shows the actions that apply to this finding. For a row of several findings, its actions apply to all of them at once.
 
 - Select **{{label:health.toolAsk}}** to have the Health agent propose a fix for your approval. When Phoenix has no fix, the agent explains the finding instead. If MESA prohibits a device, the agent can't see its finding, so fix it yourself.
 - To fix it yourself, select **{{label:health.toolOpenInHa}}**. For a finding about one of Phoenix's own access keys, select **{{label:health.viewAccessKey}}** instead and fix the key in {{label:shell.tabAccessKeys}}.

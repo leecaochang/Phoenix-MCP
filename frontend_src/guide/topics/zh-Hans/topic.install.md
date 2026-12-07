@@ -31,9 +31,9 @@ Home Assistant 2026.11.0 或更高版本。Phoenix 不需要安装其他东西�
 
 ## 移除 Phoenix MCP {#removing}
 
-删除集成会吊销所有访问密钥、取消等待审批的请求，并清除所有 AI 提供商账户及其 API 密钥。它还会解除 Phoenix 与 Assist、语音智能体、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和决策提供商的关联。智能体限时调高的日志级别会立即恢复。
+删除集成会吊销所有访问密钥、取消等待审批的请求，并清除所有 AI 提供商账户及其 API 密钥。它还会解除 Phoenix 与 Assist、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和决策提供商的关联。智能体限时调高的日志级别会立即恢复。
 
-删除集成还会移除所有 OAuth 登录，以及安全检查下载的位置数据。健康检查会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。
+删除集成还会移除所有 OAuth 登录，以及安全检查下载的位置数据。{{label:settings.healthLabel}}会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。
 
 其他所有内容都保留在 Home Assistant 的存储中。包括紧急停止开关和 MESA 模式等设置，以及审计日志、{{label:conversations.title}}、MESA 策略、变更历史和安全副本。如果你再次添加 Phoenix，它会读取这些内容。已吊销的密钥会出现在{{label:accessKeys.archivedTitle}}中。
 

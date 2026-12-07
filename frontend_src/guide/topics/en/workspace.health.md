@@ -12,4 +12,4 @@ What the findings mean: [Maintenance Checks](guide:topic.healthChecks), [Radio N
 
 In [{{label:shell.tabSettings}} > {{label:settings.healthLabel}}](guide:window.settingsHealth), choose the model Health uses, set its thresholds, or turn Health off.
 
-Related: [Health access](guide:window.healthSummary#access), [Health Checkup Endpoints](guide:topic.adminApiHealth)
+Related: [How Health Access Works](guide:topic.healthAccess), [How the Health Review Works](guide:topic.healthReview), [Health Checkup Endpoints](guide:topic.adminApiHealth)

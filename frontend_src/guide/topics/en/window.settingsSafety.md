@@ -33,7 +33,7 @@ You can't undo a wipe. If the wipe includes **{{label:settings.wipeCoreLabel}}**
 
 Deletes every access key, pending approval, and entity hint, and resets all settings to their defaults. This also turns off the kill switch.
 
-It also deletes the audit log, {{label:conversations.title}}, change history, routing statistics, and rate-limit counts. It removes the voice assistant Phoenix created, unless it's Home Assistant's only assistant. The wipe also deletes this browser's Agent Chat conversations, but not those in other browsers.
+It also deletes the audit log, {{label:conversations.title}}, change history, routing statistics, and rate-limit counts. It removes the voice assistant Phoenix created, unless it's Home Assistant's only assistant. The wipe also deletes this browser's {{label:agentchat.title}} conversations, but not those in other browsers.
 
 It signs out every app that uses OAuth, stops a running Health Checkup scan, and clears {{label:attention.title}}. The Health Checkup loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}. The wipe also resets the count toward the hourly limit on decision requests. Any log level an agent raised for a set time also returns to its earlier level straight away.
 
@@ -41,7 +41,7 @@ It keeps safety copies, the calendar change journal, dashboard resource records,
 
 ### {{label:settings.wipeProvidersLabel}} {#wipe-providers}
 
-Deletes every AI and decision provider account, with their keys. The {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and command routing lose their accounts, and {{label:settings.aiDecisionsHeading}} turns off. Phoenix also removes the voice assistant it created, unless it's Home Assistant's only assistant.
+Deletes every AI and decision provider account and its key. The {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and command routing lose their accounts, and {{label:settings.aiDecisionsHeading}} turns off. Phoenix also removes the voice assistant it created, unless it's Home Assistant's only assistant.
 
 ### {{label:settings.wipeMesaLabel}} {#wipe-mesa}
 

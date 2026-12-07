@@ -1,9 +1,11 @@
 ---
-{ "id": "topic.mesaRules", "title": "MESA 如何決定", "parent": "workspace.mesa", "order": 10, "keywords": ["MESA", "策略", "安全", "繼承", "優先順序"], "sectionKeywords": { "levels": ["繼承", "主裝置", "父裝置", "範圍"], "combining": ["最嚴格", "衝突", "放寬", "覆蓋"], "baseline": ["預設", "無策略", "內建", "部署預設設定"], "modes": ["建議", "強制執行", "關閉", "警告", "阻止"], "privacy": ["受限", "敏感", "拒絕存取"], "coverage": ["讀取", "攝影機", "自動化", "直通模式"], "not-in-editor": ["宣告限制", "時間條件", "時間範圍", "存取角色", "僅匯入"] } }
+{ "id": "topic.mesaRules", "title": "MESA 如何決定", "parent": "workspace.mesa", "order": 10, "keywords": ["MESA", "策略", "安全", "繼承", "優先順序"], "sectionKeywords": { "levels": ["繼承", "主裝置", "父裝置", "範圍"], "combining": ["最嚴格", "衝突", "放寬", "覆蓋"], "baseline": ["預設", "無策略", "內建", "部署預設設定"], "modes": ["建議", "強制執行", "關閉", "警告", "阻止"], "privacy": ["受限", "敏感", "拒絕存取"] } }
 ---
 在存取金鑰允許之後，MESA 會檢查智慧體對裝置採取的每個操作。策略描述對其涵蓋範圍要有多謹慎。
 
 MESA 是一項開放規範。Phoenix 內建了它的參考實作 mesa-core，你可以在 [GitHub](https://github.com/leecaochang/mesa-core) 上查看。
+
+相關：[MESA 涵蓋和保留什麼](guide:topic.mesaCoverage)
 
 ## 層級 {#levels}
 
@@ -22,7 +24,7 @@ MESA 是一項開放規範。Phoenix 內建了它的參考實作 mesa-core，你
 
 MESA 依欄位組合策略，而不是依策略整體組合。
 
-- {{label:mesa.fieldControlMode}}：任一層級設定的最嚴格模式勝出。具體策略不能放寬更廣泛的策略，因此{{label:mesa.modeProhibited}}的門鎖域下的{{label:mesa.modeAutonomous}}門鎖實體仍為{{label:mesa.modeProhibited}}。實體覆蓋是唯一的例外。
+- {{label:mesa.fieldControlMode}}：任一層級設定的最嚴格模式勝出。除非透過實體覆蓋，具體策略不能放寬更廣泛的策略。如果門鎖域為{{label:mesa.modeProhibited}}，設為{{label:mesa.modeAutonomous}}的門鎖仍為{{label:mesa.modeProhibited}}。
 - {{label:mesa.fieldPrivacyLevel}}：最嚴格的層級勝出，方式相同。
 - {{label:mesa.fieldTriggersAutomations}}：只要任一層級設為{{label:mesa.trigLikely}}，就以它為準，只有匯入的實體覆蓋可以解除。否則最具體的層級勝出。
 - 其他所有項目：最具體的層級勝出。
@@ -57,7 +59,7 @@ MESA 依欄位組合策略，而不是依策略整體組合。
 
 ## 操作違反規則時會發生什麼 {#modes}
 
-MESA 的行為取決於[設定](guide:window.settingsSafety#mesa-mode)中的 **{{label:settings.mesaModeLabel}}**，以及策略自身的 **{{label:mesa.fieldEnforcement}}**。
+MESA 的行為取決於[{{label:workspace.safety}}](guide:window.settingsSafety#mesa-mode)中的 **{{label:settings.mesaModeLabel}}**，以及策略自身的 **{{label:mesa.fieldEnforcement}}**。
 
 - **{{label:settings.mesaModeOff}}**：MESA 允許一切。
 - **{{label:settings.mesaModeAdvisory}}**（預設）：{{label:mesa.modeProhibited}}操作和違反的限制只會警告智慧體，{{label:mesa.modeConfirm}}操作無需核准即可執行。{{label:mesa.modeReadOnly}}實體和隱私拒絕存取仍會阻止。
@@ -76,67 +78,3 @@ MESA 的行為取決於[設定](guide:window.settingsSafety#mesa-mode)中的 **{
 如果{{label:mesa.modeAutonomous}}實體的隱私級別是{{label:mesa.privRestricted}}，MESA 會把它視為{{label:mesa.modeConfirm}}。人員始終至少為{{label:mesa.privSensitive}}。
 
 匯入的策略還可以拒絕對某些角色的存取。在除{{label:settings.mesaModeOff}}之外的每種模式下，這種拒絕存取都會阻止操作，也會阻止讀取攝影機和影像實體的圖片。
-
-## MESA 涵蓋什麼 {#coverage}
-
-MESA 對每個來源的處理都相同：MCP 用戶端、Agent Chat、語音智慧體、Assist、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}。它也適用於直通存取金鑰。
-
-它會檢查：
-
-- 裝置操作，無論智慧體使用哪種命令。
-- 重新命名、啟用、停用和移除實體與裝置，以及把它們移出設有策略的分區，或移入會放寬它們的分區。
-- 整合和輔助項目變更、分區和樓層。
-- 行事曆和待辦事項變更，以及通知。
-- Zigbee 裝置變更、原始 Z-Wave 和 ISY 命令、`update.install`、ESPHome 韌體安裝和 ESPHome 裝置操作。裝置及其子裝置的每個實體都必須通過檢查。
-- Phoenix 無法確定對應裝置的 ESPHome 檔案。在{{label:settings.mesaModeAdvisory}}下只會警告；只要已設定任何 ESPHome 裝置，在{{label:settings.mesaModeEnforced}}下就會拒絕。
-
-Phoenix 無法確定名稱來自套件或替換變數的檔案，以及 Device Builder 未列出的新檔案所屬的裝置。
-
-它不會檢查：
-
-- 對自動化、腳本、藍圖、場景、儀表板、儀表板資源、標籤、類別或能源設定的變更。
-- 備份、重新啟動、YAML 重新載入和日誌層級。
-- ESPHome 建置，以及向新裝置開放 Zigbee 網路。
-
-MESA 不檢查狀態讀取，但會檢查對攝影機和影像實體圖片的讀取。自動化和腳本在 Home Assistant 內部執行，因此它們的操作不會被再次檢查。若要控制智慧體何時啟動自動化或腳本，請為它們設定自己的策略。
-
-## 重新命名和移動 {#renames}
-
-當你在 Home Assistant 中重新命名實體時，它的策略會立即跟隨。如果當時 Phoenix 沒有執行，策略會在 Phoenix 下次啟動或重新載入時跟隨。
-
-如果新 ID 已有策略，Phoenix 會保留兩者。新 ID 採用兩者中較嚴格的控制模式、執行方式和隱私設定，以及兩者的全部限制，另一個策略顯示為孤立策略，供你檢視。智慧體的重新命名也一樣，MESA 會先檢查重新命名本身。
-
-把對象移出設有策略的分區算作一次變更，因為這可能解除某條規則。只有當分區的策略會放寬對象的控制模式時，移入才算作變更，例如把開關移入{{label:mesa.modeAutonomous}}分區。
-
-如果分區的策略會使設為{{label:mesa.modeEnforced}}的規則不再強制執行，移入也算作變更。MESA 按對象移動之前的控制模式檢查這次移動。
-
-## MESA 無法讀取策略時 {#storage}
-
-如果已儲存的策略已損壞，MESA 不會以空清單啟動。它保持關閉，受保護的變更會暫停，[{{label:attention.title}}](guide:window.attention#problems)會告訴你。
-
-Home Assistant 日誌會說明該怎麼做：放回日誌中指明的副本，或刪除它，從沒有策略的狀態開始。然後重新載入 Phoenix。
-
-如果 Phoenix 無法儲存策略變更，它會復原變更並顯示錯誤，因此已儲存的規則繼續生效。重新命名是例外：策略仍跟隨重新命名後的實體，{{label:attention.title}}會一直提示你，直到儲存成功。
-
-## {{label:workspace.profileEditor}}無法設定什麼 {#not-in-editor}
-
-策略還可以包含只能透過匯入的存檔出現的欄位：
-
-- 宣告限制，例如最高溫度
-- 適用更嚴格規則的時間範圍
-- 對某些角色的隱私拒絕存取
-- 實體覆蓋
-
-限制也涵蓋以其他方式傳送的相同請求。`homeassistant.turn_on` 算作實體自身的開啟操作，設定燈光亮度的每種方式都受亮度限制約束。
-
-`fan.turn_on`、`fan.set_percentage` 和調速步進都算作同一個風扇百分比。恆溫器的 `temperature`、`target_temp_high` 和 `target_temp_low` 互相計入彼此的限制。未指定亮度就開燈時，按其預設燈光設定檔的亮度計算。沒有這樣的設定檔時，限制看不到燈光恢復到的亮度。
-
-Phoenix 根據目前等級計算亮度步進或調速步進。如果無法讀取該等級（例如裝置無法使用），該設定上的任何限制都會拒絕此步進。
-
-限制不會延伸到效果相似的其他操作。不傳送數值的命令（例如單純的開啟）會通過，除非限制規定拒絕此類命令。
-
-時間範圍可以跟隨行事曆。它在行事曆為開啟狀態時適用，在 Phoenix 無法判斷時也適用。
-
-在{{label:workspace.profileEditor}}中儲存策略，會用表單顯示的內容替換整個策略，因此會移除這些欄位。
-
-相關：[{{label:mesa.importTitle}}](guide:window.mesaProfiles#import)

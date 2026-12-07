@@ -3,6 +3,6 @@
 ---
 This window shows how many {{label:agentchat.title}} messages since the last reset went to Home Assistant's sentence matching, the decision provider, or your AI model. Open it with **{{label:routingStats.show}}** in the {{label:settings.agentcliCard}} window, or from **{{label:workspace.options}}**.
 
-Every Agent Chat message counts, even with **{{label:routing.enableChat}}** off. {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and external apps aren't counted.
+Every {{label:agentchat.title}} message counts, even with **{{label:routing.enableChat}}** off. {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and external apps don't count.
 
 Related: [Reading the statistics](guide:topic.routingStatistics), [{{label:routing.enableChat}}](guide:window.settingsChat#chat-commands)

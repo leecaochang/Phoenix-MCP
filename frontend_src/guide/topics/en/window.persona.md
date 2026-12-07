@@ -1,17 +1,17 @@
 ---
 { "id": "window.persona", "title": "{{label:accessKeys.cardPersona}}", "parent": "workspace.accessKeys", "order": 2, "keywords": ["role", "preset capabilities", "template"], "sectionKeywords": { "home-companion": ["household", "family"], "esphome": ["firmware"], "maintenance": ["backups"], "pro": ["Pro", "upgrade"] }, "covers": ["frontend_src/components/PersonaPicker.tsx", "frontend_src/personas.ts", "custom_components/phoenix_mcp/personas.py"] }
 ---
-A persona sets all of the key's capabilities at once, to suit a kind of agent. Select one. If you need to, adjust single capabilities in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities). Your choice applies straight away.
+A persona sets all of the key's capabilities at once, to suit a kind of agent. Select one, and your choice applies straight away. To adjust single capabilities, use [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities).
 
 A persona decides which tools the agent can use, not which devices it can reach. That's the [{{label:accessKeys.permissionsTree}}](guide:window.permissions). The one exception is {{label:personas.home_companion.label}}.
 
-Most device control doesn't depend on the persona. With every persona except {{label:personas.home_companion.label}}, the agent can control what you set to W in the tree.
+Most device control doesn't depend on the persona. With every persona except {{label:personas.home_companion.label}}, the agent can control what you set to {{label:perms.letterGreen}} in the tree.
 
 To control locks, alarm panels, covers, and valves, the agent also needs [{{label:caps.cap_physical_control.label}}](guide:window.capabilities#physical-control). So do raw Z-Wave and ISY commands, and changes to Zigbee groups, bindings, and device properties.
 
 ## {{label:personas.read_only.label}} {#read-only}
 
-Finds entities and areas, renders templates, and reads configuration, system logs, the registry, automation traces, and diagnostics. It also gets the data an action returns. It changes no configuration, but it can still control what you set to W in the tree, except what needs {{label:caps.cap_physical_control.label}}.
+Finds entities and areas, renders templates, and reads configuration, system logs, the registry, automation traces, and diagnostics. It also gets the data an action returns. It changes no configuration, but it can still control what you set to {{label:perms.letterGreen}} in the tree, except what needs {{label:caps.cap_physical_control.label}}.
 
 ## {{label:personas.voice_assistant.label}} {#voice-assistant}
 
@@ -31,11 +31,11 @@ Reads what {{label:personas.read_only.label}} reads, and manages automations, sc
 
 ## {{label:personas.power_user.label}} {#power-user}
 
-Everything {{label:personas.automation_builder.label}} does, and more. With your approval, it also changes integrations, dashboards, the entity registry, the Energy dashboard, and dashboard resources. Restarts, statistics repairs, radio management, and backups need approval too.
+Everything {{label:personas.automation_builder.label}} does. With your approval, it also changes integrations, dashboards, the entity registry, the Energy dashboard, and dashboard resources. Restarts, statistics repairs, radio management, and backups need approval too.
 
 ## {{label:personas.home_admin.label}} {#home-admin}
 
-Everything {{label:personas.power_user.label}} does. It also reads theme and card files, ESPHome device YAML, and your YAML configuration, but reloading YAML configuration needs your approval. It can't view camera images, change integration log levels, or flash ESPHome firmware.
+Everything {{label:personas.power_user.label}} does. It also reads theme and card files, ESPHome device YAML, and your YAML configuration. Reloading YAML configuration needs your approval. It can't view camera images, change integration log levels, or install ESPHome firmware.
 
 ## {{label:personas.new_user.label}} {#new-user}
 
@@ -43,15 +43,15 @@ Finds entities and areas, renders templates, and reads configuration and the reg
 
 ## {{label:personas.esphome.label}} {#esphome}
 
-Finds entities and areas, and reads configuration, system logs, the registry, diagnostics, and ESPHome device YAML. It also gets the data an action returns. Flashing firmware needs your approval. This is the only persona that allows it.
+Finds entities and areas, and reads configuration, system logs, the registry, diagnostics, and ESPHome device YAML. It also gets the data an action returns. Only this persona can install firmware, and each install needs your approval.
 
 ## {{label:personas.home_companion.label}} {#home-companion}
 
-For an assistant that people at home use. The agent gets a single tool that passes requests to a model that Phoenix calls. The persona reaches only household devices, whatever the tree grants, and anything that needs {{label:caps.cap_physical_control.label}} waits for your approval.
+For an assistant that people at home use. The agent gets a single tool that passes requests to a model that Phoenix calls. The persona reaches only household devices, whatever the tree grants. Anything that needs {{label:caps.cap_physical_control.label}} waits for your approval.
 
 It can control lights, fans, switches, toggle helpers, climate, covers, valves, media players, vacuums, humidifiers, and timers.
 
-It can read binary sensors, weather, calendars, and the sun, plus temperature, humidity, light, power, energy, and battery sensors. It can't change those, even with W. It can't reach anything else, so the tree shows {{label:perms.stateNoAccess}} there.
+It can read binary sensors, weather, calendars, and the sun, plus temperature, humidity, light, power, energy, and battery sensors. It can't change those, even with {{label:perms.letterGreen}}. It can't reach anything else, so the tree shows {{label:perms.stateNoAccess}} there.
 
 In {{label:agentchat.title}}, this persona uses the account chosen there. Everywhere else, it uses the account and model of the {{label:settings.voiceCard}}. It can't use {{label:accessKeys.passThroughMode}} or {{label:accessKeys.announceAllLabel}}, so when you select it, Phoenix turns both off and tells you. If you change a capability, the persona stays {{label:personas.home_companion.label}}.
 

@@ -21,9 +21,10 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.phoenix_mcp.edition_types import PRO_SUMMARY_KEYS
 from custom_components.phoenix_mcp.catalog_templates import (
-    APPROVAL_SUMMARY_TEMPLATES, DIFF_SUMMARY_TEMPLATES, VERSION_SUMMARY_TEMPLATES,
+    APPROVAL_SUMMARY_TEMPLATES, APPROVAL_SUMMARY_UI, DIFF_SUMMARY_TEMPLATES, VERSION_SUMMARY_TEMPLATES,
 )
 from custom_components.phoenix_mcp.catalog_text import diff_summary_fields, version_summary_fields
+from custom_components.phoenix_mcp.const import VERSIONED_RESOURCE_TYPES
 from custom_components.phoenix_mcp.tools.lovelace import _CARD_OP_VERSION_KEYS
 
 # Both summary surfaces share one contract; only the namespace differs.
@@ -186,6 +187,49 @@ def test_every_template_formats_with_its_own_placeholders() -> None:
             assert rendered["summary_key"] == f"{namespace}.{key}"
             for f in fields:
                 assert f"<{f}>" in rendered["summary"], f"{key} dropped {f}"
+
+
+# Delete summaries whose item can come back, with the Changes resource type that holds
+# it, or None where a safety copy or the Device Builder's own history brings it back.
+_RESTORABLE_DELETES: dict[str, tuple[str, ...] | None] = {
+    "delete_automation": ("automation",),
+    "delete_script": ("script",),
+    "delete_scene": ("scene",),
+    "delete_helper": ("helper",),
+    "blueprint.delete": ("blueprint",),
+    "blueprint.delete.consumers": ("blueprint",),
+    "dashboard_card.delete": ("dashboard",),
+    "dashboard_card.delete.section": ("dashboard",),
+    "dashboard.delete": None,
+    "dashboard_resource.delete": None,
+    "esphome_automation.delete": None,
+    "esphome_automation.delete.device": None,
+}
+# Deletes nothing brings back automatically.
+_UNRESTORABLE_DELETES = {
+    "delete_calendar_event", "delete_entity", "delete_entity.bulk", "category.delete", "label.delete",
+    "location.delete", "zigbee_group.named.delete", "security_fix.delete_token",
+}
+# The panel shows these for delete_automation, delete_script, delete_scene and delete_helper.
+_NAMED_DELETE_BODIES = ("named.resource.deleteBody", "named.resource.deleteUnnamedBody")
+
+
+def test_restorable_delete_bodies_never_call_the_delete_permanent() -> None:
+    """An approver reads the body before deciding; it must not contradict Changes.
+
+    Every delete summary is classified, so a new one has to decide which side it is on.
+    """
+    deletes = {key for key in DIFF_SUMMARY_TEMPLATES if "delete" in key}
+    assert deletes == set(_RESTORABLE_DELETES) | _UNRESTORABLE_DELETES
+    assert not set(_RESTORABLE_DELETES) & _UNRESTORABLE_DELETES
+    bodies = {key: APPROVAL_SUMMARY_TEMPLATES[f"{key}.body"] for key in _RESTORABLE_DELETES}
+    bodies.update({key: APPROVAL_SUMMARY_UI[key] for key in _NAMED_DELETE_BODIES})
+    for key, types in _RESTORABLE_DELETES.items():
+        assert types is None or set(types) <= VERSIONED_RESOURCE_TYPES, key
+    for key, text in bodies.items():
+        body = text.lower()
+        assert "permanently" not in body, key
+        assert "cannot be undone" not in body, key
 
 
 def test_version_summary_builds_the_changes_line() -> None:

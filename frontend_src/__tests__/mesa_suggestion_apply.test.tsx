@@ -96,7 +96,7 @@ it("distinguishes inspection errors and keeps entity conflicts and recommendatio
   const error = await advisory.findByText("automation configuration cannot be inspected (MesaValidationError)");
   expect(within(error.closest("li")!).getByText("Error:")).toBeVisible();
   const row = advisory.getByText(conflict).closest("li")!;
-  expect(row).toHaveTextContent("input_boolean.mode declared none but appears in automation mode_changed (trigger)");
+  expect(row).toHaveTextContent("input_boolean.mode has Triggers automations set to none but appears in automation mode_changed (trigger)");
   expect(within(row).getByText("Error:")).toBeVisible();
   expect(container.querySelector("img")).toBeNull();
   expect(advisory.queryByText(ADVISORY)).toBeNull();
@@ -116,7 +116,7 @@ it("does not downgrade unknown configuration warnings or inspection errors", asy
   }] });
   renderMesa();
   const advisory = advisoryWindow();
-  expect(await advisory.findByText("MESA Validation Findings: 3")).toBeVisible();
+  expect(await advisory.findByText("MESA Validation Notices: 3")).toBeVisible();
   expect(advisory.getAllByText(knownReason)).toHaveLength(2);
   expect(advisory.getAllByText("Warning:")).toHaveLength(2);
   expect(advisory.getByText("Error:")).toBeVisible();

@@ -31,21 +31,21 @@ The menu holds:
 
 - [{{label:mesa.importTitle}}](guide:#import) and [{{label:mesa.exportTitle}}](guide:#export)
 - **{{label:mesa.suggestTitle}}**, which shows or hides that window
-- **{{label:mesa.rescan}}**, which looks for new [suggestions](guide:window.mesaSuggestions) and {{label:workspace.advisory}} findings straight away
+- **{{label:mesa.rescan}}**, which updates the [suggestions](guide:window.mesaSuggestions) and {{label:workspace.advisory}} notices without waiting for their next automatic check
 - **{{label:mesa.restoreDismissed}}**, which brings back every dismissed suggestion for every administrator
-- **{{label:mesa.restoreNotices}}**, which brings back the findings you dismissed in [{{label:workspace.advisory}}](guide:window.mesaAdvisory), in this browser only
+- **{{label:mesa.restoreNotices}}**, which brings back the notices you dismissed in [{{label:workspace.advisory}}](guide:window.mesaAdvisory), in this browser only
 
 ## {{label:mesa.importTitle}} {#import}
 
 Adds profiles from a MESA archive file, such as one you exported. Select **{{label:mesa.browse}}** and select the file. Phoenix shows what the archive contains before you import.
 
-By default, importing keeps the profiles you already have. Turn on **{{label:mesa.replaceExisting}}** to overwrite them instead. The button then reads **{{label:mesa.importAndReplace}}**, and it imports without asking again.
+By default, importing keeps the profiles you already have. Turn on **{{label:mesa.replaceExisting}}** to overwrite them instead. The button then reads **{{label:mesa.importAndReplace}}**, and selecting it imports straight away.
 
 Imported profiles take effect straight away, and Phoenix lists any it refuses. If a profile covers something your home doesn't have, it shows up in [{{label:workspace.advisory}}](guide:window.mesaAdvisory#orphans).
 
 An archive can also hold deployment defaults and fields {{label:workspace.profileEditor}} can't set, such as declared limits and time windows.
 
-Related: [What {{label:workspace.profileEditor}} can't set](guide:topic.mesaRules#not-in-editor)
+Related: [What {{label:workspace.profileEditor}} can't set](guide:topic.mesaCoverage#not-in-editor)
 
 ## {{label:mesa.exportTitle}} {#export}
 

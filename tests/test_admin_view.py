@@ -2989,6 +2989,21 @@ async def test_a_wipe_of_only_the_decision_provider_syncs_the_decisions_entity(h
 
 
 @pytest.mark.asyncio
+async def test_a_wipe_of_only_the_providers_clears_image_generation_and_syncs_its_entity(hass):
+    """Deleting the accounts leaves no account behind Image Generation, as deleting that one account does."""
+    data = _make_wipe_data()
+    data.store.get_settings.return_value = GlobalSettings(ai_image_provider_id="image-provider", ai_image_model="image-model")
+    data.async_sync_ai_task = MagicMock()
+    view = PhoenixAdminWipeView()
+    view.hass = prepare_admin_hass(hass, data)
+    with patch("custom_components.phoenix_mcp.admin.settings.async_wipe_agentcli_secrets", new=AsyncMock()):
+        resp = await view.delete(_make_admin_request(body=_wipe_body(wipe_core=False, wipe_providers=True)))
+    assert resp.status == 204
+    data.store.async_patch_settings.assert_awaited_once_with(ai_image_provider_id=None, ai_image_model=None)
+    data.async_sync_ai_task.assert_called_once_with()
+
+
+@pytest.mark.asyncio
 async def test_settings_patch_decisions_needs_a_provider_and_a_live_key(hass):
     access_key = _make_active_access_key()
     data, holder = _settings_data([access_key])

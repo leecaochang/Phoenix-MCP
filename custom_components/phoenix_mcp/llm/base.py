@@ -757,14 +757,14 @@ def _provider_failure(code: str, *, retryable: bool = True) -> dict:
     messages = {
         "provider_malformed": "The provider returned a malformed response. No tool from this response was run.",
         "provider_incomplete": "The provider response ended without a complete message. No tool from this response was run.",
-        "provider_blocked": "The provider blocked this response. It will not be retried.",
+        "provider_blocked": "The provider blocked this response. Phoenix won't retry this request.",
         "provider_transient": "The provider is temporarily unavailable.",
         "provider_context_limit": "The conversation is too long for this model's context window. No tool from this response was run.",
         "bad_tool_call": "The model produced an invalid tool call. No tool from this response was run.",
-        "quota": "The provider account has run out of credit or reached its spending limit. It will not be retried.",
-        "provider_rejected": "The provider refused this request. It will not be retried.",
-        "plan_limit": "The provider's plan usage limit has been reached. It will not be retried.",
-        "auth": "The provider rejected the key. It will not be retried.",
+        "quota": "The provider account is out of credit or has reached its spending limit. Phoenix won't retry this request.",
+        "provider_rejected": "The provider refused this request. Phoenix won't retry it.",
+        "plan_limit": "The provider's plan usage limit has been reached. Phoenix won't retry this request.",
+        "auth": "The provider rejected the key. Phoenix won't retry this request.",
     }
     return _norm(EV_ERROR, status=200, code=code, message=messages[code],
                  retryable=retryable, diagnostic={"category": code})

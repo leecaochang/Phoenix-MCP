@@ -43,7 +43,7 @@
   "issues": {
     "marketplace_owns_folder": {
       "title": "Следующее обновление в Marketplace заменит Phoenix MCP Pro",
-      "description": "Marketplace всё ещё показывает Phoenix MCP (редакцию для Marketplace) как установленную. Чтобы сохранить Phoenix MCP Pro, удалите Phoenix MCP в Marketplace, но оставьте интеграцию в разделе Настройки > Устройства и службы. Затем добавьте репозиторий Phoenix MCP Pro, установите его и перезапустите Home Assistant. Ключи доступа, настройки и история сохранятся."
+      "description": "Marketplace всё ещё показывает Phoenix MCP (редакцию для Marketplace) как установленную. Чтобы сохранить Phoenix MCP Pro, удалите Phoenix MCP в Marketplace, но не удаляйте интеграцию в разделе Настройки > Устройства и службы. Затем добавьте репозиторий Phoenix MCP Pro, установите его и перезапустите Home Assistant. Ключи доступа, настройки и история сохранятся."
     }
   }
 }

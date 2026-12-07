@@ -11,4 +11,4 @@ Related: [Setting access](guide:window.permissions#states)
 
 A grant on a device covers its entities. A grant on the whole light domain covers every light, including ones added later.
 
-If Home Assistant has no lights, the step says so, and **{{label:wizard.showAllDevices}}** appears beside the message. It lists every domain, so you can grant another device instead. You can grant more later in the {{label:accessKeys.permissionsTree}}.
+If Home Assistant has no lights, the step says so and shows **{{label:wizard.showAllDevices}}** beside the message. Select it to list every domain and grant another device instead. Grant more later in the {{label:accessKeys.permissionsTree}}.

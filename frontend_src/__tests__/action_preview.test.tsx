@@ -288,10 +288,10 @@ describe("system action review", () => {
   it("keeps the Removing pane of a delete that carries its definition", () => {
     render(<ApprovalChange record={record({
       kind: "system_action", summary: "Delete script", before: "{\"alias\": \"Movie time\"}",
-      preview: { warning: "This script will be removed permanently." },
+      preview: { warning: "This script will be deleted. Changes can restore it unless its configuration uses YAML tags such as !secret or !include." },
     }, "delete_script")} />);
     expect(screen.getByText("Removing")).toBeTruthy();
-    expect(screen.getByRole("note").textContent).toBe("This script will be removed permanently.");
+    expect(screen.getByRole("note").textContent).toBe("This script will be deleted. Changes can restore it unless its configuration uses YAML tags such as !secret or !include.");
   });
 });
 

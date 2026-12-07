@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DetailParts.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx", "custom_components/phoenix_mcp/approval_secret.py"] }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "value": ["password", "secret", "typed value"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DetailParts.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx", "custom_components/phoenix_mcp/approval_secret.py"] }
 ---
 See what the selected request would change, so you can decide. A decided request stays in {{label:workspace.review}}, with its outcome.
 
@@ -11,27 +11,29 @@ You can't approve an expired request. Only **{{label:approvals.reject}}** is ava
 
 ## {{label:approvals.approve}} {#approve}
 
-Runs the request, straight away and without asking again. Phoenix first checks that the key and sign-in behind the request are still valid. It also checks that the capability isn't set to {{label:caps.modeDeny}} and the kill switch is off. Otherwise the request closes without running.
+Runs the request, straight away and without asking again. Phoenix first checks that the key and sign-in behind the request are still valid. It also checks that the capability isn't set to {{label:caps.modeDeny}} and the kill switch is off. If a check fails, the request closes without running.
 
-Some requests need a value the agent never sees, such as a password. Enter it in the box, then select **{{label:approvals.approve}}**. Phoenix doesn't keep the value, so a new request asks for it again.
-
-Approve these requests one at a time in this window. You can't add them to a batch or approve them from [{{label:agentchat.title}}](guide:window.agentChat#approvals).
-
-If the action fails, the request ends as failed and isn't offered again. If you still want the change, ask the agent to try again.
+If the action fails, the request ends as failed, and you can't approve it again. If you still want the change, ask the agent to try again.
 
 Actions on devices can't be undone. To undo most configuration changes, restore the earlier version from [{{label:shell.tabChanges}}](guide:topic.configurationHistory#restore).
 
 Related: [What happens when you approve](guide:topic.approvalLifecycle#approve)
 
+### Requests that need a value {{pro}} {#value}
+
+Some requests need a value the agent never sees, such as a password. Enter it in the box, then select **{{label:approvals.approve}}**. Phoenix doesn't keep the value, so a new request asks for it again.
+
+Approve each of these requests by itself, in this window. You can't add it to a batch or approve it from [{{label:agentchat.title}}](guide:window.agentChat#approvals).
+
 ## {{label:approvals.reject}} {#reject}
 
-Refuses the request. A box for an optional reason opens in place of Approve and Reject, and the agent receives the reason and can use it to adjust its next proposal. Press Enter or select **{{label:approvals.confirmReject}}** to reject, or **{{label:common.cancel}}** to back out.
+Refuses the request. A box for an optional reason opens in place of {{label:approvals.approve}} and {{label:approvals.reject}}. The agent receives the reason and can use it to adjust its next proposal. Press Enter or select **{{label:approvals.confirmReject}}** to reject, or **{{label:common.cancel}}** to back out.
 
-If you select {{label:agentchat.reject}} in {{label:agentchat.title}} for this request, it sends the reason you've typed here.
+If you select **{{label:agentchat.reject}}** in {{label:agentchat.title}} for this request, Phoenix sends the reason you typed here.
 
 ## A Health plan {#health-plan}
 
-When the Health agent proposes several fixes in one answer, {{label:workspace.review}} shows the selected fix on the left and the whole plan on the right. Drag the divider between the fix and the plan to give either side more room. In a narrow window, the plan sits below the fix.
+When the Health agent proposes several fixes in one answer, {{label:workspace.review}} shows the selected fix on the left and the whole plan on the right. Drag the divider to give either side more room. In a narrow window, the plan sits below the fix.
 
 Turn off the switch beside any fix you don't want, then select **{{label:approvals.planApproveName}}** at the top of the plan. The fixes you leave on run one after another, and a fix that fails doesn't stop the rest. Phoenix rejects the fixes you turned off, with the reason "{{label:approvals.planLeftOut}}".
 
@@ -42,17 +44,17 @@ Some fixes never join a plan, such as a firmware update or a restart. Each waits
 How the change is shown depends on what the request does:
 
 - Configuration and YAML: {{label:common.before}} and {{label:common.after}} side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides.
-- Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**. **{{label:common.preview}}** runs your cards with your access. They can't be clicked, so they never act on your home. Requests open on whichever you last chose, and on **{{label:common.preview}}** at first.
+- Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**. **{{label:common.preview}}** runs your cards with your access, but you can't click them. Requests open on whichever you last chose, and on **{{label:common.preview}}** at first.
 - Actions on devices: the action, its targets, and what MESA allows, holds, or blocks.
 - Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
 - One registry change on many entities: each entity with its own before and after, and what MESA says about it. When you approve, Phoenix checks each entity again and skips any that no longer pass.
 - Removing to-do items: each item with its status, and a warning that removal is permanent.
 
-If MESA checked the request, its verdict sits under one collapsed line, such as **MESA: {{label:approvals.mesaAllowed}}**. Unfold the line to see why.
+If MESA checked the request, its verdict appears as a collapsed line, such as **{{label:audit.rowMesa}}: {{label:approvals.mesaAllowed}}**. Unfold it to see why.
 
 Before a dashboard change reaches you, Phoenix tests its new templates. If one crashes, takes too long, or goes over a limit, the change never reaches you. The preview never draws a card that contains a Jinja template, and shows its configuration as text instead.
 
-Phoenix remembers your choices in this browser: {{label:changes.codeEditorShort}} or {{label:changes.lineViewShort}}, stacked or side by side, and **{{label:common.diff}}** or **{{label:common.preview}}**. {{label:shell.tabChanges}} uses the same choices.
+Phoenix remembers your choices in this browser: {{label:changes.codeEditorShort}} or {{label:changes.lineViewShort}}, stacked or side by side, and {{label:common.diff}} or {{label:common.preview}}. {{label:shell.tabChanges}} uses the same choices.
 
 ## Stepping through requests {#step}
 

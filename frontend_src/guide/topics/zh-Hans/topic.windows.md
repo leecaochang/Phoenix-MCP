@@ -5,7 +5,7 @@
 
 ## 工具栏 {#toolbar}
 
-按钮用于切换工作区。**{{label:shell.tabApprovals}}** 会显示有多少请求在等待。**{{label:shell.agentChat}}** 会打开 Agent Chat，**{{label:shell.help}}** 会打开或关闭快速帮助和指南。
+第一行为每个工作区提供一个按钮。**{{label:shell.tabApprovals}}** 会显示有多少请求在等待。**{{label:shell.agentChat}}** 会打开 Agent Chat，**{{label:shell.help}}** 会打开或关闭快速帮助和指南。
 
 第二行是你已打开窗口的工具，例如{{label:logs.filters}}或{{label:common.refresh}}。多个窗口共用的工具只显示一次，但会作用于所有窗口。
 
@@ -17,7 +17,7 @@
 
 - 选择工具栏按钮的显示方式：**{{label:workspace.iconsAndText}}**（默认）、**{{label:workspace.iconsOnly}}** 或 **{{label:workspace.textOnly}}**。窗口中的按钮也会采用你的选择。
 - **{{label:workspace.singleRow}}** 在放得下时把工具与工作区按钮放在同一行，放不下时恢复为两行。
-- **{{label:workspace.singleColumn}}** 在工具栏停靠在侧边或竖直浮动时起同样作用：用一列代替两列。它与 {{label:workspace.singleRow}} 是同一个选项，所以工具栏转向后仍然保留。
+- **{{label:workspace.singleColumn}}** 在工具栏停靠在侧边或竖直浮动时，放得下就排成一列，放不下就排成两列。它与 {{label:workspace.singleRow}} 是同一个选项，所以工具栏转向后仍然保留。
 - 把工具栏停靠到任意边缘，或用 **{{label:workspace.floatToolbar}}** 把它放到任意位置。你也可以拖动它的手柄使其浮动。
 - **{{label:workspace.collapseToolbar}}** 把浮动的工具栏收缩到手柄。停靠的工具栏不会收缩。收缩后，菜单只提供 **{{label:workspace.expandToolbar}}**。
 
@@ -71,7 +71,7 @@
 
 ## 你的排列 {#defaults}
 
-**{{label:workspace.options}}** 也可以通过右键点击工作区的空白处打开。
+右键点击工作区的空白处也会打开 **{{label:workspace.options}}**。
 
 - **{{label:workspace.saveMyDefault}}** 会保留此工作区的排列，包括表格列。**{{label:workspace.restoreMyDefault}}** 会恢复它。
 - **{{label:workspace.restoreOriginal}}** 会把此工作区恢复为 Phoenix 最初的排列，并重置其表格列。你的“我的默认布局”会保留。
@@ -79,7 +79,7 @@
 
 ## 排列如何保存 {#saved}
 
-你的排列会在你工作时保存，归属于你的 Home Assistant 用户。另一台电脑下次加载 Phoenix 时会采用它。手机保留自己的排列。最大化的窗口会按它在排列中的位置保存，而不是保存为最大化。
+Phoenix 会在你工作时为你的 Home Assistant 用户保存排列，另一台电脑下次加载 Phoenix 时会采用它。手机保留自己的排列。最大化的窗口会按它在排列中的位置保存，而不是保存为最大化。
 
 只要浏览器标签页保持打开，每个窗口还会记住你选中的行。如果你点击链接前往 Home Assistant 页面后再回来，仍会选中同一个发现、请求、更改、记录或配置文件。你打开的筛选器会保持打开并保留其值，即使重新加载页面也是如此。
 
@@ -97,11 +97,11 @@
 
 长列表一次显示 10 行。**{{label:common.loadMore}}** 会再添加 10 行，列表会在窗口内滚动，而不会变高。
 
-指南在列的底部打开。快速帮助和通知历史在手机上不可用。
+指南在列的底部打开。{{label:help.title}}和{{label:notifications.title}}在手机上不可用。
 
 ## 键盘 {#keyboard}
 
-F6 会移动到下一个区域：工具栏、按你看到的顺序排列的每个窗口、指南和 Agent Chat。Shift+F6 会反向移动。回到某个区域会回到你上次在该区域的位置，Tab 仍在其中的控件之间移动。
+F6 会移动到下一个区域：工具栏、按你看到的顺序排列的每个窗口、指南和{{label:shell.agentChat}}。Shift+F6 会反向移动。回到某个区域会回到你上次在该区域的位置，Tab 仍在其中的控件之间移动。
 
 每个菜单都可以用 Enter、空格或下方向键打开。使用方向键、Home 和 End 在其中移动，按 Escape 关闭。键盘的菜单键会打开焦点所在控件的菜单。
 

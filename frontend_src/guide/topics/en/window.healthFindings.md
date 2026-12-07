@@ -9,7 +9,7 @@ Severity depends on how soon something breaks and what it affects. With the defa
 
 When more than eight findings report the same problem, such as statistics whose entity is no longer recorded, they fold into one row. Select the row to act on all of them together, or expand it to see each finding separately.
 
-Findings the [review](guide:window.healthSummary#review) judged normal for this home, such as decorations unplugged out of season, fold into one **{{label:health.verdictExpected}}** row at the end. They stay in the list, but the severity counts and the toolbar badge leave them out. Expand the row and select a finding to see its reason.
+Findings the [review](guide:topic.healthReview#verdicts) judged normal for this home, such as decorations unplugged out of season, fold into one **{{label:health.verdictExpected}}** row at the end. They stay in the list, but the severity counts and the toolbar badge leave them out. Expand the row and select a finding to see its reason.
 
 Problems that share a cause are one finding. When a hub or an integration is down, its finding lists the devices behind it.
 
@@ -27,7 +27,7 @@ Open [{{label:health.ignoredTitle}}](guide:window.healthIgnored), [{{label:healt
 
 Saves the list as a CSV file with one line for every finding, even those folded into one row. To choose which findings go in, filter the list first.
 
-The file lists the most serious findings first and the {{label:health.verdictExpected}} ones last, in columns for {{label:health.exportColId}}, {{label:health.colItem}}, {{label:health.colSection}}, {{label:health.colSeverity}}, {{label:health.exportColVerdict}}, {{label:health.exportColSince}}, {{label:health.colProblem}}, {{label:health.exportColAction}}, {{label:health.colArea}}, and {{label:health.colStatus}}. The file leaves out the evidence that [{{label:health.detailsTitle}}](guide:window.healthDetails) shows.
+The file lists the most serious findings first and the {{label:health.verdictExpected}} ones last. Its columns are {{label:health.exportColId}}, {{label:health.colItem}}, {{label:health.colSection}}, {{label:health.colSeverity}}, {{label:health.exportColVerdict}}, {{label:health.exportColSince}}, {{label:health.colProblem}}, {{label:health.exportColAction}}, {{label:health.colArea}}, and {{label:health.colStatus}}. The file leaves out the evidence that [{{label:health.detailsTitle}}](guide:window.healthDetails) shows.
 
 If the list shows Security Checkup findings, Phoenix asks whether to put them in the file. If you plan to share the file, select **{{label:health.exportExclude}}**.
 

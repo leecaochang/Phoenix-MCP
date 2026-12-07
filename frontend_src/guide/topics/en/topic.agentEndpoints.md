@@ -73,7 +73,7 @@ POST   /api/phoenix-mcp/oauth/revoke
 - Phoenix accepts only S256 PKCE. If an app sends `resource`, it must be your address followed by `/api/phoenix-mcp`.
 - Authorize sends the browser to the Phoenix panel, where an administrator approves the sign-in for one key. It answers the same way whether or not a sign-in period is open. Authorization responses carry `iss`.
 - A code works once, within 60 seconds. A wrong client, redirect, resource, or PKCE verifier uses it up. Using a code again ends the sign-in it produced.
-- Access tokens (`phxo_`) last one hour. A tool call already running when the hour ends still finishes and answers. Each refresh replaces the refresh token (`phxr_`).
+- Access tokens (`phxo_`) last one hour, but a tool call already running when the hour ends still finishes and answers. Each refresh replaces the refresh token (`phxr_`).
 - Within 60 seconds, an app can use a replaced refresh token twice more, in case an answer got lost or it refreshed several times at once.
 - A fourth use, any later use, or reuse of an older refresh token ends the sign-in.
 - Revoke takes either token and ends the whole sign-in.
@@ -86,9 +86,9 @@ Related: [Apps that sign in with OAuth](guide:topic.connecting#oauth), [OAuth si
 
 ## Browser origins {#origin}
 
-The MCP endpoint refuses requests from web pages on other sites, on both POST and DELETE. A request whose `Origin` header isn't one of Home Assistant's own URLs answers `403` with `forbidden` and the message "Origin not allowed." Phoenix checks this before the key.
+The MCP endpoint and the context route refuse requests from web pages on other sites. If a request's `Origin` header isn't one of Home Assistant's own URLs, Phoenix answers `403` with `forbidden` and the message "Origin not allowed." It checks this before the key.
 
-Desktop and command-line apps send no `Origin`, so this doesn't affect them. The context route doesn't check the origin.
+Desktop and command-line apps don't send `Origin`, so this check doesn't affect them.
 
 ## The MCP endpoint {#mcp}
 

@@ -1,7 +1,7 @@
 ---
 { "id": "window.itemHistory", "title": "{{label:workspace.itemHistory}}", "parent": "workspace.changes", "order": 3, "keywords": ["版本", "時間軸", "較早"] }
 ---
-所選項目的每筆已記錄變更，最新的在前，並標記所選的那一筆。選擇一個變更進行比較，**{{label:workspace.previousRecord}}** 和 **{{label:workspace.nextRecord}}** 隨後會在此清單中移動。
+Phoenix 為你所選變更所屬的項目保留的每筆變更，最新的在前，並標記你所選的那一筆。選擇一個變更進行比較，**{{label:workspace.previousRecord}}** 和 **{{label:workspace.nextRecord}}** 隨後會在此清單中移動。
 
 當項目有不止一個變更時，此視窗會自行在{{label:shell.tabChanges}}清單下方開啟。如果你關閉了它，它會保持關閉；可從 **{{label:workspace.options}}** 重新開啟。
 

@@ -1,7 +1,7 @@
 ---
 { "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "检查", "扫描", "模型", "阈值", "类别", "安全", "安全检查"], "sectionKeywords": { "health": ["关闭", "健康工作区"], "health-model": ["账户", "模型", "提供商", "健康检查智能体", "摘要", "审阅"], "thresholds": ["电池", "离线", "闲置", "数据库"], "sections": ["关闭某个类别", "外部查询", "OSV"], "places": ["常用登录地点", "忘记", "登录地址"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
-开启或关闭健康检查，并选择它的模型、阈值和要扫描的类别。所有管理员共享这些设置，对阈值和类别的更改从下一次扫描开始生效。
+开启或关闭{{label:settings.healthLabel}}，并选择它的模型、阈值和要扫描的类别。所有管理员共享这些设置，对阈值和类别的更改从下一次扫描开始生效。
 
 ## {{label:settings.healthEnableLabel}} {#health}
 
@@ -13,7 +13,9 @@
 
 让每次扫描都包含[安全检查](guide:topic.healthSecurity#checks)。默认开启。
 
-它检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。它还会检查你的应用，以及取代 Home Assistant 部分功能的自定义集成。对于写在文件中的秘密，发现会显示它所在的位置，但从不显示值。
+它检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。它还会检查你的应用，以及取代 Home Assistant 部分功能的自定义集成。
+
+如果秘密写在文件中，发现会向你显示原样写出的那一行。智能体只看到秘密所在的位置，从不看到它的值。
 
 在 **{{label:health.setSections}}** 中的“{{label:health.securityTitle}}”下开启或关闭它的各个类别。关闭此开关会跳过这些类别，并隐藏“{{label:health.placesTitle}}”。
 
@@ -21,7 +23,7 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 
 ## 模型 {#health-model}
 
-在 **{{label:health.setAccount}}** 中选择 AI 账户。健康检查智能体在 Agent Chat 中使用它，Phoenix 也用它来[审阅](guide:window.healthSummary#review)并总结每次扫描。**{{label:health.setAccountChat}}**（默认）跟随 Agent Chat 使用的账户和模型。选择其他账户时，请在 **{{label:health.setModel}}** 中选择它的模型。
+在 **{{label:health.setAccount}}** 中选择 AI 账户。健康检查智能体在{{label:shell.agentChat}}中使用它，Phoenix 也用它来[审阅](guide:topic.healthReview)并总结每次扫描。**{{label:health.setAccountChat}}**（默认）跟随{{label:shell.agentChat}}使用的账户和模型。选择其他账户时，请在 **{{label:health.setModel}}** 中选择它的模型。
 
 审阅会在每个请求中发送许多发现，并要求对每一个给出判断。请选择能处理长请求和长回答的模型。
 
@@ -43,13 +45,15 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 
 要在每次扫描中跳过某个类别，请在 **{{label:health.setSections}}** 中关闭它的开关。{{label:health.coverage}} 随后会把它显示为“{{label:health.coverageOff}}”。
 
-除了你的 AI 账户之外，{{label:health.sectionOutside}} 是健康检查中唯一由 Phoenix 自己联系家外服务的类别。它默认关闭。它把自定义集成所用软件包的名称和版本发送给 OSV（一个公开的已知漏洞数据库）。
+除了调用你的 AI 账户之外，扫描只在 {{label:health.sectionOutside}} 类别中联系家外的服务，该类别默认关闭。该类别把自定义集成所用软件包的名称和版本发送给 OSV（一个公开的已知漏洞数据库）。
 
-它还会读取 Home Assistant 网站上的发行说明，看更新是否会破坏你使用的集成。为检查你手动安装的自定义集成，它会从 GitHub 下载 HACS 已移除存储库列表。两者都不发送任何关于你家的信息。
+它还会读取 Home Assistant 网站上的发行说明，看更新是否会破坏你使用的集成。为检查你手动安装的自定义集成，它会从 GitHub 下载 HACS 已移除存储库列表。这两个请求都不发送任何关于你家的信息。
 
 另有两个类别会向 Home Assistant 获取它可能从家外取得的信息。对于“{{label:health.sectionUpdates}}”，Phoenix 会获取每个待处理更新的发行说明，Home Assistant 可能会从 GitHub 或更新的发布者那里下载。对于“{{label:health.sectionSystem}}”，Phoenix 会获取你的备份列表，Home Assistant 会读取每个备份位置（例如 Home Assistant Cloud）来生成该列表。
 
 当 {{label:health.sectionOutside}} 和安全检查都开启时，Phoenix 最多每月下载一次 DB-IP 的免费位置数据，并且只在扫描或 {{label:health.placesTitle}} 列表有地址需要查询时才下载。它在家中用这份副本查询这些地址，因此没有任何地址离开你的网络。
+
+相关：[Phoenix 安装和连接的内容](guide:topic.footprint#contacts)
 
 ## {{label:health.placesTitle}} {#places}
 
@@ -60,5 +64,3 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 开启 {{label:health.sectionOutside}} 后，每个地址都会显示所在国家和网络所有者。选择 **{{label:health.placesForget}}** 删除一个地址，并在它询问时确认。如果某个会话仍在使用已忘记的地址，下一次扫描会把它报告为新地点。
 
 **{{label:health.placesForgetAll}}** 删除所有地址，下一次扫描会重新学习它们而不报告任何一个。忘记地址不需要审批，因为它只改变 Phoenix 自己的记录。
-
-[{{label:settings.killSwitchCard}}](guide:topic.killSwitch)开启时，你无法查看或忘记这些地址。

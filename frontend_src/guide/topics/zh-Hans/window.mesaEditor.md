@@ -15,7 +15,7 @@
 
 智能体可以如何更改策略覆盖的内容：
 
-- **{{label:mesa.modeAutonomous}}**：智能体无需询问你即可操作。如果隐私级别为 {{label:mesa.privRestricted}}，MESA 会把这些操作视为 {{label:mesa.modeConfirm}}。
+- **{{label:mesa.modeAutonomous}}**：用于你信任智能体自行更改的内容。如果{{label:mesa.fieldPrivacyLevel}}为 {{label:mesa.privRestricted}}，MESA 会把它们的操作视为 {{label:mesa.modeConfirm}}。
 - **{{label:mesa.modeConfirm}}**：用它亲自审批每个操作。只有在 MESA 强制执行时，操作才会等待你的审批。
 - **{{label:mesa.modeReadOnly}}**：即使 MESA 处于 {{label:settings.mesaModeAdvisory}} 模式，也会阻止更改。只有 {{label:settings.mesaModeOff}} 会解除阻止。
 - **{{label:mesa.modeProhibited}}**：用于智能体绝不能碰的内容。MESA 强制执行时会阻止对它的操作，在 {{label:settings.mesaModeAdvisory}} 模式下只会警告智能体。
@@ -37,7 +37,7 @@
 
 ## {{label:mesa.fieldTriggersAutomations}} {#triggers-automations}
 
-更改此项是否可能启动自动化。MESA 会用此项检查你的自动化。选择 **{{label:mesa.trigNone}}** 后，如果某个自动化的触发器或条件仍在使用它覆盖的内容，会在[{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation)中显示一条发现。默认为 {{label:mesa.trigUnknown}}。
+更改此项是否可能启动自动化。MESA 会用此项检查你的自动化。选择 **{{label:mesa.trigNone}}** 后，如果某个自动化的触发器或条件仍在使用它覆盖的内容，会在[{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation)中显示一条提示。默认为 {{label:mesa.trigUnknown}}。
 
 ## 描述效果 {#effect}
 
@@ -57,7 +57,7 @@
 
 保存会用表单显示的内容替换整个策略。表单不显示的字段，例如导入的声明限制或时间窗口，会被移除。供应商策略会变为你自己的策略。
 
-相关：[{{label:workspace.profileEditor}}无法设置什么](guide:topic.mesaRules#not-in-editor)
+相关：[{{label:workspace.profileEditor}}无法设置什么](guide:topic.mesaCoverage#not-in-editor)
 
 ### 触发警告 {#save-warnings}
 

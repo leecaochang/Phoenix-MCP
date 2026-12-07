@@ -84,7 +84,7 @@ describe("friendlyReason", () => {
 
   it("maps known reason slugs to readable labels", () => {
     expect(friendlyReason(rec({ closure_reason: "capability_denied" }))).toBe("Capability was denied");
-    expect(friendlyReason(rec({ closure_reason: "kill_switch" }))).toBe("Kill switch engaged");
+    expect(friendlyReason(rec({ closure_reason: "kill_switch" }))).toBe("Kill switch active");
     expect(friendlyReason(rec({ closure_reason: "agent_chat_ended" }))).toBe("Agent Chat stopped waiting for approval");
     expect(friendlyReason(rec({ closure_reason: "approval_format_incompatible" }))).toBe("Cancelled after upgrade because the approval format is incompatible");
   });

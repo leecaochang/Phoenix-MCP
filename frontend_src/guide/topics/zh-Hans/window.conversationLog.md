@@ -13,9 +13,9 @@
 
 每行显示最先询问的内容、结果、来源，以及它包含多少轮次、工具调用和更改。选择一行，即可在[{{label:workspace.logDetails}}](guide:window.logDetails)中阅读它。
 
-显示工具名称而不是提示词的行，是来自 MCP 客户端、Assist 或 Home Companion 的工具调用。它们不会传递用户说的话。
+显示工具名称而不是提示词的行，是来自 MCP 客户端、Assist 或 Home Companion 的工具调用。这些客户端不会发送用户说的话。
 
-列表显示 25 个对话；选择 **{{label:common.loadMore}}** 加载更多。按最新优先之外的任何顺序排序，只会对已加载的行排序。
+列表每次显示 25 个对话。选择 **{{label:common.loadMore}}** 加载更多。按其他列排序前，先加载所需的全部对话，因为排序只涵盖已加载的行。
 
 ## {{label:logs.filters}} {#filters}
 

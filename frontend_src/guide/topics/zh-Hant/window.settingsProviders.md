@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsProviders", "title": "{{label:workspace.aiProviders}}", "parent": "workspace.settings", "order": 1, "keywords": ["API 金鑰", "模型", "LLM", "帳戶", "額度", "TypeSafe", "JEV", "Clef", "Gemini Decision"], "sectionKeywords": { "provider-add": ["新帳戶", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通義千問", "千問", "阿里雲百煉", "百煉", "智譜", "月之暗面", "騰訊雲", "小米", "離線", "本機模型", "價格", "計費"], "decision-threshold": ["threshold", "confidence", "probability", "0.90"], "decision-provider": ["TypeSafe", "JEV", "快速路徑", "OpenCode", "System One", "Gemini Decision", "GPT Luna Decision", "Cloudflare", "Workers AI", "Clef", "Clef Flash", "帳戶 ID", "谷歌", "OpenAI Decisions", "gpt-6-luna", "Local / System One", "llama.cpp", "OLLAMA_KEEP_ALIVE", "本機 / System One"], "tool-loading": ["load_tools", "延遲載入", "工具搜尋", "token", "工具太多", "上下文"] } }
+{ "id": "window.settingsProviders", "title": "{{label:workspace.aiProviders}}", "parent": "workspace.settings", "order": 1, "keywords": ["API 金鑰", "模型", "LLM", "帳戶", "額度", "TypeSafe", "JEV", "Clef", "Gemini Decision"], "sectionKeywords": { "provider-add": ["新帳戶", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通義千問", "千問", "阿里雲百煉", "百煉", "智譜", "月之暗面", "騰訊雲", "小米", "離線", "本機模型", "價格", "計費"], "decision-threshold": ["threshold", "confidence", "probability", "0.90"], "decision-provider": ["TypeSafe", "JEV", "快速路徑", "OpenCode", "Cloudflare"], "tool-loading": ["load_tools", "延遲載入", "工具搜尋", "token", "工具太多", "上下文"] } }
 ---
 新增 Phoenix 使用的 AI 帳戶。每個帳戶需要 API 金鑰，或者對於本機模型，需要伺服器位址。
 
@@ -17,17 +17,11 @@
 
 從提供者提供的模型中選擇。無法使用工具的模型會顯示為灰色，因為 Phoenix 需要工具來執行操作。
 
-**{{label:settings.agentcliModelAuto}}** 使用適合代理工作的目前模型，略過預覽版和已宣布停用的模型。如果你自己選擇模型，Phoenix 會一直保留它，直到提供者停用它。
-
-之後會切換到提供者指定的後續模型。沒有的話，切換到同系列中最新的模型，再沒有就切換到同一檔次中最新的模型，例如另一個 Haiku 模型。
-
-如果都沒有，Phoenix 會保留已停用的模型並顯示警告，請另選一個模型。
-
-名稱以 `:free` 結尾的模型只會切換到另一個免費模型。在本機 Ollama 伺服器上，Phoenix 只在同一系列內切換，**{{label:settings.agentcliModelAuto}}** 也從不選擇雲端模型。
-
-Google 仍列出一些較舊的 Gemini 模型，但由較新的模型代為回答，並依較新模型的價格計費。帳戶選項和模型清單會寫出實際回答的模型。**{{label:settings.agentcliModelAuto}}** 會略過這些模型。
+**{{label:settings.agentcliModelAuto}}** 使用適合代理工作的目前模型。如果你自己選擇模型，Phoenix 會一直保留它，直到提供者停用它，然後切換到替代模型。如果沒有替代模型，Phoenix 會保留已停用的模型並顯示警告。請另選一個模型。
 
 當 **{{label:settings.agentcliVerifyOptions}}** 開啟時，儲存時還會檢查模型支援哪些選項。這會消耗少量 API 額度。
+
+相關：[Phoenix 如何選擇模型](guide:topic.modelChoice)
 
 ### {{label:settings.accountRefreshModels}} {#refresh-models}
 
@@ -39,27 +33,27 @@ Google 仍列出一些較舊的 Gemini 模型，但由較新的模型代為回�
 
 這會消耗少量額度，因此 Phoenix 會先詢問。將指標懸停在按鈕上可查看上次執行的時間。
 
-Microsoft Azure、Amazon Bedrock、Infron、NVIDIA NIM、OpenCode 和 Tencent Cloud TokenHub 的模型在檢測之前不顯示思考層級。在 Agent Chat 的下拉選單中選擇這樣的模型時，Agent Chat 會直接檢測一次，不再詢問。
+Microsoft Azure、Amazon Bedrock、Infron、NVIDIA NIM、OpenCode 和 Tencent Cloud TokenHub 的模型在檢測之前不顯示思考層級。在 {{label:shell.agentChat}} 的下拉選單中選擇這樣的模型時，{{label:shell.agentChat}} 會直接檢測一次，不再詢問。
 
 ### 移除帳戶 {#remove-account}
 
 移除帳戶會刪除其儲存的金鑰。你需要先就地確認。
 
-如果語音智慧體、{{label:settings.aiTaskCard}}或{{label:settings.aiImageCard}}使用了該帳戶，它們會失去它，Phoenix 會移除為它們建立的 Assist 助理和實體。如果該助理是唯一的一個，Home Assistant 會保留它。
+如果{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}或{{label:settings.aiImageCard}}使用了該帳戶，它們會失去它。Phoenix 也會移除為它們建立的語音助理和實體。如果該語音助理是唯一的一個，Home Assistant 會保留它。
 
-相關：[語音智慧體](guide:window.settingsHome#voice-agent)、[{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task)、[{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image)
+相關：[{{label:settings.voiceCard}}](guide:window.settingsHome#voice-agent)、[{{label:settings.aiTaskCard}}](guide:window.settingsHome#ai-task)、[{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image)
 
 ### {{label:settings.toolLoadingLabel}} {#tool-loading}
 
-決定 Agent Chat、語音智慧體和{{label:settings.aiTaskCard}}如何把存取金鑰的工具交給此帳戶的模型。
+設定 {{label:shell.agentChat}}、{{label:settings.voiceCard}}和{{label:settings.aiTaskCard}}是一次全部還是分批把存取金鑰的工具傳送給此帳戶的模型。
 
-**{{label:settings.toolLoadingAuto}}**（預設）只傳送一小組常用工具，其餘工具依群組列出。請求需要時，模型會載入更多工具。存取金鑰的工具數量多或體積大，或工具數超過提供者能接受的數量時，Phoenix 才這樣做；否則會一次傳送所有工具。
-
-分批載入讓每個請求傳送的 token 少得多，結果相同。請求需要尚未載入的工具時，會多一步。語音智慧體一開始就帶有裝置控制工具，因此語音命令不用等這一步。
+**{{label:settings.toolLoadingAuto}}**（預設）在存取金鑰的工具數量多或體積大，或工具數超過提供者能接受的數量時，分批載入工具。否則，Phoenix 會一次傳送所有工具。
 
 **{{label:settings.toolLoadingAlways}}** 無論工具多少都分批載入。**{{label:settings.toolLoadingNever}}** 一律傳送全部工具，但[只接受 128 個工具的提供者](guide:topic.aiProviders#tool-limits)除外。
 
-分批載入工具不會給模型更多權限，Phoenix 照常檢查每次呼叫。{{label:personas.home_companion.label}} 金鑰不受{{label:settings.toolLoadingLabel}}設定影響。
+{{label:personas.home_companion.label}} 金鑰不受{{label:settings.toolLoadingLabel}}設定影響。
+
+相關：[分批載入工具](guide:topic.toolLoading)
 
 ## 新增帳戶 {#provider-add}
 
@@ -94,21 +88,11 @@ Phoenix 會按排程重新讀取每個 AI 帳戶的模型清單。這能讓清�
 
 它與 **{{label:routing.enableChat}}** 和 **{{label:routing.enableVoice}}** 搭配使用。Phoenix 會先嘗試 Home Assistant 自己的句子比對，決策提供者處理句子比對遺漏的命令。
 
-從以下決策提供者中選擇：
-
-- Cloudflare / Clef：Workers AI 上的 Clef 或 Clef Flash，使用你的 Cloudflare 帳戶 ID 和 API 權杖。
-- Google / Gemini Decision：Google 的 Gemini Decision 模型，使用 Gemini API 金鑰。
-- {{label:settings.providerLocalSystemOne}}：你自己伺服器上的決策模型，例如 Ollama 或 llama.cpp。Ollama 請設定 `OLLAMA_KEEP_ALIVE` 保持模型載入，並把 `num_ctx` 調到 `16384`。`d3` 的 `num_batch` 也一樣。
-- Microsoft / Decision：Azure AI Foundry 中的 Microsoft-Decision-1，使用資源的端點和金鑰。
-- OpenAI / Decisions：OpenAI 的 gpt-6-luna 決策模型，使用 OpenAI API 金鑰。
-- OpenCode / System One：JEV、Gemini Decision 或 GPT Luna Decision，使用 OpenCode Console API 金鑰。
-- TypeSafe / JEV：TypeSafe 的 JEV 模型，使用 TypeSafe API 金鑰。其 jev-preview 模型只觀察，從不執行命令。
+決策提供者來自 Cloudflare、Google、Microsoft、OpenAI、OpenCode 和 TypeSafe，也可以在你自己的伺服器上執行。[選擇決策提供者](guide:topic.decisionProviders)列出了每個提供者及其所需資訊。
 
 新增一個帳戶並選擇其模型。同一時間只能使用一個決策提供者。每個帳戶的名稱旁會顯示其模型。一台本機伺服器可以有多個帳戶，每個模型一個。
 
 決策帳戶與同一家公司的任何 AI 提供者帳戶彼此獨立。如果你已經在 AI 提供者中使用該金鑰，也必須在此再次新增。
-
-除 Microsoft / Decision 外，所有決策提供者也會處理依賴對話內容的後續訊息。使用 {{label:settings.providerLocalSystemOne}} 時，只有 clef 模型會處理。參見[後續訊息](guide:topic.commandRouting#follow-ups)。{{label:settings.providerLocalSystemOne}} 和 Microsoft / Decision 還會把帶數值的命令（例如亮度）交給你的 AI 模型。
 
 若要使用它，請選擇其帳戶。選擇 **{{label:routing.noProvider}}** 可停止使用它；命令隨後只依賴句子比對。
 
@@ -128,9 +112,7 @@ Phoenix 會按排程重新讀取每個 AI 帳戶的模型清單。這能讓清�
 
 閾值越低，決策提供者自己處理的命令越多，轉給你的主 AI 模型的命令越少。這也可能讓更多錯誤通過，具體取決於模型。
 
-決策提供者會先對照對話檢查後續訊息：這則訊息是否是真正的請求、之前的指示是否排除了它，以及「它」指的是什麼。無論閾值是多少，這項檢查始終至少需要 0.90。
-
-決策提供者選擇裝置和操作時，仍然使用該閾值。
+決策提供者會對照對話檢查後續命令。無論閾值是多少，這項檢查始終至少需要 0.90，但決策提供者選擇裝置和操作時，仍然使用該閾值。
 
 ## {{label:routing.connectionSettings}} {#decision-connection}
 

@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.my", "title": "My Workspace", "order": 70, "keywords": ["favorites", "personal", "custom layout"], "sectionKeywords": { "adding": ["add to my workspace", "copy"], "removing": ["close", "remove"], "scrolling": ["vertical scrolling", "taller"], "chat": ["agent chat", "dock", "float agent chat"], "phones": ["mobile"] }, "covers": ["frontend_src/shell/Shell.tsx", "frontend_src/shell/workspaces.tsx", "frontend_src/shell/chatDock.tsx"] }
 ---
-My Workspace gathers the windows you use most from the other workspaces. It starts empty.
+{{label:workspace.myWorkspace}} gathers the windows you use most from the other workspaces. It starts empty.
 
 Related: [Working with Windows](guide:topic.windows)
 
@@ -9,7 +9,7 @@ Related: [Working with Windows](guide:topic.windows)
 
 Select **{{label:workspace.addToMy}}** in a window's menu to copy it here. The original stays in its own workspace. Both copies show the same selected record, but each keeps its own filters, columns, and size.
 
-The first window fills the workspace. Each window you add after it goes beside or under the others, so the workspace grows a row at a time.
+The first window fills the workspace. Each window you add after it goes beside or under the others.
 
 ## Removing a window {#removing}
 
@@ -19,7 +19,9 @@ Select **{{label:workspace.saveMyDefault}}** here to keep the arrangement and it
 
 ## {{label:workspace.verticalScrolling}} {#scrolling}
 
-Lets the workspace grow taller and scroll. Off by default. While it's off, the windows share the screen's height. When you turn it on from any window's menu here, each window gets back the height it had the last time it was on, or at least its default height.
+Lets the workspace grow taller and scroll. Off by default. While it's off, the windows share the screen's height.
+
+Turn it on from any window's menu here. Each window gets back its height from the last time scrolling was on, or at least its default height if it has none.
 
 With it on, drag the border under a window to make it taller.
 
@@ -31,4 +33,4 @@ If you closed {{label:agentchat.title}} somewhere else, it stays closed. To open
 
 ## On a phone {#phones}
 
-On a phone, you add and remove windows the same way. A phone keeps its own My Workspace, and you can't add {{label:agentchat.title}} to it.
+On a phone, you add and remove windows the same way. A phone keeps its own {{label:workspace.myWorkspace}}, and you can't add {{label:agentchat.title}} to it.

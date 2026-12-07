@@ -117,7 +117,7 @@ MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。
 | 404 | `not_found` | `adminError.approvalCredentialEnded` | 請求到達之後金鑰已輪換，或發出請求的 OAuth 登入已結束。Phoenix 以 `cancelled` 關閉核准，原因為 `access_key_rotated` 或 `oauth_sign_in_ended`。 |
 | 403 | `forbidden` | `adminError.approvalCapabilityDenied` | 此金鑰的能力現在設為{{label:caps.modeDeny}}。Phoenix 以 `failed` 關閉核准，原因為 `capability_denied`。 |
 | 503 | `service_unavailable` | `adminError.killSwitchEngaged` | 緊急停止開關已開啟。Phoenix 以 `cancelled` 關閉核准，原因為 `kill_switch`。 |
-| 409 | `conflict` | `adminError.healthDisabled` | 該請求是健康檢查修復，且{{label:settings.healthEnableLabel}}已關閉。Phoenix 以 `cancelled` 關閉核准，原因為 `health_disabled`。沒有執行任何操作。 |
+| 409 | `conflict` | `adminError.healthDisabled` | 該請求是健康檢查修復，且{{label:settings.healthLabel}}已關閉。Phoenix 以 `cancelled` 關閉核准，原因為 `health_disabled`。沒有執行任何操作。 |
 | 503 | `service_unavailable` | `adminError.approvalRecordFailed` | Phoenix 無法儲存執行標記。沒有執行任何內容，核准仍為待處理。 |
 | 400 | `invalid_request` | `adminError.approvalExecutorMissing` | Phoenix 沒有執行此工具的方式。沒有執行任何內容。 |
 | 500 | `internal_error` | `adminError.approvalExecutionUncertain` | 執行引發錯誤。Phoenix 以 `failed` 關閉核准，原因為 `execution_interrupted`，你無法再核准它。 |

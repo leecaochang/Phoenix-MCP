@@ -47,7 +47,7 @@ Related: [Health sections](guide:window.settingsHealth#sections)
 
 ## What the Security Checkup reads {#health-reads}
 
-The Security Checkup reads more than any agent can: Home Assistant's users, sign-in records, the records of its long-lived access tokens, and YAML files. It reports where a secret sits, never its value.
+The Security Checkup reads more than any agent can: Home Assistant's users, sign-in records, the records of its long-lived access tokens, and YAML files. It shows an administrator each line a secret is written on. The agent learns only where the secret sits, never its value.
 
 Only administrators see the findings, and no access key you create can read them. When the Health agent runs on an AI model in the cloud, it sees these findings with names and IP addresses hidden.
 

@@ -2900,14 +2900,14 @@ async def _tool_wait_for_esphome_job(
                 nxt = await _esphome_dependent_job(hass, url, rel, str(watching.get("job_id") or ""))
                 if nxt is None or nxt.get("status") in _ESPHOME_JOB_TERMINAL:
                     break
-                watching, phase = nxt, "Flashing"
+                watching, phase = nxt, "Installing"
                 continue
 
             _set_progress_status(
                 _esphome_progress_message(watching, rel, phase), total=float(timeout),
                 key=(
                     "agentchat.progress.esphomeFlashing"
-                    if phase == "Flashing"
+                    if phase == "Installing"
                     else "agentchat.progress.esphomeCompiling"
                 ),
                 params={

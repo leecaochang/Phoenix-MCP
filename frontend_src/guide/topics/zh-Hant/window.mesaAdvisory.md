@@ -7,9 +7,9 @@ MESA 在檢查你的策略和自動化時注意到的事情。視窗僅在有事
 
 使用模板或藍圖的自動化，因此 MESA 無法讀取它們觸及的每個實體。開啟 **{{label:mesa.viewAutomationDetails}}** 可列出它們。你不需要做任何事。
 
-## 觸發發現 {#validation}
+## 觸發提示 {#validation}
 
-某實體的策略說 {{label:mesa.fieldTriggersAutomations}} 為 {{label:mesa.trigNone}}，但有自動化使用了它。在觸發器中這是錯誤，在條件中是警告。每筆發現都會說明要變更什麼，在策略中還是在自動化中。
+某實體的策略說 {{label:mesa.fieldTriggersAutomations}} 為 {{label:mesa.trigNone}}，但有自動化使用了它。在觸發器中這是錯誤，在條件中是警告。每筆提示都會說明要變更什麼，在策略中還是在自動化中。
 
 相關：[{{label:mesa.fieldTriggersAutomations}}](guide:window.mesaEditor#triggers-automations)
 
@@ -19,8 +19,8 @@ MESA 在檢查你的策略和自動化時注意到的事情。視窗僅在有事
 
 ## {{label:mesa.dismiss}} {#dismiss}
 
-在此瀏覽器中隱藏一組發現。當新發現加入該組時，它會再次出現。在 **{{label:mesa.menu}}** 選單中選擇 **{{label:mesa.restoreNotices}}** 可再次看到已忽略的發現。
+在此瀏覽器中隱藏一組提示。當新提示加入該組時，它會再次出現。在 **{{label:mesa.menu}}** 選單中選擇 **{{label:mesa.restoreNotices}}** 可再次看到已忽略的提示。
 
-## 發現何時更新 {#refresh}
+## 提示何時更新 {#refresh}
 
-MESA 會在 Home Assistant 啟動、自動化重新載入，以及你在 Phoenix 中儲存、刪除或匯入策略時再次檢查，因此已修復的發現會消失。**{{label:mesa.rescan}}** 會立即再次檢查。
+MESA 會在 Home Assistant 啟動、自動化重新載入，以及你在 Phoenix 中儲存、刪除或匯入策略時再次檢查，因此已修復的提示會消失。**{{label:mesa.rescan}}** 會立即再次檢查。

@@ -9,7 +9,7 @@ Phoenix 自己無法解決的事情。有內容需要檢查時，視窗會出現
 
 項目會註明存取金鑰、工具以及開始時間。結果未知的行事曆變更也會以相同方式列出。
 
-在你審核之前，該存取金鑰無法再做任何變更。用它連線的應用程式仍可使用讀取工具。{{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}會拒絕使用該金鑰的每個請求，即使只是一個問題。
+在你審核之前，該存取金鑰無法再做任何變更。用它連線的應用程式仍可使用讀取工具。{{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}會拒絕每個需要 AI 模型的請求，即使只是一個問題。
 
 Phoenix 在寫入任何內容之前就拒絕的變更不會列出，你拒絕的變更也不會。如果應用程式在等待你核准時中斷連線，該請求不會列在這裡，而是保留在{{label:shell.tabApprovals}}中。
 
@@ -23,7 +23,7 @@ Phoenix 在寫入任何內容之前就拒絕的變更不會列出，你拒絕的
 
 ## 需要修復的問題 {#problems}
 
-- {{label:attention.mesaTitle}}：MESA 開啟時，Phoenix 會暫停受保護的變更。請檢查 Home Assistant 日誌。如果日誌提示策略儲存已損壞，請[依復原步驟操作](guide:topic.mesaRules#storage)。然後從 **設定** > **裝置與服務** 重新載入 Phoenix。
+- {{label:attention.mesaTitle}}：MESA 開啟時，Phoenix 會暫停受保護的變更。請檢查 Home Assistant 日誌。如果日誌提示策略儲存已損壞，請[依復原步驟操作](guide:topic.mesaCoverage#storage)。然後從 **設定** > **裝置與服務** 重新載入 Phoenix。
 - {{label:attention.mesa_renameTitle}}：該策略仍然適用。若要以新 ID 儲存它，請在 Home Assistant 記錄中尋找儲存錯誤。然後從 **設定** > **裝置與服務** 重新載入 Phoenix。
 - {{label:attention.calendar_storageTitle}}：行事曆變更會暫停，直到 Phoenix 能再次讀取其儲存的行事曆歷史。請在 Home Assistant 記錄中尋找儲存錯誤。
 - {{label:attention.audit_storageTitle}}：最近的稽核條目只保存在記憶體中，重新啟動會遺失它們。重新啟動前，請在 Home Assistant 記錄中尋找磁碟或儲存錯誤並修復它。

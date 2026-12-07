@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "step": ["上一筆", "下一筆", "記錄"], "evidence": ["詳細資訊", "電池圖表", "剩餘天數", "虛線", "圖表", "讀數", "離線", "每小時狀態"], "judgement": ["判斷", "可能正常", "需要處理", "推翻", "理由"], "actions": ["工具列", "跟進", "詢問", "忽略", "重新檢查", "開啟", "審閱", "移除", "建議的區域", "分組"] } }
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["證據", "電池圖表", "修復"], "sectionKeywords": { "step": ["上一筆", "下一筆", "記錄"], "evidence": ["詳細資訊", "圖表", "日誌摘錄", "當機"], "judgement": ["判斷", "可能正常", "需要處理", "推翻"], "actions": ["工具列", "跟進", "詢問", "忽略", "重新檢查", "開啟", "審閱", "移除", "建議的區域", "分組"] } }
 ---
 這個視窗顯示單一發現：哪裡出了問題、從何時開始，以及該怎麼處理。
 
@@ -23,36 +23,19 @@
 
 選擇實體 ID 可在 Home Assistant 中開啟其設定，選擇其複製按鈕可複製它。日誌摘錄中提到的裝置會開啟其裝置頁面。
 
-電池發現會繪製過去 90 天的電量圖表，並以一條虛線標出其趨勢到達 [{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds) 中設定之電量的位置。
+有些發現帶有圖表，例如電池發現或讀數卡住的發現。要查看某個點的數值，請將滑鼠停在圖表上，或聚焦圖表後使用方向鍵。要一次查看所有數值，請選擇 **{{label:health.chartTable}}**。
 
-其他一些發現也有圖表：
-
-- 讀數卡住或超出常見範圍時，圖表會顯示感測器過去 14 天的讀數。對於超出範圍的讀數，圖表還會標出這類感測器常見範圍的最低值和最高值。
-- 斷線和離線裝置會顯示過去 14 天，每天一列。裝置每次離線都有一個標記，因此每晚同一時間的斷線會上下對齊。
-- 對於斷線，發現只統計掃描前 7 天內持續 30 分鐘或更短的斷線，圖表會醒目顯示這些斷線。
-- 塞滿資料庫的實體會以圖表顯示它在過去 7 天每小時記錄了多少筆狀態。
-
-要查看某個點的數值，請將滑鼠停在圖表上，或聚焦圖表後使用方向鍵。要一次查看所有數值，請選擇 **{{label:health.chartTable}}**。
+相關：[發現圖表](guide:topic.healthCharts)
 
 ## 審閱 {#judgement}
 
-如果[審閱](guide:window.healthSummary#review)判斷該發現確有問題，頂部一列會顯示「{{label:health.verdictReal}}」。如果審閱改變了嚴重程度，你看到的就是審閱給出的嚴重程度。
+如果[審閱](guide:topic.healthReview#verdicts)判斷了該發現，頂部一列會顯示它的判斷，「{{label:health.sectionWhy}}」部分會顯示它提供的理由。
 
-判斷為「{{label:health.verdictExpected}}」時，它會取代嚴重程度；判斷為「{{label:health.verdictUnsure}}」時，它會顯示在嚴重程度旁邊。如果審閱提供了理由，「{{label:health.sectionWhy}}」部分會顯示它。
+審閱可能會出錯。如果它把真正的問題判斷為「{{label:health.verdictExpected}}」，請選擇 **{{label:health.markReal}}**，這也會恢復規則給出的嚴重程度。如果它標記的是你家中正常的情況，請選擇 **{{label:health.markFine}}**。只有判斷為「{{label:health.verdictExpected}}」時，工具列才會顯示 **{{label:health.markReal}}**。其他判斷都顯示 **{{label:health.markFine}}**。
 
-對於許多問題，「{{label:health.sectionWhy}}」部分還會說明它們通常由什麼引起，或者為什麼重要。判斷為「{{label:health.verdictExpected}}」時，它會省略這部分，只顯示審閱給出的理由。
+如果你同意審閱的結果，請選擇 **{{label:health.useReviewerVerdict}}**，移除管理員的判斷並重新顯示審閱的判斷。只有發現帶有管理員判斷時，這個按鈕才會出現。
 
-審閱從不判斷安全發現。
-
-如果判斷為「{{label:health.verdictExpected}}」，「{{label:health.sectionTodo}}」部分會說明目前無需操作，並給出問題持續發生時應採取的步驟。
-
-審閱也可能指出幾個發現共有的原因。在[摘要](guide:window.healthSummary#review)中，該原因會作為標題，列在它所解釋的那組發現上方。只有當審閱沒有給該發現單獨的理由時，「{{label:health.sectionWhy}}」部分才會顯示這個共同原因。
-
-審閱可能會出錯。如果它把真正的問題判斷為「{{label:health.verdictExpected}}」，請選擇 **{{label:health.markReal}}**，這也會恢復規則給出的嚴重程度。如果它標記的是你家中正常的情況，請選擇 **{{label:health.markFine}}**。只有判斷為「{{label:health.verdictExpected}}」時，工具列才會顯示 **{{label:health.markReal}}**；其他判斷都顯示 **{{label:health.markFine}}**。
-
-你的判斷會為所有管理員取代審閱的判斷，並在該發現存在期間一直有效。只要你的判斷還在，之後的審閱都會略過這個發現。
-
-一個發現只保留一位管理員的判斷，以最後設定的人為準。如果你同意審閱的結果，請選擇 **{{label:health.useReviewerVerdict}}**，移除該判斷並重新顯示審閱的判斷。只有發現帶有管理員判斷時，這個按鈕才會出現。
+相關：[發現的判斷](guide:topic.healthVerdicts)
 
 ## 在發現之間切換 {#step}
 
@@ -60,7 +43,7 @@
 
 ## 操作 {#actions}
 
-視窗頂端的工具列顯示適用於這個發現的操作。對於包含多個發現的一列，其操作會一次套用到所有這些發現。
+工具列顯示適用於這個發現的操作。對於包含多個發現的一列，其操作會一次套用到所有這些發現。
 
 - 選擇 **{{label:health.toolAsk}}**，讓健康檢查智慧體提出修復方案供你核准；如果 Phoenix 沒有修復方式，則由它解釋該發現。對於 MESA 禁止的裝置，代理看不到該發現，請自行修復。
 - 要自行修復，請選擇 **{{label:health.toolOpenInHa}}**。對於 Phoenix 自己的存取金鑰，**{{label:health.viewAccessKey}}** 會在{{label:shell.tabAccessKeys}}中開啟該金鑰。

@@ -1,31 +1,26 @@
 ---
-{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "after": ["upgrade", "persona", "right away"], "adds": ["write files", "capability", "core configuration", "Health repair", "badge", "debug logs"], "switch": ["install", "Add from link", "GitHub link", "uninstall", "repair"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
+{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "adds": ["write files", "capability", "core configuration", "Health repair", "badge", "debug logs", "upgrade", "persona", "right away"], "switch": ["install", "Add from link", "GitHub link", "uninstall", "repair"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
 ---
-Phoenix MCP Pro is the edition of Phoenix MCP you add to the Marketplace from its GitHub link. It adds tools the Marketplace edition doesn't allow, such as writing files and changing YAML configuration and ESPHome device files. Access keys, permissions, MESA, and approvals work the same way in both editions.
+Phoenix MCP Pro is the edition of Phoenix MCP you add to the Marketplace from its GitHub link. It adds tools the Marketplace edition doesn't have, such as writing files and changing YAML configuration and ESPHome device files. Access keys, permissions, MESA, and approvals work the same way in both editions.
 
 ## What Pro adds {#adds}
 
-Each Pro tool needs its own capability, which starts at {{label:caps.modeDeny}} unless the key's persona includes it. Pass-through never allows one.
+Each Pro tool needs a Pro capability, and pass-through never allows one. After you switch and Home Assistant restarts, keys that use [a persona with Pro capabilities](guide:window.persona#pro) get them, each set to {{label:caps.modeConfirm}}. Every other Pro capability stays at {{label:caps.modeDeny}} until you change it in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities).
 
-Use [{{label:caps.cap_file_write.label}}](guide:window.capabilities#file-write) for text files such as custom cards, themes, and templates. Use [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write) for your YAML configuration and [{{label:caps.cap_esphome_write.label}}](guide:window.capabilities#esphome-write) for ESPHome device files, including renaming a device. [{{label:caps.cap_core_config.label}}](guide:window.capabilities#core-config) is for the home location, time zone, and units.
+Each of these Pro capabilities covers one kind of change:
 
-In Pro, Health can repair findings that need a YAML edit, such as [excluding a noisy entity from the Recorder](guide:topic.healthChecks#database) or [removing trusted networks](guide:topic.healthSecurity#repairs). Each repair waits for your approval.
+- [{{label:caps.cap_file_write.label}}](guide:window.capabilities#file-write): text files such as custom cards, themes, and templates
+- [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write): your YAML configuration
+- [{{label:caps.cap_esphome_write.label}}](guide:window.capabilities#esphome-write): ESPHome device files, including renaming a device
+- [{{label:caps.cap_core_config.label}}](guide:window.capabilities#core-config): the home location, time zone, country, currency, language, and unit system
 
-Pro also keeps an [Agent Chat reply running](guide:window.agentChat#privacy) while its page is hidden. Pro can also [capture debug logs from every integration](guide:window.settingsLogs#debug-capture-all) for the access keys you allow to read them.
+In Pro, Health can repair findings that need a YAML edit, such as [excluding a noisy entity from the Recorder](guide:topic.healthChecks#database) or [removing trusted networks](guide:topic.healthSecurity#repairs). It can also fix automations, scripts, and scenes in files that `configuration.yaml` includes. Each repair waits for your approval.
+
+Pro also keeps an [{{label:agentchat.title}}](guide:topic.agentChatStorage#keep-connected) reply running while its page is hidden. This and the Health repairs work after the restart, with no setup.
+
+For debug logs from every integration except Phoenix MCP, turn on [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) and set {{label:caps.cap_debug_read.label}} to {{label:caps.modeAllow}} for each key that reads them.
 
 A {{label:guide.proBadge}} badge in the Guide marks the sections that only Pro has.
-
-## After you switch {#after}
-
-After Home Assistant restarts, these parts of Pro work straight away:
-
-- Health can repair findings that need a YAML edit, including automations, scripts, and scenes in files that `configuration.yaml` includes.
-- {{label:agentchat.title}} keeps a reply running while its page is hidden.
-- Keys that use [a persona with Pro capabilities](guide:window.persona#pro) get them, each set to {{label:caps.modeConfirm}}.
-
-Every other Pro capability stays at {{label:caps.modeDeny}} until you change it in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities).
-
-For debug logs from every integration, turn on [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) and give a key {{label:caps.cap_debug_read.label}}.
 
 ## Switching to Pro {#switch}
 
@@ -37,7 +32,7 @@ Pro replaces the Marketplace edition, so you can't install both. Your access key
 
 [{{label:settings.about}}](guide:window.settingsGeneral#about) shows which edition is running.
 
-If you install Pro without uninstalling Phoenix MCP first, Home Assistant shows a repair. The Marketplace still lists the Marketplace edition, and its next update replaces Pro. To fix the repair, do steps 1 to 3.
+If you install Pro without uninstalling Phoenix MCP first, Home Assistant shows a repair. The Marketplace still lists Phoenix MCP as installed, and its next update replaces Pro. To clear the repair, follow steps 1 to 3.
 
 ## Going back {#back}
 

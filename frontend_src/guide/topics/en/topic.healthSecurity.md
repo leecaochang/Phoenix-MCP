@@ -1,7 +1,7 @@
 ---
 { "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "app", "add-on", "protection mode", "Docker API", "AppArmor", "port", "custom integration", "override", "websocket command", "middleware", "sign-in provider", "removed", "Marketplace", "HACS", "alert"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "turn protection on", "repair", "remove trusted networks", "move to secrets", "remove address", "Pro"] } }
 ---
-With the [Security Checkup](guide:window.settingsHealth#security) on, each scan also checks who can sign in to Home Assistant, from where, and how it can be reached. The agent can explain a security finding, but the [review](guide:window.healthSummary#review) never gives one a verdict.
+With the [Security Checkup](guide:window.settingsHealth#security) on, each scan also checks who can sign in to Home Assistant, from where, and how it can be reached. The agent can explain a security finding, but the [review](guide:topic.healthReview#verdicts) never gives one a verdict.
 
 ## What it checks {#checks}
 
@@ -22,7 +22,7 @@ A webhook finding shows the webhook ID, and a secrets finding shows each line as
 
 Phoenix also reports `www` files that nothing in Home Assistant links to, such as camera snapshots saved by an automation. You get one finding per folder. If Spook is installed, Phoenix leaves these files to Spook, whose repair shows under {{label:health.sectionRepairs}}.
 
-If the whole machine restarted, such as after a power cut, the entry for that restart under {{label:health.sectionAccess}} shows {{label:health.runHostRestarted}}.
+If the whole machine restarted, such as after a power outage, the entry for that restart under {{label:health.sectionAccess}} shows {{label:health.runHostRestarted}}.
 
 Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as {{label:health.coverageNotCheckedLabel}}.
 
@@ -92,6 +92,6 @@ In Pro, **{{label:health.makeLocalOnly}}** also works for an automation in a fil
 
 Before a repair runs, Phoenix checks again that its finding still applies and skips the repair if it no longer does.
 
-Phoenix never offers a repair for a key that Assist, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or the Decisions entity uses.
+Phoenix never offers a repair for a key that Assist, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or the {{label:settings.aiDecisionsHeading}} entity uses.
 
 A pass-through key with no expiry date has no repair, because you can't change a key's expiry date after you create it. Instead, create a new key with an expiry date and give it to the client that used the old one. Then revoke the old key.

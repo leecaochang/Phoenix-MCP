@@ -5,7 +5,7 @@ Talk to an AI agent about your home. Only administrators can use {{label:agentch
 
 Related: [{{label:settings.agentcliCard}} settings](guide:window.settingsChat), [{{label:workspace.aiProviders}}](guide:window.settingsProviders)
 
-## Opening Agent Chat {#opening}
+## Opening {{label:agentchat.title}} {#opening}
 
 Once you have an access key and an AI provider account, the toolbar shows **{{label:shell.agentChat}}**. Select it to open the chat. With keyboard shortcuts turned on in your Home Assistant profile, Shift+A also opens and closes it, unless you're typing in a field.
 
@@ -23,7 +23,9 @@ While a Phoenix dialog is open, such as a sign-in to approve, floating {{label:a
 
 **{{label:agentchat.popOut}}** moves {{label:agentchat.title}} to a browser window of its own, and the conversation carries on there. On a phone, {{label:agentchat.title}} opens full screen.
 
-If you prefer, dock {{label:agentchat.title}} in [{{label:workspace.myWorkspace}}](guide:workspace.my#chat) on a computer. Closing {{label:agentchat.title}} doesn't clear the conversation.
+On a computer, you can also dock {{label:agentchat.title}} in [{{label:workspace.myWorkspace}}](guide:workspace.my#chat).
+
+Closing {{label:agentchat.title}} doesn't clear the conversation.
 
 ## {{label:agentchat.options}} {#options}
 
@@ -100,36 +102,14 @@ Starts a new conversation straight away, without asking. Typing `/clear` does th
 
 ## {{label:settings.healthLabel}} {#health}
 
-Select **{{label:health.toolAsk}}** in the [Health workspace](guide:workspace.health) to hand its findings to the Health agent. {{label:agentchat.title}} starts a new conversation each time. The agent uses your [Health access](guide:window.healthSummary#access) instead of the chosen access key, and the model set in [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model).
+Select **{{label:health.toolAsk}}** in the [Health workspace](guide:workspace.health) to hand its findings to the Health agent. In Health mode, the connection line shows {{label:agentchat.healthCheckup}} with the account and model the agent uses.
 
-In Health mode, the connection line shows {{label:agentchat.healthCheckup}} with the account and model the agent uses. If you change the account or model in the connection fields, the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings change too.
+When you're done with the checkup, select **{{label:agentchat.healthLeave}}**. The chat goes back to its own access key, account, and model, and starts a new conversation.
 
-When you're done with the checkup, select **{{label:agentchat.healthLeave}}**. The chat goes back to its own access key, account, and model, and starts a new conversation. Phoenix cancels any fixes still waiting for your decision, because no agent is left to reply to it. Leaving doesn't end your Health access.
-
-Until you leave or your Health access ends, the chat stays in Health mode and keeps its conversation, even if you reload the page. When the access ends or is replaced, the chat returns to normal and starts a new conversation.
-
-After a reload, or a change from another tab, {{label:agentchat.title}} checks your access and the Health account and model before it sends anything. If it can't check them, it keeps the conversation and tells you nothing was sent.
-
-In Health mode the agent explains in plain words. It uses the {{label:settings.styleDirect}} style and {{label:settings.detailBalanced}} detail, whatever you chose in [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style).
-
-In Health mode the agent doesn't wait for most fixes. It queues the fixes from one answer together as [one plan](guide:window.review#health-plan). The fixes keep waiting in {{label:shell.tabApprovals}} until you decide on them or leave Health mode. A fix that never joins a plan, such as a firmware update, works like any other [approval in the chat](guide:#approvals).
-
-When you approve or reject a queued fix, the agent replies to your decision in the chat.
+Related: [Health Mode in {{label:agentchat.title}}](guide:topic.healthAgentChat)
 
 ## What's kept, and where {#privacy}
 
-Each browser keeps one conversation for each Home Assistant user, so it's still there after a reload, and your tabs share it. With each message, Phoenix sends the provider the newest messages within [{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory), along with tool results. Phoenix keeps no copy on the server, except in the {{label:conversations.title}} when that's on.
+Each browser keeps one conversation for each Home Assistant user, and your tabs share it. Phoenix keeps no copy on the server, except in the {{label:conversations.title}} when that's on.
 
-If two tabs run a reply at the same moment, the one that finishes last is the one kept. While another tab is running a reply, this tab says so above the message box.
-
-Phoenix deletes a conversation after 30 days without use, and when you delete core data in this browser. Other browsers keep theirs.
-
-While {{label:settings.agentcliGlobalLabel}} or {{label:settings.injectLabel}} is on, Phoenix also deletes it when someone who isn't an administrator signs in on this browser. With both off, Phoenix doesn't load for that person, so the conversation stays.
-
-Home Assistant closes the connection of a page left hidden for 5 minutes. This cuts off a running reply. For long replies, keep the page in view, or turn off **Suspend background connections** in your Home Assistant profile. When Agent Chat is popped out, the main page behind it counts too.
-
-In [Phoenix MCP Pro](guide:topic.pro), Phoenix turns that option off while a reply runs and back on when the reply ends. If the page crashes, Phoenix turns the option back on about 3 minutes later, once you open another Home Assistant page.
-
-A reply can still be cut off if the main page was already hidden when you sent the message.
-
-Related: [What leaves your home](guide:topic.security#leaves-home)
+Related: [Where {{label:agentchat.title}} Keeps Conversations](guide:topic.agentChatStorage), [Hidden pages](guide:topic.agentChatStorage#hidden-page), [What leaves your home](guide:topic.security#leaves-home)

@@ -375,7 +375,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.approvals.metaStatus",          # "Status"
         "panel.approvals.metaTool",            # "Tool"
         "panel.caps.cap_backup.label",         # "Backup"
-        "panel.changes.actionRollback",        # "Rollback"
         "panel.changes.typeBlueprint",         # "Blueprint"
         "panel.changes.typeDashboard",         # "Dashboard"
         "panel.common.diff",                   # "Diff"

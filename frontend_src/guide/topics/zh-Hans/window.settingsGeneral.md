@@ -7,7 +7,7 @@
 
 面板的语言。**{{label:settings.languageAuto}}** 使用你的 Home Assistant 个人资料语言；如果 Phoenix 不支持该语言，则使用英文。每种语言都以自己的名称列出。
 
-此选择仅对当前浏览器有效，并会立即更改面板和 Agent Chat。
+此选择仅对当前浏览器有效，并会立即更改面板和 {{label:agentchat.title}}。
 
 ## {{label:settings.themeLabel}} {#theme}
 
@@ -15,7 +15,7 @@
 
 ## {{label:settings.colorThemeLabel}} {#color-theme}
 
-更改整个面板、指南和 Agent Chat 的颜色。每种配色主题都有浅色和深色版本，由 {{label:settings.themeLabel}} 决定你看到哪一个。此选择仅对当前浏览器有效，并会立即更改所有内容。
+立即更改整个面板、指南和 {{label:agentchat.title}} 的颜色。每种配色主题都有浅色和深色版本，由 {{label:settings.themeLabel}} 决定你看到哪一个。此选择仅对当前浏览器有效。
 
 - **{{label:settings.colorTheme.office}}**：蓝色工具栏带和白色窗口，类似桌面办公套件。
 - **{{label:settings.colorTheme.mist}}**：整体柔和的蓝色，配蓝色按钮和选中效果。
@@ -25,7 +25,7 @@
 - **{{label:settings.colorTheme.autumn}}**：锈褐色工具栏带衬着暖色纸面，配棕褐色窗口标题栏和焦橙色按钮。
 - **{{label:settings.colorTheme.wayfinding}}**：类似 {{label:settings.colorTheme.spartan}}，但每个工作区在其工具栏按钮、工具和窗口图标上有自己的颜色。
 
-状态颜色在每个主题中都保持含义：绿色表示允许，红色表示拒绝访问，琥珀色表示等待你。在 {{label:settings.colorTheme.mist}} 和 {{label:settings.colorTheme.office}} 中，读取权限显示为紫色，因为蓝色已经是它们的按钮颜色。
+状态颜色在每个主题中都保持含义：绿色表示允许，红色表示拒绝访问，琥珀色表示等待你。在 {{label:settings.colorTheme.mist}} 和 {{label:settings.colorTheme.office}} 中，{{label:perms.levelRead}}权限显示为紫色，因为蓝色已经是它们的按钮颜色。
 
 除 {{label:settings.colorTheme.spartan}} 外的每个主题还会为三个角色着色：{{label:personas.home_companion.label}}为金色，{{label:personas.new_user.label}}为绿色，{{label:personas.custom.label}}为蓝色。
 
@@ -47,6 +47,6 @@
 
 ## {{label:settings.about}} {#about}
 
-显示你的发行版、Phoenix 版本、面板构建版本，以及 Phoenix 支持的最旧 Home Assistant 版本，并附有本发行版仓库和另一发行版的链接。
+显示你的发行版、Phoenix 版本、面板构建版本，以及 Phoenix 支持的最旧 Home Assistant 版本。它还链接到本发行版的仓库和另一发行版。
 
 Phoenix MCP 有两个发行版：Marketplace 发行版和 [Phoenix MCP Pro](guide:topic.pro)。Pro 增加了 Marketplace 发行版不允许的工具，例如写入文件和更改 YAML 配置。要安装 Pro，请在 Marketplace 中使用 **从链接添加** 并输入 Pro 的 GitHub 链接。[切换到 Pro](guide:topic.pro#switch)中有具体步骤。

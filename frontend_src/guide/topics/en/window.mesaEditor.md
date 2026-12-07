@@ -15,7 +15,7 @@ Standard MESA tags that tell agents what the device is and does, such as a door 
 
 How agents can change what the profile covers:
 
-- **{{label:mesa.modeAutonomous}}**: agents act without asking you. If the privacy level is {{label:mesa.privRestricted}}, MESA treats the actions as {{label:mesa.modeConfirm}}.
+- **{{label:mesa.modeAutonomous}}**: use it for what you trust agents to change on their own. If {{label:mesa.fieldPrivacyLevel}} is {{label:mesa.privRestricted}}, MESA treats their actions as {{label:mesa.modeConfirm}}.
 - **{{label:mesa.modeConfirm}}**: use it to approve each action yourself. Actions wait for your approval only while MESA is enforced.
 - **{{label:mesa.modeReadOnly}}**: blocks changes even while MESA is in {{label:settings.mesaModeAdvisory}} mode. Only {{label:settings.mesaModeOff}} lifts the block.
 - **{{label:mesa.modeProhibited}}**: use it for anything agents must leave alone. MESA blocks actions on it while enforced, and in {{label:settings.mesaModeAdvisory}} mode it only warns agents.
@@ -37,7 +37,7 @@ Related: [What happens when an action breaks a rule](guide:topic.mesaRules#modes
 
 ## {{label:mesa.fieldTriggersAutomations}} {#triggers-automations}
 
-Whether changing this is likely to start automations. MESA checks your automations against this setting. If you select **{{label:mesa.trigNone}}** but a trigger or condition still uses what the profile covers, a finding appears in [{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation). {{label:mesa.trigUnknown}} by default.
+Whether changing this is likely to start automations. MESA checks your automations against this setting. If you select **{{label:mesa.trigNone}}** but a trigger or condition still uses what the profile covers, a notice appears in [{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation). {{label:mesa.trigUnknown}} by default.
 
 ## Describing the effect {#effect}
 
@@ -57,7 +57,7 @@ If you've changed something, **{{label:mesa.discardChanges}}** puts the form bac
 
 Saving replaces the whole profile with what the form shows. Fields the form doesn't show, such as declared limits or time windows from an import, are removed. A vendor profile becomes your own.
 
-Related: [What {{label:workspace.profileEditor}} can't set](guide:topic.mesaRules#not-in-editor)
+Related: [What {{label:workspace.profileEditor}} can't set](guide:topic.mesaCoverage#not-in-editor)
 
 ### Trigger warnings {#save-warnings}
 
@@ -65,7 +65,7 @@ After you save an entity profile, Phoenix checks your automations against it. Ph
 
 ### {{label:mesa.delete}} {#delete}
 
-Removes the profile after you confirm. You can't undo this. What it covered then follows its other profiles, or the built-in baseline.
+Removes the profile after you confirm, and you can't undo it. What it covered then follows its other profiles or the built-in baseline.
 
 Unless you've saved your own profile for an integration, its vendor profile comes back the next time Home Assistant starts.
 

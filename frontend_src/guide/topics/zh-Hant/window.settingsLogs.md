@@ -11,7 +11,7 @@
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-兩種日誌的總開關。關閉它會停止寫入新條目，其他日誌設定也會顯示為灰色。預設為開啟。
+兩種日誌的總開關。關閉它會停止寫入新條目，稽核日誌、{{label:conversations.title}}和{{label:settings.privacySection}}中的其他設定也會顯示為灰色。預設為開啟。
 
 Phoenix 的感測器會繼續計數，通知仍會到達。
 
@@ -27,13 +27,9 @@ Phoenix 的感測器會繼續計數，通知仍會到達。
 
 記錄因金鑰傳送過多而被拒絕的請求。預設為開啟。
 
-這三個開關只影響新條目。已有條目保持不變。
+這三個開關只影響新條目。
 
-**{{label:settings.logEnableLabel}}** 開啟時，Phoenix 一律會記錄等待核准的請求、你的核准決定，以及在變更可能已執行時中斷的請求。
-
-每把金鑰每分鐘的前 30 個格式錯誤、不受支援或超出速率限制的請求各有一筆條目。該分鐘內其餘的此類請求共用一筆條目，並在其負載中計數。
-
-被權限或 MESA 拒絕存取的請求，以及指向不存在內容的請求，從不共用條目。可能已執行的寫入也是如此。
+日誌記錄開啟時，Phoenix 一律會記錄等待核准的請求、你的核准決定，以及在變更可能已執行時中斷的請求。
 
 ### {{label:settings.flushIntervalLabel}} {#log-flush}
 
@@ -43,13 +39,11 @@ Phoenix 的感測器會繼續計數，通知仍會到達。
 
 稽核日誌保留多少筆條目：100、1,000、5,000 或 10,000（預設）。降低它會立即移除最舊的條目。磁碟上的副本會在下次儲存時縮小。
 
-Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同的獨立清單中。智慧體的請求不會將它們擠出。等待核准的請求及其過期，與該金鑰的其他請求保存在一起。
-
 ## {{label:conversations.title}} {#conversation-log}
 
 **{{label:conversations.enable}}** 會保留智慧體說了什麼、做了什麼：{{label:agentchat.title}} 和語音對話、{{label:settings.aiTaskCard}}，以及 MCP 用戶端、Assist 和{{label:personas.home_companion.label}}的工具呼叫。在{{label:workspace.logs}}工作區中檢視。預設為關閉。關閉它會保留已記錄的內容。
 
-只有在[{{label:settings.logEnableLabel}}](guide:#log-enable)開啟時才會記錄。
+只有在[日誌記錄開啟](guide:#log-enable)時才會記錄。
 
 三個限制控制保留多少內容。每個限制在你變更後片刻儲存。日誌超過限制時，最舊的對話會先被移除。
 
@@ -63,7 +57,7 @@ Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同
 
 ### {{label:conversations.limit.mb}} {#conversation-size}
 
-日誌可以佔用多少空間：1 到 250 MB（預設 25）。目前使用的空間會顯示在限制下方。日誌較大時，Home Assistant 啟動時載入它所需的時間更長，記憶體用量也可能達到日誌大小的約兩倍。
+日誌可以佔用多少空間：1 到 250 MB（預設 25）。目前使用的空間會顯示在限制下方。日誌較大時，Home Assistant 啟動時載入它所需的時間更長。
 
 ## {{label:settings.privacySection}} {#privacy}
 
@@ -77,22 +71,23 @@ Phoenix 把核准決定和結果以及管理員條目保存在一個大小相同
 
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
-關閉時，兩種日誌都會隱藏呼叫方的 IP 位址。預設為開啟。寫入工具呼叫參數中的位址會留在稽核負載中。{{label:agentchat.title}}、語音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍會依名稱顯示。
+關閉時，稽核日誌會隱藏呼叫方的 IP 位址，{{label:conversations.title}}會隱藏它記錄的所有 IP 位址。預設為開啟。寫入工具呼叫參數中的位址會留在稽核負載中。{{label:agentchat.title}}、語音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍會依名稱顯示。
 
 ## {{label:settings.debugCaptureSection}} {#debug-capture}
 
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
-保留每個整合的資訊和偵錯日誌記錄，包括你自己開啟的偵錯日誌。僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。預設為關閉。
 
-只有當[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)設為{{label:caps.modeAllow}}時，智慧體才能讀取這些記錄。Phoenix 會從每筆記錄中移除密碼和其他機密。金鑰只能看到它可以存取的整合的記錄。
+保留每個整合的資訊和偵錯日誌記錄，包括你自己開啟的偵錯日誌。預設為關閉。
 
-偵錯日誌仍可能透露其他用戶端的請求和裝置。只對你信任、可以看到這些內容的金鑰允許它。
+只有當[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)設為{{label:caps.modeAllow}}時，智慧體才能讀取這些記錄，而且只能讀取其金鑰可以存取的整合的記錄。Phoenix 會從每筆記錄中移除密碼和其他機密。
 
-此設定單獨保留最新的 1,000 筆記錄，與金鑰調高某個整合的日誌級別後保留的記錄分開。繁忙的整合不會把那些記錄擠出。關閉此設定會刪除僅由它保留的記錄。
+偵錯日誌仍可能透露其他用戶端的請求和裝置。只為你信任、可以看到這些內容的金鑰把{{label:caps.cap_debug_read.label}}設為{{label:caps.modeAllow}}。
+
+此設定單獨保留自己最新的 1,000 筆記錄，與金鑰調高某個整合的日誌級別後保留的記錄分開。它的記錄從不會把金鑰的記錄擠出。關閉此設定會刪除僅由它保留的記錄。
 
 ## {{label:settings.haNotifications}} {#notifications}
 
-Phoenix 可以傳送 Home Assistant 通知，它們會出現在 Home Assistant 側邊欄中。
+Phoenix 可以傳送出現在 Home Assistant 側邊欄中的通知。
 
 ### {{label:settings.notifyApprovalLabel}} {#notify-approval}
 

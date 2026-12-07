@@ -675,8 +675,8 @@ class OpenAICompatProvider:
                 if resp.status in (401, 403):
                     if self._mimo_key_on_other_plan():
                         return False, LocalizedReason(
-                            "This key belongs to the other MiMo plan. Token Plan keys start with tp- and work "
-                            "only on a Token Plan route; pay-as-you-go keys start with sk-.",
+                            "This key belongs to the other MiMo plan. Token Plan keys start with tp- or ttp- and "
+                            "work only on a Token Plan route. Pay-as-you-go keys start with sk-.",
                             "providerMimoKeyRouteMismatch")
                     return False, LocalizedReason("API key rejected.", "providerKeyRejected")
                 if self.definition.validation_error == "fireworks" and resp.status == 412:

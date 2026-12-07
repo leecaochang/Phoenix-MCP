@@ -3,7 +3,7 @@
 ---
 這些端點執行健康檢查。它掃描整個家庭而不做任何變更，並為存在的問題排序。之後你或代理可以修復它發現的問題，每次修復各需一次核准。登入、錯誤正文和請求正文的運作方式見[管理 API](guide:topic.adminApi)。
 
-每個端點都需要 Home Assistant 管理員。{{label:settings.healthEnableLabel}}關閉時，存取、掃描、`check`、`fix`、`fixes`、地點和翻譯端點都傳回 `conflict` 和 `adminError.healthDisabled`。對報告發出的 `DELETE` 也是如此。如果 Phoenix 尚未設定好健康檢查，以上所有端點都傳回 `service_unavailable` 和 `adminError.healthUnavailable`。
+每個端點都需要 Home Assistant 管理員。{{label:settings.healthLabel}}關閉時，存取、掃描、`check`、`fix`、`fixes`、地點和翻譯端點都傳回 `conflict` 和 `adminError.healthDisabled`。對報告發出的 `DELETE` 也是如此。如果 Phoenix 尚未設定好{{label:settings.healthLabel}}，以上所有端點都傳回 `service_unavailable` 和 `adminError.healthUnavailable`。
 
 健康檢查關閉時，報告的 `GET` 以及 `series`、`notes`、忽略、判斷、設定和排除端點仍會回應。
 
@@ -12,6 +12,7 @@
 - 存取的 `POST`，以及用 `PATCH` 延長存取
 - 掃描的 `POST`
 - `check`、`fix` 和 `fixes`
+- 翻譯的 `POST`
 - `notes`，因為整合可能從網際網路取得說明
 
 開啟緊急停止開關還會取消正在執行的掃描（`reason` 為 `access_ended`），並結束所有健康檢查存取。其他操作照常運作，例如讀取報告、變更忽略和設定、忘記登入地點、清除結果以及結束存取。
@@ -42,7 +43,7 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 `POST` 在你的健康檢查存取下開始掃描。整個家庭同一時間只執行一個掃描，所以再次 `POST` 會傳回正在執行的掃描進度。
 
-掃描結束時，由 AI 模型審閱發現並撰寫簡短摘要。Phoenix 使用 [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 設定中選擇的模型。如果沒有選擇，或該帳戶已不存在，則使用你傳送的 `instance_id` 和 `model`。兩者都沒有時，`POST` 傳回 `conflict` 和 `adminError.healthNoModel`，掃描不會開始，你的健康檢查存取也會結束。
+掃描結束時，由 AI 模型審閱發現並撰寫簡短摘要。Phoenix 使用 [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 設定中選擇的模型。如果沒有選擇，或該帳戶已不存在，則使用你傳送的 `instance_id` 和 `model`。兩者都沒有時，`POST` 傳回 `conflict` 和 `adminError.healthNoModel`。掃描不會開始，你的健康檢查存取也會結束。
 
 傳送 `language`（面板語言，例如 `zh-Hans`）時，模型用該語言撰寫原因、成因和摘要；不傳送時用英文。
 
@@ -163,7 +164,7 @@ PUT /api/phoenix-mcp/admin/health/settings
 
 這些端點讀取和更新掃描排序所用的閾值、`sections` 中每個部分的開關，以及 `security_enabled` 中的安全檢查開關。它們也讀取和更新為掃描審閱和健康檢查智慧體選定的帳戶和模型。
 
-`PUT` 只變更它傳送的欄位。超出範圍或類型錯誤的值會恢復為預設值，且不回報錯誤。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都會開啟開關。
+`PUT` 只變更它傳送的欄位。超出範圍或類型錯誤的值會恢復為預設值，且不回報錯誤。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都會開啟開關。`outside` 部分是例外：只有 `true` 才會開啟它。
 
 | 設定 | 預設值 | 範圍 |
 |---|---|---|

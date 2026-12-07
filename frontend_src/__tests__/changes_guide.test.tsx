@@ -47,7 +47,7 @@ describe("the Guide in Changes", () => {
     expect(guideTargetFor(listWindow().querySelector('[data-filter="type"]')!)).toMatchObject({ topic: "window.changes", anchor: "filters" });
     const restore = within(comparisonWindow()).getByRole("button", { name: "Restore" });
     expect(guideTargetFor(restore)).toMatchObject({ windowId: "comparison", topic: "window.comparison", anchor: "restore" });
-    expect(guideTargetFor(within(comparisonWindow()).getByRole("button", { name: "Next Record" }))).toMatchObject({ anchor: "step" });
+    expect(guideTargetFor(within(comparisonWindow()).getByRole("button", { name: "Next Entry" }))).toMatchObject({ anchor: "step" });
     expect(guideTargetFor(comparisonWindow().querySelector(".change-diff-toolbar button")!)).toMatchObject({ anchor: "views" });
   });
 });

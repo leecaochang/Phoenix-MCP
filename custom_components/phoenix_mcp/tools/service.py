@@ -911,6 +911,6 @@ def _build_diff_call_service(args: dict, access_key: AccessKeyRecord, hass: Home
         "kind": "service_preview",
         **_summary("call_service.mesa" if mesa_note else "call_service",
                    domain=domain, service=service),
-        "target": {"type": "service", "id": f"{domain}/{service}", "label": f"{domain}/{service}"},
+        "target": {"type": "service", "id": f"{domain}/{service}", "label": f"{domain}.{service}"},
         "preview": preview,
     }

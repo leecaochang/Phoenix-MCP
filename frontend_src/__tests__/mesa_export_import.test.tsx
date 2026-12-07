@@ -135,7 +135,7 @@ describe("Import", () => {
     expect(container.querySelector(".mesa-import")).toHaveAttribute("data-help-text", `${t("mesa.importIntro")} ${t("mesa.skipNote")}`);
 
     fireEvent.click(getByLabelText(/Replace existing profiles/i));
-    expect(getByText(/Profiles with matching keys will be replaced/)).toBeInTheDocument();
+    expect(getByText(/Existing profiles for the same targets will be replaced/)).toBeInTheDocument();
     const confirm = importButton("Import and Replace");
     expect(confirm.className).toContain("btn-danger");
 

@@ -218,7 +218,7 @@ it("steps from the last row of a page into the rows Load More adds", async () =>
   vi.mocked(api.getApproval).mockImplementation(async (id: string) => record({ id, diff: { summary: id.replace("step-", "Step ") } }));
   const view = renderApprovals();
   fireEvent.click(await view.findByText("Step 49"));
-  const next = () => within(reviewWindow()).getByRole("button", { name: "Next Record" });
+  const next = () => within(reviewWindow()).getByRole("button", { name: "Next Entry" });
   await waitFor(() => expect(next().getAttribute("aria-disabled") === "true" || (next() as HTMLButtonElement).disabled).toBe(true));
   fireEvent.click(view.getByText("Load More"));
   await view.findByText("Step 50");

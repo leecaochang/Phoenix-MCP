@@ -1,17 +1,18 @@
 ---
 { "id": "topic.adminApiHealth", "title": "Health Checkup Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["health", "checkup", "scan", "findings", "grant", "ignore", "exclusions"], "sectionKeywords": { "grant": ["consent", "extend", "end", "expires_at", "healthNoGrant", "healthAdminOnly"], "scan": ["progress", "cancel", "instance_id", "model", "summary"], "report": ["findings", "coverage", "new", "resolved", "ignored", "fixable"], "finding": ["check", "series", "fixed", "remains", "projection"], "ignores": ["until_changed", "seven_days", "always"], "verdicts": ["expected", "real", "verdict_by", "rule_severity", "triage", "healthVerdictInvalid"], "settings": ["battery_high_days", "sections"], "exclusions": ["areas", "labels", "integrations", "devices", "entities"], "places": ["usual sign-in places", "forget", "healthPlacesInvalid"], "translate": ["language", "translation", "healthTranslateFailed"] }, "covers": ["custom_components/phoenix_mcp/admin/health.py", "custom_components/phoenix_mcp/health/__init__.py", "custom_components/phoenix_mcp/health/agent.py", "custom_components/phoenix_mcp/health/battery.py", "custom_components/phoenix_mcp/health/context.py", "custom_components/phoenix_mcp/health/control.py", "custom_components/phoenix_mcp/health/findings.py", "custom_components/phoenix_mcp/health/fixes.py", "custom_components/phoenix_mcp/health/manager.py", "custom_components/phoenix_mcp/health/mesh.py", "custom_components/phoenix_mcp/health/plausible.py", "custom_components/phoenix_mcp/health/report.py", "custom_components/phoenix_mcp/health/scan.py", "custom_components/phoenix_mcp/health/scope.py", "custom_components/phoenix_mcp/health/prohibited.py", "custom_components/phoenix_mcp/health/sections.py", "custom_components/phoenix_mcp/health/host.py", "custom_components/phoenix_mcp/health/silence.py", "custom_components/phoenix_mcp/health/store.py", "custom_components/phoenix_mcp/health/summary.py", "custom_components/phoenix_mcp/health/tidy.py", "custom_components/phoenix_mcp/health/triage.py", "custom_components/phoenix_mcp/health/update_review.py", "custom_components/phoenix_mcp/health/unused.py", "custom_components/phoenix_mcp/health/theme.py", "custom_components/phoenix_mcp/health/security.py", "custom_components/phoenix_mcp/health/security_files.py", "custom_components/phoenix_mcp/health/security_fix.py", "custom_components/phoenix_mcp/health/webhook_fix.py", "custom_components/phoenix_mcp/health/outside.py", "custom_components/phoenix_mcp/health/geo.py", "custom_components/phoenix_mcp/health/apps.py", "custom_components/phoenix_mcp/health/core_changes.py", "custom_components/phoenix_mcp/health/frontend_code.py", "custom_components/phoenix_mcp/health/notices.py", "custom_components/phoenix_mcp/health/series.py", "custom_components/phoenix_mcp/health/model.py", "custom_components/phoenix_mcp/health/translate.py", "custom_components/phoenix_mcp/health/language.py"] }
 ---
-These endpoints run the Health Checkup. It scans the whole home without changing anything and ranks what is wrong. You or an agent can then fix what it finds, one approval at a time. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
+These endpoints run the {{label:settings.healthLabel}}. It scans the whole home without changing anything and ranks what is wrong. You or an agent can then fix what it finds, one approval at a time. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
-Every endpoint needs a Home Assistant administrator. While {{label:settings.healthEnableLabel}} is off, the grant, scan, `check`, `fix`, `fixes`, places, and translation endpoints answer `conflict` with `adminError.healthDisabled`. `DELETE` on the report does the same. If Phoenix has not set up the Health Checkup, all of these answer `service_unavailable` with `adminError.healthUnavailable`.
+Every endpoint needs a Home Assistant administrator. While the {{label:settings.healthLabel}} is turned off, the grant, scan, `check`, `fix`, `fixes`, places, and translation endpoints answer `conflict` with `adminError.healthDisabled`. `DELETE` on the report does the same. If Phoenix hasn't set up the {{label:settings.healthLabel}}, all of these answer `service_unavailable` with `adminError.healthUnavailable`.
 
-While the Health Checkup is turned off, the report `GET` and the `series`, `notes`, ignores, verdicts, settings, and exclusions endpoints keep answering.
+While the {{label:settings.healthLabel}} is turned off, the report `GET` and the `series`, `notes`, ignores, verdicts, settings, and exclusions endpoints keep answering.
 
 While the kill switch is on, these calls answer `503` with `service_unavailable` and `adminError.serviceDisabled`:
 
 - `POST` on the grant, and extending it with `PATCH`
 - `POST` on the scan
 - `check`, `fix`, and `fixes`
+- `POST` on the translation
 - `notes`, because an integration might fetch the notes from the internet
 
 Turning the kill switch on also cancels a running scan, with `reason` `access_ended`, and ends all Health access. Everything else keeps working, such as reading the report, changing ignores and settings, forgetting sign-in places, clearing results, and ending access.
@@ -28,7 +29,7 @@ Health access lets the Health agent read the whole home for one hour. It can cha
 
 `POST` records your consent and starts your access, and a second `POST` replaces it. `PATCH` with `{"action": "extend"}` adds an hour, up to eight hours after your consent. `PATCH` with `{"action": "end"}` ends your access now. When your access ends, Phoenix cancels any of its requests still waiting for approval.
 
-Each answers `active`, `id`, `expires_at`, and `scan` (the running scan's progress, or `null`). If Home Assistant no longer lists you as an active administrator, `POST` answers `forbidden` with `adminError.healthAdminOnly`. Extending without access answers `conflict` with `adminError.healthNoGrant`. An unknown `action` answers `invalid_request` with `adminError.healthActionInvalid`.
+Each answers `active`, `id`, `expires_at`, and `scan` (the running scan's progress, or `null`). If Home Assistant no longer lists you as an active administrator, `POST` answers `forbidden` with `adminError.healthAdminOnly`. Extending without access answers `conflict` with `adminError.healthNoGrant`, and an unknown `action` answers `invalid_request` with `adminError.healthActionInvalid`.
 
 Each administrator starts their own access, which lasts through a Home Assistant restart until its time is up. If you stop being an administrator, your access ends.
 
@@ -42,7 +43,7 @@ DELETE /api/phoenix-mcp/admin/health/scan
 
 `POST` starts a scan under your Health access. Only one scan runs at a time for the whole home, so a second `POST` answers with the running scan's progress.
 
-When the scan ends, an AI model reviews the findings and writes a short summary. Phoenix uses the model chosen in the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings. If none is chosen or its account is gone, it uses the `instance_id` and `model` you send. Without either, `POST` answers `conflict` with `adminError.healthNoModel`, the scan does not start, and your Health access ends.
+When the scan ends, an AI model reviews the findings and writes a short summary. Phoenix uses the model chosen in the [{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) settings. If none is chosen or its account is gone, it uses the `instance_id` and `model` you send. If neither works, `POST` answers `conflict` with `adminError.healthNoModel`, the scan doesn't start, and your Health access ends.
 
 Send `language`, a panel language such as `zh-Hans`, to have the model write its reasons, causes, and summary in it. Without it, the model writes in English.
 
@@ -57,9 +58,9 @@ GET    /api/phoenix-mcp/admin/health/report
 DELETE /api/phoenix-mcp/admin/health/report
 ```
 
-`GET` answers the last scan, which every administrator shares. It needs no Health access and works while the Health Checkup is turned off. `scan` includes the scan time and, in `coverage`, the result of each section. `summary` holds the model's text, and its `sent` field holds the scan data Phoenix sent the model.
+`GET` answers the last scan, which every administrator shares. It needs no Health access and works while the {{label:settings.healthLabel}} is turned off. `scan` includes the scan time and, in `coverage`, the result of each section. `summary` holds the model's text, and its `sent` field holds the scan data Phoenix sent the model.
 
-Until a scan finishes, `failure` says why the newest scan did not finish, with its `reason` and time. `providers` counts the AI provider accounts that are set up. A scan needs at least one.
+`failure` says why the newest scan didn't finish, with its `reason` and time, and stays until a scan finishes. `providers` counts the AI provider accounts that are set up. A scan needs at least one.
 
 `DELETE` clears every scan result for all administrators: findings, summary, review, and verdicts. Ignored findings, exclusions, and settings stay, and Phoenix cancels any fixes waiting for approval. While a scan runs, it answers `conflict` with `adminError.healthScanRunning`.
 
@@ -124,7 +125,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 
 For a finding about a pending update, `notes` answers what Home Assistant shows before it installs the update. Phoenix reads these details when you ask. In the answer, `notes` is the release notes in Markdown, `url` is the release link, and `messages` lists the steps the update's integration asks for.
 
-For any other finding, `notes` answers only its `ref`. Phoenix never stores the notes with the finding, so an agent that reads the finding does not see them.
+For any other finding, `notes` answers only its `ref`. Phoenix never stores the notes with the finding, so an agent that reads the finding doesn't see them.
 
 `fix` queues a fix that needs no choices, under your Health access. Examples are mapping the Zigbee mesh, turning on Zigbee2MQTT's offline reporting, removing a left-over entity, and making the only stored Thread network preferred. With several stored Thread networks, the agent makes the choice.
 
@@ -132,7 +133,7 @@ For any other finding, `notes` answers only its `ref`. Phoenix never stores the 
 
 `fixes` takes `refs`: findings of one kind that share a fix, such as left-over entities or devices with one suggested area. It queues that fix in as few approvals as the batch limit allows. It answers `queued`, which lists each approval with its `outcome`, `approval_id`, and `count`.
 
-If `refs` is not a list of one or more refs, `fixes` answers `invalid_request` with `adminError.healthRefsInvalid`. If the findings share no fix, it answers `conflict` with `adminError.healthGroupNoFix`. If any ref is not in the current report, it queues nothing and answers `not_found` with `adminError.healthFindingNotFound`.
+If `refs` isn't a list of one or more refs, `fixes` answers `invalid_request` with `adminError.healthRefsInvalid`. If the findings share no fix, it answers `conflict` with `adminError.healthGroupNoFix`. If any ref isn't in the current report, it queues nothing and answers `not_found` with `adminError.healthFindingNotFound`.
 
 ## Ignores {#ignores}
 
@@ -163,7 +164,7 @@ PUT /api/phoenix-mcp/admin/health/settings
 
 These endpoints read and update the scan's ranking thresholds, the section switches in `sections`, and the Security Checkup switch in `security_enabled`. They also read and update the account and model chosen for scan reviews and the Health agent.
 
-A `PUT` changes only the fields you send. A value outside its range, or of the wrong type, goes back to the default without an error. In `sections` and `security_enabled`, any value other than `false` turns the switch on.
+A `PUT` changes only the fields you send. A value outside its range, or of the wrong type, goes back to the default without an error. In `sections` and `security_enabled`, any value other than `false` turns the switch on. The `outside` section is the exception: only `true` turns it on.
 
 | Setting | Default | Range |
 |---|---|---|

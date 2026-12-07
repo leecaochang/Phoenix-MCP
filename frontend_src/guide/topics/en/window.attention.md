@@ -9,7 +9,7 @@ An action appears here if it reached Home Assistant, but Phoenix never learned w
 
 Each item shows the access key, the tool, and when the action started. A calendar change with an unknown outcome is listed the same way.
 
-Until you review it, that access key can't make any more changes. Apps that connect with it can still use read tools. However, {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}} refuse every request with that key, even a question.
+Until you review it, that access key can't make any more changes. Apps that connect with it can still use read tools. However, {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}} refuse every request that needs the AI model, even a question.
 
 The window doesn't list a change you rejected, or one that Phoenix refused before writing anything. If an app disconnects while it waits for your approval, the request isn't listed here but stays in {{label:shell.tabApprovals}}.
 
@@ -23,7 +23,7 @@ Then select **{{label:attention.continue}}**, select **{{label:attention.checked
 
 ## Problems that need a fix {#problems}
 
-- {{label:attention.mesaTitle}}: while MESA is on, Phoenix pauses protected changes. Check the Home Assistant log. If it says the profile storage is corrupt, [follow the recovery steps](guide:topic.mesaRules#storage). Then reload Phoenix from **Settings** > **Devices & services**.
+- {{label:attention.mesaTitle}}: Phoenix pauses protected changes while MESA is on. Check the Home Assistant log, and if it says the profile storage is corrupt, [follow the recovery steps](guide:topic.mesaCoverage#storage). Then reload Phoenix from **Settings** > **Devices & services**.
 - {{label:attention.mesa_renameTitle}}: the profile still applies. To save it under the new ID, check the Home Assistant log for a storage error. Then reload Phoenix from **Settings** > **Devices & services**.
 - {{label:attention.calendar_storageTitle}}: check the Home Assistant log for storage errors. Phoenix pauses calendar changes until it can read its saved calendar history again.
 - {{label:attention.audit_storageTitle}}: recent audit entries exist only in memory, so a restart would lose them. Before you restart, check the Home Assistant log for a disk or storage error and fix it.

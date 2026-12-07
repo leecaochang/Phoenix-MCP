@@ -70,7 +70,7 @@ The panel has no button that clears only the audit log, and removing Phoenix kee
 - {{label:settings.aiImageCard}}: each task's instructions, the cameras and images it sent, the prompt the model rewrote, and the picture's type and size.
 - MCP clients, Assist, and {{label:personas.home_companion.label}}: each tool call and its result. Phoenix doesn't see what anyone typed there, so the log has no prompt.
 
-Soon after an image task finishes, its entry links to the saved picture, with a small preview and the picture's location in the Home Assistant Media panel. If you delete the picture, the preview shows it as removed.
+Soon after an image task finishes, its entry links to the saved picture. The entry shows a small preview and the picture's location in the Home Assistant Media panel. If you delete the picture, the preview shows it as removed.
 
 Work done inside a turn, such as an approved action carried out later, joins that turn. Agent Chat turns in one chat are grouped together.
 
@@ -82,9 +82,9 @@ A tool result is recorded as the AI received it. If the access key behind the ca
 
 Some tools hide values from the AI. Examples are passwords in YAML configuration, secrets in log lines, file paths in a crash log, and the webhook ID of an automation run. When a tool hides a value, the entry keeps both versions. **{{label:conversations.details}}** shows the result as the tool read it. **{{label:conversations.agentCopy}}** shows what the AI received.
 
-Only administrators can open this log. It keeps passwords and alarm or lock codes as written. Before saving, Phoenix hides only what signs someone in: Phoenix access keys, access tokens, sign-in headers, API keys for AI providers, and private keys.
+Only administrators can open this log. It keeps passwords and alarm or lock codes as written. Before saving, Phoenix hides what signs someone in, such as Phoenix access keys, access tokens, sign-in headers, API keys for AI providers, and private keys. With [{{label:settings.logClientIpLabel}}](guide:window.settingsLogs#log-client-ip) off, it also hides IP addresses.
 
-Phoenix notes that an image or file was included but doesn't store it. It also leaves out the instructions it gives the AI, so a request to the AI provider shows your message as Phoenix sent it. Token usage appears in the routing statistics, not in this log.
+Phoenix notes that an image or file was included but doesn't store it. It also leaves out the instructions it gives the AI, so a request to the AI provider shows only your message. Token usage appears in the routing statistics, not in this log.
 
 ## How long conversations are kept {#conversation-keeping}
 

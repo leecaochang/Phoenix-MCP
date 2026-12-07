@@ -1,7 +1,7 @@
 ---
 { "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "MESA 关闭", "应用", "加载项", "保护模式", "Docker API", "AppArmor", "端口", "自定义集成", "取代", "WebSocket 命令", "中间件", "登录提供方", "已移除", "Marketplace", "HACS", "警报"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["撤销密钥", "删除登录", "删除令牌", "开启 MESA", "仅限本地", "开启保护", "修复", "移除受信任网络", "移到机密", "移除地址", "Pro"] } }
 ---
-开启[安全检查](guide:window.settingsHealth#security)后，每次扫描还会检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。智能体可以解释安全发现，但[审阅](guide:window.healthSummary#review)从不对安全发现给出判断。
+开启[安全检查](guide:window.settingsHealth#security)后，每次扫描还会检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。智能体可以解释安全发现，但[审阅](guide:topic.healthReview#verdicts)从不对安全发现给出判断。
 
 ## 检查内容 {#checks}
 
@@ -92,6 +92,6 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 
 修复运行前，Phoenix 会再次确认其发现仍然成立，如果不再成立，就跳过这次修复。
 
-Phoenix 从不为 Assist、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或 Decisions 实体使用的密钥提供修复。
+Phoenix 从不为 Assist、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}实体使用的密钥提供修复。
 
 没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建后无法更改。请改为创建一个带到期日期的新密钥，并把它交给使用旧密钥的客户端。然后撤销旧密钥。

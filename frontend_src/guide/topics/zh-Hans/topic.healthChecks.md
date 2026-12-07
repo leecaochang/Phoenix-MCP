@@ -33,7 +33,7 @@ Phoenix 会列出 Home Assistant 在**设置**中显示的修复项，措辞与�
 
 如果自动化、仪表板卡片或其他任何东西引用了已不存在的实体，该发现会列出这些不存在的实体。对于仪表板，它还会显示每个实体所在的位置：视图、部分、卡片以及卡片中的条目。
 
-对于每个缺失的实体，[审核](guide:window.healthSummary#review)会选出现在起相同作用的实体，或说明无法确定。它在 ID 与旧 ID 有相同词语的同类实体中选择，例如为 `switch.garden_pump` 选出 `switch.garden_pump_zb`。
+对于每个缺失的实体，[审核](guide:topic.healthReview)会建议现在起相同作用的实体，或说明无法确定。它在 ID 与旧 ID 有相同词语的同类或相关类型的实体中选择，例如为 `switch.garden_pump` 选出 `switch.garden_pump_zb`。
 
 如果 Phoenix 无法读取健康模型的审核结果，则改由决策账户选出实体，但仅限最严重的 30 个发现。
 
@@ -41,11 +41,13 @@ Phoenix 会列出 Home Assistant 在**设置**中显示的修复项，措辞与�
 
 Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡片的字段不一定是实体 ID。
 
-在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。你批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
+### YAML 修复 {{pro}} {#yaml-repairs}
+
+**{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。你批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
 
 ## {{label:health.sectionControl}} {#control-paths}
 
-当[审阅](guide:window.healthSummary#review)发现同一设备上的多个自动化相互抵消，或在同一时间相互重复时，就会出现这个发现。它会读取这些自动化驱动每个设备的方式：直接控制、通过场景或脚本，或者按区域、楼层、标签或设备。
+当[审阅](guide:topic.healthReview#automations)发现同一设备上的多个自动化相互抵消，或在同一时间相互重复时，就会出现这个发现。它会读取这些自动化驱动每个设备的方式：直接控制、通过场景或脚本，或者按区域、楼层、标签或设备。
 
 例如，一个自动化在日落时开灯、另一个在日落时关同一盏灯，它们就属于冲突。一个时间开、另一个时间关属于正常。
 
@@ -126,7 +128,7 @@ Phoenix 会读取 System Monitor 集成过去一周的长期统计。它检查�
 
 System Monitor 的内存、处理器、负载、温度和压力传感器默认关闭，请打开它们以启用这些检查。没有这些统计时，Phoenix 只检查检查期间内存是否几乎已满。
 
-Phoenix 对每个条件分别统计一周中的小时数，某个条件累计达到至少 24 小时就会报告：
+Phoenix 对每个条件分别统计一周中的小时数。某个条件累计达到至少 24 小时就会报告，处理器过热则为 6 小时：
 
 - 内存几乎已满：使用率达到 90% 或更高，或内存让所有工作停顿至少一小时的 10%。如果 95% 或更高持续 24 小时，该发现的级别为{{label:health.severityHigh}}。
 - 处理器繁忙：使用率达到 90% 或更高、15 分钟负载达到核心数的两倍或更高，或处理器有一半时间让工作等待。
@@ -145,7 +147,7 @@ System Monitor 监视的其他磁盘（例如 `/media` 或 `/share`）也会检�
 
 ## {{label:health.sectionBatteries}} {#batteries}
 
-如果电池开始更快耗电，其图表上的虚线只按最近一周的读数绘制。
+电池的图表上有一条虚线，把电池的趋势延伸到[{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds)中设置的电量。如果电池开始更快耗电，虚线只按最近一周的读数绘制。
 
 会充电再放电的电池没有虚线。以大幅阶梯方式报告的电池，只有在电量从不上升时才有虚线。
 

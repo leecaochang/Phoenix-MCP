@@ -11,7 +11,7 @@ it("loads only on expansion and never presents missing usage as zero", async () 
   get.mockResolvedValue({ chat: { ...empty, outcomes: { ...empty.outcomes, local: 1, failed: 1 }, provider_usage: { requests: 1, reports: 0, input_tokens: 0, output_tokens: 0 } } });
   render(<RoutingStatistics surface="chat" />);
   expect(get).not.toHaveBeenCalled(); expand();
-  expect(await screen.findByText("50% of requests completed without the conversational model.")).toBeVisible();
+  expect(await screen.findByText("50% of requests completed without the conversational provider.")).toBeVisible();
   expect(screen.getByText("Unavailable")).toBeVisible();
   expect(screen.getByText("1 request missing usage")).toBeVisible();
   // What the counts cover is in Help, not in the window.
@@ -26,7 +26,7 @@ it("confirms in place and resets only the selected surface", async () => {
   expect(reset).not.toHaveBeenCalled();
   expect(screen.queryByRole("dialog")).toBeNull();
   const confirm = screen.getByRole("group", { name: "Reset Statistics" });
-  expect(confirm).toHaveTextContent("Clear these statistics? Voice Agent, Agent Chat and Evaluate keep separate statistics");
+  expect(confirm).toHaveTextContent("Reset these statistics? Voice Agent, Agent Chat, and Evaluate keep separate statistics");
   fireEvent.click(within(confirm).getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("group", { name: "Reset Statistics" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Reset Statistics" }));
@@ -57,7 +57,7 @@ it("shows Evaluate as calls answered, refused and failed, with decision tokens o
   expect(helpFor(values)).toMatch(/Evaluate action.*Data generation is not counted/);
   fireEvent.click(screen.getByRole("button", { name: "Reset Statistics" }));
   const confirm = screen.getByRole("group", { name: "Reset Statistics" });
-  expect(confirm).toHaveTextContent("Clear the Evaluate statistics?");
+  expect(confirm).toHaveTextContent("Reset the Evaluate statistics?");
   fireEvent.click(within(confirm).getByRole("button", { name: "Reset Statistics" }));
   await waitFor(() => expect(reset).toHaveBeenCalledExactlyOnceWith("ai_task"));
 });

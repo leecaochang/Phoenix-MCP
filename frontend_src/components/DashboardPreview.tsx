@@ -17,12 +17,12 @@
  * the reviewing administrator's authenticated session before the decision: a
  * custom card that evaluates JavaScript templates executes them in this
  * browser with the administrator's hass, and a built-in card may fetch URLs
- * named in its configuration. So the approval review always opens on the text
- * diff, and this renderer draws a pending card only after the administrator
- * chooses Preview for that request; the choice is never remembered for the
- * next one. Faithful rendering of every installed card is the requirement
- * once asked for; an isolated frame or a card allowlist cannot meet it and
- * must not replace this renderer. */
+ * named in its configuration. The approval review opens on Preview unless the
+ * administrator last chose Diff, which is remembered in this browser
+ * (storedPreviewMode); choosing Diff keeps every pending card as text.
+ * Faithful rendering of every installed card is the requirement once asked
+ * for; an isolated frame or a card allowlist cannot meet it and must not
+ * replace this renderer. */
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { currentHass } from "../api";
 import { loadLovelaceResources } from "../utils/card_harvest";

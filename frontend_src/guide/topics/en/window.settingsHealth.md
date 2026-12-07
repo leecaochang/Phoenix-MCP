@@ -1,7 +1,7 @@
 ---
 { "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "categories", "security", "Security Checkup"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a category", "outside lookups", "OSV"], "places": ["usual sign-in places", "forget", "sign-in address"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
-Turn the Health Checkup on or off and choose its model, its thresholds, and the categories it scans. Every administrator shares these settings. Changes to thresholds and categories apply from the next scan.
+Turn the {{label:settings.healthLabel}} on or off and choose its model, its thresholds, and the categories it scans. Every administrator shares these settings. Changes to thresholds and categories apply from the next scan.
 
 ## {{label:settings.healthEnableLabel}} {#health}
 
@@ -13,7 +13,9 @@ Turning it off hides the workspace, stops a running scan, and ends every adminis
 
 Adds the [Security Checkup](guide:topic.healthSecurity#checks) to every scan. On by default.
 
-It checks who can sign in to Home Assistant, from where, and how Home Assistant can be reached. It also checks your apps, and any custom integrations that replace parts of Home Assistant. For a secret written into a file, the finding shows where it is but never the value.
+It checks who can sign in to Home Assistant, from where, and how Home Assistant can be reached. It also checks your apps and any custom integrations that replace parts of Home Assistant.
+
+If a secret is written into a file, the finding shows you the line as written. The agent sees only where the secret is, never its value.
 
 Turn its categories on or off under {{label:health.securityTitle}} in **{{label:health.setSections}}**. Turning this switch off skips those categories and hides {{label:health.placesTitle}}.
 
@@ -21,7 +23,7 @@ The AI model can explain these findings, but it never reviews them or adds them 
 
 ## The model {#health-model}
 
-Select the AI account in **{{label:health.setAccount}}**. The Health agent uses it in Agent Chat, and Phoenix uses it to [review](guide:window.healthSummary#review) and summarize each scan. **{{label:health.setAccountChat}}** (default) follows the account and model that Agent Chat uses. With any other account, select its model in **{{label:health.setModel}}**.
+Select the AI account in **{{label:health.setAccount}}**. The Health agent uses it in {{label:shell.agentChat}}, and Phoenix uses it to [review](guide:topic.healthReview) and summarize each scan. **{{label:health.setAccountChat}}** (default) follows the account and model that {{label:shell.agentChat}} uses. With any other account, select its model in **{{label:health.setModel}}**.
 
 The review sends many findings in each request and asks for a verdict on every one. Select a model that handles long requests and long answers.
 
@@ -43,13 +45,15 @@ Under {{label:health.setChecksTitle}}:
 
 To skip a category in every scan, turn off its switch in **{{label:health.setSections}}**. {{label:health.coverage}} then shows it as {{label:health.coverageOff}}.
 
-Apart from calls to your AI accounts, Phoenix itself contacts services outside your home only for the {{label:health.sectionOutside}} category. It's off by default. It sends OSV, a public database of known vulnerabilities, the names and versions of the packages your custom integrations use.
+Apart from calls to your AI accounts, a scan contacts services outside your home only for the {{label:health.sectionOutside}} category, which is off by default. That category sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities.
 
-It also reads the release notes on the Home Assistant website to see whether an update breaks an integration you use. To check the custom integrations you installed by hand, it downloads the HACS list of removed repositories from GitHub. Neither sends anything about your home.
+It also reads the release notes on the Home Assistant website to see whether an update breaks an integration you use. To check the custom integrations you installed by hand, it downloads the HACS list of removed repositories from GitHub. Neither request sends anything about your home.
 
 Two other categories ask Home Assistant for information it might fetch from outside your home. For {{label:health.sectionUpdates}}, Phoenix asks for each pending update's release notes, which Home Assistant might download from GitHub or the update's maker. For {{label:health.sectionSystem}}, Phoenix asks for your list of backups, which Home Assistant builds by reading each backup location, such as Home Assistant Cloud.
 
 With both {{label:health.sectionOutside}} and the Security Checkup on, Phoenix downloads DB-IP's free location data at most once a month. It downloads only when a scan or the {{label:health.placesTitle}} list has addresses to look up. Phoenix looks up each address in its local copy of that data, so no address leaves your network.
+
+Related: [What Phoenix Installs and Contacts](guide:topic.footprint#contacts)
 
 ## {{label:health.placesTitle}} {#places}
 
@@ -58,5 +62,3 @@ With the Security Checkup on, Phoenix remembers the public addresses each user s
 To change the order of the list, select a column header. With {{label:health.sectionOutside}} on, each address shows its country and network owner. To remove one address, select **{{label:health.placesForget}}** and confirm. If a session still uses that address, the next scan reports it as a new place.
 
 **{{label:health.placesForgetAll}}** removes every address, and the next scan learns them again without reporting any. Forgetting needs no approval, because it changes only Phoenix's own record.
-
-While the [{{label:settings.killSwitchCard}}](guide:topic.killSwitch) is on, you can't see or forget these addresses.

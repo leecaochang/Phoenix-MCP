@@ -3,7 +3,7 @@
 ---
 Use these endpoints to read and change Phoenix's global settings, clear its data, and read its logs, version, and routing counters. Every endpoint follows the rules in the [Admin API](guide:topic.adminApi) overview.
 
-Related: [Errors](guide:topic.adminApi#errors), [Agent Chat Endpoints](guide:topic.adminApiChat)
+Related: [Errors](guide:topic.adminApi#errors), [AI Provider Account Endpoints](guide:topic.adminApiProviders), [Agent Chat Endpoints](guide:topic.adminApiChat)
 
 ## Settings {#settings}
 

@@ -12,4 +12,4 @@
 
 在 [{{label:shell.tabSettings}} > {{label:settings.healthLabel}}](guide:window.settingsHealth) 中，選擇健康檢查使用的模型、設定其門檻值，或關閉健康檢查。
 
-相關：[健康檢查存取](guide:window.healthSummary#access)、[健康檢查端點](guide:topic.adminApiHealth)
+相關：[健康檢查存取如何運作](guide:topic.healthAccess)、[健康檢查審閱如何運作](guide:topic.healthReview)、[健康檢查端點](guide:topic.adminApiHealth)

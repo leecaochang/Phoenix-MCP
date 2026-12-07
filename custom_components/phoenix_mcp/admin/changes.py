@@ -165,7 +165,7 @@ class PhoenixAdminAttentionReviewView(PhoenixView):
             return _err("forbidden", "Admin access required.", 403, rid, key="adminRequired")
         data: PhoenixData = self.hass.data[DOMAIN]
         if kind != "agent" and kind != "calendar":
-            return _err("not_found", "This item cannot be acknowledged.", 404, rid, key="attentionNotReviewable")
+            return _err("not_found", "This item cannot be marked as reviewed.", 404, rid, key="attentionNotReviewable")
         try:
             if kind == "agent":
                 reviewed = await data.agent_recovery.reviewed(record_id)

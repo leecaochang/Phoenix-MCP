@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.homeAssistantFeatures", "title": "语音智能体、数据生成或 Assist 工具提供商", "parent": "window.settingsHome", "order": 2, "keywords": ["对话智能体", "LLM API", "AI 工具", "控制 Home Assistant", "设备控制", "哪个模型"] }
+{ "id": "topic.homeAssistantFeatures", "title": "语音智能体、数据生成或 Assist 工具提供商", "parent": "window.settingsHome", "order": 2, "keywords": ["对话智能体", "LLM API", "AI 工具", "控制 Home Assistant", "设备控制", "哪个模型"], "sectionKeywords": { "time-limits": ["超时", "等待", "太慢", "本地服务器"] } }
 ---
 Phoenix 可以通过三种方式与 Home Assistant 的 AI 功能协作。区别在于由谁的模型来回答，以及访问密钥控制什么。
 
@@ -23,6 +23,16 @@ Phoenix 还可以使用你的决策提供商，为自动化和脚本回答 Home 
 
 相关：[决策](guide:window.settingsHome#ai-decisions)
 
+## 时间限制 {#time-limits}
+
+{{label:settings.voiceCard}}最多等待 30 秒让模型开始回答，本地 Ollama 或 OpenAI 兼容服务器除外。之后它最多等待 3 分钟接收新内容。
+
+{{label:settings.voiceCard}}的每次回复最多可用 10 分钟，在本地服务器上最多可用一小时。整个回答连同它的所有步骤也受同样的限制。
+
+如果{{label:settings.aiTaskCard}}的模型 3 分钟内没有发送新内容，任务就会失败。如果一次回复或整个任务连同它的所有步骤超过 10 分钟，任务也会失败。在本地 Ollama 或 OpenAI 兼容服务器上，这个限制为一小时，模型最多有 15 分钟开始回答。
+
+如果{{label:settings.aiImageCard}}的模型在 5 分钟内没有发送图片，任务就会失败。
+
 ## Assist 工具提供商 {#assist-tool-provider}
 
 由另一个集成的模型回答，Phoenix 只借用工具。绑定的访问密钥决定该模型获得哪些工具，发起请求的 Home Assistant 用户会进一步限制它们。Phoenix 在这里不运行模型，也不使用你的额度。
@@ -39,6 +49,6 @@ Home Assistant 无法把摄像头或图像实体的图像传给该智能体的�
 
 AI 任务实体的模型描述图像，因此图像会发送给该模型的提供商。Phoenix 会请该智能体的模型告诉用户，这段描述出自另一个模型。
 
-一次对话会保留开始时的工具。对密钥指引或权限的修改会随下一次工具调用送达模型。如果模型调用已失去的工具，Phoenix 会立即拒绝。新增的工具需要开始新的对话。
+一次对话会保留开始时的工具。对密钥指引或权限的修改会随下一次工具调用送达模型。如果模型调用已失去的工具，Phoenix 会立即拒绝，但新增的工具需要开始新的对话。
 
 相关：[{{label:workspace.homeAssistant}}](guide:window.settingsHome)

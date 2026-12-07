@@ -63,7 +63,7 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 - {{label:settings.aiImageCard}}：每个任务的指令、它发送的摄像头和图像、模型改写后的提示词，以及图片的类型和大小。
 - MCP 客户端、Assist 和 {{label:personas.home_companion.label}}：每次工具调用及其结果。Phoenix 看不到用户输入的内容，因此没有提示词。
 
-图像任务完成后不久，它的条目会链接到已保存的图片，并附带小预览和该图片在 Home Assistant 媒体面板中的位置。如果你删除了该图片，预览会显示它已被删除。
+图像任务完成后不久，它的条目会链接到已保存的图片。条目会显示小预览和该图片在 Home Assistant 媒体面板中的位置。如果你删除了该图片，预览会显示它已被删除。
 
 轮次内完成的工作，例如之后执行的已批准操作，会加入该轮次。同一聊天中的 Agent Chat 轮次会归为一组。
 
@@ -75,9 +75,9 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 
 有些工具会向 AI 隐藏某些值，例如 YAML 配置中的密码、日志行中的机密、崩溃日志中的文件路径，以及自动化运行的 webhook ID。工具隐藏某个值时，条目会保留两个版本。**{{label:conversations.details}}** 显示工具读取到的结果。**{{label:conversations.agentCopy}}** 显示 AI 收到的内容。
 
-只有管理员能打开此日志。它按原样保留密码和警报或门锁代码。保存之前，Phoenix 只隐藏用于登录的内容：Phoenix 访问密钥、访问令牌、登录标头、AI 提供商的 API 密钥和私钥。
+只有管理员能打开此日志。它按原样保留密码和警报或门锁代码。保存之前，Phoenix 会隐藏用于登录的内容，例如 Phoenix 访问密钥、访问令牌、登录标头、AI 提供商的 API 密钥和私钥。关闭[{{label:settings.logClientIpLabel}}](guide:window.settingsLogs#log-client-ip)时，它还会隐藏 IP 地址。
 
-Phoenix 只记录包含了图像或文件，不会存储它们。Phoenix 给 AI 的指令也不会被记录，所以发给 AI 提供商的请求显示的是你的消息原文。token 用量进入路由统计。
+Phoenix 只记录包含了图像或文件，不会存储它们。Phoenix 给 AI 的指令也不会被记录，所以发给 AI 提供商的请求只显示你的消息。token 用量进入路由统计。
 
 ## 对话保留多久 {#conversation-keeping}
 

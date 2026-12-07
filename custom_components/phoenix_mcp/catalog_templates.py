@@ -147,9 +147,9 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "set_device": "Update device registry metadata ({fields}) for {device_id}",
     "remove_device": "Remove {device_id} from config entry {config_entry_id}",
     # Zigbee. The bare forms are the error paths, where no device resolved.
-    "zigbee_permit": "Open the Zigbee network for joining",
-    "zigbee_permit.close": "Close the Zigbee join window",
-    "zigbee_permit.open": "Open the Zigbee network for joining for {duration} seconds",
+    "zigbee_permit": "Open the Zigbee network to new devices",
+    "zigbee_permit.close": "Close the Zigbee network to new devices",
+    "zigbee_permit.open": "Open the Zigbee network to new devices (seconds: {duration})",
     "zigbee_reconfigure": "Reconfigure a Zigbee device",
     "zigbee_reconfigure.device": "Reconfigure (re-interview) Zigbee device {label}",
     "zigbee_reconfigure.device.z2m": "Reconfigure Zigbee device {label}",
@@ -190,7 +190,7 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "thread_preferred": "Change the preferred Thread network",
     "thread_preferred.network": "Make {network} the preferred Thread network",
     "zigbee_topology": "Scan Zigbee topology",
-    "zigbee_topology.backend": "Scan {backend} neighbor tables for the scoped Zigbee map",
+    "zigbee_topology.backend": "Scan {backend} neighbor tables for a Zigbee map of the devices the access key can see",
     # System.
     "restart_ha": "Restart Home Assistant",
     "send_notification": "Send a notification to {target}",
@@ -209,8 +209,8 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "create_backup": "Create backup",
     "create_backup.named": 'Create backup "{name}"',
     # ESPHome.
-    "install_esphome_firmware": "Flash ESPHome firmware to {label}",
-    "install_esphome_firmware.jump": "Flash ESPHome firmware to {label} (ESPHome version change: {jump})",
+    "install_esphome_firmware": "Install ESPHome firmware on {label}",
+    "install_esphome_firmware.jump": "Install ESPHome firmware on {label} (ESPHome version change: {jump})",
     # Dashboards. The card ops spell out the location rather than passing a
     # pre-joined "view N, section M" fragment, so word order stays translatable.
     "set_dashboard_config": "Set dashboard layout '{label}'",
@@ -240,8 +240,8 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "patch_dashboard.remove": "Remove {path} from dashboard '{label}'",
     "patch_dashboard.multi": "Apply {count} changes to dashboard '{label}'",
     # Service calls and the native physical-gate tools.
-    "call_service": "Call {domain}/{service}",
-    "call_service.mesa": "Call {domain}/{service} (includes MESA confirmation)",
+    "call_service": "Call {domain}.{service}",
+    "call_service.mesa": "Call {domain}.{service} (includes MESA confirmation)",
     "hass_turn.on": "Physical device control: turn on {names}",
     "hass_turn.off": "Physical device control: turn off {names}",
     "hass_turn.on.mesa": "Physical device control: turn on {names} (includes MESA confirmation)",
@@ -278,8 +278,8 @@ _APPROVAL_SUMMARY_TITLE_OVERRIDES = MappingProxyType({
     "dashboard_card.add.section": "Add a card to dashboard '{label}'",
     "dashboard_card.edit": "Update a card on dashboard '{label}'",
     "dashboard_card.edit.section": "Update a card on dashboard '{label}'",
-    "dashboard_card.delete": "Remove a card from dashboard '{label}'",
-    "dashboard_card.delete.section": "Remove a card from dashboard '{label}'",
+    "dashboard_card.delete": "Delete a card from dashboard '{label}'",
+    "dashboard_card.delete.section": "Delete a card from dashboard '{label}'",
     "patch_dashboard.set": "Update dashboard '{label}'",
     "patch_dashboard.append": "Update dashboard '{label}'",
     "patch_dashboard.remove": "Update dashboard '{label}'",
@@ -299,7 +299,7 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "esphome_yaml.archive": "This will archive the device file in the Device Builder, where you can unarchive it. The device and its entities stay as they are.",
     "esphome_yaml.archive.device": "This will archive the device file in the Device Builder, where you can unarchive it. The device and its entities stay as they are.",
     "esphome.rename": "This will rename the device and install firmware with the new name. The device is briefly unavailable while it restarts.",
-    "esphome.rename.services": "This will rename the device and install firmware with the new name. Anything that calls its actions by the old name stops working until you update it.",
+    "esphome.rename.services": "This will rename the device and install firmware with the new name. Anything that calls the device's actions under the old device name stops working until you change those calls.",
     "esphome_secret.add": "Type the value below. Approve sends it to the Device Builder, which adds it to the ESPHome secrets.yaml. Phoenix MCP does not save or show it.",
     "esphome_secret.replace": "Type the new value below. Approve sends it to the Device Builder, which replaces the current value in the ESPHome secrets.yaml. The current value cannot be restored.",
     "esphome_component.add": "This will add the component to the device file. The device keeps running its current firmware until you install the new one.",
@@ -311,15 +311,15 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "esphome_device.create": "This will create a new device file in the Device Builder. Nothing is installed on any device.",
     "esphome_version.restore": "This will put back the device file from the selected version. The Device Builder keeps the current file in its history. The device keeps running its current firmware until you install the new one.",
     "esphome_version.restore.device": "This will put back the device file from the selected version. The Device Builder keeps the current file in its history. The device keeps running its current firmware until you install the new one.",
-    "core_config.set": "This will change Home Assistant's core configuration. Time triggers, sun and zone automations, displayed units, and number comparisons follow the new values at once. Phoenix MCP keeps no copy of the old values.",
+    "core_config.set": "This will change Home Assistant's core configuration. Anything that depends on the changed values, such as time triggers, sun and zone automations, displayed units, and number comparisons, uses the new values straight away. Changes keeps no copy of the old values.",
     "health_repair.recorder_exclude": "This will add the entity to the Recorder's excluded entities. Home Assistant stops recording it after it restarts. Rows already stored stay until they are purged.",
     "health_repair.recorder_keep_days": "This will shorten how long the Recorder keeps state history. After Home Assistant restarts, its nightly purge removes the older rows. Long-term statistics stay.",
     "health_repair.group_prune": "This will remove the entities that no longer exist from the group, then reload groups.",
     "health_repair.trusted_networks_remove": "This will remove the trusted networks sign-in. After Home Assistant restarts, devices that signed in from these networks without a password are asked to sign in.",
-    "health_repair.secret_move": "This will move each value to secrets.yaml and refer to it with !secret. Review never shows the values, and this change can't be restored from Changes.",
+    "health_repair.secret_move": "This will move each value to secrets.yaml and refer to it with !secret. Review masks values that sign someone in, such as API keys and tokens, and shows the other values as written. This change cannot be restored from Changes.",
     "health_repair.remote_code_remove": "This will remove the address from the YAML that loads it. Home Assistant stops loading code from it after it restarts.",
-    "health_repair.core_country": "Home Assistant's time zone points to this country. Integrations that depend on the country use it at once.",
-    "health_repair.core_currency": "This is the current currency of Home Assistant's country. Energy costs use it at once; costs already recorded keep their old values.",
+    "health_repair.core_country": "Home Assistant's time zone points to {value}. Integrations that depend on the country use it straight away.",
+    "health_repair.core_currency": "{value} is the current currency of Home Assistant's country. Energy costs use it straight away. Costs already recorded keep their old values.",
     "health_repair.core_unit_system": "Home Assistant already uses US customary units. This writes them into configuration.yaml and reloads the core configuration.",
     "file.create": "This will create the file shown below. Anyone who can reach Home Assistant can open a file under www/.",
     "file.write": "This will replace the file shown below. Anyone who can reach Home Assistant can open a file under www/.",
@@ -331,8 +331,8 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "zigbee_reconfigure": "This will interview the Zigbee device again. It might be briefly unresponsive. Battery devices must be awake.",
     "zigbee_reconfigure.device": "This will interview {label} again. It might be briefly unresponsive. Battery devices must be awake.",
     "zigbee_reconfigure.device.z2m": "This will apply the bindings and reporting of {label} again. It might be briefly unresponsive. Battery devices must be awake.",
-    "matter_reinterview": "This will read every attribute of the Matter device again. A battery device answers when it next wakes.",
-    "matter_reinterview.device": "This will read every attribute of {label} again. A battery device answers when it next wakes.",
+    "matter_reinterview": "This will read every attribute of the Matter device again. For a bridged device, the Matter server reads the bridge and every device on it again. A battery device answers when it next wakes.",
+    "matter_reinterview.device": "This will read every attribute of {label} again. For a bridged device, the Matter server reads the bridge and every device on it again. A battery device answers when it next wakes.",
     "matter_topology": "This will ask every Matter device for its neighbors again. The Thread mesh is busier while it runs.",
     "zwave_reinterview": "This will interview the Z-Wave device again from the start. A battery device waits until it next wakes.",
     "zwave_reinterview.device": "This will interview {label} again from the start. A battery device waits until it next wakes.",
@@ -340,7 +340,7 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "zwave_routes.device": "This will rebuild the routes of {label}. It and its neighbors are busier while it runs.",
     "zwave_remove_failed": "This will remove the failed Z-Wave device from the network. It must be paired again to come back.",
     "zwave_remove_failed.device": "This will remove {label} from the Z-Wave network. It must be paired again to come back.",
-    "zwave_neighbors": "This will turn the Z-Wave radio off while every device's neighbors are read. No Z-Wave device can be reached until it finishes.",
+    "zwave_neighbors": "This will turn the Z-Wave radio off while Home Assistant reads the neighbors of every device. No Z-Wave device can be reached until the read finishes.",
     "zigbee_remove": "This will remove the Zigbee device from the network. The change cannot be undone from this approval.",
     "zigbee_remove.device": "This will remove {label} from the Zigbee network. The change cannot be undone from this approval.",
     "zigbee_options": "This will change Zigbee2MQTT device options. Review the proposed values below.",
@@ -364,7 +364,7 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "security_fix.mesa_on": "Phoenix checks device safety profiles again before agents act.",
     "security_fix.theme_reset.light": "Dashboards already show Home Assistant's own theme, because the stored one no longer exists. This stores Home Assistant's theme as the default.",
     "security_fix.theme_reset.dark": "Dark mode already uses Home Assistant's own theme, because the stored one no longer exists. This clears the stored dark theme.",
-    "security_fix.app_protect": "{name} restarts if it is running, and can no longer use full hardware access, the Docker API or the host's processes.",
+    "security_fix.app_protect": "{name} restarts if it is running. It can no longer use full hardware access, the Docker API, or the host's processes.",
     "thread_preferred": "New Thread devices will join the preferred network. Devices already on another Thread network stay there.",
     "thread_preferred.network": "New Thread devices will join {network}. Devices already on another Thread network stay there.",
     "zigbee_topology": "This actively queries Zigbee routers. The mesh might be less responsive while the scan runs.",
@@ -372,46 +372,62 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "integration.reload": "This will temporarily unload the {label} integration and set it up again.",
     "integration.reconfigure": (
         "Phoenix will submit agent-provided values to {label}'s Home Assistant reconfigure flow. "
-        "The integration has not validated them yet. Browser or OAuth and asynchronous progress "
-        "steps are unsupported, and Phoenix cannot automatically roll this change back."
+        "The integration has not validated them yet. Phoenix does not support browser, OAuth, or "
+        "asynchronous progress steps. Phoenix cannot roll this change back automatically."
     ),
     "integration.remove": "This will remove the {label} integration and its configuration from Home Assistant.",
     "integration.subentry.create": (
         "Phoenix will add {subject} to {label} through Home Assistant's own flow, using the "
-        "agent's values below. For an AI agent, these settings decide which Home Assistant tools "
-        "and instructions it gets. Phoenix cannot roll this back."
+        "values below, which the requesting agent supplied. If this subentry sets up an AI agent, "
+        "its settings decide which Home Assistant tools and instructions that AI agent gets. "
+        "Phoenix cannot roll this back."
     ),
     "integration.subentry.reconfigure": (
         "Phoenix will change {subject} of {label} through Home Assistant's own flow, using the "
-        "agent's values below. For an AI agent, these settings decide which Home Assistant tools "
-        "and instructions it gets. Phoenix cannot roll this back."
+        "values below, which the requesting agent supplied. If this subentry sets up an AI agent, "
+        "its settings decide which Home Assistant tools and instructions that AI agent gets. "
+        "Phoenix cannot roll this back."
     ),
     "repair.fix": (
         "Phoenix will run the integration's own fix for this repair, answering it with the agent's "
         "values below. The integration decides what the fix changes, and Phoenix cannot roll it back."
     ),
     "set_entity.bulk": "This will apply the same registry change to each entity listed below.",
-    "delete_entity.bulk": "This will delete the registry entry of each entity listed below. An entity its integration still provides might come back, but an orphan stays gone.",
+    "delete_entity.bulk": "This will delete the registry entry of each entity listed below. An entity that its integration still provides might come back. An entity that no integration provides stays deleted.",
     "set_device.bulk": "This will apply each device's own registry change listed below.",
-    "statistic.adjust_sum": "This will change the sum at one hour and every later sum by the same amount.",
+    "statistic.adjust_sum": "This will change the sum at the requested hour and every later sum by the same amount.",
     "statistic.clear": "This will delete every stored statistic for this entity. Phoenix keeps a copy of the hourly rows so they can be restored.",
     "statistic.set_unit": "This will give the stored values the entity's new unit without converting them.",
     "delete_entity": "This will delete the registry entry for {entity_id}. The entity might be recreated later by its integration.",
     "remove_device": "This will remove {device_id} from its integration. The device might need to be added again.",
-    "install_esphome_firmware": "This will compile and flash firmware to {label}. Do not disconnect the device during the update.",
-    "install_esphome_firmware.jump": "This will change the ESPHome version, compile, and flash firmware to {label}. Do not disconnect the device during the update.",
-    "blueprint.delete": "This will permanently delete the {domain} blueprint {rel}.",
-    "blueprint.delete.consumers": "This will permanently delete {rel}. Automations and scripts that still use it: {count}.",
-    "dashboard.delete": "This will permanently delete the dashboard {label}.",
-    "dashboard_resource.create": "Every browser that opens a dashboard will load {url}, and so will an administrator's browser that opens the Phoenix MCP panel. A JavaScript file runs with that person's Home Assistant access, so approve only a file you trust.",
-    "dashboard_resource.update": "This changes a file every browser loads when it opens a dashboard, and an administrator's browser loads when it opens the Phoenix MCP panel. Compare the current and proposed file below.",
+    "install_esphome_firmware": "This will compile and install firmware on {label}. Do not disconnect the device during the update.",
+    "install_esphome_firmware.jump": "This will change the ESPHome version, compile, and install firmware on {label}. Do not disconnect the device during the update.",
+    "create_backup": "This will create a new backup of Home Assistant.",
+    "create_backup.named": 'This will create a new backup named "{name}".',
+    "create_calendar_event": "This will add the proposed event to the calendar.",
+    "integration.log_level": "This will change the log level of the {label} integration in Home Assistant.",
+    "blueprint.edit.consumers": "This will replace the source of the {domain} blueprint '{rel}'. Home Assistant reloads the automations or scripts built from it: {count}.",
+    # Deletes that Changes or a safety copy can bring back. A restore has limits
+    # (YAML tags, partial person and tag helpers, oversized blueprints), so these
+    # say "usually" rather than promising it, and never call the delete permanent.
+    "blueprint.delete": "This will delete the {domain} blueprint {rel}. You can usually restore it from Changes.",
+    "blueprint.delete.consumers": "This will delete the {domain} blueprint {rel}. You can usually restore it from Changes. Automations or scripts built from it: {count}.",
+    "dashboard.delete": "This will delete the dashboard {label}. Phoenix saves a safety copy of its settings and layout first.",
+    "dashboard.create": "This will create a new dashboard in Home Assistant.",
+    "dashboard.edit": "This will change the settings of dashboard '{label}'.",
+    "dashboard_resource.create": "Every browser that opens a dashboard will load {url}. If its type is module, an administrator's browser also loads it when it opens the Phoenix MCP panel. A JavaScript file runs with the Home Assistant access of whoever loads it, so approve only a file you trust.",
+    "dashboard_resource.update": "This will change a file that every browser loads when it opens a dashboard. If its type is module, an administrator's browser also loads it when it opens the Phoenix MCP panel. Compare the current and proposed file below.",
     "dashboard_resource.delete": "Dashboards will stop loading {url}. Cards that come from it will show an error until it is added back.",
-    "dashboard_card.delete": "This will permanently delete the selected card from {label}.",
-    "dashboard_card.delete.section": "This will permanently delete the selected card from {label}.",
-    "delete_automation": "This will permanently delete automation {automation_id}.",
-    "delete_script": "This will permanently delete script {script_id}.",
-    "delete_scene": "This will permanently delete scene {scene_id}.",
-    "delete_helper": "This will permanently delete helper {helper_id}.",
+    "dashboard_card.delete": "This will delete the selected card from {label}. You can restore the earlier layout from Changes.",
+    "dashboard_card.delete.section": "This will delete the selected card from {label}. You can restore the earlier layout from Changes.",
+    "delete_automation": "This will delete automation {automation_id}. You can usually restore it from Changes.",
+    "delete_script": "This will delete script {script_id}. You can usually restore it from Changes.",
+    "delete_scene": "This will delete scene {scene_id}. You can usually restore it from Changes.",
+    "delete_helper": "This will delete helper {helper_id}. You can usually restore it from Changes.",
+    # Changes refuses to recreate a deleted label, category or location.
+    "category.delete": "This will delete category {name}. It cannot be restored from Changes.",
+    "label.delete": "This will delete label {name}. It cannot be restored from Changes.",
+    "location.delete": "This will delete location {name}. It cannot be restored from Changes.",
 })
 
 def _approval_summary_body(key: str) -> str:
@@ -424,8 +440,6 @@ def _approval_summary_body(key: str) -> str:
         return "This will change the {label} integration in Home Assistant."
     if key.startswith(("dashboard", "patch_dashboard", "edit_energy_config")):
         return "This will update the Home Assistant dashboard configuration."
-    if key in ("location.delete", "label.delete", "category.delete"):
-        return "This will remove the selected item. The change might not be reversible."
     if key.startswith(("create_", "edit_", "set_", "patch_", "blueprint.", "location.", "label.", "category.")):
         return "This will apply the proposed configuration change."
     if key.startswith(("call_service", "mesa_service")):
@@ -449,20 +463,20 @@ APPROVAL_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
 
 APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
     "action.optionalReason": "Optional reason",
-    "action.reasonPlaceholder": "Optional: Explain why this was rejected",
+    "action.reasonPlaceholder": "Optional: explain why this was rejected",
     "fallback.file.title": "Update {file}",
     "fallback.integration.title": "Update integration {label}",
     "fallback.item.title": "Update {label}",
     "fallback.service.title": "Run {label}",
     "fallback.unknown.title": "Review proposed action",
     "targets.exact": "This approval covers the entities listed below. Changed targets require a new request.",
-    "targets.futureNative": "Home Assistant resolves future targets when this configuration runs. Membership might change, and later execution is outside Phoenix permission and MESA checks.",
-    "targets.dynamicAccessible": "Accessible devices are resolved again at execution and might have changed.",
+    "targets.futureNative": "Home Assistant resolves future targets when this configuration runs. The members of a target might change. Phoenix does not check permissions or MESA on later runs.",
+    "targets.dynamicAccessible": "Phoenix looks up the accessible devices again when the action runs, so the list might have changed.",
     "named.editAutomation.title": "Edit automation '{label}'",
     "named.removeDevice.title": "Remove {device} from {integration}",
-    "named.removeDevice.body": "This will ask the {integration} integration to remove {device}. You might need to add the device again, and this action cannot be undone from Phoenix MCP.",
+    "named.removeDevice.body": "This will ask the {integration} integration to remove {device}. You might need to add the device again. Phoenix MCP cannot undo this action.",
     "named.removeDevice.unnamedTitle": "Remove device from {integration}",
-    "named.removeDevice.unnamedBody": "This will ask the {integration} integration to remove the selected device. You might need to add the device again, and this action cannot be undone from Phoenix MCP.",
+    "named.removeDevice.unnamedBody": "This will ask the {integration} integration to remove the selected device. You might need to add the device again. Phoenix MCP cannot undo this action.",
     "named.removeDevice.integrationFallback": "its current integration",
     "named.kind.automation": "automation",
     "named.kind.script": "script",
@@ -486,8 +500,8 @@ APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
     "named.resource.deleteUnnamedTitle": "Delete {kind}",
     "named.resource.createBody": "This will add {kind} '{label}' to Home Assistant. Review its configuration below.",
     "named.resource.editBody": "This will update {kind} '{label}'.",
-    "named.resource.deleteBody": "This will permanently delete {kind} '{label}'. This action cannot be undone.",
-    "named.resource.deleteUnnamedBody": "This will permanently delete the selected {kind}. This action cannot be undone.",
+    "named.resource.deleteBody": "This will delete {kind} '{label}'. You can usually restore it from Changes.",
+    "named.resource.deleteUnnamedBody": "This will delete the selected {kind}. You can usually restore it from Changes.",
     "history.approved.body": "The request completed successfully.",
     "history.rejected.body": "The request was rejected and was not run.",
     "history.rejectedReason.body": "The request was rejected and was not run. Reason: {reason}",
@@ -527,7 +541,7 @@ VERSION_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "device.changed": "changed: {fields}",
     "device.zigbee_options": "changed Zigbee2MQTT options: {keys}",
     "device.zigbee_property": "changed Zigbee2MQTT property: {property}",
-    "device.zigbee_binding.bind": "bound Zigbee control to {target}",
+    "device.zigbee_binding.bind": "added the Zigbee binding to {target}",
     "device.zigbee_binding.unbind": "removed the Zigbee binding to {target}",
     "device.zigbee_reporting": "configured Zigbee reporting: {cluster}.{attribute}",
     "device.zigbee_group.create": "created Zigbee group: {name}",
@@ -639,13 +653,13 @@ VOICE_TEMPLATES: Mapping[str, str] = MappingProxyType({
     'companion_accepted_nature_documentary': 'And here, Home Assistant accepts the command for {names}. Remarkable.',
     'companion_accepted_starship_computer': 'Acknowledged. Command accepted by Home Assistant for {names}.',
     'companion_accepted_noir_detective': 'The command for {names} went in. Home Assistant took it without a word.',
-    'companion_verified_short': 'It reports the requested settings.',
+    'companion_verified_short': 'Home Assistant reports the requested settings.',
     'companion_receipt_limit': 'A command receipt confirms acceptance, while the state check shows what Home Assistant reports, not physical proof.',
     'companion_group_targets': '{kind} in {area} ({count})',
     'companion_action_lights': 'lights',
     'companion_action_fans': 'fans',
     'companion_action_devices': 'devices',
-    'companion_verification_progress': 'Targets Home Assistant reports with the requested settings: {count} of {total}.',
+    'companion_verification_progress': 'Devices Home Assistant reports with the requested settings: {count} of {total}.',
     'companion_unavailable_targets': 'Unavailable ({count}): {names}. Check in Home Assistant, and do not resend commands.',
     'companion_unverified_targets': 'Not verified ({count}): {names}. Check in Home Assistant, and do not resend commands.',
     'companion_count_direct': 'Matching {kind} in your permitted scope: {count}.',
@@ -653,7 +667,7 @@ VOICE_TEMPLATES: Mapping[str, str] = MappingProxyType({
     'companion_count_calm_guide': 'I checked for you. Matching {kind} Phoenix can access: {count}. This only counts what Phoenix is allowed to see.',
     'companion_count_lively': 'Counted them all! Matching {kind} visible to Phoenix: {count}.',
     'companion_count_technical': "Matching {kind} within Phoenix's permitted scope, count: {count}.",
-    'companion_count_explanatory': 'Matching {kind} in your permitted scope: {count}. How this worked: Phoenix counted only the entities this assistant may see.',
+    'companion_count_explanatory': 'Matching {kind} in your permitted scope: {count}. How this worked: Phoenix counted only the entities this assistant can see.',
     'companion_count_sarcastic': "I counted, because what else would I do with my afternoon? Matching {kind} I'm allowed to see: {count}.",
     'companion_count_caveman': 'Me count {kind} me allowed see. Number: {count}.',
     'companion_count_pirate': "Arr, I tallied the {kind} on yer charts, matey. Count: {count}.",
@@ -740,15 +754,15 @@ VOICE_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "companion_accepted": "Home Assistant accepted the device commands.",
     "companion_partial": "Some device commands were accepted, but other commands were refused or could not be confirmed.",
     "companion_targets": "Devices: {names}.",
-    "companion_verified": "Home Assistant reports the accepted devices at their commanded settings.",
+    "companion_verified": "Home Assistant reports the accepted devices at the requested settings.",
     "companion_unverified": "The final device states were not verified. Check them in Home Assistant, and do not resend commands just because confirmation is missing.",
-    "companion_refused": "The requested operation was refused or could not be confirmed. Check the device state and this assistant's permissions before deciding what to do next.",
+    "companion_refused": "The requested command was refused or could not be confirmed. Check the device state and this assistant's permissions before deciding what to do next.",
     "companion_read_failed": "The lookup did not finish. No device command was attempted. Try again with the complete request.",
     "companion_rate_limit": "The AI provider's rate limit was reached, so the lookup did not finish. No device command was attempted. Wait a minute, then try again with the complete request.",
     "companion_limit": "Phoenix reached an information limit before finishing. No device command was attempted. Keep the same requested scope when trying again. If this repeats, ask the administrator to review the request limits.",
     "companion_steps": "Phoenix reached its step limit before finishing. No device command was attempted. Try again with the same complete request.",
     "companion_busy": "Another request is still running. This request did not start. Wait for the earlier result before sending a complete new request.",
-    "companion_no_match": "No accessible device matched the lookup. This does not establish whether the name, filters or permissions caused it. Check those details and try again with the complete request. No device command was attempted.",
+    "companion_no_match": "No accessible device matched the lookup. This does not establish whether the name, filters, or permissions caused it. Check those details and try again with the complete request. No device command was attempted.",
     "output_limit": "Sorry, the model produced too much output, so I stopped.",
     "out_of_steps": "Sorry, I ran out of steps before finishing that.",
     "focus_declined": (

@@ -330,7 +330,7 @@ async def async_run_agent_turn(
             prospective = turn_output_bytes + len(json.dumps(assistant_msg, default=str))
             if prospective > AGENT_CHAT_MAX_TURN_OUTPUT_BYTES:
                 await emit("error", {"code": "output_limit", "message": (
-                    "The provider produced too much output this turn; stopped.")})
+                    "The provider produced too much output this turn, so Phoenix ended the turn.")})
                 turn_errored = True
                 break
             provider.append_assistant(messages, assistant_msg)

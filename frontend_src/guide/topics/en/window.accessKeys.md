@@ -37,7 +37,7 @@ Related: [{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-l
 
 ### {{label:accessKeys.passThroughMode}} {#key-pass-through}
 
-Gives the key access to every entity, whatever the permissions tree says. Use it only for an agent you fully trust. Off by default. Before you create the key, turn on the acknowledgment.
+Gives the key access to every entity except Phoenix's own, whatever the permissions tree says. Use it only for an agent you fully trust. Off by default. Before you create the key, turn on **{{label:accessKeys.createPtUnderstand}}**.
 
 Related: [What pass-through opens](guide:topic.passThrough)
 
@@ -50,7 +50,7 @@ Turn it on for an app that can't send an access key, such as ChatGPT or Claude. 
 Phoenix asks how you'll use the new key:
 
 - **{{label:accessKeys.postCreateConnectTitle}}**: setup steps for your app, with the key filled in.
-- **{{label:accessKeys.postCreateChatTitle}}**: opens Settings, to use the key with Agent Chat, the Voice Agent, {{label:settings.aiTaskCard}}, or {{label:settings.aiImageCard}}. The key's value isn't shown.
+- **{{label:accessKeys.postCreateChatTitle}}**: opens {{label:shell.tabSettings}} so you can use the key with {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or Assist. The key's value isn't shown.
 - **{{label:accessKeys.postCreateShowTitle}}**: the key's value, to copy.
 
 Copy the key before you close this dialog. Phoenix stores only a hash of it and can't show it again. If you lose it, rotate the key.
@@ -67,7 +67,7 @@ Turns the key's name into a text box, as double-clicking the name does. Press En
 
 Gives the key a new secret value and shows it. The key keeps its permissions and history. The old value stops working straight away, so update every app that uses it. **{{label:accessKeys.helpConnect}}** in the same dialog shows each app's setup with the new value.
 
-After a rotation, every app that uses OAuth with the key must sign in again. Rotating also cancels the approvals that apps and Agent Chat queued with the key, because whoever held the old value might have asked for them. Approvals from the Voice Agent, Assist, and {{label:settings.aiTaskCard}} stay.
+After a rotation, every app that uses OAuth with the key must sign in again. Rotating also cancels the approvals that apps and {{label:agentchat.title}} queued with the key, because whoever held the old value might have asked for them. Approvals from the {{label:settings.voiceCard}}, Assist, and {{label:settings.aiTaskCard}} stay.
 
 ### {{label:accessKeys.enablePtLabel}} {#enable-pass-through}
 
@@ -77,7 +77,7 @@ Related: [What pass-through opens](guide:topic.passThrough)
 
 ### {{label:accessKeys.revoke}} {#revoke}
 
-Ends the key for good. Phoenix refuses its requests and cancels its waiting approvals. Phoenix also removes the key from the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiDecisionsHeading}}, and {{label:settings.assistCard}}, and moves it to {{label:accessKeys.archivedTitle}}. You can't undo this, so use it for a key you no longer need. If a key leaked, rotate it instead.
+Ends the key for good. Use it for a key you no longer need, because you can't undo it. If a key leaked, rotate it instead. Phoenix refuses the key's requests, cancels its waiting approvals, and moves it to {{label:accessKeys.archivedTitle}}. It also removes the key from the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, {{label:settings.aiDecisionsHeading}}, and {{label:settings.assistCard}}.
 
 ## Reconnecting an agent {#reconnect}
 
@@ -85,4 +85,4 @@ When you change which tools a key can use, a banner above the list asks you to r
 
 Dismissing the banner only hides it. Reconnect the agent to give it the new tool list.
 
-Giving a key its first Write in the permissions tree, or removing its last one, changes its tools too, and shows the banner as well.
+Giving a key its first {{label:perms.levelWrite}} in the permissions tree, or removing its last one, also changes its tools and shows the banner.

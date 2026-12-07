@@ -40,6 +40,23 @@ COMMENT = (
 )
 
 
+def tool_of(key: str) -> str:
+    """The tool a reader copy key belongs to: description.<tool> or parameter.<tool>.<path>."""
+    return key.split(".")[1]
+
+
+def other_edition(copy: dict[str, str], agent: dict[str, str]) -> set[str]:
+    """Reader copy of Pro tools this build does not have: checked in the Pro build, set aside here.
+
+    Every Guide page and panel string lives in the core, Pro's included, but only the Pro build has
+    its tools' agent text. The Pro build runs this same check with that text present.
+    """
+    from custom_components.phoenix_mcp.edition_types import PRO_TOOLS
+
+    present = {tool_of(key) for key in agent}
+    return {key for key in copy if tool_of(key) in PRO_TOOLS and tool_of(key) not in present}
+
+
 def digest(value: str) -> str:
     """Short, stable fingerprint of one agent text."""
     return hashlib.sha256(value.encode("utf-8")).hexdigest()[:12]
@@ -101,7 +118,7 @@ def audit(agent: dict[str, str], copy: dict[str, str], stamped: dict[str, str]) 
     return {
         "stale": sorted(k for k in copy if k in agent and k in stamped and stamped[k] != digest(agent[k])),
         "unstamped": sorted(k for k in copy if k in agent and k not in stamped),
-        "unknown": sorted(k for k in copy if k not in agent),
+        "unknown": sorted(k for k in copy if k not in agent and k not in other_edition(copy, agent)),
         "orphaned": sorted(k for k in stamped if k not in copy),
     }
 
@@ -138,17 +155,20 @@ def missing(reference: dict | None = None, copy: dict[str, str] | None = None) -
 def stamp(keys: set[str] | None = None) -> int:
     """Fingerprint the agent text behind each reader copy: all of them, or only `keys`."""
     agent, copy = agent_texts(), reader_copy()
-    unknown = sorted(k for k in (keys or copy) if k not in agent or k not in copy)
+    if keys is None:
+        # Stamps of the other edition's tools are kept as they are; that edition's build stamps them.
+        keys = set(copy) - other_edition(copy, agent)
+    unknown = sorted(k for k in keys if k not in agent or k not in copy)
     if unknown:
         print("REFUSED: no reader copy, or no agent text, for:\n  " + "\n  ".join(unknown))
         return 1
-    stamps = {} if keys is None else {k: v for k, v in load_baseline().items() if k in copy}
-    stamps.update({k: digest(agent[k]) for k in (keys or copy)})
+    stamps = {k: v for k, v in load_baseline().items() if k in copy}
+    stamps.update({k: digest(agent[k]) for k in keys})
     BASELINE.write_text(
         json.dumps({"_comment": COMMENT, "stamps": dict(sorted(stamps.items()))}, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
-    print(f"stamped {len(keys or copy)} reader copies")
+    print(f"stamped {len(keys)} reader copies")
     return 0
 
 

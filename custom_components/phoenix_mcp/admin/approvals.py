@@ -780,7 +780,7 @@ async def _run_claimed_approval(attempt: _ApprovalAttempt, access_key: AccessKey
                 reason="executor_missing",
             )
             return _err(
-                "invalid_request", "No executor registered for this tool.", 400, rid,
+                "invalid_request", "Phoenix MCP can't run this tool from an approval, so nothing was run.", 400, rid,
                 key="approvalExecutorMissing",
             )
         except BaseException as exc:

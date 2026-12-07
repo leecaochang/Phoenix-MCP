@@ -73,7 +73,7 @@ it("says which app signed in when an approval closes the window", async () => {
   await act(async () => { vi.advanceTimersByTime(3000); });
   await settle();
   expect(screen.getByText("Signed in: Test App")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Allow new sign-in" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Allow New Sign-In" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Remove the sign-in of Test App" })).toBeInTheDocument();
 });
 
@@ -90,7 +90,7 @@ it("offers the window again, without a message, when the time ran out with no si
   const reopened = status({ window_open_until: new Date(Date.now() + 600_000).toISOString() });
   vi.mocked(api.openOAuthWindow).mockResolvedValue(reopened);
   vi.mocked(api.getAccessKeyOAuth).mockResolvedValue(reopened);
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Allow new sign-in" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Allow New Sign-In" })); });
   await settle();
   expect(api.openOAuthWindow).toHaveBeenCalledWith("k1");
   expect(screen.getByText("Sign-in open for 10:00")).toBeInTheDocument();
@@ -256,8 +256,8 @@ it("sends a panel on plain HTTP to the HTTPS address and offers nothing that wou
   expect(screen.getByRole("link", { name: "https://phx.example/" })).toHaveAttribute("href", "https://phx.example/phoenix-mcp");
   expect(screen.getByRole("checkbox", { name: "Allow OAuth sign-in" })).toBeDisabled();
   expect(screen.queryByText("https://phx.example/api/phoenix-mcp")).toBeNull();
-  expect(screen.queryByRole("button", { name: "Allow new sign-in" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "Stop sign-in" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Allow New Sign-In" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Stop Sign-In" })).toBeNull();
 });
 
 it("stops an open window at once", async () => {
@@ -266,11 +266,11 @@ it("stops an open window at once", async () => {
   render(<AccessKeyOAuth accessKeyId="k1" />);
   await settle();
   vi.mocked(api.getAccessKeyOAuth).mockResolvedValue(status());
-  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stop sign-in" })); });
+  await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Stop Sign-In" })); });
   await settle();
   expect(api.closeOAuthWindow).toHaveBeenCalledWith("k1");
   expect(screen.queryByText(/Sign-in open for/)).toBeNull();
-  expect(screen.getByRole("button", { name: "Allow new sign-in" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Allow New Sign-In" })).toBeInTheDocument();
 });
 
 it("shows a window opened elsewhere on the page in every copy of the key's sign-in", async () => {
@@ -279,7 +279,7 @@ it("shows a window opened elsewhere on the page in every copy of the key's sign-
   render(<><div data-testid="a"><AccessKeyOAuth accessKeyId="k1" /></div><div data-testid="b"><AccessKeyOAuth accessKeyId="k1" compact /></div></>);
   await settle();
   vi.mocked(api.getAccessKeyOAuth).mockResolvedValue(status({ window_open_until: new Date(NOW + 600_000).toISOString() }));
-  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Allow new sign-in" })[0]); });
+  await act(async () => { fireEvent.click(screen.getAllByRole("button", { name: "Allow New Sign-In" })[0]); });
   await settle();
   expect(screen.getAllByText("Sign-in open for 10:00")).toHaveLength(2);
 });

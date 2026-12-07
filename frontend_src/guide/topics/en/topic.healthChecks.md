@@ -35,7 +35,7 @@ Pro fixes these only when there's one clear value. With a time zone such as UTC,
 
 If an automation, a dashboard card, or anything else points at an entity that no longer exists, the finding lists the missing entities. For a dashboard, it also shows where each one is: the view, the section, the card, and the entry in the card.
 
-For each missing entity, the [review](guide:window.healthSummary#review) picks the entity that does the same job now, or says it can't tell. It picks from entities of the same kind whose IDs share words with the old ID, such as `switch.garden_pump_zb` for `switch.garden_pump`.
+For each missing entity, the [review](guide:topic.healthReview) proposes the entity that now does the same job, or says it can't tell. It picks from entities of the same or a related kind whose IDs share words with the old ID, such as `switch.garden_pump_zb` for `switch.garden_pump`.
 
 If Phoenix can't read the Health model's review, a decision account picks the entity instead, but only for the 30 most severe findings.
 
@@ -43,11 +43,13 @@ Without a review, the finding suggests only a close match. That's an entity that
 
 Phoenix can't be sure a reference inside a custom card is broken, because a custom card's fields aren't always entity IDs.
 
-In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups. Pro can also fix broken references in an automation, script, or scene in a file that `configuration.yaml` includes.
+### YAML repairs {{pro}} {#yaml-repairs}
+
+**{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups. Pro can also fix broken references in an automation, script, or scene in a file that `configuration.yaml` includes.
 
 ## {{label:health.sectionControl}} {#control-paths}
 
-This finding appears when the [review](guide:window.healthSummary#review) finds automations that work against each other on one device, or repeat each other at the same time. Phoenix follows how each one reaches the device: directly, through a scene or script, or by targeting an area, floor, label, or device.
+The [review](guide:topic.healthReview#automations) reports this finding when automations work against each other on one device or repeat each other at the same time. Phoenix traces each automation's path to the device: directly, through a scene or script, or by targeting an area, floor, label, or device.
 
 For example, if one automation turns a light on at sunset and another turns it off at sunset, they conflict. Turning it on at one time and off at another is normal.
 
@@ -126,7 +128,7 @@ Phoenix reads the past week of long-term statistics from the System Monitor inte
 
 System Monitor's memory, processor, load, temperature, and pressure sensors are off by default, so turn them on to get these checks. Without those statistics, Phoenix checks only whether memory is nearly full during the checkup.
 
-Phoenix counts the hours of the week for each condition on its own, and reports a condition that adds up to at least 24 hours:
+Phoenix counts the hours of each condition separately over the past week. It reports a condition that adds up to at least 24 hours, or 6 hours for a hot processor:
 
 - Memory nearly full: 90% or more in use, or memory holding everything up for at least 10% of an hour. At 95% or more for 24 hours, the finding ranks {{label:health.severityHigh}}.
 - Busy processor: 90% or more in use, a 15-minute load of at least twice the number of cores, or the processor holding up work half the time.
@@ -145,7 +147,7 @@ If System Monitor counts a process's open files, Phoenix reports a count that gr
 
 ## {{label:health.sectionBatteries}} {#batteries}
 
-If a battery starts draining faster, the dashed line on its chart follows only the last week of readings.
+A battery's chart has a dashed line that extends its trend to the level you set in [{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds). If the battery starts draining faster, the line uses only the last week of readings.
 
 A battery that charges and drains gets no dashed line. A battery that reports in large steps gets one only if its level never goes up.
 

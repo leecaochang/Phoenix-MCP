@@ -16,12 +16,12 @@ Pass-through also turns on these capabilities. While it's on, each counts as {{l
 
 Every other capability keeps its own setting, including {{label:caps.cap_physical_control.label}}, {{label:caps.cap_restart.label}}, {{label:caps.cap_notify.label}}, {{label:caps.cap_camera_read.label}}, {{label:caps.cap_log_read.label}}, {{label:caps.cap_filesystem.label}}, {{label:caps.cap_esphome_yaml.label}}, and every configuration change. A capability set to {{label:caps.modeConfirm}} still asks for your approval.
 
-Locks, alarm panels, covers, and valves still need {{label:caps.cap_physical_control.label}}. Sensitive attributes, such as camera stream addresses, are still removed.
+Locks, alarm panels, covers, and valves still need {{label:caps.cap_physical_control.label}}. Phoenix still removes sensitive attributes, such as camera stream addresses.
 
 ## Narrowing it {#limit}
 
-To narrow a pass-through key to what you expose to Assist, turn on **{{label:accessKeys.assistExposureLabel}}** in [{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure). {{label:personas.home_companion.label}} keys can't use pass-through at all.
+To narrow a pass-through key to what you expose to Assist, turn on **{{label:accessKeys.assistExposureLabel}}** in [{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure). {{label:personas.home_companion.label}} keys can't use pass-through.
 
 ## Turning it off {#off}
 
-Select **{{label:accessKeys.switchToScoped}}** in the [{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through) window. The key uses its saved tree again. If the tree has no grants, the key can't reach any entities. If the agent still needs access, grant it first.
+Select **{{label:accessKeys.switchToScoped}}** in the [{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through) window. The key uses its saved tree again. If the tree has no grants, the key can't reach any entities, so grant what the agent still needs in the tree.

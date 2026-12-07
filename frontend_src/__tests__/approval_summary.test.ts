@@ -14,8 +14,8 @@ describe("friendly approval summary", () => {
 
   it.each([
     ["exact", "This approval covers the entities listed below. Changed targets require a new request."],
-    ["future_native_execution", "Home Assistant resolves future targets when this configuration runs. Membership might change, and later execution is outside Phoenix permission and MESA checks."],
-    ["dynamic_accessible_devices", "Accessible devices are resolved again at execution and might have changed."],
+    ["future_native_execution", "Home Assistant resolves future targets when this configuration runs. The members of a target might change. Phoenix does not check permissions or MESA on later runs."],
+    ["dynamic_accessible_devices", "Phoenix looks up the accessible devices again when the action runs, so the list might have changed."],
   ])("explains %s target semantics on named script summaries", (semantics, explanation) => {
     const summary = friendlyApprovalSummary({
       summary_key: "diff.create_script", summary_params: { script_id: "future_room" },
@@ -114,7 +114,7 @@ describe("friendly approval summary", () => {
       },
     })).toEqual({
       title: "Remove Kitchen motion sensor from Zigbee2MQTT",
-      body: "This will ask the Zigbee2MQTT integration to remove Kitchen motion sensor. You might need to add the device again, and this action cannot be undone from Phoenix MCP.",
+      body: "This will ask the Zigbee2MQTT integration to remove Kitchen motion sensor. You might need to add the device again. Phoenix MCP cannot undo this action.",
     });
   });
 
@@ -137,7 +137,7 @@ describe("friendly approval summary", () => {
       target: { type: "automation", id: "1734362394008", label: "~test" },
     })).toEqual({
       title: "Delete automation '~test'",
-      body: "This will permanently delete automation '~test'. This action cannot be undone.",
+      body: "This will delete automation '~test'. You can usually restore it from Changes.",
     });
   });
 
@@ -163,7 +163,7 @@ describe("friendly approval summary", () => {
       },
     })).toEqual({
       title: "Delete script",
-      body: "This will permanently delete the selected script. This action cannot be undone.",
+      body: "This will delete the selected script. You can usually restore it from Changes.",
     });
   });
 
@@ -181,7 +181,7 @@ describe("friendly approval summary", () => {
       },
     })).toEqual({
       title: "Delete input boolean helper",
-      body: "This will permanently delete the selected input boolean helper. This action cannot be undone.",
+      body: "This will delete the selected input boolean helper. You can usually restore it from Changes.",
     });
   });
 

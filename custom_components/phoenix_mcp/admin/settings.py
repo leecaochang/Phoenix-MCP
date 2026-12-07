@@ -577,7 +577,7 @@ class PhoenixAdminRoutingStatisticsView(PhoenixView):
         if isinstance(body, web.Response):
             return body
         if set(body) != {"surface", "confirm"} or not _in_menu(body.get("surface"), ROUTING_STATISTICS_SURFACES) or body.get("confirm") is not True:
-            return _err("invalid_request", "Choose Voice, Chat or AI Task and confirm the statistics reset.", 400, rid, key="routingStatisticsResetInvalid")
+            return _err("invalid_request", "Choose Voice, Chat, or Evaluate and confirm the statistics reset.", 400, rid, key="routingStatisticsResetInvalid")
         data = self.hass.data[DOMAIN]
         await data.routing_statistics.async_reset(body["surface"])
         _audit_admin(self.hass, request, rid, request.path, action("reset_statistics", surface=body["surface"]))
@@ -799,7 +799,8 @@ class PhoenixAdminVoiceAgentPreferredView(PhoenixView):
             _LOGGER.warning("Assist pipeline preference change failed", exc_info=True)
             # Each cause carries its own message key; an unexpected one keeps the general message.
             reason = err.args[0] if err.args and isinstance(err.args[0], LocalizedReason) else LocalizedReason(
-                str(err) or "Could not change the preferred assistant.", "assistantPreferredFailed")
+                str(err) or "Could not change the preferred assistant. Check the Home Assistant log, then try again.",
+                "assistantPreferredFailed")
             return _err("invalid_request", str(reason), 400, rid, key=reason.key)
         _audit_admin(self.hass, request, rid, "voice_agent_pipeline", changes(
             {"preferred": was}, {"preferred": result.get("preferred")}, pipeline_id=result.get("pipeline_id")))
@@ -859,7 +860,8 @@ class PhoenixAdminAiTaskPreferredView(PhoenixView):
             _LOGGER.warning("Data Generation default setup failed", exc_info=True)
             # Each cause carries its own message key; an unexpected one keeps the general message.
             reason = err.args[0] if err.args and isinstance(err.args[0], LocalizedReason) else LocalizedReason(
-                str(err) or "Could not make Phoenix MCP Data Generation the default.", "aiTaskPreferredFailed")
+                str(err) or "Could not make Phoenix MCP Data Generation the default. Check the Home Assistant log, then try again.",
+                "aiTaskPreferredFailed")
             return _err("invalid_request", str(reason), 400, rid, key=reason.key)
 
     @require_admin
@@ -1158,6 +1160,9 @@ class PhoenixAdminWipeView(PhoenixView):
                             ai_task_provider_id=None,
                             ai_task_model=None,
                         )
+                    ai_image_provider_removed = bool(settings.ai_image_provider_id)
+                    if ai_image_provider_removed:
+                        provider_patch.update(ai_image_provider_id=None, ai_image_model=None)
                     decision_removed = bool(settings.decision_provider_id)
                     if decision_removed:
                         provider_patch.update(decision_provider_id=None, decision_shadow_enabled=False,
@@ -1176,7 +1181,8 @@ class PhoenixAdminWipeView(PhoenixView):
                     if data.async_sync_voice_agent is not None:
                         data.async_sync_voice_agent()
                     await async_remove_assist_pipeline(hass, data)
-                if (ai_task_provider_removed or decision_removed) and data.async_sync_ai_task is not None:
+                if (ai_task_provider_removed or ai_image_provider_removed or decision_removed) \
+                        and data.async_sync_ai_task is not None:
                     data.async_sync_ai_task()
 
         if wipe_mesa:

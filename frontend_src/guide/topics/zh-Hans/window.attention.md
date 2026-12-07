@@ -9,7 +9,7 @@ Phoenix 自己无法解决的事情。有内容需要检查时，窗口会出现
 
 项目会注明访问密钥、工具以及开始时间。结果未知的日历更改也会以相同方式列出。
 
-在你审核之前，该访问密钥无法再做任何更改。用它连接的应用仍可使用读取工具。{{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}会拒绝使用该密钥的每个请求，即使只是一个问题。
+在你审核之前，该访问密钥无法再做任何更改。用它连接的应用仍可使用读取工具。{{label:shell.agentChat}}、{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}会拒绝每个需要 AI 模型的请求，即使只是一个问题。
 
 Phoenix 在写入任何内容之前就拒绝的更改不会列出，你拒绝的更改也不会。如果应用在等待你审批时断开连接，该请求不会列在这里，而是保留在{{label:shell.tabApprovals}}中。
 
@@ -23,7 +23,7 @@ Phoenix 在写入任何内容之前就拒绝的更改不会列出，你拒绝的
 
 ## 需要修复的问题 {#problems}
 
-- {{label:attention.mesaTitle}}：MESA 开启时，Phoenix 会暂停受保护的更改。请检查 Home Assistant 日志。如果日志提示策略存储已损坏，请[按恢复步骤操作](guide:topic.mesaRules#storage)。然后从 **设置** > **设备与服务** 重新加载 Phoenix。
+- {{label:attention.mesaTitle}}：MESA 开启时，Phoenix 会暂停受保护的更改。请检查 Home Assistant 日志。如果日志提示策略存储已损坏，请[按恢复步骤操作](guide:topic.mesaCoverage#storage)。然后从 **设置** > **设备与服务** 重新加载 Phoenix。
 - {{label:attention.mesa_renameTitle}}：该策略仍然适用。要以新 ID 保存它，请在 Home Assistant 日志中查找存储错误。然后从 **设置** > **设备与服务** 重新加载 Phoenix。
 - {{label:attention.calendar_storageTitle}}：日历更改会暂停，直到 Phoenix 能再次读取其保存的日历历史。请在 Home Assistant 日志中查找存储错误。
 - {{label:attention.audit_storageTitle}}：最近的审计条目只保存在内存中，重启会丢失它们。重启前，请在 Home Assistant 日志中查找磁盘或存储错误并修复它。

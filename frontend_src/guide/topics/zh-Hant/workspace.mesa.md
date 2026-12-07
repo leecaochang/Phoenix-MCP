@@ -6,7 +6,7 @@ MESA 是 Phoenix 的裝置安全層。策略會告訴 MESA 如何對待實體、
 - [{{label:workspace.mesaProfiles}}](guide:window.mesaProfiles)：所有策略。選擇一個即可開啟，或選擇 **{{label:mesa.addProfile}}** 建立新策略。可在 **{{label:mesa.menu}}** 選單中匯入和匯出策略。
 - [{{label:workspace.profileEditor}}](guide:window.mesaEditor)：所選策略。修改後儲存。
 - [{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions)：可能需要策略的裝置和自動化。在你儲存策略之前，不會有任何變更。
-- [{{label:workspace.advisory}}](guide:window.mesaAdvisory)：MESA 的發現。此視窗僅在有發現要顯示時出現。
+- [{{label:workspace.advisory}}](guide:window.mesaAdvisory)：MESA 的提示。此視窗僅在有提示要顯示時出現。
 
 MESA 執行的嚴格程度由[設定](guide:window.settingsSafety#mesa-mode)中的 **{{label:settings.mesaModeLabel}}** 決定。在預設的 {{label:settings.mesaModeAdvisory}} 模式下，大多數規則只會警告智慧體。
 

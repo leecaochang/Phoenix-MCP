@@ -16,12 +16,12 @@
 
 其他所有能力都保留各自的設定。包括{{label:caps.cap_physical_control.label}}、{{label:caps.cap_restart.label}}、{{label:caps.cap_notify.label}}、{{label:caps.cap_camera_read.label}}、{{label:caps.cap_log_read.label}}、{{label:caps.cap_filesystem.label}}、{{label:caps.cap_esphome_yaml.label}}以及所有設定變更。設為{{label:caps.modeConfirm}}的能力仍會請求你的核准。
 
-門鎖、警報控制面板、捲簾和閥門仍然需要 {{label:caps.cap_physical_control.label}}。敏感屬性，例如攝影機串流位址，仍會被移除。
+門鎖、警報控制面板、捲簾和閥門仍然需要 {{label:caps.cap_physical_control.label}}。Phoenix 仍會移除敏感屬性，例如攝影機串流位址。
 
 ## 縮小範圍 {#limit}
 
-若要把直通金鑰縮小到你向 Assist 公開的實體，請在[{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure)中開啟 **{{label:accessKeys.assistExposureLabel}}**。{{label:personas.home_companion.label}} 金鑰完全不能使用直通模式。
+若要把直通金鑰縮小到你向 Assist 公開的實體，請在[{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure)中開啟 **{{label:accessKeys.assistExposureLabel}}**。{{label:personas.home_companion.label}} 金鑰不能使用直通模式。
 
 ## 關閉它 {#off}
 
-在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)視窗中選擇 **{{label:accessKeys.switchToScoped}}**。金鑰會再次使用其儲存的權限樹。如果權限樹沒有任何授權，金鑰就無法存取任何實體。如果智慧體仍需要存取，請先授權。
+在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)視窗中選擇 **{{label:accessKeys.switchToScoped}}**。金鑰會再次使用其儲存的權限樹，因此如果權限樹沒有任何授權，金鑰就無法存取任何實體。請在權限樹中授予智慧體仍需要的存取權限。

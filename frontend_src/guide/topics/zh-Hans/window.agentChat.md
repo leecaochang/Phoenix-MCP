@@ -5,7 +5,7 @@
 
 相关：[{{label:settings.agentcliCard}} 设置](guide:window.settingsChat)、[{{label:workspace.aiProviders}}](guide:window.settingsProviders)
 
-## 打开 Agent Chat {#opening}
+## 打开 {{label:agentchat.title}} {#opening}
 
 选择工具栏上的 **{{label:shell.agentChat}}**。在你有一个访问密钥和一个 AI 提供商账户后，它会出现。Shift+A 也可以打开和关闭它，除非你正在字段中输入。它需要你的 Home Assistant 个人资料中开启键盘快捷键。
 
@@ -23,7 +23,9 @@
 
 **{{label:agentchat.popOut}}** 会把 {{label:agentchat.title}} 移到它自己的浏览器窗口，对话会在那里继续。在手机上，{{label:agentchat.title}} 会全屏打开。
 
-在电脑上，你还可以把 {{label:agentchat.title}} 停靠到[{{label:workspace.myWorkspace}}](guide:workspace.my#chat)。关闭 {{label:agentchat.title}} 不会清除对话。
+在电脑上，你还可以把 {{label:agentchat.title}} 停靠到[{{label:workspace.myWorkspace}}](guide:workspace.my#chat)。
+
+关闭 {{label:agentchat.title}} 不会清除对话。
 
 ## {{label:agentchat.options}} {#options}
 
@@ -100,36 +102,14 @@
 
 ## {{label:settings.healthLabel}} {#health}
 
-在[健康工作区](guide:workspace.health)中选择 **{{label:health.toolAsk}}**，即可把其中的发现交给 {{label:agentchat.title}} 中的健康检查智能体，每次都会开始新的对话。它使用你的[健康检查访问](guide:window.healthSummary#access)而不是所选的访问密钥，并使用[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model)中设置的模型。
+在[健康工作区](guide:workspace.health)中选择 **{{label:health.toolAsk}}**，即可把其中的发现交给健康检查智能体。健康模式下，连接行会显示 {{label:agentchat.healthCheckup}}，以及智能体使用的账户和模型。
 
-健康模式下，连接行会显示 {{label:agentchat.healthCheckup}}，以及智能体使用的账户和模型。如果你在连接字段中更改账户或模型，[{{label:settings.healthLabel}}](guide:window.settingsHealth#health-model) 设置也会随之更改。
+完成健康检查后，请选择 **{{label:agentchat.healthLeave}}**。聊天会回到它自己的访问密钥、账户和模型，并开始新的对话。
 
-完成健康检查后，请选择 **{{label:agentchat.healthLeave}}**。聊天会回到它自己的访问密钥、账户和模型，并开始新的对话。Phoenix 会取消仍在等待你决定的修复，因为已没有智能体能回应你的决定。离开不会结束你的健康检查访问。
-
-在你离开或健康检查访问结束之前，重新加载页面后聊天会保持健康模式和原来的对话。访问权限结束或被替换后，聊天会返回普通模式并开始新的对话。
-
-重新加载页面后，或其他标签页做出更改后，{{label:agentchat.title}} 会先核对你的访问权限以及健康检查账户和模型，然后才发送内容。如果无法核对，它会保留对话，并告诉你什么都没有发送。
-
-在健康模式下，智能体会用平实的语言说明。它使用“{{label:settings.styleDirect}}”风格和“{{label:settings.detailBalanced}}”详细程度，不受你在 [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style) 中的选择影响。
-
-在健康模式下，智能体不会等待大多数修复。它把一次回答中的修复一起排队，组成[一个计划](guide:window.review#health-plan)。这些修复会在{{label:shell.tabApprovals}}中等待，直到你作出决定或离开健康模式。从不加入计划的修复（例如固件更新）与其他[聊天中的审批](guide:#approvals)一样处理。
-
-你批准或拒绝已排队的修复后，智能体会在聊天中回复你的决定。
+相关：[{{label:agentchat.title}} 的健康模式](guide:topic.healthAgentChat)
 
 ## 保留什么，以及在哪里 {#privacy}
 
-每个 Home Assistant 用户在每个浏览器中有一个对话，保存在此浏览器中，因此重新加载后仍会存在。各标签页共用它。最新的消息（在[{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory)范围内）和工具结果会随每条消息发送给提供商。除非{{label:conversations.title}}开启，否则 Phoenix 不在服务器上保留副本。
+每个 Home Assistant 用户在每个浏览器中有一个对话，各标签页共用它。除非{{label:conversations.title}}开启，否则 Phoenix 不在服务器上保留副本。
 
-如果两个标签页同时运行回复，保留最后完成的那个。另一个标签页运行回复时，此标签页会在消息框上方提示。
-
-对话连续 30 天未使用后，或你在此浏览器中删除核心数据时，Phoenix 会将其删除。其他浏览器会保留各自的对话。
-
-{{label:settings.agentcliGlobalLabel}} 或 {{label:settings.injectLabel}} 开启时，如果非管理员在此浏览器中登录，Phoenix 也会删除它。两者都关闭时，Phoenix 不会为此人加载，对话会保留。
-
-页面隐藏 5 分钟后，Home Assistant 会关闭它的连接，正在进行的回复也会中断。如需长时间回复，请让页面保持可见，或在 Home Assistant 个人资料中关闭 **暂停后台连接**。Agent Chat 弹出时，它后面的主页面同样如此。
-
-在 [Phoenix MCP Pro](guide:topic.pro) 中，回复进行期间 Phoenix 会关闭该选项，回复结束后再重新打开。如果页面崩溃，Phoenix 会在大约 3 分钟后、你打开另一个 Home Assistant 页面时重新打开该选项。
-
-如果你发送消息时主页面已经隐藏，回复仍可能中断。
-
-相关：[哪些数据会离开你的家](guide:topic.security#leaves-home)
+相关：[{{label:agentchat.title}} 在哪里保存对话](guide:topic.agentChatStorage)、[隐藏的页面](guide:topic.agentChatStorage#hidden-page)、[哪些数据会离开你的家](guide:topic.security#leaves-home)

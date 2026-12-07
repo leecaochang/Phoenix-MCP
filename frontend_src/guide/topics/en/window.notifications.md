@@ -13,4 +13,4 @@ Problems usually appear in the window where they happened. A few show as a messa
 
 The window lists the last 30 messages, newest first. Each shows its time, and its date if it's from an earlier day. Phoenix keeps them until you reload the panel, and **{{label:notifications.clear}}** removes one.
 
-The window starts closed. Open it from **{{label:notifications.showHistory}}** in **{{label:workspace.options}}**. It isn't available on a phone, where messages still appear.
+The window stays closed until you select **{{label:notifications.showHistory}}** in **{{label:workspace.options}}**. On a phone, the window isn't available, but messages still appear.

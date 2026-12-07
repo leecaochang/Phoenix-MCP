@@ -473,6 +473,17 @@ async def test_confirm_creates_a_bound_approval_and_changes_nothing(lovelace):
     assert "JavaScript file runs in every browser" in diff["preview"]["warning"]
 
 
+async def test_only_a_module_warning_names_the_panel(lovelace):
+    """The panel imports module resources only, so a plain js resource's warning leaves the panel out."""
+    _, module = await _pending(lovelace, _data(), {"operation": "create", "url": "/local/m.js",
+                                                   "type": "module"}, _key(cap_dashboard_resources="confirm"))
+    _, plain = await _pending(lovelace, _data(), {"operation": "create", "url": "/local/p.js",
+                                                  "type": "js"}, _key(cap_dashboard_resources="confirm"))
+    assert "Phoenix MCP panel" in module["diff"]["preview"]["warning"]
+    assert "JavaScript file runs in every browser" in plain["diff"]["preview"]["warning"]
+    assert "Phoenix MCP panel" not in plain["diff"]["preview"]["warning"]
+
+
 async def test_a_stylesheet_carries_no_javascript_warning(lovelace):
     _, approval = await _pending(lovelace, _data(), {"operation": "create", "url": "/local/extra.css",
                                                      "type": "css"}, _key(cap_dashboard_resources="confirm"))

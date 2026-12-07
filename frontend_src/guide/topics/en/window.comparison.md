@@ -1,7 +1,7 @@
 ---
 { "id": "window.comparison", "title": "{{label:workspace.comparison}}", "parent": "workspace.changes", "order": 2, "keywords": ["diff", "before", "after"], "sectionKeywords": { "restore": ["undo", "rollback", "revert"], "views": ["code editor", "side by side", "stacked", "preview"] }, "covers": ["frontend_src/views/ChangesView.tsx", "frontend_src/shell/changes.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/changes.py", "frontend_src/components/YamlView.tsx", "frontend_src/components/DashboardPreview.tsx"] }
 ---
-This window shows how the item looked before and after the change you chose. Above the title, Phoenix names the item's type and who made the change. The box under the title shows what the change was, when it happened, and a short summary.
+This window shows how the item looked before and after the change you chose. The window also shows the item's type, who made the change, what the change was, when it happened, and a short summary.
 
 ## Stepping through changes {#step}
 
@@ -29,10 +29,10 @@ Selecting a side asks you to confirm in place. Select **{{label:changes.confirmR
 
 If a dashboard restore brings back templates, custom cards that run code, or pictures or links from other sites, the confirmation lists them. Your confirmation is the review, so check them first.
 
-When you confirm, Phoenix reads the item again. If it has a newer change or the restore no longer fits, Phoenix restores nothing and tells you. The same happens if a dashboard restore would now bring back templates, custom cards, pictures, or links that the confirmation didn't list.
+When you confirm, Phoenix reloads the item. If it has a newer change or the restore no longer fits, Phoenix restores nothing and tells you. The same happens if a dashboard restore would now bring back templates, custom cards, pictures, or links that the confirmation didn't list.
 
 Before you try again, check the item as it is now.
 
 ### After a restore {#after-restore}
 
-The restore is recorded as a new change, a rollback, and becomes the chosen change. To undo it, restore that rollback's Before.
+Phoenix records the restore as a new change, with {{label:changes.actionRollback}} as its action, and selects it. To undo it, select **{{label:changes.restoreBefore}}** on that change.

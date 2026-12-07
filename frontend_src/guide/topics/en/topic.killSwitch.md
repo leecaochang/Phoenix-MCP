@@ -6,9 +6,9 @@ The kill switch cuts off every way an AI can reach your home through Phoenix. It
 ## What stops {#stops}
 
 - External apps connected over MCP are refused. Requests already running stop at their next check.
-- Agent Chat closes, and you can't open it again while the switch is on.
+- {{label:agentchat.title}} closes, and you can't open it again while the switch is on.
 - A turn already running in {{label:agentchat.title}}, the {{label:settings.voiceCard}}, or {{label:settings.aiTaskCard}} sends nothing more to its AI model. If a reply is still arriving for the {{label:settings.voiceCard}} or {{label:settings.aiTaskCard}}, it stops within a second.
-- The Voice Agent only replies that it's unavailable.
+- The {{label:settings.voiceCard}} only replies that it's unavailable.
 - The Phoenix MCP Data Generation and Phoenix MCP Image Generation entities become unavailable.
 - The {{label:settings.assistCard}} returns no tools.
 - Approving a waiting request cancels it instead. A configuration recovery review is the exception: it still runs.
@@ -20,7 +20,7 @@ The kill switch cuts off every way an AI can reach your home through Phoenix. It
 
 ## What keeps working {#keeps}
 
-This panel keeps working, so you can review what happened and turn the switch off again. You can still restore a change in {{label:shell.tabChanges}}, edit MESA profiles, and see or remove the apps signed in to a key. {{label:settings.injectLabel}} stay too.
+This panel keeps working, so you can review what happened and turn the switch off again. You can still restore a change in {{label:shell.tabChanges}}, edit MESA profiles, and see or remove the apps signed in to a key. {{label:settings.injectLabel}} keep working too.
 
 In the Health workspace, you can still read the last results, ignore findings, change [{{label:health.scopeTitle}}](guide:window.healthScope) and the Health settings, and clear the results.
 

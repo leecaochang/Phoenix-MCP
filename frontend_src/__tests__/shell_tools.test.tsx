@@ -175,7 +175,7 @@ describe("Log Details", () => {
       );
     }
     const { rerender } = render(<Logs />);
-    expect(screen.getByText("Select a record in a log to see its details.")).toBeInTheDocument();
+    expect(screen.getByText("Select an entry in a log to see its details.")).toBeInTheDocument();
     const rows = screen.getAllByRole("row").slice(1);
     fireEvent.click(rows[1]);
     rerender(<Logs />);
@@ -183,10 +183,10 @@ describe("Log Details", () => {
     expect(screen.getByRole("heading", { name: "Audit Entry" })).toBeInTheDocument();
     expect(screen.getAllByRole("row").slice(1)[1]).toHaveClass("is-selected");
     expect(screen.getAllByRole("row").slice(1)[1]).toHaveAttribute("aria-selected", "true");
-    expect(screen.getByRole("button", { name: "Previous Record" })).not.toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("button", { name: "Next Record" })).not.toHaveAttribute("aria-disabled", "true");
-    fireEvent.click(screen.getByRole("button", { name: "Next Record" }));
-    expect(screen.getByRole("button", { name: "Next Record" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Previous Entry" })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("button", { name: "Next Entry" })).not.toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Next Entry" }));
+    expect(screen.getByRole("button", { name: "Next Entry" })).toHaveAttribute("aria-disabled", "true");
   });
 });
 

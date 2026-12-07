@@ -1524,9 +1524,11 @@ async def _build_diff_scan_zigbee_topology(
             **_summary("zigbee_topology"),
             "preview": {},
         }
+    # The title and body name the backend as the reader knows it, not by its stored slug.
+    backend_name = "Zigbee2MQTT" if resolved.backend == "z2m" else "ZHA"
     return {
         "kind": "system_action",
-        **_summary("zigbee_topology.backend", backend=resolved.backend),
+        **_summary("zigbee_topology.backend", backend=backend_name),
         "target": {
             "type": "system",
             "id": f"zigbee:{resolved.backend}",
@@ -2760,7 +2762,7 @@ async def _execute_permit_zigbee_join(
     if duration == 0:
         body["message"] = "Join window closed."
     else:
-        body["message"] = f"Network open for joining for {duration} seconds."
+        body["message"] = f"Network open to new devices for {duration} {'second' if duration == 1 else 'seconds'}."
     if verified is False:
         body["message"] = "The network accepted the request, but its reported join window does not match."
     if router_label:

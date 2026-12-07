@@ -15,7 +15,7 @@
 
 智慧體可以如何變更策略涵蓋的內容：
 
-- **{{label:mesa.modeAutonomous}}**：智慧體不必詢問你即可操作。如果隱私層級是 {{label:mesa.privRestricted}}，MESA 會把這些操作視為{{label:mesa.modeConfirm}}。
+- **{{label:mesa.modeAutonomous}}**：用於你信任智慧體自行變更的內容。如果{{label:mesa.fieldPrivacyLevel}}是 {{label:mesa.privRestricted}}，MESA 會把它們的操作視為{{label:mesa.modeConfirm}}。
 - **{{label:mesa.modeConfirm}}**：用它親自核准每個操作。只有在 MESA 強制執行時，操作才會等待你的核准。
 - **{{label:mesa.modeReadOnly}}**：即使 MESA 處於 {{label:settings.mesaModeAdvisory}} 模式，也會阻止變更。只有 {{label:settings.mesaModeOff}} 會解除阻止。
 - **{{label:mesa.modeProhibited}}**：用於智慧體絕不能碰的內容。MESA 強制執行時會阻止對它的操作，在 {{label:settings.mesaModeAdvisory}} 模式下只會警告智慧體。
@@ -37,7 +37,7 @@
 
 ## {{label:mesa.fieldTriggersAutomations}} {#triggers-automations}
 
-變更此項是否可能啟動自動化。MESA 會用此項檢查你的自動化。選擇 **{{label:mesa.trigNone}}** 後，如果某個自動化的觸發器或條件仍在使用它涵蓋的內容，會在[{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation)中顯示一筆發現。預設為 {{label:mesa.trigUnknown}}。
+變更此項是否可能啟動自動化。MESA 會用此項檢查你的自動化。選擇 **{{label:mesa.trigNone}}** 後，如果某個自動化的觸發器或條件仍在使用它涵蓋的內容，會在[{{label:workspace.advisory}}](guide:window.mesaAdvisory#validation)中顯示一筆提示。預設為 {{label:mesa.trigUnknown}}。
 
 ## 描述效果 {#effect}
 
@@ -57,7 +57,7 @@
 
 儲存會用表單顯示的內容替換整個策略。表單不顯示的欄位，例如匯入的宣告限制或時間範圍，會被移除。供應商策略會變為你自己的策略。
 
-相關：[{{label:workspace.profileEditor}}無法設定什麼](guide:topic.mesaRules#not-in-editor)
+相關：[{{label:workspace.profileEditor}}無法設定什麼](guide:topic.mesaCoverage#not-in-editor)
 
 ### 觸發警告 {#save-warnings}
 

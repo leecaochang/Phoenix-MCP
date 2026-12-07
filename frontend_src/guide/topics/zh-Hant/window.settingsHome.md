@@ -13,23 +13,23 @@
 
 ## {{label:settings.voiceCard}} {#voice-agent}
 
-讓 Phoenix 成為 Home Assistant 的對話智慧體：一個名為 Phoenix MCP 的實體。只有在 **{{label:settings.voiceEnableLabel}}** 開啟，且存取金鑰、帳戶和模型都設定好時，這個實體才存在。
+讓 Phoenix 成為 Home Assistant 的對話智慧體：一個名為 Phoenix MCP 的實體。只有在{{label:settings.voiceCard}}開啟，且存取金鑰、帳戶和模型都設定好時，這個實體才存在。
 
 如果你關閉智慧體，或清除存取金鑰、帳戶或模型，Phoenix 會移除實體。你在 Home Assistant 中對它所做的任何變更都會遺失。
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
-開啟智慧體。預設為關閉。關閉它還會移除 Phoenix 建立的 Assist 助理。若要保留智慧體而只移除助理，請改為關閉 **{{label:settings.voiceAssistSetup}}**。
+開啟智慧體。預設為關閉。關閉它還會移除 Phoenix 建立的語音助理。若要保留智慧體而只移除助理，請改為關閉 **{{label:settings.voiceAssistSetup}}**。
 
 {{label:settings.killSwitchCard}}開啟時，智慧體仍會保留，但只會回覆它無法使用。
 
 ### {{label:settings.voiceAssistSetup}} {#voice-assistant}
 
-建立一個名為 Phoenix MCP 的 Home Assistant 助理，使用此智慧體，並採用 Home Assistant 預設的語音轉文字和文字轉語音。智慧體完全設定好後可用。
+建立一個名為 Phoenix MCP 的語音助理，使用此智慧體，並採用 Home Assistant 預設的語音轉文字和文字轉語音。智慧體完全設定好後可用。
 
 關閉它會刪除助理。Home Assistant 始終保留至少一個助理，因此如果它是唯一的助理，它會保留，但 Phoenix 會停止管理它。
 
-如果你清除存取金鑰、帳戶或模型，或撤銷金鑰，Phoenix 也會移除其助理。當它是唯一助理時，Home Assistant 會保留它，Phoenix 會告知你。新增另一個助理後，請在 Home Assistant 中移除它。
+如果你清除存取金鑰、帳戶或模型，或撤銷金鑰，Phoenix 也會移除其助理。當它是唯一助理時，Home Assistant 會保留它，Phoenix 不會顯示通知。新增另一個助理後，請在 Home Assistant 中移除它。
 
 ### {{label:settings.voicePreferredLabel}} {#voice-preferred}
 
@@ -53,7 +53,7 @@
 
 負責回答的模型。請先選擇帳戶。如果提供者停用該模型，Phoenix 會切換到其[後續模型](guide:window.settingsProviders#change-model)。
 
-智慧體最多等待 30 秒讓模型開始回答，本機 Ollama 或 OpenAI 相容伺服器除外。之後它最多等待 3 分鐘接收新內容。每次回覆最多可用 10 分鐘，在本機伺服器上最多可用一小時。整個回答連同它的所有步驟也受同樣的限制。
+相關：[時間限制](guide:topic.homeAssistantFeatures#time-limits)
 
 ### {{label:routing.enableVoice}} {#voice-commands}
 
@@ -99,7 +99,7 @@
 
 ### {{label:settings.accessKey}} {#ai-task-access-key}
 
-決定這些任務可以做什麼、可以使用哪些圖片的存取金鑰。它的運作方式與[語音智慧體的](guide:#voice-access-key)相同。
+決定這些任務可以做什麼、可以使用哪些圖片的存取金鑰。它的運作方式與[{{label:settings.voiceCard}}的金鑰](guide:#voice-access-key)相同。
 
 ### {{label:settings.providerAccount}} {#ai-task-provider}
 
@@ -107,7 +107,9 @@
 
 ### {{label:settings.model}} {#ai-task-model}
 
-執行任務的模型。如果模型的一次回覆超過 10 分鐘（在本機 Ollama 或 OpenAI 相容伺服器上為超過一小時），任務就會失敗。如果模型 3 分鐘內沒有傳送新內容，任務也會失敗。整個任務連同它的所有步驟也受同樣的 10 分鐘或一小時限制。
+執行任務的模型。
+
+相關：[時間限制](guide:topic.homeAssistantFeatures#time-limits)
 
 ### {{label:settings.conversationStyle}} {#ai-task-style}
 
@@ -123,21 +125,17 @@
 
 Phoenix 得知[模型](guide:#ai-task-model)能辨識影像後，任務就可以包含圖片，例如攝影機快照。[{{label:settings.accountCheckOptions}}](guide:window.settingsProviders#check-options)會查明這一點。在此之前，Home Assistant 會拒絕帶有圖片的任務。
 
-每張圖片都必須是存取金鑰可以讀取的攝影機或影像實體，且{{label:caps.cap_camera_read.label}}設為 {{label:caps.modeAllow}}。一個任務最多可帶四張 JPEG、PNG 或 GIF 圖片，每張最大 2 MB，合計最大 4 MB。{{label:personas.home_companion.label}} 金鑰不接受圖片。
+每張圖片都必須是存取金鑰可以讀取的攝影機或影像實體，且{{label:caps.cap_camera_read.label}}設為 {{label:caps.modeAllow}}。同一金鑰最近用 `ai_task.generate_image` 製作的圖片也可以。
 
-圖片中的文字，例如對著攝影機舉起的標牌，可能會左右模型。Phoenix 會告訴模型把這些文字當作資訊，而不是指令。任務仍可在其存取金鑰範圍內行動，因此請在該金鑰上把重要的操作設為 {{label:caps.modeConfirm}}。
-
-[稽核日誌](guide:topic.logRecords#audit-entries)會記下任務傳送給提供者的每個攝影機或影像，但不保存圖片本身。
+相關：[任務傳送的圖片](guide:topic.homeAssistantPictures#source-pictures)
 
 ## {{label:settings.aiImageCard}} {#ai-image}
 
 為 Home Assistant 提供一個名為 Phoenix MCP Image Generation 的實體，自動化和腳本用它製作圖片。Home Assistant 把它列在**影像生成任務**下，並把每張圖片儲存在它的媒體中。
 
-任務會把你的指示傳送給帳戶的影像模型，並取回一張圖片。它不使用任何工具，因此模型無法讀取或變更你家中的任何內容。任務也可以傳送來源圖片。與[{{label:settings.aiTaskCard}}](guide:#ai-task-pictures)相同，它們必須是存取金鑰可以讀取的攝影機或影像實體。
+任務會把你的指示和任何來源圖片傳送給帳戶的影像模型，並取回一張圖片。
 
-發起任務的人需要對 Image Generation 實體有控制權限，即使任務未指定實體。Phoenix 會把每個任務記入[稽核日誌](guide:topic.logRecords#audit-entries)，並把其指示連同已儲存圖片的連結記入[{{label:conversations.title}}](guide:topic.logRecords#conversation-sources)。
-
-Home Assistant 會把每張圖片儲存在其媒體的 **AI generated images** 下，直到你刪除它。若要刪除圖片，請執行 Home Assistant 的 `ai_task.clear_images` 動作。設定 `days` 後，它會保留最近這麼多天的圖片。
+相關：[影像生成任務](guide:topic.homeAssistantPictures#image-tasks)
 
 ### {{label:settings.aiImageEnableLabel}} {#ai-image-enable}
 
@@ -157,19 +155,19 @@ Home Assistant 會把每張圖片儲存在其媒體的 **AI generated images** �
 
 OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 帳戶。Phoenix 呼叫該提供者的影像 API，提供者會為它製作的圖片向你收費。如果你在模型製作圖片時刪除或編輯該帳戶，任務會失敗。
 
-清單不包含位於沒有影像 API 的端點上的帳戶，例如 xAI 的美國端點和 OpenCode 的 Zen 路線。這也包括 OpenAI 除美國和歐洲以外的區域端點，以及 MiniMax 的中國端點。
+清單不包含位於沒有影像 API 的端點上的帳戶。
+
+相關：[影像提供者和模型](guide:topic.homeAssistantPictures#image-models)
 
 ### {{label:settings.model}} {#ai-image-model}
 
-製作圖片的模型，從該帳戶自己的清單中選擇。對於 OpenAI 帳戶，清單中還有 gpt-6.1-terra 等聊天模型。聊天模型會閱讀你的指示和來源圖片並改寫提示詞，然後由 OpenAI 的影像工具據此繪製圖片。你需要同時為聊天模型的權杖和圖片付費。
+製作圖片的模型，從該帳戶自己的清單中選擇。
 
-MiniMax 帳戶的清單包含 MiniMax-H3-Image 和 MiniMax-H3-Image-Highspeed。MiniMax-H3-Image-Highspeed 並非每個 MiniMax 方案都包含。如果你的方案不含它，請選擇 MiniMax-H3-Image。
-
-如果模型在 5 分鐘內沒有傳送圖片，任務會失敗。
+相關：[影像提供者和模型](guide:topic.homeAssistantPictures#image-models)、[時間限制](guide:topic.homeAssistantFeatures#time-limits)
 
 ## {{label:settings.aiDecisionsHeading}} {#ai-decisions}
 
-為 Home Assistant 新增第二個實體 Phoenix MCP Decisions，用於「評估」動作。自動化和腳本可以用它對傳入的文字或資料提出是非題、選擇題和評分題。決策提供者負責回答，每個回答都附帶機率。
+為 Home Assistant 提供一個名為 Phoenix MCP Decisions 的實體，用於「評估」動作。自動化和腳本可以用它對傳入的文字或資料提出是非題、選擇題和評分題。決策提供者負責回答，每個回答都附帶機率。
 
 每次回答後，該實體的 `answering_model` 屬性會寫明給出回答的模型，例如 `jev-1.13.0`。用閾值比較機率的自動化可以檢查它，因為 `jev-latest` 會隨每個新的 JEV 版本而變化。
 
@@ -201,12 +199,12 @@ MiniMax 帳戶的清單包含 MiniMax-H3-Image 和 MiniMax-H3-Image-Highspeed。
 
 ## {{label:settings.assistCard}} {#assist-tool-provider}
 
-把 Phoenix 的工具借給在別處執行的模型，例如 AI 工具設定為 Phoenix MCP（限定範圍）的對話智慧體。不要在那裡選擇其他 API，否則模型會得到不受 Phoenix 檢查的工具。Phoenix 在這裡不執行自己的模型。
+把 Phoenix 的工具借給在別處執行的模型，例如 **AI 工具**設定為 **Phoenix MCP (scoped)** 的對話智慧體。不要在那裡選擇其他選項，否則模型會得到不受 Phoenix 檢查的工具。Phoenix 在這裡不執行自己的模型。
 
 ### {{label:settings.assistBoundAccessKey}} {#assist-access-key}
 
 另一個模型取得其工具的存取金鑰。使用 **{{label:settings.assistNotBound}}**（預設）時，不提供任何工具。{{label:settings.killSwitchCard}}開啟時也是如此。
 
-變更金鑰會拒絕先前輪次的工具呼叫，因此對話無法保留舊金鑰的權限。Home Assistant 的 MCP Server 使用同一個金鑰，且不受金鑰的速率限制。
+如果你變更金鑰，Phoenix 會拒絕先前輪次的工具呼叫，因此對話無法保留舊金鑰的權限。Home Assistant 的 Model Context Protocol 整合也使用此金鑰，但不受金鑰的速率限制。
 
-相關：[透過 Home Assistant 的 MCP Server](guide:topic.connecting#ha-mcp-server)
+相關：[透過 Home Assistant 的 Model Context Protocol 整合](guide:topic.connecting#ha-mcp-server)

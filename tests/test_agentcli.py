@@ -3731,14 +3731,14 @@ async def test_run_agent_turn_retries_transient_connection_error(hass):
         {"type": llm_base.EV_ERROR, "status": 429, "code": "rate_limit",
          "message": "Rate limit exceeded", "retryable": False},
         "provider_rate_limit_exhausted",
-        "The provider's rate limit remained exceeded after retrying for about 0s. "
+        "Phoenix retried for about 0 s, but the provider's rate limit was still exceeded. "
         "Provider detail: Rate limit exceeded",
     ),
     (
         {"type": llm_base.EV_ERROR, "status": 503, "code": "upstream",
          "message": "Temporarily unavailable", "retryable": False},
         "provider_retry_exhausted",
-        "The provider did not answer after retrying for about 0s. Temporarily unavailable",
+        "Phoenix retried for about 0 s, but the provider did not answer. Temporarily unavailable",
     ),
 ])
 async def test_retry_exhaustion_only_specializes_an_explicit_http_429(

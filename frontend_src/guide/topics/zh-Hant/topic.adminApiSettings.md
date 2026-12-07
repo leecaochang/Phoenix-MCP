@@ -3,7 +3,7 @@
 ---
 使用這些端點讀取和變更 Phoenix 的全域設定、清除其資料，以及讀取其日誌、版本和路由計數。每個端點都遵循[管理 API](guide:topic.adminApi)概述中的規則。
 
-相關：[錯誤](guide:topic.adminApi#errors)、[Agent Chat 端點](guide:topic.adminApiChat)
+相關：[錯誤](guide:topic.adminApi#errors)、[AI 提供者帳戶端點](guide:topic.adminApiProviders)、[Agent Chat 端點](guide:topic.adminApiChat)
 
 ## 設定 {#settings}
 

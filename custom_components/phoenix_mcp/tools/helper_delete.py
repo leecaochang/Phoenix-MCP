@@ -83,6 +83,16 @@ async def _tool_delete_helper(
     return await _execute_delete_helper(approval_args, access_key, hass, data)
 
 
+# What Changes cannot bring back of a deleted person or tag (tools/restore.py keeps
+# only their authorable fields).
+_DELETE_HELPER_WARNINGS = {
+    "person": ("This helper will be deleted. Changes can restore it, but the restored person is not "
+               "linked to a user and has no picture."),
+    "tag": ("This helper will be deleted. Changes can restore its name and description, but not "
+            "its scan history."),
+}
+
+
 async def _build_diff_delete_helper(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
 
     helper_type = args.get("helper_type")
@@ -99,7 +109,8 @@ async def _build_diff_delete_helper(args: dict, access_key: AccessKeyRecord, has
         "target": {"type": "helper", "id": helper_id, "label": label},
         "before": None,
         "preview": {
-            "helper_type": helper_type, "warning": "This helper will be removed permanently.",
+            "helper_type": helper_type, "warning": _DELETE_HELPER_WARNINGS.get(
+                str(helper_type), "This helper will be deleted. Changes can restore it."),
             "relationships": (await _registry_relationship_preview(hass, entity_id) if entity_id is not None
                               else {"consumers": [], "consumer_count": 0, "searched": []}),
         },

@@ -9,7 +9,7 @@
 
 当报告同一问题的发现超过八个时（例如实体已不再记录的统计数据），它们会合并为一行。选择该行即可一次对它们全部执行操作，或展开该行，让每个发现各占一行显示。
 
-被[审阅](guide:window.healthSummary#review)判断为对这个家来说正常的发现（例如过季后拔掉的装饰灯）会合并为末尾的一行 **{{label:health.verdictExpected}}**。它们仍留在列表中，但严重程度计数和工具栏徽章不计入它们。展开该行并选择一个发现，即可查看其理由。
+被[审阅](guide:topic.healthReview#verdicts)判断为对这个家来说正常的发现（例如过季后拔掉的装饰灯）会合并为末尾的一行 **{{label:health.verdictExpected}}**。它们仍留在列表中，但严重程度计数和工具栏徽章不计入它们。展开该行并选择一个发现，即可查看其理由。
 
 原因相同的问题合并为一个发现。当集线器或集成停止工作时，它的发现会列出其背后的设备。
 
@@ -27,7 +27,7 @@
 
 把列表保存为 CSV 文件，每个发现占一行，包括折叠在同一行中的发现。要选择放入哪些发现，请先筛选列表。
 
-文件把最严重的发现排在最前，“{{label:health.verdictExpected}}”的发现排在最后，各列为{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。文件不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中显示的证据。
+文件把最严重的发现排在最前，“{{label:health.verdictExpected}}”的发现排在最后。各列为{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。文件不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中显示的证据。
 
 如果列表中有安全检查的发现，Phoenix 会询问是否把它们放入文件。如果你打算分享文件，请选择“{{label:health.exportExclude}}”。
 

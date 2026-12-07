@@ -545,7 +545,7 @@ MESA_SUGGEST_SIGNAL_NAKED_RISKY = "naked_risky"
 # so applying a suggestion is never a relaxation under enforced mode; the
 # rest suggest "confirm".
 MESA_SUGGEST_RISKY_DOMAINS: Mapping[str, tuple[str, str]] = MappingProxyType({
-    "lock": ("prohibited", "controls a physical security boundary, and a mistaken unlock cannot be undone remotely"),
+    "lock": ("prohibited", "controls a physical security boundary, and locking again might not undo the harm of a mistaken unlock"),
     "alarm_control_panel": ("prohibited", "arms and disarms the home security system, and a silent disarm defeats it"),
     "cover": ("confirm", "opens a physical entry point"),
     "valve": ("confirm", "controls water or gas flow, and a wrong state can flood or vent unattended"),

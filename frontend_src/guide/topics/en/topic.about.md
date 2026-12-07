@@ -7,7 +7,7 @@ Phoenix MCP lets AI agents work with your Home Assistant, safely. Each agent get
 
 - {{label:agentchat.title}}: chat with an AI model right inside Home Assistant. Add an account with an AI provider, and Phoenix runs the agent for you.
 - An external app: connect an MCP client, such as a desktop assistant or a coding tool, with an access key. The app's own model does the thinking.
-- Home Assistant's own assistants: Phoenix can answer as a voice agent, run data generation and image generation tasks, or lend its tools to another assistant.
+- Home Assistant's own assistants: Phoenix can answer as a voice agent, run {{label:settings.aiTaskCard}} and {{label:settings.aiImageCard}} tasks, or lend its tools to another assistant.
 
 Whichever you use, the same checks apply. The audit log records what each agent does, except what your [logging settings](guide:window.settingsLogs#audit-log) leave out.
 
@@ -17,7 +17,7 @@ Related: [{{label:agentchat.title}}](guide:window.agentChat), [Connecting Extern
 
 1. Capabilities: the kinds of things the key can do, such as control devices or edit automations. Each is {{label:caps.modeDeny}}, {{label:caps.modeAllow}}, or {{label:caps.modeConfirm}}.
 2. Permissions: which areas, devices, and entities the key can see and change.
-3. MESA: for each device, whether agents can act on it, must ask you first, or must leave it alone. By default it mostly warns. [{{label:settings.mesaModeEnforced}}](guide:window.settingsSafety#mesa-mode) makes the rules hold, though MESA [doesn't cover every action](guide:topic.mesaRules#coverage).
+3. MESA: for each device, whether agents can act on it, must ask you first, or must leave it alone. By default it mostly warns. [{{label:settings.mesaModeEnforced}}](guide:window.settingsSafety#mesa-mode) blocks prohibited actions and holds some for approval, though MESA [doesn't cover every action](guide:topic.mesaCoverage#coverage).
 4. Approvals: a change under a capability set to {{label:caps.modeConfirm}}, or one MESA holds for you, waits until you approve it.
 
 Related: [What Agents Can Do](guide:topic.tools), [Security](guide:topic.security), [Running Phoenix](guide:topic.running), [Admin API](guide:topic.adminApi), [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities), [How a permission is decided](guide:topic.permissionResolution), [How MESA Decides](guide:topic.mesaRules), [How an approval works](guide:topic.approvalLifecycle)

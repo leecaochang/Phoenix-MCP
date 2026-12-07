@@ -228,11 +228,13 @@ def test_the_marketplace_edition_registers_no_restore_adapters():
 
 
 def test_the_panel_lists_the_same_pro_names():
-    from custom_components.phoenix_mcp.edition_types import PRO_CAPABILITIES
+    from custom_components.phoenix_mcp.edition_types import PRO_CAPABILITIES, PRO_TOOLS
 
     source = (ROOT / "frontend_src" / "edition" / "pro_names.ts").read_text(encoding="utf-8")
     listed = re.search(r"PRO_CAPABILITIES: readonly string\[\] = \[([^\]]*)\]", source)
     assert listed is not None and re.findall(r'"(\w+)"', listed[1]) == list(PRO_CAPABILITIES)
+    tools = re.search(r"PRO_TOOLS: readonly string\[\] = \[([^\]]*)\]", source)
+    assert tools is not None and re.findall(r'"(\w+)"', tools[1]) == sorted(PRO_TOOLS)
 
 
 @pytest.mark.skipif(edition.EDITION_NAME != EDITION_PRO, reason="Pro edition only")

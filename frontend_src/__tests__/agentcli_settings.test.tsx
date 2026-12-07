@@ -275,7 +275,7 @@ describe("AgentCliSettings", () => {
   it("shows MiMo pay-as-you-go guidance without a logo", async () => {
     renderCard();
     await beginAdd("mimo");
-    expect(screen.getByText(/For a pay-as-you-go API key, choose Pay as you go/)).toBeInTheDocument();
+    expect(screen.getByText(/For a pay-as-you-go API key, choose Pay as You Go/)).toBeInTheDocument();
     expect(document.querySelector(".agentcli-add-form img")).toBeNull();
     expect(screen.queryByLabelText("Site")).toBeNull();
   });
@@ -759,14 +759,14 @@ describe("AgentCliSettings tool-calling capability", () => {
     await openAccount();
     await screen.findByRole("button", { name: "Change Model" });
     await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
-    expect(screen.queryByText(/cannot call tools/)).toBeNull();
+    expect(screen.queryByText(/can't call tools/)).toBeNull();
   });
 
   it("banners only when the account's OWN default cannot call tools", async () => {
     withCaps("notools", ["good", "notools"], { good: { tools: true }, notools: { tools: false } });
     renderCard();
     await openAccount();
-    expect(await screen.findByText(/notools cannot call tools/)).toBeTruthy();
+    expect(await screen.findByText(/notools can't call tools/)).toBeTruthy();
   });
 
   it("says nothing about a model whose capability was never declared", async () => {
@@ -777,7 +777,7 @@ describe("AgentCliSettings tool-calling capability", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Change Model" }));
     const select = await screen.findByLabelText("Select default model:") as HTMLSelectElement;
     expect([...select.options].every((o) => !o.disabled)).toBe(true);
-    expect(screen.queryByText(/cannot call tools/)).toBeNull();
+    expect(screen.queryByText(/can't call tools/)).toBeNull();
   });
 });
 
@@ -1170,7 +1170,7 @@ describe("AgentCliSettings probe could not run", () => {
     await openAccount();
     fireEvent.click(await screen.findByRole("button", { name: "Check Options" }));
     fireEvent.click(await screen.findByText("Check Now"));
-    expect(await screen.findByText(/declined every one/)).toBeTruthy();
+    expect(await screen.findByText(/did not accept it/)).toBeTruthy();
     expect(screen.queryByText(/no levels to check/)).toBeNull();
   });
 

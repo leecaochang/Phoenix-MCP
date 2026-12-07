@@ -1921,5 +1921,6 @@ def _build_diff_dashboard(verb: str, args: dict, hass: HomeAssistant) -> dict:
     if verb != "Delete":
         diff["after"] = _truncate(json.dumps(config, indent=2, default=str))
     else:
-        diff["preview"]["warning"] = "This dashboard will be removed permanently."
+        diff["preview"]["warning"] = ("This dashboard will be deleted. Phoenix saves a safety copy of its "
+                                      "settings and layout first.")
     return diff

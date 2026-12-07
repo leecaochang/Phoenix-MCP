@@ -12,4 +12,4 @@
 
 在 [{{label:shell.tabSettings}} > {{label:settings.healthLabel}}](guide:window.settingsHealth) 中可以选择健康检查使用的模型、设置它的阈值，或关闭健康检查。
 
-相关：[健康检查访问](guide:window.healthSummary#access)、[健康检查端点](guide:topic.adminApiHealth)
+相关：[健康检查访问如何运作](guide:topic.healthAccess)、[健康检查审阅如何运作](guide:topic.healthReview)、[健康检查端点](guide:topic.adminApiHealth)

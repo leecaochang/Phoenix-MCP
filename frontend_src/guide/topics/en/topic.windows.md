@@ -5,7 +5,7 @@ Each workspace is a set of windows you can arrange as you like. Phoenix remember
 
 ## The toolbar {#toolbar}
 
-The buttons switch workspaces. **{{label:shell.tabApprovals}}** shows how many requests are waiting. **{{label:shell.agentChat}}** opens the chat, and **{{label:shell.help}}** turns {{label:help.title}} and the Guide on or off.
+The first row has a button for each workspace. **{{label:shell.tabApprovals}}** shows how many requests are waiting. **{{label:shell.agentChat}}** opens the chat, and **{{label:shell.help}}** turns {{label:help.title}} and the Guide on or off.
 
 The second row holds the tools of the windows you have open, such as {{label:logs.filters}} or {{label:common.refresh}}. A tool that several windows share appears once and acts on all of them.
 
@@ -17,7 +17,7 @@ Open them from the toolbar's last button, or right-click the toolbar.
 
 - Choose how the toolbar's buttons look: **{{label:workspace.iconsAndText}}** (default), **{{label:workspace.iconsOnly}}**, or **{{label:workspace.textOnly}}**. Buttons inside windows follow your choice too.
 - **{{label:workspace.singleRow}}** puts the tools on the same row as the workspace buttons while they fit, and goes back to two rows when they don't.
-- **{{label:workspace.singleColumn}}** does the same on a toolbar docked at a side or standing upright: one column instead of two. It's the same choice as {{label:workspace.singleRow}}, so it stays when the toolbar turns.
+- **{{label:workspace.singleColumn}}** puts a toolbar docked at a side or floating upright in one column while it fits, and in two when it doesn't. It's the same choice as {{label:workspace.singleRow}}, so it stays when the toolbar turns.
 - Dock the toolbar along any edge. To float it and place it anywhere, select **{{label:workspace.floatToolbar}}** or drag its grip.
 - **{{label:workspace.collapseToolbar}}** shrinks a floating toolbar to its grip, and its menu then shows only **{{label:workspace.expandToolbar}}**. A docked toolbar doesn't collapse.
 
@@ -71,7 +71,7 @@ To bring back {{label:help.title}}, use the **{{label:shell.help}}** menu. For {
 
 ## Your arrangements {#defaults}
 
-**{{label:workspace.options}}** also opens by right-clicking an empty part of the workspace.
+Right-clicking an empty part of the workspace also opens **{{label:workspace.options}}**.
 
 - **{{label:workspace.saveMyDefault}}** keeps this workspace's arrangement, including table columns. **{{label:workspace.restoreMyDefault}}** brings it back.
 - **{{label:workspace.restoreOriginal}}** puts this workspace back as Phoenix first arranged it, and resets its table columns. Your My Default stays.
@@ -79,7 +79,7 @@ To bring back {{label:help.title}}, use the **{{label:shell.help}}** menu. For {
 
 ## How arrangements are saved {#saved}
 
-Your arrangement is saved as you work, for your Home Assistant user. Another computer picks it up the next time it loads Phoenix. Phones keep an arrangement of their own. A maximized window is saved at its place in the arrangement, not maximized.
+Phoenix saves your arrangement as you work, for your Home Assistant user. Another computer picks it up the next time it loads Phoenix, but phones keep an arrangement of their own. A maximized window is saved at its place in the arrangement, not maximized.
 
 While the browser tab stays open, each window also keeps the row you selected. If you follow a link to a Home Assistant page and come back, the same finding, request, change, record, or profile is still selected. Filters you turned on stay on with their values, even when you reload the page.
 
@@ -97,11 +97,11 @@ Each title bar has buttons to fold the window, open its menu, and close it. Ther
 
 Long lists show 10 rows at a time. **{{label:common.loadMore}}** adds the next 10 rows to a list that scrolls instead of growing taller.
 
-The Guide opens at the bottom of the column. Quick Help and Notification History aren't available on a phone.
+The Guide opens at the bottom of the column. {{label:help.title}} and {{label:notifications.title}} aren't available on a phone.
 
 ## Keyboard {#keyboard}
 
-F6 moves to the next area: the toolbar, each window in the order you see them, the Guide, and Agent Chat. Shift+F6 moves back. Coming back to an area returns you to where you were in it. Tab still moves between the controls inside it.
+F6 moves to the next area: the toolbar, each window in the order you see them, the Guide, and {{label:shell.agentChat}}. Shift+F6 moves back. When you return to an area, you're back where you left off. Tab still moves between the controls inside it.
 
 Every menu opens with Enter, Space, or Down Arrow. Use the arrow keys, Home, and End to move through it, and Escape to close it. The keyboard's menu key opens the menu of the control in focus.
 

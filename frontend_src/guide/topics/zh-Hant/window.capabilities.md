@@ -1,9 +1,9 @@
 ---
 { "id": "window.capabilities", "title": "{{label:accessKeys.cardCapabilities}}", "parent": "workspace.accessKeys", "order": 3, "keywords": ["工具", "權限", "核准", "拒絕存取", "允許", "確認"], "sectionKeywords": { "esphome-write": ["ESPHome", "密鑰", "Pro"], "core-config": ["時區", "住家位置", "單位", "國家", "Pro"], "debug-read": ["偵錯日誌", "整合日誌", "Pro"], "yaml-write": ["YAML", "Pro"], "file-write": ["www", "Pro"], "modes": ["核准", "佇列"], "physical-control": ["門鎖", "警報", "捲簾", "閥門", "車庫門"], "restart": ["重新啟動"], "backup": ["快照"], "camera-read": ["影像", "快照"], "filesystem": ["www", "themes", "檔案"], "lovelace-write": ["Lovelace", "儀表板"], "statistics-write": ["統計資料", "電錶", "能源尖峰"], "dashboard-resources": ["自訂卡片", "JavaScript"], "yaml-edit": ["configuration.yaml", "重新載入"], "esphome-flash": ["韌體", "OTA"], "registry-write": ["重新命名實體", "實體 ID"], "radio-write": ["Zigbee", "ZHA"], "log-control": ["偵錯日誌"] } }
 ---
-能力決定金鑰可以使用哪些工具。每項能力可設為{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。新金鑰的每項能力都從{{label:caps.modeDeny}}開始。
+能力決定金鑰可以使用哪些工具。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定這些工具可以作用於哪些裝置和實體。
 
-能力決定智慧體可以做哪類事情。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定它可以對哪些裝置和實體做。
+每項能力可設為{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。用{{label:accessKeys.createAccessKey}}建立的金鑰，每項能力都從{{label:caps.modeDeny}}開始。設定精靈建立的金鑰從你在精靈中選擇的角色開始。
 
 ## {{label:caps.modeDeny}}、{{label:caps.modeAllow}}和{{label:caps.modeConfirm}} {#modes}
 
@@ -15,7 +15,9 @@
 
 變更會立即生效。放寬能力會讓智慧體繼續。收緊能力會拒絕智慧體已在進行的請求。你核准請求時，Phoenix 會再次檢查能力。如果現在為{{label:caps.modeDeny}}，請求會失敗。
 
-相關：[{{label:accessKeys.inlineWaitLabel}}](guide:window.keySettings#inline-wait)、[直通模式會開放什麼](guide:topic.passThrough)
+有些變更即使設為{{label:caps.modeAllow}}也會等待你的核准，例如新增自訂卡片的儀表板變更。
+
+相關：[哪些變更一律需要核准](guide:topic.approvalOnAllow)、[{{label:accessKeys.inlineWaitLabel}}](guide:window.keySettings#inline-wait)、[直通模式會開放什麼](guide:topic.passThrough)
 
 ## {{label:caps.tierRead}} {#reads}
 
@@ -45,7 +47,7 @@
 
 讀取系統日誌、日誌簿、通知和整合日誌級別。直通模式不允許它。
 
-這些訊息由 Home Assistant 和整合寫入。Phoenix 會隱藏金鑰無法讀取的實體 ID。訊息仍可能用文字提到某個裝置或實體，例如「Front Door Lock is unavailable」。
+Phoenix 會隱藏金鑰無法讀取的實體 ID。訊息仍可能用文字提到某個裝置或實體，例如「Front Door Lock is unavailable」。
 
 {{tools:cap_log_read}}
 
@@ -69,7 +71,7 @@
 
 ### {{label:caps.cap_diagnostics.label}} {#diagnostics}
 
-讀取系統健康狀況、修復項、設定檢查、無線網路和 ESPHome 概覽，並校驗自動化和腳本。搭配 {{label:caps.cap_log_read.label}}，它還會讀取故障日誌、擷取的偵錯記錄和 Phoenix 自己的診斷。直通模式允許它。
+讀取系統健康狀況、修復項、設定檢查、無線網路和 ESPHome 概覽，並校驗自動化和腳本。搭配 {{label:caps.cap_log_read.label}}，它還會讀取故障日誌、Phoenix 自己的診斷，以及該金鑰調高過日誌級別的整合的偵錯記錄。直通模式允許它。
 
 與[日誌訊息](guide:#log-read)一樣，修復項和故障日誌也可能提到金鑰無法讀取的裝置或實體。
 
@@ -85,13 +87,13 @@
 
 ### {{label:caps.cap_broadcast.label}} {#broadcast}
 
-透過 Assist 衛星裝置廣播訊息、在其上發起對話，並在喇叭上播放公告和語音文字。金鑰還需要對喇叭有 {{label:perms.letterGreen}}。一般播放只需要 {{label:perms.letterGreen}}。直通模式允許它。
+透過 Assist 衛星裝置廣播訊息、在其上發起對話，並在喇叭上播放公告和語音文字。金鑰還需要對喇叭有 {{label:perms.letterGreen}}。一般播放只需要這一點。直通模式允許它。
 
 {{tools:cap_broadcast}}
 
 ### {{label:caps.cap_service_response.label}} {#service-response}
 
-傳回操作回應的資料。沒有它，大多數操作仍會執行，但不傳回資料。Phoenix 會拒絕只傳回資料的操作，例如天氣預報和 Music Assistant 音樂庫搜尋。直通模式允許它。
+傳回操作回應的資料。沒有它，Phoenix 會拒絕只傳回資料的操作，例如天氣預報和 Music Assistant 音樂庫搜尋。其他操作仍會執行，但不傳回資料。直通模式允許它。
 
 {{tools:cap_service_response}}
 
@@ -103,19 +105,19 @@
 
 ## {{label:caps.tierConfigWrite}} {#config-changes}
 
-直通模式從不變更這些能力；每項都保留自己的設定。
+直通模式不允許其中任何一項，因此每項都保留你設定的模式。
 
 ### {{label:caps.cap_automation_write.label}} {#automation-write}
 
 讀取、建立、編輯和刪除自動化。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)不限制它們，因此自動化可以操作金鑰無法存取的實體。
 
-有些新增項目一律需要您核准，即使設為{{label:caps.modeAllow}}也一樣。它們是藍圖、範本化的動作名稱、重新啟動或更新，以及變更住家位置或預設日誌層級。把攝影機或影像的快照或攝影機錄影儲存為檔案，以及執行程式碼或觸及主機的呼叫，也是如此。
+即使設為{{label:caps.modeAllow}}，[有些新增項目也需要你的核准](guide:topic.approvalOnAllow#automations)，例如藍圖，或在主機上執行程式碼的呼叫。
 
 {{tools:cap_automation_write}}
 
 ### {{label:caps.cap_script_write.label}} {#script-write}
 
-讀取、建立、編輯和刪除腳本。和自動化一樣，腳本可以操作金鑰無法存取的實體，並適用相同的核准規則。
+讀取、建立、編輯和刪除腳本。和自動化一樣，腳本可以操作金鑰無法存取的實體。即使設為{{label:caps.modeAllow}}，[有些新增項目也需要你的核准](guide:topic.approvalOnAllow#automations)。
 
 {{tools:cap_script_write}}
 
@@ -149,29 +151,27 @@
 
 ## {{label:caps.tierSystem}} {#system}
 
+直通模式不允許其中任何一項，因此每項都保留你設定的模式。
+
 ### {{label:caps.cap_physical_control.label}} {#physical-control}
 
 控制門鎖、警報控制面板、捲簾和閥門，無論透過它們自身的操作，還是其他會作用到它們的操作。`zwave_js.set_value` 這類原始裝置命令始終需要它，裝置上有這些實體時，其 ESPHome 操作也需要。
 
 智慧體還需要在{{label:accessKeys.permissionsTree}}中對它們有 {{label:perms.letterGreen}}。原始命令或 ESPHome 操作需要對其裝置能操作的一切擁有 {{label:perms.letterGreen}}，包括按鈕。變更 Zigbee 裝置的無線電工具也需要{{label:caps.cap_physical_control.label}}。
 
-建立或編輯包含這些實體的場景也需要此能力。
+建立或編輯包含門鎖、警報控制面板、捲簾或閥門的場景也需要此能力。
 
 {{tools:cap_physical_control}}
 
 ### {{label:caps.cap_notify.label}} {#notify}
 
-透過自己的工具、通知操作或其他透過通知實體傳送訊息的操作傳送通知。手機以外的舊版通知操作一律需要您核准，即使設為{{label:caps.modeAllow}}也一樣。
+透過自己的工具、通知操作或其他透過通知實體傳送訊息的操作傳送通知。手機以外的[舊版通知操作](guide:topic.approvalOnAllow#notify)一律需要你的核准，即使設為{{label:caps.modeAllow}}也一樣。
 
 {{tools:cap_notify}}
 
 ### {{label:caps.cap_restart.label}} {#restart}
 
-重新啟動或停止 Home Assistant 並安裝更新，但 ESPHome 韌體更新除外，它需要[{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash)。每次更新都需要您核准，即使設為{{label:caps.modeAllow}}也一樣。
-
-核准請求會像 Home Assistant 的安裝對話框一樣，顯示該更新的版本資訊或其連結。在 Home Assistant 2026.12 或更新版本中，核准還會顯示整合要求在安裝前完成的步驟，例如喚醒處於休眠的電池裝置。
-
-版本資訊連結旁會註明它開啟的網站。Phoenix 會省略任何不是一般網頁位址的內容，包括帶有使用者名稱的位址。
+重新啟動或停止 Home Assistant 並安裝更新，但 ESPHome 韌體更新除外，它需要[{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash)。[每次更新都需要你的核准](guide:topic.approvalOnAllow#updates)，即使設為{{label:caps.modeAllow}}也一樣。
 
 {{tools:cap_restart}}
 
@@ -179,7 +179,7 @@
 
 變更某個整合寫入日誌的詳細程度，對整個 Home Assistant 生效。詳細日誌會佔用磁碟空間，還可能記錄敏感資料。
 
-變更可以持續到下次重新啟動、保留過一次重新啟動，或一直保留到有人清除它。持續到下次重新啟動的變更還可以設 5 到 120 分鐘的時限，時間到後 Phoenix 會恢復原先的級別。
+變更可以持續到下次重新啟動、保留過一次重新啟動，或一直保留到有人清除它。持續到下次重新啟動的變更還可以設 5 到 120 分鐘的時限。時限結束時，Phoenix 會恢復原先的級別。
 
 此能力還需要 {{label:caps.cap_log_read.label}}。沒有角色允許它。
 
@@ -189,13 +189,13 @@
 
 重新命名整合及其子項目（例如 AI 代理），並變更其選項。還會啟用和停用整合、重新載入和移除整合，並移除裝置。
 
-變更整合時，金鑰需要對該整合擁有的所有內容有 {{label:perms.letterGreen}}，移除裝置時則需要對該裝置有 {{label:perms.letterGreen}}。請仔細核對每一次移除。{{label:shell.tabChanges}}可以還原已移除的範本輔助項目，但無法還原其他移除。
+變更整合時，金鑰需要對該整合擁有的所有內容有 {{label:perms.letterGreen}}，移除裝置時則需要對該裝置有 {{label:perms.letterGreen}}。{{label:shell.tabChanges}}可以還原已移除的範本輔助項目。其他移除都無法還原。
 
 {{tools:cap_integration_write}}
 
 ### {{label:caps.cap_integration_reconfigure.label}} {#integration-reconfigure}
 
-重新設定整合並修復其修復項。還會新增子項目（例如 AI 代理）並變更其設定。子項目設定和修復始終需要你的核准，即使設為{{label:caps.modeAllow}}也是如此。
+重新設定整合並修復其修復項。還會新增子項目（例如 AI 代理）並變更其設定。[子項目設定和修復](guide:topic.approvalOnAllow#integrations)始終需要你的核准，即使設為{{label:caps.modeAllow}}也是如此。
 
 {{tools:cap_integration_reconfigure}}
 
@@ -203,21 +203,15 @@
 
 讀取和變更儀表板。沒有它，智慧體也無法讀取儀表板。
 
-卡片會以開啟儀表板的人的權限執行。因此，有些變更即使設為{{label:caps.modeAllow}}也會等待你的核准。
+卡片會以開啟儀表板的人的權限執行。因此，即使設為{{label:caps.modeAllow}}，[有些儀表板變更也會等待你的核准](guide:topic.approvalOnAllow#dashboards)，例如新增範本或自訂卡片的變更。
 
-這些變更會新增範本，或新增、變更任何自訂卡片。新增來自其他網站的圖片或連結，或新增指令碼連結、data 連結的變更也一樣。完整存放在卡片某個設定中的 PNG、JPEG、GIF 或 WebP 圖片除外。智慧體還原先前的佈局並帶回此類卡片時也是如此。
-
-把僅限管理員的儀表板設為所有人可見，也會等待你的核准。
-
-儀表板上已有且未變更的自訂卡片不算在內。不含以上內容的內建卡片遵循你設定的模式。
-
-Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機、耗時過長或超出限制，Phoenix 會拒絕該變更。
+Phoenix 會先測試儀表板變更中的新範本。如果某個範本耗時過長或超出限制，或者測試本身失敗，Phoenix 會拒絕該變更。
 
 {{tools:cap_lovelace_write}}
 
 ### {{label:caps.cap_registry_write.label}} {#registry-write}
 
-重新命名實體，變更其分區、裝置、分類和類別，並刪除它們。它還可以編輯裝置，並管理分區、樓層、分類和類別。實體的 ID 可以在其域內變更。使用 `recorder.purge_entities` 清除實體的歷史記錄也需要此能力。
+重新命名和刪除實體，並變更其分區、裝置類別、分類和類別。它還可以編輯裝置，並管理分區、樓層、分類和類別。實體的 ID 可以在其域內變更。使用 `recorder.purge_entities` 清除實體的歷史記錄也需要此能力。
 
 {{tools:cap_registry_write}}
 
@@ -237,7 +231,7 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 
 修復 Recorder 統計資料，也就是能源儀表板和歷史圖表讀取的資料。電錶更換或重設後，代理可以調整總和。當 Home Assistant 回報某項統計資料有問題時，代理還可以刪除它，或讓它改用實體的新單位。實體已不存在的統計資料需要直通存取金鑰。
 
-任何修復都可以在{{label:shell.tabChanges}}中還原。Phoenix 會把已刪除統計資料的每小時數值作為安全副本保留，最長 30 天。
+任何修復都可以在{{label:shell.tabChanges}}中還原。Phoenix 會為已刪除統計資料的每小時資料保留安全副本，最長 30 天。
 
 {{tools:cap_statistics_write}}
 
@@ -254,41 +248,50 @@ Phoenix 會先試執行儀表板變更中的新範本。如果某個範本當機
 {{tools:cap_yaml_edit}}
 
 ### {{label:caps.cap_file_write.label}} {{pro}} {#file-write}
-在 www、themes 和 custom_templates 資料夾中建立和取代文字檔案。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。www 中的檔案無需登入即可開啟，因此寫在那裡的指令碼會在任何載入它的瀏覽器中執行。[部分角色](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。直通模式從不允許它。
 
-Phoenix 拒絕在 YAML 檔案或 `configuration.yaml` 載入的任何其他檔案中加入 `!secret` 之類的標籤。引用機密的主題會把它的值傳送給每個登入的人。
+在 www、themes 和 custom_templates 資料夾中建立和取代文字檔案。www 中的檔案無需登入即可開啟，寫在那裡的指令碼會在任何載入它的瀏覽器中執行。[{{label:personas.home_admin.label}}和{{label:personas.dashboard_designer.label}}](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。
+
+在這些資料夾中，Phoenix 會拒絕在 YAML 檔案或 `configuration.yaml` 載入的任何檔案中加入 `!secret` 之類標籤的寫入。引用機密的主題會把它的值傳送給每個登入的人。
 
 {{tools:cap_file_write}}
 
 ### {{label:caps.cap_yaml_write.label}} {{pro}} {#yaml-write}
-重寫 YAML 檔案，或變更其中的一個鍵。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。智慧體還需要{{label:caps.cap_yaml_edit.label}}，因為它會先讀取檔案再變更。Phoenix 拒絕變更登入、HTTP、packages、前端模組和儀表板資源設定。[部分角色](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。直通模式從不允許它。
+
+重寫 YAML 檔案，或變更其中的一個鍵。智慧體還需要{{label:caps.cap_yaml_edit.label}}，因為它會先讀取檔案再變更。[{{label:personas.automation_builder.label}}、{{label:personas.power_user.label}}和{{label:personas.home_admin.label}}](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。
+
+Phoenix 拒絕變更登入和多重要素驗證設定、packages、額外的前端模組，以及 YAML 儀表板資源。在 `http:` 下，它拒絕變更代理、跨來源和 IP 封鎖設定。
 
 對自動化、腳本或場景的變更還需要相應的能力：{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}。它會接受與自動化、腳本和場景工具相同的檢查。只要{{label:caps.cap_yaml_write.label}}或該能力為{{label:caps.modeConfirm}}，變更就會等待你的核准。
 
-新增[{{label:caps.cap_automation_write.label}}](guide:#automation-write)下清單中任何內容的變更都需要你的核准，即使設為{{label:caps.modeAllow}}也一樣。新增或變更 shell 命令、命令列或 REST 命令也需要你的核准，因為它會從 Home Assistant 主機執行命令或傳送請求。
+即使設為{{label:caps.modeAllow}}，[有些 YAML 變更也需要你的核准](guide:topic.approvalOnAllow#yaml)，例如新增 shell 命令。
 
-有了這項能力，自動化、腳本和場景工具還可以變更 `configuration.yaml` 所包含檔案中的自動化、腳本和場景。如果{{label:caps.cap_yaml_write.label}}為{{label:caps.modeConfirm}}，即使{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}為{{label:caps.modeAllow}}，每項此類變更也會等待你的核准。
+有了這項能力，自動化、腳本和場景工具還可以變更 `configuration.yaml` 所包含檔案中的項目。如果{{label:caps.cap_yaml_write.label}}為{{label:caps.modeConfirm}}，即使{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}為{{label:caps.modeAllow}}，每項此類變更也會等待你的核准。套件中或直接寫在 `configuration.yaml` 中的項目仍然唯讀。
 
-套件中或直接寫在 `configuration.yaml` 中的項目仍然唯讀。你核准後，健康檢查的修復也可以變更 `configuration.yaml` 所包含檔案中的自動化、腳本和場景。
+你核准後，{{label:settings.healthLabel}}的修復也可以變更這些檔案中的項目。
 
 {{tools:cap_yaml_write}}
 
 ### {{label:caps.cap_esphome_write.label}} {{pro}} {#esphome-write}
-透過 Device Builder 編輯、建立、還原、封存和重新命名 ESPHome 裝置檔案。它還會在 ESPHome 的 `secrets.yaml` 中儲存值。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。每個工具還需要{{label:caps.cap_esphome_yaml.label}}。重新命名裝置還需要{{label:caps.cap_esphome_flash.label}}，因為它會安裝韌體。[部分角色](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。直通模式從不允許它。
+
+透過 Device Builder 編輯、建立、還原、封存和重新命名 ESPHome 裝置檔案，並在 ESPHome 的 `secrets.yaml` 中儲存值。它還需要{{label:caps.cap_esphome_yaml.label}}，重新命名裝置還需要{{label:caps.cap_esphome_flash.label}}，因為它會安裝韌體。[{{label:personas.esphome.label}}和{{label:personas.home_admin.label}}](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。
+
+無論設為哪種模式，儲存機密都一律等待你的核准，因為值由你在核准時輸入。智慧體永遠看不到它。被取代的值無法還原。
 
 {{tools:cap_esphome_write}}
 
 ### {{label:caps.cap_core_config.label}} {{pro}} {#core-config}
-變更 Home Assistant 的住家位置、時區、國家、貨幣、語言和單位系統。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供。每次變更都需要您核准，因此不能設為{{label:caps.modeAllow}}。[部分角色](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。直通模式從不允許它。
 
-「審核」會向您顯示舊值和新值。智慧體永遠看不到已儲存的位置，但仍然可以設定新的位置。
+變更 Home Assistant 的住家位置、時區、國家、貨幣、語言和單位系統。每次變更都需要你的核准，因此不能設為{{label:caps.modeAllow}}。只有[{{label:personas.home_admin.label}}](guide:window.persona#pro)角色將它設為{{label:caps.modeConfirm}}。
+
+{{label:workspace.review}}會向你顯示舊值和新值。智慧體永遠看不到已儲存的位置，但仍然可以設定新的位置。Phoenix 不保留較早的版本，因此{{label:shell.tabChanges}}無法撤回變更。
 
 {{tools:cap_core_config}}
 
 ### {{label:caps.cap_debug_read.label}} {{pro}} {#debug-read}
-讓智慧體讀取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)開啟期間收集的記錄。它僅在 [Phoenix MCP Pro](guide:topic.pro) 中提供，智慧體還需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
 
-日誌讀取無法等待你的核准，因此{{label:caps.modeConfirm}}的效果與{{label:caps.modeDeny}}相同。沒有任何角色允許它，直通模式也不允許。
+讀取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)在該設定開啟期間收集的記錄。智慧體還需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
+
+日誌讀取無法等待你的核准，因此{{label:caps.modeConfirm}}的效果與{{label:caps.modeDeny}}相同。沒有任何角色允許它。
 
 {{tools:cap_debug_read}}
 
@@ -310,7 +313,7 @@ Phoenix 拒絕在 YAML 檔案或 `configuration.yaml` 載入的任何其他檔�
 
 ## 不需要能力的工具 {#no-capability}
 
-[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定它們能觸及哪些實體。會做出變更的工具，只有在權限樹給金鑰某處「寫入」權限時才會提供。
+[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定它們能觸及哪些實體。會做出變更的工具，只有在權限樹於至少一個域、裝置或實體上給金鑰 {{label:perms.letterGreen}} 時，Phoenix 才會提供。直通存取金鑰，或開啟了{{label:accessKeys.announceAllLabel}}的金鑰，一律會取得這些工具。
 
 有些呼叫仍需要一項能力，例如鎖門需要{{label:caps.cap_physical_control.label}}。
 

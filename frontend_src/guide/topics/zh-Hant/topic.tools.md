@@ -35,19 +35,19 @@
 
 ## 控制裝置 {#controlling}
 
-智慧體可以開啟和關閉裝置，設定燈、風扇、溫控、捲簾和音量，控制媒體播放器和吸塵器，並取消計時器。這些命令與 Home Assistant 自帶助理使用的命令相同。每個目標都需要權限樹中的 W。
+智慧體可以開啟和關閉裝置，設定燈、風扇、溫控、捲簾和音量，控制媒體播放器和吸塵器，並取消計時器。這些命令與 Assist 使用的命令相同。每個目標都需要權限樹中的{{label:perms.levelWrite}}權限。
 
 Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了請求，例如語音衛星。外部應用程式也可以指明自己的裝置。
 
-相關：[智慧體端點](guide:topic.agentEndpoints#device)
-
 如果金鑰能讀取該裝置，而命令使用的名稱由兩個實體共用，命令會作用於該裝置所在區域中的那個實體。Phoenix 也會把這個區域告訴智慧體。
+
+相關：[智慧體端點](guide:topic.agentEndpoints#device)
 
 門鎖、警報、捲簾和閥門還需要{{label:caps.cap_physical_control.label}}。任何會作用到它們的其他操作也需要，例如整合自帶的開鎖操作；`zwave_js.set_value` 這類原始裝置命令無論指向哪個實體都需要。
 
 設為{{label:caps.modeConfirm}}時，包含其中一項的命令會等待你的核准。設為{{label:caps.modeDeny}}時，智慧體無法控制它們。
 
-原始 Z-Wave 或 ISY 命令作用於整個裝置。智慧體需要對裝置能操作的一切（例如門鎖、燈和開關）有 W，MESA 也會檢查裝置的每個實體。
+原始 Z-Wave 或 ISY 命令作用於整個裝置。智慧體需要對裝置能操作的一切（例如門鎖、燈和開關）有{{label:perms.levelWrite}}權限，MESA 也會檢查裝置的每個實體。
 
 開啟 `broadcast` 的 Z-Wave 多點傳送會被拒絕，因為它會到達網路中的每個裝置。
 
@@ -61,23 +61,23 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 ## 執行任意操作 {#actions}
 
-智慧體還可以在它們可以寫入的目標上執行 Home Assistant 操作，並先預覽結果。目標必須是該操作適用的對象，因此對開關執行 `light.turn_on` 會被拒絕。`homeassistant.turn_on`、`turn_off`、`toggle` 和 `update_entity` 適用於任何實體。少數操作需要更多條件：
+智慧體還可以在它們可以寫入的目標上執行 Home Assistant 操作，並先預覽結果。目標必須是該操作適用的對象，因此對開關執行 `light.turn_on` 會被拒絕。`homeassistant.turn_on`、`turn_off`、`toggle` 和 `update_entity` 適用於任何網域的實體。少數操作需要更多條件：
 
 - 重新啟動或停止 Home Assistant 需要{{label:caps.cap_restart.label}}。安裝 ESPHome 以外的任何更新也需要它。每次安裝更新都需要您核准。
 - 重新載入自動化、腳本、場景、輔助項目或核心設定需要{{label:caps.cap_yaml_edit.label}}。MESA 不檢查重新載入或重新啟動。
 - 操作傳回的資料需要{{label:caps.cap_service_response.label}}。沒有它，大多數操作仍會執行，但不傳回資料。只傳回資料的操作（例如 `weather.get_forecasts`）會被拒絕。
 - 傳送訊息的通知操作需要{{label:caps.cap_notify.label}}。整合自帶的、透過通知實體傳送訊息的操作也需要。手機以外的舊版通知操作一律需要您核准。
 - 公告播放需要{{label:caps.cap_broadcast.label}}：`assist_satellite.announce`、`start_conversation`、`ask_question`、`music_assistant.play_announcement`、帶 `announce` 的 `media_player.play_media` 和 `tts.speak`。
-- `tts.speak` 還需要對其指定的每個喇叭有 W。一般播放只需要 W。
-- 操作資料中以 `media-source://camera/<entity_id>` 或 `media-source://image/<entity_id>` 指定的攝影機或影像，需要 {{label:caps.cap_camera_read.label}} 和對它的 R，與取得靜態影像相同。
+- `tts.speak` 還需要對其指定的每個喇叭有{{label:perms.levelWrite}}權限。一般播放只需要{{label:perms.levelWrite}}權限。
+- 操作資料中以 `media-source://camera/<entity_id>` 或 `media-source://image/<entity_id>` 指定的攝影機或影像，需要 {{label:caps.cap_camera_read.label}} 和對它的{{label:perms.levelRead}}權限，與任何影像讀取相同。
 - `camera.snapshot`、`camera.record` 和 `image.snapshot` 需要 {{label:caps.cap_camera_read.label}}，與任何影像讀取相同。Phoenix 會拒絕把檔案儲存到 `www`，因為任何能存取 Home Assistant 的人都能在那裡開啟它。它也會拒絕取代已存在的檔案。
-- 以 `media-source://` ID 指定的 Nest、UniFi Protect、Reolink、motionEye 或 Netatmo 錄影，需要 {{label:caps.cap_camera_read.label}} 和對該整合每部攝影機的 R。只要有一部攝影機不可見，全部錄影都會被拒絕。
+- 以 `media-source://` ID 指定的 Nest、UniFi Protect、Reolink、motionEye 或 Netatmo 錄影，需要 {{label:caps.cap_camera_read.label}} 和對該整合每部攝影機的{{label:perms.levelRead}}權限。如果金鑰無法讀取其中任何一部攝影機，Phoenix 會拒絕該整合的所有錄影。
 - Google Photos、Immich、iCloud、Synology Photos、System Bridge、Xbox、上傳的影像以及此處未列出的任何媒體來源（例如 Frigate 的）需要 {{label:caps.cap_camera_read.label}}，直通模式下也是如此。它涵蓋所有項目，因此只在你願意全部分享時授予。
 - 金鑰自己用 {{label:settings.aiTaskCard}}產生的影像、本機媒體、電台、語音朗讀、Jellyfin 和 DLNA 伺服器不需要額外權限。
 - {{label:settings.aiTaskCard}}的附件只能是攝影機、影像實體，或同一金鑰自上次重新啟動以來用 `ai_task.generate_image` 產生的圖片。
-- ESPHome 裝置操作需要對裝置能操作的一切擁有 W，例如它的開關、按鈕和門鎖。它們必須在裝置的每個實體上通過 MESA。
+- ESPHome 裝置操作需要對裝置能操作的一切擁有{{label:perms.levelWrite}}權限，例如它的開關、按鈕和門鎖。它們必須在裝置的每個實體上通過 MESA。
 - 當目標是腳本時，`homeassistant.turn_on`、`turn_off` 和 `toggle` 不接受資料。請使用 `script.turn_on` 傳遞腳本的輸入。
-- 搜尋或列出 Music Assistant 音樂庫需要{{label:caps.cap_service_response.label}}，以及某個 Music Assistant 實體（例如喇叭）上的 R。這些操作不會播放任何內容，所以 MESA 也不檢查它們。
+- 搜尋或列出 Music Assistant 音樂庫需要{{label:caps.cap_service_response.label}}，以及某個 Music Assistant 實體（例如喇叭）上的{{label:perms.levelRead}}權限。這些操作不會播放任何內容，所以 MESA 也不檢查它們。
 - `update.install` 必須在裝置的每個實體上通過 MESA。在 ESPHome 裝置上，它需要的是{{label:caps.cap_esphome_flash.label}}，而不是{{label:caps.cap_restart.label}}。
 - 在腳本或自動化的輸入中指定的實體需要與目標相同的存取權限，MESA 也會檢查它。只要有一個不符合，就不會執行。
 - 任何形如實體 ID 或 32 字元登錄 ID 的輸入都算作指定了實體。
@@ -93,9 +93,9 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 自訂操作由 Home Assistant 在其實體上執行，或其註冊的結構描述列出 `entity_id` 時，算作已宣告目標。
 
-行事曆變更、`homeassistant.reload_config_entry` 和 `todo.remove_completed_items` 同樣會被拒絕，因為它們有自己的工具。執行超過 30 秒的操作會被回報為可能未完成。
+行事曆變更、`homeassistant.reload_config_entry` 和 `todo.remove_completed_items` 同樣會被拒絕，因為它們有自己的工具。
 
-如果 Home Assistant 表示操作失敗，智慧體會被告知在重試前先檢查結果。除自動化、腳本和場景外，智慧體還會收到原因。
+執行超過 30 秒的操作會被回報為可能未完成。如果 Home Assistant 表示操作失敗，智慧體會被告知在重試前先檢查結果。除自動化、腳本和場景外，Phoenix 還會轉告 Home Assistant 提供的失敗原因。
 
 允許它的能力：[{{label:caps.cap_restart.label}}](guide:window.capabilities#restart)、[{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)、[{{label:caps.cap_service_response.label}}](guide:window.capabilities#service-response)、[{{label:caps.cap_notify.label}}](guide:window.capabilities#notify)、[{{label:caps.cap_search.label}}](guide:window.capabilities#search)（用於預覽）
 
@@ -103,11 +103,11 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 ## 清單和行事曆 {#lists}
 
-智慧體可以新增、變更和移除待辦事項，也可以清除已完成的事項，這只需要清單上的 W。移除事項是永久性的：Phoenix 不保留副本，因此[無法還原](guide:topic.configurationHistory#not-recorded)。結果會列出移除了哪些事項。仍帶有讀取時留下的 `<redacted>` 標記的事項文字會被拒絕。
+智慧體可以新增、變更和移除待辦事項，也可以清除已完成的事項，這只需要清單上的{{label:perms.levelWrite}}權限。移除事項是永久性的：Phoenix 不保留副本，因此[無法還原](guide:topic.configurationHistory#not-recorded)。結果會列出移除了哪些事項。仍帶有讀取時留下的 `<redacted>` 標記的事項文字會被拒絕。
 
 如果你核准透過 Phoenix 待辦工具請求的移除，Phoenix 會先重新讀取清單。在請求等待期間發生變化的事項會保留，結果會說明是哪些。如果原始 `todo.remove_item` 操作指定的任一事項在等待期間發生變化，該操作會被拒絕。
 
-智慧體可以建立、變更和刪除行事曆事件，這還需要{{label:caps.cap_calendar_write.label}}。MESA 會檢查待辦和行事曆變更。每次行事曆變更都會留下回執，智慧體之後可以查看。
+建立、變更或刪除行事曆事件還需要{{label:caps.cap_calendar_write.label}}。MESA 會檢查待辦和行事曆變更。每次行事曆變更都會留下回執，智慧體之後可以查看。
 
 允許它的能力：[{{label:caps.cap_calendar_write.label}}](guide:window.capabilities#calendar-write)
 
@@ -161,7 +161,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 - Phoenix 只變更 Home Assistant 編輯器管理的自動化和腳本，在 YAML 中其他地方手動撰寫的會被拒絕。
 - 在 [Phoenix MCP Pro](guide:topic.pro) 中，擁有{{label:caps.cap_yaml_write.label}}的金鑰還可以變更 `configuration.yaml` 所包含檔案中的自動化、腳本和場景。套件中或直接寫在 `configuration.yaml` 中的自動化、腳本和場景仍然唯讀。
-- 套件（package）中的自動化、腳本和場景可以讀取和搜尋，但不會被變更。讀取時會列出它所在的套件和檔案，方便您在那裡編輯。
+- 智慧體可以讀取和搜尋套件（package）中的自動化、腳本和場景。讀取時會列出它所在的套件和檔案，方便您在那裡編輯。
 - 新建的自動化或腳本不能使用套件中已有的 id。
 - 列出它們需要{{label:caps.cap_registry_read.label}}，並且只顯示金鑰可以讀取其實體的那些。
 - 藍圖需要{{label:caps.cap_blueprint_write.label}}，以及藍圖所屬類型（自動化或腳本）的能力。
@@ -173,9 +173,9 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 ## 場景 {#scenes}
 
-智慧體可以讀取、建立、編輯和刪除 Home Assistant 場景編輯器中的場景。場景中的每個實體都需要權限樹中的 W，即使只是讀取場景。MESA 不檢查場景變更。
+智慧體可以讀取、建立、編輯和刪除 Home Assistant 場景編輯器中的場景。場景中的每個實體都需要權限樹中的{{label:perms.levelWrite}}權限，即使只是讀取場景。MESA 不檢查場景變更。
 
-場景中的群組也需要 W。如果金鑰被拒絕存取群組的某個成員，或 Phoenix 無法讀取成員，群組就不符合要求。
+場景中的群組也需要{{label:perms.levelWrite}}權限。如果金鑰被拒絕存取群組的某個成員，或 Phoenix 無法讀取成員，群組就不符合要求。
 
 建立或編輯包含門鎖、警報、捲簾或閥門的場景（直接包含或透過群組包含）還需要{{label:caps.cap_physical_control.label}}。設為{{label:caps.modeDeny}}時，變更會被拒絕。設為{{label:caps.modeConfirm}}時，它會等待你的核准，並把它們列為 `physical_entities`。
 
@@ -194,7 +194,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 - 刪除模板輔助項目還需要{{label:caps.cap_integration_write.label}}。
 - 在 YAML 中定義的輔助項目無法變更。
 
-讀取或變更透過整合設定的輔助項目的設定，需要對它擁有的每個實體有 R。否則該輔助項目看起來就像不存在。不擁有任何實體的輔助項目也一樣，除非金鑰是直通金鑰。
+讀取或變更透過整合設定的輔助項目的設定，需要對它擁有的每個實體有{{label:perms.levelRead}}權限。否則該輔助項目看起來就像不存在。不擁有任何實體的輔助項目也一樣，除非金鑰是直通金鑰。
 
 提到對金鑰隱藏內容的設定顯示為 `<redacted>`，智慧體不能把它傳回。憑證也這樣顯示。提到隱藏實體或 Phoenix 無法檢查的模板本文會被整個隱藏，對直通金鑰也一樣。
 
@@ -249,7 +249,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 只有調高某個整合日誌級別的金鑰才能讀取它的偵錯記錄，而且只能讀取此後寫下的記錄。級別調回、Home Assistant 重新啟動或你撤銷該金鑰時，擷取即停止。
 
-在 Phoenix 之外變更該整合的級別（即使改為相同級別）時，擷取也會停止。除非 Phoenix MCP Pro [擷取所有整合](guide:window.settingsLogs#debug-capture-all)，否則你自己開啟的偵錯日誌，代理讀取不到。
+在 Phoenix 之外變更該整合的級別（即使改為相同級別）時，擷取也會停止。除非在 Phoenix MCP Pro 中開啟了[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)，否則你自己開啟的偵錯日誌，代理讀取不到。讀取這些記錄還需要把{{label:caps.cap_debug_read.label}}設為{{label:caps.modeAllow}}。
 
 在日誌和日誌簿文字中，例如觸發自動化的原因，金鑰無法讀取的實體 ID 顯示為 `<redacted-entity>`。
 
@@ -265,7 +265,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 ## 探索和診斷 {#diagnostics}
 
-這些工具只讀取。它們幫助智慧體在行動前找到方向。
+這些工具只讀取。
 
 - {{label:caps.cap_search.label}}會搜尋和描述實體、分區及其關聯方式，比較實體在兩個時間點的狀態或兩個實體，並找出可用的操作。它也會在金鑰可讀取的範圍內找出指向已不存在實體的參照。
 - {{label:caps.cap_registry_read.label}}會列出分區、樓層、區域、裝置、分類、自動化、腳本、場景和輔助項目。
@@ -294,11 +294,13 @@ Phoenix 拒絕寫入看起來像密碼或金鑰的文字。不要在 www 中放�
 
 權限樹不適用於 YAML 檔案，因此智慧體能看到檔案中提到的每個實體，即使是金鑰無法讀取的實體。
 
-有 YAML 錯誤的檔案不會顯示，智慧體只會得到需要修復的行號。寫入 YAML 設定需要 Phoenix MCP Pro 和{{label:caps.cap_yaml_write.label}}。`set_yaml_config` 取代整個檔案。`patch_yaml_config` 變更一個鍵或清單項目，並保留它的註解。兩者都需要讀取檔案時得到的 `content_hash`，{{label:shell.tabChanges}}會保留先前的版本。
+有 YAML 錯誤的檔案不會顯示，智慧體只會得到需要修復的行號。
+
+寫入 YAML 設定需要 Phoenix MCP Pro、{{label:caps.cap_yaml_write.label}}和{{label:caps.cap_yaml_edit.label}}。`set_yaml_config` 取代整個檔案。`patch_yaml_config` 變更一個鍵或清單項目，檔案的其餘部分（包括註解）維持原樣。變更已存在的檔案時，兩者都需要讀取檔案時得到的 `content_hash`。{{label:shell.tabChanges}}會保留先前的版本。
 
 Phoenix 拒絕變更登入、HTTP、packages、前端模組和儀表板資源設定。它也會拒絕仍包含被遮蔽值的整個檔案寫入，因此寫入絕不會用 `<redacted>` 取代真實密碼。
 
-對自動化、腳本或場景的變更會接受與自動化、腳本和場景工具相同的能力、範圍和核准檢查。新增或變更 shell 命令、命令列或 REST 命令一律會等待你的核准。
+對自動化、腳本或場景的變更會接受與自動化、腳本和場景工具相同的能力、範圍和核准檢查。新增或變更 `shell_command`、`rest_command`、`command_line`、`python_script`、`pyscript` 或 `hassio` 項目一律會等待你的核准。
 
 允許它的能力：[{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem)、[{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)
 
@@ -316,23 +318,23 @@ secrets.yaml 中 8 個或更多字元的值，無論出現在哪裡，Phoenix �
 
 密碼或金鑰直接或經由其他替換變數使用的替換變數也會被遮蔽，無論用在檔案本身還是它包含的本機套件中。如果 Phoenix 無法讀取某個套件（例如遠端套件），在它讀取到的內容中沒有任何地方參照的替換變數都會被遮蔽。
 
-Phoenix 依檔名、檔案宣告的裝置名稱以及任何 `use_address` 或靜態 IP 確定檔案所屬的裝置。僅限部分裝置的金鑰只能讀取這些裝置的檔案。宣告了自己的名稱且不符合任何裝置的檔案只受能力限制。
+Phoenix 依檔名、檔案宣告的裝置名稱，以及任何 `use_address` 或靜態 IP 確定檔案所屬的裝置。僅限部分裝置的金鑰只能讀取這些裝置的檔案。宣告了自己的名稱、沒有 `use_address` 且不符合任何裝置的檔案只受能力限制。
 
-如果檔案從套件取得設定（例如用 Device Builder 範本建立的檔案），Phoenix 會對照 Device Builder 驗證後的完整設定進行檢查。Phoenix 根據該設定最終的名稱和位址判斷裝置。
+檔案可以從套件取得設定，例如用 Device Builder 範本建立的檔案。Phoenix 會對照 Device Builder 驗證後的完整設定檢查這樣的檔案。Phoenix 根據該設定最終的名稱和位址判斷裝置。
 
 如果 Phoenix 仍無法判斷檔案所屬的裝置（例如共用套件或已刪除的檔案），金鑰必須能存取每個 ESPHome 裝置。
 
-變更裝置檔案需要 Phoenix MCP Pro 和{{label:caps.cap_esphome_write.label}}，並透過 Device Builder 進行。`set_esphome_yaml` 取代裝置檔案，並放回 `get_esphome_yaml` 顯示為 `<redacted>` 的值。`delete_esphome_yaml` 封存檔案。要復原封存，請在 Device Builder 中取消封存該檔案。
+變更裝置檔案需要 Phoenix MCP Pro、{{label:caps.cap_esphome_write.label}}和{{label:caps.cap_esphome_yaml.label}}。這些變更透過 Device Builder 進行。`set_esphome_yaml` 取代裝置檔案，並放回 `get_esphome_yaml` 顯示為 `<redacted>` 的值。`delete_esphome_yaml` 封存檔案。要復原封存，請在 Device Builder 中取消封存該檔案。
 
 `rename_esphome_device` 重新命名裝置並安裝使用新名稱的韌體，因此它還需要{{label:caps.cap_esphome_flash.label}}。
 
 {{label:caps.cap_esphome_write.label}} 也涵蓋 Device Builder 本身編輯器能做的事。`add_esphome_component` 新增元件，`set_esphome_automation` 和 `delete_esphome_automation` 變更自動化。`restore_esphome_version` 從 Device Builder 的歷史中放回較早的版本。這些工具都不會安裝韌體：在你安裝新的建置之前，裝置會繼續執行目前的韌體。
 
-`create_esphome_device` 建立新的裝置檔案。如果已有採用的裝置使用這個名稱，金鑰需要對該裝置有寫入權限。
+`create_esphome_device` 建立新的裝置檔案。如果已有採用的裝置使用這個名稱，金鑰需要對該裝置有{{label:perms.levelWrite}}權限。
 
 `set_esphome_secret` 在 ESPHome 的 `secrets.yaml` 中新增一個值，或取代一個值。智慧體只提供名稱，值由你在核准時輸入。因此即使該能力設為{{label:caps.modeAllow}}，請求也總是等待你處理。
 
-編譯、清理和記憶體分析需要裝置上的 W。安裝韌體需要{{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}}和裝置上的 W，並且 MESA 會檢查它。
+編譯、清理和記憶體分析需要裝置上的{{label:perms.levelWrite}}權限。安裝韌體需要{{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}}和裝置上的{{label:perms.levelWrite}}權限，並且 MESA 會檢查它。
 
 允許它的能力：[{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml)、[{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)
 
@@ -345,18 +347,18 @@ Phoenix 依檔名、檔案宣告的裝置名稱以及任何 `use_address` 或靜
 - 子項目設定和修復始終等待你的核准。AI 代理子項目的設定決定它獲得哪些工具。修復執行的是整合自身的程式碼。
 - 有些修復和子項目包含由 Home Assistant 自行執行的步驟，例如遷移。Phoenix 最多等待該步驟 2 分鐘。屆時仍在執行的步驟會繼續執行，Phoenix 會回報變更尚未完成。
 - Phoenix 無法執行需要開啟登入頁面的步驟，請在 Home Assistant 中完成該步驟。
-- 在 Phoenix MCP Pro 中，`set_core_config` 可以變更住家位置、時區、國家、貨幣、語言或單位系統。它需要{{label:caps.cap_core_config.label}}，每次變更都會等待你的核准。
-- 「審核」會向你顯示舊值和新值，但代理永遠看不到已儲存的位置。
 - 在請求進行變更之前，代理可以開啟重新設定、子項目或修復的第一個表單，無需你的核准。Phoenix 不會提交該表單。
 - 在該表單中，代理能看到欄位、欄位標籤、清單選項的名稱和按鈕文字，但看不到已儲存的設定。
 - 如果 Home Assistant 中止了重新設定、子項目或修復，代理會收到 Home Assistant 的訊息，例如「Device is already configured」。建立輔助項目或變更其設定時也一樣。
+- 在 Phoenix MCP Pro 中，`set_core_config` 可以變更住家位置及其名稱、時區、國家、貨幣、語言或單位系統。它需要{{label:caps.cap_core_config.label}}，每次變更都會等待你的核准。
+- {{label:workspace.review}}會向你顯示舊值和新值，但此工具永遠不會把已儲存的位置告訴代理。
 - {{label:caps.cap_registry_write.label}}會重新命名實體和裝置，並變更實體 ID、分區、樓層、分類、類別，以及感測器顯示的單位和小數位數。`recorder.purge_entities` 也需要它，因為該操作會刪除歷史記錄。
 - {{label:caps.cap_statistics_write.label}}會調整統計資料的總和，去除更換或歸零的電錶留下的尖峰。如果 Home Assistant 回報某個統計資料有問題，它也會刪除該統計資料，或為它改用實體的新單位。
 - 有了{{label:caps.cap_registry_write.label}}，一個請求最多可隱藏、顯示、啟用、停用 500 個實體或變更其分類和類別。需要核准時一次核准即涵蓋全部。Phoenix 逐一檢查實體，無法變更其中之一不影響其餘。
 - {{label:caps.cap_radio_write.label}}會變更 Zigbee 網路，開啟 Zigbee2MQTT 的離線回報，以及變更哪個 Thread 網路是偏好網路。變更群組、綁定和裝置屬性還需要{{label:caps.cap_physical_control.label}}。MESA 會檢查對 Zigbee 裝置的變更。
 - 掃描 Zigbee、Matter 或 Z-Wave 網路以更新網路圖，需要同時具備{{label:caps.cap_radio_write.label}}和{{label:caps.cap_diagnostics.label}}。
 - {{label:caps.cap_radio_write.label}}還會重新訪談 Matter 或 Z-Wave 裝置，重建 Z-Wave 裝置的路由，以及移除失效的 Z-Wave 裝置。MESA 也會檢查這些變更，就像檢查 Zigbee 裝置一樣。
-- 變更無線電裝置的選項、綁定或群組，重新訪談或移除該裝置，都需要對裝置能操作的一切擁有 W。這包括它的設定實體，以及在 Home Assistant 中被停用的任何實體。
+- 變更無線電裝置的選項、綁定或群組，重新訪談或移除該裝置，都需要對裝置能操作的一切擁有{{label:perms.levelWrite}}權限。這包括它的設定實體，以及在 Home Assistant 中被停用的任何實體。
 - 沒有實體的 Zigbee 裝置無從檢查，因此{{label:settings.mesaModeAdvisory}}模式會發出警告並繼續。MESA 處於{{label:settings.mesaModeEnforced}}模式、啟動失敗，或你為該裝置儲存了策略時，則會拒絕。
 - {{label:caps.cap_backup.label}}會建立和列出備份，但無法還原備份。
 - {{label:caps.cap_restart.label}}會重新啟動或停止 Home Assistant，並安裝 ESPHome 以外的更新。每次更新都會等待你的核准。Phoenix 會告知智慧體不要自行重試重新啟動。

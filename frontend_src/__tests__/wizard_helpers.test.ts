@@ -322,7 +322,7 @@ describe("buildSkillInstall", () => {
   it("gives non-Claude agents the skill URL as a copyable field plus a download", () => {
     for (const key of ["gemini", "antigravity", "codex", "deepseek-harness", "other"]) {
       const blocks = buildSkillInstall(url, key);
-      expect(blocks[0].fields).toContainEqual({ label: "Skill guide URL", value: url });
+      expect(blocks[0].fields).toContainEqual({ label: "Skill URL", value: url });
       expect(blocks[0].code).toContain(url);
     }
   });

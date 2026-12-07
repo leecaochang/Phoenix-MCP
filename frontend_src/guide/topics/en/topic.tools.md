@@ -35,19 +35,19 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Controlling devices {#controlling}
 
-Agents turn things on and off, set lights, fans, climate, covers, and volume, control media and vacuums, and cancel timers. These are the same commands Home Assistant's own assistant uses. Every target needs Write in the tree.
+Agents turn things on and off, set lights, fans, climate, covers, and volume, control media and vacuums, and cancel timers. These are the same commands Assist uses. Every target needs {{label:perms.levelWrite}} in the tree.
 
 Assist and the {{label:settings.voiceCard}} tell Phoenix which device, such as a voice satellite, heard the request. An external app can name its device too.
 
-Related: [Agent Endpoints](guide:topic.agentEndpoints#device)
-
 If the key can read that device, Phoenix uses its area. When two entities share a name, a command that uses that name acts on the entity in the device's area. Phoenix also tells the agent the area.
+
+Related: [Agent Endpoints](guide:topic.agentEndpoints#device)
 
 Controlling locks, alarms, covers, and valves also needs {{label:caps.cap_physical_control.label}}. So does any other action that reaches one, such as an integration's own unlock action. A raw device command such as `zwave_js.set_value` needs it too, whichever entity it names.
 
 On {{label:caps.modeConfirm}}, a command that includes any of these devices waits for your approval. On {{label:caps.modeDeny}}, the agent can't control them.
 
-A raw Z-Wave or ISY command works on the whole device. The agent needs Write on everything the device can operate, such as its locks, lights, and switches. MESA checks every entity of the device. Phoenix refuses a Z-Wave multicast with `broadcast` on, because it reaches every device on the network.
+A raw Z-Wave or ISY command works on the whole device. The agent needs {{label:perms.levelWrite}} on everything the device can operate, such as its locks, lights, and switches. MESA checks every entity of the device. Phoenix refuses a Z-Wave multicast with `broadcast` on, because it reaches every device on the network.
 
 Announcing a message through Assist satellites, or starting a conversation on one, needs {{label:caps.cap_broadcast.label}}. MESA also checks every command.
 
@@ -59,22 +59,22 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Running any action {#actions}
 
-Agents can also run Home Assistant actions on targets they have Write on, and preview the result first. The target must match the action, so Phoenix refuses `light.turn_on` on a switch. `homeassistant.turn_on`, `turn_off`, `toggle`, and `update_entity` work on any entity. A few actions need more:
+Agents can also run Home Assistant actions on targets they have {{label:perms.levelWrite}} on, and preview the result first. The target must match the action, so Phoenix refuses `light.turn_on` on a switch. `homeassistant.turn_on`, `turn_off`, `toggle`, and `update_entity` work on an entity of any domain. A few actions need more:
 
 - Restarting or stopping Home Assistant needs {{label:caps.cap_restart.label}}, and so does installing any update except an ESPHome one. You must approve every update before Phoenix installs it.
 - Reloading automations, scripts, scenes, helpers, or the core configuration needs {{label:caps.cap_yaml_edit.label}}. MESA doesn't check reloads or restarts.
 - To get the data an action returns, the agent needs {{label:caps.cap_service_response.label}}. Without it, most actions still run but return no data. Phoenix refuses actions that only return data, such as `weather.get_forecasts`.
 - Notify actions, which send messages, need {{label:caps.cap_notify.label}}. So does an integration's own action that sends through a notify entity. A legacy notify action other than a phone's always needs your approval.
-- Announcements need {{label:caps.cap_broadcast.label}}: `assist_satellite.announce`, `start_conversation`, `ask_question`, `music_assistant.play_announcement`, `media_player.play_media` with `announce`, and `tts.speak`. `tts.speak` also needs Write on every speaker it names. Ordinary playback needs only Write.
-- A camera or image named in an action's data as `media-source://camera/<entity_id>` or `media-source://image/<entity_id>` needs {{label:caps.cap_camera_read.label}} and Read on it, as with any still.
+- Announcements need {{label:caps.cap_broadcast.label}}: `assist_satellite.announce`, `start_conversation`, `ask_question`, `music_assistant.play_announcement`, `media_player.play_media` with `announce`, and `tts.speak`. `tts.speak` also needs {{label:perms.levelWrite}} on every speaker it names. Ordinary playback needs only {{label:perms.levelWrite}}.
+- A camera or image named in an action's data as `media-source://camera/<entity_id>` or `media-source://image/<entity_id>` needs {{label:caps.cap_camera_read.label}} and {{label:perms.levelRead}} on it, like any image read.
 - `camera.snapshot`, `camera.record`, and `image.snapshot` need {{label:caps.cap_camera_read.label}}, like any image read. Phoenix refuses to save the file in `www`, where anyone who can reach Home Assistant can open it. It also refuses to replace an existing file.
-- A Nest, UniFi Protect, Reolink, motionEye, or Netatmo recording named as a `media-source://` ID needs {{label:caps.cap_camera_read.label}} and Read on every camera of that integration. One hidden camera blocks them all.
+- A Nest, UniFi Protect, Reolink, motionEye, or Netatmo recording named as a `media-source://` ID needs {{label:caps.cap_camera_read.label}} and {{label:perms.levelRead}} on every camera of that integration. If the key can't read one of them, Phoenix refuses all that integration's recordings.
 - Google Photos, Immich, iCloud, Synology Photos, System Bridge, Xbox, and uploaded images need {{label:caps.cap_camera_read.label}}, even with pass-through. So does any media source this list doesn't name, such as Frigate's. Grant it only where you'd share every item.
 - These media sources need nothing extra: the key's own {{label:settings.aiTaskCard}} images, local media, radio, text-to-speech, Jellyfin, and DLNA servers.
 - {{label:settings.aiTaskCard}} attachments must be cameras, image entities, or pictures the same key made with `ai_task.generate_image` since the last restart.
-- ESPHome device actions need Write on everything the device can operate, such as its switches, buttons, and locks. MESA must allow them on every entity of the device.
+- ESPHome device actions need {{label:perms.levelWrite}} on everything the device can operate, such as its switches, buttons, and locks. MESA must allow them on every entity of the device.
 - When a target is a script, `homeassistant.turn_on`, `turn_off`, and `toggle` take no data. To pass a script's inputs, the agent uses `script.turn_on`.
-- Searching or listing the Music Assistant library needs {{label:caps.cap_service_response.label}} and Read on a Music Assistant entity, such as a speaker. Nothing plays, so MESA doesn't check these.
+- Searching or listing the Music Assistant library needs {{label:caps.cap_service_response.label}} and {{label:perms.levelRead}} on a Music Assistant entity, such as a speaker. Nothing plays, so MESA doesn't check these.
 - MESA must allow `update.install` on every entity of the device. On an ESPHome device, it needs {{label:caps.cap_esphome_flash.label}} instead of {{label:caps.cap_restart.label}}.
 - An entity named in a script's or automation's inputs needs the same access as a target, and MESA checks it. If one falls short, nothing runs.
 - Any input shaped like an entity ID or a 32-character registry ID counts as naming an entity.
@@ -88,9 +88,9 @@ Some actions, such as `shell_command`, `rest_command`, or `python_script`, don't
 
 A custom action declares a target when Home Assistant runs it on its entities, or when its registered schema names `entity_id`.
 
-Phoenix also refuses calendar changes, `homeassistant.reload_config_entry`, and `todo.remove_completed_items`, because they have their own tools. If an action is still running after 30 seconds, Phoenix reports it as possibly incomplete.
+Phoenix also refuses calendar changes, `homeassistant.reload_config_entry`, and `todo.remove_completed_items`, because they have their own tools.
 
-If Home Assistant says an action failed, Phoenix tells the agent to check the result before trying again. Except for automations, scripts, and scenes, it also passes on the reason.
+If an action is still running after 30 seconds, Phoenix reports it as possibly incomplete. If Home Assistant says an action failed, Phoenix tells the agent to check the result before trying again. Phoenix also passes on Home Assistant's reason for the failure, except for automations, scripts, and scenes.
 
 Allowed by: [{{label:caps.cap_restart.label}}](guide:window.capabilities#restart), [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit), [{{label:caps.cap_service_response.label}}](guide:window.capabilities#service-response), [{{label:caps.cap_notify.label}}](guide:window.capabilities#notify), [{{label:caps.cap_search.label}}](guide:window.capabilities#search) for previews
 
@@ -98,11 +98,11 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Lists and calendars {#lists}
 
-Agents add, change, and remove to-do items and clear completed ones. These changes need only Write on the list. Removing an item is permanent: Phoenix keeps no copy, so you [can't restore it](guide:topic.configurationHistory#not-recorded). The result names the removed items. Phoenix refuses item text that still holds a `<redacted>` mark from a read.
+Agents add, change, and remove to-do items and clear completed ones. These changes need only {{label:perms.levelWrite}} on the list. Removing an item is permanent: Phoenix keeps no copy, so you [can't restore it](guide:topic.configurationHistory#not-recorded). The result names the removed items. Phoenix refuses item text that still holds a `<redacted>` mark from a read.
 
 If you approve a removal requested through Phoenix's to-do tool, Phoenix reads the list again first. Items that changed while the request waited stay on the list, and the result names them. If an item named by a raw `todo.remove_item` action changed while the action waited, Phoenix refuses the whole action instead.
 
-Agents create, change, and delete calendar events, which also needs {{label:caps.cap_calendar_write.label}}. MESA checks both to-do and calendar changes. Each calendar change leaves a receipt the agent can check later.
+Creating, changing, or deleting calendar events also needs {{label:caps.cap_calendar_write.label}}. MESA checks both to-do and calendar changes. Each calendar change leaves a receipt the agent can check later.
 
 Allowed by: [{{label:caps.cap_calendar_write.label}}](guide:window.capabilities#calendar-write)
 
@@ -156,7 +156,7 @@ An automation runs as Home Assistant, not as the agent. Neither the key's tree n
 
 - Phoenix changes only the automations and scripts that Home Assistant's editor manages, and refuses ones written by hand elsewhere in YAML.
 - In [Phoenix MCP Pro](guide:topic.pro), a key with {{label:caps.cap_yaml_write.label}} can also change automations, scripts, and scenes in files that `configuration.yaml` includes. Automations, scripts, and scenes in a package, or written directly in `configuration.yaml`, stay read-only.
-- Agents can read and search automations, scripts, and scenes in a package, but never change them. When an agent reads one, the result names its package and file, so you can edit it there.
+- Agents can read and search automations, scripts, and scenes in a package. When an agent reads one, the result names its package and file, so you can edit it there.
 - A new automation or script can't take an ID a package already uses.
 - Listing them needs {{label:caps.cap_registry_read.label}}, and shows only those whose entity the key can read.
 - Blueprints need {{label:caps.cap_blueprint_write.label}} plus the capability for the blueprint's kind, automation or script.
@@ -168,9 +168,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Scenes {#scenes}
 
-Agents read, create, edit, and delete scenes in Home Assistant's scene editor. To read or change a scene, the key needs Write in the tree on every entity in it. MESA doesn't check scene changes.
+Agents read, create, edit, and delete scenes in Home Assistant's scene editor. To read or change a scene, the key needs {{label:perms.levelWrite}} in the tree on every entity in it. MESA doesn't check scene changes.
 
-A group in a scene needs Write too. The group fails this check if the key is denied any member, or if Phoenix can't read its members.
+A group in a scene needs {{label:perms.levelWrite}} too. The group fails this check if the key is denied any member, or if Phoenix can't read its members.
 
 Creating or editing a scene with a lock, alarm, cover, or valve in it, directly or through a group, also needs {{label:caps.cap_physical_control.label}}. On {{label:caps.modeDeny}}, Phoenix refuses the change. On {{label:caps.modeConfirm}}, the change waits for your approval and lists those entities as `physical_entities`.
 
@@ -189,7 +189,7 @@ An agent can ask which helper types Phoenix can create on your Home Assistant. T
 - Deleting a Template helper also needs {{label:caps.cap_integration_write.label}}.
 - Helpers defined in YAML can't be changed.
 
-Reading or changing the settings of a helper set up through an integration needs Read on every entity the helper owns. Otherwise the helper looks as if it doesn't exist. So does a helper that owns no entity, unless the key is pass-through.
+Reading or changing the settings of a helper set up through an integration needs {{label:perms.levelRead}} on every entity the helper owns. Otherwise the helper looks as if it doesn't exist. A helper that owns no entity looks that way too, unless the key is pass-through.
 
 Settings that name something hidden from the key show as `<redacted>`, and the agent can't send them back. Credentials show the same way. A Template body that names a hidden entity, or that Phoenix can't check, is hidden whole, for pass-through keys too.
 
@@ -244,7 +244,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Only the key that raised an integration's log level can read that integration's debug records. It sees only records written since the change. Capture stops when the level goes back down, Home Assistant restarts, or you revoke the key.
 
-Capture also stops when the integration's level is changed outside Phoenix, even to the same level. Unless Phoenix MCP Pro [captures every integration](guide:window.settingsLogs#debug-capture-all), agents can't read the records from debug logging you turned on yourself.
+Capture also stops if the integration's level changes outside Phoenix, even to the same level. Unless [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) is on in Phoenix MCP Pro, agents can't read the records from debug logging you turned on yourself. Reading those records also needs {{label:caps.cap_debug_read.label}} set to {{label:caps.modeAllow}}.
 
 Entity IDs the key can't read show as `<redacted-entity>` in log and logbook text, such as what triggered an automation.
 
@@ -260,7 +260,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Discovery and diagnostics {#diagnostics}
 
-These tools only read. They help an agent find its way before it acts.
+These tools only read.
 
 - {{label:caps.cap_search.label}} searches and describes entities, areas, and how things relate. It compares an entity's state at two times, or two entities, and finds available actions. It also finds references to entities that no longer exist, wherever the key can read.
 - {{label:caps.cap_registry_read.label}} lists areas, floors, zones, devices, labels, automations, scripts, scenes, and helpers.
@@ -291,11 +291,11 @@ The tree doesn't apply to YAML files, so the agent sees every entity a file name
 
 If a file has a YAML mistake, Phoenix gives the agent the line to fix instead of the file.
 
-Writing YAML configuration needs Phoenix MCP Pro and {{label:caps.cap_yaml_write.label}}. `set_yaml_config` replaces a whole file, while `patch_yaml_config` changes one key or list entry and keeps its comments. Both need the file's `content_hash` from a read, and {{label:shell.tabChanges}} keeps the earlier version.
+Writing YAML configuration needs Phoenix MCP Pro, {{label:caps.cap_yaml_write.label}}, and {{label:caps.cap_yaml_edit.label}}. `set_yaml_config` replaces a whole file. `patch_yaml_config` changes one key or list entry and leaves the rest of the file, comments included, as it was. To change an existing file, both tools need its `content_hash` from a read. {{label:shell.tabChanges}} keeps the earlier version.
 
 Phoenix refuses changes to the sign-in, HTTP, packages, frontend module, and dashboard resource settings. It also refuses a whole-file write that still contains a masked value, which keeps `<redacted>` from replacing a real password.
 
-Changes to automations, scripts, and scenes get the same capability, scope, and approval checks as the automation, script, and scene tools. A new or changed shell command, command line, or REST command always waits for your approval.
+Changes to automations, scripts, and scenes get the same capability, scope, and approval checks as the automation, script, and scene tools. A new or changed `shell_command`, `rest_command`, `command_line`, `python_script`, `pyscript`, or `hassio` entry always waits for your approval.
 
 Allowed by: [{{label:caps.cap_filesystem.label}}](guide:window.capabilities#filesystem), [{{label:caps.cap_yaml_edit.label}}](guide:window.capabilities#yaml-edit)
 
@@ -311,23 +311,23 @@ Entity IDs the key can't read show as `<redacted-entity>`, in files and in the D
 
 Phoenix also masks substitutions that a password or key uses, even through another substitution. This covers the file and the local packages it includes. If Phoenix can't read a package, such as a remote one, it also masks every substitution that is unused in the files it read.
 
-Phoenix works out a file's device from the file name, the device name it states and any `use_address` or static IP. A key limited to some devices reads only their files. A file that states its own name and matches no device follows the capability alone.
+Phoenix works out a file's device from the file name, the device name it states, and any `use_address` or static IP. A key limited to some devices reads only their files. A file that states its own name, has no `use_address`, and matches no device follows the capability alone.
 
-If a file gets its settings from packages, as one made from a Device Builder template does, Phoenix checks it against the full configuration the Device Builder validates. Phoenix takes the device from that configuration's final name and address.
+If a file gets its settings from packages, as files from a Device Builder template do, Phoenix checks the full configuration the Device Builder validates. It takes the device from that configuration's final name and address.
 
 If Phoenix still can't tell a file's device, as with a shared package or a deleted file, the key must reach every ESPHome device.
 
-Changing device files needs Phoenix MCP Pro and {{label:caps.cap_esphome_write.label}}, and runs through the Device Builder. `set_esphome_yaml` replaces a device file and puts back the values that `get_esphome_yaml` showed as `<redacted>`. `delete_esphome_yaml` archives a file. To undo that, unarchive the file in the Device Builder.
+Changing device files needs Phoenix MCP Pro, {{label:caps.cap_esphome_write.label}}, and {{label:caps.cap_esphome_yaml.label}}. The changes go through the Device Builder. `set_esphome_yaml` replaces a device file and puts back the values that `get_esphome_yaml` showed as `<redacted>`. `delete_esphome_yaml` archives a file. To undo that, unarchive the file in the Device Builder.
 
 `rename_esphome_device` renames a device and installs firmware with the new name, so it also needs {{label:caps.cap_esphome_flash.label}}.
 
 {{label:caps.cap_esphome_write.label}} also covers what the Device Builder's own editor does. `add_esphome_component` adds a component, and `set_esphome_automation` and `delete_esphome_automation` change automations. `restore_esphome_version` puts back an earlier version from the Device Builder's history. None of these installs firmware, so the device keeps its current firmware until you install a build.
 
-`create_esphome_device` creates a new device file. If an adopted device already has that name, the key needs Write on that device.
+`create_esphome_device` creates a new device file. If an adopted device already has that name, the key needs {{label:perms.levelWrite}} on that device.
 
 `set_esphome_secret` adds a value to the ESPHome `secrets.yaml`, or replaces one. The agent gives the name, and you enter the value when you approve. The request always waits for you, even when the capability is set to {{label:caps.modeAllow}}.
 
-Compiling, cleaning, and memory analysis need Write on the device. Installing firmware needs {{label:caps.cap_esphome_flash.label}}, {{label:caps.cap_esphome_yaml.label}}, and Write on the device. MESA also checks it.
+Compiling, cleaning, and memory analysis need {{label:perms.levelWrite}} on the device. Installing firmware needs {{label:caps.cap_esphome_flash.label}}, {{label:caps.cap_esphome_yaml.label}}, and {{label:perms.levelWrite}} on the device. MESA also checks firmware installs.
 
 Allowed by: [{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml), [{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)
 
@@ -340,18 +340,18 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 - Subentry settings and repair fixes always wait for your approval. The subentry settings of an AI agent decide which tools the agent gets, and a repair fix runs the integration's own code.
 - Some fixes and subentries include a step Home Assistant runs by itself, such as a migration. Phoenix waits up to 2 minutes for it. A step still running after that carries on, and Phoenix reports the change as unfinished.
 - Phoenix can't run a step that opens a sign-in page. Finish that step in Home Assistant.
-- In Phoenix MCP Pro, `set_core_config` changes the home location, time zone, country, currency, language, or unit system. It needs {{label:caps.cap_core_config.label}}, and every change waits for your approval.
-- Review shows you the old and new values, but the agent never sees the stored location.
 - Before it asks to make a change, an agent can open the first form of a reconfiguration, subentry, or fix without your approval. Phoenix doesn't submit the form.
 - In that form, the agent sees the fields, their labels, the names of a list's choices, and the button text, but not the stored settings.
 - If Home Assistant stops a reconfiguration, subentry, or fix, the agent gets Home Assistant's message, such as "Device is already configured". The same goes for creating a helper or changing its settings.
+- In Phoenix MCP Pro, `set_core_config` changes the home location and its name, time zone, country, currency, language, or unit system. It needs {{label:caps.cap_core_config.label}}, and every change waits for your approval.
+- {{label:workspace.review}} shows you the old and new values, but this tool never tells the agent the stored location.
 - {{label:caps.cap_registry_write.label}} renames entities and devices. It also changes entity IDs, areas, floors, labels, categories, and the unit and decimals a sensor shows. The `recorder.purge_entities` action needs it too, because that action deletes history.
 - {{label:caps.cap_statistics_write.label}} adjusts a statistic's sum to remove the spike a replaced or reset meter leaves. If Home Assistant reports an issue for a statistic, it also deletes the statistic or gives it the entity's new unit.
 - With {{label:caps.cap_registry_write.label}}, one request can hide, show, enable, disable, label, or categorize up to 500 entities. If it needs approval, one approval covers them all. Phoenix checks each entity separately, so one it can't change doesn't stop the rest.
 - {{label:caps.cap_radio_write.label}} changes Zigbee networks, turns on Zigbee2MQTT's offline reporting, and changes which Thread network is preferred. Changes to groups, bindings, and device properties also need {{label:caps.cap_physical_control.label}}. MESA checks changes to a Zigbee device.
 - Scanning a Zigbee, Matter, or Z-Wave network to update its map needs both {{label:caps.cap_radio_write.label}} and {{label:caps.cap_diagnostics.label}}.
 - {{label:caps.cap_radio_write.label}} also re-interviews a Matter or Z-Wave device, rebuilds a Z-Wave device's routes, and removes a dead Z-Wave device. MESA checks these changes too, as it does for a Zigbee device.
-- Changing a radio device's options, bindings, or groups, re-interviewing it, or removing it needs Write on everything the device can operate. That includes its configuration entities and any entities disabled in Home Assistant.
+- Changing a radio device's options, bindings, or groups, re-interviewing it, or removing it needs {{label:perms.levelWrite}} on everything the device can operate. That includes its configuration entities and any entities disabled in Home Assistant.
 - A Zigbee device with no entities gives MESA nothing to check. In {{label:settings.mesaModeAdvisory}} mode, MESA warns but allows the change, unless the device has its own profile. MESA refuses it in {{label:settings.mesaModeEnforced}} mode or after a failed start.
 - {{label:caps.cap_backup.label}} creates and lists backups, but can't restore one.
 - With {{label:caps.cap_restart.label}}, an agent can restart or stop Home Assistant, and install updates except ESPHome ones. Every update waits for your approval. Phoenix tells the agent not to retry a restart on its own.
