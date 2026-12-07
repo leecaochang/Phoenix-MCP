@@ -1249,7 +1249,13 @@
       "healthLeaveHelp": "Opuść przegląd stanu i anuluj oczekujące poprawki. Twój dostęp do przeglądu stanu nadal działa.",
       "healthCheckFailed": "Nie udało się sprawdzić dostępu do przeglądu, więc nic nie zostało wysłane. Spróbuj ponownie.",
       "healthSaveFailed": "Nie udało się zapisać tego modelu w ustawieniach przeglądu stanu.",
-      "healthKeyHint": "Tryb przeglądu korzysta z dostępu do przeglądu. Wybierz {leave}, aby znów użyć jednego ze swoich kluczy dostępu."
+      "healthKeyHint": "Tryb przeglądu korzysta z dostępu do przeglądu. Wybierz {leave}, aby znów użyć jednego ze swoich kluczy dostępu.",
+      "healthFollowUpCancelled": {
+        "few": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę i anulowało {count} poprawki, na które czekała wcześniejsza rozmowa.",
+        "many": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę i anulowało {count} poprawek, na które czekała wcześniejsza rozmowa.",
+        "one": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę i anulowało {count} poprawkę, na którą czekała wcześniejsza rozmowa.",
+        "other": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę i anulowało {count} poprawki, na które czekała wcześniejsza rozmowa."
+      }
     },
     "adminError": {
       "activeAccessKeyRequired": "Wybrany klucz dostępu jest unieważniony lub wygasł. Wybierz inny klucz dostępu.",

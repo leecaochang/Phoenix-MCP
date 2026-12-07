@@ -658,7 +658,11 @@
       "healthLeaveHelp": "Poistu kuntotarkastuksesta ja peru sen odottavat ratkaisut. Käyttöoikeutesi jatkuu.",
       "healthCheckFailed": "Kuntotarkastuksen käyttöoikeutta ei voitu tarkistaa, joten mitään ei lähetetty. Yritä uudelleen.",
       "healthSaveFailed": "Mallia ei voitu tallentaa kuntotarkastuksen asetuksiin.",
-      "healthKeyHint": "Kuntotarkastustila käyttää kuntotarkastuksen käyttöoikeutta. Valitse {leave}, niin voit taas käyttää omaa käyttöavaintasi."
+      "healthKeyHint": "Kuntotarkastustila käyttää kuntotarkastuksen käyttöoikeutta. Valitse {leave}, niin voit taas käyttää omaa käyttöavaintasi.",
+      "healthFollowUpCancelled": {
+        "one": "Toiminto Selvitä aloitti uuden keskustelun ja perui {count} ratkaisun, jota aiempi keskustelu odotti.",
+        "other": "Toiminto Selvitä aloitti uuden keskustelun ja perui {count} ratkaisua, joita aiempi keskustelu odotti."
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "Valinnainen syy",

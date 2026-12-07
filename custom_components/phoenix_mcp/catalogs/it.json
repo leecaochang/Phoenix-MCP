@@ -457,7 +457,11 @@
       "healthLeaveHelp": "Esci dal controllo di salute e annulla le sue correzioni in attesa. Il tuo accesso salute resta attivo.",
       "healthCheckFailed": "Impossibile verificare il tuo accesso salute, quindi non è stato inviato nulla. Riprova.",
       "healthSaveFailed": "Impossibile salvare questo modello nelle Impostazioni della salute.",
-      "healthKeyHint": "La modalità salute usa il tuo accesso salute. Seleziona {leave} per usare di nuovo una delle tue chiavi di accesso."
+      "healthKeyHint": "La modalità salute usa il tuo accesso salute. Seleziona {leave} per usare di nuovo una delle tue chiavi di accesso.",
+      "healthFollowUpCancelled": {
+        "one": "Questo approfondimento ha avviato una nuova conversazione e ha annullato {count} correzione che la conversazione precedente attendeva.",
+        "other": "Questo approfondimento ha avviato una nuova conversazione e ha annullato le {count} correzioni che la conversazione precedente attendeva."
+      }
     },
     "audit": {
       "accessPassThrough": "Pass-through",

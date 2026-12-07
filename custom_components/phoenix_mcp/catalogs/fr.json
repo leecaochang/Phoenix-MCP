@@ -1971,7 +1971,11 @@
       "healthLeaveHelp": "Quittez le bilan de santé et annulez ses corrections en attente. Votre accès santé reste actif.",
       "healthCheckFailed": "Impossible de vérifier votre accès santé, donc rien n'a été envoyé. Réessayez.",
       "healthSaveFailed": "Impossible d'enregistrer ce modèle dans les Paramètres de santé.",
-      "healthKeyHint": "Le mode santé utilise votre accès santé. Sélectionnez {leave} pour réutiliser l'une de vos clés d'accès."
+      "healthKeyHint": "Le mode santé utilise votre accès santé. Sélectionnez {leave} pour réutiliser l'une de vos clés d'accès.",
+      "healthFollowUpCancelled": {
+        "one": "Ce suivi a démarré une nouvelle conversation et annulé {count} correction qu'attendait la conversation précédente.",
+        "other": "Ce suivi a démarré une nouvelle conversation et annulé les {count} corrections qu'attendait la conversation précédente."
+      }
     },
     "diff": {
       "blueprint.create": "Créer le blueprint {domain} « {rel} »",

@@ -788,7 +788,11 @@
       "healthLeaveHelp": "상태 점검을 나가고 대기 중인 수정을 취소합니다. 사용자의 상태 점검 접근은 계속됩니다.",
       "healthCheckFailed": "상태 점검 접근을 확인하지 못해 아무것도 보내지 않았습니다. 다시 시도하세요.",
       "healthSaveFailed": "이 모델을 상태 점검 설정에 저장하지 못했습니다.",
-      "healthKeyHint": "상태 점검 모드는 상태 점검 접근으로 실행됩니다. 내 액세스 키를 다시 사용하려면 {leave}을(를) 선택하세요."
+      "healthKeyHint": "상태 점검 모드는 상태 점검 접근으로 실행됩니다. 내 액세스 키를 다시 사용하려면 {leave}을(를) 선택하세요.",
+      "healthFollowUpCancelled": {
+        "one": "이 후속 조치로 새 대화가 시작되어 이전 대화가 기다리던 수정 {count}개를 취소했습니다.",
+        "other": "이 후속 조치로 새 대화가 시작되어 이전 대화가 기다리던 수정 {count}개를 취소했습니다."
+      }
     },
     "diff": {
       "blueprint.create": "{domain} 블루프린트 '{rel}' 생성",

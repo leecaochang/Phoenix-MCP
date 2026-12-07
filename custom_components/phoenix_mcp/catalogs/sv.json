@@ -658,7 +658,11 @@
       "healthLeaveHelp": "Lämna hälsokontrollen och avbryt korrigeringarna som väntar. Din hälsoåtkomst fortsätter.",
       "healthCheckFailed": "Det gick inte att kontrollera din hälsoåtkomst, så inget skickades. Försök igen.",
       "healthSaveFailed": "Det gick inte att spara modellen i Hälsokontrollinställningar.",
-      "healthKeyHint": "Hälsoläget använder din hälsoåtkomst. Välj {leave} för att använda en av dina åtkomstnycklar igen."
+      "healthKeyHint": "Hälsoläget använder din hälsoåtkomst. Välj {leave} för att använda en av dina åtkomstnycklar igen.",
+      "healthFollowUpCancelled": {
+        "one": "Den här uppföljningen startade en ny konversation och avbröt {count} korrigering som den tidigare konversationen väntade på.",
+        "other": "Den här uppföljningen startade en ny konversation och avbröt de {count} korrigeringar som den tidigare konversationen väntade på."
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "Valfri orsak",

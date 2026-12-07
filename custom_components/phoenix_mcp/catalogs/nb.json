@@ -658,7 +658,11 @@
       "healthLeaveHelp": "Forlat helsesjekken og avbryt rettingene som venter. Helsetilgangen din fortsetter.",
       "healthCheckFailed": "Kunne ikke kontrollere helsetilgangen din, så ingenting ble sendt. Prøv igjen.",
       "healthSaveFailed": "Kunne ikke lagre modellen i Helsesjekkinnstillinger.",
-      "healthKeyHint": "Helsemodus bruker helsetilgangen din. Velg {leave} for å bruke en av tilgangsnøklene dine igjen."
+      "healthKeyHint": "Helsemodus bruker helsetilgangen din. Velg {leave} for å bruke en av tilgangsnøklene dine igjen.",
+      "healthFollowUpCancelled": {
+        "one": "Denne oppfølgingen startet en ny samtale og avbrøt {count} retting den forrige samtalen ventet på.",
+        "other": "Denne oppfølgingen startet en ny samtale og avbrøt de {count} rettingene den forrige samtalen ventet på."
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "Valgfri begrunnelse",

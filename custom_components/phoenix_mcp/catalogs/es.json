@@ -989,7 +989,11 @@
       "healthLeaveHelp": "Sal de la revisión de salud y cancela sus correcciones en espera. Tu acceso de salud sigue activo.",
       "healthCheckFailed": "No se pudo comprobar tu acceso de salud, así que no se envió nada. Inténtalo de nuevo.",
       "healthSaveFailed": "No se pudo guardar este modelo en Configuración de salud.",
-      "healthKeyHint": "El modo de salud usa tu acceso de salud. Selecciona {leave} para volver a usar una de tus claves de acceso."
+      "healthKeyHint": "El modo de salud usa tu acceso de salud. Selecciona {leave} para volver a usar una de tus claves de acceso.",
+      "healthFollowUpCancelled": {
+        "one": "Este seguimiento inició una conversación nueva y canceló {count} corrección que esperaba la conversación anterior.",
+        "other": "Este seguimiento inició una conversación nueva y canceló las {count} correcciones que esperaba la conversación anterior."
+      }
     },
     "diff": {
       "blueprint.create": "Crear plano de {domain} «{rel}»",

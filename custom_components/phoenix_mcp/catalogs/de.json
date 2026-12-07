@@ -377,7 +377,11 @@
       "healthLeaveHelp": "Verlasse den Gesundheitscheck und brich seine wartenden Korrekturen ab. Dein Gesundheitszugriff läuft weiter.",
       "healthCheckFailed": "Dein Gesundheitszugriff konnte nicht geprüft werden, daher wurde nichts gesendet. Versuche es erneut.",
       "healthSaveFailed": "Das Modell konnte nicht in den Gesundheitseinstellungen gespeichert werden.",
-      "healthKeyHint": "Der Gesundheitsmodus nutzt deinen Gesundheitszugriff. Wähle {leave}, um wieder einen deiner Zugriffsschlüssel zu nutzen."
+      "healthKeyHint": "Der Gesundheitsmodus nutzt deinen Gesundheitszugriff. Wähle {leave}, um wieder einen deiner Zugriffsschlüssel zu nutzen.",
+      "healthFollowUpCancelled": {
+        "one": "Diese Nachverfolgung hat eine neue Unterhaltung begonnen und {count} Korrektur abgebrochen, auf die die vorherige Unterhaltung noch wartete.",
+        "other": "Diese Nachverfolgung hat eine neue Unterhaltung begonnen und die {count} Korrekturen abgebrochen, auf die die vorherige Unterhaltung noch wartete."
+      }
     },
     "caps": {
       "cap_config_read": {

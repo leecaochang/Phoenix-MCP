@@ -463,7 +463,11 @@
       "healthLeaveHelp": "離開健康檢查，並取消仍在等待的修復。您的健康存取繼續有效。",
       "healthCheckFailed": "無法確認你的健康存取，因此未傳送任何內容。請再試一次。",
       "healthSaveFailed": "無法將此模型儲存到健康檢查設定。",
-      "healthKeyHint": "健康模式使用你的健康存取。選擇「{leave}」即可重新使用你的某個存取金鑰。"
+      "healthKeyHint": "健康模式使用你的健康存取。選擇「{leave}」即可重新使用你的某個存取金鑰。",
+      "healthFollowUpCancelled": {
+        "one": "此次跟進開始了新對話，並取消了先前對話在等待的 {count} 項修復。",
+        "other": "此次跟進開始了新對話，並取消了先前對話在等待的 {count} 項修復。"
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "可選原因",

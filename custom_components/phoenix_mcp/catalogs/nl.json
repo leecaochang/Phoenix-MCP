@@ -1225,7 +1225,11 @@
       "healthLeaveHelp": "Verlaat de gezondheidscheck en annuleer de oplossingen die wachten. Je gezondheidstoegang loopt door.",
       "healthCheckFailed": "Je gezondheidstoegang kon niet worden gecontroleerd, dus er is niets verzonden. Probeer het opnieuw.",
       "healthSaveFailed": "Dit model kon niet worden opgeslagen in Gezondheidsinstellingen.",
-      "healthKeyHint": "De gezondheidsmodus gebruikt je gezondheidstoegang. Kies {leave} om weer een van je toegangssleutels te gebruiken."
+      "healthKeyHint": "De gezondheidsmodus gebruikt je gezondheidstoegang. Kies {leave} om weer een van je toegangssleutels te gebruiken.",
+      "healthFollowUpCancelled": {
+        "one": "Deze opvolging heeft een nieuw gesprek gestart en {count} oplossing geannuleerd waarop het eerdere gesprek wachtte.",
+        "other": "Deze opvolging heeft een nieuw gesprek gestart en de {count} oplossingen geannuleerd waarop het eerdere gesprek wachtte."
+      }
     },
     "adminError": {
       "activeAccessKeyRequired": "De gekozen toegangssleutel is ingetrokken of verlopen. Kies een andere toegangssleutel.",

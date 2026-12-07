@@ -2468,7 +2468,11 @@
       "healthLeaveHelp": "Leave the Health checkup and cancel its waiting fixes. Your Health access keeps running.",
       "healthCheckFailed": "Couldn't check your Health access, so nothing was sent. Try again.",
       "healthSaveFailed": "Couldn't save this model to Health Settings.",
-      "healthKeyHint": "Health mode runs on your Health access. Select {leave} to use one of your access keys again."
+      "healthKeyHint": "Health mode runs on your Health access. Select {leave} to use one of your access keys again.",
+      "healthFollowUpCancelled": {
+        "one": "This Follow Up started a new conversation and cancelled {count} fix the earlier conversation was waiting on.",
+        "other": "This Follow Up started a new conversation and cancelled the {count} fixes the earlier conversation was waiting on."
+      }
     },
     "diff": {
       "blueprint.create": "Create {domain} blueprint '{rel}'",

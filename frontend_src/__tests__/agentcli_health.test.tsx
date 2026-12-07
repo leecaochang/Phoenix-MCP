@@ -345,6 +345,30 @@ describe("Agent Chat Health mode", () => {
     expect(screen.getByRole("log")).toHaveTextContent("cancelled the 2 fixes it was waiting on");
   });
 
+  it("cancels the fixes the earlier conversation still waits on when a new Follow Up replaces it", async () => {
+    cancelApproval.mockResolvedValue(undefined);
+    agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
+      onEvent("assistant_delta", { text: "Queued two fixes." });
+      onEvent("approval_required", { approval_id: "appr_1", tool_name: "set_entity", plan_id: "plan_1" });
+      onEvent("approval_required", { approval_id: "appr_2", tool_name: "delete_entity", plan_id: "plan_1" });
+      onEvent("messages", { messages: [{ role: "user", content: "q" }, { role: "assistant", content: "Queued two fixes." }] });
+      onEvent("done", { stop_reason: "end_turn" });
+    });
+    getApproval.mockRejectedValue(new Error("gone"));
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => followUp("Look at finding f1.", "i-claude"));
+    await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("Queued two fixes."));
+    act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_2", "approved"); });
+    act(() => followUp("Look at finding f2.", "i-claude"));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
+    // The decided fix is left alone; the one still waiting would have no agent to hear its outcome.
+    await waitFor(() => expect(cancelApproval).toHaveBeenCalledTimes(1));
+    expect(cancelApproval).toHaveBeenCalledWith("appr_1");
+    expect(screen.getByRole("log")).toHaveTextContent("cancelled 1 fix the earlier conversation was waiting on");
+    expect(screen.getByRole("log")).not.toHaveTextContent("Queued two fixes.");
+  });
+
   it("cancels nothing when you leave with no fix waiting", async () => {
     renderChat();
     await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
