@@ -1569,8 +1569,7 @@
       "logRateLimitedLabel": "Registra le richieste con limite di frequenza",
       "maxLogEntriesHelp": "Limita quante voci del registro di controllo vengono conservate. Abbassare il limite elimina le voci più vecchie.",
       "maxLogEntriesLabel": "Voci massime del registro",
-      "debugCaptureSection": "Registri di debug delle integrazioni",
-      "debugCaptureAllLabel": "Acquisisci i registri di debug di tutte le integrazioni tranne Phoenix MCP",
+      "debugCaptureAllLabel": "Acquisisci i registri di debug delle integrazioni",
       "debugCaptureAllHelp": "Conserva le voci di registro info e debug delle altre integrazioni per le chiavi di accesso con Lettura di tutti i registri di debug. Disattivato per impostazione predefinita.",
       "model": "Modello",
       "notifyApprovalHelp": "Invia una notifica di Home Assistant per ogni nuova richiesta di approvazione.",
@@ -3319,8 +3318,13 @@
       "ruleReadOnly": "Consenti agli agenti di leggere questo elemento, ma non di modificarlo.",
       "ruleHide": "Nascondi questo elemento agli agenti, così non possono leggerlo né modificarlo.",
       "ruleFilter": "Mostra solo le righe dei guardrail che corrispondono al nome o all'ID inserito.",
+      "ruleSelectBy": "Cambia come sono raggruppati i guardrail, oppure mostra un solo gruppo.",
+      "ruleSelectByReset": "Raggruppa i guardrail per dominio e mostra tutti i gruppi.",
+      "ruleSelectByDomain": "Raggruppa i guardrail per dominio.",
+      "ruleSelectByArea": "Raggruppa i guardrail per area.",
+      "ruleSelectByIntegration": "Raggruppa i guardrail per integrazione.",
+      "ruleSelectByValue": "Scegli quale gruppo di guardrail mostrare.",
       "ruleListRow": "Trova questo elemento nella finestra Guardrail.",
-      "ruleGroupBy": "Scegli come raggruppare l'elenco dei guardrail.",
       "rulesVerdict": "Mostra perché i guardrail hanno preso la loro decisione su questa richiesta.",
       "wsGuardrails": "Imposta i guardrail che ogni agente segue, qualunque cosa consenta la sua chiave di accesso."
     },
@@ -4432,10 +4436,6 @@
       "unreadableShort": "Nascosto finché il file dei guardrail non viene riparato",
       "appliesToAll": "I guardrail si applicano a ogni chiave di accesso e a ogni agente.",
       "badgeTitle": "Modalità del guardrail: {mode}",
-      "groupBy": "Raggruppa per",
-      "groupDomains": "Domini",
-      "groupAreas": "Aree",
-      "groupIntegrations": "Integrazioni",
       "filterPlaceholder": "Filtra per nome o ID...",
       "filterAria": "Filtra i guardrail",
       "treeAria": "Guardrail",
@@ -4446,7 +4446,10 @@
       "unreadableBanner": "Phoenix MCP non riesce a leggere il file dei guardrail, quindi ogni entità è nascosta agli agenti finché non viene riparato. Controlla il registro di Home Assistant.",
       "levelIntegration": "Integrazione",
       "colGuardrail": "Guardrail impostato",
-      "listEmpty": "Nessun guardrail impostato, quindi solo ogni chiave di accesso decide cosa possono fare gli agenti."
+      "listEmpty": "Nessun guardrail impostato, quindi solo ogni chiave di accesso decide cosa possono fare gli agenti.",
+      "allDomains": "Tutti i domini",
+      "allAreas": "Tutte le aree",
+      "allIntegrations": "Tutte le integrazioni"
     }
   },
   "notification": {

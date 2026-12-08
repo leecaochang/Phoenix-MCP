@@ -1096,8 +1096,13 @@
       "ruleReadOnly": "Let agents read this but not change it.",
       "ruleHide": "Hide this from agents so they can't read or change it.",
       "ruleFilter": "Show only the guardrail rows that match the name or ID you enter.",
+      "ruleSelectBy": "Change how guardrails are grouped, or show just one group.",
+      "ruleSelectByReset": "Group guardrails by domain and show every group.",
+      "ruleSelectByDomain": "Group guardrails by domain.",
+      "ruleSelectByArea": "Group guardrails by area.",
+      "ruleSelectByIntegration": "Group guardrails by integration.",
+      "ruleSelectByValue": "Choose which group of guardrails to show.",
       "ruleListRow": "Find this item in the Guardrails window.",
-      "ruleGroupBy": "Choose how the guardrail list is grouped.",
       "rulesVerdict": "Show why the guardrails reached their decision on this request.",
       "wsGuardrails": "Set the guardrails every agent follows, whatever its access key allows."
     },
@@ -1671,8 +1676,7 @@
       "logRateLimitedLabel": "Log rate-limited requests",
       "maxLogEntriesHelp": "Limits how many audit log entries are kept. Lowering the limit deletes the oldest entries.",
       "maxLogEntriesLabel": "Maximum log entries",
-      "debugCaptureSection": "Integration Debug Logs",
-      "debugCaptureAllLabel": "Capture debug logs from every integration except Phoenix MCP",
+      "debugCaptureAllLabel": "Capture integration debug logs",
       "debugCaptureAllHelp": "Keep info and debug records from other integrations. Off by default.",
       "model": "Model",
       "notifyApprovalHelp": "Send a Home Assistant notification for each new approval request.",
@@ -4452,10 +4456,6 @@
       "unreadableShort": "Hidden until the guardrails file is repaired",
       "appliesToAll": "Guardrails apply to every access key and every agent.",
       "badgeTitle": "Guardrail: {mode}",
-      "groupBy": "Group By",
-      "groupDomains": "Domains",
-      "groupAreas": "Areas",
-      "groupIntegrations": "Integrations",
       "filterPlaceholder": "Filter by name or ID...",
       "filterAria": "Filter guardrails",
       "treeAria": "Guardrails",
@@ -4465,7 +4465,10 @@
       "saveFailed": "The guardrail could not be saved.",
       "unreadableBanner": "Phoenix MCP can't read the guardrails file, so every entity is hidden from agents until it's repaired. Check the Home Assistant log.",
       "colGuardrail": "Guardrail",
-      "listEmpty": "No guardrails are set, so each access key alone decides what agents can do."
+      "listEmpty": "No guardrails are set, so each access key alone decides what agents can do.",
+      "allDomains": "All Domains",
+      "allAreas": "All Areas",
+      "allIntegrations": "All Integrations"
     }
   },
   "notification": {

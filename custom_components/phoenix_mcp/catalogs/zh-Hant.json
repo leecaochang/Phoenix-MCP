@@ -1891,8 +1891,7 @@
       "logRateLimitedLabel": "記錄被限速的請求",
       "maxLogEntriesHelp": "限制稽核日誌保留的條目數。調低上限會刪除最早的條目。",
       "maxLogEntriesLabel": "日誌條目上限",
-      "debugCaptureSection": "整合偵錯日誌",
-      "debugCaptureAllLabel": "擷取 Phoenix MCP 以外所有整合的偵錯日誌",
+      "debugCaptureAllLabel": "擷取整合偵錯日誌",
       "debugCaptureAllHelp": "保留其他整合的資訊和偵錯記錄。預設關閉。",
       "model": "模型",
       "notifyApprovalHelp": "每當有新的核准請求時傳送 Home Assistant 通知。",
@@ -3325,8 +3324,13 @@
       "ruleReadOnly": "讓智慧體可以讀取此項，但不能變更。",
       "ruleHide": "對智慧體隱藏此項，使其無法讀取或變更。",
       "ruleFilter": "只顯示符合你所輸入名稱或 ID 的護欄列。",
+      "ruleSelectBy": "變更護欄的分組方式，或只顯示一個分組。",
+      "ruleSelectByReset": "依域將護欄分組，並顯示所有分組。",
+      "ruleSelectByDomain": "依域將護欄分組。",
+      "ruleSelectByArea": "依分區將護欄分組。",
+      "ruleSelectByIntegration": "依整合將護欄分組。",
+      "ruleSelectByValue": "選擇要顯示的護欄分組。",
       "ruleListRow": "在護欄視窗中找到此項。",
-      "ruleGroupBy": "選擇護欄清單的分組方式。",
       "rulesVerdict": "顯示護欄對此請求作出該決定的原因。",
       "wsGuardrails": "設定每個智慧體都要遵守的護欄，無論其存取金鑰允許什麼。"
     },
@@ -4438,10 +4442,6 @@
       "unreadableShort": "護欄檔案修復前為隱藏",
       "appliesToAll": "護欄適用於每個存取金鑰和每個智慧體。",
       "badgeTitle": "護欄：{mode}",
-      "groupBy": "分組方式",
-      "groupDomains": "域",
-      "groupAreas": "分區",
-      "groupIntegrations": "整合",
       "filterPlaceholder": "按名稱或 ID 篩選…",
       "filterAria": "篩選護欄",
       "treeAria": "護欄",
@@ -4452,7 +4452,10 @@
       "unreadableBanner": "Phoenix MCP 無法讀取護欄檔案，因此在修復之前，所有實體對智慧體都是隱藏的。請查看 Home Assistant 日誌。",
       "levelIntegration": "整合",
       "colGuardrail": "護欄設定",
-      "listEmpty": "尚未設定護欄，因此智慧體能做什麼只由各個存取金鑰決定。"
+      "listEmpty": "尚未設定護欄，因此智慧體能做什麼只由各個存取金鑰決定。",
+      "allDomains": "所有域",
+      "allAreas": "所有分區",
+      "allIntegrations": "所有整合"
     }
   },
   "voice": {

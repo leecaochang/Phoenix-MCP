@@ -1752,8 +1752,7 @@
       "logRateLimitedLabel": "Registrar solicitudes con límite de velocidad",
       "maxLogEntriesHelp": "Limita cuántas entradas del registro de auditoría se conservan. Reducir el límite elimina las entradas más antiguas.",
       "maxLogEntriesLabel": "Máximo de entradas del registro",
-      "debugCaptureSection": "Registros de depuración de integraciones",
-      "debugCaptureAllLabel": "Capturar registros de depuración de todas las integraciones excepto Phoenix MCP",
+      "debugCaptureAllLabel": "Capturar registros de depuración de integraciones",
       "debugCaptureAllHelp": "Conserva las entradas de registro de información y depuración de otras integraciones para las claves de acceso con Lectura de todos los registros de depuración. Desactivado por defecto.",
       "model": "Modelo",
       "notifyApprovalHelp": "Enviar una notificación de Home Assistant por cada nueva solicitud de aprobación.",
@@ -3319,8 +3318,13 @@
       "ruleReadOnly": "Permite que los agentes lean esto, pero no que lo cambien.",
       "ruleHide": "Oculta esto a los agentes para que no puedan leerlo ni cambiarlo.",
       "ruleFilter": "Muestra solo las filas de barreras de protección que coinciden con el nombre o ID que escribes.",
+      "ruleSelectBy": "Cambia cómo se agrupan las barreras de protección o muestra solo un grupo.",
+      "ruleSelectByReset": "Agrupa las barreras de protección por dominio y muestra todos los grupos.",
+      "ruleSelectByDomain": "Agrupa las barreras de protección por dominio.",
+      "ruleSelectByArea": "Agrupa las barreras de protección por área.",
+      "ruleSelectByIntegration": "Agrupa las barreras de protección por integración.",
+      "ruleSelectByValue": "Elige qué grupo de barreras de protección mostrar.",
       "ruleListRow": "Busca este elemento en la ventana Barreras de protección.",
-      "ruleGroupBy": "Elige cómo se agrupa la lista de barreras de protección.",
       "rulesVerdict": "Muestra por qué las barreras de protección tomaron su decisión sobre esta solicitud.",
       "wsGuardrails": "Define las barreras de protección que sigue cada agente, permita lo que permita su clave de acceso."
     },
@@ -4432,10 +4436,6 @@
       "unreadableShort": "Oculto hasta que se repare el archivo de barreras de protección",
       "appliesToAll": "Las barreras de protección se aplican a todas las claves de acceso y a todos los agentes.",
       "badgeTitle": "Barrera de protección: {mode}",
-      "groupBy": "Agrupar por",
-      "groupDomains": "Dominios",
-      "groupAreas": "Áreas",
-      "groupIntegrations": "Integraciones",
       "filterPlaceholder": "Filtrar por nombre o ID...",
       "filterAria": "Filtrar barreras de protección",
       "treeAria": "Barreras de protección",
@@ -4446,7 +4446,10 @@
       "unreadableBanner": "Phoenix MCP no puede leer el archivo de barreras de protección, así que todas las entidades están ocultas para los agentes hasta que se repare. Revisa el registro de Home Assistant.",
       "levelIntegration": "Integración",
       "colGuardrail": "Barrera de protección",
-      "listEmpty": "No hay barreras de protección, así que cada clave de acceso decide por sí sola lo que pueden hacer los agentes."
+      "listEmpty": "No hay barreras de protección, así que cada clave de acceso decide por sí sola lo que pueden hacer los agentes.",
+      "allDomains": "Todos los dominios",
+      "allAreas": "Todas las áreas",
+      "allIntegrations": "Todas las integraciones"
     }
   },
   "notification": {

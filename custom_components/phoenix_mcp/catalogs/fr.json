@@ -1175,8 +1175,7 @@
       "logRateLimitedLabel": "Journaliser les requêtes limitées en débit",
       "maxLogEntriesHelp": "Limite le nombre d’entrées conservées dans le journal d’audit. Réduire la limite supprime les plus anciennes.",
       "maxLogEntriesLabel": "Nombre maximal d'entrées de journal",
-      "debugCaptureSection": "Journaux de débogage des intégrations",
-      "debugCaptureAllLabel": "Capturer les journaux de débogage de toutes les intégrations sauf Phoenix MCP",
+      "debugCaptureAllLabel": "Capturer les journaux de débogage des intégrations",
       "debugCaptureAllHelp": "Conservez les entrées de journal info et débogage des autres intégrations pour les clés d’accès dotées de Lecture de tous les journaux de débogage. Désactivé par défaut.",
       "model": "Modèle",
       "notifyApprovalHelp": "Envoyer une notification Home Assistant pour chaque nouvelle demande d’approbation.",
@@ -3319,8 +3318,13 @@
       "ruleReadOnly": "Laissez les agents lire ceci, sans le modifier.",
       "ruleHide": "Masquez ceci aux agents pour qu’ils ne puissent ni le lire ni le modifier.",
       "ruleFilter": "Affichez seulement les lignes de garde-fous qui correspondent au nom ou à l’ID saisi.",
+      "ruleSelectBy": "Changez le regroupement des garde-fous, ou n’affichez qu’un groupe.",
+      "ruleSelectByReset": "Regroupez les garde-fous par domaine et affichez tous les groupes.",
+      "ruleSelectByDomain": "Regroupez les garde-fous par domaine.",
+      "ruleSelectByArea": "Regroupez les garde-fous par pièce.",
+      "ruleSelectByIntegration": "Regroupez les garde-fous par intégration.",
+      "ruleSelectByValue": "Choisissez le groupe de garde-fous à afficher.",
       "ruleListRow": "Trouvez cet élément dans la fenêtre Garde-fous.",
-      "ruleGroupBy": "Choisissez comment regrouper la liste des garde-fous.",
       "rulesVerdict": "Affichez pourquoi les garde-fous ont pris leur décision sur cette demande.",
       "wsGuardrails": "Définissez les garde-fous que suit chaque agent, quoi que permette sa clé d’accès."
     },
@@ -4432,10 +4436,6 @@
       "unreadableShort": "Masqué jusqu’à la réparation du fichier des garde-fous",
       "appliesToAll": "Les garde-fous s’appliquent à chaque clé d’accès et à chaque agent.",
       "badgeTitle": "Garde-fou : {mode}",
-      "groupBy": "Regrouper par",
-      "groupDomains": "Domaines",
-      "groupAreas": "Pièces",
-      "groupIntegrations": "Intégrations",
       "filterPlaceholder": "Filtrer par nom ou ID...",
       "filterAria": "Filtrer les garde-fous",
       "treeAria": "Garde-fous",
@@ -4446,7 +4446,10 @@
       "unreadableBanner": "Phoenix MCP ne peut pas lire le fichier des garde-fous : chaque entité est donc masquée aux agents jusqu’à sa réparation. Consultez le journal de Home Assistant.",
       "levelIntegration": "Intégration",
       "colGuardrail": "Garde-fou",
-      "listEmpty": "Aucun garde-fou n’est défini : chaque clé d’accès décide seule de ce que les agents peuvent faire."
+      "listEmpty": "Aucun garde-fou n’est défini : chaque clé d’accès décide seule de ce que les agents peuvent faire.",
+      "allDomains": "Tous les domaines",
+      "allAreas": "Toutes les pièces",
+      "allIntegrations": "Toutes les intégrations"
     }
   },
   "notification": {

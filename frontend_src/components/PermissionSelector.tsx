@@ -55,7 +55,7 @@ if (typeof document !== "undefined") {
 // Blurring the button (below) covers a focus-driven "scroll the focused
 // element into view"; this covers anything else (a reflow, browser
 // scroll anchoring) by undoing any scroll delta over the next few frames.
-function lockScroll(container: HTMLElement | null) {
+export function lockScroll(container: HTMLElement | null) {
   if (!container) return;
   const el = container;
   const y = el.scrollTop;

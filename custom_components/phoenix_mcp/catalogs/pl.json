@@ -1978,8 +1978,7 @@
       "logRateLimitedLabel": "Rejestruj żądania objęte limitem szybkości",
       "maxLogEntriesHelp": "Ogranicza liczbę przechowywanych wpisów dziennika audytu. Zmniejszenie limitu usuwa najstarsze wpisy.",
       "maxLogEntriesLabel": "Maksymalna liczba wpisów dziennika",
-      "debugCaptureSection": "Dzienniki debugowania integracji",
-      "debugCaptureAllLabel": "Przechwytuj dzienniki debugowania ze wszystkich integracji oprócz Phoenix MCP",
+      "debugCaptureAllLabel": "Przechwytuj dzienniki debugowania integracji",
       "debugCaptureAllHelp": "Zachowuj wpisy dziennika na poziomie info i debug z innych integracji dla kluczy dostępu z możliwością Odczyt wszystkich dzienników debugowania. Domyślnie wyłączone.",
       "model": "Model",
       "notifyApprovalHelp": "Wysyłaj powiadomienie Home Assistant o każdym nowym żądaniu zatwierdzenia.",
@@ -3454,8 +3453,13 @@
       "ruleReadOnly": "Pozwól agentom odczytywać ten element, ale nie zmieniać go.",
       "ruleHide": "Ukryj ten element przed agentami, aby nie mogli go odczytać ani zmienić.",
       "ruleFilter": "Pokaż tylko wiersze barier ochronnych pasujące do wpisanej nazwy lub ID.",
+      "ruleSelectBy": "Zmień sposób grupowania barier ochronnych albo pokaż tylko jedną grupę.",
+      "ruleSelectByReset": "Grupuj bariery ochronne według domen i pokaż wszystkie grupy.",
+      "ruleSelectByDomain": "Grupuj bariery ochronne według domen.",
+      "ruleSelectByArea": "Grupuj bariery ochronne według obszarów.",
+      "ruleSelectByIntegration": "Grupuj bariery ochronne według integracji.",
+      "ruleSelectByValue": "Wybierz, którą grupę barier ochronnych pokazać.",
       "ruleListRow": "Znajdź ten element w oknie Bariery ochronne.",
-      "ruleGroupBy": "Wybierz sposób grupowania listy barier ochronnych.",
       "rulesVerdict": "Pokaż, dlaczego bariery ochronne podjęły taką decyzję w sprawie tego żądania.",
       "wsGuardrails": "Ustaw bariery ochronne, których przestrzega każdy agent, niezależnie od tego, na co pozwala jego klucz dostępu."
     },
@@ -4611,10 +4615,6 @@
       "unreadableShort": "Ukryte, dopóki plik barier ochronnych nie zostanie naprawiony",
       "appliesToAll": "Bariery ochronne dotyczą każdego klucza dostępu i każdego agenta.",
       "badgeTitle": "Bariera ochronna: {mode}",
-      "groupBy": "Grupuj według",
-      "groupDomains": "Domeny",
-      "groupAreas": "Obszary",
-      "groupIntegrations": "Integracje",
       "filterPlaceholder": "Filtruj według nazwy lub ID...",
       "filterAria": "Filtruj bariery ochronne",
       "treeAria": "Bariery ochronne",
@@ -4625,7 +4625,10 @@
       "unreadableBanner": "Phoenix MCP nie może odczytać pliku barier ochronnych, więc każda encja jest ukryta przed agentami, dopóki nie zostanie on naprawiony. Sprawdź dziennik Home Assistant.",
       "levelIntegration": "Integracja",
       "colGuardrail": "Bariera ochronna",
-      "listEmpty": "Nie ustawiono żadnych barier ochronnych, więc o tym, co mogą robić agenci, decyduje wyłącznie klucz dostępu."
+      "listEmpty": "Nie ustawiono żadnych barier ochronnych, więc o tym, co mogą robić agenci, decyduje wyłącznie klucz dostępu.",
+      "allDomains": "Wszystkie domeny",
+      "allAreas": "Wszystkie obszary",
+      "allIntegrations": "Wszystkie integracje"
     }
   }
 }

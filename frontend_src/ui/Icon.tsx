@@ -8,7 +8,7 @@ import {
   Download, Ellipsis, Eraser, Eye, FileDiff, FileText, FunnelX, FilePenLine, GitBranch, GripHorizontal, GripVertical, History, Info, KeyRound, KeySquare,
   LayoutDashboard, Lightbulb, ListChecks, ListEnd, ListFilter, ListX, Maximize2, Menu, MessageSquarePlus, MessageSquareShare, MessageSquareText, MessagesSquare, Minimize2, Minus, OctagonAlert, PanelBottom,
   PanelBottomClose, PanelBottomOpen, PanelLeftClose, PanelLeftOpen, PanelRightClose, PanelRightOpen, PanelTopClose, PanelTopOpen, PanelsTopLeft, Paperclip, Pencil, PictureInPicture2, Plus, RotateCw, Rows2, Save, ScrollText, Search, SearchCheck,
-  Settings, Shield, Timer, TimerOff, StepBack, StepForward, SquareArrowDownLeft, SquareArrowOutUpRight, Square, Star, Trash2, TriangleAlert, Upload,
+  Settings, ShieldHouse, Timer, TimerOff, StepBack, StepForward, SquareArrowDownLeft, SquareArrowOutUpRight, Square, Star, Trash2, TriangleAlert, Upload,
   WandSparkles, X, Sun, MonitorCog, MoonStar, HeartPulse, EyeOff, ExternalLink,
   Workflow, DatabaseBackup, Cpu, Puzzle, CircleDot, Wrench, LogIn, Languages, TextQuote,
 } from "lucide-react";
@@ -60,7 +60,7 @@ const ICONS = {
   accessKeys: KeyRound,
   approvals: ListChecks,
   changes: History,
-  guardrails: Shield,
+  guardrails: ShieldHouse,
   logs: ScrollText,
   agentChat: MessagesSquare,
   documentation: BookOpen,

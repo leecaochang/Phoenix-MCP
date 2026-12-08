@@ -72,7 +72,12 @@ const expand = (name: string) => fireEvent.click(within(tree()).getByRole("butto
 const control = (name: string, mode: string) => within(tree()).getByRole("button", { name: `Guardrail for ${name}: ${mode}` });
 const selectors = () => within(tree()).queryAllByRole("group", { name: /^Guardrail for / }).map((g) => g.getAttribute("aria-label"));
 const groupHeaders = () => Array.from(tree().querySelectorAll(":scope > .tree-domain-group > .tree-node .tree-friendly")).map((n) => n.textContent);
-const groupBy = (name: string) => fireEvent.click(within(screen.getByRole("group", { name: "Group By" })).getByRole("button", { name }));
+// Filter's menu groups the list; its items are named for one of each kind.
+const MENU_ITEM: Record<string, string> = { Domains: "Domain", Areas: "Area", Integrations: "Integration" };
+const groupBy = (name: string) => {
+  fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+  fireEvent.click(screen.getByRole("menuitemradio", { name: MENU_ITEM[name] }));
+};
 
 async function open(response: RulesResponse = rules()) {
   mocks.getRules.mockResolvedValue(response);
@@ -90,7 +95,7 @@ describe("Guardrails window", () => {
 
   it("groups by domain first, with each device under every domain it has entities in", async () => {
     await open();
-    expect(within(screen.getByRole("group", { name: "Group By" })).getByRole("button", { name: "Domains" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("combobox", { name: "All Domains" })).toBeTruthy();
     expect(groupHeaders()).toEqual(["light", "sensor"]);
     expect(selectors()).toEqual(["Guardrail for light", "Guardrail for sensor"]);
     expand("light");
@@ -245,5 +250,47 @@ describe("Guardrails window", () => {
     render(<GuardrailsWindow />);
     expect(await screen.findByRole("alert")).toHaveTextContent("Home Assistant is not answering.");
     expect(screen.queryByRole("group", { name: "Guardrails" })).toBeNull();
+  });
+
+  it("narrows the list to one group from the list beside Filter, and Reset shows every domain again", async () => {
+    await open();
+    groupBy("Areas");
+    const only = screen.getByRole("combobox", { name: "All Areas" }) as HTMLSelectElement;
+    // Only groups that can carry a guardrail are offered, each with its entity count.
+    expect(Array.from(only.options).map((o) => o.textContent)).toEqual(["All Areas", "Hall (2 entities)", "Office (1 entity)"]);
+    fireEvent.change(only, { target: { value: "office" } });
+    expect(groupHeaders()).toEqual(["Office"]);
+    expect(screen.getByRole("button", { name: "Filter" })).toHaveClass("is-active");
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Reset" }));
+    expect(groupHeaders()).toEqual(["light", "sensor"]);
+    expect(screen.getByRole("combobox", { name: "All Domains" })).toBeTruthy();
+  });
+
+  it("chooses a row from its name or its control, with the Permissions Tree's border", async () => {
+    await open();
+    const row = (key: string) => tree().querySelector(`[data-rule-row="${key}"]`)!;
+    fireEvent.click(within(tree()).getByText("light"));
+    expect(row("domains:light")).toHaveClass("tree-node-revealed");
+    expect(row("domains:sensor")).not.toHaveClass("tree-node-revealed");
+    fireEvent.click(control("sensor", "Confirm"));
+    await waitFor(() => expect(mocks.setRule).toHaveBeenCalledWith("domains", "sensor", "confirm"));
+    expect(row("domains:sensor")).toHaveClass("tree-node-revealed");
+    expect(row("domains:light")).not.toHaveClass("tree-node-revealed");
+  });
+
+  it("sets every row a press drags across to the same guardrail", async () => {
+    await open();
+    const start = control("light", "Read-Only");
+    fireEvent.pointerDown(start, { button: 0, isPrimary: true, pointerId: 7 });
+    const next = control("sensor", "Read-Only").closest("[role='group']")!;
+    fireEvent.pointerEnter(next, { pointerId: 7, buttons: 1 });
+    fireEvent.pointerUp(document, { pointerId: 7 });
+    await waitFor(() => expect(mocks.setRule).toHaveBeenCalledWith("domains", "sensor", "read_only"));
+    expect(mocks.setRule).toHaveBeenCalledWith("domains", "light", "read_only");
+    // Once released, passing over a row sets nothing.
+    mocks.setRule.mockClear();
+    fireEvent.pointerEnter(control("light", "Hide").closest("[role='group']")!, { pointerId: 7, buttons: 0 });
+    expect(mocks.setRule).not.toHaveBeenCalled();
   });
 });

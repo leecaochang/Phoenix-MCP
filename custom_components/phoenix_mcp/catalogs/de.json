@@ -1080,8 +1080,7 @@
       "logRateLimitedLabel": "Ratenlimitierte Anfragen protokollieren",
       "maxLogEntriesHelp": "Begrenzt, wie viele Einträge im Prüfprotokoll behalten werden. Ein niedrigeres Limit löscht die ältesten Einträge.",
       "maxLogEntriesLabel": "Maximale Protokolleinträge",
-      "debugCaptureSection": "Debug-Protokolle der Integrationen",
-      "debugCaptureAllLabel": "Debug-Protokolle aller Integrationen außer Phoenix MCP erfassen",
+      "debugCaptureAllLabel": "Debug-Protokolle von Integrationen erfassen",
       "debugCaptureAllHelp": "Info- und Debug-Protokolleinträge anderer Integrationen für Zugriffsschlüssel mit Alle Debug-Protokolle lesen aufbewahren. Standardmäßig aus.",
       "model": "Modell",
       "notifyApprovalHelp": "Bei jeder neuen Genehmigungsanfrage eine Home-Assistant-Benachrichtigung senden.",
@@ -3319,8 +3318,13 @@
       "ruleReadOnly": "Agenten dies lesen, aber nicht ändern lassen.",
       "ruleHide": "Dies vor Agenten ausblenden, sodass sie es weder lesen noch ändern können.",
       "ruleFilter": "Nur die Leitplanken-Zeilen zeigen, die zum eingegebenen Namen oder zur ID passen.",
+      "ruleSelectBy": "Ändern, wie Leitplanken gruppiert sind, oder nur eine Gruppe zeigen.",
+      "ruleSelectByReset": "Leitplanken nach Domäne gruppieren und alle Gruppen zeigen.",
+      "ruleSelectByDomain": "Leitplanken nach Domäne gruppieren.",
+      "ruleSelectByArea": "Leitplanken nach Bereich gruppieren.",
+      "ruleSelectByIntegration": "Leitplanken nach Integration gruppieren.",
+      "ruleSelectByValue": "Auswählen, welche Gruppe von Leitplanken angezeigt wird.",
       "ruleListRow": "Dieses Element im Fenster Leitplanken finden.",
-      "ruleGroupBy": "Festlegen, wie die Leitplankenliste gruppiert wird.",
       "rulesVerdict": "Zeigen, warum die Leitplanken bei dieser Anfrage so entschieden haben.",
       "wsGuardrails": "Die Leitplanken festlegen, denen jeder Agent folgt, egal was sein Zugriffsschlüssel erlaubt."
     },
@@ -4432,10 +4436,6 @@
       "unreadableShort": "Ausgeblendet, bis die Leitplankendatei repariert ist",
       "appliesToAll": "Leitplanken gelten für jeden Zugriffsschlüssel und jeden Agenten.",
       "badgeTitle": "Leitplanke: {mode}",
-      "groupBy": "Gruppieren nach",
-      "groupDomains": "Domänen",
-      "groupAreas": "Bereiche",
-      "groupIntegrations": "Integrationen",
       "filterPlaceholder": "Nach Name oder ID filtern...",
       "filterAria": "Leitplanken filtern",
       "treeAria": "Leitplanken",
@@ -4446,7 +4446,10 @@
       "unreadableBanner": "Phoenix MCP kann die Leitplankendatei nicht lesen, daher ist jede Entität für Agenten ausgeblendet, bis sie repariert ist. Sieh im Home Assistant-Protokoll nach.",
       "levelIntegration": "Integration",
       "colGuardrail": "Leitplanke",
-      "listEmpty": "Es sind keine Leitplanken gesetzt, daher bestimmt jeder Zugriffsschlüssel allein, was Agenten tun können."
+      "listEmpty": "Es sind keine Leitplanken gesetzt, daher bestimmt jeder Zugriffsschlüssel allein, was Agenten tun können.",
+      "allDomains": "Alle Domänen",
+      "allAreas": "Alle Bereiche",
+      "allIntegrations": "Alle Integrationen"
     }
   },
   "notification": {

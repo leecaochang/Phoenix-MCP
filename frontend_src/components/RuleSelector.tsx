@@ -1,13 +1,15 @@
 /**
  * The five-button guardrail control: Inherit, Allow, Confirm, Read-Only and Hide. One Tab stop;
  * the arrow keys move between the buttons and Enter or Space sets the one with focus. Choosing the
- * active button again returns the row to Inherit. Used by the Guardrails tree and the in-context
- * popover, so both read the same.
+ * active button again returns the row to Inherit. Pressing a button and dragging across other rows
+ * sets them the same way, as the Permissions Tree does. Used by the Guardrails windows and the
+ * in-context popover, so they all read the same.
  */
 
 import React from "react";
 import type { RuleMode } from "../types";
 import { t } from "../i18n";
+import { lockScroll } from "./PermissionSelector";
 
 const BUTTONS: { mode: RuleMode | null; letterKey: string; titleKey: string; helpKey: string }[] = [
   { mode: null, letterKey: "rules.letterInherit", titleKey: "rules.modeInherit", helpKey: "help.ruleInherit" },
@@ -30,6 +32,17 @@ function arrowKeys(e: React.KeyboardEvent<HTMLDivElement>) {
   buttons[next].focus();
 }
 
+// A paint gesture belongs to the pointer that started it, and a release the page never sees ends
+// it too, so a later hover with no button held cannot paint (as in the Permissions Tree).
+let _drag: { mode: RuleMode | null; pointerId: number } | null = null;
+if (typeof document !== "undefined") {
+  const end = (e: PointerEvent) => { if (_drag?.pointerId === e.pointerId) _drag = null; };
+  document.addEventListener("pointerup", end);
+  document.addEventListener("pointercancel", end);
+  window.addEventListener("blur", () => { _drag = null; });
+  window.addEventListener("pagehide", () => { _drag = null; });
+}
+
 export const RuleSelector = React.memo(function RuleSelector({ value, onChange, disabled, label }: {
   /** The row's own rule; null when it inherits. */
   value: RuleMode | null;
@@ -40,14 +53,34 @@ export const RuleSelector = React.memo(function RuleSelector({ value, onChange, 
 }) {
   return (
     <div className="perm-selector rule-selector" role="group" aria-label={label} onKeyDown={arrowKeys}
-      data-guide="window.guardrails#rules">
+      data-guide="window.guardrails#rules" style={{ touchAction: "none" }}
+      onPointerEnter={(e) => {
+        if (_drag === null || _drag.pointerId !== e.pointerId) return;
+        if ((e.buttons & 1) === 0) { _drag = null; return; }
+        if (!disabled && _drag.mode !== value) {
+          lockScroll(e.currentTarget.closest<HTMLElement>(".phx-content"));
+          onChange(_drag.mode);
+        }
+      }}>
       {BUTTONS.map(({ mode, letterKey, titleKey, helpKey }) => {
         const title = t(titleKey);
         const active = value === mode;
         return (
           <button key={mode ?? "inherit"} type="button" title={title} data-help={helpKey}
             className={`perm-btn${active ? ` active-rule-${mode ?? "inherit"}` : ""}`}
-            onClick={() => onChange(active ? null : mode)}
+            onPointerDown={(e) => {
+              // Only the primary button of the primary contact paints.
+              if (disabled || e.button !== 0 || e.isPrimary === false) return;
+              e.preventDefault();
+              e.currentTarget.releasePointerCapture?.(e.pointerId);
+              lockScroll(e.currentTarget.closest<HTMLElement>(".phx-content"));
+              const next = active ? null : mode;
+              _drag = { mode: next, pointerId: e.pointerId };
+              onChange(next);
+              e.currentTarget.blur();
+            }}
+            // The keyboard (and assistive technology) path: a pointer press already set it above.
+            onClick={(e) => { if (!disabled && e.detail === 0) onChange(active ? null : mode); }}
             disabled={disabled} aria-pressed={active} aria-label={`${label}: ${title}`}
             tabIndex={active ? 0 : -1}>
             {t(letterKey)}

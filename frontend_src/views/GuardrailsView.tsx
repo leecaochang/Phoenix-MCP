@@ -4,16 +4,18 @@
  * where from. Rules apply to every access key; a change saves at once.
  */
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ErrorMsg, Loading } from "../components/common";
 import { FilterInput } from "../components/FilterInput";
 import { matchesTreeSearch } from "../components/EntityTree";
 import { RuleSelector } from "../components/RuleSelector";
 import { compareStrings } from "../i18n/format";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
 import { GuardrailsDataProvider, useGuardrailsData, type DeviceRow, type GuardrailsData, type Model } from "../shell/guardrails";
 import type { EffectiveRule, RuleLevel, RuleMode } from "../types";
-import { Segmented } from "../ui/Segmented";
+import { DisplayModeContext, showsIcon } from "../ui/ActionButton";
+import { Icon } from "../ui/Icon";
+import { MenuButton, type MenuEntry } from "../ui/Menu";
 import { useStickyState } from "../utils/stickySelection";
 import { RULE_LABEL_KEYS, deviceSteps, entitySteps, firstRule, inheritedText } from "../utils/guardrails";
 
@@ -87,7 +89,7 @@ function RuleNote({ own, inherited, describe }: { own: RuleMode | undefined; inh
   return <span className={`tree-effective rule-note rule-note-${inherited.mode} rule-note-inherited`}>{inheritedText(t, inherited, describe(inherited))}</span>;
 }
 
-function Row({ label, sublabel, level, ruleKey, own, inherited, describe, onChange, expanded, onToggle, children }: {
+function Row({ label, sublabel, level, ruleKey, own, inherited, describe, onChange, expanded, onToggle, selected, onSelect, children }: {
   label: string;
   sublabel?: string;
   level: RuleLevel | null;
@@ -98,11 +100,16 @@ function Row({ label, sublabel, level, ruleKey, own, inherited, describe, onChan
   onChange: (level: RuleLevel, key: string, mode: RuleMode | null) => void;
   expanded?: boolean;
   onToggle?: () => void;
+  /** Whether this is the row last chosen, which wears the same border as in the Permissions Tree. */
+  selected?: boolean;
+  onSelect?: () => void;
   children?: ReactNode;
 }) {
+  // Choosing a row's name chooses the row, and opens or closes it when it holds others.
+  const choose = () => { onSelect?.(); onToggle?.(); };
   return (
     <>
-      <div className="tree-node" data-rule-row={level ? `${level}:${ruleKey}` : undefined}>
+      <div className={`tree-node${selected ? " tree-node-revealed" : ""}`} data-rule-row={level ? `${level}:${ruleKey}` : undefined}>
         {onToggle ? (
           <button type="button" className="tree-expand" tabIndex={-1} data-help="help.treeExpand" onClick={onToggle}
             aria-expanded={expanded} aria-label={expanded ? t("perms.treeCollapse", { name: label }) : t("perms.treeExpand", { name: label })}>
@@ -110,12 +117,12 @@ function Row({ label, sublabel, level, ruleKey, own, inherited, describe, onChan
           </button>
         ) : <span className="tree-spacer" />}
         {onToggle ? (
-          <button type="button" className="tree-name tree-cursor-pointer" data-help="help.treeExpand" onClick={onToggle} aria-expanded={expanded}>
+          <button type="button" className="tree-name tree-cursor-pointer" data-help="help.treeExpand" onClick={choose} aria-expanded={expanded}>
             <span className="tree-friendly">{label}</span>
             {sublabel && <span className="tree-entity-id">{sublabel}</span>}
           </button>
         ) : (
-          <span className="tree-name">
+          <span className="tree-name tree-cursor-pointer" onClick={choose}>
             <span className="tree-friendly">{label}</span>
             {sublabel && <span className="tree-entity-id">{sublabel}</span>}
           </span>
@@ -123,11 +130,68 @@ function Row({ label, sublabel, level, ruleKey, own, inherited, describe, onChan
         {level && <RuleNote own={own} inherited={inherited} describe={describe} />}
         {level && (
           <RuleSelector value={own ?? null} label={t("rules.ruleFor", { name: label })}
-            onChange={(mode) => onChange(level, ruleKey, mode)} />
+            onChange={(mode) => { onSelect?.(); onChange(level, ruleKey, mode); }} />
         )}
       </div>
       {expanded && children && <div className="tree-children" role="group">{children}</div>}
     </>
+  );
+}
+
+/** How many entities a group covers, for the Filter list's counts. */
+const groupSize = (g: Group) => g.entities.length + g.devices.reduce((n, d) => n + d.entities.length, 0);
+
+const ALL_KEYS: Record<GroupBy, string> = { domains: "rules.allDomains", areas: "rules.allAreas", integrations: "rules.allIntegrations" };
+
+/**
+ * Filter, as the Permissions Tree has it: a menu choosing how the list is grouped (domain, area or
+ * integration), then a list beside it narrowing the list to one of those groups. Reset goes back to
+ * every domain. Grouping never changes a guardrail, and every group header keeps its own control.
+ */
+function GuardrailsSelectBy({ groupBy, only, groups, onGroupBy, onOnly }: {
+  groupBy: GroupBy;
+  only: string;
+  groups: Group[];
+  onGroupBy: (groupBy: GroupBy) => void;
+  onOnly: (key: string) => void;
+}) {
+  const displayMode = useContext(DisplayModeContext);
+  const iconsOnly = displayMode === "icons";
+  const valueSelect = useRef<HTMLSelectElement | null>(null);
+  // Choosing a grouping moves focus on to its list, beside the menu.
+  const focusValue = useRef(false);
+  useEffect(() => {
+    if (!focusValue.current) return;
+    focusValue.current = false;
+    valueSelect.current?.focus();
+  }, [groupBy]);
+  const choose = (next: GroupBy) => {
+    if (next !== groupBy) focusValue.current = true;
+    onGroupBy(next);
+    onOnly("");
+  };
+  const items: MenuEntry[] = [
+    { id: "reset", label: t("selectBy.reset"), help: t("help.ruleSelectByReset"), disabled: groupBy === "domains" && !only,
+      onSelect: () => { onGroupBy("domains"); onOnly(""); } },
+    "separator",
+    { id: "domains", label: t("perms.typeDomain"), help: t("help.ruleSelectByDomain"), checked: groupBy === "domains", onSelect: () => choose("domains") },
+    { id: "areas", label: t("selectBy.area"), help: t("help.ruleSelectByArea"), checked: groupBy === "areas", onSelect: () => choose("areas") },
+    { id: "integrations", label: t("selectBy.integration"), help: t("help.ruleSelectByIntegration"), checked: groupBy === "integrations", onSelect: () => choose("integrations") },
+  ];
+  // Only groups that can carry a guardrail are offered; No Area and No Integration stay in the full list.
+  const choices = groups.filter((g) => g.level !== null);
+  return (
+    <span className="tree-select-by" data-guide="window.guardrails#group-by">
+      <MenuButton label={t("selectBy.menu")} help="help.ruleSelectBy" icon={showsIcon(displayMode) ? <Icon name="filter" size={16} /> : null} items={items}
+        pressed={!!only} className={`btn btn-ghost btn-sm phx-action${iconsOnly ? " is-icon-only" : ""}`}>
+        {!iconsOnly && <span>{t("selectBy.menu")}</span>}
+      </MenuButton>
+      <select ref={valueSelect} className="input input-auto tree-filter-select" data-help="help.ruleSelectByValue"
+        aria-label={t(ALL_KEYS[groupBy])} value={only} onChange={(e) => onOnly(e.target.value)}>
+        <option value="">{t(ALL_KEYS[groupBy])}</option>
+        {choices.map((g) => <option key={g.key} value={g.key}>{g.label} ({tn("selectBy.entities", groupSize(g))})</option>)}
+      </select>
+    </span>
   );
 }
 
@@ -149,8 +213,10 @@ function OwnData() {
 function GuardrailsTree({ data }: { data: GuardrailsData }) {
   const { model, rules, table, names, unreadable, error, saveError, change, describe, nameOf, revealed } = data;
   const [groupBy, setGroupBy] = useStickyState<GroupBy>("guardrails-group", "domains");
+  const [only, setOnly] = useState("");
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
+  const [selected, setSelected] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const groups = useMemo(() => (model ? buildGroups(model, groupBy, names) : []), [model, groupBy, names]);
 
@@ -159,14 +225,23 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
   useEffect(() => {
     if (!revealed) return;
     const grouping = GROUP_FOR[revealed.level];
-    // A group is its own row: unfold it so what it covers shows too.
+    // A group is its own row: show only it, unfolded, so what it covers shows too.
     if (grouping) {
       setGroupBy(grouping);
+      setOnly(revealed.key);
+      setFilter("");
       setOpen((prior) => new Set(prior).add(`${revealed.level}:${revealed.key}`));
+    } else {
+      setOnly("");
+      setFilter(revealed.level === "entities" ? revealed.key : nameOf(revealed.level, revealed.key));
     }
-    setFilter(revealed.level === "entities" || revealed.level === "domains" ? revealed.key : nameOf(revealed.level, revealed.key));
+    setSelected(`${revealed.level}:${revealed.key}`);
     scrollTo.current = `${revealed.level}:${revealed.key}`;
   }, [revealed, setGroupBy, nameOf]);
+  // A chosen group that no longer exists (its last entity moved) shows the whole list again.
+  useEffect(() => {
+    if (only && model && !groups.some((g) => g.key === only)) setOnly("");
+  }, [only, groups, model]);
   useEffect(() => {
     const target = scrollTo.current;
     if (!target) return;
@@ -197,7 +272,8 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
     }), unreadable);
     return (
       <Row key={id} label={entity?.friendly_name ?? id} sublabel={id} level="entities" ruleKey={id}
-        own={table.entities[id]} inherited={inherited} describe={describe} onChange={change} />
+        own={table.entities[id]} inherited={inherited} describe={describe} onChange={change}
+        selected={selected === `entities:${id}`} onSelect={() => setSelected(`entities:${id}`)} />
     );
   };
 
@@ -211,13 +287,14 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
     return (
       <Row key={id} label={device.name} level="devices" ruleKey={device.id} own={table.devices[device.id]}
         inherited={inherited} describe={describe} onChange={change}
+        selected={selected === `devices:${device.id}`} onSelect={() => setSelected(`devices:${device.id}`)}
         expanded={open.has(id) || (!!query && shown.length > 0)} onToggle={() => toggle(id)}>
         {(deviceHit ? device.entities : shown).map((id) => entityRow(id, deviceHit))}
       </Row>
     );
   };
 
-  const rendered = groups.map((g) => {
+  const rendered = groups.filter((g) => !only || g.key === only).map((g) => {
     const id = `${g.level}:${g.key}`;
     const groupHit = !!query && matchesTreeSearch(query, g.label, g.key);
     const devices = g.devices.map((device) => deviceRow(device, id, groupHit)).filter(Boolean);
@@ -227,7 +304,8 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
       <div key={id} className="tree-domain-group">
         <Row label={g.label} sublabel={g.level === "integrations" ? g.key : undefined} level={g.level} ruleKey={g.key}
           own={g.level ? table[g.level][g.key] : undefined} inherited={firstRule(table, [], unreadable)} describe={describe}
-          onChange={change} expanded={open.has(id) || (!!query && !groupHit)} onToggle={() => toggle(id)}>
+          onChange={change} expanded={open.has(id) || (!!query && !groupHit)} onToggle={() => toggle(id)}
+          selected={!!g.level && selected === id} onSelect={g.level ? () => setSelected(id) : undefined}>
           {devices}
           {(groupHit ? g.entities : entities).map((id) => entityRow(id, groupHit))}
         </Row>
@@ -236,17 +314,11 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
   }).filter(Boolean);
 
   return (
-    <div className="guardrails" data-guide="window.guardrails" ref={root}>
+    <div className="guardrails phx-window-pad" data-guide="window.guardrails" ref={root}>
       {unreadable && <div className="banner banner-error" role="alert">{t("rules.unreadableBanner")}</div>}
       {saveError && <ErrorMsg msg={saveError} />}
       <div className="tree-filter">
-        <span data-help="help.ruleGroupBy" data-guide="window.guardrails#group-by">
-          <Segmented<GroupBy> label={t("rules.groupBy")} value={groupBy} onChange={setGroupBy} segments={[
-            { value: "domains", label: t("rules.groupDomains") },
-            { value: "areas", label: t("rules.groupAreas") },
-            { value: "integrations", label: t("rules.groupIntegrations") },
-          ]} />
-        </span>
+        <GuardrailsSelectBy groupBy={groupBy} only={only} groups={groups} onGroupBy={setGroupBy} onOnly={setOnly} />
         <FilterInput onClear={() => setFilter("")} className="input" placeholder={t("rules.filterPlaceholder")}
           value={filter} onChange={(e) => setFilter(e.target.value)} aria-label={t("rules.filterAria")}
           data-help="help.ruleFilter" data-guide="window.guardrails#search" />

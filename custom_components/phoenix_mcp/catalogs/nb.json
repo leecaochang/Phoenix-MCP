@@ -2437,8 +2437,7 @@
       "logRateLimitedLabel": "Logg hastighetsbegrensede forespørsler",
       "maxLogEntriesHelp": "Begrenser hvor mange oppføringer i revisjonsloggen som beholdes. Senker du grensen, slettes de eldste oppføringene.",
       "maxLogEntriesLabel": "Maksimalt antall loggoppføringer",
-      "debugCaptureSection": "Feilsøkingslogger for integrasjoner",
-      "debugCaptureAllLabel": "Samle inn feilsøkingslogger fra alle integrasjoner unntatt Phoenix MCP",
+      "debugCaptureAllLabel": "Samle inn feilsøkingslogger fra integrasjoner",
       "debugCaptureAllHelp": "Behold info- og feilsøkingsloggoppføringer fra andre integrasjoner for tilgangsnøkler med Lesing av alle feilsøkingslogger. Av som standard.",
       "model": "Modell",
       "notifyApprovalHelp": "Send et Home Assistant-varsel for hver nye godkjenningsforespørsel.",
@@ -3325,8 +3324,13 @@
       "ruleReadOnly": "La agenter lese dette, men ikke endre det.",
       "ruleHide": "Skjul dette for agenter, slik at de ikke kan lese eller endre det.",
       "ruleFilter": "Vis bare rekkverksradene som samsvarer med navnet eller ID-en du skriver.",
+      "ruleSelectBy": "Endre hvordan rekkverk grupperes, eller vis bare én gruppe.",
+      "ruleSelectByReset": "Grupper rekkverk etter domene, og vis alle grupper.",
+      "ruleSelectByDomain": "Grupper rekkverk etter domene.",
+      "ruleSelectByArea": "Grupper rekkverk etter område.",
+      "ruleSelectByIntegration": "Grupper rekkverk etter integrasjon.",
+      "ruleSelectByValue": "Velg hvilken gruppe rekkverk som skal vises.",
       "ruleListRow": "Finn dette elementet i vinduet Rekkverk.",
-      "ruleGroupBy": "Velg hvordan listen over rekkverk grupperes.",
       "rulesVerdict": "Vis hvorfor rekkverkene kom til sin avgjørelse om denne forespørselen.",
       "wsGuardrails": "Angi rekkverkene alle agenter følger, uansett hva tilgangsnøkkelen deres tillater."
     },
@@ -4438,10 +4442,6 @@
       "unreadableShort": "Skjult til rekkverksfilen er reparert",
       "appliesToAll": "Rekkverk gjelder for alle tilgangsnøkler og alle agenter.",
       "badgeTitle": "Rekkverk: {mode}",
-      "groupBy": "Grupper etter",
-      "groupDomains": "Domener",
-      "groupAreas": "Områder",
-      "groupIntegrations": "Integrasjoner",
       "filterPlaceholder": "Filtrer etter navn eller ID...",
       "filterAria": "Filtrer rekkverk",
       "treeAria": "Rekkverk",
@@ -4452,7 +4452,10 @@
       "unreadableBanner": "Phoenix MCP kan ikke lese rekkverksfilen, så alle entiteter er skjult for agenter til den er reparert. Sjekk Home Assistant-loggen.",
       "levelIntegration": "Integrasjon",
       "colGuardrail": "Rekkverket",
-      "listEmpty": "Ingen rekkverk er satt, så hver tilgangsnøkkel alene bestemmer hva agenter kan gjøre."
+      "listEmpty": "Ingen rekkverk er satt, så hver tilgangsnøkkel alene bestemmer hva agenter kan gjøre.",
+      "allDomains": "Alle domener",
+      "allAreas": "Alle områder",
+      "allIntegrations": "Alle integrasjoner"
     }
   },
   "voice": {

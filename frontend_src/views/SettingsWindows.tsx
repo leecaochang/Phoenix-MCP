@@ -282,7 +282,6 @@ export function LogsSettingsWindow() {
   const { settings, saving, change, error } = useSettingsChange();
   useSettingsTools("settingsLogs");
   const auditId = useId();
-  const debugId = useId();
   if (!settings) return <SettingsPending />;
   const greyed = settings.disable_all_logging ? " toggle-row-greyed" : "";
   return (
@@ -314,23 +313,20 @@ export function LogsSettingsWindow() {
         <Disclosure title={t("conversations.title")} guide="window.settingsLogs#conversation-log" help="conversations.settingsHelp">
           <ConversationSettings settings={settings} saving={saving} onChange={change} />
         </Disclosure>
-        {/* Only an edition that keeps every integration's debug records offers this. */}
-        {DEBUG_CAPTURE_ALL_SETTING && (
-          <section aria-labelledby={debugId}>
-            <h3 id={debugId} className="phx-section-title">{t("settings.debugCaptureSection")}</h3>
-            <div className="toggle-row" {...helpRow(t("settings.debugCaptureAllHelp"))}>
-              <SettingLabel help={t("settings.debugCaptureAllHelp")}><span>{t("settings.debugCaptureAllLabel")}</span></SettingLabel>
-              <label className={`toggle-switch${saving ? " disabled" : ""}`}>
-                <BusyInput type="checkbox" aria-label={t("settings.debugCaptureAllLabel")} checked={settings.debug_capture_all === true}
-                  busy={saving} onChange={(e) => change("debug_capture_all", e.target.checked)} />
-                <span className="toggle-switch-track" />
-              </label>
-            </div>
-          </section>
-        )}
       </div>
       <Disclosure title={t("settings.privacySection")} guide="window.settingsLogs#privacy" help="settings.privacySectionHelp">
         <LoggingSettings settings={settings} onToggle={change} saving={saving} only={PRIVACY_TOGGLES} />
+        {/* Only an edition that keeps every integration's debug records offers this. */}
+        {DEBUG_CAPTURE_ALL_SETTING && (
+          <div className="toggle-row" {...helpRow(t("settings.debugCaptureAllHelp"))}>
+            <SettingLabel help={t("settings.debugCaptureAllHelp")}><span>{t("settings.debugCaptureAllLabel")}</span></SettingLabel>
+            <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+              <BusyInput type="checkbox" aria-label={t("settings.debugCaptureAllLabel")} checked={settings.debug_capture_all === true}
+                busy={saving} onChange={(e) => change("debug_capture_all", e.target.checked)} />
+              <span className="toggle-switch-track" />
+            </label>
+          </div>
+        )}
       </Disclosure>
       <Disclosure title={t("settings.haNotifications")} guide="window.settingsLogs#notifications" help="settings.haNotificationsHelp">
         <NotificationSettings settings={settings} onToggle={change} saving={saving} />

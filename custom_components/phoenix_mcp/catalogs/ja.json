@@ -1861,8 +1861,7 @@
       "logRateLimitedLabel": "レート制限されたリクエストを記録",
       "maxLogEntriesHelp": "保持する監査ログのエントリ数を制限します。上限を減らすと、最も古いエントリが削除されます。",
       "maxLogEntriesLabel": "ログエントリの最大数",
-      "debugCaptureSection": "統合のデバッグログ",
-      "debugCaptureAllLabel": "Phoenix MCP 以外のすべての統合のデバッグログを収集",
+      "debugCaptureAllLabel": "統合のデバッグログを収集",
       "debugCaptureAllHelp": "「すべてのデバッグログの読み取り」を持つアクセスキー向けに、他の統合の info と debug のログレコードを保持します。既定ではオフです。",
       "model": "モデル",
       "notifyApprovalHelp": "新しい承認リクエストごとに Home Assistant 通知を送信します。",
@@ -3319,8 +3318,13 @@
       "ruleReadOnly": "エージェントがこれを読み取れるようにしますが、変更はできません。",
       "ruleHide": "これをエージェントから隠し、読み取りも変更もできないようにします。",
       "ruleFilter": "入力した名前または ID に一致するガードレールの行だけを表示します。",
+      "ruleSelectBy": "ガードレールのグループ分けを変えるか、一つのグループだけを表示します。",
+      "ruleSelectByReset": "ガードレールをドメインでグループ分けし、すべてのグループを表示します。",
+      "ruleSelectByDomain": "ガードレールをドメインでグループ分けします。",
+      "ruleSelectByArea": "ガードレールをエリアでグループ分けします。",
+      "ruleSelectByIntegration": "ガードレールを統合でグループ分けします。",
+      "ruleSelectByValue": "表示するガードレールのグループを選びます。",
       "ruleListRow": "この項目をガードレールウィンドウで表示します。",
-      "ruleGroupBy": "ガードレール一覧のグループ分けの方法を選びます。",
       "rulesVerdict": "このリクエストについてガードレールがその判断に至った理由を表示します。",
       "wsGuardrails": "アクセスキーが何を許可していても、すべてのエージェントが従うガードレールを設定します。"
     },
@@ -4432,10 +4436,6 @@
       "unreadableShort": "ガードレールファイルが修復されるまで非表示",
       "appliesToAll": "ガードレールはすべてのアクセスキーとすべてのエージェントに適用されます。",
       "badgeTitle": "ガードレール: {mode}",
-      "groupBy": "グループ化",
-      "groupDomains": "ドメイン",
-      "groupAreas": "エリア",
-      "groupIntegrations": "統合",
       "filterPlaceholder": "名前または ID で絞り込む...",
       "filterAria": "ガードレールを絞り込む",
       "treeAria": "ガードレール",
@@ -4446,7 +4446,10 @@
       "unreadableBanner": "Phoenix MCP がガードレールファイルを読み取れないため、修復されるまですべてのエンティティはエージェントから非表示になります。Home Assistant のログを確認してください。",
       "levelIntegration": "統合",
       "colGuardrail": "ガードレール設定",
-      "listEmpty": "ガードレールが設定されていないため、エージェントにできることは各アクセスキーだけで決まります。"
+      "listEmpty": "ガードレールが設定されていないため、エージェントにできることは各アクセスキーだけで決まります。",
+      "allDomains": "すべてのドメイン",
+      "allAreas": "すべてのエリア",
+      "allIntegrations": "すべての統合"
     }
   },
   "notification": {

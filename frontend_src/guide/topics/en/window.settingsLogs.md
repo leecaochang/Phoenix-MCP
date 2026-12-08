@@ -73,8 +73,6 @@ The audit log's payload then keeps only the names of a tool call's arguments, no
 
 When it's off, the audit log hides the caller's IP address, and {{label:conversations.title}} hides every IP address it records. On by default. An address written into a tool call's arguments stays in the audit payload. {{label:agentchat.title}}, voice, Assist, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, and the {{label:settings.healthLabel}} still show by name.
 
-## {{label:settings.debugCaptureSection}} {#debug-capture}
-
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 
 Keeps the info and debug log records of every integration, including debug logging you turn on yourself. Off by default.

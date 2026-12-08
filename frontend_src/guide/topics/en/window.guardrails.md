@@ -1,5 +1,5 @@
 ---
-{ "id": "window.guardrails", "title": "{{label:workspace.guardrails}}", "parent": "workspace.guardrails", "order": 1, "keywords": ["guardrails", "global rules", "inherit", "allow", "confirm", "read-only", "hide"], "sectionKeywords": { "rules": ["inherit", "allow", "confirm", "read-only", "hide", "I A C R H"], "which-rule": ["most specific", "domain", "area", "integration", "device", "entity"], "group-by": ["domains", "areas", "integrations"], "search": ["filter"], "tree": ["rows", "inherits from"], "unreadable": ["rules file", "repair"] }, "covers": ["frontend_src/views/GuardrailsView.tsx", "frontend_src/components/RuleSelector.tsx", "custom_components/phoenix_mcp/rules.py", "custom_components/phoenix_mcp/rules_gate.py"] }
+{ "id": "window.guardrails", "title": "{{label:workspace.guardrails}}", "parent": "workspace.guardrails", "order": 1, "keywords": ["guardrails", "global rules", "inherit", "allow", "confirm", "read-only", "hide"], "sectionKeywords": { "rules": ["inherit", "allow", "confirm", "read-only", "hide", "I A C R H"], "which-rule": ["most specific", "domain", "area", "integration", "device", "entity"], "group-by": ["filter", "group", "domains", "areas", "integrations"], "search": ["filter"], "tree": ["rows", "inherits from"], "unreadable": ["rules file", "repair"] }, "covers": ["frontend_src/views/GuardrailsView.tsx", "frontend_src/components/RuleSelector.tsx", "custom_components/phoenix_mcp/rules.py", "custom_components/phoenix_mcp/rules_gate.py"] }
 ---
 Set what every agent can do with a domain, area, integration, device, or entity. Each change saves straight away and applies to every access key, pass-through keys included.
 
@@ -13,7 +13,9 @@ Each row has five buttons:
 - **{{label:rules.modeReadOnly}}**: agents can read it but not change it.
 - **{{label:rules.modeHide}}**: agents can't see it or change it. It doesn't appear in searches or lists, and agents can't read a camera's pictures.
 
-Select the active button again to go back to {{label:rules.modeInherit}}. With the keyboard, a row's buttons are one Tab stop. Use the arrow keys to move between them, and press Enter or Space to set the one you're on.
+Select the active button again to go back to {{label:rules.modeInherit}}. Drag across rows to set many at once.
+
+With the keyboard, a row's buttons are one Tab stop. Use the arrow keys to move between them, and press Enter or Space to set the one you're on.
 
 ## Which guardrail applies {#which-rule}
 
@@ -35,9 +37,9 @@ If you rename an entity, its guardrail stays with it.
 
 Phoenix checks a change to a device as a whole, such as renaming it or changing a Zigbee setting, against every entity of the device. If a device has no entities, a change to it can't wait for approval, so Phoenix refuses it under any guardrail other than {{label:rules.modeAllow}}.
 
-## {{label:rules.groupBy}} {#group-by}
+## {{label:selectBy.menu}} {#group-by}
 
-Choose how the list is grouped: by {{label:rules.groupDomains}}, {{label:rules.groupAreas}}, or {{label:rules.groupIntegrations}}. Each group row has the guardrail of that domain, area, or integration, and its devices and entities sit under it.
+Group the list by domain, area, or integration with **{{label:selectBy.menu}}**. Each group row sets the guardrail for that domain, area, or integration, with its devices and entities under it. To see only one group, choose it in the list beside **{{label:selectBy.menu}}**. **{{label:selectBy.reset}}** groups by domain again and shows every group.
 
 Grouped by domain, a device appears under each domain it has entities in, with only those entities. Entities with no area or integration are listed under **{{label:rules.noArea}}** or **{{label:rules.noIntegration}}**. Those groups have no guardrail of their own.
 

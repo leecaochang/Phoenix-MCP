@@ -1948,8 +1948,7 @@
       "logRateLimitedLabel": "Door snelheidslimiet geblokkeerde verzoeken loggen",
       "maxLogEntriesHelp": "Beperkt hoeveel items in het auditlogboek worden bewaard. Bij een lagere limiet worden de oudste items verwijderd.",
       "maxLogEntriesLabel": "Maximaal aantal logitems",
-      "debugCaptureSection": "Debuglogboeken van integraties",
-      "debugCaptureAllLabel": "Debuglogboeken van alle integraties behalve Phoenix MCP vastleggen",
+      "debugCaptureAllLabel": "Debuglogboeken van integraties vastleggen",
       "debugCaptureAllHelp": "Bewaar info- en debuglogboekitems van andere integraties voor toegangssleutels met Alle debuglogboeken lezen. Standaard uit.",
       "model": "Model",
       "notifyApprovalHelp": "Stuur een Home Assistant-melding voor elk nieuw goedkeuringsverzoek.",
@@ -3406,8 +3405,13 @@
       "ruleReadOnly": "Laat agents dit lezen, maar niet wijzigen.",
       "ruleHide": "Verberg dit voor agents, zodat ze het niet kunnen lezen of wijzigen.",
       "ruleFilter": "Toon alleen de vangrailrijen die overeenkomen met de naam of ID die je invoert.",
+      "ruleSelectBy": "Wijzig hoe vangrails zijn gegroepeerd, of toon één groep.",
+      "ruleSelectByReset": "Groepeer vangrails per domein en toon alle groepen.",
+      "ruleSelectByDomain": "Groepeer vangrails per domein.",
+      "ruleSelectByArea": "Groepeer vangrails per ruimte.",
+      "ruleSelectByIntegration": "Groepeer vangrails per integratie.",
+      "ruleSelectByValue": "Kies welke groep vangrails je wilt zien.",
       "ruleListRow": "Zoek dit item op in het venster Vangrails.",
-      "ruleGroupBy": "Kies hoe de lijst met vangrails wordt gegroepeerd.",
       "rulesVerdict": "Toon waarom de vangrails tot hun beslissing over dit verzoek kwamen.",
       "wsGuardrails": "Stel de vangrails in die elke agent volgt, wat zijn toegangssleutel ook toestaat."
     },
@@ -4519,10 +4523,6 @@
       "unreadableShort": "Verborgen tot het vangrailbestand is hersteld",
       "appliesToAll": "Vangrails gelden voor elke toegangssleutel en elke agent.",
       "badgeTitle": "Vangrail: {mode}",
-      "groupBy": "Groeperen op",
-      "groupDomains": "Domeinen",
-      "groupAreas": "Ruimtes",
-      "groupIntegrations": "Integraties",
       "filterPlaceholder": "Filteren op naam of ID...",
       "filterAria": "Vangrails filteren",
       "treeAria": "Vangrails",
@@ -4533,7 +4533,10 @@
       "unreadableBanner": "Phoenix MCP kan het vangrailbestand niet lezen, dus elke entiteit is verborgen voor agents tot het is hersteld. Bekijk het Home Assistant-logboek.",
       "levelIntegration": "Integratie",
       "colGuardrail": "Vangrail",
-      "listEmpty": "Er zijn geen vangrails ingesteld, dus elke toegangssleutel bepaalt zelf wat agents kunnen doen."
+      "listEmpty": "Er zijn geen vangrails ingesteld, dus elke toegangssleutel bepaalt zelf wat agents kunnen doen.",
+      "allDomains": "Alle domeinen",
+      "allAreas": "Alle ruimtes",
+      "allIntegrations": "Alle integraties"
     }
   }
 }

@@ -73,8 +73,6 @@ Phoenix 的感測器會繼續計數，通知仍會到達。
 
 關閉時，稽核日誌會隱藏呼叫方的 IP 位址，{{label:conversations.title}}會隱藏它記錄的所有 IP 位址。預設為開啟。寫入工具呼叫參數中的位址會留在稽核負載中。{{label:agentchat.title}}、語音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍會依名稱顯示。
 
-## {{label:settings.debugCaptureSection}} {#debug-capture}
-
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 
 保留每個整合的資訊和偵錯日誌記錄，包括你自己開啟的偵錯日誌。預設為關閉。

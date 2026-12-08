@@ -1512,8 +1512,7 @@
       "logRateLimitedLabel": "记录被限速的请求",
       "maxLogEntriesHelp": "限制审计日志保留的条目数。调低限制会删除最早的条目。",
       "maxLogEntriesLabel": "日志条目上限",
-      "debugCaptureSection": "集成调试日志",
-      "debugCaptureAllLabel": "捕获除 Phoenix MCP 外所有集成的调试日志",
+      "debugCaptureAllLabel": "捕获集成调试日志",
       "debugCaptureAllHelp": "保留其他集成的信息和调试记录。默认关闭。",
       "model": "模型",
       "notifyApprovalHelp": "每有一个新的审批请求，就发送一条 Home Assistant 通知。",
@@ -3319,8 +3318,13 @@
       "ruleReadOnly": "让智能体可以读取此项，但不能更改。",
       "ruleHide": "对智能体隐藏此项，使其无法读取或更改。",
       "ruleFilter": "只显示与你输入的名称或 ID 匹配的护栏行。",
+      "ruleSelectBy": "更改护栏的分组方式，或只显示一个分组。",
+      "ruleSelectByReset": "按域对护栏分组，并显示所有分组。",
+      "ruleSelectByDomain": "按域对护栏分组。",
+      "ruleSelectByArea": "按区域对护栏分组。",
+      "ruleSelectByIntegration": "按集成对护栏分组。",
+      "ruleSelectByValue": "选择要显示的护栏分组。",
       "ruleListRow": "在护栏窗口中找到此项。",
-      "ruleGroupBy": "选择护栏列表的分组方式。",
       "rulesVerdict": "显示护栏对此请求作出该决定的原因。",
       "wsGuardrails": "设置每个智能体都要遵守的护栏，无论其访问密钥允许什么。"
     },
@@ -4432,10 +4436,6 @@
       "unreadableShort": "护栏文件修复前为隐藏",
       "appliesToAll": "护栏适用于每个访问密钥和每个智能体。",
       "badgeTitle": "护栏：{mode}",
-      "groupBy": "分组方式",
-      "groupDomains": "域",
-      "groupAreas": "区域",
-      "groupIntegrations": "集成",
       "filterPlaceholder": "按名称或 ID 筛选…",
       "filterAria": "筛选护栏",
       "treeAria": "护栏",
@@ -4446,7 +4446,10 @@
       "unreadableBanner": "Phoenix MCP 无法读取护栏文件，因此在修复之前，所有实体对智能体都是隐藏的。请查看 Home Assistant 日志。",
       "levelIntegration": "集成",
       "colGuardrail": "护栏设置",
-      "listEmpty": "尚未设置护栏，因此智能体能做什么只由各个访问密钥决定。"
+      "listEmpty": "尚未设置护栏，因此智能体能做什么只由各个访问密钥决定。",
+      "allDomains": "所有域",
+      "allAreas": "所有区域",
+      "allIntegrations": "所有集成"
     }
   },
   "notification": {

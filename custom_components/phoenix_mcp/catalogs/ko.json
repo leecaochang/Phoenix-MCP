@@ -1356,8 +1356,7 @@
       "logRateLimitedLabel": "속도 제한된 요청 기록",
       "maxLogEntriesHelp": "보관하는 감사 로그 항목 수를 제한합니다. 제한을 낮추면 가장 오래된 항목이 삭제됩니다.",
       "maxLogEntriesLabel": "최대 로그 항목 수",
-      "debugCaptureSection": "통합 구성 요소 디버그 로그",
-      "debugCaptureAllLabel": "Phoenix MCP를 제외한 모든 통합 구성 요소의 디버그 로그 수집",
+      "debugCaptureAllLabel": "통합 구성 요소 디버그 로그 수집",
       "debugCaptureAllHelp": "'모든 디버그 로그 읽기'가 있는 액세스 키를 위해 다른 통합 구성 요소의 info 및 debug 로그 기록을 보관합니다. 기본적으로 꺼져 있습니다.",
       "model": "모델",
       "notifyApprovalHelp": "새 승인 요청마다 Home Assistant 알림을 보냅니다.",
@@ -3325,8 +3324,13 @@
       "ruleReadOnly": "에이전트가 이 항목을 읽을 수는 있지만 변경할 수는 없게 합니다.",
       "ruleHide": "이 항목을 에이전트에게서 숨겨 읽거나 변경할 수 없게 합니다.",
       "ruleFilter": "입력한 이름이나 ID와 일치하는 가드레일 행만 표시합니다.",
+      "ruleSelectBy": "가드레일을 묶는 방식을 바꾸거나 한 그룹만 표시합니다.",
+      "ruleSelectByReset": "가드레일을 도메인별로 묶고 모든 그룹을 표시합니다.",
+      "ruleSelectByDomain": "가드레일을 도메인별로 묶습니다.",
+      "ruleSelectByArea": "가드레일을 영역별로 묶습니다.",
+      "ruleSelectByIntegration": "가드레일을 통합 구성 요소별로 묶습니다.",
+      "ruleSelectByValue": "표시할 가드레일 그룹을 선택합니다.",
       "ruleListRow": "가드레일 창에서 이 항목을 찾습니다.",
-      "ruleGroupBy": "가드레일 목록을 그룹화하는 방법을 선택합니다.",
       "rulesVerdict": "가드레일이 이 요청에 대해 그렇게 결정한 이유를 표시합니다.",
       "wsGuardrails": "액세스 키가 무엇을 허용하든 모든 에이전트가 따르는 가드레일을 설정합니다."
     },
@@ -4438,10 +4442,6 @@
       "unreadableShort": "가드레일 파일이 복구될 때까지 숨김",
       "appliesToAll": "가드레일은 모든 액세스 키와 모든 에이전트에 적용됩니다.",
       "badgeTitle": "가드레일: {mode}",
-      "groupBy": "그룹 기준",
-      "groupDomains": "도메인",
-      "groupAreas": "영역",
-      "groupIntegrations": "통합 구성 요소",
       "filterPlaceholder": "이름 또는 ID로 필터링...",
       "filterAria": "가드레일 필터링",
       "treeAria": "가드레일",
@@ -4452,7 +4452,10 @@
       "unreadableBanner": "Phoenix MCP가 가드레일 파일을 읽을 수 없어, 복구될 때까지 모든 엔티티가 에이전트에게 숨겨집니다. Home Assistant 로그를 확인하세요.",
       "levelIntegration": "통합 구성 요소",
       "colGuardrail": "가드레일 설정",
-      "listEmpty": "설정된 가드레일이 없으므로 에이전트가 할 수 있는 일은 각 액세스 키만으로 결정됩니다."
+      "listEmpty": "설정된 가드레일이 없으므로 에이전트가 할 수 있는 일은 각 액세스 키만으로 결정됩니다.",
+      "allDomains": "모든 도메인",
+      "allAreas": "모든 영역",
+      "allIntegrations": "모든 통합 구성 요소"
     }
   },
   "voice": {

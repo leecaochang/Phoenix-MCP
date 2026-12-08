@@ -2437,8 +2437,7 @@
       "logRateLimitedLabel": "Log hastighedsbegrænsede anmodninger",
       "maxLogEntriesHelp": "Begrænser, hvor mange poster i revisionsloggen der beholdes. Sænker du grænsen, slettes de ældste poster.",
       "maxLogEntriesLabel": "Maksimum antal logposter",
-      "debugCaptureSection": "Fejlfindingslogge for integrationer",
-      "debugCaptureAllLabel": "Indsaml fejlfindingslogge fra alle integrationer undtagen Phoenix MCP",
+      "debugCaptureAllLabel": "Indsaml integrationers fejlfindingslogge",
       "debugCaptureAllHelp": "Behold info- og fejlfindingslogposter fra andre integrationer til adgangsnøgler med Læs alle fejlfindingslogge. Slået fra som standard.",
       "model": "Model",
       "notifyApprovalHelp": "Send en Home Assistant-notifikation for hver ny godkendelsesanmodning.",
@@ -3325,8 +3324,13 @@
       "ruleReadOnly": "Lad agenter læse dette, men ikke ændre det.",
       "ruleHide": "Skjul dette for agenter, så de ikke kan læse eller ændre det.",
       "ruleFilter": "Vis kun de rækværksrækker, der matcher det navn eller id, du skriver.",
+      "ruleSelectBy": "Skift, hvordan rækværker grupperes, eller vis kun én gruppe.",
+      "ruleSelectByReset": "Gruppér rækværker efter domæne, og vis alle grupper.",
+      "ruleSelectByDomain": "Gruppér rækværker efter domæne.",
+      "ruleSelectByArea": "Gruppér rækværker efter område.",
+      "ruleSelectByIntegration": "Gruppér rækværker efter integration.",
+      "ruleSelectByValue": "Vælg, hvilken gruppe rækværker der skal vises.",
       "ruleListRow": "Find dette element i vinduet Rækværker.",
-      "ruleGroupBy": "Vælg, hvordan listen over rækværker grupperes.",
       "rulesVerdict": "Vis, hvorfor rækværkerne traf deres afgørelse om denne anmodning.",
       "wsGuardrails": "Angiv de rækværker, som alle agenter følger, uanset hvad deres adgangsnøgle tillader."
     },
@@ -4438,10 +4442,6 @@
       "unreadableShort": "Skjult, indtil rækværksfilen er repareret",
       "appliesToAll": "Rækværker gælder for alle adgangsnøgler og alle agenter.",
       "badgeTitle": "Rækværk: {mode}",
-      "groupBy": "Gruppér efter",
-      "groupDomains": "Domæner",
-      "groupAreas": "Områder",
-      "groupIntegrations": "Integrationer",
       "filterPlaceholder": "Filtrér efter navn eller ID...",
       "filterAria": "Filtrér rækværker",
       "treeAria": "Rækværker",
@@ -4452,7 +4452,10 @@
       "unreadableBanner": "Phoenix MCP kan ikke læse rækværksfilen, så alle entiteter er skjult for agenter, indtil den er repareret. Tjek Home Assistant-loggen.",
       "levelIntegration": "Integration",
       "colGuardrail": "Rækværk",
-      "listEmpty": "Ingen rækværker er sat, så hver adgangsnøgle alene bestemmer, hvad agenter kan gøre."
+      "listEmpty": "Ingen rækværker er sat, så hver adgangsnøgle alene bestemmer, hvad agenter kan gøre.",
+      "allDomains": "Alle domæner",
+      "allAreas": "Alle områder",
+      "allIntegrations": "Alle integrationer"
     }
   },
   "voice": {

@@ -73,8 +73,6 @@ Phoenix 的传感器会继续计数，通知仍会到达。
 
 关闭时，审计日志会隐藏调用方的 IP 地址，{{label:conversations.title}}会隐藏它记录的所有 IP 地址。默认开启。写入工具调用参数中的地址会留在审计负载中。{{label:agentchat.title}}、语音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍会按名称显示。
 
-## {{label:settings.debugCaptureSection}} {#debug-capture}
-
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 
 保留每个集成的信息和调试日志记录，包括你自己开启的调试日志。默认关闭。

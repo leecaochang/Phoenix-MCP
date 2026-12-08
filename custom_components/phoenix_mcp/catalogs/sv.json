@@ -2437,8 +2437,7 @@
       "logRateLimitedLabel": "Logga hastighetsbegränsade begäranden",
       "maxLogEntriesHelp": "Begränsar hur många poster revisionsloggen behåller. Ett lägre värde raderar de äldsta posterna.",
       "maxLogEntriesLabel": "Maximalt antal loggposter",
-      "debugCaptureSection": "Felsökningsloggar för integrationer",
-      "debugCaptureAllLabel": "Samla in felsökningsloggar från alla integrationer utom Phoenix MCP",
+      "debugCaptureAllLabel": "Samla in felsökningsloggar från integrationer",
       "debugCaptureAllHelp": "Behåll info- och felsökningsloggposter från andra integrationer för åtkomstnycklar med Läsning av alla felsökningsloggar. Av som standard.",
       "model": "Modell",
       "notifyApprovalHelp": "Skicka en Home Assistant-avisering för varje ny godkännandebegäran.",
@@ -3325,8 +3324,13 @@
       "ruleReadOnly": "Låt agenter läsa detta men inte ändra det.",
       "ruleHide": "Dölj detta för agenter så att de inte kan läsa eller ändra det.",
       "ruleFilter": "Visa bara de skyddsräckesrader som matchar namnet eller ID:t du skriver.",
+      "ruleSelectBy": "Ändra hur skyddsräcken grupperas, eller visa bara en grupp.",
+      "ruleSelectByReset": "Gruppera skyddsräcken efter domän och visa alla grupper.",
+      "ruleSelectByDomain": "Gruppera skyddsräcken efter domän.",
+      "ruleSelectByArea": "Gruppera skyddsräcken efter område.",
+      "ruleSelectByIntegration": "Gruppera skyddsräcken efter integration.",
+      "ruleSelectByValue": "Välj vilken grupp skyddsräcken som ska visas.",
       "ruleListRow": "Hitta det här objektet i fönstret Skyddsräcken.",
-      "ruleGroupBy": "Välj hur listan över skyddsräcken grupperas.",
       "rulesVerdict": "Visa varför skyddsräckena fattade sitt beslut om den här begäran.",
       "wsGuardrails": "Ange de skyddsräcken som varje agent följer, oavsett vad dess åtkomstnyckel tillåter."
     },
@@ -4438,10 +4442,6 @@
       "unreadableShort": "Dold tills skyddsräckesfilen har reparerats",
       "appliesToAll": "Skyddsräcken gäller för alla åtkomstnycklar och alla agenter.",
       "badgeTitle": "Skyddsräcke: {mode}",
-      "groupBy": "Gruppera efter",
-      "groupDomains": "Domäner",
-      "groupAreas": "Områden",
-      "groupIntegrations": "Integrationer",
       "filterPlaceholder": "Filtrera efter namn eller ID...",
       "filterAria": "Filtrera skyddsräcken",
       "treeAria": "Skyddsräcken",
@@ -4452,7 +4452,10 @@
       "unreadableBanner": "Phoenix MCP kan inte läsa skyddsräckesfilen, så alla entiteter är dolda för agenter tills den har reparerats. Kontrollera Home Assistant-loggen.",
       "levelIntegration": "Integration",
       "colGuardrail": "Skyddsräcke",
-      "listEmpty": "Inga skyddsräcken är satta, så varje åtkomstnyckel avgör ensam vad agenter kan göra."
+      "listEmpty": "Inga skyddsräcken är satta, så varje åtkomstnyckel avgör ensam vad agenter kan göra.",
+      "allDomains": "Alla domäner",
+      "allAreas": "Alla områden",
+      "allIntegrations": "Alla integrationer"
     }
   },
   "voice": {

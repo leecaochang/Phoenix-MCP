@@ -113,7 +113,8 @@ describe("Your Guardrails", () => {
     fireEvent.click(listControl("Hall", "Confirm"));
     await waitFor(() => expect(mocks.setRule).toHaveBeenCalledWith("areas", "hall", "confirm"));
     expect(listControl("Hall", "Confirm").getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(within(screen.getByRole("group", { name: "Group By" })).getByRole("button", { name: "Areas" }));
+    fireEvent.click(screen.getByRole("button", { name: "Filter" }));
+    fireEvent.click(screen.getByRole("menuitemradio", { name: "Area" }));
     const tree = screen.getByRole("group", { name: "Guardrails" });
     expect(within(tree).getByRole("button", { name: "Guardrail for Hall: Confirm" }).getAttribute("aria-pressed")).toBe("true");
   });
@@ -133,26 +134,30 @@ describe("Your Guardrails", () => {
     expect(filter.value).toBe("");
   });
 
-  it("shows a chosen row in the Guardrails window, grouped and filtered to it", async () => {
+  it("shows a chosen row in the Guardrails window, grouped, narrowed and chosen", async () => {
     await openBoth(SET);
     const filter = screen.getByRole("textbox", { name: "Filter guardrails" }) as HTMLInputElement;
-    const areas = () => within(screen.getByRole("group", { name: "Group By" })).getByRole("button", { name: "Areas" });
     fireEvent.click(rowFor("areas:hall"));
-    await waitFor(() => expect(filter.value).toBe("Hall"));
-    expect(areas().getAttribute("aria-pressed")).toBe("true");
+    // An area shows on its own under Area, with nothing typed in the filter box.
+    const only = await screen.findByRole("combobox", { name: "All Areas" }) as HTMLSelectElement;
+    await waitFor(() => expect(only.value).toBe("hall"));
+    expect(filter.value).toBe("");
+    const tree = screen.getByRole("group", { name: "Guardrails" });
+    expect(tree.querySelector('[data-rule-row="areas:hall"]')).toHaveClass("tree-node-revealed");
     fireEvent.click(rowFor("entities:light.desk"));
+    // An entity or device keeps the grouping, shows every group, and is found by the filter box.
     await waitFor(() => expect(filter.value).toBe("light.desk"));
-    // An entity or device keeps the grouping the window already had.
-    expect(areas().getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByRole("combobox", { name: "All Areas" }) as HTMLSelectElement).value).toBe("");
+    expect(tree.querySelector('[data-rule-row="entities:light.desk"]')).toHaveClass("tree-node-revealed");
   });
 
-  it("shows every device of a revealed area, even ones whose names don't match", async () => {
+  it("shows every device of a revealed area, unfolded to its devices", async () => {
     await openBoth(SET);
     fireEvent.click(rowFor("areas:hall"));
     const tree = screen.getByRole("group", { name: "Guardrails" });
-    // The filter reads "Hall"; the Lamp device in the hall has no "Hall" in its name.
     await waitFor(() => expect(within(tree).getByRole("group", { name: "Guardrail for Lamp" })).toBeTruthy());
-    expect(within(tree).getByText("light.lamp")).toBeTruthy();
+    // Only the hall is shown: the desk lamp, which has no area, is not.
+    expect(within(tree).queryByText("No Area")).toBeNull();
   });
 
   it("says so when no guardrail is set", async () => {
