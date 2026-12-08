@@ -7,7 +7,7 @@ Phoenix 需要两个 Python 包，并且只连接少数几个地方。请审查�
 
 ## 你安装的代码 {#code}
 
-你从 Phoenix 的 GitHub 仓库安装它，可以通过[市场](guide:topic.install#marketplace)。MESA 是 Phoenix 用来检查更改的安全层，它随 Phoenix 一起提供。
+你从 Phoenix 的 GitHub 仓库安装它，可以通过[市场](guide:topic.install#marketplace)。
 
 Phoenix 使用 PyPI 上的以下 Python 包：
 
@@ -18,7 +18,7 @@ Home Assistant OS 和 Home Assistant Container 已为 Home Assistant 自己的�
 
 Home Assistant 只为 Phoenix 安装 maxminddb，并且正好是 Phoenix 要求的版本。maxminddb 的新版本只会随 Phoenix 的更新到达你这里。
 
-{{label:shell.agentChat}} 的“{{label:settings.agentcliGlobalLabel}}”设置或 MESA 的“{{label:settings.injectLabel}}”设置开启时，Home Assistant 会在每个页面上为每位登录的人加载一个 Phoenix 脚本。对于不是管理员的人，这个脚本不显示任何内容，并会删除该浏览器中留下的 {{label:shell.agentChat}} 对话。
+“{{label:settings.agentcliGlobalLabel}}”（用于 {{label:shell.agentChat}}）或“{{label:settings.injectLabel}}”开启时，Home Assistant 会在每个页面上为每位登录的人加载一个 Phoenix 脚本。对于不是管理员的人，这个脚本不显示任何内容，并会删除该浏览器中留下的 {{label:shell.agentChat}} 对话。
 
 Phoenix 本身从不下载代码。它下载的文件只包含数据，例如安全检查的位置数据。Phoenix 只读取这些数据，从不运行它们。
 

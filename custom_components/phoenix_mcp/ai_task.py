@@ -1,7 +1,7 @@
 """Phoenix MCP as Home Assistant AI Task entities.
 
 ``ai_task.generate_data`` (Phoenix MCP Data Generation) runs through Phoenix's model loop on a
-chosen access key's scope, so permissions, MESA, approvals and audit apply. A confirm-gated
+chosen access key's scope, so permissions, guardrails, approvals and audit apply. A confirm-gated
 action degrades to queued and the task never blocks. A ``structure`` is converted to JSON,
 requested from the model, and validated. Pictures are taken while the model sees images.
 
@@ -390,8 +390,7 @@ async def _task_pictures(hass: HomeAssistant, data: Any, access_key: Any, attach
 
     service_data = {"attachments": [{"media_content_id": getattr(item, "media_content_id", None)}
                                     for item in attachments]}
-    if (refusal := media_read_refusal("ai_task", service_data, access_key, hass, data,
-                                      client_ip=AI_TASK_CLIENT_IP)) is not None:
+    if (refusal := media_read_refusal("ai_task", service_data, access_key, hass, data)) is not None:
         if refusal[1] == "denied":
             audit("denied", "picture_not_readable")
             raise _PictureRefusal("The access key can't read one of the attached pictures. Attach a camera or "

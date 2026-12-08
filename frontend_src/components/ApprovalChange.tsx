@@ -1,7 +1,7 @@
 /**
  * What an approval request would change, shown in Review: a before and after
  * comparison for code and configuration, an inert dashboard or Energy preview
- * where the saved data allows one, the service call with its MESA outcome, or
+ * where the saved data allows one, the service call with its guardrail outcome, or
  * the system action laid out by ActionPreview, with what it removes.
  */
 
@@ -9,7 +9,7 @@ import React, { useEffect, useState } from "react";
 import type { ApprovalRecord } from "../types";
 import { BeforeAfter, RemovedPane } from "./DiffView";
 import { collectPreviewViews, DashboardPreview, rememberPreviewMode, SegmentedToggle, singleCardPreviewConfig, storedPreviewMode, useHuiCardReady, wrapCardPreviewConfig } from "./DashboardPreview";
-import { ActionPreview, MesaFold } from "./ActionPreview";
+import { ActionPreview, RulesFold } from "./ActionPreview";
 import { DetailFacts } from "./DetailParts";
 import { approvalListTitle, diffSummary } from "../utils/approval_text";
 import { ENERGY_SOURCE_LABEL_KEYS } from "../utils/approval_summary";
@@ -111,7 +111,7 @@ export function ApprovalChange({ record }: {
       return (
         <>
           {diff.reviewed_actions?.length ? (
-            <ul className="mesa-preview-warnings">
+            <ul className="preview-warnings">
               <li>{t("approvals.reviewedActions", { actions: diff.reviewed_actions.join(t("common.listSeparator")) })}</li>
             </ul>
           ) : null}
@@ -190,7 +190,7 @@ function isTodoRemoval(preview: Record<string, unknown>): boolean {
 function TodoRemovalBlock({ items }: { items: TodoReviewItem[] }) {
   const lists = new Set(items.map((item) => item.list));
   return (
-    <div className="mesa-preview-block">
+    <div className="preview-block">
       <p className="approval-summary-line"><strong>{t("approvals.todoRemovalWarning")}</strong></p>
       {items.length > 0 && (
         <div className="approval-detail-meta" role="group" aria-label={t("approvals.todoItems")}>
@@ -251,7 +251,7 @@ function UpdateNotesBlock({ rows }: { rows: UpdateNotes[] }) {
         <div key={row.entity_id ?? index}>
           <div className="stat-label">{row.entity_id}</div>
           {(row.messages ?? []).length > 0 && (
-            <ul className="mesa-preview-warnings approval-update-messages">
+            <ul className="preview-warnings approval-update-messages">
               {(row.messages ?? []).map((item, i) => (
                 <li key={i} style={{ whiteSpace: "pre-line" }}>{item.message}</li>
               ))}
@@ -272,18 +272,19 @@ function UpdateNotesBlock({ rows }: { rows: UpdateNotes[] }) {
 }
 
 function ServicePreview({ preview }: { preview: Record<string, unknown> }) {
-  const mesa = preview.mesa as Record<string, unknown> | undefined;
+  // An approval from before the guardrails keeps its MESA verdict.
+  const verdict = (preview.rules ?? preview.mesa) as Record<string, unknown> | undefined;
   const todoRemoval = isTodoRemoval(preview);
   // An update's release notes and what its integration asks a person to do first.
   const updateNotes = Array.isArray(preview.update_notes) ? preview.update_notes as UpdateNotes[] : [];
-  const hidden = todoRemoval ? ["mesa", "todo_items", "warning", "update_notes"] : ["mesa", "update_notes"];
+  const hidden = todoRemoval ? ["rules", "mesa", "todo_items", "warning", "update_notes"] : ["rules", "mesa", "update_notes"];
   return (
     <div className="phx-service-preview">
       <DetailFacts facts={Object.entries(preview).filter(([k]) => !hidden.includes(k))
         .map(([k, v]) => ({ key: k, label: k, value: <code>{renderPreviewValue(v)}</code> }))} />
       {todoRemoval && <TodoRemovalBlock items={Array.isArray(preview.todo_items) ? preview.todo_items as TodoReviewItem[] : []} />}
       {updateNotes.length > 0 && <UpdateNotesBlock rows={updateNotes} />}
-      {mesa && <MesaFold mesa={mesa} />}
+      {verdict && <RulesFold verdict={verdict} />}
     </div>
   );
 }

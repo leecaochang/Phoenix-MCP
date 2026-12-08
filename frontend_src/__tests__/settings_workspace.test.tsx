@@ -45,7 +45,7 @@ describe("changes across Settings windows", () => {
   it("shows the session-disabled toggle off without changing the saved setting", () => {
     startInjectSession("1.0.1");
     const { onSettingsChange } = renderSettings();
-    const toggle = screen.getByRole("checkbox", { name: "In-context profile buttons" });
+    const toggle = screen.getByRole("checkbox", { name: "In-context guardrail buttons" });
     const kill = killSwitch();
     expect(toggle).toBeChecked();
     act(() => blockInjectSession("1.0.1"));
@@ -60,14 +60,14 @@ describe("changes across Settings windows", () => {
     expect(toggle).not.toBeDisabled();
   });
 
-  it("never sends in-context profile buttons while the injector is blocked, whoever asks", async () => {
+  it("never sends in-context guardrail buttons while the injector is blocked, whoever asks", async () => {
     vi.mocked(api.patchSettings).mockImplementation(async (patch) => ({ ...BASE_SETTINGS, ...patch }) as GlobalSettings);
     startInjectSession("1.0.1");
     blockInjectSession("1.0.1");
     const { state } = renderSettings();
-    expect(await act(() => state.current!.patch({ mesa_inject_enabled: true }))).toBeNull();
+    expect(await act(() => state.current!.patch({ rule_buttons_enabled: true }))).toBeNull();
     expect(api.patchSettings).not.toHaveBeenCalled();
-    await act(() => state.current!.patch({ mesa_inject_enabled: true, access_key_presets_enabled: true }));
+    await act(() => state.current!.patch({ rule_buttons_enabled: true, access_key_presets_enabled: true }));
     expect(api.patchSettings).toHaveBeenCalledExactlyOnceWith({ access_key_presets_enabled: true });
   });
 
@@ -75,7 +75,7 @@ describe("changes across Settings windows", () => {
     startInjectSession("1.0.1");
     blockInjectSession("1.0.1");
     renderSettings();
-    const toggle = screen.getByRole("checkbox", { name: "In-context profile buttons" });
+    const toggle = screen.getByRole("checkbox", { name: "In-context guardrail buttons" });
     expect(toggle).toBeDisabled();
     expect(toggle).not.toBeChecked();
   });
@@ -90,7 +90,7 @@ describe("changes across Settings windows", () => {
     window.dispatchEvent(new CustomEvent("phx-settings-refresh"));
     await waitFor(() => expect(api.getSettings).toHaveBeenCalledTimes(2));
 
-    const latest = { ...BASE_SETTINGS, mesa_mode: "enforced" } as GlobalSettings;
+    const latest = { ...BASE_SETTINGS, log_allowed: false } as GlobalSettings;
     current.resolve(latest);
     await waitFor(() => expect(onSettingsChange).toHaveBeenCalledWith(latest));
 
@@ -120,7 +120,7 @@ describe("changes across Settings windows", () => {
     await waitFor(() => expect(api.getSettings).toHaveBeenCalledTimes(1));
     expect(kill).not.toHaveAttribute("aria-disabled", "true");
 
-    const refreshed = { ...patched, mesa_mode: "enforced" } as GlobalSettings;
+    const refreshed = { ...patched, log_allowed: false } as GlobalSettings;
     refresh.resolve(refreshed);
     await waitFor(() => expect(onSettingsChange).toHaveBeenLastCalledWith(refreshed));
   });
@@ -369,11 +369,11 @@ describe("Safety and Data Management", () => {
     expect(safety.getByText("Data Management").closest("details")!.open).toBe(false);
     const core = safety.getByRole("checkbox", { name: "Delete core Phoenix MCP data" });
     const providers = safety.getByRole("checkbox", { name: "Delete provider accounts and keys" });
-    const mesa = safety.getByRole("checkbox", { name: "Delete MESA data" });
-    // The credential-bearing scopes start selected; authored MESA policy does not.
+    const rules = safety.getByRole("checkbox", { name: "Delete guardrails" });
+    // The credential-bearing scopes start selected; the owner's guardrails do not.
     expect(core).toBeChecked();
     expect(providers).toBeChecked();
-    expect(mesa).not.toBeChecked();
+    expect(rules).not.toBeChecked();
     fireEvent.click(providers);
     fireEvent.click(safety.getByRole("button", { name: "Wipe Selected Data" }));
     const dialog = screen.getByRole("dialog");
@@ -383,7 +383,7 @@ describe("Safety and Data Management", () => {
     expect(submit).toBeDisabled();
     fireEvent.change(within(dialog).getByLabelText("Type WIPE to confirm"), { target: { value: "WIPE" } });
     fireEvent.click(submit);
-    await waitFor(() => expect(api.wipe).toHaveBeenCalledExactlyOnceWith({ wipe_core: true, wipe_providers: false, wipe_mesa: false }));
+    await waitFor(() => expect(api.wipe).toHaveBeenCalledExactlyOnceWith({ wipe_core: true, wipe_providers: false, wipe_rules: false }));
   });
 
   it("offers no wipe while nothing is selected", () => {
@@ -394,24 +394,6 @@ describe("Safety and Data Management", () => {
     expect(safety.getByRole("button", { name: "Wipe Selected Data" })).toBeDisabled();
   });
 
-  it("warns while MESA is enforced", () => {
-    // Advisory: the MESA mode row explains the modes, without the Enforced warning.
-    const help = t("settings.mesaModeHelp");
-    const warning = t("settings.mesaEnforcedWarning");
-    const advisory = renderSettings({ settings: { ...BASE_SETTINGS, mesa_mode: "advisory" } as GlobalSettings });
-    let safety = settingsWindow("Safety");
-    expect(safety.getByLabelText(t("settings.mesaModeAria")).closest("[data-help-text]")).toHaveAttribute("data-help-text", help);
-    expect(safety.getByText(help)).toBeVisible();
-    expect(safety.queryByText(warning, { exact: false })).toBeNull();
-    advisory.unmount();
-
-    // Enforced: the same explanation, followed by the warning.
-    const both = `${help}${t("common.sentenceSeparator")}${warning}`;
-    renderSettings({ settings: { ...BASE_SETTINGS, mesa_mode: "enforced" } as GlobalSettings });
-    safety = settingsWindow("Safety");
-    expect(safety.getByLabelText(t("settings.mesaModeAria")).closest("[data-help-text]")).toHaveAttribute("data-help-text", both);
-    expect(safety.getByText(both)).toBeVisible();
-  });
 });
 
 describe("AI Providers", () => {
@@ -472,7 +454,7 @@ describe("help in the Help window", () => {
     const shown = [...document.querySelectorAll(".toggle-label small")].map((el) => el.textContent);
     expect(shown.length).toBeGreaterThan(0);
     for (const text of shown) expect(status).toContain(text);
-    for (const key of ["settings.killSwitchInactiveHelp", "settings.mesaModeHelp", "settings.languageHelp", "settings.agentcliIntro", "settings.voiceEnableHelp"]) {
+    for (const key of ["settings.killSwitchInactiveHelp", "settings.injectHelp", "settings.languageHelp", "settings.agentcliIntro", "settings.voiceEnableHelp"]) {
       // Screen readers still read it beside the name; nobody sees it.
       expect(screen.queryAllByText(t(key)).filter((el) => !el.closest(".sr-only"))).toEqual([]);
     }
@@ -482,13 +464,10 @@ describe("help in the Help window", () => {
     renderSettings();
     const safety = settingsWindow("Safety");
     expect(helpFor(safety.getByRole("checkbox", { name: "Refuse all agent requests" }))).toBe(t("settings.killSwitchInactiveHelp"));
-    // The mode's help adds what Enforced means without profiles only while Enforced is chosen.
-    const modeHelp = t("settings.mesaModeHelp");
-    expect(helpFor(safety.getByText(t("settings.mesaModeLabel")))).toBe(modeHelp);
-    expect(helpFor(safety.getByRole("combobox", { name: t("settings.mesaModeAria") }))).toBe(modeHelp);
     const general = settingsWindow("General");
     expect(helpFor(general.getByRole("button", { name: t("settings.themeDark") }))).toBe(t("settings.themeHelp"));
     expect(helpFor(general.getByRole("combobox", { name: t("settings.languageLabel") }))).toBe(t("settings.languageHelp"));
+    expect(helpFor(general.getByRole("checkbox", { name: t("settings.injectLabel") }))).toBe(t("settings.injectHelp"));
     const home = settingsWindow("Home Assistant");
     expect(helpFor(home.getByRole("tab", { name: "Assist Tool Provider" }))).toBe(tPlain("settings.assistIntro"));
     expect(tPlain("settings.assistIntro")).not.toMatch(/<strong>/);

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.permissions", "title": "{{label:accessKeys.permissionsTree}}", "parent": "workspace.accessKeys", "order": 4, "keywords": ["實體", "裝置", "域", "授權", "範圍"], "sectionKeywords": { "states": ["讀取", "寫入", "拒絕存取", "N R W D"], "select-by": ["分區", "分類", "整合", "房間"], "hints": ["實體提示", "備註"], "clear-all": ["重設權限"], "pass-through": ["限定範圍模式"] } }
+{ "id": "window.permissions", "title": "{{label:accessKeys.permissionsTree}}", "parent": "workspace.accessKeys", "order": 4, "keywords": ["實體", "裝置", "域", "授權", "範圍"], "sectionKeywords": { "states": ["讀取", "寫入", "拒絕存取", "N R W D"], "select-by": ["分區", "分類", "整合", "房間"], "hints": ["實體提示", "備註"], "clear-all": ["重設權限"], "pass-through": ["限定範圍模式"], "guardrails": ["徽章", "確認", "唯讀", "隱藏"] } }
 ---
 決定金鑰可以存取哪些裝置和實體，以及它只能讀取還是也可以控制。除非建立時就設為直通金鑰，否則新金鑰在你在權限樹中授予內容之前，無法存取任何東西。
 
@@ -48,11 +48,11 @@
 
 提示只是建議，絕不授予存取權限。智慧體及其模型提供者會收到它們，因此絕不要在提示中填寫機密。把實體設回 N 會刪除此金鑰自己的提示。
 
-## MESA 策略 {#mesa-link}
+## 護欄 {#guardrails}
 
-列上的 **+** 或 **MESA** 按鈕會開啟該域、裝置或實體的 MESA 策略。
+域、裝置或實體名稱後面的小徽章顯示適用於它的護欄，可能是它自己的，也可能是繼承的。處於{{label:rules.modeAllow}}的列不顯示徽章。護欄適用於每個金鑰，無論此樹允許什麼。
 
-相關：[MESA](guide:workspace.mesa)
+相關：[{{label:workspace.guardrails}}](guide:window.guardrails)
 
 ## {{label:workspace.clearAllPermissions}} {#clear-all}
 

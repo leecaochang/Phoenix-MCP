@@ -186,7 +186,7 @@ async def async_evaluate_command(
 ) -> dict:
     """Return an inert candidate or fallback with elapsed local wall time.
 
-    A candidate is not permission to act: execution, capability, approval and MESA checks stay with
+    A candidate is not permission to act: execution, capability, approval and guardrail checks stay with
     the dispatcher. No recognized slots, state values or out-of-scope names are returned.
     """
     start = monotonic()

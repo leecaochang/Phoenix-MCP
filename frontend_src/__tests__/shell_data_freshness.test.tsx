@@ -1,8 +1,8 @@
 /**
  * Reads and decisions that overlap: an update that must not revive Load More,
  * two decisions running at once, a plan whose rejections carry on past a failure,
- * MESA reads that overtake each other or fail, a request that arrives while the
- * panel is open, and log headings after a change of language.
+ * a request that arrives while the panel is open, and log headings after a
+ * change of language.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -10,9 +10,8 @@ import { act, render, renderHook } from "@testing-library/react";
 import { api } from "../api";
 import { loadTranslations, primeTranslations } from "../i18n";
 import { ApprovalsProvider, useApprovals } from "../shell/approvals";
-import { MesaProvider, useMesa } from "../shell/mesa";
 import { PanelDataProvider, usePanelData } from "../shell/PanelData";
-import type { ApprovalRecord, MesaIssuesResponse } from "../types";
+import type { ApprovalRecord } from "../types";
 import { useNewestAnswer } from "../utils/latest_request";
 import { AuditView } from "../views/AuditView";
 import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
@@ -22,8 +21,7 @@ vi.mock("../api", () => ({
   currentHass: () => null,
   api: Object.fromEntries([
     "listApprovals", "getApproval", "approveApproval", "rejectApproval", "batchApproveApprovals", "getAudit",
-    "listMesaProfiles", "getMesaIssues", "listMesaDomains", "listMesaIntegrations", "listMesaAreas", "listMesaDevices",
-    "getEntityTree", "getMesaVocabulary", "getMesaIntegrationOptions", "getMesaDeviceOptions", "dismissMesaSuggestion",
+    "getEntityTree",
     "listAccessKeys", "getSettings", "getAgentCliProviders", "listAttention", "postCardCatalog",
   ].map((name) => [name, vi.fn()])),
 }));
@@ -148,62 +146,6 @@ function flat(node: Record<string, unknown>, prefix = ""): Record<string, string
     ? { ...out, [prefix + key]: value }
     : { ...out, ...flat(value as Record<string, unknown>, `${prefix}${key}.`) }), {});
 }
-
-describe("MESA reads", () => {
-  const empty: MesaIssuesResponse = { issues: [], orphans: [], orphan_devices: [], orphan_areas: [], orphan_integrations: [], suggestions: [], dismissed_suggestions: [] };
-  const suggestion = { key: "s1" } as MesaIssuesResponse["suggestions"][number];
-  beforeEach(() => {
-    vi.mocked(api.listMesaProfiles).mockResolvedValue({ profiles: [], total_matched: 0, has_more: false, next_cursor: null });
-    vi.mocked(api.getMesaIssues).mockResolvedValue(empty);
-    vi.mocked(api.listMesaDomains).mockResolvedValue({ domains: [] });
-    vi.mocked(api.listMesaIntegrations).mockResolvedValue({ integrations: [] });
-    vi.mocked(api.listMesaAreas).mockResolvedValue({ areas: [] });
-    vi.mocked(api.listMesaDevices).mockResolvedValue({ devices: [] });
-    vi.mocked(api.getEntityTree).mockResolvedValue({});
-    vi.mocked(api.getMesaVocabulary).mockResolvedValue({ canonical_tags: [], canonical_roots: [] });
-    vi.mocked(api.getMesaIntegrationOptions).mockResolvedValue({ integrations: [] });
-    vi.mocked(api.getMesaDeviceOptions).mockResolvedValue({ devices: [] });
-  });
-  function mesa() {
-    let active = true;
-    const view = renderHook(() => useMesa()!, { wrapper: ({ children }) => <MesaProvider active={active}>{children}</MesaProvider> });
-    return { ...view, show: (next: boolean) => { active = next; view.rerender(); } };
-  }
-
-  it("ends the loading state when a quiet read overtakes a shown one", async () => {
-    const view = mesa();
-    await flush();
-    vi.mocked(api.listMesaProfiles).mockReturnValueOnce(new Promise(() => {}));
-    act(() => view.result.current.refresh());
-    expect(view.result.current.loading).toBe(true);
-    await wait(30_000);
-    expect(view.result.current.loading).toBe(false);
-  });
-
-  it("keeps a dismissal when a read begun before it answers afterwards", async () => {
-    vi.mocked(api.getMesaIssues).mockResolvedValue({ ...empty, suggestions: [suggestion] });
-    const view = mesa();
-    await flush();
-    const late = held<MesaIssuesResponse>();
-    vi.mocked(api.getMesaIssues).mockReturnValueOnce(late.promise);
-    await wait(30_000);
-    vi.mocked(api.dismissMesaSuggestion).mockResolvedValue({ suggestions: [], dismissed_suggestions: [suggestion.key] } as never);
-    await act(async () => { await view.result.current.dismissSuggestion(suggestion); });
-    await act(async () => late.resolve({ ...empty, suggestions: [suggestion] }));
-    expect(view.result.current.issues.suggestions).toEqual([]);
-  });
-
-  it("reads a registry that failed again on the next visit, and only that one", async () => {
-    vi.mocked(api.getEntityTree).mockRejectedValueOnce(new Error("offline"));
-    const view = mesa();
-    await flush();
-    act(() => view.show(false));
-    act(() => view.show(true));
-    await flush();
-    expect(api.getEntityTree).toHaveBeenCalledTimes(2);
-    expect(api.getMesaVocabulary).toHaveBeenCalledTimes(1);
-  });
-});
 
 describe("an approval that arrives while the panel is open", () => {
   it("is announced, but the count read first is not", async () => {

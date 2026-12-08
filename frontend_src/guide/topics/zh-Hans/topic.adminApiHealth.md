@@ -155,7 +155,7 @@ PUT    /api/phoenix-mcp/admin/health/verdicts/{ref}
 DELETE /api/phoenix-mcp/admin/health/verdicts/{ref}
 ```
 
-`PUT` 并将 `verdict` 设为 `expected` 或 `real`，即为所有管理员推翻审阅结果，并恢复规则给出的严重程度。`DELETE` 移除管理员的判断，让审阅的判断重新生效。其他判断值返回 `invalid_request` 和 `adminError.healthVerdictInvalid`。未知的发现，或有关 MESA 禁止的实体的发现，返回 `not_found`。
+`PUT` 将 `verdict` 设为 `expected` 或 `real`，即为所有管理员推翻审阅结果。该发现的 `severity` 恢复为规则给出的严重程度。`DELETE` 移除管理员的判断，让审阅的判断重新生效。其他判断值返回 `invalid_request` 和 `adminError.healthVerdictInvalid`。未知的发现，或有关护栏隐藏的实体的发现，返回 `not_found`。
 
 ## 设置 {#settings}
 

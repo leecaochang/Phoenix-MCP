@@ -34,7 +34,7 @@ from ..const import (
 from ..data import PhoenixData
 from ..device_semantics import device_registry_snapshot, effective_entity_area_id, readable_entity_aliases
 from ..household_authority import household_service_kwargs
-from ..mesa import async_apply_mesa_to_call, fire_mesa_blocked_event
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
 from ..request_authority import check_request_authority, dispatch_request_id, write_boundary, mark_dispatch_started
 from ..helpers import log_fail_open
 from ..helpers import validation_error_message as _validation_error_message
@@ -42,7 +42,7 @@ from ..tool_input import str_arg
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..tool_common import (
-    _gate, _mesa_confirm_annotation, _pending_or_inline, _tool_error, _tool_refused_before_write, _tool_success,
+    _gate, _rule_confirm_annotation, _pending_or_inline, _tool_error, _tool_refused_before_write, _tool_success,
     _tool_uncertain,
 )
 from ..request_authority import _approved_exec_ctx
@@ -283,7 +283,7 @@ def _build_target_context(args: dict, hass: HomeAssistant) -> list[dict]:
     return []
 
 
-class _MesaGate(NamedTuple):
+class _RuleGate(NamedTuple):
     """Either a response the caller must return, or the surviving entities.
 
     A non-None `response` is the whole answer; `entities` and `warnings` are
@@ -295,7 +295,7 @@ class _MesaGate(NamedTuple):
     warnings: list[str]
 
 
-async def _mesa_gate_native(
+async def _rule_gate_native(
     tool_name: str,
     service_domain: str,
     service_name: str,
@@ -311,56 +311,55 @@ async def _mesa_gate_native(
     approval_args: dict[str, Any] | None = None,
     require_all: bool = False,
     service_data_by_entity: dict[str, dict[str, Any]] | None = None,
-) -> _MesaGate:
-    """Run MESA over an already-flattened list for a native tool.
+) -> _RuleGate:
+    """Run the guardrails over an already-flattened list for a native tool.
 
     A deny returns the same refusal as no match. data defaults to hass.data[DOMAIN], request_id to
-    the dispatch id. The shared gate separates an explicit off mode from a failed runtime.
+    the dispatch id.
     """
     # HassCancelAllTimers, HassBroadcast and the frozen relative-volume plan actuate with their own
-    # service calls, so skipping this gate would actuate a MESA read_only or prohibited entity that
+    # service calls, so skipping this gate would actuate a Read-only or hidden entity that
     # _tool_intent_action denies.
     try:
         household_service_kwargs(hass, service_domain, service_name)
     except Unauthorized:
-        return _MesaGate((_tool_error("Forbidden."), "denied", tool_name), [], [])
+        return _RuleGate((_tool_error("Forbidden."), "denied", tool_name), [], [])
     if data is None:
         data = hass.data.get(DOMAIN)
     if data is None:
-        return _MesaGate(
+        return _RuleGate(
             (_tool_error("No accessible entities matched your request."), "denied", tool_name),
             [], [],
         )
     request_id = request_id or dispatch_request_id.get() or generate_request_id()
-    mesa_kwargs: dict[str, Any] = {}
+    gate_kwargs: dict[str, Any] = {}
     if approval_tool_name is not None:
-        mesa_kwargs["approval_tool_name"] = approval_tool_name
+        gate_kwargs["approval_tool_name"] = approval_tool_name
     if approval_args is not None:
-        mesa_kwargs["approval_args"] = approval_args
-    outcome = await async_apply_mesa_to_call(
+        gate_kwargs["approval_args"] = approval_args
+    outcome = await async_apply_rules_to_call(
         hass, data, access_key,
         domain=service_domain, service=service_name, service_data=service_data,
         entities=entities, request_id=request_id, client_ip=client_ip,
-        session_id=request_id,
         confirm_approved=_approved_exec_ctx.get(),
         require_all=require_all,
         service_data_by_entity=service_data_by_entity,
-        **mesa_kwargs,
+        **gate_kwargs,
     )
     if outcome.blocked:
-        fire_mesa_blocked_event(hass, access_key, outcome.blocked)
+        fire_rule_blocked_event(hass, access_key, outcome.blocked)
     if outcome.decision == "pending":
         # Held inline when the access key asks for it, exactly as a capability confirm
-        # is (tool_common._pending_or_inline); otherwise a MESA confirm on a
+        # is (tool_common._pending_or_inline); otherwise a Confirm guardrail on a
         # native tool would return immediately and never deliver the
         # operator-accepted note, which only the inline path appends.
-        return _MesaGate(
+        return _RuleGate(
             await _pending_or_inline(hass, data, access_key, outcome.approval), [], [])
     if outcome.decision == "deny":
-        return _MesaGate(
+        return _RuleGate(
             (_tool_refused_before_write("No accessible entities matched your request."), "denied", tool_name),
             [], [])
-    return _MesaGate(None, outcome.entities, outcome.warnings)
+    return _RuleGate(None, outcome.entities, outcome.warnings)
 
 
 async def _tool_intent_action(
@@ -375,8 +374,8 @@ async def _tool_intent_action(
 ) -> tuple[dict, str, str]:
     """Execute a service call on pre-resolved, permission-filtered entity list.
 
-    The choke point for native Hass* tools that map onto one service call. MESA runs here via
-    _mesa_gate_native on the flattened list.
+    The choke point for native Hass* tools that map onto one service call. The guardrails run here via
+    _rule_gate_native on the flattened list.
     """
     entities = [entity_id for entity_id in entities if not group_member_denied(entity_id, access_key, hass)]
     if not entities:
@@ -385,14 +384,14 @@ async def _tool_intent_action(
     exact = args is not None and APPROVAL_TARGETS_KEY in args
     if exact and args is not None and not _native_targets_current(tool_name, args, access_key, hass):
         return _tool_error(TARGETS_CHANGED), "denied", tool_name
-    gate = await _mesa_gate_native(
+    gate = await _rule_gate_native(
         tool_name, service_domain, service_name, service_data, entities, hass, access_key,
         require_all=exact)
     if exact and args is not None and not _native_targets_current(tool_name, args, access_key, hass):
         return _tool_error(TARGETS_CHANGED), "denied", tool_name
     if gate.response is not None:
         return gate.response
-    entities, mesa_warnings = gate.entities, gate.warnings
+    entities = gate.entities
 
     call_data = dict(service_data)
     call_data["entity_id"] = entities
@@ -437,8 +436,6 @@ async def _tool_intent_action(
         success.append({"name": name, "type": "entity", "id": entity_id})
 
     speech: dict = {}
-    if mesa_warnings:
-        speech = {"plain": {"speech": " ".join(mesa_warnings), "extra_data": None}}
 
     return _tool_success(json.dumps({
         "speech": speech,
@@ -711,7 +708,7 @@ async def _merge_action_calls(
         # Check every reviewed subgroup before the first effect. Execution still
         # repeats this gate before each subgroup, since earlier calls can suspend.
         for domain, svc, service_data, ents in calls:
-            gate = await _mesa_gate_native(
+            gate = await _rule_gate_native(
                 tool_name, domain, svc, service_data, ents, hass, access_key, require_all=True)
             if gate.response is not None:
                 return gate.response
@@ -1211,7 +1208,7 @@ async def _execute_hass_set_volume_relative(
         entity_id: {"volume_level": level}
         for entity_id, level in plan
     }
-    gate = await _mesa_gate_native(
+    gate = await _rule_gate_native(
         "HassSetVolumeRelative",
         "media_player",
         "volume_set",
@@ -1576,8 +1573,8 @@ async def _first_source_result(
 ) -> dict[str, Any] | tuple[dict, str, str]:
     """The play_media data for a Music Assistant item from one source, or a refusal.
 
-    `library` searches the library alone and `streaming` keeps connected services' results. MESA
-    gates the play; a refusal here wrote nothing.
+    `library` searches the library alone and `streaming` keeps connected services' results. The
+    guardrails gate the play; a refusal here wrote nothing.
     """
     resource = "HassMediaSearchAndPlay"
     if source not in ("library", "streaming"):
@@ -1623,7 +1620,7 @@ async def _first_search_result(
 ) -> dict[str, Any] | tuple[dict, str, str]:
     """The play_media data for a player's first search result, or a refusal.
 
-    Searching changes nothing, so MESA gates the play that follows and every
+    Searching changes nothing, so the guardrails gate the play that follows and every
     refusal here is refused-before-write: the agent can correct its query.
     """
     resource = "HassMediaSearchAndPlay"
@@ -1697,13 +1694,13 @@ async def _tool_hass_cancel_all_timers(
         area=args.get("area"),
     )
     if entities:
-        # A timer is an entity like any other, so MESA's per-entity nature policy
+        # A timer is an entity like any other, so its guardrail
         # applies, last, on the flattened list. This tool cannot route through
         # _tool_intent_action because its native contract requires speech_slots,
-        # so it calls the same gate directly. The count reported is what MESA
+        # so it calls the same gate directly. The count reported is what the gate
         # allowed, not what was resolved: "canceled: 3" after cancelling one
         # would misstate state the caller will act on.
-        gate = await _mesa_gate_native(
+        gate = await _rule_gate_native(
             "HassCancelAllTimers", "timer", "cancel", {}, entities, hass, access_key)
         if gate.response is not None:
             return gate.response
@@ -1909,11 +1906,11 @@ async def _tool_hass_broadcast(
     if not targets:
         return _tool_error("No accessible broadcast devices found."), "denied", "HassBroadcast"
 
-    # An assist satellite is an entity, so MESA applies here too, last, on the
+    # An assist satellite is an entity, so its guardrail applies here too, last, on the
     # flattened list. This tool selects its own targets rather than taking a
     # resolved list, so it cannot route through _tool_intent_action and calls the
     # gate directly.
-    gate = await _mesa_gate_native(
+    gate = await _rule_gate_native(
         "HassBroadcast", "assist_satellite", "announce",
         {"message": message}, targets, hass, access_key)
     if gate.response is not None:
@@ -1968,14 +1965,14 @@ def _build_diff_hass_turn(service: str, physical: list[str], args: dict, access_
         "domain": args.get("domain"),
         "device_class": args.get("device_class"),
     }
-    # Evaluate MESA per actuating service (lock.lock vs homeassistant.turn_on
+    # Evaluate the guardrails per actuating service (lock.lock vs homeassistant.turn_on
     # etc.), the same grouping the executor will dispatch with.
-    mesa_note = _mesa_confirm_annotation(access_key, hass, _turn_service_groups(service, physical))
-    if mesa_note:
-        preview["mesa"] = mesa_note
+    rules_note = _rule_confirm_annotation(access_key, hass, _turn_service_groups(service, physical))
+    if rules_note:
+        preview["rules"] = rules_note
     return {
         "kind": "service_preview",
-        **_summary(f"hass_turn.{verb}.mesa" if mesa_note else f"hass_turn.{verb}",
+        **_summary(f"hass_turn.{verb}.rules" if rules_note else f"hass_turn.{verb}",
                    names=_turn_names),
         "target": {"type": "service", "id": f"homeassistant/{service}", "label": f"homeassistant/{service}"},
         "preview": preview,
@@ -2017,16 +2014,16 @@ def _build_diff_hass_set_position(args: dict, access_key: AccessKeyRecord, hass:
         "domain": args.get("domain"),
         "device_class": args.get("device_class"),
     }
-    mesa_note = _mesa_confirm_annotation(access_key, hass, _intent_diff_groups(
+    rules_note = _rule_confirm_annotation(access_key, hass, _intent_diff_groups(
         args, access_key, hass,
         {dom: svc for dom, (_, svc) in _POSITION_DOMAIN_SERVICES.items()},
         list(_POSITION_DOMAIN_SERVICES),
     ))
-    if mesa_note:
-        preview["mesa"] = mesa_note
+    if rules_note:
+        preview["rules"] = rules_note
     return {
         "kind": "service_preview",
-        **_summary("hass_set_position.mesa" if mesa_note else "hass_set_position"),
+        **_summary("hass_set_position.rules" if rules_note else "hass_set_position"),
         "target": {"type": "service", "id": "set_position", "label": "cover/set_cover_position or valve/set_valve_position"},
         "preview": preview,
     }
@@ -2040,14 +2037,14 @@ def _build_diff_hass_stop_moving(args: dict, access_key: AccessKeyRecord, hass: 
         "domain": args.get("domain"),
         "device_class": args.get("device_class"),
     }
-    mesa_note = _mesa_confirm_annotation(access_key, hass, _intent_diff_groups(
+    rules_note = _rule_confirm_annotation(access_key, hass, _intent_diff_groups(
         args, access_key, hass, {"cover": "stop_cover"}, ["cover"],
     ))
-    if mesa_note:
-        preview["mesa"] = mesa_note
+    if rules_note:
+        preview["rules"] = rules_note
     return {
         "kind": "service_preview",
-        **_summary("hass_stop_moving.mesa" if mesa_note else "hass_stop_moving"),
+        **_summary("hass_stop_moving.rules" if rules_note else "hass_stop_moving"),
         "target": {"type": "service", "id": "cover/stop_cover", "label": "cover/stop_cover"},
         "preview": preview,
     }

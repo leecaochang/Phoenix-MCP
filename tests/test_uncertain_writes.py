@@ -27,7 +27,7 @@ from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools import authoring, helper, labels, locations, lovelace
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 ROOT = pathlib.Path(package.__file__).parent
 UNCERTAIN = frozenset({"partial", "unknown"})
@@ -307,7 +307,7 @@ def _key(**caps) -> AccessKeyRecord:
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
 
 
 def _status(result: dict) -> str:

@@ -26,8 +26,6 @@ from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
 
@@ -49,7 +47,7 @@ async def numeric_home(hass, access_key_store, request, immediate_command_observ
     hass.data[DOMAIN] = data
     await access_key_store.async_patch_settings(
         voice_agent_enabled=True, voice_agent_access_key_id=access_key.id, voice_agent_provider_id="p",
-        voice_agent_model="model", voice_agent_routing_mode="auto", agentcli_routing_mode="auto", mesa_mode="off",
+        voice_agent_model="model", voice_agent_routing_mode="auto", agentcli_routing_mode="auto",
         command_routing_timeout_ms=5000)
     area = ar.async_get(hass).async_create("Office")
     registry = er.async_get(hass)
@@ -230,29 +228,33 @@ async def test_explicit_area_requires_every_resolved_target_to_support_operation
     assert result["proposal"] is None, result
 
 
-@pytest.mark.parametrize("mode", ["confirm", "prohibited", "read_only"])
-async def test_numeric_commands_keep_mesa_enforcement(hass, numeric_home, service_calls, mode):
+@pytest.mark.parametrize("mode", ["confirm", "read_only", "hide"])
+async def test_numeric_commands_keep_rule_enforcement(hass, numeric_home, service_calls, mode):
+    """A numeric command on an entity under Confirm, Read-only or Hide runs nothing.
+
+    Confirm queues an approval locally. Read-only and Hide take the write out of the key's
+    reach, so the local path finds no target and the turn goes to the model, as for any
+    entity the key cannot change.
+    """
     home = numeric_home
-    await home.data.store.async_patch_settings(mesa_mode="enforced")
-    home.data.mesa = await async_setup_mesa(hass, "enforced")
-    home.data.mesa.store.set(home.entity_id, SemanticProfile.from_dict(home.entity_id,
-        {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}}, default_origin=MetadataOrigin.USER))
+    await home.data.rules.async_set(hass, "entities", home.entity_id, mode)
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         result, voice, provider, _ = await run_numeric(hass, home, home.sentence.format(value=37))
     assert service_calls == []
-    voice.assert_not_called()
     provider.stream_turn.assert_not_called()
-    assert ("needs approval" if mode == "confirm" else "could not complete") in result
+    if mode == "confirm":
+        voice.assert_not_called()
+        assert "needs approval" in result
+    else:
+        voice.assert_called_once()
+        assert home.data.store.get_pending_approvals() == []
 
 
 @pytest.mark.parametrize("change", ["none", "features", "value", "invalid_value", "domain", "scope", "exposure"])
 @pytest.mark.parametrize("literal_id", [False, True])
 async def test_approval_rechecks_exact_numeric_operation(hass, numeric_home, service_calls, change, literal_id):
     home = numeric_home
-    await home.data.store.async_patch_settings(mesa_mode="enforced")
-    home.data.mesa = await async_setup_mesa(hass, "enforced")
-    home.data.mesa.store.set(home.entity_id, SemanticProfile.from_dict(home.entity_id,
-        {"semantic_profile": {"operational_boundaries": {"control_mode": "confirm"}}}, default_origin=MetadataOrigin.USER))
+    await home.data.rules.async_set(hass, "entities", home.entity_id, "confirm")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         result, _, _, _ = await run_numeric(hass, home, home.sentence.format(value=37).replace(home.name.lower(), home.entity_id) if literal_id else home.sentence.format(value=37))
     assert "needs approval" in result

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.attention", "title": "{{label:attention.title}}", "parent": "topic.windows", "order": 22, "keywords": ["未知結果", "已中斷", "被阻止的寫入", "審核"], "sectionKeywords": { "actions": ["檢查先前的操作", "未知", "行事曆"], "review": ["標記為已核對", "在稽核日誌中顯示", "被阻止", "寫入被拒絕"], "problems": ["MESA 無法啟動", "行事曆歷史"], "window": ["顯示需要關注", "關閉"] } }
+{ "id": "window.attention", "title": "{{label:attention.title}}", "parent": "topic.windows", "order": 22, "keywords": ["未知結果", "已中斷", "被阻止的寫入", "審核"], "sectionKeywords": { "actions": ["檢查先前的操作", "未知", "行事曆"], "review": ["標記為已核對", "在稽核日誌中顯示", "被阻止", "寫入被拒絕"], "problems": ["護欄檔案", "行事曆歷史"], "window": ["顯示需要關注", "關閉"] } }
 ---
 Phoenix 自己無法解決的事情。有內容需要檢查時，視窗會出現在工作區上方；清單為空時它會消失。它每 15 秒檢查一次新項目。
 
@@ -23,8 +23,7 @@ Phoenix 在寫入任何內容之前就拒絕的變更不會列出，你拒絕的
 
 ## 需要修復的問題 {#problems}
 
-- {{label:attention.mesaTitle}}：MESA 開啟時，Phoenix 會暫停受保護的變更。請檢查 Home Assistant 日誌。如果日誌提示策略儲存已損壞，請[依復原步驟操作](guide:topic.mesaCoverage#storage)。然後從 **設定** > **裝置與服務** 重新載入 Phoenix。
-- {{label:attention.mesa_renameTitle}}：該策略仍然適用。若要以新 ID 儲存它，請在 Home Assistant 記錄中尋找儲存錯誤。然後從 **設定** > **裝置與服務** 重新載入 Phoenix。
+- {{label:attention.rules_unreadableTitle}}：修復護欄檔案之前，所有實體對智慧體都是隱藏的。請依 Home Assistant 日誌的說明修復，再從 **設定** > **裝置與服務** 重新載入 Phoenix。若要清空護欄重新開始，請使用[{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules)。
 - {{label:attention.calendar_storageTitle}}：行事曆變更會暫停，直到 Phoenix 能再次讀取其儲存的行事曆歷史。請在 Home Assistant 記錄中尋找儲存錯誤。
 - {{label:attention.audit_storageTitle}}：最近的稽核條目只保存在記憶體中，重新啟動會遺失它們。重新啟動前，請在 Home Assistant 記錄中尋找磁碟或儲存錯誤並修復它。
 

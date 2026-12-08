@@ -25,7 +25,7 @@ Related: [What always needs approval](guide:topic.approvalOnAllow), [{{label:acc
 
 ### {{label:caps.cap_config_read.label}} {#config-read}
 
-Reads Home Assistant's settings, such as its version and unit system, plus the Energy setup, solar forecasts, blueprints, and MESA profiles. The settings leave out exact coordinates, web addresses, and file paths.
+Reads Home Assistant's settings, such as its version and unit system, plus the Energy setup, solar forecasts, and blueprints. The settings leave out exact coordinates, web addresses, and file paths.
 
 The agent can also wait for an entity to change, check how Assist understands a sentence, and test a trigger or condition. All three reach only entities the key can read. Pass-through allows this capability.
 

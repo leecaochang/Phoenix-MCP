@@ -198,12 +198,11 @@ def acting_model_scope(run: _Turn) -> _Turn:
     return scoped  # type: ignore[return-value]
 
 
-# Set while async_execute_approved_tool runs an admin-approved action, so the MESA
-# gate treats that approval as the human confirmation it asks for (confirm-approved
-# semantics: confirm-mode entities proceed, prohibited/read_only entities are
-# still rejected). Without it, an action gated by BOTH a confirm-mode capability
-# and a MESA confirm-mode entity would need two sequential approvals: approving
-# the capability gate re-runs the call, which would then queue a second, separate
-# MESA approval for the action the admin just reviewed.
+# Set while async_execute_approved_tool runs an admin-approved action, so the guardrail
+# gate treats that approval as the human confirmation it asks for (Confirm entities
+# proceed, Read-only and hidden ones are still refused). Without it, an action gated
+# by BOTH a confirm-mode capability and a Confirm guardrail would need two sequential
+# approvals: approving the capability gate re-runs the call, which would then queue a
+# second, separate approval for the action the admin just reviewed.
 # asyncio-safe: scoped to the approving request's task.
 _approved_exec_ctx: ContextVar[bool] = ContextVar("phoenix_mcp_approved_exec", default=False)

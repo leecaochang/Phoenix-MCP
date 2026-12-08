@@ -1,0 +1,15 @@
+{
+  "rule_levels": [
+    "entities",
+    "devices",
+    "areas",
+    "integrations",
+    "domains"
+  ],
+  "rule_modes": [
+    "allow",
+    "confirm",
+    "read_only",
+    "hide"
+  ]
+}

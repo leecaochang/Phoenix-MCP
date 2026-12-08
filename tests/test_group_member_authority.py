@@ -1,4 +1,4 @@
-"""A group helper is governed by its members: RED and MESA reach through it.
+"""A group helper is governed by its members: RED and the guardrails reach through it.
 
 Scenes, scripts and automations stay governed by their primary entity, even though
 a scene publishes a member list in the same attribute a group does.
@@ -29,8 +29,7 @@ from custom_components.phoenix_mcp.access_key_store import (
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
-from custom_components.phoenix_mcp.mesa import async_setup_mesa, evaluate_service_call, evaluate_service_entities
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
+from custom_components.phoenix_mcp.rules_gate import evaluate_service_call, evaluate_service_entities
 from custom_components.phoenix_mcp.policy_engine import group_member_denied, group_member_ids
 from custom_components.phoenix_mcp.tools.native import _tool_intent_action
 
@@ -52,16 +51,16 @@ async def _light_group(hass) -> list:
     return seen
 
 
-def _data(hass, mesa_mode: str = "off") -> tuple[PhoenixData, list]:
+def _data(hass) -> tuple[PhoenixData, list]:
     pending: list = []
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
     store.get_pending_approvals.side_effect = lambda: pending
     store.set_pending_approvals.side_effect = lambda rows: pending.__setitem__(slice(None), rows)
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.get_entity_hints.return_value = {}
-    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), mesa=None)
+    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), hass=hass)
     hass.data[DOMAIN] = data
     return data, pending
 
@@ -81,11 +80,8 @@ def _turn_on(*entity_ids: str) -> dict:
     return {"service": {"domain": "light", "name": "turn_on"}, "targets": [{"kind": "entity", "ids": list(entity_ids)}]}
 
 
-def _set_profile(data: PhoenixData, entity_id: str, mode: str) -> None:
-    data.mesa.store.set(entity_id, SemanticProfile.from_dict(
-        entity_id, {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}},
-        default_origin=MetadataOrigin.USER,
-    ))
+async def _set_rule(hass, data: PhoenixData, entity_id: str, mode: str) -> None:
+    await data.rules.async_set(hass, "entities", entity_id, mode)
 
 
 async def _wrapped_switch(hass, reference: str = "registry", target_domain: str = "light") -> tuple[list, str]:
@@ -135,11 +131,11 @@ async def test_a_wrapper_reaches_an_ungranted_source_as_a_group_reaches_a_member
 
 
 @pytest.mark.parametrize("pass_through", [False, True])
-async def test_a_prohibited_source_blocks_its_wrapper(hass, pass_through):
+async def test_a_read_only_source_blocks_its_wrapper(hass, pass_through):
+    """A Read-only source refuses its Switch as X wrapper without naming the source."""
     switch_calls, wrapper = await _wrapped_switch(hass)
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "switch.vault", "prohibited")
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "switch.vault", "read_only")
     key = _key(domains={"light": "GREEN"}, pass_through=pass_through)
     result, outcome, _ = await _call_tool("call_service", _turn_on(wrapper), key, hass, data)
     await hass.async_block_till_done()
@@ -150,13 +146,9 @@ async def test_a_prohibited_source_blocks_its_wrapper(hass, pass_through):
 
 async def test_a_source_needing_confirmation_sends_its_wrapper_to_approval(hass):
     switch_calls, wrapper = await _wrapped_switch(hass)
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "switch.vault", "confirm")
-    verdict = evaluate_service_call(
-        data.mesa, "enforced", _key(domains={"light": "GREEN"}), [wrapper],
-        domain="light", service="turn_on", service_data={}, session_id="s",
-    )
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "switch.vault", "confirm")
+    verdict = evaluate_service_call(hass, _key(domains={"light": "GREEN"}), [wrapper])
     assert verdict.confirm == [wrapper]
     assert verdict.allowed == [] and switch_calls == []
 
@@ -249,11 +241,11 @@ async def test_dry_run_predicts_the_group_refusal(hass):
 
 
 @pytest.mark.parametrize("pass_through", [False, True])
-async def test_a_prohibited_member_blocks_the_group(hass, pass_through):
+async def test_a_read_only_member_blocks_the_group(hass, pass_through):
+    """A Read-only member refuses its group without naming the member."""
     seen = await _light_group(hass)
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "light.bedroom", "prohibited")
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "light.bedroom", "read_only")
     key = _key({"light.all": "GREEN"}, pass_through=pass_through)
     result, outcome, _ = await _call_tool("call_service", _turn_on("light.all"), key, hass, data)
     await hass.async_block_till_done()
@@ -264,9 +256,8 @@ async def test_a_prohibited_member_blocks_the_group(hass, pass_through):
 
 async def test_a_member_needing_confirmation_sends_the_group_to_approval(hass):
     seen = await _light_group(hass)
-    data, pending = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "light.bedroom", "confirm")
+    data, pending = _data(hass)
+    await _set_rule(hass, data, "light.bedroom", "confirm")
     key = _key({"light.all": "GREEN"})
     result, outcome, _ = await _call_tool("call_service", _turn_on("light.all"), key, hass, data)
     assert outcome == "pending_approval", result
@@ -280,42 +271,23 @@ async def test_a_member_needing_confirmation_sends_the_group_to_approval(hass):
 
 async def test_preview_names_the_group_and_never_the_member(hass):
     await _light_group(hass)
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "light.bedroom", "prohibited")
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "light.bedroom", "read_only")
     key = _key({"light.all": "GREEN"}, cap_search="allow")
     result, _, _ = await _call_tool("dry_run_service", _turn_on("light.all"), key, hass, data)
     text = result["content"][0]["text"]
     body = json.loads(text)
     assert body["predicted_outcome"] == "denied"
-    assert [row["entity_id"] for row in body["mesa"]["blocked"]] == ["light.all"]
+    assert [row["entity_id"] for row in body["rules"]["blocked"]] == ["light.all"]
     assert "light.bedroom" not in text
-
-
-async def test_advisory_mode_warns_and_acts(hass):
-    seen = await _light_group(hass)
-    data, _ = _data(hass, "advisory")
-    data.mesa = await async_setup_mesa(hass, "advisory")
-    _set_profile(data, "light.bedroom", "confirm")
-    result, outcome, _ = await _call_tool("call_service", _turn_on("light.all"), _key({"light.all": "GREEN"}), hass, data)
-    await hass.async_block_till_done()
-    assert outcome == "allowed", result
-    text = result["content"][0]["text"]
-    assert "light.bedroom" not in text
-    assert any("advisory" in warning for warning in json.loads(text)["mesa_advisory"])
-    assert seen
 
 
 async def test_a_registry_decision_about_the_group_does_not_look_through_it(hass):
     """Renaming a group actuates nothing, so a member's policy has no say in it."""
     await _light_group(hass)
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "light.bedroom", "prohibited")
-    verdict = evaluate_service_entities(
-        data.mesa, "enforced", _key({"light.all": "GREEN"}), ["light.all"],
-        domain="light", service="turn_on", service_data={}, session_id="s",
-    )
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "light.bedroom", "read_only")
+    verdict = evaluate_service_entities(hass, _key({"light.all": "GREEN"}), ["light.all"])
     assert verdict.blocked == []
 
 
@@ -376,11 +348,11 @@ async def test_a_yaml_group_is_refused_to_native_tools_on_a_red_member(hass):
     assert seen == []
 
 
-async def test_a_yaml_group_is_refused_to_native_tools_on_a_prohibited_member(hass):
+async def test_a_yaml_group_is_refused_to_native_tools_on_a_read_only_member(hass):
+    """A YAML group with a Read-only member is refused to the native tools."""
     seen = await _yaml_group(hass)
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "light.vault", "prohibited")
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "light.vault", "read_only")
     key = _key(domains={"light": "GREEN"})
     result, outcome, _ = await _tool_intent_action("HassLightSet", "light", "turn_on", {"brightness": 10}, ["light.all_lamps"], hass, key)
     await hass.async_block_till_done()
@@ -393,16 +365,15 @@ async def test_a_yaml_group_is_refused_to_native_tools_on_a_prohibited_member(ha
     pytest.param("HassTurnOff", {"domain": ["light"]}, id="by domain"),
     pytest.param("HassLightSet", {"name": "All lamps", "brightness": 10}, id="by name with data"),
 ])
-@pytest.mark.parametrize("member", ["RED", "prohibited"])
+@pytest.mark.parametrize("member", ["RED", "read_only"])
 async def test_a_yaml_group_is_refused_through_the_named_native_tools(hass, tool, arguments, member):
     """Resolution finds the group by its state, so the refusal must not need a registry entry."""
     await _yaml_group(hass)
     turn_off = async_mock_service(hass, "light", "turn_off")
     turn_on = async_mock_service(hass, "light", "turn_on")
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    if member == "prohibited":
-        _set_profile(data, "light.vault", member)
+    data, _ = _data(hass)
+    if member == "read_only":
+        await _set_rule(hass, data, "light.vault", member)
         key = _key(domains={"light": "GREEN"})
     else:
         key = _key({"light.vault": "RED"}, domains={"light": "GREEN"})
@@ -483,11 +454,11 @@ async def test_an_unavailable_group_keeps_its_red_member_rule(hass):
     assert seen == []
 
 
-async def test_an_unavailable_group_keeps_its_mesa_member_rule(hass):
+async def test_an_unavailable_group_keeps_its_member_guardrail(hass):
+    """An unavailable group still answers to a Read-only member."""
     seen = await _unavailable_group(hass)
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "light.bedroom", "prohibited")
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "light.bedroom", "read_only")
     result, outcome, _ = await _call_tool("call_service", _turn_on("light.all"), _key(domains={"light": "GREEN"}), hass, data)
     await hass.async_block_till_done()
     assert outcome == "denied", result
@@ -514,16 +485,13 @@ async def test_members_truly_unknown_refuse_and_say_so_on_every_surface(hass):
     assert row["available"] is False and "cannot be read" in row["reason"]
 
 
-async def test_mesa_refuses_members_truly_unknown_and_says_so(hass):
+async def test_rules_refuse_members_truly_unknown_and_say_so(hass):
+    """A group whose members cannot be read is refused by the guardrail gate, which says why."""
     assert await async_setup_component(hass, "homeassistant", {})
     entity_id = er.async_get(hass).async_get_or_create("light", "group", "g", suggested_object_id="ghost").entity_id
     hass.states.async_set(entity_id, "unavailable")
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    verdict = evaluate_service_call(
-        data.mesa, "enforced", _key({entity_id: "GREEN"}), [entity_id],
-        domain="light", service="turn_on", service_data={}, session_id="s",
-    )
+    data, _ = _data(hass)
+    verdict = evaluate_service_call(hass, _key({entity_id: "GREEN"}), [entity_id])
     assert [row[0] for row in verdict.blocked] == [entity_id]
     assert "cannot be read" in verdict.blocked[0][2]
 

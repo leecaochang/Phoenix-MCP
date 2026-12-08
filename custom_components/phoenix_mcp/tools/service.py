@@ -1,4 +1,4 @@
-"""Service calls, with their capability, entity, MESA and target checks."""
+"""Service calls, with their capability, entity, guardrail and target checks."""
 
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ from ..web_links import web_link
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..household_authority import household_service_kwargs
-from ..mesa import async_apply_mesa_to_call, fire_mesa_blocked_event
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
 from ..policy_engine import (
     call_needs_physical_gate, esphome_entry_entities, esphome_entry_refusal, filter_service_response, group_member_ids,
     music_assistant_readable_entries, Permission, required_service_cap, resolve,
@@ -52,10 +52,10 @@ from ..service_targets import (
     speech_engines, speech_players, speech_target_refusal, template_fields, template_fields_error,
     todo_removal_review, unbound_service_targets, unbound_target_error, unreadable_group_error,
     unregistered_target_error,
-    unsupported_secondary_targets, visible_reach_warnings,
+    unsupported_secondary_targets,
 )
 from ..tool_common import (
-    _add_mesa_advisory, _CAP_FORBIDDEN_MESSAGE, _gate, _mesa_confirm_annotation, _pending_or_inline, _tool_error, _tool_refused_before_write, _tool_reported_failure, _tool_success, MESA_DENIED_MESSAGE,
+    _CAP_FORBIDDEN_MESSAGE, _gate, _rule_confirm_annotation, _pending_or_inline, _tool_error, _tool_refused_before_write, _tool_reported_failure, _tool_success, RULE_DENIED_MESSAGE,
     redaction_sentinel_path,
 )
 from ..redaction import redact_diagnostics, redact_inaccessible_entity_ids_in_text, redact_secrets_in_text
@@ -85,7 +85,7 @@ async def _tool_call_service(
 ) -> tuple[dict, str, str]:
     """MCP tool: call a HA service with entity targets filtered to WRITE-permitted entities.
 
-    ``approve_as`` names the (tool, saved arguments) a bounded tool's MESA approval runs as.
+    ``approve_as`` names the (tool, saved arguments) a bounded tool's guardrail approval runs as.
     """
     args, error = normalize_tool_args("call_service", args)
     if error:
@@ -137,7 +137,7 @@ async def _tool_call_service(
         return _tool_refused_before_write(TODO_PLACEHOLDER_REFUSAL), "invalid_request", "call_service"
     if refusal := await named_script_refusal(hass, domain, service):
         return _tool_refused_before_write(refusal), "invalid_request", "call_service"
-    if media := media_read_refusal(domain, args.get("service_data"), access_key, hass, data, request_id, client_ip):
+    if media := media_read_refusal(domain, args.get("service_data"), access_key, hass, data):
         return _tool_refused_before_write(media[0]), media[1], "call_service"
 
 
@@ -172,7 +172,7 @@ async def _tool_call_service(
             return _tool_refused_before_write(refusal), "denied", "call_service"
         reach = call_reach(domain, service, args.get("service_data"), targets, access_key, hass)
         if picture := await picture_file_refusal(domain, service, args.get("service_data"), targets,
-                                                 access_key, hass, data, request_id, client_ip):
+                                                 access_key, hass):
             return _tool_refused_before_write(picture[0]), picture[1], "call_service"
 
     bound_args = bind_service_plan(args, hass, data, access_key)
@@ -259,12 +259,12 @@ async def _dispatch_no_target_tool_call(
     resource: str,
     timeout_noun: str,
     surface_validation_errors: bool,
-    advisory: list[str] | None = None,
+
 ) -> tuple[dict, Outcome, str]:
     """Call a service that takes no entity target, and map the outcome; it authorizes nothing.
 
     Covers dual-gate services, the config-reload family and ESPHome user-defined actions. The caller
-    chooses whether validation detail is safe to surface; ``advisory`` holds MESA warnings to report.
+    chooses whether validation detail is safe to surface.
     """
     # Those have no entities in hass.states, reject an entity_id, or take only device-declared
     # arguments respectively. For NO_TARGET_SERVICES, detail is safe: it describes the caller's own
@@ -311,8 +311,6 @@ async def _dispatch_no_target_tool_call(
         "success": True, "verified": None,
         "note": "Home Assistant accepted the action; an action without a target has no state to read back.",
     }
-    if advisory:
-        _add_mesa_advisory(body, advisory)
     return _tool_success(json.dumps(body)), "allowed", resource
 
 
@@ -331,7 +329,7 @@ async def _execute_music_assistant_library_read(
     Needs cap_service_response and Read on an entity of that entry; a bad entry is refused alike,
     revealing none. One readable entry may be left out. Output is service-response redacted.
     """
-    # These name an entry instead of an entity target and only return a response. MESA does not
+    # These name an entry instead of an entity target and only return a response. The guardrails do not
     # apply because nothing is actuated, and every refusal here is refused-before-write, so an agent
     # turn may correct the call instead of stopping at an unknown outcome.
     if effective_cap(access_key, "cap_service_response") == CAP_DENY:
@@ -380,7 +378,7 @@ async def _execute_call_service(
     *,
     request_id: str = "",
     client_ip: str | None = None,
-    mesa_approved: bool = False,
+    rule_approved: bool = False,
     approve_as: tuple[str, dict] | None = None,
 ) -> tuple[dict, str, str]:
     # Coerced before anything gates on them: service_key and the physical-gate
@@ -424,7 +422,7 @@ async def _execute_call_service(
     if refusal := await named_script_refusal(hass, domain, service):
         return _tool_refused_before_write(refusal), "invalid_request", resource
     # Rechecked for a saved approval: scope, capability and privacy may change while it waits.
-    if media := media_read_refusal(domain, args.get("service_data"), access_key, hass, data, request_id, client_ip):
+    if media := media_read_refusal(domain, args.get("service_data"), access_key, hass, data):
         return _tool_refused_before_write(media[0]), media[1], resource
 
     check_request_authority()
@@ -456,7 +454,7 @@ async def _execute_call_service(
     # these services' schemas reject, so call them with bare service_data.
     # The cap_yaml_edit gate above is the only permission check required; any
     # entity/device/area the caller passed is ignored (these services have no
-    # target semantics). MESA does not apply (no entities to govern).
+    # target semantics). The guardrails do not apply (no entities to govern).
     if service_key in NO_TARGET_SERVICES:
         # surface_validation_errors=True: post-authorization (cap_yaml_edit is
         # already granted) and the message describes the caller's own reloadable
@@ -479,7 +477,7 @@ async def _execute_call_service(
     # an empty list and a spurious 403. The action is the device's own firmware and
     # can drive anything on it, so it needs write access to everything the device can
     # operate, the capability checked above when the device has a physical entity, and
-    # MESA over every entity of the device, all or nothing, as a firmware install has.
+    # The guardrails over every entity of the device, all or nothing, as a firmware install has.
     # A service no LOADED entry claims falls through to the normal path and refuses
     # uniformly, so a stale registration left behind by an unload reveals nothing.
     if domain == _ESPHOME_DOMAIN:
@@ -496,19 +494,19 @@ async def _execute_call_service(
             }
             if approve_as is not None:
                 device_constraints.update(approval_tool_name=approve_as[0], approval_args=approve_as[1])
-            device_outcome = await async_apply_mesa_to_call(
+            device_outcome = await async_apply_rules_to_call(
                 hass, data, access_key,
                 domain=domain, service=service, service_data=service_data, entities=device_entities,
-                request_id=request_id, client_ip=client_ip, session_id=request_id,
-                confirm_approved=mesa_approved or _approved_exec_ctx.get(), require_all=True,
+                request_id=request_id, client_ip=client_ip,
+                confirm_approved=rule_approved or _approved_exec_ctx.get(), require_all=True,
                 **device_constraints,
             )
             if device_outcome.blocked:
-                fire_mesa_blocked_event(hass, access_key, device_outcome.blocked)
+                fire_rule_blocked_event(hass, access_key, device_outcome.blocked)
             if device_outcome.decision == "pending":
                 return await _pending_or_inline(hass, data, access_key, device_outcome.approval)
             if device_outcome.decision == "deny":
-                return _tool_refused_before_write(MESA_DENIED_MESSAGE), "denied", resource
+                return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", resource
             check_request_authority()
             # A device-defined schema makes a wrong argument NAME the likeliest
             # failure, and the caller can fix it, so validation errors surface.
@@ -516,7 +514,6 @@ async def _execute_call_service(
                 hass, access_key, domain=domain, service=service, service_data=service_data,
                 resource=resource, timeout_noun="Action",
                 surface_validation_errors=True,
-                advisory=visible_reach_warnings(device_outcome.warnings, CallReach(device_entities), access_key, hass),
             )
 
     if not any((entity_id, device_id, area_id)):
@@ -553,7 +550,7 @@ async def _execute_call_service(
         return _tool_refused_before_write(reach.refusal), "denied", resource
     # Rechecked for a saved approval: the file may exist by now, and access may have changed.
     if picture := await picture_file_refusal(domain, service, service_data, permitted_entities,
-                                             access_key, hass, data, request_id, client_ip):
+                                             access_key, hass):
         return _tool_refused_before_write(picture[0]), picture[1], resource
 
     if not service_plan_is_current(args, hass, data, access_key, permitted_entities):
@@ -562,9 +559,9 @@ async def _execute_call_service(
     if not targets_current(args, reach.entities, hass):
         return _tool_error(TARGETS_CHANGED), "denied", resource
 
-    # MESA enforcement runs last, on the flattened entity list Phoenix MCP already
+    # The guardrails run last, on the flattened entity list Phoenix MCP already
     # permitted (targets are always flattened to explicit entity_ids; device_id,
-    # area_id and "all" never reach HA). MESA never sees entities Phoenix MCP
+    # area_id and "all" never reach HA). The guardrails never see entities Phoenix MCP
     # denied; it can drop entities, gate the whole call for confirmation, or
     # block outright.
     exact_approval = APPROVAL_TARGETS_KEY in args or _approved_exec_ctx.get()
@@ -577,25 +574,25 @@ async def _execute_call_service(
         local_constraints["approval_diff"] = lambda: _build_diff_call_service(args, access_key, hass)
     if approve_as is not None:
         local_constraints.update(approval_tool_name=approve_as[0], approval_args=approve_as[1])
-    mesa_outcome = await async_apply_mesa_to_call(
+    rule_outcome = await async_apply_rules_to_call(
         hass, data, access_key,
         domain=domain, service=service, service_data=service_data,
         entities=reach.entities,
-        request_id=request_id, client_ip=client_ip, session_id=request_id,
-        confirm_approved=mesa_approved or _approved_exec_ctx.get(),
+        request_id=request_id, client_ip=client_ip,
+        confirm_approved=rule_approved or _approved_exec_ctx.get(),
         **local_constraints,
     )
-    if mesa_outcome.blocked:
-        fire_mesa_blocked_event(hass, access_key, mesa_outcome.blocked)
-    if mesa_outcome.decision == "pending":
+    if rule_outcome.blocked:
+        fire_rule_blocked_event(hass, access_key, rule_outcome.blocked)
+    if rule_outcome.decision == "pending":
         # Same holding behaviour as a capability confirm (tool_common._gate):
         # one definition, so the two kinds of gate cannot answer differently.
-        return await _pending_or_inline(hass, data, access_key, mesa_outcome.approval)
-    if mesa_outcome.decision == "deny":
-        return _tool_refused_before_write(MESA_DENIED_MESSAGE), "denied", resource
+        return await _pending_or_inline(hass, data, access_key, rule_outcome.approval)
+    if rule_outcome.decision == "deny":
+        return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", resource
     check_request_authority()
     if not reach.every_target:
-        permitted_entities = mesa_outcome.entities
+        permitted_entities = rule_outcome.entities
     if not service_target_binding_valid(domain, service, permitted_entities, hass):
         return _tool_error("Forbidden."), "denied", resource
     if not service_plan_is_current(args, hass, data, access_key, permitted_entities):
@@ -723,8 +720,6 @@ async def _execute_call_service(
         body["targets"] = _service_call_targets(permitted_entities, access_key, hass)
     except Exception as exc:  # the effect already happened; the report is optional
         log_fail_open(_LOGGER, "a call_service receipt does not list its targets", exc)
-    if mesa_outcome.warnings:
-        _add_mesa_advisory(body, visible_reach_warnings(mesa_outcome.warnings, reach, access_key, hass))
 
     return _tool_success(json.dumps(body, default=str)), "allowed", resource
 
@@ -755,14 +750,14 @@ def _service_call_targets(entity_ids: list[str], access_key: AccessKeyRecord, ha
 
 
 @write_boundary
-async def _execute_call_service_mesa_approved(
+async def _execute_call_service_rule_approved(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
 ) -> tuple[dict, str, str]:
-    """Re-run a MESA-gated service call after admin approval."""
-    # Registered under MESA_APPROVED_EXECUTOR but never dispatchable from the tool router, so a key
-    # cannot reach this path itself. Scope and MESA re-run, and only control_mode:confirm blocks
-    # count as satisfied, so an entity since made prohibited or read_only is still rejected.
-    return await _execute_call_service(args, access_key, hass, data, mesa_approved=True)
+    """Re-run a service call a Confirm guardrail held, once approved."""
+    # Registered under RULE_APPROVED_EXECUTOR but never dispatchable from the tool router, so a key
+    # cannot reach this path itself. Scope and the guardrails re-run, and only Confirm counts as
+    # satisfied, so an entity since made Read-only or hidden is still refused.
+    return await _execute_call_service(args, access_key, hass, data, rule_approved=True)
 
 
 # --- Diff builders for Confirm-eligible tools ---------------------------------
@@ -889,7 +884,7 @@ def _build_diff_call_service(args: dict, access_key: AccessKeyRecord, hass: Home
         "device_id": args.get("device_id"),
         "area_id": args.get("area_id"),
     }
-    # Read-only target resolution for the MESA note; the executor re-resolves
+    # Read-only target resolution for the guardrail note; the executor re-resolves
     # at approve time. Dual-gate and no-target reloads have no targets and
     # resolve to nothing, so they never carry the note.
     resolved, _count = resolve_service_targets(
@@ -904,12 +899,12 @@ def _build_diff_call_service(args: dict, access_key: AccessKeyRecord, hass: Home
         reach = CallReach(esphome_entry_entities(hass, device))
     if also_reaches := [entity_id for entity_id in reach.entities if entity_id not in resolved]:
         preview["also_reaches"] = also_reaches
-    mesa_note = _mesa_confirm_annotation(access_key, hass, [(domain, service, reach.entities)])
-    if mesa_note:
-        preview["mesa"] = mesa_note
+    rules_note = _rule_confirm_annotation(access_key, hass, [(domain, service, reach.entities)])
+    if rules_note:
+        preview["rules"] = rules_note
     return {
         "kind": "service_preview",
-        **_summary("call_service.mesa" if mesa_note else "call_service",
+        **_summary("call_service.rules" if rules_note else "call_service",
                    domain=domain, service=service),
         "target": {"type": "service", "id": f"{domain}/{service}", "label": f"{domain}.{service}"},
         "preview": preview,

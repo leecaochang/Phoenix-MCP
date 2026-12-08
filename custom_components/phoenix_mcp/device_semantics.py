@@ -70,6 +70,26 @@ class DeviceRegistrySnapshot:
         ))
 
 
+def _single_owner(device: Any) -> list[str]:
+    """The one owning config-entry id a device reports, if any."""
+    config_entry_id = getattr(device, "config_entry_id", None)
+    return [config_entry_id] if isinstance(config_entry_id, str) else []
+
+
+def device_config_entry_ids(device: Any) -> list[str]:
+    """Return a device's owning config-entry ids.
+
+    Reads config_entry_id unless the device is a restored composite, avoiding the deprecation
+    warning on config_entries.
+    """
+    if not getattr(device, "is_composite_device", False):
+        return _single_owner(device)
+    config_entries = getattr(device, "config_entries", None)
+    if not isinstance(config_entries, (set, frozenset, list, tuple)):
+        return _single_owner(device)
+    return sorted(entry_id for entry_id in config_entries if isinstance(entry_id, str))
+
+
 def device_authority_chain(
     hass: HomeAssistant, device_id: str | None
 ) -> tuple[str, ...] | None:

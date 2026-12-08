@@ -23,21 +23,17 @@ import type {
   ArchivedAccessKeyRecord,
   CreateAccessKeyBody,
   DeclaredModelCaps,
+  EffectiveRule,
   EntityTree,
   GlobalSettings,
   IntegrationPermissionOption,
-  MesaExportArchive,
-  MesaImportResult,
-  MesaIssuesResponse,
-  MesaSuggestionActionResponse,
-  MesaProfileDetail,
-  MesaProfileDocument,
-  MesaProfilesResponse,
-  MesaPutResponse,
   PatchAccessKeyBody,
   PermissionPatchBody,
   PermissionTree,
   ResolveResult,
+  RuleLevel,
+  RuleMode,
+  RulesResponse,
   ScopeResult,
   AccessKeyConnection,
   AccessKeyOAuthStatus,
@@ -334,7 +330,7 @@ export const api = {
   clearAiEvaluatePreferred: () =>
     req<AiEvaluatePreferredStatus>("DELETE", "/ai_task/evaluate_preferred"),
 
-  wipe: (scope?: { wipe_core?: boolean; wipe_providers?: boolean; wipe_mesa?: boolean }) =>
+  wipe: (scope?: { wipe_core?: boolean; wipe_providers?: boolean; wipe_rules?: boolean }) =>
     req<void>("DELETE", "/wipe", { confirm: "WIPE", ...(scope ?? {}) }),
 
   listApprovals: (params?: ApprovalListParams) => {
@@ -346,117 +342,17 @@ export const api = {
     const q = p.toString();
     return req<ApprovalListResponse>("GET", `/approvals${q ? `?${q}` : ""}`);
   },
-  listMesaProfiles: async (params?: { domain?: string; tag?: string; area?: string; origin?: string; limit?: number; cursor?: string; all?: boolean }): Promise<MesaProfilesResponse> => {
-    const p = new URLSearchParams();
-    if (params?.domain) p.set("domain", params.domain);
-    if (params?.tag) p.set("tag", params.tag);
-    if (params?.area) p.set("area", params.area);
-    if (params?.origin) p.set("origin", params.origin);
-    if (params?.all) p.set("limit", "200");
-    else if (params?.limit !== undefined) p.set("limit", String(params.limit));
-    if (!params?.all && params?.cursor) p.set("cursor", params.cursor);
-    const pages: MesaProfilesResponse["profiles"] = [];
-    const seen = new Set<string>();
-    let restarted = false;
-    for (;;) {
-      const q = p.toString();
-      let page: MesaProfilesResponse;
-      try {
-        page = await req<MesaProfilesResponse>("GET", `/mesa/profiles${q ? `?${q}` : ""}`);
-      } catch (error) {
-        if (params?.all && p.has("cursor") && !restarted && error instanceof ApiError
-          && error.status === 400 && error.code === "invalid_request"
-          && error.message === "cursor invalidated by profile changes") {
-          restarted = true;
-          pages.length = 0;
-          seen.clear();
-          p.delete("cursor");
-          continue;
-        }
-        throw error;
-      }
-      if (!params?.all) return page;
-      pages.push(...page.profiles);
-      if (!page.has_more) return { ...page, profiles: pages, has_more: false, next_cursor: null };
-      if (!page.next_cursor || seen.has(page.next_cursor) || page.profiles.length === 0) {
-        throw new ApiError(502, "invalid_response", t("mesa.loadFailed"));
-      }
-      seen.add(page.next_cursor);
-      p.set("cursor", page.next_cursor);
-    }
-  },
-  getMesaProfile: (entityId: string) =>
-    req<MesaProfileDetail>("GET", `/mesa/profiles/${encodeURIComponent(entityId)}`),
-  putMesaProfile: (entityId: string, doc: MesaProfileDocument, createOnly = false) =>
-    req<MesaPutResponse>("PUT", `/mesa/profiles/${encodeURIComponent(entityId)}`, doc, createOnly ? { "If-None-Match": "*" } : undefined),
-  deleteMesaProfile: (entityId: string) =>
-    req<{ entity_id: string; deleted: boolean }>("DELETE", `/mesa/profiles/${encodeURIComponent(entityId)}`),
-
-  listMesaDomains: () =>
-    req<{ domains: { domain: string; document: MesaProfileDocument }[] }>("GET", "/mesa/domains"),
-  getMesaDomain: (domain: string) =>
-    req<{ domain: string; stored: MesaProfileDocument | null }>("GET", `/mesa/domains/${encodeURIComponent(domain)}`),
-  putMesaDomain: (domain: string, doc: MesaProfileDocument, createOnly = false) =>
-    req<{ domain: string; stored: MesaProfileDocument }>("PUT", `/mesa/domains/${encodeURIComponent(domain)}`, doc, createOnly ? { "If-None-Match": "*" } : undefined),
-  deleteMesaDomain: (domain: string) =>
-    req<{ domain: string; deleted: boolean }>("DELETE", `/mesa/domains/${encodeURIComponent(domain)}`),
-
-  listMesaIntegrations: () =>
-    req<{ integrations: { integration: string; document: MesaProfileDocument }[] }>("GET", "/mesa/integrations"),
-  getMesaIntegration: (integration: string) =>
-    req<{ integration: string; stored: MesaProfileDocument | null }>("GET", `/mesa/integrations/${encodeURIComponent(integration)}`),
-  putMesaIntegration: (integration: string, doc: MesaProfileDocument, createOnly = false) =>
-    req<{ integration: string; stored: MesaProfileDocument }>("PUT", `/mesa/integrations/${encodeURIComponent(integration)}`, doc, createOnly ? { "If-None-Match": "*" } : undefined),
-  deleteMesaIntegration: (integration: string) =>
-    req<{ integration: string; deleted: boolean }>("DELETE", `/mesa/integrations/${encodeURIComponent(integration)}`),
-  listMesaDevices: () =>
-    req<{ devices: { device_id: string; document: MesaProfileDocument }[] }>("GET", "/mesa/devices"),
-  getMesaDevice: (deviceId: string) =>
-    req<{ device_id: string; stored: MesaProfileDocument | null }>("GET", `/mesa/devices/${encodeURIComponent(deviceId)}`),
-  putMesaDevice: (deviceId: string, doc: MesaProfileDocument, createOnly = false) =>
-    req<{ device_id: string; stored: MesaProfileDocument }>("PUT", `/mesa/devices/${encodeURIComponent(deviceId)}`, doc, createOnly ? { "If-None-Match": "*" } : undefined),
-  deleteMesaDevice: (deviceId: string) =>
-    req<{ device_id: string; deleted: boolean }>("DELETE", `/mesa/devices/${encodeURIComponent(deviceId)}`),
-  // A device id is an opaque registry id, so unlike areas the picker cannot show
-  // the key itself and needs the display name Home Assistant shows.
-  getMesaDeviceOptions: () =>
-    req<{ devices: { id: string; name: string }[] }>("GET", "/mesa/device-options"),
-
-  getMesaIntegrationOptions: () =>
-    req<{ integrations: { id: string; name: string }[] }>("GET", "/mesa/integration-options"),
-
-  listMesaAreas: () =>
-    req<{ areas: { area_id: string; document: MesaProfileDocument }[] }>("GET", "/mesa/areas"),
-  getMesaArea: (areaId: string) =>
-    req<{ area_id: string; stored: MesaProfileDocument | null }>("GET", `/mesa/areas/${encodeURIComponent(areaId)}`),
-  putMesaArea: (areaId: string, doc: MesaProfileDocument, createOnly = false) =>
-    req<{ area_id: string; stored: MesaProfileDocument }>("PUT", `/mesa/areas/${encodeURIComponent(areaId)}`, doc, createOnly ? { "If-None-Match": "*" } : undefined),
-  deleteMesaArea: (areaId: string) =>
-    req<{ area_id: string; deleted: boolean }>("DELETE", `/mesa/areas/${encodeURIComponent(areaId)}`),
-
-  getMesaVocabulary: () =>
-    req<{ canonical_tags: string[]; canonical_roots: string[] }>("GET", "/mesa/vocabulary"),
-
-  // refresh=true recomputes everything (trigger issues, orphans, suggestions);
-  // refresh="suggestions" recomputes only suggestions, leaving trigger issues
-  // and orphans as cached (the MESA workspace's quiet half-minute read).
-  getMesaIssues: (refresh: boolean | "suggestions" = false) =>
-    req<MesaIssuesResponse>(
-      "GET",
-      `/mesa/issues${refresh === "suggestions" ? "?refresh=suggestions" : refresh ? "?refresh=1" : ""}`,
-    ),
-  clearMesaOrphans: () =>
-    req<{ deleted: { entities: string[]; devices: string[]; areas: string[]; integrations: string[] }; count: number }>(
-      "POST",
-      "/mesa/orphans/clear",
-    ),
-  exportMesaProfiles: () => req<MesaExportArchive>("GET", "/mesa/export"),
-  importMesaProfiles: (archive: MesaExportArchive, onConflict: "skip" | "overwrite") =>
-    req<MesaImportResult>("POST", "/mesa/import", { archive, on_conflict: onConflict }),
-  dismissMesaSuggestion: (key: string) =>
-    req<MesaSuggestionActionResponse>("POST", "/mesa/suggestions/dismiss", { key }),
-  restoreMesaSuggestions: (body: { key?: string; all?: boolean }) =>
-    req<MesaSuggestionActionResponse>("POST", "/mesa/suggestions/restore", body),
+  // Guardrails: one rule per domain, integration, area, device or entity, for every access key.
+  getRules: () => req<RulesResponse>("GET", "/rules"),
+  setRule: (level: RuleLevel, key: string, mode: RuleMode) =>
+    req<{ level: RuleLevel; key: string; mode: RuleMode }>("PUT", `/rules/${level}/${encodeURIComponent(key)}`, { mode }),
+  removeRule: (level: RuleLevel, key: string) =>
+    req<{ level: RuleLevel; key: string; mode: null }>("DELETE", `/rules/${level}/${encodeURIComponent(key)}`),
+  clearRules: () => req<Omit<RulesResponse, "integration_names">>("DELETE", "/rules"),
+  getEntityRule: (entityId: string) =>
+    req<EffectiveRule & { entity_id: string; inherited: EffectiveRule }>("GET", `/rules-effective?entity_id=${encodeURIComponent(entityId)}`),
+  getDeviceRule: (deviceId: string) =>
+    req<EffectiveRule & { device_id: string; inherited: EffectiveRule }>("GET", `/rules-effective?device_id=${encodeURIComponent(deviceId)}`),
 
   // The dashboard card catalog. The POST body is built by utils/card_harvest;
   // only a browser can see which custom cards exist (see that module for why).

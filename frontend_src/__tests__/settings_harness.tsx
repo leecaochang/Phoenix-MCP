@@ -20,7 +20,7 @@ import {
 } from "../views/SettingsWindows";
 
 export const BASE_SETTINGS = {
-  kill_switch: false, mesa_mode: "advisory", access_key_presets_enabled: false, mesa_inject_enabled: true,
+  kill_switch: false, access_key_presets_enabled: false, rule_buttons_enabled: true,
   disable_all_logging: false, log_allowed: true, log_denied: true, log_rate_limited: true, log_entity_names: true, log_client_ip: true,
   audit_flush_interval: 0, audit_log_maxlen: 1000, notify_on_approval: true, notify_on_rate_limit: false,
   conversation_log_enabled: true, conversation_log_max_entries: 100, conversation_log_max_days: 7, conversation_log_max_mb: 25,

@@ -14,7 +14,7 @@ describe("friendly approval summary", () => {
 
   it.each([
     ["exact", "This approval covers the entities listed below. Changed targets require a new request."],
-    ["future_native_execution", "Home Assistant resolves future targets when this configuration runs. The members of a target might change. Phoenix does not check permissions or MESA on later runs."],
+    ["future_native_execution", "Home Assistant resolves future targets when this configuration runs. The members of a target might change. Phoenix does not check permissions or guardrails on later runs."],
     ["dynamic_accessible_devices", "Phoenix looks up the accessible devices again when the action runs, so the list might have changed."],
   ])("explains %s target semantics on named script summaries", (semantics, explanation) => {
     const summary = friendlyApprovalSummary({

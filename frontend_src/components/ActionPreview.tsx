@@ -1,7 +1,7 @@
 /**
  * The review of a system action (a delete, a rename, a helper, an integration, a Zigbee
  * operation): why it needs approval, what happens, what uses the item and which Phoenix
- * settings name it, then MESA's verdict and the whole preview as YAML, each in a fold, drawn
+ * settings name it, then the guardrails' verdict and the whole preview as YAML, each in a fold, drawn
  * with the parts Finding Details uses.
  */
 
@@ -14,13 +14,13 @@ import { DetailFacts, DetailFold, DetailSection } from "./DetailParts";
 type Preview = Record<string, unknown>;
 
 /** Keys drawn in their own section, so they never repeat as plain rows. */
-const STRUCTURED_KEYS = new Set(["approval_reason", "warning", "warnings", "relationships", "phoenix_configuration", "mesa", "entities", "devices"]);
+const STRUCTURED_KEYS = new Set(["approval_reason", "warning", "warnings", "relationships", "phoenix_configuration", "rules", "mesa", "entities", "devices"]);
 
 /** Row labels for preview fields that several tools share; any other key shows as it is. */
 const FIELD_LABEL_KEYS: Record<string, string> = {
   name: "perms.colName",
   name_change: "perms.colName",
-  area_id: "mesa.scopeLabelArea",
+  area_id: "rules.levelArea",
   helper_type: "approvals.previewFieldHelperType",
   domain: "perms.typeDomain",
   state: "perms.colState",
@@ -59,9 +59,9 @@ const CONSUMER_KINDS: Array<[string, string]> = [
 ];
 
 const ROLE_LABEL_KEYS: Record<string, string> = {
-  trigger: "mesa.roleTrigger",
-  condition: "mesa.roleCondition",
-  action: "mesa.roleAction",
+  trigger: "approvals.previewRoleTrigger",
+  condition: "approvals.previewRoleCondition",
+  action: "approvals.previewRoleAction",
   sequence: "approvals.previewRoleSequence",
   member: "approvals.previewRoleMember",
   reference: "approvals.previewRoleReference",
@@ -69,11 +69,11 @@ const ROLE_LABEL_KEYS: Record<string, string> = {
   card: "approvals.previewRoleCard",
 };
 
-/** MESA's verdict on a request, in the words the MESA fold's heading uses. */
+/** The guardrails' verdict on a request, in the words the fold's heading uses. */
 const DECISION_LABEL_KEYS: Record<string, string> = {
-  allow: "approvals.mesaAllowed",
-  confirm: "approvals.mesaConfirm",
-  deny: "approvals.mesaBlocked",
+  allow: "approvals.rulesAllowed",
+  confirm: "approvals.rulesConfirm",
+  deny: "approvals.rulesBlocked",
 };
 
 /** The strictest verdict among several: one entity held or blocked holds or blocks the request. */
@@ -104,7 +104,7 @@ const label = (key: string | undefined, raw: string) => (key ? t(key) : raw);
 
 function scalarText(value: unknown): string {
   if (value === null || value === undefined) return t("common.none");
-  if (typeof value === "boolean") return t(value ? "mesa.yes" : "mesa.no");
+  if (typeof value === "boolean") return t(value ? "common.yes" : "common.no");
   if (typeof value === "number") return localeNumber(value);
   return String(value);
 }
@@ -207,7 +207,7 @@ function UsedBy({ relationships }: { relationships: Record<string, unknown> }) {
         return members.length ? <ConsumerGroup key={kind} heading={heading(kind, key, members.length)} consumers={members} /> : null;
       })}
       {notChecked.length > 0 && (
-        <ul className="mesa-preview-warnings">
+        <ul className="preview-warnings">
           {[...new Set(notChecked)].map((reason) => <li key={reason}>{t("approvals.previewNotChecked", { reason })}</li>)}
         </ul>
       )}
@@ -233,12 +233,12 @@ function phoenixReferenceText(ref: Record<string, unknown>): string {
   }
 }
 
-/** One decision of a registry-shaped MESA verdict: its entity or device, if it names one, the decision and its reason. */
-type MesaDecision = { entity: string; decision: string; reason: string };
+/** One decision of a registry-shaped guardrail verdict: its entity or device, if it names one, the decision and its reason. */
+type RuleDecision = { entity: string; decision: string; reason: string };
 
-/** The registry shapes of a MESA verdict (one decision, or one per entity) as decisions. */
-function mesaDecisions(mesa: unknown): MesaDecision[] {
-  const items = Array.isArray(mesa) ? mesa.filter(isRecord) : isRecord(mesa) ? [mesa] : [];
+/** The registry shapes of a guardrail verdict (one decision, or one per entity) as decisions. */
+function ruleDecisions(verdict: unknown): RuleDecision[] {
+  const items = Array.isArray(verdict) ? verdict.filter(isRecord) : isRecord(verdict) ? [verdict] : [];
   return items.flatMap((item) => {
     if (typeof item.decision !== "string" || !DECISION_LABEL_KEYS[item.decision]) return [];
     const reason = typeof item.reason === "string" && item.reason ? item.reason : "";
@@ -247,20 +247,21 @@ function mesaDecisions(mesa: unknown): MesaDecision[] {
   });
 }
 
-/** The service-call shape, which lists the entities MESA holds, allows and blocks. */
-function isServiceMesa(mesa: unknown): mesa is Record<string, unknown> {
-  return isRecord(mesa) && ("confirm_entities" in mesa || "allowed_entities" in mesa || "blocked" in mesa);
+/** The service-call shape, which lists the entities the guardrails hold, allow and block. */
+function isServiceVerdict(verdict: unknown): verdict is Record<string, unknown> {
+  return isRecord(verdict) && ("confirm_entities" in verdict || "allowed_entities" in verdict || "blocked" in verdict);
 }
 
 /**
- * MESA's verdict folded under one line, "MESA: Permitted", with why inside: the entities it holds, allows or
- * blocks, each decision's reason and MESA's warnings. A reason that only restates a permit is left out when a
- * warning says more.
+ * The guardrails' verdict folded under one line, "Guardrails: Permitted", with why inside: the entities they
+ * hold, allow or block, each decision's reason and any warnings. An approval from before the guardrails keeps
+ * its MESA verdict, which reads the same way. A reason that only restates a permit is left out when a warning
+ * says more.
  */
-export function MesaFold({ mesa }: { mesa: unknown }) {
-  const service = isServiceMesa(mesa) ? mesa : null;
-  const decisions = service ? [] : mesaDecisions(mesa);
-  const record = !service && isRecord(mesa) ? mesa : null;
+export function RulesFold({ verdict }: { verdict: unknown }) {
+  const service = isServiceVerdict(verdict) ? verdict : null;
+  const decisions = service ? [] : ruleDecisions(verdict);
+  const record = !service && isRecord(verdict) ? verdict : null;
   const notes = service ? strings(service.warnings)
     : record ? [...strings(record.warnings), ...(typeof record.note === "string" && record.note ? [record.note] : [])] : [];
   const confirm = service ? strings(service.confirm_entities) : [];
@@ -281,8 +282,8 @@ export function MesaFold({ mesa }: { mesa: unknown }) {
       return d.entity ? t("common.labelValue", { label: d.entity, value: said }) : said;
     });
   return (
-    <DetailFold icon="mesa" className="action-preview-mesa" help="help.mesaVerdict"
-      label={t("common.labelValue", { label: t("audit.rowMesa"), value: decisionLabel(worst) })}>
+    <DetailFold icon="guardrails" className="action-preview-rules" help="help.rulesVerdict"
+      label={t("common.labelValue", { label: t("approvals.rulesFold"), value: decisionLabel(worst) })}>
       {service && (
         <DetailFacts facts={[
           { key: "confirm", label: decisionLabel("confirm"), value: <code>{list(confirm)}</code> },
@@ -374,7 +375,7 @@ export function ActionPreview({ preview }: { preview: Preview }) {
           </ul>
         </DetailSection>
       )}
-      {preview.mesa !== undefined && preview.mesa !== null && <MesaFold mesa={preview.mesa} />}
+      {(preview.rules ?? preview.mesa) != null && <RulesFold verdict={preview.rules ?? preview.mesa} />}
       <DetailFold icon="code" className="action-preview-details" help="help.previewAllDetails" label={t("approvals.previewAllDetails")}>
         <YamlView value={toYaml(preview)} />
       </DetailFold>

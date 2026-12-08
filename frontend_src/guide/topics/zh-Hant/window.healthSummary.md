@@ -39,7 +39,7 @@
 
 展開 **{{label:health.sentTitle}}** 可查看 Phoenix 傳送給 AI 模型的確切內容。**{{label:health.sentSummary}}** 下的部分包含問題類型、計數、名稱和審閱給出的一句話理由，但不包含證據或日誌摘錄。名稱或理由中可能含有實體 ID。
 
-**{{label:health.sentReview}}** 下的部分包含名稱、區域、證據和日誌摘錄，電子郵件地址都替換為「[email]」。Phoenix 從不傳送 MESA 禁止之裝置的發現。
+**{{label:health.sentReview}}** 下的部分包含名稱、區域、證據和日誌摘錄，電子郵件地址都替換為「[email]」。Phoenix 從不傳送有關護欄隱藏之裝置的發現。
 
 對於雲端模型，Phoenix 會把日誌摘錄中的 IP 位址和登入失敗的主機名稱替換為預留位置，例如 `<public-address>`。
 

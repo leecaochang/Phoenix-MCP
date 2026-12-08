@@ -25,7 +25,7 @@ Phoenix 依風險把能力分組放在各個分頁中，從{{label:caps.tierRead
 
 ### {{label:caps.cap_config_read.label}} {#config-read}
 
-讀取 Home Assistant 的設定（例如版本和單位制），以及能源設定、太陽能預測、藍圖和 MESA 策略。讀取到的設定不包含精確座標、網址和檔案路徑。
+讀取 Home Assistant 的設定（例如版本和單位制），以及能源設定、太陽能預測和藍圖。讀取到的設定不包含精確座標、網址和檔案路徑。
 
 智慧體還可以等待實體發生變化、查看 Assist 如何理解一句話，以及測試觸發器或條件。這些功能只涉及金鑰可以讀取的實體。直通模式允許它。
 

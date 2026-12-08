@@ -15,14 +15,15 @@ import os
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
 from .const import (
-    RULE_ALLOW, RULE_LEVEL_UNREADABLE, RULE_LEVELS, RULE_MODES, RULE_READ_ONLY, RULE_STARTER,
-    RULES_STORAGE_KEY, RULES_STORAGE_VERSION,
+    DOMAIN, RULE_ALLOW, RULE_HIDE, RULE_LEVEL_UNREADABLE, RULE_LEVELS, RULE_MODES, RULE_READ_ONLY,
+    RULE_STARTER, RULES_STORAGE_KEY, RULES_STORAGE_VERSION,
 )
-from .device_semantics import device_authority_chain, device_effective_area_id
+from .device_semantics import device_authority_chain, device_config_entry_ids, device_effective_area_id
 from .durable_storage import DurableStorageError, DurableStore
 
 _LOGGER = logging.getLogger(__name__)
@@ -48,7 +49,8 @@ class EffectiveRule:
 
 
 _NO_RULE = EffectiveRule(RULE_ALLOW)
-_UNREADABLE = EffectiveRule(RULE_READ_ONLY, RULE_LEVEL_UNREADABLE)
+_CURRENT_AREA: Any = object()
+_UNREADABLE = EffectiveRule(RULE_HIDE, RULE_LEVEL_UNREADABLE)
 
 
 def _empty() -> RuleTable:
@@ -85,7 +87,7 @@ def _corrupt_copies(path: str) -> list[str]:
 class GlobalRules:
     """The rules in force, loaded once per process and rewritten whole on each change.
 
-    An unreadable file makes every entity Read-only and refuses changes until it is restored
+    An unreadable file hides every entity from agents and refuses changes until it is restored
     or deleted, since starting from no rules would lift every restriction the owner set.
     """
 
@@ -94,6 +96,9 @@ class GlobalRules:
         self._rules: RuleTable = _empty()
         self.lock = asyncio.Lock()
         self.unreadable: str | None = None
+        # Whether any rule hides or makes Read-only, kept with the table so the permission
+        # check on every entity read skips the lookup when no such rule exists.
+        self._restricts = False
 
     async def async_load(self, hass: HomeAssistant) -> None:
         """Read the file; a missing file starts the starter rules and writes them."""
@@ -112,17 +117,28 @@ class GlobalRules:
                     await self._async_commit(_starter())
                 except RulesSaveError:
                     # In force now; the next rule change writes the file.
-                    self._rules = _starter()
+                    self._use(_starter())
                     _LOGGER.warning("The starter rules could not be saved; they apply until the next change saves them")
                 return
         else:
             table = _parse(raw)
             if table is not None:
-                self._rules = table
+                self._use(table)
                 return
             self.unreadable = (f"The rules file at {path} has an invalid shape. Restore it from a backup, "
                                "or delete it to start again with the starter rules, then reload Phoenix MCP.")
-        _LOGGER.error("%s Until then every entity is Read-only for agents.", self.unreadable)
+        self._restricts = True
+        _LOGGER.error("%s Until then every entity is hidden from agents.", self.unreadable)
+
+    async def async_retry_load(self, hass: HomeAssistant) -> None:
+        """Read an unreadable file again, so a reload picks up a repaired one."""
+        if self.unreadable is None:
+            return
+        async with self.lock:
+            # Read into a fresh owner, so the hide-everything fallback holds until the swap.
+            fresh = GlobalRules(self._store)
+            await fresh.async_load(hass)
+            self._rules, self._restricts, self.unreadable = fresh._rules, fresh._restricts, fresh.unreadable
 
     async def _async_commit(self, table: RuleTable) -> None:
         """Write ``table`` and make it current only once the write succeeded."""
@@ -131,7 +147,11 @@ class GlobalRules:
                 await self._store.async_save({"rules": table})
             except DurableStorageError as err:
                 raise RulesSaveError("The rules could not be saved.") from err
+        self._use(table)
+
+    def _use(self, table: RuleTable) -> None:
         self._rules = table
+        self._restricts = any(mode in (RULE_HIDE, RULE_READ_ONLY) for rules in table.values() for mode in rules.values())
 
     # -- reading --------------------------------------------------------------
 
@@ -140,6 +160,10 @@ class GlobalRules:
         if self.unreadable is not None:
             return True
         return any(mode is None or value == mode for rules in self._rules.values() for value in rules.values())
+
+    def restricts(self) -> bool:
+        """Whether any rule (or an unreadable file) hides an entity or makes it Read-only."""
+        return self._restricts
 
     def own_rule(self, level: str, key: str) -> str | None:
         """The rule set at exactly this level and stored key, if any."""
@@ -152,12 +176,19 @@ class GlobalRules:
         entities: dict[str, str] = {}
         for key, mode in table["entities"].items():
             entry = registry.async_get(key)
-            entities[entry.entity_id if entry is not None else key] = mode
+            # The rule under the registry entry wins over one left under the entity ID.
+            if entry is None or key == entry.id or entry.entity_id not in entities:
+                entities[entry.entity_id if entry is not None else key] = mode
         table["entities"] = entities
         return table
 
-    def effective(self, hass: HomeAssistant, entity_id: str) -> EffectiveRule:
-        """The rule for one entity: the first level with a rule, from entity to domain. Event loop only."""
+    def effective(self, hass: HomeAssistant, entity_id: str, *, area_id: Any = _CURRENT_AREA,
+                  inherited: bool = False) -> EffectiveRule:
+        """The rule for one entity: the first level with a rule, from entity to domain. Event loop only.
+
+        ``area_id`` asks what the rule would be with the entity in another area (None: no area), and
+        ``inherited`` what it would be with no rule of its own.
+        """
         if self.unreadable is not None:
             return _UNREADABLE
         entity_id = entity_id.lower()
@@ -165,13 +196,16 @@ class GlobalRules:
         if entry is not None:
             entity_id = entry.entity_id
         rules = self._rules
-        if (mode := rules["entities"].get(entry.id if entry is not None else entity_id)) is not None:
+        # A rule set while the entity had no registry entry stays under its entity ID until changed.
+        own = rules["entities"].get(entry.id) if entry is not None else None
+        if not inherited and (mode := own or rules["entities"].get(entity_id)) is not None:
             return EffectiveRule(mode, "entities", entity_id)
         device_id = entry.device_id if entry is not None else None
         for device in device_authority_chain(hass, device_id) or ():
             if (mode := rules["devices"].get(device)) is not None:
                 return EffectiveRule(mode, "devices", device)
-        area_id = (entry.area_id if entry is not None else None) or device_effective_area_id(hass, device_id)
+        if area_id is _CURRENT_AREA:
+            area_id = (entry.area_id if entry is not None else None) or device_effective_area_id(hass, device_id)
         if area_id and (mode := rules["areas"].get(area_id)) is not None:
             return EffectiveRule(mode, "areas", area_id)
         platform = entry.platform if entry is not None else None
@@ -180,6 +214,30 @@ class GlobalRules:
         domain = entity_id.split(".", 1)[0]
         if (mode := rules["domains"].get(domain)) is not None:
             return EffectiveRule(mode, "domains", domain)
+        return _NO_RULE
+
+    def effective_for_device(self, hass: HomeAssistant, device_id: str, *, inherited: bool = False) -> EffectiveRule:
+        """The rule for a device itself: device, main parent, area, then its integration. Event loop only.
+
+        ``inherited`` asks what it would be with no rule of its own.
+        """
+        if self.unreadable is not None:
+            return _UNREADABLE
+        rules = self._rules
+        for device in device_authority_chain(hass, device_id) or (device_id,):
+            if inherited and device == device_id:
+                continue
+            if (mode := rules["devices"].get(device)) is not None:
+                return EffectiveRule(mode, "devices", device)
+        area_id = device_effective_area_id(hass, device_id)
+        if area_id and (mode := rules["areas"].get(area_id)) is not None:
+            return EffectiveRule(mode, "areas", area_id)
+        entry = dr.async_get(hass).async_get(device_id)
+        entry_ids = [] if entry is None else device_config_entry_ids(entry)
+        for entry_id in entry_ids:
+            config_entry = hass.config_entries.async_get_entry(entry_id)
+            if config_entry is not None and (mode := rules["integrations"].get(config_entry.domain)) is not None:
+                return EffectiveRule(mode, "integrations", config_entry.domain)
         return _NO_RULE
 
     # -- changing -------------------------------------------------------------
@@ -205,13 +263,23 @@ class GlobalRules:
             stored = self.storage_key(hass, level, key)
             table = copy.deepcopy(self._rules)
             prior = table[level].get(stored)
+            if level == "entities" and stored != key.lower():
+                # Fold in a rule set before the entity had a registry entry.
+                left = table[level].pop(key.lower(), None)
+                prior = prior or left
             if mode is None:
                 table[level].pop(stored, None)
             else:
                 table[level][stored] = mode
-            if prior != mode:
+            if table != self._rules:
                 await self._async_commit(table)
             return prior
+
+    async def async_reset(self) -> None:
+        """Write a file with no rules, which also repairs an unreadable one. Raises RulesSaveError."""
+        async with self.lock:
+            await self._async_commit(_empty())
+            self.unreadable = None
 
     async def async_clear(self) -> RuleTable:
         """Remove every rule and save; the starter rules are not added back. Returns what was removed."""
@@ -221,6 +289,12 @@ class GlobalRules:
             prior = self._rules
             await self._async_commit(_empty())
             return prior
+
+
+def rules_of(hass: HomeAssistant) -> GlobalRules | None:
+    """The rules in force, or None before Phoenix's runtime exists."""
+    data = hass.data.get(DOMAIN)
+    return getattr(data, "rules", None)
 
 
 async def async_load_rules(hass: HomeAssistant) -> GlobalRules:

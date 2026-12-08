@@ -26,7 +26,7 @@ from .const import (
     PHYSICAL_COMMAND_SERVICES, PHYSICAL_GATE_DOMAINS, PRIMARY_ENTITY_DOMAINS, SCRIPT_ENTITY_SERVICES,
     SENSITIVE_ATTRIBUTES, APPROVAL_TARGET_DEPTH, APPROVAL_TARGET_LIMIT, SENSITIVE_KEY_FINAL_WORDS,
     SENSITIVE_KEY_SUBSTRINGS, SENSITIVE_KEY_SUFFIXES, SENSITIVE_WHOLE_KEYS, PERSONA_HOME_COMPANION,
-    READER_CREDENTIAL_KEYS,
+    READER_CREDENTIAL_KEYS, RULE_HIDE, RULE_READ_ONLY,
     HOME_COMPANION_SENSOR_CLASSES, HOME_COMPANION_CONTROL_DOMAINS, HOME_COMPANION_READ_DOMAINS,
     UPDATE_INSTALL_SERVICE,
 )
@@ -42,6 +42,8 @@ from .access_key_store import AccessKeyRecord, HealthGrantKey
 from .capability import service_capabilities, strictest_capability
 from .household_authority import household_admin_access
 from .request_authority import household_authority, intent_preferences
+from .device_semantics import device_config_entry_ids
+from .rules import GlobalRules, rules_of
 
 _LOGGER = logging.getLogger(__name__)
 SWITCH_AS_X_PLATFORM = "switch_as_x"
@@ -88,8 +90,11 @@ def canonical_entity_id(entity_id: str, hass: HomeAssistant) -> str:
 
 
 def resolve(entity_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> Permission:
-    """Intersect Phoenix entity grants with the admitted household user's grants."""
+    """Intersect Phoenix entity grants with the global rules and the admitted household user's grants."""
     permission = _resolve_access_key_access(entity_id, access_key, hass)
+    if permission not in (Permission.READ, Permission.WRITE):
+        return permission
+    permission = _apply_rules(permission, rules_of(hass), lambda rules: rules.effective(hass, entity_id).mode)
     if permission not in (Permission.READ, Permission.WRITE):
         return permission
 
@@ -100,6 +105,19 @@ def resolve(entity_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) ->
     if not can_read:
         return Permission.NO_ACCESS
     if permission == Permission.WRITE and not can_control:
+        return Permission.READ
+    return permission
+
+
+def _apply_rules(permission: Permission, rules: GlobalRules | None,
+                 mode_of: Callable[[GlobalRules], str]) -> Permission:
+    """A read or write permission as the global rules leave it: Hide removes it, Read-only caps it."""
+    if rules is None or not rules.restricts():
+        return permission
+    mode = mode_of(rules)
+    if mode == RULE_HIDE:
+        return Permission.NO_ACCESS
+    if mode == RULE_READ_ONLY and permission == Permission.WRITE:
         return Permission.READ
     return permission
 
@@ -192,17 +210,14 @@ def _resolve_access_key_access(entity_id: str, access_key: AccessKeyRecord, hass
 
 
 def _health_prohibited(entity_id: str, access_key: HealthGrantKey, hass: HomeAssistant) -> bool:
-    """Whether MESA prohibits the entity for a Health grant: in its scan's snapshot or by policy now."""
-    if entity_id in access_key.health_scope.prohibited:
-        return True
-    check = access_key.mesa_prohibits
-    return check is not None and check(hass, access_key, entity_id)
+    """Whether the grant's scan found the entity hidden by a guardrail; resolve() applies Hide now as well."""
+    return entity_id in access_key.health_scope.prohibited
 
 
 def _health_entity_access(entity_id: str, entry: Any, access_key: HealthGrantKey, hass: HomeAssistant) -> Permission:
     """A Health grant reads every well-placed entity, writes only what an open fix names.
 
-    MESA Prohibited entities are DENY; bad device ancestry stays NO_ACCESS as for any scoped key.
+    Entities a scan found hidden by a guardrail are DENY; bad device ancestry stays NO_ACCESS as for any scoped key.
     """
     device_id = entry.device_id if entry is not None else None
     if device_authority_chain(hass, device_id) is None:
@@ -266,26 +281,6 @@ def resolve_registry_access(
     if ordinary == Permission.WRITE and inherited == Permission.WRITE:
         return Permission.WRITE
     return Permission.READ
-
-
-def _single_owner(device: Any) -> list[str]:
-    """The one owning config-entry id a device reports, if any."""
-    config_entry_id = getattr(device, "config_entry_id", None)
-    return [config_entry_id] if isinstance(config_entry_id, str) else []
-
-
-def device_config_entry_ids(device: Any) -> list[str]:
-    """Return a device's owning config-entry ids.
-
-    Reads config_entry_id unless the device is a restored composite, avoiding the deprecation
-    warning on config_entries.
-    """
-    if not getattr(device, "is_composite_device", False):
-        return _single_owner(device)
-    config_entries = getattr(device, "config_entries", None)
-    if not isinstance(config_entries, (set, frozenset, list, tuple)):
-        return _single_owner(device)
-    return sorted(entry_id for entry_id in config_entries if isinstance(entry_id, str))
 
 
 def devices_by_identifier(registry: Any, identifier: tuple[str, str]) -> list[Any]:
@@ -364,6 +359,15 @@ def resolve_device_registry_access(
         return Permission.NOT_FOUND
     if _phoenix_owned_device(device, hass):
         return Permission.NO_ACCESS
+    permission = _device_registry_access(device_id, device, access_key, hass)
+    if permission not in (Permission.READ, Permission.WRITE):
+        return permission
+    return _apply_rules(permission, rules_of(hass), lambda rules: rules.effective_for_device(hass, device_id).mode)
+
+
+def _device_registry_access(device_id: str, device: Any, access_key: AccessKeyRecord,
+                            hass: HomeAssistant) -> Permission:
+    """resolve_device_registry_access before the global rules."""
     if isinstance(access_key, HealthGrantKey):
         if device_authority_chain(hass, device_id) is None:
             return Permission.NO_ACCESS
@@ -449,6 +453,15 @@ def resolve_device_registry_write(
         return Permission.NOT_FOUND
     if _phoenix_owned_device(device, hass):
         return Permission.NO_ACCESS
+    permission = _device_registry_write(device_id, device, access_key, hass)
+    if permission not in (Permission.READ, Permission.WRITE):
+        return permission
+    return _apply_rules(permission, rules_of(hass), lambda rules: rules.effective_for_device(hass, device_id).mode)
+
+
+def _device_registry_write(device_id: str, device: Any, access_key: AccessKeyRecord,
+                           hass: HomeAssistant) -> Permission:
+    """resolve_device_registry_write before the global rules."""
     if access_key.pass_through:
         if full_pass_through(access_key, hass):
             return Permission.WRITE
@@ -585,9 +598,16 @@ def resolve_config_entry_registry_write(
         return Permission.WRITE
     if isinstance(access_key, HealthGrantKey):
         scope = access_key.health_scope
-        if any(_health_prohibited(entity_id, access_key, hass) for entity_id in context.entity_ids):
+        # The scan's snapshot, and the guardrails as they are now: an entity hidden since the scan
+        # denies the entry, and a Read-only one caps the repair, as it would for any key.
+        rules = rules_of(hass)
+        live = [rules.effective(hass, entity_id).mode for entity_id in context.entity_ids] \
+            if rules is not None and rules.restricts() else []
+        if RULE_HIDE in live or any(_health_prohibited(entity_id, access_key, hass) for entity_id in context.entity_ids):
             return Permission.DENY
-        return Permission.WRITE if entry_id in scope.write_entries else Permission.READ
+        if entry_id not in scope.write_entries or RULE_READ_ONLY in live:
+            return Permission.READ
+        return Permission.WRITE
     if not context.entity_ids and not context.device_ids:
         return Permission.NO_ACCESS
 
@@ -715,11 +735,14 @@ def assist_expose_check(access_key: AccessKeyRecord, hass: HomeAssistant) -> Cal
 def full_pass_through(access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
     """Whether a key reaches what Home Assistant holds, objects no entity carries included.
 
-    Pass-through with no Assist-exposure filter and no non-administrator household caller. A
-    filtered pass-through key reaches an object only through the entities it can read, so a scope
-    check that pass-through may skip asks this, never the raw flag.
+    Pass-through with no Assist-exposure filter, no non-administrator household caller and no
+    global rule that hides an entity or makes one Read-only. A filtered pass-through key reaches
+    an object only through the entities it can read, so a scope check that pass-through may skip
+    asks this, never the raw flag.
     """
-    return bool(access_key.pass_through) and household_admin_access() and assist_expose_check(access_key, hass) is None
+    rules = rules_of(hass)
+    return (bool(access_key.pass_through) and household_admin_access() and assist_expose_check(access_key, hass) is None
+            and (rules is None or not rules.restricts()))
 
 
 def resolve_read(
@@ -1577,7 +1600,7 @@ def resolve_intent_entities(
 #
 # Firmware-declared actions are esphome.<device_name_with_underscores>_<action_name>. Their
 # schema holds only declared arguments, so they take no entity target and miss the
-# target-flattening path. Authorization is write scope over the owning device, and MESA judges
+# target-flattening path. Authorization is write scope over the owning device, and the guardrails judge
 # every entity of it: an action can drive anything there and act on nothing else.
 # ---------------------------------------------------------------------------
 

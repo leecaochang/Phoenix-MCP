@@ -19,7 +19,7 @@ from .request_authority import check_request_authority
 from .template_snapshots import async_import_template_flow, protect_template, template_snapshot, validate_snapshot
 from .tool_common import _record_version, _tool_error, _tool_success, _tool_uncertain
 from .tools.helper import (
-    _HELPER_MESA_FINGERPRINT, _apply_config_entry_options, _helper_mesa_context, _helper_mesa_error,
+    _HELPER_RULE_FINGERPRINT, _apply_config_entry_options, _helper_rule_context, _helper_rule_error,
     _settings_form_payload, _unwritable_option_entities, _scoped_helper_create_scope_error,
 )
 
@@ -46,7 +46,7 @@ def validate_restore_scope(snapshot: dict, access_key, hass: HomeAssistant) -> N
 
 
 async def restore_template(
-    snapshot: dict, access_key, hass: HomeAssistant, data, *, mesa_fingerprint: str | None = None,
+    snapshot: dict, access_key, hass: HomeAssistant, data, *, rule_fingerprint: str | None = None,
 ) -> tuple[dict, str, str]:
     """Restore one qualified helper through HA flows, retaining partial effects.
 
@@ -79,7 +79,7 @@ async def restore_template(
             settings.update({k: None for k in current.options if k not in options})
             async with protect_template(hass, data, access_key, current, tool, source=snapshot) as rid:
                 result = await _apply_config_entry_options(
-                    {"entry_id": original_id, "settings": settings, _HELPER_MESA_FINGERPRINT: mesa_fingerprint},
+                    {"entry_id": original_id, "settings": settings, _HELPER_RULE_FINGERPRINT: rule_fingerprint},
                     access_key, hass, data, record_history=False, recovery_before=existing,
                 )
                 check_request_authority()
@@ -98,12 +98,11 @@ async def restore_template(
                 return result
         if _unwritable_option_entities(options, access_key, hass, template_type=options["template_type"]):
             raise ConfigurationRecoveryError("Template references are outside current write authority.")
-        mesa = _helper_mesa_context(data, access_key, [expected["entity_id"]], action="create",
-                                   service_data={"helper_type": "template"}, session_id=tool)
-        if isinstance(mesa, tuple):
-            return mesa
-        if mesa.decision == "deny":
-            return _helper_mesa_error(mesa)
+        rule_context = _helper_rule_context(data, access_key, [expected["entity_id"]], action="create")
+        if isinstance(rule_context, tuple):
+            return rule_context
+        if rule_context.decision == "deny":
+            return _helper_rule_error(rule_context)
         registry = er.async_get(hass)
 
         def absent():
@@ -130,9 +129,8 @@ async def restore_template(
             rid = await recovery.begin(f"config_entry:{original_id}", tool, access_key.id, None, source=snapshot, expected=snapshot)
             await recovery.mark(rid, "dispatching")
             absent()
-            fresh_mesa = _helper_mesa_context(data, access_key, [expected["entity_id"]], action="create",
-                                             service_data={"helper_type": "template"}, session_id=tool)
-            if isinstance(fresh_mesa, tuple) or fresh_mesa != mesa:
+            fresh_rule = _helper_rule_context(data, access_key, [expected["entity_id"]], action="create")
+            if isinstance(fresh_rule, tuple) or fresh_rule != rule_context:
                 await recovery.mark(rid, "not_applied")
                 raise ConfigurationRecoveryError("Template safety policy changed before creation.")
             flow_result = await hass.config_entries.flow.async_configure(flow_id, payload)
@@ -151,9 +149,8 @@ async def restore_template(
             validate_restore_scope(snapshot, access_key, hass)
             if resolve_registry_access(entity.entity_id, access_key, hass) != Permission.WRITE:
                 raise PermissionError("Forbidden.")
-            post_mesa = _helper_mesa_context(data, access_key, [entity.entity_id, expected["entity_id"]], action="create",
-                                            service_data={"helper_type": "template"}, session_id=tool)
-            if isinstance(post_mesa, tuple) or post_mesa.decision == "deny":
+            post_rule = _helper_rule_context(data, access_key, [entity.entity_id, expected["entity_id"]], action="create")
+            if isinstance(post_rule, tuple) or post_rule.decision == "deny":
                 raise ConfigurationRecoveryError("The replacement helper requires manual safety review.")
             occupied = registry.async_get(expected["entity_id"])
             if ((occupied is not None and occupied.id != entity.id)

@@ -18,7 +18,7 @@ from homeassistant.components.template import config_flow as template_flow
 
 _TEMPLATE_OPTIONS_SECTION = getattr(template_flow, "CONF_ADDITIONAL_OPTIONS", "advanced_options")
 
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 from custom_components.phoenix_mcp.const import HELPER_TEMPLATE_MAX_CHARS
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -40,7 +40,7 @@ def agent(**caps):
 
 
 def runtime():
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 def steps(expression, **extra):

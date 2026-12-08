@@ -5,7 +5,7 @@ voice agent is fully configured, that drives Assist with Phoenix's own model loo
 counterpart to the llm.API bridge in assist_api.py. Assist pipelines name it by its entity ID;
 one that still names the config entry, as before the entity existed, is moved to it.
 
-Every tool dispatches through tool_dispatch._dispatch_mcp, so scope, MESA, approvals and audit
+Every tool dispatches through tool_dispatch._dispatch_mcp, so scope, guardrails, approvals and audit
 apply. A confirm-gated action degrades to queued and a turn never blocks. The key, provider
 and model are GlobalSettings.voice_agent_*.
 """

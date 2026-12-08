@@ -212,7 +212,7 @@ class PendingApproval:
         public_args = scrub_sign_in_structure(self.args)
         if isinstance(public_args, dict):
             # Leading-underscore arguments are executor-only approval bindings
-            # (MESA/context/private identity hashes), not operator input. Keep
+            # (guardrail/context/private identity hashes), not operator input. Keep
             # them durably for replay but never project them through the admin
             # API or Details view.
             public_args = {

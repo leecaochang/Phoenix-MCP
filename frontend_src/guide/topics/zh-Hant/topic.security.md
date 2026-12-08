@@ -129,6 +129,6 @@ Phoenix 依你提供的位址存取本機 Ollama 伺服器或 OpenAI 相容伺�
 
 其他設定、日誌和{{label:accessKeys.archivedTitle}}中的金鑰會保留。要同時移除 Phoenix 的資料，請在刪除整合前使用{{label:settings.dataCard}}中的 **{{label:settings.wipeCoreLabel}}**。
 
-「{{label:settings.wipeCoreLabel}}」會留下安全副本、行事曆變更記錄和儀表板資源記錄。除非你同時選擇[{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa)，它也會留下 MESA 策略。刪除整合後，請刪除 `.storage` 資料夾中所有以 `phoenix_mcp` 開頭的剩餘檔案。
+「{{label:settings.wipeCoreLabel}}」會留下安全副本、行事曆變更記錄和儀表板資源記錄。除非你同時選擇[{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules)，它也會留下護欄。刪除整合後，請刪除 `.storage` 資料夾中所有以 `phoenix_mcp` 開頭的剩餘檔案。
 
 相關：[移除 Phoenix MCP](guide:topic.install#removing)、[{{label:settings.wipeCoreLabel}}](guide:window.settingsSafety#wipe-core)

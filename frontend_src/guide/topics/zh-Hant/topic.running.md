@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.running", "title": "執行 Phoenix", "parent": "topic.about", "order": 50, "keywords": ["維運", "日常", "監控", "自動化"], "sectionKeywords": { "sensors": ["感測器", "遙測", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "狀態", "實體 ID", "裝置", "統計"], "events": ["事件", "自動化觸發器", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "事件資料"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "手機通知", "行動應用程式", "通知核准"], "mesa-events": ["phoenix_mcp_mesa_blocked", "phoenix_mcp_mesa_lease_expired"], "notifications": ["notification_id", "持續性通知", "關閉"], "storage": [".storage", "檔案", "備份", "phoenix_mcp_audit", "phoenix_mcp_conversations"] } }
+{ "id": "topic.running", "title": "執行 Phoenix", "parent": "topic.about", "order": 50, "keywords": ["維運", "日常", "監控", "自動化"], "sectionKeywords": { "sensors": ["感測器", "遙測", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "狀態", "實體 ID", "裝置", "統計"], "events": ["事件", "自動化觸發器", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "事件資料"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "手機通知", "行動應用程式", "通知核准"], "rule-events": ["phoenix_mcp_rule_blocked", "護欄", "rule_applied"], "notifications": ["notification_id", "持續性通知", "關閉"], "storage": [".storage", "檔案", "備份", "phoenix_mcp_audit", "phoenix_mcp_conversations"] } }
 ---
 Phoenix 會向 Home Assistant 新增一些內容，幫助你觀察它並圍繞它實現自動化。每個存取金鑰都會取得感測器，Phoenix 會觸發事件並顯示通知。
 
@@ -79,10 +79,11 @@ mode: queued
 
 相關：[核准如何運作](guide:topic.approvalLifecycle)、[安全副本](guide:topic.configurationHistory#recovery)
 
-### MESA {#mesa-events}
+### 護欄 {#rule-events}
 
-- `phoenix_mcp_mesa_blocked`：MESA 拒絕了對某個實體的操作，一次呼叫中每個被拒絕的實體觸發一次。資料：`access_key_id`、`access_key_name`、`entity_id`、`rule_applied`、`timestamp`。
-- `phoenix_mcp_mesa_lease_expired`：MESA 租約結束。資料：`lease_id`、`entities`、`reason`、`timestamp`。原因為 `natural_expiry`、`early_release` 或 `session_terminated`。
+- `phoenix_mcp_rule_blocked`：護欄拒絕了一項操作。每個被拒絕的實體觸發一次事件。資料：`access_key_id`、`access_key_name`、`entity_id`、`rule_applied`、`timestamp`。
+
+對於適用於該實體的護欄，`rule_applied` 為 `rule:hide` 或 `rule:read_only`；對於沒有登錄檔條目的{{label:rules.modeConfirm}}實體，則為 `rule:confirm_unbound`。對於沒有實體的裝置或整合，它為 `rule:unresolved_device` 或 `rule:unresolved_config_entry`，`entity_id` 則為裝置 ID 或整合的條目 ID。
 
 ## 通知 {#notifications}
 
@@ -93,7 +94,7 @@ Phoenix 可以顯示 Home Assistant 通知，自動化也可以關閉它們：
 
 ## Phoenix 把資料儲存在哪裡 {#storage}
 
-Phoenix 會把資料儲存在 Home Assistant 的 `.storage` 資料夾中，檔名以 `phoenix_mcp` 開頭。它們儲存存取金鑰、設定、AI 提供者帳戶、OAuth 登入、MESA 策略、稽核日誌、{{label:conversations.title}}、變更歷史、安全副本和路由統計。
+Phoenix 會把資料儲存在 Home Assistant 的 `.storage` 資料夾中，檔名以 `phoenix_mcp` 開頭。它們儲存存取金鑰、設定、AI 提供者帳戶、OAuth 登入、護欄、稽核日誌、{{label:conversations.title}}、變更歷史、安全副本和路由統計。
 
 {{label:settings.healthLabel}}也在這裡儲存它的結果、設定、排除項目、已忽略的發現、{{label:health.placesTitle}}，以及目前有效的健康檢查存取。安全檢查下載的位置資料則放在設定資料夾中的 `.cache/phoenix_mcp` 裡。
 

@@ -13,7 +13,7 @@
 
 Phoenix MCP works differently from other Home Assistant MCP servers. Instead of starting with full access, it starts with none. You create an access key for each task, and the key can reach only the tools and entities you choose. To an agent, an entity it can't reach looks the same as one that doesn't exist.
 
-An extra safety layer, [MESA](https://github.com/leecaochang/mesa-core), can make an entity confirm-only or off-limits whatever an access key allows. Agents never need a long-lived access token (LLAT), which would give them your full account access.
+Guardrails can make an entity, device, area, or integration confirm-only, read-only, or hidden from every agent, whatever an access key allows. Agents never need a long-lived access token (LLAT), which would give them your full account access.
 
 - Changes can be previewed and approved first, and most can be undone.
 - Designed to minimize tool calls, so complex queries finish faster.
@@ -27,7 +27,7 @@ An extra safety layer, [MESA](https://github.com/leecaochang/mesa-core), can mak
 
 Phoenix MCP runs entirely inside Home Assistant, with no separate service to deploy. It works with 27 API providers, including local servers such as Ollama, llama.cpp, and vLLM, and the panel is available in 16 languages.
 
-A guided setup takes you from install to a working agent within minutes. Behind it are 184 tools for reading, controlling, and authoring your configuration. The panel uses a familiar windowed interface. Full documentation is built in.
+A guided setup takes you from install to a working agent within minutes. Behind it are 178 tools for reading, controlling, and authoring your configuration. The panel uses a familiar windowed interface. Full documentation is built in.
 
 ## Screenshots
 

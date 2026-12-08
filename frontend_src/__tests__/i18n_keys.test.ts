@@ -78,7 +78,7 @@ function collectLiterals(): Set<string> {
 // approval's summary_key, its friendly title/body, or a chat event's code).
 // No literal for each catalog entry exists here.
 const BACKEND_NAMED = [
-  "diff.", "approvalSummary.", "version.", "mesaSuggestion.", "agentchat.notice.",
+  "diff.", "approvalSummary.", "version.", "agentchat.notice.",
   "agentchat.progress.", "adminError.", "oauth.problem.",
   "settings.provider", "settings.agentcliApiKey", "settings.agentcliBaseUrl",
   "settings.agentcliServerUrl", "settings.agentcliZai", "settings.agentcliAccountId", "settings.agentcliAzure",
@@ -144,7 +144,6 @@ describe("i18n keys", () => {
       Object.keys(catalog).filter((k) => k.startsWith(prefix)).length;
     expect(count("diff.")).toBeGreaterThan(50);
     expect(count("version.")).toBeGreaterThan(10);
-    expect(count("mesaSuggestion.")).toBeGreaterThan(10);
     expect(count("agentchat.progress.")).toBeGreaterThan(4);
     expect(count("agentchat.notice.")).toBeGreaterThan(3);
     expect(count("adminError.")).toBeGreaterThan(15);

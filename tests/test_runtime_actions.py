@@ -15,8 +15,6 @@ from homeassistant.setup import async_setup_component
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.version_store import VersionStore
 from tests.runtime_fixtures import with_expected_hash
@@ -40,7 +38,6 @@ async def runtime(hass, access_key_store):
     access_key.permissions = PermissionTree(domains={
         domain: PermissionNode(state="GREEN") for domain in ("script", "automation", "scene", "input_boolean")
     }, entities={"script.hidden": PermissionNode(state="RED")})
-    access_key_store.get_settings().mesa_mode = "off"
     data = PhoenixData(store=access_key_store, rate_limiter=MagicMock(), audit=MagicMock())
     hass.data[DOMAIN] = data
     assert await async_setup_component(hass, "input_boolean", {"input_boolean": {"runtime_marker": {}}})
@@ -154,11 +151,8 @@ async def test_scene_activation_and_read_only_refusal(hass, runtime):
     assert hass.states.get("input_boolean.runtime_marker").state == "on"
 
 
-def _profile(data, entity_id, mode):
-    data.mesa.store.set(entity_id, SemanticProfile.from_dict(
-        entity_id, {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}},
-        default_origin=MetadataOrigin.USER,
-    ))
+async def _rule(hass, data, entity_id, mode):
+    await data.rules.async_set(hass, "entities", entity_id, mode)
 
 
 @pytest.mark.parametrize("domain,service,entity_id", [
@@ -167,12 +161,11 @@ def _profile(data, entity_id, mode):
     ("automation", "trigger", "automation.runtime_automation"),
     ("scene", "turn_on", "scene.runtime_scene"),
 ])
-@pytest.mark.parametrize("mode", ["read_only", "prohibited", "confirm"])
-async def test_runtime_actions_preserve_mesa_and_approval_gates(hass, runtime, domain, service, entity_id, mode):
+@pytest.mark.parametrize("mode", ["read_only", "hide", "confirm"])
+async def test_runtime_actions_preserve_rule_and_approval_gates(hass, runtime, domain, service, entity_id, mode):
+    """Read-only and Hide refuse a runtime action, Confirm queues one an approval re-checks."""
     access_key, data = runtime
-    data.store.get_settings().mesa_mode = "enforced"
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _profile(data, entity_id, mode)
+    await _rule(hass, data, entity_id, mode)
     args = _args(domain, service, entity_id)
     result, outcome, _ = await _call_tool("dry_run_service", args, access_key, hass, data)
     expected = "pending_approval" if mode == "confirm" else "denied"
@@ -181,10 +174,10 @@ async def test_runtime_actions_preserve_mesa_and_approval_gates(hass, runtime, d
     assert outcome == expected, result
     if mode == "confirm":
         approval = data.store.get_pending_approvals()[-1]
-        _profile(data, entity_id, "prohibited")
+        await _rule(hass, data, entity_id, "hide")
         result, outcome, _ = await async_execute_approved_tool(approval["tool_name"], approval["args"], access_key, hass, data)
         assert outcome == "denied" and result["isError"]
-        _profile(data, entity_id, "confirm")
+        await _rule(hass, data, entity_id, "confirm")
         result, outcome, _ = await async_execute_approved_tool(approval["tool_name"], approval["args"], access_key, hass, data)
         assert outcome == "allowed" and not result.get("isError"), result
         access_key.permissions.entities[entity_id] = PermissionNode(state="RED")
@@ -192,20 +185,21 @@ async def test_runtime_actions_preserve_mesa_and_approval_gates(hass, runtime, d
         assert outcome == "denied" and result["isError"]
 
 
-async def test_named_script_rechecks_binding_after_mesa_wait(hass, runtime, monkeypatch):
-    from custom_components.phoenix_mcp import mesa
+async def test_named_script_rechecks_binding_after_the_rule_gate_waits(hass, runtime, monkeypatch):
+    """A script whose registry identity changed while the rule gate ran is refused."""
+    from custom_components.phoenix_mcp import rules_gate
     from custom_components.phoenix_mcp.tools import service as service_tools
 
     access_key, data = runtime
     entered, release = asyncio.Event(), asyncio.Event()
-    apply_mesa = mesa.async_apply_mesa_to_call
+    apply_rules = rules_gate.async_apply_rules_to_call
 
-    async def paused_mesa(*args, **kwargs):
+    async def paused_rules(*args, **kwargs):
         entered.set()
         await release.wait()
-        return await apply_mesa(*args, **kwargs)
+        return await apply_rules(*args, **kwargs)
 
-    monkeypatch.setattr(service_tools, "async_apply_mesa_to_call", paused_mesa)
+    monkeypatch.setattr(service_tools, "async_apply_rules_to_call", paused_rules)
     task = asyncio.create_task(_call_tool("call_service", _args("script", "visible", "script.visible"), access_key, hass, data))
     try:
         await asyncio.wait_for(entered.wait(), 1)
@@ -222,9 +216,7 @@ async def test_named_script_rechecks_binding_after_mesa_wait(hass, runtime, monk
 
 async def test_named_script_approval_rechecks_registry_binding(hass, runtime):
     access_key, data = runtime
-    data.store.get_settings().mesa_mode = "enforced"
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _profile(data, "script.visible", "confirm")
+    await _rule(hass, data, "script.visible", "confirm")
     seen = []
     hass.bus.async_listen("runtime_script", callback(lambda event: seen.append(event)))
     args = _args("script", "visible", "script.visible")

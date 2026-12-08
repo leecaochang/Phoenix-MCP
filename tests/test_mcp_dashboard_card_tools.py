@@ -272,7 +272,7 @@ class TestCardOpValidationBeforeGate:
                 self._p = v
 
             def get_settings(self):
-                return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+                return SimpleNamespace(notify_on_approval=True)
 
         h, _light = lovelace_env
         await _seed(h)

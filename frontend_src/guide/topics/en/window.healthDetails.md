@@ -45,7 +45,7 @@ Related: [Verdicts on a finding](guide:topic.healthVerdicts)
 
 The toolbar shows the actions that apply to this finding. For a row of several findings, its actions apply to all of them at once.
 
-- Select **{{label:health.toolAsk}}** to have the Health agent propose a fix for your approval. When Phoenix has no fix, the agent explains the finding instead. If MESA prohibits a device, the agent can't see its finding, so fix it yourself.
+- Select **{{label:health.toolAsk}}** to have the Health agent propose a fix for your approval. If Phoenix has no fix, the agent explains the finding instead. If a guardrail hides a device, the agent can't see it, so fix that finding yourself.
 - To fix it yourself, select **{{label:health.toolOpenInHa}}**. For a finding about one of Phoenix's own access keys, select **{{label:health.viewAccessKey}}** instead and fix the key in {{label:shell.tabAccessKeys}}.
 - After you fix something yourself, select **{{label:health.checkAgain}}** to scan this finding's category again. If Health access is off, Phoenix asks you to start it first.
 - After you queue a fix, **{{label:health.reviewApproval}}** opens its request in {{label:shell.tabApprovals}}.

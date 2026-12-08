@@ -86,7 +86,7 @@ def _admit(hass: HomeAssistant, key: AccessKeyRecord) -> tuple[PhoenixData, list
     store.set_pending_approvals.side_effect = lambda approvals: pending.__setitem__(slice(None), approvals)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore(), mesa=None)
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
     hass.data[DOMAIN] = data
     request_authority.set(RequestAuthority(hass, data, key.id, key.access_key_hash))
     return data, pending

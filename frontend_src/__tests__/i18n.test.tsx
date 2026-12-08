@@ -58,8 +58,8 @@ describe("t", () => {
   it("preserves leading and trailing whitespace exactly", () => {
     // Several catalog strings are sentence fragments whose spacing is what
     // joins them to their neighbour; losing it silently changes the rendering.
-    primeTranslations({ mesa: { prefix: "Current filter: " } });
-    expect(t("mesa.prefix")).toBe("Current filter: ");
+    primeTranslations({ filter: { prefix: "Current filter: " } });
+    expect(t("filter.prefix")).toBe("Current filter: ");
   });
 });
 
@@ -86,9 +86,9 @@ describe("tn", () => {
 
   it("renders shipped Russian and Polish forms for representative counts", () => {
     primeTranslations(ru.panel, "ru");
-    expect(tn("mesa.countDevice", 21)).toBe("Устройство: 21");
-    expect(tn("mesa.countDevice", 22)).toBe("Устройства: 22");
-    expect(tn("mesa.countDevice", 25)).toBe("Устройств: 25");
+    expect(tn("common.resultCount", 21)).toBe("21 результат");
+    expect(tn("common.resultCount", 22)).toBe("22 результата");
+    expect(tn("common.resultCount", 25)).toBe("25 результатов");
 
     primeTranslations(pl.panel, "pl");
     expect(tn("selectBy.entities", 2)).toBe("2 encje");

@@ -40,7 +40,6 @@ from custom_components.phoenix_mcp.const import (
     DOMAIN, FLOW_PROGRESS_WAIT_SECONDS, HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
 )
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
 from custom_components.phoenix_mcp.request_authority import AuthorityChangedError, _approved_exec_ctx, execution_guard
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools.discovery import _repair_ref
@@ -62,13 +61,12 @@ async def _data(hass) -> tuple[PhoenixData, list]:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.side_effect = lambda: pending
     store.set_pending_approvals.side_effect = lambda rows: pending.__setitem__(slice(None), rows)
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass,
-                       mesa=await async_setup_mesa(hass, "off"))
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass)
     hass.data[DOMAIN] = data
     return data, pending
 
@@ -695,7 +693,8 @@ async def test_inspect_needs_the_capability_and_complete_write_scope(hass, repai
     assert _AnswerFlow.answers == [] and _open_flows(hass) == 0
 
 
-async def test_a_mesa_deny_refuses_inspect_before_any_flow_opens(hass, repair_home, strings):
+async def test_a_rule_deny_refuses_inspect_before_any_flow_opens(hass, repair_home, strings):
+    """A guardrail refusal of the integration action stops an inspect before any flow opens."""
     _entry, entity_id = repair_home
     data, _ = await _data(hass)
     key = _key(entity_id)

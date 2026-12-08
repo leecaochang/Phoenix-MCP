@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.about", "title": "關於 Phoenix MCP", "order": 1, "keywords": ["介紹", "概覽", "是什麼", "入門", "MCP"], "sectionKeywords": { "ways": ["agent chat", "外部應用程式", "Claude", "ChatGPT", "用戶端"], "checks": ["能力", "權限", "MESA", "核准", "層"], "token": ["長期存取權杖", "LLAT", "權杖"], "start": ["精靈", "設定智慧體", "第一步"] } }
+{ "id": "topic.about", "title": "關於 Phoenix MCP", "order": 1, "keywords": ["介紹", "概覽", "是什麼", "入門", "MCP"], "sectionKeywords": { "ways": ["agent chat", "外部應用程式", "Claude", "ChatGPT", "用戶端"], "checks": ["能力", "權限", "護欄", "核准", "層"], "token": ["長期存取權杖", "LLAT", "權杖"], "start": ["精靈", "設定智慧體", "第一步"] } }
 ---
 Phoenix MCP 讓 AI 智慧體安全地在你的 Home Assistant 中工作。每個智慧體都有自己的存取金鑰，由你決定該金鑰可以檢視和執行什麼。
 
@@ -17,10 +17,10 @@ Phoenix MCP 讓 AI 智慧體安全地在你的 Home Assistant 中工作。每個
 
 1. 能力：金鑰整體上可以做哪類事情，例如控制裝置或編輯自動化。每項能力可設為{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。
 2. 權限：金鑰可以檢視和變更哪些分區、裝置和實體。
-3. MESA：對每個裝置要多謹慎：讓智慧體操作、先詢問你，還是不讓它碰。預設它大多只發警告。[{{label:settings.mesaModeEnforced}}](guide:window.settingsSafety#mesa-mode) 會阻止禁止的操作，部分操作需你核准，但它[並未涵蓋所有操作](guide:topic.mesaCoverage#coverage)。
-4. 核准：設為{{label:caps.modeConfirm}}的能力所做的變更，或 MESA 扣下交給你決定的變更，會等待你核准。
+3. [護欄](guide:workspace.guardrails)：針對任何域、分區、整合、裝置或實體的規則。每條規則規定智慧體可以變更該項、必須先詢問你、只能讀取它，還是看不到它。護欄適用於每個金鑰。
+4. 核准：設為{{label:caps.modeConfirm}}的能力所做的變更，或護欄扣下交給你決定的變更，會等待你核准。
 
-相關：[智慧體可以做什麼](guide:topic.tools)、[安全](guide:topic.security)、[執行 Phoenix](guide:topic.running)、[管理 API](guide:topic.adminApi)、[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)、[權限如何判定](guide:topic.permissionResolution)、[MESA 如何決定](guide:topic.mesaRules)、[核准如何運作](guide:topic.approvalLifecycle)
+相關：[智慧體可以做什麼](guide:topic.tools)、[安全](guide:topic.security)、[執行 Phoenix](guide:topic.running)、[管理 API](guide:topic.adminApi)、[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)、[權限如何判定](guide:topic.permissionResolution)、[適用哪條護欄](guide:window.guardrails#which-rule)、[核准如何運作](guide:topic.approvalLifecycle)
 
 ## 為什麼不用長期存取權杖 {#token}
 

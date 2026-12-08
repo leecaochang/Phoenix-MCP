@@ -20,7 +20,7 @@ The kill switch cuts off every way an AI can reach your home through Phoenix. It
 
 ## What keeps working {#keeps}
 
-This panel keeps working, so you can review what happened and turn the switch off again. You can still restore a change in {{label:shell.tabChanges}}, edit MESA profiles, and see or remove the apps signed in to a key. {{label:settings.injectLabel}} keep working too.
+This panel keeps working, so you can review what happened and turn the switch off again. You can still restore a change in {{label:shell.tabChanges}}, change guardrails, and see or remove the apps signed in to a key. {{label:settings.injectLabel}} keep working too.
 
 In the Health workspace, you can still read the last results, ignore findings, change [{{label:health.scopeTitle}}](guide:window.healthScope) and the Health settings, and clear the results.
 

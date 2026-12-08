@@ -29,7 +29,6 @@ if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
     from .health.manager import HealthManager
-    from .mesa import MesaRuntime, MesaStorage
     from .logger_control import LoggerOverrideManager
     from .tools.calendar import CalendarWriteJournal
 
@@ -56,9 +55,6 @@ class DurableState:
     oauth_grants: OAuthGrantStore = field(default_factory=OAuthGrantStore)
     health: HealthStore = field(default_factory=HealthStore)
     rules: GlobalRules = field(default_factory=GlobalRules)
-    # Set by the first load that succeeds. A load that failed leaves nothing here, so the
-    # next reload reads the file again, which is how a repaired store comes back.
-    mesa: MesaStorage | None = None
     # Claims stay valid across a reload because the handlers that hold them keep
     # running: an execution marker with a claim here has not been interrupted.
     approvals_in_progress: set[str] = field(default_factory=set)
@@ -111,13 +107,6 @@ class PhoenixData:
     # The global rules every access key is held to. __init__ supplies the persistent
     # rules; direct constructions start with none, in memory.
     rules: GlobalRules = field(default_factory=GlobalRules)
-    # MESA semantic-safety runtime (store, resolver, enforcer, validator).
-    # None only if MESA setup failed; views guard accordingly.
-    mesa: MesaRuntime | None = None
-    # Distinguishes an explicit MESA-off configuration from a runtime that
-    # failed to initialize. State-changing MESA gates fail closed only for the
-    # latter while advisory or enforced mode remains configured.
-    mesa_setup_failed: bool = False
     # Process-global manager is also kept under its own hass.data key, so a
     # Phoenix config-entry reload cannot strand a timed logger restoration.
     logger_control: LoggerOverrideManager | None = None
@@ -150,7 +139,7 @@ class PhoenixData:
     entity_tree_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Serializes a global-settings write with the live registrations it changes.
     # The access-key-store lock protects persistence only; releasing it before route,
-    # Assist, MESA, or injector reconciliation lets an older PATCH finish after a
+    # Assist or injector reconciliation lets an older PATCH finish after a
     # newer one and put runtime state back on the obsolete generation.
     settings_update_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     # Keyed by access key name slug; values are the list of PhoenixAccessKeySensor instances.

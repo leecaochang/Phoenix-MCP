@@ -30,7 +30,7 @@ class FixBinding:
 class HealthScope:
     """The scan-time reach of a Health grant.
 
-    ``prohibited`` holds MESA Prohibited entity ids, unreadable to the grant. The write sets
+    ``prohibited`` holds the entity ids a guardrail hides, unreadable to the grant. The write sets
     hold exactly the objects open findings' fixes change; everything else readable is READ.
     """
 

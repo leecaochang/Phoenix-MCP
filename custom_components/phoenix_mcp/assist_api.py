@@ -2,7 +2,7 @@
 
 Registers an ``llm.API`` whose tools are the surface of one admin-chosen access key,
 re-resolved on every instance build and call. Calls flow through ``_dispatch_mcp``, so scope,
-MESA, approvals and audit apply. A per-call key copy sets ``confirm_inline_wait_seconds`` to
+guardrails, approvals and audit apply. A per-call key copy sets ``confirm_inline_wait_seconds`` to
 0, so a turn never blocks.
 
 Parameters are built with ``probatio.from_openapi``, which keeps the original schema;

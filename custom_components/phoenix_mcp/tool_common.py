@@ -44,13 +44,11 @@ from .const import (
 )
 from .config_recovery import ConfigurationRecoveryError
 from .conversation_log import record_event, json_size
-from .mesa_audit import note_mesa_advisory
 from .device_semantics import (
     DeviceRegistrySnapshot,
     effective_entity_area_id,
 )
-from .mesa import mesa_confirm_preview
-from .helpers import log_fail_open
+from .rules_gate import confirm_preview
 from .helpers import content_hash, log_internal_failure
 from .catalog_text import version_summary_fields as _version_summary
 from .approvals import DiffSource, _resolve_diff, async_evaluate_capability
@@ -295,7 +293,7 @@ _REVIEW_SECTIONS = {
     "entities": "each entity in the batch with its own change",
     "relationships": "what uses the target (automations, scripts, dashboards)",
     "phoenix_configuration": "Phoenix MCP settings that name the target",
-    "mesa": "the MESA safety rule for the target",
+    "rules": "the guardrail that holds the target",
     "warning": "a warning about the action",
 }
 
@@ -470,13 +468,13 @@ _CAP_FORBIDDEN_MESSAGE = (
     "your tool list (reconnect) if it changed, or ask the operator to grant it."
 )
 
-# A MESA policy refusal of every target an action had left after Phoenix's own
-# scope checks. Unlike a capability denial, neither reconnecting nor
-# get_capability_summary changes it, so it says so instead of sending the agent
-# there. MESA only ever sees permitted targets, so naming it reveals nothing hidden.
-MESA_DENIED_MESSAGE = (
-    "Blocked by MESA policy for these targets. This is not a capability: reconnecting or "
-    "get_capability_summary will not change it; only the operator's MESA policy can."
+# A guardrail refusal of every target an action had left after Phoenix's own scope checks.
+# Unlike a capability denial, neither reconnecting nor get_capability_summary changes it, so it
+# says so instead of sending the agent there. Guardrails only ever see permitted targets, so
+# naming them reveals nothing hidden.
+RULE_DENIED_MESSAGE = (
+    "Refused by the owner's guardrails for these targets. This is not a capability: reconnecting or "
+    "get_capability_summary will not change it; only the owner can change a guardrail."
 )
 
 
@@ -615,21 +613,6 @@ async def _await_inline_confirm(
     # Rejected, cancelled, or approved with no stored result: report the outcome
     # without re-queuing (the original action must never be retried).
     return _tool_inline_resolved(latest), "pending_approval", resource
-
-
-def _with_mesa_advisory(result: tuple[dict, str, str], warnings: list[str]) -> tuple[dict, str, str]:
-    """Add MESA's advisory warnings to a successful JSON tool result."""
-    content, outcome, resource = result
-    if not warnings or content.get("isError"):
-        return result
-    try:
-        body = json.loads(content["content"][0]["text"])
-    except (KeyError, IndexError, TypeError, ValueError):
-        return result
-    if not isinstance(body, dict):
-        return result
-    _add_mesa_advisory(body, warnings)
-    return _tool_success(json.dumps(body, default=str)), outcome, resource
 
 
 async def _pending_or_inline(
@@ -1047,50 +1030,37 @@ def _truncate(text: str, max_chars: int = MAX_DIFF_INLINE_BYTES) -> str:
     return text[:max_chars] + f"\n... ({len(text) - max_chars} more characters)"
 
 
-def _add_mesa_advisory(body: dict, warnings: list[str]) -> None:
-    """Put MESA's advisory warnings on a tool result and flag its audit row."""
-    body["mesa_advisory"] = warnings
-    note_mesa_advisory(warnings)
-
-
-def _mesa_confirm_annotation(
+def _rule_confirm_annotation(
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
     groups: list[tuple[str, str, list[str]]],
 ) -> dict | None:
-    """Return the MESA context block for a capability-gate approval diff, or None.
+    """The guardrail block of a capability-gate approval diff, or None when no target is on Confirm.
 
-    Approving a gated call also satisfies MESA's confirm, so the record says so, shaped like
-    build_mesa_service_diff's block. None when nothing is MESA-confirm or on any failure.
+    Approving the gated call also satisfies the Confirm guardrails, so the record says so,
+    shaped like build_rules_service_diff's block.
     """
-    try:
-        data = hass.data.get(DOMAIN)
-        if data is None:
-            return None
-        confirm: list[str] = []
-        rest: list[str] = []
-        for domain, service, ents in groups:
-            if not ents:
-                continue
-            gated = mesa_confirm_preview(
-                data, access_key,
-                domain=domain, service=service, service_data={}, entities=list(ents),
-            )
-            confirm.extend(gated)
-            rest.extend(e for e in ents if e not in gated)
-        if not confirm:
-            return None
-        return {
-            "confirm_entities": confirm,
-            "allowed_entities": rest,
-            "warnings": [
-                "Approving also satisfies the MESA confirmation for the entities "
-                "listed under MESA confirm; no separate MESA approval will be queued."
-            ],
-        }
-    except Exception as exc:  # annotation only; never block the gate diff
-        log_fail_open(_LOGGER, "the approval diff does not name the entities MESA would confirm", exc)
+    data = hass.data.get(DOMAIN)
+    if data is None:
         return None
+    confirm: list[str] = []
+    rest: list[str] = []
+    for _domain, _service, ents in groups:
+        if not ents:
+            continue
+        gated = confirm_preview(data, access_key, list(ents))
+        confirm.extend(gated)
+        rest.extend(e for e in ents if e not in gated)
+    if not confirm:
+        return None
+    return {
+        "confirm_entities": confirm,
+        "allowed_entities": rest,
+        "warnings": [
+            "Approving also satisfies the Confirm guardrail of the entities listed under Confirm; "
+            "no separate approval will be queued."
+        ],
+    }
 
 
 def _resolve_area_id(entry: Any, devices: DeviceRegistrySnapshot) -> str | None:
@@ -1102,7 +1072,7 @@ def _resolve_area_id(entry: Any, devices: DeviceRegistrySnapshot) -> str | None:
     return effective_entity_area_id(entry, devices)
 
 
-async def _create_registry_mesa_approval(
+async def _create_registry_rule_approval(
     hass: HomeAssistant,
     data: PhoenixData,
     access_key: AccessKeyRecord,
@@ -1114,7 +1084,7 @@ async def _create_registry_mesa_approval(
     client_ip: str | None,
     cap_name: str = "cap_registry_write",
 ) -> tuple[dict, str, str]:
-    """Create the normal registry approval when only MESA requires confirm."""
+    """Create the normal registry approval when only a Confirm guardrail asks for one."""
 
     async with data.store.async_lock:
         check_request_authority()

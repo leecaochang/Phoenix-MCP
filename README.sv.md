@@ -11,7 +11,7 @@
 
 Phoenix MCP fungerar annorlunda än andra MCP-servrar för Home Assistant. I stället för att börja med full åtkomst börjar det helt utan. Du skapar en åtkomstnyckel för varje uppgift, och nyckeln når bara de verktyg och entiteter du väljer. För en agent ser en entitet den inte kommer åt likadan ut som en som inte finns.
 
-Ett extra säkerhetslager, [MESA](https://github.com/leecaochang/mesa-core), kan göra en entitet bekräftelsepliktig eller helt förbjuden, oavsett vad en åtkomstnyckel tillåter. Agenter behöver aldrig en långlivad åtkomsttoken (LLAT), som skulle ge dem full åtkomst till ditt konto.
+Skyddsräcken kan göra en entitet, enhet, ett område eller en integration bekräftelsepliktig, skrivskyddad eller dold för alla agenter, oavsett vad en åtkomstnyckel tillåter. Agenter behöver aldrig en långlivad åtkomsttoken (LLAT), som skulle ge dem full åtkomst till ditt konto.
 
 - Ändringar kan förhandsgranskas och godkännas först, och de flesta kan ångras.
 - Utformad för att minimera verktygsanrop, så att komplexa frågor blir klara snabbare.
@@ -25,7 +25,7 @@ Ett extra säkerhetslager, [MESA](https://github.com/leecaochang/mesa-core), kan
 
 Phoenix MCP körs helt inne i Home Assistant, utan någon separat tjänst att driftsätta. Det fungerar med 27 API-leverantörer, inklusive lokala servrar som Ollama, llama.cpp och vLLM, och panelen finns på 16 språk.
 
-En guidad konfiguration tar dig från installation till en fungerande agent på några minuter. Bakom den finns 184 verktyg för att läsa, styra och skapa din konfiguration. Panelen har ett välbekant fönsterbaserat gränssnitt. Fullständig dokumentation finns inbyggd.
+En guidad konfiguration tar dig från installation till en fungerande agent på några minuter. Bakom den finns 178 verktyg för att läsa, styra och skapa din konfiguration. Panelen har ett välbekant fönsterbaserat gränssnitt. Fullständig dokumentation finns inbyggd.
 
 ## Skärmbilder
 

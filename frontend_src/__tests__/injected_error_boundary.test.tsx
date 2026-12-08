@@ -8,18 +8,19 @@ vi.mock("../api", () => ({ api: {
   getAgentCliProviders: vi.fn().mockResolvedValue({ instances: [] }),
   getSettings: vi.fn().mockResolvedValue({ kill_switch: false, agentcli_memory_chars: 960000 }),
   getEntityTree: vi.fn().mockResolvedValue({}),
-  getMesaVocabulary: vi.fn().mockResolvedValue({ canonical_tags: [] }),
+  getRules: vi.fn().mockResolvedValue({ rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} }, unreadable: null, integration_names: {} }),
+  getEntityRule: vi.fn().mockResolvedValue({ entity_id: "light.test", mode: "allow", level: null, key: null, inherited: { mode: "allow", level: null, key: null } }),
 }, setHass: vi.fn() }));
 vi.mock("../components/AgentCliWindow", () => ({
   AgentCliWindow: () => { if (state.broken) throw new Error("fixture render failure"); return <p>Recovered chat</p>; },
   focusAgentCliPopup: vi.fn().mockReturnValue(false),
 }));
-vi.mock("../views/MesaView", () => ({
-  ProfileEditor: () => { if (state.broken) throw new Error("fixture render failure"); return <p>Recovered editor</p>; },
+vi.mock("../components/RuleSelector", () => ({
+  RuleSelector: () => { if (state.broken) throw new Error("fixture render failure"); return <p>Recovered guardrail</p>; },
 }));
 import { api } from "../api";
 import { hideAgentChat, showAgentChat } from "../inject/AgentChatWindow";
-import { QUICK_ADD_TAG } from "../inject/QuickAdd";
+import { RULE_POPOVER_TAG } from "../inject/RulePopover";
 
 afterEach(async () => {
   await act(async () => { hideAgentChat(); document.body.replaceChildren(); });
@@ -42,13 +43,13 @@ it("keeps the chat open, saying why, when its first load fails, and loads on Try
   expect(host.shadowRoot?.textContent).toContain("Recovered chat");
 });
 
-it.each(["chat", "quickadd"])("keeps the %s root mounted with a working retry control", async surface => {
+it.each(["chat", "guardrail"])("keeps the %s root mounted with a working retry control", async surface => {
   state.broken = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
   let host!: HTMLElement;
   await act(async () => {
     if (surface === "chat") { showAgentChat("token"); host = document.body.lastElementChild as HTMLElement; }
-    else { host = document.createElement(QUICK_ADD_TAG); host.setAttribute("key", "light.test"); document.body.append(host); }
+    else { host = document.createElement(RULE_POPOVER_TAG); host.setAttribute("key", "light.test"); document.body.append(host); }
   });
   await waitFor(() => expect(host.shadowRoot?.querySelector('[role="alert"]')).not.toBeNull());
   expect(host.isConnected).toBe(true);
@@ -56,5 +57,5 @@ it.each(["chat", "quickadd"])("keeps the %s root mounted with a working retry co
   expect([...host.shadowRoot!.querySelectorAll("button")].some(button => button.textContent === "Close")).toBe(true);
   state.broken = false;
   await act(async () => fireEvent.click(host.shadowRoot!.querySelector("button")!));
-  await waitFor(() => expect(host.shadowRoot?.textContent).toContain(surface === "chat" ? "Recovered chat" : "Recovered editor"));
+  await waitFor(() => expect(host.shadowRoot?.textContent).toContain(surface === "chat" ? "Recovered chat" : "Recovered guardrail"));
 });

@@ -210,7 +210,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 
 - 解除金鑰與{{label:settings.assistCard}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:settings.aiDecisionsHeading}}的關聯。
 - 移除 Phoenix 為該金鑰建立的任何 Assist 管線，以及任何{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}實體。
-- 取消該金鑰排隊的核准，並釋放其 MESA 租約。
+- 取消該金鑰排隊的核准。
 - 捨棄其速率限制狀態和請求計數，並移除其感測器。
 - 結束該金鑰的每個 OAuth 登入。
 - 觸發 `phoenix_mcp_access_key_revoked` 事件，包含 `access_key_id`、`access_key_name`、`revoked_by` 和 `timestamp`。
@@ -326,7 +326,9 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 | `outcome` | 以下之一：`allowed`、`denied`、`not_found`、`rate_limited`、`not_implemented`、`invalid_request`、`pending_approval`、`cancelled`、`unknown`。 |
 | `ip` | 符合用戶端 IP 包含此文字的列。 |
 
-每一列有 `request_id`、`timestamp`、`access_key_id`、`access_key_name`、`method`、`resource`、`outcome`、`client_ip` 和 `pass_through`。設定後，列還會包含 `payload`、`mesa_advisory`、`preset`、`stale_tools_advisory`、`ha_user_id` 和 `originating_access_key_id`。
+每一列有 `request_id`、`timestamp`、`access_key_id`、`access_key_name`、`method`、`resource`、`outcome`、`client_ip` 和 `pass_through`。列還可能包含 `payload`、`preset`、`stale_tools_advisory`、`ha_user_id` 和 `originating_access_key_id`。
+
+由早期版本的 Phoenix 寫入的列還可能包含 `mesa_advisory`，Phoenix 已不再設定它。
 
 由 OAuth 登入發出的請求所寫入的條目還有 `oauth_app`，包含該登入的 `name` 和 `host`。
 

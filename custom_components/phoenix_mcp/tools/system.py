@@ -23,8 +23,6 @@ from ..capability import access_key_has_write_scope, effective_cap, effective_ca
 from ..redaction import build_safe_config
 from ..home_companion import is_companion
 from ..household_authority import household_tool_access
-from ..mesa_audit import request_context
-from ..mesa_tools import async_call_mesa_tool, mesa_tool_defs
 from ..policy_engine import Permission, resolve_read, scrub_sensitive_attributes
 from ..request_authority import AuthorityChangedError, check_request_authority, mark_dispatch_started, write_boundary
 from ..template_render import async_render_template_for_access_key, TemplateRenderError
@@ -55,17 +53,16 @@ def _tool_gate_map(
     # household-restricted tool, or a missing system surface; the last also gets an
     # unavailable_reasons group, since an operator can grant a capability but not a missing add-on.
     # call_service and Hass* tools show usable with write scope though a target may still hit a
-    # physical or dual gate or MESA confirm.
+    # physical or dual gate or a Confirm guardrail.
     if is_companion(access_key):
         return {"usable": [tool["name"] for tool in build_mcp_tool_list(access_key, data)],
                 "needs_approval": [], "unavailable": []}
     has_write = access_key_has_write_scope(access_key)
-    mesa_defs = mesa_tool_defs() if data.mesa is not None else []
     usable: list[str] = []
     needs_approval: list[str] = []
     unavailable: list[str] = []
     reasons: dict[str, str] = {}
-    for tool_def in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS) + mesa_defs:
+    for tool_def in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS):
         name = tool_def["name"]
         internal_name = _NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(name, name)
         caps = _tool_required_caps(tool_def)
@@ -339,19 +336,3 @@ async def _tool_watch_entity(
         if until_state is not None:
             body["reached"] = True
     return _tool_success(json.dumps(body, default=str)), "allowed", entity_id
-
-
-async def _tool_mesa(
-    args: dict,
-    access_key: AccessKeyRecord,
-    hass: HomeAssistant,
-    data: PhoenixData,
-    request_id: str = "",
-    client_ip: str | None = None,
-    *,
-    mesa_tool_name: str,
-) -> tuple[dict, str, str]:
-    """Adapter for the mesa_* tools, whose entry point takes the name first."""
-
-    with request_context(access_key, request_id, client_ip):
-        return await async_call_mesa_tool(mesa_tool_name, args, access_key, hass, data, request_id)

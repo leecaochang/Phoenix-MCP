@@ -39,8 +39,7 @@ jobs:
           import custom_components.phoenix_mcp as package
 
           prefix = f"{package.__name__}."
-          names = sorted(module.name for module in pkgutil.walk_packages(package.__path__, prefix)
-                         if ".mesa_core" not in module.name)
+          names = sorted(module.name for module in pkgutil.walk_packages(package.__path__, prefix))
           for name in names:
               importlib.import_module(name)
           print(f"Imported {len(names)} Phoenix modules on Home Assistant 2026.11.0")

@@ -19,15 +19,14 @@ from custom_components.phoenix_mcp.access_key_store import (
 )
 from custom_components.phoenix_mcp.const import DOMAIN, SET_ENTITY_MAX_BATCH
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
-from custom_components.phoenix_mcp.tools.registry import _REGISTRY_MESA_FINGERPRINT
+from custom_components.phoenix_mcp.rules_gate import evaluate_registry_action
+from custom_components.phoenix_mcp.tools.registry import _REGISTRY_RULE_FINGERPRINT
 from custom_components.phoenix_mcp.version_store import VersionStore
 
 _GATE = "custom_components.phoenix_mcp.tools.registry._gate"
-_MESA_APPROVAL = "custom_components.phoenix_mcp.tools.registry._create_registry_mesa_approval"
-_FINGERPRINTS = "_registry_mesa_fingerprints"
+_RULE_APPROVAL = "custom_components.phoenix_mcp.tools.registry._create_registry_rule_approval"
+_FINGERPRINTS = "_registry_rule_fingerprints"
 
 
 def _key(*, cap: str = "allow", entities: dict[str, str] | None = None) -> AccessKeyRecord:
@@ -41,31 +40,22 @@ def _key(*, cap: str = "allow", entities: dict[str, str] | None = None) -> Acces
     )
 
 
-def _profile(key: str, mode: str, reason: str = "Bulk test") -> SemanticProfile:
-    return SemanticProfile.from_dict(
-        key,
-        {"semantic_profile": {"operational_boundaries": {"control_mode": mode, "control_reason": reason}}},
-        default_origin=MetadataOrigin.USER,
-    )
-
-
 def _body(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
 
 
-async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
+async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
     history = MagicMock()
     history.async_save = AsyncMock()
     data = PhoenixData(
-        store=store, rate_limiter=MagicMock(), audit=MagicMock(),
-        mesa=await async_setup_mesa(hass, mesa_mode), versions=VersionStore(history),
+        store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass, versions=VersionStore(history),
     )
     hass.data[DOMAIN] = data
     return data
@@ -164,13 +154,14 @@ async def test_a_confirm_key_gets_one_approval_for_the_entities_that_passed(hass
     assert label.label_id in er.async_get(hass).async_get(two).labels
 
 
-async def test_one_mesa_confirm_entity_sends_the_whole_batch_to_one_approval(hass: HomeAssistant, lights):
+async def test_one_confirm_entity_sends_the_whole_batch_to_one_approval(hass: HomeAssistant, lights):
+    """A Confirm rule on one entity sends the whole batch to one approval."""
     one, two, _three, _sensor = lights
-    data = await _data(hass, "enforced")
-    data.mesa.store.set(one, _profile(one, "confirm"))
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", one, "confirm")
     create = AsyncMock(return_value=({"content": [{"type": "text", "text": "{}"}]}, "pending_approval", "approval:2"))
 
-    with patch(_GATE, AsyncMock(return_value=None)), patch(_MESA_APPROVAL, create):
+    with patch(_GATE, AsyncMock(return_value=None)), patch(_RULE_APPROVAL, create):
         _content, outcome, _ = await _call_tool(
             "set_entity", {"entity_ids": [one, two], "changes": {"enabled": False}}, _key(), hass, data,
         )
@@ -180,18 +171,19 @@ async def test_one_mesa_confirm_entity_sends_the_whole_batch_to_one_approval(has
     assert registry.async_get(one).disabled_by is None and registry.async_get(two).disabled_by is None
     saved = create.await_args.kwargs["args"]
     assert saved["entity_ids"] == [one, two] and list(saved[_FINGERPRINTS]) == [one]
-    mesa = create.await_args.kwargs["diff"]["preview"]["mesa"]
-    assert [(row["entity_id"], row["decision"]) for row in mesa] == [(one, "confirm")]
+    rules = create.await_args.kwargs["diff"]["preview"]["rules"]
+    assert [(row["entity_id"], row["decision"]) for row in rules] == [(one, "confirm")]
 
     result, outcome, _ = await async_execute_approved_tool("set_entity", saved, _key(), hass, data)
     assert outcome == "allowed" and _body(result)["succeeded"] == 2
     assert registry.async_get(one).disabled_by is er.RegistryEntryDisabler.USER
 
 
-async def test_a_mesa_refusal_stays_on_its_own_row(hass: HomeAssistant, lights):
+async def test_a_rule_refusal_stays_on_its_own_row(hass: HomeAssistant, lights):
+    """A read-only entity is refused on its own row while the rest of the batch applies."""
     one, two, _three, _sensor = lights
-    data = await _data(hass, "enforced")
-    data.mesa.store.set(one, _profile(one, "prohibited"))
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", one, "read_only")
 
     content, outcome, _ = await _call_tool(
         "set_entity", {"entity_ids": [one, two], "changes": {"enabled": False}}, _key(), hass, data,
@@ -199,17 +191,17 @@ async def test_a_mesa_refusal_stays_on_its_own_row(hass: HomeAssistant, lights):
 
     body = _body(content)
     assert outcome == "allowed" and body["succeeded"] == 1
-    assert body["entities"][1]["entity_id"] == one and "MESA blocked" in body["entities"][1]["refused"]
+    assert body["entities"][1]["entity_id"] == one and "read-only" in body["entities"][1]["refused"].lower()
     assert er.async_get(hass).async_get(one).disabled_by is None
 
 
 async def test_an_approved_batch_rechecks_each_entity_and_never_widens(hass: HomeAssistant, lights):
+    """An approved batch re-checks scope per entity and never applies past what it named."""
     one, two, three, _sensor = lights
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
     key = _key()
-    data.mesa.store.set(one, _profile(one, "confirm"))
-    from custom_components.phoenix_mcp.mesa import evaluate_registry_action
-    fingerprint = evaluate_registry_action(data, key, one, action="disable", session_id="t").profile_fingerprint
+    await data.rules.async_set(hass, "entities", one, "confirm")
+    fingerprint = evaluate_registry_action(data, key, one, action="disable").profile_fingerprint
     saved = {"entity_ids": [one, two], "enabled": False, _FINGERPRINTS: {one: fingerprint}}
     key.permissions.entities[two] = PermissionNode(state="RED")
 
@@ -226,20 +218,20 @@ async def test_an_approved_batch_rechecks_each_entity_and_never_widens(hass: Hom
 
 
 async def test_a_fingerprint_for_one_entity_never_confirms_another(hass: HomeAssistant, lights):
+    """A Confirm fingerprint saved for one entity does not satisfy the Confirm rule of another."""
     one, two, _three, _sensor = lights
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
     key = _key()
-    data.mesa.store.set(one, _profile(one, "confirm", "First reason"))
-    data.mesa.store.set(two, _profile(two, "confirm", "Second reason"))
-    from custom_components.phoenix_mcp.mesa import evaluate_registry_action
-    fingerprint = evaluate_registry_action(data, key, one, action="disable", session_id="t").profile_fingerprint
-    assert fingerprint != evaluate_registry_action(data, key, two, action="disable", session_id="t").profile_fingerprint
+    await data.rules.async_set(hass, "entities", one, "confirm")
+    await data.rules.async_set(hass, "entities", two, "confirm")
+    fingerprint = evaluate_registry_action(data, key, one, action="disable").profile_fingerprint
+    assert fingerprint != evaluate_registry_action(data, key, two, action="disable").profile_fingerprint
 
     result, _outcome, _ = await async_execute_approved_tool(
         "set_entity", {"entity_ids": [one, two], "enabled": False, _FINGERPRINTS: {one: fingerprint}}, key, hass, data,
     )
 
-    assert "MESA blocked" in _body(result)["entities"][1]["refused"]
+    assert "approval" in _body(result)["entities"][1]["refused"]
     assert er.async_get(hass).async_get(two).disabled_by is None
 
 
@@ -248,7 +240,7 @@ async def test_an_agent_cannot_send_the_fingerprints(hass: HomeAssistant, lights
     content, outcome, _ = await _call_tool(
         "set_entity",
         {"entity_ids": lights[:1], "changes": {"enabled": False}, _FINGERPRINTS: {lights[0]: "x"},
-         _REGISTRY_MESA_FINGERPRINT: "x"},
+         _REGISTRY_RULE_FINGERPRINT: "x"},
         _key(), hass, data,
     )
     assert outcome == "invalid_request" and "Unknown argument" in content["content"][0]["text"]

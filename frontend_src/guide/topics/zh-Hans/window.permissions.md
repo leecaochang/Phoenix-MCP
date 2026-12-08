@@ -1,5 +1,5 @@
 ---
-{ "id": "window.permissions", "title": "{{label:accessKeys.permissionsTree}}", "parent": "workspace.accessKeys", "order": 4, "keywords": ["实体", "设备", "域", "授权", "范围"], "sectionKeywords": { "states": ["读取", "写入", "拒绝访问", "N R W D"], "select-by": ["区域", "标签", "集成", "房间"], "hints": ["实体提示", "备注"], "clear-all": ["重置权限"], "pass-through": ["限定范围模式"] } }
+{ "id": "window.permissions", "title": "{{label:accessKeys.permissionsTree}}", "parent": "workspace.accessKeys", "order": 4, "keywords": ["实体", "设备", "域", "授权", "范围"], "sectionKeywords": { "states": ["读取", "写入", "拒绝访问", "N R W D"], "select-by": ["区域", "标签", "集成", "房间"], "hints": ["实体提示", "备注"], "clear-all": ["重置权限"], "pass-through": ["限定范围模式"], "guardrails": ["徽章", "确认", "只读", "隐藏"] } }
 ---
 决定密钥可以访问哪些设备和实体，以及它只能读取还是也可以控制。除非创建时就设为直通密钥，否则新密钥在你在权限树中授予内容之前无法访问任何东西。
 
@@ -48,11 +48,11 @@
 
 提示只是建议，绝不授予访问权限。智能体及其模型提供商会收到它们，因此绝不要在提示中填写机密。把实体设回 N 会删除此密钥自己的提示。
 
-## MESA 策略 {#mesa-link}
+## 护栏 {#guardrails}
 
-行上的 **+** 或 **MESA** 按钮会打开该域、设备或实体的 MESA 策略。
+域、设备或实体名称后面的小徽章显示适用于它的护栏，可能是它自己的，也可能是继承的。处于{{label:rules.modeAllow}}的行不显示徽章。护栏适用于每个密钥，无论此树允许什么。
 
-相关：[MESA](guide:workspace.mesa)
+相关：[{{label:workspace.guardrails}}](guide:window.guardrails)
 
 ## {{label:workspace.clearAllPermissions}} {#clear-all}
 

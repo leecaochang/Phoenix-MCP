@@ -191,7 +191,7 @@ Makes this entity the default in Home Assistant for Evaluate actions that name n
 
 The access key that lets Evaluate actions run. It's separate from the {{label:settings.aiTaskCard}} key. It must be active and have {{label:caps.cap_service_response.label}} set to {{label:caps.modeAllow}}. A pass-through key counts as having that setting.
 
-Entity permissions and MESA don't apply here: the action has no target entity and changes nothing.
+Entity permissions and guardrails don't apply to Evaluate actions, because those actions have no target entity and change nothing.
 
 ### {{label:routingStats.aiTaskTitle}} {#ai-decisions-statistics}
 

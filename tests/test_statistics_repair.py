@@ -1,4 +1,4 @@
-"""repair_statistic against a real Recorder: adjust, clear and relabel, approval, scope, MESA and restore."""
+"""repair_statistic against a real Recorder: adjust, clear and relabel, approval, scope, guardrails and restore."""
 
 from __future__ import annotations
 
@@ -23,8 +23,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 )
 from custom_components.phoenix_mcp.const import DOMAIN, STATISTIC_REPAIR_BINDING
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools import statistics_repair
 from custom_components.phoenix_mcp.tools.restore import async_restore_version
@@ -55,16 +53,15 @@ def _key(*, cap: str = "allow", state: str = "GREEN", pass_through: bool = False
         permissions=PermissionTree(domains={"sensor": PermissionNode(state=state)}))
 
 
-async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
+async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(),
-                       mesa=await async_setup_mesa(hass, mesa_mode))
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass)
     hass.data[DOMAIN] = data
     return data
 
@@ -315,42 +312,36 @@ async def test_an_adjustment_in_a_convertible_unit_is_converted_by_core(recorder
     assert await _sums(hass, start) == [0, 10, 10, 20]
 
 
-def _profile(key: str, mode: str) -> SemanticProfile:
-    return SemanticProfile.from_dict(
-        key, {"semantic_profile": {"operational_boundaries": {"control_mode": mode, "control_reason": "Meter"}}},
-        default_origin=MetadataOrigin.USER)
-
-
-async def test_mesa_prohibited_blocks_and_confirm_asks(recorder_mock, hass):
+async def test_a_read_only_rule_blocks_and_confirm_asks(recorder_mock, hass):
+    """Read-only refuses a repair of the statistic's entity; Confirm sends it to an approval."""
     start = await _meter(hass)
-    data = await _data(hass, "enforced")
-    data.mesa.store.set(METER, _profile(METER, "prohibited"))
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", METER, "read_only")
     content, outcome, _ = await _call(hass, _adjust(start), data=data)
-    assert outcome == "denied" and "MESA blocked" in content["content"][0]["text"]
+    assert outcome == "denied" and "read-only" in content["content"][0]["text"].lower()
 
-    data.mesa.store.set(METER, _profile(METER, "confirm"))
+    await data.rules.async_set(hass, "entities", METER, "confirm")
     create = AsyncMock(return_value=({"content": [{"type": "text", "text": "{}"}]}, "pending_approval", "a"))
-    with patch("custom_components.phoenix_mcp.tools.statistics_repair._create_registry_mesa_approval", create):
+    with patch("custom_components.phoenix_mcp.tools.statistics_repair._create_registry_rule_approval", create):
         _content, outcome, _ = await _call(hass, _adjust(start), data=data)
     assert outcome == "pending_approval" and create.await_args.kwargs["cap_name"] == "cap_statistics_write"
     assert await _sums(hass, start) == [0, 10, 1000, 1010]
 
 
-async def test_the_approval_page_names_a_stateless_statistic_mesa_warns_about(recorder_mock, hass):
-    """A statistic with no state is no entity the key can read, so the agent's MESA text hides it;
+async def test_the_approval_page_names_a_stateless_statistic_a_rule_holds(recorder_mock, hass):
+    """A statistic with no state is no entity the key can read, so the agent's guardrail text hides it;
     the administrator's approval page names it (reported from the Approvals workspace)."""
     await _meter(hass, state=False)
-    data = await _data(hass, "advisory")
-    data.mesa.store.set(METER, _profile(METER, "confirm"))
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", METER, "confirm")
     gate = AsyncMock(return_value=({"content": [{"type": "text", "text": "{}"}]}, "pending_approval", "a"))
     with patch(_GATE, gate):
         _content, outcome, _ = await _call(hass, {"statistic_id": METER, "operation": "clear"},
                                            _key(cap="confirm", pass_through=True), data)
     assert outcome == "pending_approval"
-    mesa = gate.await_args.kwargs["diff"]()["preview"]["mesa"]
-    assert mesa["warnings"] == [f"{METER}: this action is marked 'confirm' by MESA; proceeding because MESA is in "
-                                "advisory mode (it would require admin approval under enforced mode)."]
-    assert "<redacted" not in json.dumps(mesa)
+    rules = gate.await_args.kwargs["diff"]()["preview"]["rules"]
+    assert rules["decision"] == "confirm" and METER in rules["reason"]
+    assert "<redacted" not in json.dumps(rules)
 
 
 async def test_without_the_recorder_a_repair_is_refused_not_raised(hass):

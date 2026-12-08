@@ -3,6 +3,7 @@ import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { AttentionList, useAttention } from "../components/AttentionPanel";
 import { api } from "../api";
 import type { AttentionItem } from "../types";
+import { t } from "../i18n";
 
 vi.mock("../api", () => ({ api: { listAttention: vi.fn(), reviewAttention: vi.fn() } }));
 const item: AttentionItem = { kind: "agent", id: "request", tool: "call_service", access_key_name: "Kitchen assistant", started_at: "2026-10-03T00:00:00Z", dispatch_result: "received" };
@@ -43,7 +44,7 @@ it("keeps the confirmation, busy, until the review is saved", async () => {
 it("names the request and offers to show it in the Audit Log", async () => {
   const onShowRequest = vi.fn();
   const view = render(<AttentionPanel onShowRequest={onShowRequest} />);
-  await view.findByText(/Check a previous action|MESA could not start|Could not load/);
+  await view.findByText(/Check a previous action|Could not load/);
   // The request id is on the card: it is what ties the item to its audit row.
   expect(view.getByText("request")).toBeVisible();
   fireEvent.click(view.getByRole("button", { name: "Show in Audit Log" }));
@@ -61,7 +62,7 @@ it("labels a calendar item's ID as a calendar receipt, not a request", async () 
 
 it("asks for the acknowledgement in place and never repeats an action", async () => {
   const view = render(<AttentionPanel />);
-  await view.findByText(/Check a previous action|MESA could not start|Could not load/);
+  await view.findByText(/Check a previous action|Could not load/);
   expect(view.getByText(/Home Assistant answered/)).toBeVisible();
   // Mark Reviewed opens the confirmation; it does not review on its own.
   fireEvent.click(view.getByRole("button", { name: "Mark Reviewed" }));
@@ -79,7 +80,7 @@ it("asks for the acknowledgement in place and never repeats an action", async ()
 
 it("cancels the confirmation without reviewing", async () => {
   const view = render(<AttentionPanel />);
-  await view.findByText(/Check a previous action|MESA could not start|Could not load/);
+  await view.findByText(/Check a previous action|Could not load/);
   fireEvent.click(view.getByRole("button", { name: "Mark Reviewed" }));
   fireEvent.click(within(view.getByRole("group", { name: "Mark Reviewed" })).getByRole("button", { name: "Cancel" }));
   expect(view.queryByRole("group", { name: "Mark Reviewed" })).toBeNull();
@@ -90,7 +91,7 @@ it("cancels the confirmation without reviewing", async () => {
 it("keeps a failed review visible with a clear retry path", async () => {
   vi.mocked(api.reviewAttention).mockRejectedValue(new Error("The review could not be saved."));
   const view = render(<AttentionPanel />);
-  await view.findByText(/Check a previous action|MESA could not start|Could not load/);
+  await view.findByText(/Check a previous action|Could not load/);
   fireEvent.click(view.getByRole("button", { name: "Mark Reviewed" }));
   fireEvent.click(view.getByRole("checkbox", { name: "I checked the action outcome" }));
   fireEvent.click(within(view.getByRole("group", { name: "Mark Reviewed" })).getByRole("button", { name: "Mark Reviewed" }));
@@ -100,12 +101,12 @@ it("keeps a failed review visible with a clear retry path", async () => {
 
 it("shows infrastructure help without offering acknowledgement", async () => {
   vi.mocked(api.listAttention).mockResolvedValue({ items: [
-    { kind: "mesa", id: "mesa" }, { kind: "mesa_rename", id: "mesa_rename" }, { kind: "calendar_storage", id: "calendar_storage" }, { kind: "audit_storage", id: "audit_storage" },
+    { kind: "rules_unreadable", id: "rules_unreadable" }, { kind: "calendar_storage", id: "calendar_storage" }, { kind: "audit_storage", id: "audit_storage" },
   ] });
   const view = render(<AttentionPanel />);
-  await view.findByText(/Check a previous action|MESA could not start|Could not load/);
-  expect(view.getByText("MESA could not start")).toBeVisible();
-  expect(view.getByText("A renamed entity's profile is not in storage")).toBeVisible();
+  expect(await view.findByText(t("attention.rules_unreadableTitle"))).toBeVisible();
+  expect(view.getByText(t("attention.rules_unreadableHelp"))).toBeVisible();
+  expect(view.getByText("Calendar history could not be read")).toBeVisible();
   expect(view.getByText("The audit log is not reaching storage")).toBeVisible();
   expect(view.queryByRole("checkbox")).toBeNull();
   expect(view.queryByRole("group", { name: "Mark Reviewed" })).toBeNull();
@@ -115,7 +116,7 @@ it("shows infrastructure help without offering acknowledgement", async () => {
 it("does not mistake a failed load for a healthy state", async () => {
   vi.mocked(api.listAttention).mockRejectedValueOnce(new Error("network"));
   const view = render(<AttentionPanel />);
-  await view.findByText(/Check a previous action|MESA could not start|Could not load/);
+  await view.findByText(/Check a previous action|Could not load/);
   expect(view.getByText(/Could not load/)).toBeVisible();
   expect(view.queryByText("Nothing needs attention.")).toBeNull();
   // The list keeps itself up to date, so there is no Refresh button:
@@ -129,7 +130,7 @@ it("discards stale polls after review and unmounted responses", async () => {
   let resolvePoll!: (response: { items: AttentionItem[] }) => void;
   const poll = new Promise<{ items: AttentionItem[] }>(resolve => { resolvePoll = resolve; });
   const view = render(<AttentionPanel />);
-  await view.findByText(/Check a previous action|MESA could not start|Could not load/);
+  await view.findByText(/Check a previous action|Could not load/);
   vi.mocked(api.listAttention).mockReturnValueOnce(poll);
   window.dispatchEvent(new Event("focus"));
   fireEvent.click(view.getByRole("button", { name: "Mark Reviewed" }));

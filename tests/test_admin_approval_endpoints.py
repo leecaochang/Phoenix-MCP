@@ -99,7 +99,6 @@ async def runtime(hass, hass_storage, enable_custom_integrations, hass_client, h
     RUNTIME.__dict__.update(hass=hass, data=hass.data[DOMAIN], client=await hass_client(),
                             admin_id=hass_admin_user.id, claims=claims)
     store = hass.data[DOMAIN].store
-    store.get_settings().mesa_mode = "off"
     audit = hass.data[DOMAIN].audit
     audit.record = MagicMock(wraps=audit.record)
     yield
@@ -830,18 +829,19 @@ class TestApprovalApprove:
         assert rejected["closure_reason"] == "capability_denied"
 
     @pytest.mark.asyncio
-    async def test_approve_mesa_sentinel_cap_skips_effective_cap_recheck(self):
-        from custom_components.phoenix_mcp.const import MESA_APPROVED_EXECUTOR, MESA_CONFIRM_CAP
+    async def test_approve_rule_confirm_cap_skips_effective_cap_recheck(self):
+        """Approving a guardrail Confirm approval skips the capability recheck and runs the executor."""
+        from custom_components.phoenix_mcp.const import RULE_APPROVED_EXECUTOR, RULE_CONFIRM_CAP
 
-        # The MESA sentinel cap is not a real access key capability, so effective_cap
+        # The guardrail Confirm cap is not a real access key capability, so effective_cap
         # would auto-deny it. The approve path must skip that recheck and execute
-        # (MESA re-validation lives inside the executor instead).
-        access_key = _make_access_key("tok-1")  # no mesa cap; effective_cap would be deny
+        # (the guardrails are judged again inside the executor instead).
+        access_key = _make_access_key("tok-1")  # no rule_confirm cap; effective_cap would be deny
         pending = _make_pending(
             "appr_m",
             access_key_id="tok-1",
-            cap_name=MESA_CONFIRM_CAP,
-            tool_name=MESA_APPROVED_EXECUTOR,
+            cap_name=RULE_CONFIRM_CAP,
+            tool_name=RULE_APPROVED_EXECUTOR,
             args={"domain": "light", "service": "turn_on", "entity_id": ["light.a"]},
         )
         _make_store(pending=[pending], access_keys=[access_key])
@@ -849,7 +849,7 @@ class TestApprovalApprove:
         request = _make_admin_request(body=b"{}")
 
         async def _fake_executor(name, args, tok, hass, data):
-            assert name == MESA_APPROVED_EXECUTOR
+            assert name == RULE_APPROVED_EXECUTOR
             return ({"content": [{"type": "text", "text": '{"success": true}'}]}, "allowed", "svc")
 
         with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):

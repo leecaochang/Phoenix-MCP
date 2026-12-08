@@ -29,7 +29,7 @@ from custom_components.phoenix_mcp import access_key_store, tool_catalog
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
 from custom_components.phoenix_mcp.agent_recovery import STORAGE_KEY as RECOVERY_KEY
 from custom_components.phoenix_mcp.approvals import async_create_pending_approval
-from custom_components.phoenix_mcp.const import AUDIT_STORAGE_KEY, DOMAIN, MESA_STORAGE_KEY, STORAGE_KEY
+from custom_components.phoenix_mcp.const import AUDIT_STORAGE_KEY, DOMAIN, RULES_STORAGE_KEY, STORAGE_KEY
 from custom_components.phoenix_mcp.durable_storage import DurableStorageError, DurableStore, ReportingStore
 from custom_components.phoenix_mcp.tool_dispatch import _dispatch_mcp
 
@@ -203,66 +203,44 @@ async def test_setup_reuses_every_storage_owner_across_reload(hass, enable_custo
     new = hass.data[DOMAIN]
     for field in ("store", "audit", "conversations", "versions", "card_catalog", "config_recovery",
                   "agent_recovery", "dashboard_resources", "routing_statistics", "decision_budget",
-                  "calendar_writes", "approvals_in_progress"):
+                  "calendar_writes", "approvals_in_progress", "rules"):
         assert getattr(new, field) is getattr(data, field), field
-    assert new.mesa is not data.mesa
-    for field in ("storage", "backend", "ha_store", "lock"):
-        assert getattr(new.mesa, field) is getattr(data.mesa, field), field
-
-
-async def test_a_retired_mesa_runtime_cannot_drop_a_newer_profile(
-    hass, hass_storage, enable_custom_integrations,
-):
-    entry, data = await _setup(hass)
-    retired = data.mesa
-    assert await hass.config_entries.async_reload(entry.entry_id)
-    await hass.async_block_till_done()
-    current = hass.data[DOMAIN].mesa
-    async with current.lock:
-        current.backend.write("light.new", {"semantic_profile": {}})
-        await current.async_save()
-    async with retired.lock:
-        retired.backend.write("light.old", {"semantic_profile": {}})
-        await retired.async_save()
-    assert sorted(hass_storage[MESA_STORAGE_KEY]["data"]["profiles"]) == ["light.new", "light.old"]
-    assert current.backend.list_keys() == ["light.new", "light.old"]
 
 
 async def test_a_save_begun_before_a_reload_holds_the_lock_the_new_runtime_waits_on(hass, enable_custom_integrations):
+    """The rules outlive a reload, so a change in flight holds the lock the new runtime uses."""
     entry, data = await _setup(hass)
-    async with data.mesa.lock:
+    async with data.rules.lock:
         assert await hass.config_entries.async_reload(entry.entry_id)
         await hass.async_block_till_done()
-        assert hass.data[DOMAIN].mesa.lock.locked()
+        assert hass.data[DOMAIN].rules.lock.locked()
 
 
-async def test_a_reload_retries_a_mesa_store_that_failed_to_load(hass, hass_storage, enable_custom_integrations):
-    """The corrupt-storage message tells the operator to repair the file, then reload."""
-    hass_storage[MESA_STORAGE_KEY] = {"version": 1, "minor_version": 1, "key": MESA_STORAGE_KEY,
-                                      "data": {"profiles": "broken"}}
+async def test_a_reload_retries_a_rules_file_that_failed_to_load(hass, hass_storage, enable_custom_integrations):
+    """The unreadable-rules message tells the operator to repair the file, then reload."""
+    hass_storage[RULES_STORAGE_KEY] = {"version": 1, "minor_version": 1, "key": RULES_STORAGE_KEY,
+                                       "data": {"rules": "broken"}}
     entry, data = await _setup(hass)
-    assert data.mesa is None and data.mesa_setup_failed is True
-    assert hass.data[phoenix._DURABLE_STATE_KEY].mesa is None
-    hass_storage[MESA_STORAGE_KEY]["data"] = {"profiles": {"light.saved": {"semantic_profile": {}}}}
+    assert data.rules.unreadable is not None
+    assert "reload Phoenix MCP" in data.rules.unreadable
+    hass_storage[RULES_STORAGE_KEY]["data"] = {"rules": {"domains": {"lock": "confirm"}}}
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     repaired = hass.data[DOMAIN]
-    assert repaired.mesa_setup_failed is False
-    assert repaired.mesa.backend.list_keys() == ["light.saved"]
-    assert repaired.mesa.storage is hass.data[phoenix._DURABLE_STATE_KEY].mesa
+    assert repaired.rules.unreadable is None
+    assert repaired.rules.own_rule("domains", "lock") == "confirm"
 
 
-async def test_a_new_process_reads_the_mesa_store_again(hass, hass_storage, enable_custom_integrations):
+async def test_a_new_process_reads_the_rules_file_again(hass, hass_storage, enable_custom_integrations):
+    """A fresh process loads the rules a previous one saved."""
     entry, data = await _setup(hass)
-    async with data.mesa.lock:
-        data.mesa.backend.write("light.saved", {"semantic_profile": {}})
-        await data.mesa.async_save()
+    await data.rules.async_set(hass, "domains", "light", "read_only")
     assert await hass.config_entries.async_unload(entry.entry_id)
     hass.data.pop(phoenix._DURABLE_STATE_KEY)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert hass.data[DOMAIN].mesa.storage is not data.mesa.storage
-    assert hass.data[DOMAIN].mesa.backend.list_keys() == ["light.saved"]
+    assert hass.data[DOMAIN].rules is not data.rules
+    assert hass.data[DOMAIN].rules.own_rule("domains", "light") == "read_only"
 
 
 async def test_a_saved_log_reports_a_failed_write_and_a_reservation_refuses_one(hass, enable_custom_integrations):
@@ -634,7 +612,7 @@ def test_setup_imports_alone_fill_the_tool_registries():
     assert fresh["executors"], "no approval executor registered"
     # The Health-only security repair is routed before the registry, like the finding read; only its
     # approved run is an executor.
-    assert set(fresh["executors"]) - set(fresh["handlers"]) == {"call_service_mesa_approved", "fix_security_finding"}
+    assert set(fresh["executors"]) - set(fresh["handlers"]) == {"call_service_rule_approved", "fix_security_finding"}
 
 
 async def test_setup_loads_its_modules_in_the_import_executor(hass, enable_custom_integrations):

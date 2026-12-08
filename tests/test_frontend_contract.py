@@ -241,43 +241,27 @@ def test_confirm_availability_matches_the_frontend_table():
     )
 
 
-_MESA_SCOPE_CONTRACT = os.path.join(
-    os.path.dirname(__file__), "contract", "mesa_scopes.json")
+_RULE_CONTRACT = os.path.join(os.path.dirname(__file__), "contract", "rule_levels.json")
 
 
-def test_mesa_scopes_match_the_frontend_contract():
-    """The inheritance levels are hand-mirrored into the panel in many places.
+def test_rule_levels_and_modes_match_the_frontend_contract():
+    """The guardrail levels and modes are mirrored into the panel's types, tree, and injector.
 
-    The editor's API dispatch, several label maps, the list table and the
-    in-context injector each name the scopes, and most are silent when one is
-    missing. The matching frontend test pins the TS union, the label maps, the
-    list table and the injector against this fixture.
+    The matching frontend test pins the TS unions and label maps against this fixture.
     """
-    from custom_components.phoenix_mcp.const import MESA_SCOPES
+    from custom_components.phoenix_mcp.const import RULE_LEVELS, RULE_MODES
 
-    with open(_MESA_SCOPE_CONTRACT, encoding="utf-8") as f:
-        expected = json.load(f)["mesa_scopes"]
-    assert list(MESA_SCOPES) == expected, (
-        "const.MESA_SCOPES drifted from the frontend contract fixture. Update "
-        "tests/contract/mesa_scopes.json, the MesaProfileScope union, every "
-        "Record keyed by it, and the admin endpoints for the new level."
-    )
+    with open(_RULE_CONTRACT, encoding="utf-8") as f:
+        expected = json.load(f)
+    assert list(RULE_LEVELS) == expected["rule_levels"]
+    assert sorted(RULE_MODES) == sorted(expected["rule_modes"])
 
 
-def test_every_mesa_scope_has_admin_endpoints():
-    """A level with no endpoints is authorable nowhere, which nothing else fails on.
-
-    The panel reaches each level through its own routes, so a scope added to the
-    canonical list without them ships as a dead entry in every picker.
-    """
+def test_every_rule_level_has_admin_endpoints():
+    """Each level is reachable through PUT and DELETE /admin/rules/{level}/{key}."""
     from custom_components.phoenix_mcp.admin.registry import ALL_ADMIN_VIEWS
-    from custom_components.phoenix_mcp.const import MESA_SCOPES
 
     urls = {v.url for v in ALL_ADMIN_VIEWS}
-    # entity profiles live under /mesa/profiles; the rest are named by their level.
-    plural = {"entity": "profiles", "device": "devices", "area": "areas",
-              "integration": "integrations", "domain": "domains"}
-    for scope in MESA_SCOPES:
-        section = plural[scope]
-        assert f"/api/phoenix-mcp/admin/mesa/{section}" in urls, scope
-        assert any(u.startswith(f"/api/phoenix-mcp/admin/mesa/{section}/{{") for u in urls), scope
+    assert "/api/phoenix-mcp/admin/rules" in urls
+    assert "/api/phoenix-mcp/admin/rules/{level}/{key}" in urls
+    assert "/api/phoenix-mcp/admin/rules-effective" in urls

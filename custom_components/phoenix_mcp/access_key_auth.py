@@ -26,7 +26,6 @@ from .helpers import (
     build_error_response, cancel_expiry_timer, dismiss_rate_limit_notification, fire_rate_limit_events,
     get_client_ip, log_request,
 )
-from .mesa import release_access_key_leases
 from .oauth_flow import async_end_sign_ins, bearer_challenge
 from .oauth_grants import secret_hash
 from .voice_agent import async_remove_assist_pipeline
@@ -290,8 +289,6 @@ async def async_archive_expired_access_key(
         dismiss_approval_notification(hass, approval.id)
         fire_approval_resolved_event(hass, approval)
     audit_closed_approvals(data.audit, data.store.get_settings(), changed_approvals)
-    # Advisory leases the access key still held; in-memory, so outside the store lock.
-    release_access_key_leases(data, current.id)
     if data.async_sync_voice_agent is not None:
         data.async_sync_voice_agent()
     if "voice_agent_access_key_id" in _patch:

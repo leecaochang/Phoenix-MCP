@@ -128,16 +128,16 @@ class EditionSpec:
     # Capabilities that let a key restore the edition's recovery records with restore_configuration.
     recovery_caps: tuple[str, ...] = ()
     file_writers: Mapping[tuple[str, str], str] = field(default_factory=lambda: MappingProxyType({}))
-    # For the MESA guards: each mutating tool with no entity for MESA to judge, and each service call
-    # site that actuates no entity, with why ("pro/files.py::_execute_write_file").
     # For the approved-executor sweep: arguments that queue one approval for each edition executor.
     approval_seeds: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
     # ... or why an executor cannot be seeded there, as the sweep's GATE_EXEMPT records it.
     approval_sweep_exempt: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     # The Tool Reference's example call for each of the edition's tools.
     tool_examples: Mapping[str, Mapping[str, Any]] = field(default_factory=lambda: MappingProxyType({}))
-    mesa_exempt_tools: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
-    mesa_exempt_actuators: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    # For the guardrail guards: each mutating tool with no entity for the guardrails to judge, and each
+    # service call site that actuates no entity, with why ("pro/files.py::_execute_write_file").
+    rule_exempt_tools: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
+    rule_exempt_actuators: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}))
     # What yaml_includes asks before refusing an automation, script or scene outside Home Assistant's
     # editor files; None writes only those files. Its methods (named where yaml_includes calls them)
     # admit or refuse a located entry, choose where a new one goes, and rewrite, remove or create a

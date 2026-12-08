@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import importlib
 
-from .const import HEALTH_SECURITY_FIX_TOOL, MESA_APPROVED_EXECUTOR
+from .const import HEALTH_SECURITY_FIX_TOOL, RULE_APPROVED_EXECUTOR
 from .edition import EDITION, check_health_repairs_bound
 from .health.security_fix import execute_security_fix, run_security_fix
-from .tool_defs import MESA_TOOL_NAMES
 from .home_companion_turn import run_request
 from .tool_catalog import (
     _freeze_executor_tracking, _register_companion_turn, _register_executor, _register_security_fix, _register_tool,
@@ -125,11 +124,11 @@ from .tools.registry import (
     _tool_delete_entity, _tool_remove_device, _tool_set_device, _tool_set_entity,
 )
 from .tools.service import (
-    _execute_call_service, _execute_call_service_mesa_approved, _tool_call_service,
+    _execute_call_service, _execute_call_service_rule_approved, _tool_call_service,
 )
 from .tools.system import (
     _execute_restart_ha, _tool_get_capability_summary, _tool_get_config,
-    _tool_get_phoenix_diagnostics, _tool_mesa, _tool_render_template, _tool_restart_ha,
+    _tool_get_phoenix_diagnostics, _tool_render_template, _tool_restart_ha,
     _tool_watch_entity,
 )
 from .tools.todo import _execute_set_todo_item, _tool_get_todo_items, _tool_set_todo_item
@@ -210,9 +209,9 @@ _register_executor("HassSetVolumeRelative", _execute_hass_set_volume_relative)
 _register_executor("HassStopMoving", _execute_hass_stop_moving)
 _register_executor("HassTurnOn", _execute_hass_turn_on)
 _register_executor("HassTurnOff", _execute_hass_turn_off)
-# MESA control_mode:confirm re-execution. Registered but intentionally NOT
+# Re-execution of a call a Confirm guardrail held. Registered but intentionally NOT
 # dispatchable from _call_tool, so only the admin approve path can reach it.
-_register_executor(MESA_APPROVED_EXECUTOR, _execute_call_service_mesa_approved)
+_register_executor(RULE_APPROVED_EXECUTOR, _execute_call_service_rule_approved)
 # ---------------------------------------------------------------------------
 # Tool dispatch registry: each published tool name to its handler. _register_tool reads each
 # handler's parameter names once at import, and _call_tool passes exactly those by keyword.
@@ -405,10 +404,6 @@ _register_tool("add_dashboard_card", _tool_dashboard_card, op="add", tool_name="
 _register_tool("edit_dashboard_card", _tool_dashboard_card, op="edit", tool_name="edit_dashboard_card")
 _register_tool("delete_dashboard_card", _tool_dashboard_card, op="delete", tool_name="delete_dashboard_card")
 _register_tool("patch_dashboard", _tool_patch_dashboard)
-
-# The mesa_* tools take (tool_name, args, ...) and are scoped by mesa_tools.
-for _mesa_tool_name in sorted(MESA_TOOL_NAMES):
-    _register_tool(_mesa_tool_name, _tool_mesa, mesa_tool_name=_mesa_tool_name)
 
 _register_tool("create_calendar_event", _tool_calendar_write, operation="create", tool_name="create_calendar_event")
 _register_tool("update_calendar_event", _tool_calendar_write, operation="update", tool_name="update_calendar_event")

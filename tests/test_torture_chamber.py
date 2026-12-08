@@ -30,7 +30,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
-from custom_components.phoenix_mcp import mesa_tools, policy_engine, tool_catalog, tool_defs
+from custom_components.phoenix_mcp import policy_engine, tool_catalog, tool_defs
 from custom_components.phoenix_mcp.tools import history as history_tools
 from custom_components.phoenix_mcp.tools import service as service_tools
 from custom_components.phoenix_mcp.const import CAPABILITY_NAMES
@@ -63,7 +63,6 @@ def _all_defs() -> list[dict]:
         *tool_defs._ENTITY_TOOL_DEFS,
         *tool_defs._NATIVE_TOOL_DEFS,
         *tool_defs._SYSTEM_TOOL_DEFS,
-        *mesa_tools.mesa_tool_defs(),
     ]
 
 

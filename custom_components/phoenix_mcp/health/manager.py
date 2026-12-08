@@ -34,13 +34,11 @@ from ..const import (
     HEALTH_CLIENT_IP, HEALTH_GRANT_EXTEND_SECONDS, HEALTH_GRANT_MAX_SECONDS, HEALTH_GRANT_SECONDS, HEALTH_KEY_NAME,
     HEALTH_KEY_PREFIX,
 )
-from ..mesa import release_access_key_leases
 from ..time_text import parse_datetime
 from ..tool_dispatch import _dispatch_mcp
 from .fixes import FIX_KINDS, HEALTH_CAPS, HEALTH_FINDING_ARG
 from .mesh import late_mesh_map
 from .model import REVIEW_EXPECTED_SECONDS, HealthModelError
-from .prohibited import mesa_prohibits
 from .report import is_ignored
 from .scan import build_scope, check_section, merge_partial, new_progress, run_scan
 from .scope import EMPTY_SCOPE, FixBinding, HealthScope
@@ -75,7 +73,6 @@ def _apply_caps(key: HealthGrantKey) -> None:
         setattr(key, name, mode)
     # The edition's capabilities its Health fixes need, each at Confirm; the rest stay Deny.
     key.edition_caps = dict(EDITION.health_caps)
-    key.mesa_prohibits = mesa_prohibits
 
 
 def grant_id(user_id: str) -> str:
@@ -233,7 +230,6 @@ class HealthManager:
             if len(self.store.grants) != before:
                 await self.store.async_save()
         self._after_close(changed)
-        release_access_key_leases(data, key_id)
         data.rate_limiter.destroy(key_id)
         for table in (data.rate_limit_notified, data.access_key_counters, data.stale_tools_advised,
                       data.announced_tools):

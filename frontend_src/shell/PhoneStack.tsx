@@ -18,7 +18,6 @@ import { WindowVisibleContext } from "./visibility";
 import { WindowPlaceContext } from "./tools";
 import type { GlobalSettings } from "../types";
 import { ARCHIVED_WINDOW, ATTENTION_WINDOW, SHARED_WINDOWS, WINDOW_CONTENT, WORKSPACES, canAddToMy, windowAvailable, windowTitle, type WindowId } from "./workspaces";
-import type { MesaFindings } from "./mesa";
 import { movedOrder, phoneOrder, withMember, type PhoneLayout } from "./phoneLayout";
 import { PHONE_ROWS, RowLimitContext } from "../ui/table/rowLimit";
 
@@ -168,7 +167,7 @@ function PhoneWindow({ id, workspace, folded, labels, maximized, menu, onFold, o
   );
 }
 
-export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMaximize, showAttention, onCloseAttention, settings, mesa = null,
+export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMaximize, showAttention, onCloseAttention, settings,
   showArchived = false, onCloseArchived, myWindows = [], onAddToMy, onRemoveFromMy, hidden = [], guide }: {
   workspace: WorkspaceId;
   /** The user's arrangement of this workspace; absent until they change it. */
@@ -177,7 +176,7 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
   /** The window maximized over the stack; never saved. */
   maximized?: string | null;
   onMaximize: (id: string | null) => void;
-  showAttention: boolean; settings: GlobalSettings | null; mesa?: MesaFindings | null;
+  showAttention: boolean; settings: GlobalSettings | null;
   /** Closes Needs Attention here, as its close control does on a desktop. */
   onCloseAttention?: () => void;
   /** Whether Show Archived is on: the archived keys head no stack until it is.  */
@@ -201,7 +200,7 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
   const all = phoneOrder(phoneWindows(workspace, myWindows), layout?.order) as WindowId[];
   const windows = all.filter((id) => {
     if (id === ATTENTION_WINDOW) return showAttention;
-    return !hidden.includes(id) && !closed.includes(id) && windowAvailable(id, settings, mesa, showArchived) === true;
+    return !hidden.includes(id) && !closed.includes(id) && windowAvailable(id, settings, showArchived) === true;
   });
   // Needs Attention leads the stack when it is shown, and the others move below it.
   windows.sort((a, b) => Number(b === ATTENTION_WINDOW) - Number(a === ATTENTION_WINDOW));

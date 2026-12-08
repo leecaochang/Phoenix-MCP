@@ -164,8 +164,7 @@ export interface GlobalSettings {
   notify_on_approval: boolean;
   audit_flush_interval: number;
   audit_log_maxlen: number;
-  mesa_mode: MesaMode;
-  mesa_inject_enabled: boolean;
+  rule_buttons_enabled: boolean;
   access_key_presets_enabled: boolean;
   agentcli_memory_chars: number;
   agentcli_max_iterations: number;
@@ -361,78 +360,6 @@ export interface AgentCliInstance {
 /** An account's tool loading: automatic by catalog size, always, or never (unless the provider's cap forces it). */
 export type ToolLoadingMode = "auto" | "always" | "never";
 
-export type MesaMode = "off" | "advisory" | "enforced";
-
-// The inheritance levels a profile can be authored at, most specific first.
-// ONE definition: the editor, its label maps, the list table and the in-context
-// injector all derive from this, so a missing scope fails at compile time, not
-// silently. A contract fixture pins it against the backend's own list.
-// Deployment defaults are not a keyed level and are handled separately.
-export type MesaProfileScope = "entity" | "device" | "area" | "integration" | "domain";
-
-// A MESA profile document (root form): the shape mesa-core serialises and
-// accepts. Kept loose because the kernel is a small fixed subset of a larger
-// optional schema that Phoenix MCP does not re-specify on the frontend.
-export interface MesaProfileDocument {
-  semantic_profile?: Record<string, unknown>;
-  privacy_classification?: Record<string, unknown>;
-  // Provenance. "developer" marks a vendor-supplied profile imported from an
-  // integration's mesa_profile.json sidecar; "user" is panel-authored.
-  metadata_origin?: { source?: string };
-}
-
-export interface MesaProfileListItem {
-  entity_id: string;
-  document: MesaProfileDocument;
-}
-
-export interface MesaProfilesResponse {
-  profiles: MesaProfileListItem[];
-  total_matched: number;
-  has_more: boolean;
-  next_cursor: string | null;
-}
-
-export interface MesaProfileDetail {
-  entity_id: string;
-  stored: MesaProfileDocument | null;
-  effective: MesaProfileDocument;
-  explanation: {
-    entity_id: string;
-    explanation: Array<{
-      field_path: string;
-      effective_value: unknown;
-      provided_by_level: string;
-      provided_by_origin: string;
-      conflict: boolean;
-    }>;
-    conflicts_detected: boolean;
-    warnings: string[];
-  };
-}
-
-export interface MesaValidationIssue {
-  entity_id: string;
-  declared_value: string;
-  automation_id: string;
-  role: string;
-  severity: string;
-  recommendation: string;
-}
-
-// One suggested MESA profile from the admin-side scanner (never auto-applied).
-export interface MesaSuggestion {
-  key: string;
-  signal: "blast_radius" | "naked_risky";
-  scope: "entity" | "domain";
-  subject_id: string;
-  suggested_mode: string;
-  reason: string;
-  reason_key?: string;
-  reason_params?: Record<string, string | number>;
-  evidence: Record<string, unknown>;
-}
-
 export interface CardCatalogEntry {
   type: string;
   name: string | null;
@@ -455,52 +382,6 @@ export interface CardCatalogResponse {
   failed_imports: { url: string; error: string }[];
 }
 
-export interface MesaSuggestionActionResponse {
-  suggestions: MesaSuggestion[];
-  dismissed_suggestions: string[];
-  dismissed?: string;
-  restored?: string | number;
-}
-
-export interface MesaIssuesResponse {
-  issues: MesaValidationIssue[];
-  orphans: string[];
-  orphan_devices: string[];
-  orphan_areas: string[];
-  orphan_integrations: string[];
-  suggestions: MesaSuggestion[];
-  dismissed_suggestions: string[];
-}
-
-export interface MesaPutResponse {
-  entity_id: string;
-  stored: MesaProfileDocument;
-  warnings: MesaValidationIssue[];
-}
-
-// mesa-core portability archive (raw profile documents; shape owned by
-// mesa-core, so the inner sections stay loosely typed).
-export interface MesaExportArchive {
-  mesa_export: {
-    format_version: string;
-    exported_at?: string;
-    mesa_core_version?: string;
-    entities?: Record<string, unknown>;
-    devices?: Record<string, unknown>;
-    domains?: Record<string, unknown>;
-    integrations?: Record<string, unknown>;
-    areas?: Record<string, unknown>;
-    deployment_defaults?: Record<string, unknown>;
-  };
-}
-
-export interface MesaImportResult {
-  imported: number;
-  overwritten: number;
-  skipped_existing: string[];
-  invalid: Record<string, string>;
-}
-
 export interface AuditEntry {
   request_id: string;
   timestamp: string;
@@ -512,7 +393,6 @@ export interface AuditEntry {
   client_ip: string;
   pass_through: boolean;
   payload?: string | null;
-  mesa_advisory?: boolean;
   preset?: string | null;
   stale_tools_advisory?: boolean;
   /** The OAuth sign-in's app when one made the request: its claimed name and checked host. */
@@ -522,6 +402,26 @@ export interface AuditEntry {
   model?: string;
 }
 
+/** A guardrail on one domain, integration, area, device or entity; Inherit is the absence of one. */
+export type RuleMode = "allow" | "confirm" | "read_only" | "hide";
+export type RuleLevel = "entities" | "devices" | "areas" | "integrations" | "domains";
+export type RuleTable = Record<RuleLevel, Record<string, RuleMode>>;
+
+export interface RulesResponse {
+  rules: RuleTable;
+  /** Why the rules file cannot be read, or null. While set, every entity is Read-only. */
+  unreadable: string | null;
+  /** Integration domain to display name, for every integration an entity belongs to. */
+  integration_names: Record<string, string>;
+}
+
+/** The rule that governs one entity or device, and the level and id it is set at (null: no rule). */
+export interface EffectiveRule {
+  mode: RuleMode;
+  level: RuleLevel | "unreadable" | null;
+  key: string | null;
+}
+
 export interface EntityInfo {
   entity_id: string;
   friendly_name: string | null;
@@ -529,6 +429,8 @@ export interface EntityInfo {
   area_id: string | null;
   area_name: string | null;
   labels: { id: string; name: string }[];
+  /** The integration the entity belongs to; null for an entity with no registry entry. */
+  platform?: string | null;
 }
 
 export interface DeviceInfo {
@@ -1017,7 +919,7 @@ export interface ConversationListResponse {
 /** Administrator-visible dispatch metadata, never action payloads. */
 export interface AttentionItem {
   id: string;
-  kind: "agent" | "calendar" | "mesa" | "mesa_rename" | "calendar_storage" | "audit_storage";
+  kind: "agent" | "calendar" | "rules_unreadable" | "calendar_storage" | "audit_storage";
   tool?: string;
   access_key_name?: string;
   started_at?: string;

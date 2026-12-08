@@ -108,7 +108,7 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
         "thread/set_preferred_dataset",
         # Matter through matter_radio.py: one node's diagnostics, a ping of its known addresses, the
         # network map the Matter server keeps (refresh only from scan_radio_network), and a node's
-        # re-interview (reinterview_radio_device, cap_radio_write and MESA). Commissioning, the
+        # re-interview (reinterview_radio_device, cap_radio_write and the guardrails). Commissioning, the
         # commissioning window, fabric removal and credentials stay out.
         "matter/node_diagnostics", "matter/ping_node", "matter/network_topology", "matter/interview_node",
         # Z-Wave's neighbour map through zwave_radio.py: Home Assistant reads it with the radio off and

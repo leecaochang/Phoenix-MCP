@@ -1,6 +1,6 @@
 /**
  * The footer of a list that holds every row already and shows a page of them at a time (Health Findings,
- * MESA Profiles, Suggested Profiles): how many show of how many, and Load More while some are hidden.
+ * and others): how many show of how many, and Load More while some are hidden.
  * Only a list longer than one page has it.
  */
 

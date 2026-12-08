@@ -43,7 +43,7 @@ These choices are kept in this browser.
 
 The line under the title shows the access key, provider, and model in use. Select its triangle to change them.
 
-- **{{label:agentchat.accessKey}}**: the agent can do only what this key's permissions and capabilities allow, and MESA applies as usual.
+- **{{label:agentchat.accessKey}}**: the agent can do only what this key's permissions and capabilities allow, and guardrails apply as usual.
 - **{{label:agentchat.provider}}**: the AI provider account that runs the agent.
 - **{{label:agentchat.model}}**: the model to use, from that account's list. Models that can't use tools are grayed out.
 - **{{label:agentchat.thinking}}** and **{{label:agentchat.temperature}}**: these appear only when the model supports them. {{label:agentchat.thinking}} starts at the model's own level, and you can choose {{label:agentchat.levelOff}} only if the model can turn thinking off. For the provider's default, leave **{{label:agentchat.temperature}}** empty.

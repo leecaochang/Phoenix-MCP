@@ -39,7 +39,7 @@
 
 展开 **{{label:health.sentTitle}}** 可查看 Phoenix 发送给 AI 模型的确切内容。“{{label:health.sentSummary}}”下包含问题类型、计数、名称和审阅给出的一句话理由，但不包含证据或日志摘录。名称或理由中可能含有实体 ID。
 
-“{{label:health.sentReview}}”下包含名称、区域、证据和日志摘录，其中每个电子邮件地址都替换为“[email]”。Phoenix 从不发送有关 MESA 禁止的设备的发现。
+“{{label:health.sentReview}}”下包含名称、区域、证据和日志摘录，其中每个电子邮件地址都替换为“[email]”。Phoenix 从不发送有关护栏隐藏的设备的发现。
 
 对于云端模型，Phoenix 会把日志摘录中的 IP 地址和登录失败的主机名替换为占位符，例如 `<public-address>`。
 

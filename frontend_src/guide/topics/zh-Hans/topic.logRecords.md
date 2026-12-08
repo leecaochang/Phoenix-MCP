@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.logRecords", "title": "日志记录的内容", "parent": "workspace.logs", "order": 10, "keywords": ["审计", "历史", "保留", "隐私", "隐去"], "sectionKeywords": { "audit-entries": ["工具调用", "管理", "审批", "MESA"], "admin-entries": ["旧值", "新值", "更改", "omitted", "创建", "删除"], "not-audited": ["缺失", "401", "未授权"], "outcomes": ["已允许", "已拒绝访问", "速率受限", "待审批", "无效请求", "未找到", "未实现", "已取消", "结果未知"], "audit-keeping": ["保留", "存储", "磁盘", "清除"], "conversation-sources": ["Agent Chat", "语音", "AI 任务", "数据生成", "图像生成", "Assist", "MCP 客户端", "Home Companion", "健康检查"], "conversation-contents": ["工具结果", "提供商", "模型", "机密", "代码"], "conversation-keeping": ["保留", "存储", "限制"], "linked": ["请求 ID", "审批 ID"] } }
+{ "id": "topic.logRecords", "title": "日志记录的内容", "parent": "workspace.logs", "order": 10, "keywords": ["审计", "历史", "保留", "隐私", "隐去"], "sectionKeywords": { "audit-entries": ["工具调用", "管理", "审批", "护栏"], "admin-entries": ["旧值", "新值", "更改", "omitted", "创建", "删除"], "not-audited": ["缺失", "401", "未授权"], "outcomes": ["已允许", "已拒绝访问", "速率受限", "待审批", "无效请求", "未找到", "未实现", "已取消", "结果未知"], "audit-keeping": ["保留", "存储", "磁盘", "清除"], "conversation-sources": ["Agent Chat", "语音", "AI 任务", "数据生成", "图像生成", "Assist", "MCP 客户端", "Home Companion", "健康检查"], "conversation-contents": ["工具结果", "提供商", "模型", "机密", "代码"], "conversation-keeping": ["保留", "存储", "限制"], "linked": ["请求 ID", "审批 ID"] } }
 ---
 Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。开启{{label:conversations.title}}后，它会保留智能体说过和做过的事情。
 
@@ -11,11 +11,10 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 - 评估操作：每次 `ai_task/evaluate` 调用和拒绝，记在{{label:settings.aiDecisionsHeading}}所用的访问密钥名下。条目包含拒绝原因，绝不包含问题或数据。
 - 图像生成：每次 `ai_task/generate_image` 任务和拒绝，记在{{label:settings.aiImageCard}}所用的访问密钥名下。每个条目都会记下任务发送的摄像头和图像，但既不包含指令，也不包含图片。
 - {{label:settings.aiTaskCard}}的图片：`ai_task/generate_data` 条目记下任务发送给提供商的摄像头和图像，或被 Phoenix 拒绝发送的摄像头和图像。条目不包含它们本身。
-- MESA 阻止：MESA 每拒绝一个实体就多一条条目。这需要 `mesa_core.audit` 记录器保持默认级别 INFO。若在 Home Assistant 的日志设置中提高其级别，这些条目会停止，但 MESA 仍会阻止。
 - OAuth 登录：应用每次完成登录，以及每次拒绝属于某个密钥的代码或令牌。已登录应用的请求所写入的任何条目，都会在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中注明该应用。
 - 健康检查：每次扫描一条 `health/scan` 条目，**{{label:health.checkAgain}}** 每检查一个已开启的部分一条 `health/check` 条目。两者统计发现数和检查项数，不写出实体。扫描调用的工具各有条目。
 - 审批：每个进入审批队列的请求，以及它的后续结果：已批准、已执行、已拒绝、已取消或失败。取消会注明原因，例如密钥已轮换或登录已移除。
-- 你在面板中的更改：访问密钥、权限、设置、MESA 策略、还原、清除、健康扫描等管理员操作。显示为管理员而非密钥，并显示[你更改了什么](guide:#admin-entries)。
+- 你在面板中的更改：访问密钥、权限、设置、护栏、还原、清除、健康扫描等管理员操作。显示为管理员而非密钥，并显示[你更改了什么](guide:#admin-entries)。
 
 ## 你的更改显示什么 {#admin-entries}
 
@@ -39,7 +38,7 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 ## 结果 {#outcomes}
 
 - {{label:audit.outcomeAllowed}}：已执行。
-- {{label:audit.outcomeDenied}}：被权限或 MESA 拒绝，或被拒绝、过期、取消、失败的审批。
+- {{label:audit.outcomeDenied}}：权限、能力或护栏拒绝了请求，或其审批已过期、失败、被拒绝或被取消。
 - {{label:audit.outcomePendingApproval}}：在[{{label:shell.tabApprovals}}](guide:workspace.approvals)中等待你的审批。
 - {{label:audit.outcomeRateLimited}}：密钥发送了过多请求。如果这在预期之内，请在[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)中提高它的限制。
 - {{label:audit.outcomeInvalidRequest}}、{{label:audit.outcomeNotFound}}和{{label:audit.outcomeNotImplemented}}：请求格式错误、指向不存在的对象，或要求 Phoenix 不支持的操作。Phoenix 无法确认的更改也记为{{label:audit.outcomeInvalidRequest}}，尽管它可能已经生效。请在 Home Assistant 中检查。

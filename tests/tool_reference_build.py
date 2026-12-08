@@ -52,7 +52,6 @@ def build() -> dict:
         ALL_CAPABILITY_NAMES as CAPABILITY_NAMES, ALL_CONFIRM_AVAILABLE_CAPS as CONFIRM_AVAILABLE_CAPS, EDITION,
     )
     from custom_components.phoenix_mcp.home_companion import wrapper_tool
-    from custom_components.phoenix_mcp.mesa_tools import mesa_tool_defs
     from custom_components.phoenix_mcp.tool_catalog import _EXECUTOR_REGISTRY, _tool_any_caps, _tool_required_caps
     from custom_components.phoenix_mcp.tool_defs import (
         _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _NATIVE_TOOL_NAMES, _NATIVE_TOOL_PUBLIC_TO_INTERNAL, _SYSTEM_TOOL_DEFS,
@@ -69,7 +68,7 @@ def build() -> dict:
     short_names = {public: short for short, public in _NATIVE_TOOL_NAMES.items()}
     executors = set(_EXECUTOR_REGISTRY)
     tools = []
-    for definition in (*_ENTITY_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *mesa_tool_defs(), wrapper_tool()):
+    for definition in (*_ENTITY_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *_NATIVE_TOOL_DEFS, wrapper_tool()):
         name = definition["name"]
         annotations = definition["annotations"]
         caps = list(_tool_required_caps(definition))

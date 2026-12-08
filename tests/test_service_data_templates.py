@@ -15,7 +15,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import async_mock_service
 
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.const import DOMAIN
@@ -34,7 +34,7 @@ def _access_key(**caps: str) -> AccessKeyRecord:
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 @pytest.fixture

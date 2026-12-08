@@ -46,7 +46,7 @@ async def native_home(hass, access_key_store, immediate_command_observation, ser
     await access_key_store.async_patch_settings(voice_agent_enabled=True, voice_agent_access_key_id=access_key.id,
                                           voice_agent_routing_mode='local', command_routing_timeout_ms=5000,
                                           voice_agent_provider_id='p', voice_agent_model='model',
-                                          agentcli_routing_mode='local', mesa_mode='off')
+                                          agentcli_routing_mode='local')
     entities = {}
     for domain, name, state, features in (
         ('media_player', 'TV', 'playing', int(MediaPlayerEntityFeature.PAUSE | MediaPlayerEntityFeature.PLAY |
@@ -176,13 +176,7 @@ async def test_native_actions_execute_once_through_existing_ingress(hass, native
 @pytest.mark.parametrize('change', ['unchanged', 'state', 'feature', 'scope'])
 async def test_native_approval_keeps_exact_action_and_current_guards(hass, native_home, change):
     home = native_home
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-    await home.data.store.async_patch_settings(mesa_mode='enforced')
-    home.data.mesa = await async_setup_mesa(hass, 'enforced')
-    entity_id = home.entities['media_player']
-    home.data.mesa.store.set(entity_id, SemanticProfile.from_dict(entity_id,
-        {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}}, default_origin=MetadataOrigin.USER))
+    await home.data.rules.async_set(hass, 'entities', home.entities['media_player'], 'confirm')
     with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         answer = await run_native(hass, home, 'pause TV', 'voice')
         assert 'needs approval' in answer

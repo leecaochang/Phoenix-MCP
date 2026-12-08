@@ -1,7 +1,7 @@
 /**
  * Which Phoenix dialogs are open, for the floating Agent Chat window to step aside from.
  *
- * The panel, the injected MESA editor and Agent Chat are separate bundles sharing one
+ * The panel, the injected guardrail window and Agent Chat are separate bundles sharing one
  * browser Window, so the set lives on the Window under a shared symbol, and each change
  * is announced with a DOM event, as approval review already is.
  */

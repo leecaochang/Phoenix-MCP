@@ -25,8 +25,6 @@ from custom_components.phoenix_mcp.tools.integrations import (
 )
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools.restore import async_restore_version
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.access_key_store import (
     GlobalSettings,
     PermissionNode,
@@ -38,21 +36,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 
 def _body(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
-
-
-def _profile(key: str, mode: str) -> SemanticProfile:
-    return SemanticProfile.from_dict(
-        key,
-        {
-            "semantic_profile": {
-                "operational_boundaries": {
-                    "control_mode": mode,
-                    "control_reason": "Integration removal safety test",
-                }
-            }
-        },
-        default_origin=MetadataOrigin.USER,
-    )
 
 
 def _access_key(env: dict, *, cap: str = "allow", device_state: str = "GREEN") -> AccessKeyRecord:
@@ -70,11 +53,11 @@ def _access_key(env: dict, *, cap: str = "allow", device_state: str = "GREEN") -
     )
 
 
-async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
+async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
@@ -83,7 +66,6 @@ async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
         rate_limiter=MagicMock(),
         audit=MagicMock(),
         hass=hass,
-        mesa=await async_setup_mesa(hass, mesa_mode),
     )
     hass.data[DOMAIN] = data
     return data
@@ -162,7 +144,7 @@ async def test_preview_reports_exact_consumers_shared_owners_and_phoenix_refs(
         env["entry_id"],
         second.entry_id,
     )
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
     access_key = _access_key(env)
     data.store.list_access_keys.return_value = [access_key]
     data.store.get_entity_hints.return_value = {env["entity_id"]: "Retained hint"}
@@ -172,21 +154,15 @@ async def test_preview_reports_exact_consumers_shared_owners_and_phoenix_refs(
         "tool_name": "set_entity",
         "args": {"entity_id": env["entity_id"]},
     }]
-    data.mesa.store.set(env["entity_id"], _profile(env["entity_id"], "autonomous"))
-    data.mesa.store.set_device_profile(
-        env["device_id"], _profile(env["device_id"], "autonomous")
-    )
-    data.mesa.store.set_integration_profile(
-        env["entry"].domain, _profile(env["entry"].domain, "autonomous")
-    )
+    await data.rules.async_set(hass, "entities", env["entity_id"], "allow")
+    await data.rules.async_set(hass, "devices", env["device_id"], "allow")
+    await data.rules.async_set(hass, "integrations", env["entry"].domain, "allow")
     decision = _config_entry_action_decision(
         data,
         access_key,
         hass,
         env["entry"],
         actions=["remove"],
-        service_data={},
-        session_id="preview",
     )
     assert not isinstance(decision, tuple)
     relationships = {"consumers": [{"kind": "automation", "id": "consumer"}]}
@@ -210,9 +186,10 @@ async def test_preview_reports_exact_consumers_shared_owners_and_phoenix_refs(
     assert preview["permission_references"]["entities"] == []
     assert preview["permission_references"]["devices"][0]["device_id"] == env["device_id"]
     assert preview["global_hints"] == [env["entity_id"]]
-    assert preview["mesa_profiles"]["entities"][0]["entity_id"] == env["entity_id"]
-    assert preview["mesa_profiles"]["devices"][0]["device_id"] == env["device_id"]
-    assert preview["mesa_profiles"]["integration"] is not None
+    # The guardrails the removal leaves behind, set on what it removes.
+    assert preview["guardrails"]["entities"] == {env["entity_id"]: "allow"}
+    assert preview["guardrails"]["devices"] == {env["device_id"]: "allow"}
+    assert preview["guardrails"]["integration"] == "allow"
     assert preview["pending_approvals"] == [
         {"approval_id": "pending-ref", "tool_name": "set_entity"}
     ]
@@ -387,11 +364,12 @@ async def test_pending_removal_revalidates_membership_and_permission(
     assert outcome == "not_found"
 
 
-async def test_new_read_only_profile_invalidates_pending_removal(
+async def test_new_read_only_rule_invalidates_pending_removal(
     hass: HomeAssistant,
 ):
+    """A Read-only integration rule set while a removal waits takes the entry out of reach."""
     env = _environment(hass)
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
     gate = AsyncMock(return_value=({}, "pending_approval", "approval"))
     with patch("custom_components.phoenix_mcp.tools.integrations._gate", gate):
         _content, outcome, _ = await _call_tool(
@@ -403,22 +381,22 @@ async def test_new_read_only_profile_invalidates_pending_removal(
         )
     assert outcome == "pending_approval"
     approved_args = gate.await_args.kwargs["args"]
-    data.mesa.store.set_integration_profile(
-        env["entry"].domain, _profile(env["entry"].domain, "read_only")
-    )
+    await data.rules.async_set(hass, "integrations", env["entry"].domain, "read_only")
     removed = _removals(hass)
     content, outcome, _ = await async_execute_approved_tool(
         "remove_integration", approved_args, _access_key(env), hass, data
     )
-    assert outcome == "denied"
-    assert "changed after approval" in content["content"][0]["text"]
+    # Read-only leaves the key no write on the entry, which reads as not found.
+    assert outcome == "not_found", content
     assert removed == [] and hass.config_entries.async_get_entry(env["entry_id"]) is not None
 
 
 async def test_entity_less_and_phoenix_entries_fail_closed(hass: HomeAssistant):
+    """An entry with nothing to judge refuses under its integration's rule, and Phoenix's own entry is never removable."""
     empty = MockConfigEntry(domain="empty_integration", entry_id="empty-removal")
     empty.add_to_hass(hass)
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
+    await data.rules.async_set(hass, "integrations", "empty_integration", "confirm")
     env = {"device_id": "unused"}
     content, outcome, _ = await _call_tool(
         "remove_integration",
@@ -447,7 +425,7 @@ async def test_entity_less_and_phoenix_entries_fail_closed(hass: HomeAssistant):
         data,
     )
     assert outcome == "denied"
-    assert "unresolved_config_entry_context" in content["content"][0]["text"]
+    assert "unresolved_config_entry" in content["content"][0]["text"]
     assert hass.config_entries.async_get_entry(empty.entry_id) is not None
 
     phoenix = MockConfigEntry(domain=DOMAIN, entry_id="phoenix-removal")

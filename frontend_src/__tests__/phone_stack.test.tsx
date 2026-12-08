@@ -197,12 +197,12 @@ describe("phone stacks in the record", () => {
   });
 
   it("merges one workspace's stack without touching another's", () => {
-    const stored = base({ phone: { logs: { closed: ["auditLog"] }, mesa: { folded: ["x"] } } });
+    const stored = base({ phone: { logs: { closed: ["auditLog"] }, guardrails: { folded: ["x"] } } });
     const local = base({ phone: { logs: { closed: [] } } });
     const merged = mergeRecords(stored, local, new Set(["phone:logs"]), "w");
-    expect(merged.phone).toEqual({ logs: { closed: [] }, mesa: { folded: ["x"] } });
+    expect(merged.phone).toEqual({ logs: { closed: [] }, guardrails: { folded: ["x"] } });
     // A reset removes the workspace's stack from the shared copy too.
-    expect(mergeRecords(stored, base(), new Set(["phone:logs", "phone:mesa"]), "w").phone).toBeUndefined();
+    expect(mergeRecords(stored, base(), new Set(["phone:logs", "phone:guardrails"]), "w").phone).toBeUndefined();
   });
 });
 

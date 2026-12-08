@@ -684,7 +684,7 @@ async def test_a_disconnect_before_the_service_ran_claims_nothing(env, hass, log
 
     entity_id = await _light(hass, service)
     arguments = _service_call(entity_id)
-    with (patch("custom_components.phoenix_mcp.tools.service.async_apply_mesa_to_call", partial(_held_handler, started)),
+    with (patch("custom_components.phoenix_mcp.tools.service.async_apply_rules_to_call", partial(_held_handler, started)),
           patch.object(tool_dispatch, "record_event") as record):
         await _disconnect_mid_call(client, _modern_headers(raw, "tools/call", "call_service"),
                                    _modern("tools/call", name="call_service", arguments=arguments), started)

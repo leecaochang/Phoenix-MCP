@@ -21,7 +21,7 @@ Records requests that were carried out. On by default.
 
 ### {{label:settings.logDeniedLabel}} {#log-denied}
 
-Records refused, malformed, and unsupported requests, plus requests naming something that doesn't exist. This includes requests that MESA blocks. On by default.
+Records refused, malformed, and unsupported requests, plus requests naming something that doesn't exist. This includes requests that a guardrail refuses. On by default.
 
 ### {{label:settings.logRateLimitedLabel}} {#log-rate-limited}
 

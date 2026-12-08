@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.running", "title": "Running Phoenix", "parent": "topic.about", "order": 50, "keywords": ["operations", "day to day", "monitor", "automate"], "sectionKeywords": { "sensors": ["sensor", "telemetry", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "Status", "entity ID", "device", "statistics"], "events": ["event", "automation trigger", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "event data"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "phone notification", "mobile app", "notify approval"], "mesa-events": ["phoenix_mcp_mesa_blocked", "phoenix_mcp_mesa_lease_expired"], "notifications": ["notification_id", "persistent notification", "dismiss"], "storage": [".storage", "files", "backup", "phoenix_mcp_audit", "phoenix_mcp_conversations"] }, "covers": ["custom_components/phoenix_mcp/sensor.py", "custom_components/phoenix_mcp/approvals.py", "custom_components/phoenix_mcp/helpers.py", "custom_components/phoenix_mcp/admin/settings.py", "custom_components/phoenix_mcp/mesa.py", "custom_components/phoenix_mcp/tool_common.py", "custom_components/phoenix_mcp/const.py"] }
+{ "id": "topic.running", "title": "Running Phoenix", "parent": "topic.about", "order": 50, "keywords": ["operations", "day to day", "monitor", "automate"], "sectionKeywords": { "sensors": ["sensor", "telemetry", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "Status", "entity ID", "device", "statistics"], "events": ["event", "automation trigger", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "event data"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "phone notification", "mobile app", "notify approval"], "rule-events": ["phoenix_mcp_rule_blocked", "guardrail", "rule_applied"], "notifications": ["notification_id", "persistent notification", "dismiss"], "storage": [".storage", "files", "backup", "phoenix_mcp_audit", "phoenix_mcp_conversations"] }, "covers": ["custom_components/phoenix_mcp/sensor.py", "custom_components/phoenix_mcp/approvals.py", "custom_components/phoenix_mcp/helpers.py", "custom_components/phoenix_mcp/admin/settings.py", "custom_components/phoenix_mcp/tool_common.py", "custom_components/phoenix_mcp/const.py"] }
 ---
 Phoenix adds sensors for each access key, fires Home Assistant events, and shows notifications, so you can monitor it and build automations around it.
 
@@ -79,10 +79,11 @@ mode: queued
 
 Related: [How an Approval Works](guide:topic.approvalLifecycle), [Safety copies](guide:topic.configurationHistory#recovery)
 
-### MESA {#mesa-events}
+### Guardrails {#rule-events}
 
-- `phoenix_mcp_mesa_blocked`: MESA refused an action on an entity. Phoenix fires one for each entity MESA refuses in a call. Data: `access_key_id`, `access_key_name`, `entity_id`, `rule_applied`, `timestamp`.
-- `phoenix_mcp_mesa_lease_expired`: a MESA lease ended. Data: `lease_id`, `entities`, `reason`, `timestamp`. The reason is `natural_expiry`, `early_release`, or `session_terminated`.
+- `phoenix_mcp_rule_blocked`: a guardrail refused an action. Phoenix fires one event for each refused entity. Data: `access_key_id`, `access_key_name`, `entity_id`, `rule_applied`, `timestamp`.
+
+`rule_applied` is `rule:hide` or `rule:read_only` for the guardrail that applies to the entity, or `rule:confirm_unbound` for a {{label:rules.modeConfirm}} entity with no registry entry. For a device or integration with no entities, it is `rule:unresolved_device` or `rule:unresolved_config_entry`, and `entity_id` holds the device ID or the integration's entry ID.
 
 ## Notifications {#notifications}
 
@@ -93,7 +94,7 @@ Phoenix can show Home Assistant notifications, which an automation can also dism
 
 ## Where Phoenix keeps its data {#storage}
 
-Phoenix keeps its data in Home Assistant's `.storage` folder, in files whose names start with `phoenix_mcp`. They hold the access keys, settings, AI provider accounts, OAuth sign-ins, MESA profiles, audit log, {{label:conversations.title}}, change history, safety copies, and routing statistics.
+Phoenix keeps its data in Home Assistant's `.storage` folder, in files whose names start with `phoenix_mcp`. They hold the access keys, settings, AI provider accounts, OAuth sign-ins, guardrails, audit log, {{label:conversations.title}}, change history, safety copies, and routing statistics.
 
 The {{label:settings.healthLabel}} also keeps data there: results, settings, exclusions, ignored findings, {{label:health.placesTitle}}, and any current Health access. The location data that the Security Checkup downloads goes in `.cache/phoenix_mcp` in the configuration folder instead.
 

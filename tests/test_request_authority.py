@@ -280,7 +280,7 @@ async def test_native_service_rechecks_authority_after_mesa_wait(hass):
         return SimpleNamespace(response=None, entities=['light.audit'], warnings=[])
     body = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {
         'name': 'HassTurnOn', 'arguments': {'domain': ['light']}}}
-    with patch.object(native, '_mesa_gate_native', AsyncMock(side_effect=gate)) as mesa:
+    with patch.object(native, '_rule_gate_native', AsyncMock(side_effect=gate)) as mesa:
         response = await _view(hass).post(_make_request(body, 'application/json', raw))
     mesa.assert_awaited_once()
     # HassTurnOn marks dispatch just before the call, so the refusal is known to have run nothing.

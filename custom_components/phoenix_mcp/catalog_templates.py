@@ -7,54 +7,6 @@ the locale catalogs carry their translations: edit a template here, then regener
 from collections.abc import Mapping
 from types import MappingProxyType
 
-from .const import MESA_SUGGEST_RISKY_DOMAINS
-
-# The suggestion reason an operator reads, and which is written verbatim into a
-# profile's control_reason when they Apply. English stays the stored form (like
-# a diff summary, it is the record); the panel renders the key in its own
-# language. Keys are mirrored into translations/en.json by
-# scripts/gen_diff_catalog.py, so never hand-edit that section.
-MESA_SUGGESTION_TEMPLATES: Mapping[str, str] = MappingProxyType({
-    "blast_radius.risky.one": (
-        "This {noun} touches {count} risky entity ({shown}) and has no MESA profile of "
-        "its own. An agent allowed to trigger it controls those entities indirectly, "
-        "bypassing their own profiles."
-    ),
-    "blast_radius.risky.other": (
-        "This {noun} touches {count} risky entities ({shown}) and has no MESA profile of "
-        "its own. An agent allowed to trigger it controls those entities indirectly, "
-        "bypassing their own profiles."
-    ),
-    "blast_radius.fanout": (
-        "This {noun} has no MESA profile of its own and references many entities ({count}), "
-        "so one trigger has a wide blast radius."
-    ),
-    "naked_risky.domain": (
-        "{domain} entities with no MESA profile at any level: {count}. This domain "
-        "{concern}. A domain-level profile covers them all.{baseline_note}"
-    ),
-    "naked_risky.entity": (
-        "No MESA profile covers this entity at any level, and it {concern}.{baseline_note}"
-    ),
-})
-
-# The domain nouns and the trailing baseline note the templates interpolate. Each
-# domain's concern clause is interpolated INTO a reason template, so it needs its
-# own catalog entry: translating the sentence but not the clause spliced into it
-# produces a half-translated line. Derived from MESA_SUGGEST_RISKY_DOMAINS so the
-# two cannot drift.
-MESA_SUGGESTION_PHRASES: Mapping[str, str] = MappingProxyType({
-    "noun.automation": "automation",
-    "noun.script": "script",
-    "noun.scene": "scene",
-    "shown.more": "{shown} + {extra} more",
-    "baseline_note": (
-        " Prohibited matches the built-in baseline for this domain, so the profile makes "
-        "that intent explicit. To allow agent control behind admin approval instead, "
-        "choose Confirm in Profile Editor before saving. Approval applies while MESA is enforced."
-    ),
-    **{f"concern.{domain}": concern for domain, (_mode, concern) in MESA_SUGGEST_RISKY_DOMAINS.items()},
-})
 
 # Approval diff summaries, as format templates keyed by a stable slug.
 #
@@ -63,7 +15,7 @@ MESA_SUGGESTION_PHRASES: Mapping[str, str] = MappingProxyType({
 # scripts/gen_diff_catalog.py generates the catalog's `diff.*` entries from this dict.
 #
 # Placeholders are `{name}` only, which str.format, the panel and HA's translation loader
-# all understand. A variant suffix (.mesa, .section, .device) is a separate key, so a
+# all understand. A variant suffix (.rules, .section, .device) is a separate key, so a
 # translator can move the clause.
 DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "create_calendar_event": "Create calendar event",
@@ -183,7 +135,6 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "security_fix.revoke_key": "Revoke access key {name}",
     "security_fix.revoke_oauth": "Remove the OAuth sign-in of {name}",
     "security_fix.delete_token": "Delete the long-lived access token {name}",
-    "security_fix.mesa_on": "Turn MESA on in Advisory mode",
     "security_fix.theme_reset.light": "Set the default theme back to Home Assistant's own instead of {name}",
     "security_fix.theme_reset.dark": "Clear the default dark theme {name}",
     "security_fix.app_protect": "Turn on protection mode for {name}",
@@ -241,16 +192,16 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "patch_dashboard.multi": "Apply {count} changes to dashboard '{label}'",
     # Service calls and the native physical-gate tools.
     "call_service": "Call {domain}.{service}",
-    "call_service.mesa": "Call {domain}.{service} (includes MESA confirmation)",
+    "call_service.rules": "Call {domain}.{service} (includes a guardrail approval)",
     "hass_turn.on": "Physical device control: turn on {names}",
     "hass_turn.off": "Physical device control: turn off {names}",
-    "hass_turn.on.mesa": "Physical device control: turn on {names} (includes MESA confirmation)",
-    "hass_turn.off.mesa": "Physical device control: turn off {names} (includes MESA confirmation)",
+    "hass_turn.on.rules": "Physical device control: turn on {names} (includes a guardrail approval)",
+    "hass_turn.off.rules": "Physical device control: turn off {names} (includes a guardrail approval)",
     "hass_set_position": "Set cover/valve position",
-    "hass_set_position.mesa": "Set cover/valve position (includes MESA confirmation)",
+    "hass_set_position.rules": "Set cover/valve position (includes a guardrail approval)",
     "hass_stop_moving": "Stop moving cover",
-    "hass_stop_moving.mesa": "Stop moving cover (includes MESA confirmation)",
-    "mesa_service": "MESA confirmation for {domain}.{service}",
+    "hass_stop_moving.rules": "Stop moving cover (includes a guardrail approval)",
+    "rules_service": "Guardrail approval for {domain}.{service}",
     # Authoring.
     "create_automation": "Create automation '{alias}'",
     "edit_automation": "Edit automation '{automation_id}'",
@@ -361,7 +312,6 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "security_fix.revoke_key": "Anything still using {name} stops working.",
     "security_fix.revoke_oauth": "{name} has to sign in again to use Phoenix.",
     "security_fix.delete_token": "Anything still using {name} can no longer reach Home Assistant.",
-    "security_fix.mesa_on": "Phoenix checks device safety profiles again before agents act.",
     "security_fix.theme_reset.light": "Dashboards already show Home Assistant's own theme, because the stored one no longer exists. This stores Home Assistant's theme as the default.",
     "security_fix.theme_reset.dark": "Dark mode already uses Home Assistant's own theme, because the stored one no longer exists. This clears the stored dark theme.",
     "security_fix.app_protect": "{name} restarts if it is running. It can no longer use full hardware access, the Docker API, or the host's processes.",
@@ -442,7 +392,7 @@ def _approval_summary_body(key: str) -> str:
         return "This will update the Home Assistant dashboard configuration."
     if key.startswith(("create_", "edit_", "set_", "patch_", "blueprint.", "location.", "label.", "category.")):
         return "This will apply the proposed configuration change."
-    if key.startswith(("call_service", "mesa_service")):
+    if key.startswith(("call_service", "rules_service")):
         return "This will run the proposed Home Assistant action."
     if key.startswith(("hass_turn", "hass_set_position", "hass_stop_moving")):
         return "This will control the selected physical device or devices."
@@ -470,7 +420,7 @@ APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
     "fallback.service.title": "Run {label}",
     "fallback.unknown.title": "Review proposed action",
     "targets.exact": "This approval covers the entities listed below. Changed targets require a new request.",
-    "targets.futureNative": "Home Assistant resolves future targets when this configuration runs. The members of a target might change. Phoenix does not check permissions or MESA on later runs.",
+    "targets.futureNative": "Home Assistant resolves future targets when this configuration runs. The members of a target might change. Phoenix does not check permissions or guardrails on later runs.",
     "targets.dynamicAccessible": "Phoenix looks up the accessible devices again when the action runs, so the list might have changed.",
     "named.editAutomation.title": "Edit automation '{label}'",
     "named.removeDevice.title": "Remove {device} from {integration}",

@@ -55,9 +55,7 @@
 
 {{label:perms.letterYellow}} 對自動化、腳本和場景是安全的：智慧體可以看到它們，但無法執行它們。權限樹會用「!」標記這些域。
 
-若要保護觸發器，請為自動化、腳本或場景設定一個設為{{label:mesa.modeConfirm}}的 MESA 策略。除非{{label:settings.mesaModeLabel}}為{{label:settings.mesaModeOff}}，否則當該模式或該策略為{{label:settings.mesaModeEnforced}}時，智慧體發起的每次執行都會等待你的核准，無論其操作做什麼。在{{label:settings.mesaModeAdvisory}}下，執行會直接進行。
-
-[{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions)會找出會觸及風險裝置的自動化、腳本和場景。
+若要保護觸發器，請在[{{label:workspace.guardrails}}](guide:window.guardrails)中將自動化、腳本或場景設為{{label:rules.modeConfirm}}。智慧體發起的每次執行都會等待你的核准，無論其操作做什麼。
 
 核准只涵蓋智慧體請求的實體及其群組成員。如果群組變更，智慧體必須重新詢問。Phoenix 不會檢查場景或腳本隨後做了什麼。
 

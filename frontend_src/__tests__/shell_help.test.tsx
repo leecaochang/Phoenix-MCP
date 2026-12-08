@@ -136,15 +136,15 @@ describe("Quick Help in the Help menu", () => {
     const closedInLogs = withHelpIn(DEFAULT_HELP, "logs", false);
     expect(closedInLogs).toEqual({ show: true, workspaces: { logs: false } });
     expect(helpOpen(closedInLogs, "logs")).toBe(false);
-    expect(helpOpen(closedInLogs, "mesa")).toBe(true);
+    expect(helpOpen(closedInLogs, "guardrails")).toBe(true);
     // Reopening where the global setting already shows it removes the override.
     expect(withHelpIn(closedInLogs, "logs", true)).toEqual(DEFAULT_HELP);
     const off = { show: false, workspaces: {} };
-    expect(withHelpIn(off, "mesa", true)).toEqual({ show: false, workspaces: { mesa: true } });
+    expect(withHelpIn(off, "guardrails", true)).toEqual({ show: false, workspaces: { guardrails: true } });
   });
 
   it("is saved with the record, read back defensively and merged as its own section", () => {
-    expect(readHelp({ show: false, workspaces: { logs: true, bogus: true, mesa: "yes" } })).toEqual({ show: false, workspaces: { logs: true } });
+    expect(readHelp({ show: false, workspaces: { logs: true, bogus: true, guardrails: "yes" } })).toEqual({ show: false, workspaces: { logs: true } });
     expect(readHelp("nonsense")).toEqual(DEFAULT_HELP);
     const parsed = parseRecord({ schema: SHELL_SCHEMA, savedAt: 1, workspaces: {}, help: { show: false } });
     expect(parsed).toMatchObject({ help: { show: false, workspaces: {} } });

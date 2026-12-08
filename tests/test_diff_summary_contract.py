@@ -38,11 +38,8 @@ REPO = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = REPO / "custom_components" / "phoenix_mcp" / "catalogs" / "en.json"
 # Every module in the package, not a hand-listed set: a summary call moving to
 # another module would silently empty the scan and report every template it
-# names as an orphan. The vendored mesa_core is excluded (its own catalog).
-SOURCES = sorted(
-    p for p in (REPO / "custom_components" / "phoenix_mcp").rglob("*.py")
-    if "mesa_core" not in p.parts
-)
+# names as an orphan.
+SOURCES = sorted((REPO / "custom_components" / "phoenix_mcp").rglob("*.py"))
 
 
 def _catalog_diff_section() -> dict[str, str]:
@@ -102,7 +99,7 @@ def _keys_named_in_source() -> set[str]:
     """Every literal key passed as the first argument of a summary call.
 
     Parsed rather than grepped because the key is often a conditional
-    (`_summary("call_service.mesa" if mesa_note else "call_service", ...)`), which
+    (`_summary("call_service.rules" if rule_note else "call_service", ...)`), which
     a regex anchored on the opening paren would only see the first branch of.
     """
     def literals(node: ast.AST):
@@ -272,57 +269,3 @@ def test_notification_text_falls_back_to_english(hass: HomeAssistant) -> None:
         hass, "rate_limit.message", access_key="daily"
     )
 
-
-def test_mesa_suggestion_templates_match_the_catalog() -> None:
-    """Generated like the diff sections; drift means someone hand-edited en.json."""
-    from custom_components.phoenix_mcp.catalog_templates import (
-        MESA_SUGGESTION_PHRASES, MESA_SUGGESTION_TEMPLATES,
-    )
-
-    stored = json.loads(CATALOG.read_text())["panel"]["mesaSuggestion"]
-    expected = {**MESA_SUGGESTION_TEMPLATES, **MESA_SUGGESTION_PHRASES}
-    assert stored == dict(sorted(expected.items()))
-
-
-def test_every_suggestion_sub_phrase_has_a_catalog_entry() -> None:
-    """Every spliced sub-phrase has its own catalog entry.
-
-    The panel resolves noun_key / concern_key / baseline_key against the same
-    section; a clause with no entry keeps its English text inside the translated
-    sentence.
-    """
-    from custom_components.phoenix_mcp.const import MESA_SUGGEST_RISKY_DOMAINS
-    from custom_components.phoenix_mcp.catalog_templates import (
-        MESA_SUGGESTION_PHRASES, MESA_SUGGESTION_TEMPLATES,
-    )
-
-    for domain in MESA_SUGGEST_RISKY_DOMAINS:
-        assert f"concern.{domain}" in MESA_SUGGESTION_PHRASES, domain
-    for noun in ("automation", "script", "scene"):
-        assert f"noun.{noun}" in MESA_SUGGESTION_PHRASES, noun
-    assert "baseline_note" in MESA_SUGGESTION_PHRASES
-
-    # Every {placeholder} a template uses is either supplied at build time or is
-    # one of these sub-phrases; nothing may be left unresolved.
-    supplied = {"noun", "count", "shown", "domain", "concern", "baseline_note", "extra"}
-    for key, template in MESA_SUGGESTION_TEMPLATES.items():
-        fields = {f for _, f, _, _ in string.Formatter().parse(template) if f}
-        assert fields <= supplied, f"{key}: unresolvable {sorted(fields - supplied)}"
-
-
-def test_suggestion_reason_reproduces_from_key_and_params() -> None:
-    """The stored English and the key/params render the same sentence.
-
-    The panel re-renders from the key, so a divergence would show an operator
-    something other than what the record holds.
-    """
-    from custom_components.phoenix_mcp.catalog_templates import MESA_SUGGESTION_TEMPLATES
-    from custom_components.phoenix_mcp.mesa_suggestions import _reason
-
-    text, key, params = _reason(
-        "naked_risky.domain", count=3, domain="lock", concern="is risky",
-        baseline_note="", concern_key="concern.lock", baseline_key="",
-    )
-    plain = {k: v for k, v in params.items() if not k.endswith("_key")}
-    assert text == MESA_SUGGESTION_TEMPLATES[key].format(**plain)
-    assert "concern.lock" == params["concern_key"]

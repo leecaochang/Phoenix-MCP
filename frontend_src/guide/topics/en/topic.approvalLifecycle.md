@@ -7,7 +7,7 @@ Phoenix holds a request that needs approval until you decide or the request expi
 
 A capability set to {{label:caps.modeConfirm}} holds the changes it covers. Reads covered by the same capability run straight away.
 
-MESA's {{label:mesa.modeConfirm}} holds an action only when MESA is {{label:settings.mesaModeEnforced}}, or when the profile itself is set to {{label:mesa.modeEnforced}}. One approval covers both, so you never approve the same action twice. Configuration recovery also asks in {{label:shell.tabApprovals}} before it puts something back.
+A [guardrail](guide:workspace.guardrails) set to {{label:rules.modeConfirm}} holds the changes an agent asks for on that item. One approval covers both, so you never approve the same action twice. If a change has no entity to tie an approval to, the guardrail refuses it instead of holding it. Configuration recovery also asks in {{label:shell.tabApprovals}} before it puts back a [safety copy](guide:topic.configurationHistory#recovery).
 
 Related: [Deny, Allow, and Confirm](guide:window.capabilities#modes)
 
@@ -37,7 +37,7 @@ Phoenix checks the request again before running it:
 - If its capability is now {{label:caps.modeDeny}}, the request fails without running.
 - If the kill switch is on, Phoenix cancels the request, unless it's a configuration recovery review.
 
-If the request passes these checks, Phoenix records your decision before it runs anything. It also checks each action's targets, permissions, and MESA rules again. If the targeted devices have changed since the request, Phoenix refuses it, and the agent must ask again.
+If the request passes these checks, Phoenix records your decision and checks each action's targets, permissions, and guardrails again before it runs anything. If the targeted devices have changed since the request, Phoenix refuses it, and the agent must ask again.
 
 If what you reviewed has changed since, Phoenix refuses the change the same way. This applies to edits of an automation, script, scene, blueprint, or dashboard, and to removing a blueprint. Someone might have edited the item in Home Assistant, or another approval might have moved a dashboard's cards. Phoenix overwrites nothing, and the agent must ask again.
 

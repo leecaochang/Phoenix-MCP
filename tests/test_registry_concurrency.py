@@ -53,7 +53,7 @@ def commit_env(hass: HomeAssistant):
         ),
     )
     store = MagicMock(spec=AccessKeyStore)
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.get_access_key_by_hash.return_value = access_key
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}

@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "MESA off", "app", "add-on", "protection mode", "Docker API", "AppArmor", "port", "custom integration", "override", "websocket command", "middleware", "sign-in provider", "removed", "Marketplace", "HACS", "alert"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "turn MESA on", "make local only", "turn protection on", "repair", "remove trusted networks", "move to secrets", "remove address", "Pro"] } }
+{ "id": "topic.healthSecurity", "title": "The Security Checkup", "parent": "workspace.health", "order": 12, "keywords": ["security", "Security Checkup"], "sectionKeywords": { "checks": ["failed sign-in", "bans", "multi-factor", "administrators", "access token", "new user", "trusted networks", "trusted proxies", "webhook", "plain HTTP", "uptime monitor", "secrets.yaml", "password in YAML", "pass-through", "OAuth", "app", "add-on", "protection mode", "Docker API", "AppArmor", "port", "custom integration", "override", "websocket command", "middleware", "sign-in provider", "removed", "Marketplace", "HACS", "alert"], "sign-in-places": ["location", "country", "network owner", "DB-IP", "new place", "data center", "VPN", "Tailscale", "proxy", "tunnel", "forwarded headers", "reverse proxy", "X-Forwarded-For", "forget place"], "repairs": ["revoke key", "remove sign-in", "delete token", "make local only", "turn protection on", "repair", "remove trusted networks", "move to secrets", "remove address", "Pro"] } }
 ---
 With the [Security Checkup](guide:window.settingsHealth#security) on, each scan also checks who can sign in to Home Assistant, from where, and how it can be reached. The agent can explain a security finding, but the [review](guide:topic.healthReview#verdicts) never gives one a verdict.
 
@@ -9,7 +9,7 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 - {{label:health.sectionAccess}}: long-lived access tokens unused for 90 days or used from outside your home network. New users, new administrators, integrations added in the last 30 days, and frequent restarts show up here too.
 - {{label:health.sectionExposure}}: sign-in through trusted networks, a trusted proxy range wider than needed, and webhook triggers open to the internet. It also reports plain HTTP on the outside address, and no sign of an outside uptime monitor.
 - {{label:health.sectionSecrets}}: passwords, keys, and tokens written straight into YAML files, and web addresses that contain a user name and password.
-- {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, pass-through keys with no expiry date, and MESA turned off.
+- {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, and pass-through keys with no expiry date.
 - {{label:health.sectionApps}}: apps with protection mode or AppArmor off, and apps that can manage the Supervisor and other apps. The scan also reports app ports that are open on your home network and don't use Home Assistant's sign-in.
 - {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
 - {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace removed from its store, and Home Assistant's alerts about integrations you use.
@@ -74,7 +74,6 @@ Some security findings have a repair, which waits for your approval:
 - **{{label:health.revokeKey}}** for an unused Phoenix access key
 - **{{label:health.removeSignIn}}** for an unused OAuth sign-in
 - **{{label:health.deleteToken}}** for an unused long-lived access token
-- **{{label:health.turnOnMesa}}** when MESA is off
 - **{{label:health.makeLocalOnly}}** for a webhook trigger open to the internet
 - **{{label:health.protectApp}}** for an app with protection mode off
 

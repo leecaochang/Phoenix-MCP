@@ -1,4 +1,4 @@
-"""Config-entry metadata, lifecycle, approval, and MESA safety tests."""
+"""Config-entry metadata, lifecycle, approval, and guardrail safety tests."""
 
 from __future__ import annotations
 
@@ -31,8 +31,6 @@ from custom_components.phoenix_mcp.policy_engine import (
     config_entry_registry_context,
     resolve_config_entry_registry_write,
 )
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.access_key_store import (
     GlobalSettings,
     PermissionNode,
@@ -44,21 +42,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 
 def _body(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
-
-
-def _profile(key: str, mode: str, reason: str = "Integration safety test") -> SemanticProfile:
-    return SemanticProfile.from_dict(
-        key,
-        {
-            "semantic_profile": {
-                "operational_boundaries": {
-                    "control_mode": mode,
-                    "control_reason": reason,
-                }
-            }
-        },
-        default_origin=MetadataOrigin.USER,
-    )
 
 
 def _access_key(
@@ -90,11 +73,11 @@ def _access_key(
     )
 
 
-async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
+async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
@@ -103,7 +86,6 @@ async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
         rate_limiter=MagicMock(),
         audit=MagicMock(),
         hass=hass,
-        mesa=await async_setup_mesa(hass, mesa_mode),
     )
     hass.data[DOMAIN] = data
     return data
@@ -267,7 +249,7 @@ async def test_admin_restore_satisfies_confirm_but_not_read_only(
     hass: HomeAssistant, integration_env
 ):
     entry = integration_env["entry"]
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
     current = {
         "snapshot_type": _CONFIG_ENTRY_METADATA_SNAPSHOT,
         "title": entry.title,
@@ -287,10 +269,7 @@ async def test_admin_restore_satisfies_confirm_but_not_read_only(
     assert outcome == "allowed", content
     assert entry.title == "Admin confirmed restore"
 
-    data.mesa.store.set_integration_profile(
-        entry.domain,
-        _profile(entry.domain, "read_only", "Restore remains prohibited"),
-    )
+    await data.rules.async_set(hass, "integrations", entry.domain, "read_only")
     restore_blocked = SimpleNamespace(
         resource_type="config_entry",
         resource_id=entry.entry_id,
@@ -300,8 +279,9 @@ async def test_admin_restore_satisfies_confirm_but_not_read_only(
     content, outcome, _ = await async_restore_version(
         restore_blocked, "admin-integration", hass, data, side="before"
     )
-    assert outcome == "denied"
-    assert "read_only" in content["content"][0]["text"]
+    # The administrator restoring is told the guardrail refused it, not that the entry is gone.
+    assert outcome == "denied", content
+    assert "guardrail" in content["content"][0]["text"]
     assert entry.title == "Admin confirmed restore"
 
 
@@ -369,52 +349,38 @@ async def test_reload_refuses_disabled_and_records_no_version(
     assert data.versions.list_for("config_entry", entry.entry_id) == []
 
 
-@pytest.mark.parametrize(
-    "mesa_mode,control_mode,expected",
-    [
-        ("enforced", "read_only", "denied"),
-        ("enforced", "prohibited", "denied"),
-        ("advisory", "prohibited", "allowed"),
-    ],
-)
-async def test_integration_scope_mesa_controls_rename_and_reload(
+@pytest.mark.parametrize("mode", ["read_only", "hide"])
+async def test_integration_rule_controls_rename_and_reload(
     hass: HomeAssistant,
     integration_env,
-    mesa_mode,
-    control_mode,
-    expected,
+    mode,
 ):
-    data = await _data(hass, mesa_mode)
-    data.mesa.store.set_integration_profile(
-        integration_env["entry"].domain,
-        _profile(integration_env["entry"].domain, control_mode),
-    )
+    """A Read-only or hidden integration refuses a rename and a reload, and Core is never reached."""
+    data = await _data(hass)
+    await data.rules.async_set(hass, "integrations", integration_env["entry"].domain, mode)
     access_key = _access_key(integration_env)
     for tool_name, args in (
         (
             "set_integration",
-            {"entry_id": integration_env["entry_id"], "changes": {"title": "MESA title"}},
+            {"entry_id": integration_env["entry_id"], "changes": {"title": "Guarded title"}},
         ),
         ("reload_integration", {"entry_id": integration_env["entry_id"]}),
     ):
-        content, outcome, _ = await _call_tool(
+        _content, outcome, _ = await _call_tool(
             tool_name, args, access_key, hass, data
         )
-        assert outcome == expected
-        if expected == "allowed":
-            assert _body(content)["mesa_advisory"]
-    # Only the advisory reload reached Core.
-    assert integration_env["calls"]["setup"] == (1 if expected == "allowed" else 0)
+        # Either rule leaves the key no write on the entry, which reads as not found.
+        assert outcome == "not_found"
+    assert integration_env["entry"].title != "Guarded title"
+    assert integration_env["calls"]["setup"] == 0
 
 
 async def test_integration_scope_read_only_blocks_disable_and_enable(
     hass: HomeAssistant, integration_env
 ):
-    data = await _data(hass, "enforced")
-    data.mesa.store.set_integration_profile(
-        integration_env["entry"].domain,
-        _profile(integration_env["entry"].domain, "read_only"),
-    )
+    """A Read-only integration rule refuses disabling and enabling its entry."""
+    data = await _data(hass)
+    await data.rules.async_set(hass, "integrations", integration_env["entry"].domain, "read_only")
     access_key = _access_key(integration_env)
     _content, outcome, _ = await _call_tool(
         "set_integration_enabled",
@@ -423,7 +389,8 @@ async def test_integration_scope_read_only_blocks_disable_and_enable(
         hass,
         data,
     )
-    assert outcome == "denied"
+    # Read-only leaves the key no write on the entry, which reads as not found.
+    assert outcome == "not_found"
     assert integration_env["entry"].disabled_by is None
 
     integration_env["entry"].disabled_by = ConfigEntryDisabler.USER
@@ -434,21 +401,23 @@ async def test_integration_scope_read_only_blocks_disable_and_enable(
         hass,
         data,
     )
-    assert outcome == "denied"
+    assert outcome == "not_found"
     assert integration_env["entry"].disabled_by is ConfigEntryDisabler.USER
     assert integration_env["calls"] == {"setup": 0, "unload": 0, "unload_ok": True}
 
 
-async def test_entityless_entry_fails_closed_when_mesa_is_active(
+async def test_entityless_entry_fails_closed_under_an_integration_rule(
     hass: HomeAssistant
 ):
+    """An entry with no entity to judge refuses a rename while its integration has a rule."""
     entry = MockConfigEntry(
         domain="entityless_integration",
-        entry_id="entityless-mesa-entry",
+        entry_id="entityless-rules-entry",
         title="Entity-less",
     )
     entry.add_to_hass(hass)
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
+    await data.rules.async_set(hass, "integrations", "entityless_integration", "confirm")
     access_key = AccessKeyRecord(
         id=str(uuid.uuid4()),
         name="entityless-pass-through",
@@ -466,18 +435,16 @@ async def test_entityless_entry_fails_closed_when_mesa_is_active(
         data,
     )
     assert outcome == "denied"
-    assert "unresolved_config_entry_context" in content["content"][0]["text"]
+    assert "unresolved_config_entry" in content["content"][0]["text"]
     assert entry.title == "Entity-less"
 
 
-async def test_capability_approval_pins_membership_and_mesa(
+async def test_capability_approval_pins_membership_and_rules(
     hass: HomeAssistant, integration_env
 ):
-    data = await _data(hass, "enforced")
-    data.mesa.store.set_integration_profile(
-        integration_env["entry"].domain,
-        _profile(integration_env["entry"].domain, "confirm"),
-    )
+    """A capability approval under a Confirm integration rule refuses once the entry gains an entity."""
+    data = await _data(hass)
+    await data.rules.async_set(hass, "integrations", integration_env["entry"].domain, "confirm")
     gate = AsyncMock(return_value=({}, "pending_approval", "approval"))
     with patch("custom_components.phoenix_mcp.tools.integrations._gate", gate):
         _content, outcome, _ = await _call_tool(
@@ -515,7 +482,7 @@ async def test_capability_approval_pins_membership_and_mesa(
 class TestSubentryRename:
     """set_integration with subentry_id renames one subentry, such as an AI agent, under the entry's checks.
 
-    The key needs the entry rename's complete write coverage and MESA rename action. An unchanged
+    The key needs the entry rename's complete write coverage, and the guardrails must allow a rename. An unchanged
     title creates no approval or version, and an approval is bound to the title it reviewed.
     """
 
@@ -640,11 +607,11 @@ class TestSubentryRename:
         assert outcome == "not_found" and content["content"][0]["text"] in ("Subentry not found.", "Integration not found.")
         assert "agent-1" not in entry.subentries
 
-    async def test_mesa_read_only_blocks_a_subentry_rename(self, hass: HomeAssistant, agent):
-        data = await _data(hass, "enforced")
-        data.mesa.store.set_integration_profile(
-            agent["entry"].domain, _profile(agent["entry"].domain, "read_only", "No renames"))
+    async def test_rule_read_only_blocks_a_subentry_rename(self, hass: HomeAssistant, agent):
+        """A Read-only integration rule refuses a subentry rename."""
+        data = await _data(hass)
+        await data.rules.async_set(hass, "integrations", agent["entry"].domain, "read_only")
         content, outcome, _ = await _call_tool("set_integration", self._rename(agent, "Kitchen Agent"),
                                                _access_key(agent), hass, data)
-        assert outcome == "denied" and "read_only" in content["content"][0]["text"]
+        assert outcome == "not_found", content
         assert agent["entry"].subentries["agent-1"].title == "Old Agent"

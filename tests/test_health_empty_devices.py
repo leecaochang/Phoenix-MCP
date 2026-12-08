@@ -3,8 +3,8 @@
 Built on Home Assistant's real device and entity registries. A disabled entity still counts as an
 entity; a disabled device, a service, a hub, a parent of child devices, a device whose integration is
 not running, and a device younger than a day are never reported. A child device is checked like any
-other. When its one integration can remove a device and MESA would not refuse a device with no
-entity, the fix asks it to through remove_device, and the Health grant may make exactly that call;
+other. When its one integration can remove a device and the guardrails would not refuse a device
+with no entity, the fix asks it to through remove_device, and the Health grant may make exactly that call;
 otherwise the step is Home Assistant's.
 """
 
@@ -20,21 +20,19 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.phoenix_mcp.access_key_store import GlobalSettings
+from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.health import sections, tidy
 from custom_components.phoenix_mcp.health.fixes import health_call_refusal
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.health.context import ScanContext
 from custom_components.phoenix_mcp.health.store import HealthSettings
 from custom_components.phoenix_mcp.policy_engine import Permission
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 def _ctx(hass, *, days: float = 2, exclusions=None, data=None) -> ScanContext:
-    data = data or PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    data = data or PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     return ScanContext(hass, data, MagicMock(), HealthSettings(), exclusions or {}, frozenset(),
                        utcnow() + timedelta(days=days))
 
@@ -130,23 +128,19 @@ async def test_a_device_its_integration_can_remove_gets_the_removal_fix(hass, ga
         assert health_call_refusal(scope, "remove_device", refused), refused
 
 
-@pytest.mark.parametrize(("mode", "stored_profile", "offered"), [
-    ("off", False, True),
-    ("advisory", False, True),
-    ("advisory", True, False),
-    ("enforced", False, False),
-], ids=["off", "advisory", "advisory_with_profile", "enforced"])
-async def test_the_removal_fix_is_offered_only_where_mesa_lets_it_run(hass, garden, mode, stored_profile, offered):
-    # A device with no entity gives MESA nothing to resolve policy through; where MESA then refuses,
-    # remove_device always would, so the step stays Home Assistant's.
+@pytest.mark.parametrize(("rule", "offered"), [
+    (None, True),
+    ("allow", True),
+    ("confirm", False),
+    ("read_only", False),
+], ids=["no_rule", "allow", "confirm", "read_only"])
+async def test_the_removal_fix_is_offered_only_where_the_rules_let_it_run(hass, garden, rule, offered):
+    """A device with no entity is judged by its own rule; where that refuses, the step stays Home Assistant's."""
     device = _device(hass, garden, "Old valve")
-    store = mesa_off_store()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mode)
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=await async_setup_mesa(hass, mode))
-    if stored_profile:
-        data.mesa.store.set_device_profile(device.id, SemanticProfile.from_dict(
-            device.id, {"semantic_profile": {"operational_boundaries": {"control_mode": "prohibited"}}},
-            default_origin=MetadataOrigin.USER))
+    data = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), hass=hass)
+    hass.data[DOMAIN] = data
+    if rule is not None:
+        await data.rules.async_set(hass, "devices", device.id, rule)
     ctx = _ctx(hass, data=data)
     [finding] = sections._runnable_removals(ctx, await _found(hass, ctx, hook=lambda *_args: True))
     if offered:

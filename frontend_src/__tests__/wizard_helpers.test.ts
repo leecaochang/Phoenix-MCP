@@ -197,15 +197,10 @@ describe("buildCursorJson", () => {
 });
 
 describe("buildTestPrompt", () => {
-  it("includes a read prompt and an action prompt when not enforced", () => {
-    const p = buildTestPrompt("Desk Lamp", false);
+  it("includes a read prompt and an action prompt on the granted entity", () => {
+    const p = buildTestPrompt("Desk Lamp");
     expect(p.read).toBe("List my Home Assistant lights");
     expect(p.action).toBe("Please toggle the Desk Lamp");
-  });
-  it("suppresses the action prompt under MESA enforced mode", () => {
-    const p = buildTestPrompt("Desk Lamp", true);
-    expect(p.read).toBe("List my Home Assistant lights");
-    expect(p.action).toBeNull();
   });
 });
 

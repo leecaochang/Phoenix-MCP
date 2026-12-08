@@ -1,5 +1,5 @@
 ---
-{ "id": "window.attention", "title": "{{label:attention.title}}", "parent": "topic.windows", "order": 22, "keywords": ["unknown outcome", "interrupted", "blocked writes", "review"], "sectionKeywords": { "actions": ["check a previous action", "unknown", "calendar"], "review": ["mark reviewed", "show in audit log", "blocked", "write refused"], "problems": ["MESA could not start", "calendar history"], "window": ["show needs attention", "close"] }, "covers": ["frontend_src/components/AttentionPanel.tsx", "frontend_src/shell/Shell.tsx", "custom_components/phoenix_mcp/admin/changes.py", "custom_components/phoenix_mcp/agent_recovery.py"] }
+{ "id": "window.attention", "title": "{{label:attention.title}}", "parent": "topic.windows", "order": 22, "keywords": ["unknown outcome", "interrupted", "blocked writes", "review"], "sectionKeywords": { "actions": ["check a previous action", "unknown", "calendar"], "review": ["mark reviewed", "show in audit log", "blocked", "write refused"], "problems": ["guardrails file", "calendar history"], "window": ["show needs attention", "close"] }, "covers": ["frontend_src/components/AttentionPanel.tsx", "frontend_src/shell/Shell.tsx", "custom_components/phoenix_mcp/admin/changes.py", "custom_components/phoenix_mcp/agent_recovery.py"] }
 ---
 This window lists issues Phoenix can't settle by itself. It appears over the workspace while there's something to check, and goes away when the list is empty. It checks for new items every 15 seconds.
 
@@ -23,8 +23,7 @@ Then select **{{label:attention.continue}}**, select **{{label:attention.checked
 
 ## Problems that need a fix {#problems}
 
-- {{label:attention.mesaTitle}}: Phoenix pauses protected changes while MESA is on. Check the Home Assistant log, and if it says the profile storage is corrupt, [follow the recovery steps](guide:topic.mesaCoverage#storage). Then reload Phoenix from **Settings** > **Devices & services**.
-- {{label:attention.mesa_renameTitle}}: the profile still applies. To save it under the new ID, check the Home Assistant log for a storage error. Then reload Phoenix from **Settings** > **Devices & services**.
+- {{label:attention.rules_unreadableTitle}}: until you repair the guardrails file, every entity is hidden from agents. Repair it as the Home Assistant log describes, then reload Phoenix from **Settings** > **Devices & services**. To start over with no guardrails, use [{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules).
 - {{label:attention.calendar_storageTitle}}: check the Home Assistant log for storage errors. Phoenix pauses calendar changes until it can read its saved calendar history again.
 - {{label:attention.audit_storageTitle}}: recent audit entries exist only in memory, so a restart would lose them. Before you restart, check the Home Assistant log for a disk or storage error and fix it.
 

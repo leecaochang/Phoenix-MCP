@@ -8,19 +8,22 @@ import os
 import uuid
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 import yaml
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.storage import Store
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.components.recorder.common import async_wait_recording_done
 
 from custom_components.phoenix_mcp.agent_recovery import AgentRecovery
-from custom_components.phoenix_mcp.mesa import async_apply_mesa_to_call
+from custom_components.phoenix_mcp.const import DOMAIN, RULES_STORAGE_KEY, RULES_STORAGE_VERSION
+from custom_components.phoenix_mcp.rules import GlobalRules
+from custom_components.phoenix_mcp.rules_gate import async_apply_rules_to_call
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 
@@ -48,11 +51,21 @@ def _json(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
 
 
-def _data(mesa=None) -> MagicMock:
+def _data() -> MagicMock:
     d = MagicMock()
     d.agent_recovery = AgentRecovery()
-    d.mesa = mesa
+    d.rules = GlobalRules()
     return d
+
+
+async def _unreadable_rules(hass, hass_storage) -> GlobalRules:
+    """Rules loaded from a file whose shape Phoenix did not write, so every entity is read-only."""
+    hass_storage[RULES_STORAGE_KEY] = {"version": RULES_STORAGE_VERSION, "minor_version": 1,
+                                       "key": RULES_STORAGE_KEY, "data": {"rules": "not a table"}}
+    rules = GlobalRules(Store(hass, RULES_STORAGE_VERSION, RULES_STORAGE_KEY))
+    await rules.async_load(hass)
+    assert rules.unreadable is not None
+    return rules
 
 
 async def _call(name, args, access_key, hass, data=None):
@@ -129,12 +142,13 @@ class TestAuditSummary:
         assert body["entries"][0]["request_id"] == "r1"
         # ISO 8601 like every other tool's times, not Python's space-separated str().
         assert body["entries"][0]["timestamp"] == "2026-01-01T08:30:00+00:00"
-        # mesa_advisory omitted when false (matches AuditEntry.to_dict)
+        # The legacy mesa_advisory flag is omitted when false (matches AuditEntry.to_dict)
         assert "mesa_advisory" not in body["entries"][0]
         # query must be scoped to this access key
         assert data.audit.query.call_args.kwargs["access_key_id"] == access_key.id
 
-    async def test_surfaces_mesa_advisory_flag(self, hass):
+    async def test_surfaces_the_legacy_advisory_flag_of_old_rows(self, hass):
+        """A row written before the guardrails still shows the advisory flag it was stored with."""
         access_key = _access_key()
         entry = SimpleNamespace(request_id="r2", timestamp=datetime(2026, 1, 1, tzinfo=timezone.utc),
                                 method="tools/call", resource="call_service", outcome="allowed", mesa_advisory=True)
@@ -404,14 +418,14 @@ class TestDryRunService:
         called = []
         hass.services.async_register("light", "turn_on", lambda c: called.append(c))
         data = _data()
-        data.store.get_settings.return_value = SimpleNamespace(mesa_mode="off")
+        data.store.get_settings.return_value = SimpleNamespace()
         content, outcome, _ = await _call(
             "dry_run_service", {"domain": "light", "service": "turn_on", "entity_id": "light.kitchen"},
             _access_key(), hass, data)
         assert outcome == "allowed"
         body = _json(content)
         assert body["resolved_entities"] == ["light.kitchen"]
-        assert body["mesa"] is None  # MESA is off
+        assert body["rules"] == {"allowed": ["light.kitchen"], "confirm": [], "blocked": []}  # no rules set
         assert body["predicted_outcome"] == "allowed"
         assert called == []  # nothing executed
 
@@ -454,44 +468,44 @@ class TestDryRunService:
         assert body["physical_gate"] is True
         assert body["predicted_outcome"] == "pending_approval"
 
-    async def test_mesa_confirm_predicts_pending(self, hass):
+    async def test_confirm_rule_predicts_pending(self, hass):
+        """A Confirm rule on the target makes the dry run predict a pending approval."""
         entry = MockConfigEntry(domain="test_integration", entry_id="e_dry2")
         entry.add_to_hass(hass)
         e = er.async_get(hass).async_get_or_create(
             "light", "test_integration", "uid_dry2", config_entry=entry, suggested_object_id="den")
         hass.states.async_set(e.entity_id, "off", {})
-        data = _data(mesa=MagicMock())
-        data.store.get_settings.return_value = SimpleNamespace(mesa_mode="enforced")
-        verdict = SimpleNamespace(allowed=[], confirm=["light.den"], blocked=[], warnings=[])
-        with patch("custom_components.phoenix_mcp.tools.discovery.evaluate_service_call", return_value=verdict):
-            content, _, _ = await _call(
-                "dry_run_service",
-                {"domain": "light", "service": "turn_on", "entity_id": "light.den"}, _access_key(), hass, data)
+        data = _data()
+        hass.data[DOMAIN] = data
+        await data.rules.async_set(hass, "entities", "light.den", "confirm")
+        content, _, _ = await _call(
+            "dry_run_service",
+            {"domain": "light", "service": "turn_on", "entity_id": "light.den"}, _access_key(), hass, data)
         body = _json(content)
         assert body["predicted_outcome"] == "pending_approval"
+        assert body["rules"]["confirm"] == ["light.den"]
 
-
-    @pytest.mark.parametrize("mode", ["enforced", "advisory"])
-    async def test_mesa_without_a_runtime_predicts_the_refusal_the_call_gives(self, hass, mode):
-        """A configured MESA whose runtime failed refuses the call, so the preview must not say allowed."""
+    async def test_unreadable_rules_predict_the_refusal_the_call_gives(self, hass, hass_storage):
+        """An unreadable rules file refuses the call, so the preview must not say allowed."""
         entry = MockConfigEntry(domain="test_integration", entry_id="e_dry3")
         entry.add_to_hass(hass)
         e = er.async_get(hass).async_get_or_create(
             "light", "test_integration", "uid_dry3", config_entry=entry, suggested_object_id="hall")
         hass.states.async_set(e.entity_id, "off", {})
-        data = _data(mesa=None)
-        data.store.get_settings.return_value = SimpleNamespace(mesa_mode=mode)
+        data = _data()
+        hass.data[DOMAIN] = data
+        data.rules = await _unreadable_rules(hass, hass_storage)
         content, _, _ = await _call(
             "dry_run_service", {"domain": "light", "service": "turn_on", "entity_id": "light.hall"},
             _access_key(), hass, data)
         body = _json(content)
         assert body["predicted_outcome"] == "denied"
-        assert [b["rule"] for b in body["mesa"]["blocked"]] == ["mesa:runtime_unavailable"]
-        assert body["mesa"]["blocked"][0]["entity_id"] == "light.hall"
+        # Read-only caps the key's write permission, so the target never resolves as writable.
+        assert body["resolved_entities"] == [] and body["rules"] is None
         # The call it predicts is refused at the same gate.
-        outcome = await async_apply_mesa_to_call(
+        outcome = await async_apply_rules_to_call(
             hass, data, _access_key(), domain="light", service="turn_on", service_data={},
-            entities=["light.hall"], request_id="r", client_ip=None, session_id="s")
+            entities=["light.hall"], request_id="r", client_ip=None)
         assert outcome.decision == "deny"
 
 

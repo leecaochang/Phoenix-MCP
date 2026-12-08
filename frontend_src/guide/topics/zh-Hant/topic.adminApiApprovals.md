@@ -24,7 +24,7 @@ POST   /api/phoenix-mcp/admin/approvals/{approval_id}/reject
 | `access_key_id`、`access_key_name` | 發起請求的存取金鑰。 |
 | `tool_name`、`cap_name` | 被暫緩等待核准的工具，以及它需要的能力。 |
 | `args` | 代理傳送的工具參數。用於登入的值（例如存取金鑰和權杖）以及每個以 `_` 開頭的鍵都顯示為 `<redacted>`。 |
-| `diff` | 提議的變更。其中的 MESA 原因和警告會寫出每個實體，包括該存取金鑰無法讀取的實體。 |
+| `diff` | 提議的變更。其中的護欄原因會寫出每個實體，包括該存取金鑰無法讀取的實體。 |
 | `status` | `pending`、`approved`、`rejected`、`failed`、`expired` 或 `cancelled`。 |
 | `created_at`、`expires_at`、`resolved_at` | 請求時間、過期時間和結束時間。 |
 | `approved_by_user_id`、`approved_at` | 誰核准了它，以及何時。 |
@@ -91,7 +91,7 @@ Phoenix 依錯誤表列出的順序檢查核准，然後在執行任何內容之
 
 如果用戶端中斷連線，操作仍會完成。請從記錄或 `phoenix_mcp_approval_resolved` 事件讀取結果。
 
-MESA 為確認而暫緩的核准，以及復原審核，會跳過能力檢查。復原審核還會跳過緊急停止開關檢查。
+復原審核，以及 `cap_name` 為 `rule_confirm` 的核准，會跳過能力檢查。復原審核還會跳過緊急停止開關檢查。`rule_confirm` 核准執行時，操作仍需要其能力，因此如果該能力現在為{{label:caps.modeDeny}}，它會失敗。
 
 回應為 `200`，包含更新後的記錄：
 
@@ -319,8 +319,7 @@ POST   /api/phoenix-mcp/admin/attention/{kind}/{record_id}
 - 結果未知的行事曆寫入：`{ id, "kind": "calendar", tool, access_key_name, started_at, entity_id, "dispatch_result": "unknown" }`。其 `tool` 為 `<operation>_calendar_event`。
 - 當 Phoenix 無法讀取其行事曆記錄時：`{ "id": "calendar_storage", "kind": "calendar_storage" }`。
 - 當 Phoenix 上一次儲存稽核記錄失敗時：`{ "id": "audit_storage", "kind": "audit_storage" }`。
-- 當 MESA 啟動失敗時：`{ "id": "mesa", "kind": "mesa" }`。
-- 當重新命名實體的策略已生效但儲存失敗時：`{ "id": "mesa_rename", "kind": "mesa_rename" }`。
+- 當 Phoenix 無法讀取護欄檔案時：`{ "id": "rules", "kind": "rules_unreadable" }`。在你修復該檔案之前，每個實體對智慧體都是隱藏的。
 
 請求寫入行事曆時，其行事曆項目會替換同一請求的智慧體項目。
 

@@ -6,13 +6,15 @@ export const HIGH_RISK_DOMAINS = new Set([
   "backup", "notify", "persistent_notification", "mqtt",
 ]);
 
-// Mirrors const.py's MESA_APPROVED_EXECUTOR: the non-dispatchable executor key
-// every MESA-gated confirm is stored under as its approval's tool_name, whatever
-// real tool triggered it. Shown verbatim it reads like a tool a client could
-// call, so any display of a tool_name or an "approval:<tool_name>:<id>" resource
-// string maps it to a readable label instead.
-const MESA_APPROVED_EXECUTOR = "call_service_mesa_approved";
-const MESA_GATED_LABEL = () => t("common.mesaGatedAction");
+// Mirrors const.py's RULE_APPROVED_EXECUTOR: the non-dispatchable executor key
+// every call a Confirm guardrail held is stored under as its approval's tool_name,
+// whatever real tool triggered it. Shown verbatim it reads like a tool a client
+// could call, so any display of a tool_name or an "approval:<tool_name>:<id>"
+// resource string maps it to a readable label instead. Records from before the
+// guardrails carry the MESA executor's name, which reads the same way.
+const RULE_APPROVED_EXECUTOR = "call_service_rule_approved";
+const GATED_EXECUTORS = [RULE_APPROVED_EXECUTOR, "call_service_mesa_approved"];
+const GATED_LABEL = () => t("common.ruleGatedAction");
 
 /**
  * The name a model is shown by. A local OpenAI-compatible server (llama.cpp) may list a model by
@@ -43,28 +45,28 @@ export function chatModelLabel(account: Pick<AgentCliInstance, "kind" | "capabil
   return cannotCallTools(account, model) ? t("settings.agentcliModelNoTools", { model: name }) : name;
 }
 
-/** Readable label for an approval's tool_name, humanizing the MESA sentinel. */
+/** Readable label for an approval's tool_name, humanizing the guardrail executor. */
 export function friendlyToolName(toolName: string): string {
-  return toolName === MESA_APPROVED_EXECUTOR ? MESA_GATED_LABEL() : toolName;
+  return GATED_EXECUTORS.includes(toolName) ? GATED_LABEL() : toolName;
 }
 
 /** Readable label for an audit entry's "approval:<tool_name>:<id>" resource
- *  string, humanizing an embedded MESA sentinel. Any other resource string
+ *  string, humanizing an embedded guardrail executor. Any other resource string
  *  passes through unchanged. */
 export function friendlyResource(resource: string): string {
   // Defensive: an audit entry persisted before the backend coerced resource to a
   // string could carry a non-string value. Coerce so .startsWith and rendering
   // never throw.
   const res = typeof resource === "string" ? resource : String(resource ?? "");
-  const prefix = `approval:${MESA_APPROVED_EXECUTOR}:`;
-  return res.startsWith(prefix) ? `approval:${MESA_GATED_LABEL()}:${res.slice(prefix.length)}` : res;
+  const executor = GATED_EXECUTORS.find((name) => res.startsWith(`approval:${name}:`));
+  return executor ? `approval:${GATED_LABEL()}:${res.slice(`approval:${executor}:`.length)}` : res;
 }
 
 /** A Resource filter typed against the shown text, in the stored form the server matches. */
 export function resourceFilterValue(text: string): string {
-  const label = MESA_GATED_LABEL();
+  const label = GATED_LABEL();
   const at = text.toLowerCase().indexOf(label.toLowerCase());
-  return at < 0 ? text : text.slice(0, at) + MESA_APPROVED_EXECUTOR + text.slice(at + label.length);
+  return at < 0 ? text : text.slice(0, at) + RULE_APPROVED_EXECUTOR + text.slice(at + label.length);
 }
 
 // Approval status slugs arrive raw from the server (the approvals API and the

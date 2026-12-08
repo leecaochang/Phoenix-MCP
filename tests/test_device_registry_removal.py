@@ -1,4 +1,4 @@
-"""Integration-aware device removal, ownership races, and MESA safety."""
+"""Integration-aware device removal, ownership races, and guardrail safety."""
 
 from __future__ import annotations
 
@@ -18,16 +18,14 @@ from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tools.registry import (
     _REMOVE_DEVICE_CONTEXT_FINGERPRINT,
-    _REMOVE_DEVICE_MESA_FINGERPRINT,
+    _REMOVE_DEVICE_RULE_FINGERPRINT,
     _build_diff_remove_device,
-    _device_mesa_decision,
+    _device_rule_decision,
     _execute_remove_device,
     _resolve_device_removal_context,
 )
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools.restore import async_restore_version
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.access_key_store import (
     GlobalSettings,
     PermissionNode,
@@ -39,14 +37,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 
 def _body(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
-
-
-def _profile(key: str, mode: str) -> SemanticProfile:
-    return SemanticProfile.from_dict(
-        key,
-        {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}},
-        default_origin=MetadataOrigin.USER,
-    )
 
 
 def _access_key(device_id: str, *, cap: str = "allow", state: str = "GREEN") -> AccessKeyRecord:
@@ -64,11 +54,11 @@ def _access_key(device_id: str, *, cap: str = "allow", state: str = "GREEN") -> 
     )
 
 
-async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
+async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
@@ -77,7 +67,6 @@ async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
         rate_limiter=MagicMock(),
         audit=MagicMock(),
         hass=hass,
-        mesa=await async_setup_mesa(hass, mesa_mode),
     )
     hass.data[DOMAIN] = data
     return data
@@ -291,12 +280,11 @@ async def test_parent_removal_refuses_unwritable_child_device(
     assert dr.async_get(hass).async_get(part_env["part"].id) is not None
 
 
-async def test_parent_removal_honours_child_entity_mesa(hass: HomeAssistant, part_env):
+async def test_parent_removal_honours_child_entity_rule(hass: HomeAssistant, part_env):
+    """A Read-only entity on a child device refuses removal of the parent."""
     device_id = part_env["device"].id
-    data = await _data(hass, "enforced")
-    data.mesa.store.set(
-        part_env["part_entity"], _profile(part_env["part_entity"], "read_only")
-    )
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", part_env["part_entity"], "read_only")
     hook = AsyncMock(return_value=True)
     with patch(
         "custom_components.phoenix_mcp.tools.registry._async_device_removal_hook",
@@ -395,39 +383,38 @@ async def test_preview_contains_exact_affected_relationships_and_safety_context(
             {"device_id": device_id}, _access_key(device_id), hass
         )
     assert not isinstance(context, tuple)
-    mesa = _device_mesa_decision(
+    verdict = _device_rule_decision(
         data,
         _access_key(device_id),
         hass,
         context.device,
         actions=["remove"],
-        service_data={},
-        session_id="preview",
         entity_ids=context.affected_entity_ids,
     )
-    assert not isinstance(mesa, tuple)
+    assert not isinstance(verdict, tuple)
     relationships = {"consumers": [{"kind": "automation", "id": "consumer"}]}
     with patch(
         "custom_components.phoenix_mcp.tools.registry._registry_relationships_preview",
         AsyncMock(return_value=relationships),
     ):
         diff = await _build_diff_remove_device(
-            context, _access_key(device_id), hass, data, mesa
+            context, _access_key(device_id), hass, data, verdict
         )
     preview = diff["preview"]
     assert preview["affected_entities"] == [removal_env["entity_id"]]
     assert preview["relationships"] == relationships
     assert preview["selected_owner"]["supports_remove_device"] is True
     assert preview["device_permission_references"]
-    assert preview["device_mesa_profile"] is None
+    assert preview["device_rule"] is None
 
 
-async def test_mesa_evaluates_exact_selected_owner_membership(
+async def test_rules_evaluate_exact_selected_owner_membership(
     hass: HomeAssistant, removal_env
 ):
+    """Only the entities of the owner being removed are judged; a Read-only entity of another owner is not."""
     device_id = removal_env["device"].id
     second = MockConfigEntry(
-        domain="second_integration", entry_id="mesa-second", title="MESA second"
+        domain="second_integration", entry_id="rules-second", title="Rules second"
     )
     second.add_to_hass(hass)
     _make_legacy_shared_device(
@@ -435,13 +422,10 @@ async def test_mesa_evaluates_exact_selected_owner_membership(
         removal_env["owner"].entry_id,
         second.entry_id,
     )
-    unaffected = _add_owner_entity(hass, second, device_id, "mesa-unaffected")
-    data = await _data(hass, "enforced")
-    data.mesa.store.set(
-        removal_env["entity_id"],
-        _profile(removal_env["entity_id"], "autonomous"),
-    )
-    data.mesa.store.set(unaffected, _profile(unaffected, "read_only"))
+    unaffected = _add_owner_entity(hass, second, device_id, "rules-unaffected")
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", removal_env["entity_id"], "allow")
+    await data.rules.async_set(hass, "entities", unaffected, "read_only")
     hook = AsyncMock(return_value=True)
     registry = dr.async_get(hass)
 
@@ -471,11 +455,10 @@ async def test_mesa_evaluates_exact_selected_owner_membership(
 async def test_affected_read_only_and_empty_membership_fail_closed(
     hass: HomeAssistant, removal_env
 ):
+    """A Read-only affected entity refuses removal, and so does a guarded device with no entity left."""
     device_id = removal_env["device"].id
-    data = await _data(hass, "enforced")
-    data.mesa.store.set(
-        removal_env["entity_id"], _profile(removal_env["entity_id"], "read_only")
-    )
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", removal_env["entity_id"], "read_only")
     hook = AsyncMock(return_value=True)
     with patch(
         "custom_components.phoenix_mcp.tools.registry._async_device_removal_hook",
@@ -488,8 +471,10 @@ async def test_affected_read_only_and_empty_membership_fail_closed(
     assert "read_only" in content["content"][0]["text"]
     hook.assert_not_awaited()
 
-    data.mesa.store.delete(removal_env["entity_id"])
+    await data.rules.async_set(hass, "entities", removal_env["entity_id"], None)
     er.async_get(hass).async_remove(removal_env["entity_id"])
+    # With no entity to carry a Confirm, the device's own rule refuses outright.
+    await data.rules.async_set(hass, "devices", device_id, "confirm")
     with patch(
         "custom_components.phoenix_mcp.tools.registry._async_device_removal_hook",
         AsyncMock(return_value=hook),
@@ -498,7 +483,7 @@ async def test_affected_read_only_and_empty_membership_fail_closed(
             "remove_device", {"device_id": device_id}, _access_key(device_id), hass, data
         )
     assert outcome == "denied"
-    assert "unresolved_device_context" in content["content"][0]["text"]
+    assert "unresolved_device" in content["content"][0]["text"]
     hook.assert_not_awaited()
 
 
@@ -526,7 +511,7 @@ async def test_approval_revalidates_membership_permission_capability_and_support
     assert outcome == "pending_approval"
     approved_args = gate.await_args.kwargs["args"]
     assert isinstance(approved_args[_REMOVE_DEVICE_CONTEXT_FINGERPRINT], str)
-    assert isinstance(approved_args[_REMOVE_DEVICE_MESA_FINGERPRINT], str)
+    assert isinstance(approved_args[_REMOVE_DEVICE_RULE_FINGERPRINT], str)
 
     _add_owner_entity(
         hass, removal_env["owner"], device_id, "joined-while-remove-pending"
@@ -581,16 +566,14 @@ async def test_phoenix_owned_entry_is_never_removable(hass: HomeAssistant):
 
 
 @pytest.mark.parametrize("phase", ["loading", "hook"])
-@pytest.mark.parametrize("change", ["scope", "capability", "membership", "mesa"])
+@pytest.mark.parametrize("change", ["scope", "capability", "membership", "rule"])
 async def test_removal_revalidates_after_each_wait(hass, removal_env, phase, change):
     """A new target or lost grant during an await cannot authorize cleanup."""
     device_id = removal_env["device"].id
     access_key = _access_key(device_id)
-    data = await _data(hass, "enforced" if change == "mesa" else "off")
-    if change == "mesa":
-        data.mesa.store.set(
-            removal_env["entity_id"], _profile(removal_env["entity_id"], "autonomous")
-        )
+    data = await _data(hass)
+    if change == "rule":
+        await data.rules.async_set(hass, "entities", removal_env["entity_id"], "allow")
     entered, release = asyncio.Event(), asyncio.Event()
 
     async def hook(*args):
@@ -620,9 +603,7 @@ async def test_removal_revalidates_after_each_wait(hass, removal_env, phase, cha
             elif change == "membership":
                 _add_owner_entity(hass, removal_env["owner"], device_id, "new-during-wait")
             else:
-                data.mesa.store.set(
-                    removal_env["entity_id"], _profile(removal_env["entity_id"], "read_only")
-                )
+                await data.rules.async_set(hass, "entities", removal_env["entity_id"], "read_only")
         finally:
             release.set()
         content, outcome, _ = await task

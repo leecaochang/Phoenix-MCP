@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["翻譯", "地區設定"], "theme": ["深色模式", "淺色模式"], "color-theme": ["色彩", "調色盤", "外觀", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["預設"], "inject": ["策略按鈕", "MESA"], "about": ["版本"] } }
+{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["翻譯", "地區設定"], "theme": ["深色模式", "淺色模式"], "color-theme": ["色彩", "調色盤", "外觀", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["預設"], "inject": ["護欄按鈕", "菱形"], "about": ["版本"] } }
 ---
 選擇面板的語言和主題，開啟或關閉選用功能，並查看你的版本。
 
@@ -39,11 +39,13 @@
 
 ## {{label:settings.injectLabel}} {#inject}
 
-向 Home Assistant 自己的頁面新增 MESA 策略按鈕。包括實體、自動化、腳本、場景、輔助項目和人員清單，以及裝置、分區和整合頁面。只有管理員能看到它們。預設為關閉。
+向 Home Assistant 自己的頁面新增護欄按鈕。包括實體、自動化、腳本、場景、輔助項目和人員清單，以及裝置、分區和整合頁面。只有管理員能看到它們。預設為關閉。
+
+按鈕是一個菱形，和側邊欄中的 Phoenix 圖示一樣。項目沒有自己的護欄時，它只顯示輪廓；有自己的護欄時，它以該護欄的顏色填滿。選擇它會開啟一個列出五種護欄的小視窗。視窗中有一行說明{{label:rules.modeInherit}}會套用什麼。
 
 變更會在頁面下次完整載入時生效。如果按鈕在某個頁面上失敗，它們會關閉直到頁面重新載入，但設定仍保持開啟。
 
-相關：[MESA](guide:workspace.mesa)
+相關：[{{label:workspace.guardrails}}](guide:window.guardrails)
 
 ## {{label:settings.about}} {#about}
 

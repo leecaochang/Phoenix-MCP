@@ -12,15 +12,15 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
 from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers.storage import Store
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp import tool_dispatch
 from custom_components.phoenix_mcp.tools import restore as restore_tools
-from custom_components.phoenix_mcp.const import DOMAIN, LOCATION_REGISTRY_BINDING
+from custom_components.phoenix_mcp.const import DOMAIN, LOCATION_REGISTRY_BINDING, RULES_STORAGE_KEY, RULES_STORAGE_VERSION
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.request_authority import (
     AuthorityChangedError, RequestAuthority, policy_version, request_authority,
 )
@@ -54,7 +54,7 @@ def location_env(hass):
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.get_pending_approvals.return_value = []
     store.list_access_keys.return_value = []
     store.get_access_key_by_hash.return_value = access_key
@@ -314,15 +314,11 @@ async def test_authority_loss_during_history_does_not_undo_commit(hass, location
     assert ar.async_get(hass).async_get_area(area_id).icon == "mdi:home"
 
 
-@pytest.mark.parametrize("mode", ["prohibited", "read_only", "confirm"])
-async def test_inherited_area_mesa_identity_actions(hass, location_env, mode):
+@pytest.mark.parametrize("mode", ["hide", "read_only", "confirm"])
+async def test_inherited_area_rule_identity_actions(hass, location_env, mode):
+    """An area rule its entities inherit refuses (hide, read_only) or holds for approval (confirm) a rename."""
     access_key, data, _, area_id, *_ = location_env
-    data.store.get_settings.return_value.mesa_mode = "enforced"
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    profile = SemanticProfile.from_dict(area_id, {"semantic_profile": {
-        "operational_boundaries": {"control_mode": mode, "control_reason": "Location boundary"},
-    }}, default_origin=MetadataOrigin.USER)
-    data.mesa.store.set_area_profile(area_id, profile)
+    await data.rules.async_set(hass, "areas", area_id, mode)
     result = await _call(hass, location_env, changes={"name": "Renamed area"})
     assert result[1] == ("pending_approval" if mode == "confirm" else "denied"), result
     if mode == "confirm":
@@ -331,11 +327,20 @@ async def test_inherited_area_mesa_identity_actions(hass, location_env, mode):
     assert ar.async_get(hass).async_get_area(area_id).name == ("Renamed area" if mode == "confirm" else "Location area")
 
 
-async def test_location_write_refuses_failed_mesa_runtime(hass, location_env):
+async def _unreadable_rules(hass, hass_storage) -> GlobalRules:
+    """Rules loaded from a file whose shape Phoenix did not write, so every entity is read-only."""
+    hass_storage[RULES_STORAGE_KEY] = {"version": RULES_STORAGE_VERSION, "minor_version": 1,
+                                       "key": RULES_STORAGE_KEY, "data": {"rules": "not a table"}}
+    rules = GlobalRules(Store(hass, RULES_STORAGE_VERSION, RULES_STORAGE_KEY))
+    await rules.async_load(hass)
+    assert rules.unreadable is not None
+    return rules
+
+
+async def test_location_write_refuses_unreadable_rules(hass, hass_storage, location_env):
+    """A corrupt rules file makes every entity read-only, so a location write over them is refused."""
     _access_key, data, _floor_id, area_id, *_ = location_env
-    data.store.get_settings.return_value.mesa_mode = "advisory"
-    data.mesa = None
-    data.mesa_setup_failed = True
+    data.rules = await _unreadable_rules(hass, hass_storage)
     before = ar.async_get(hass).async_get_area(area_id).name
     result = await _call(hass, location_env, changes={"name": "Must not apply"})
     assert result[1] == "denied"

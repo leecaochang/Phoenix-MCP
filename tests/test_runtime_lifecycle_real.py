@@ -1,6 +1,5 @@
 """Real HA entry setup, reload, route ownership, unload and credential deletion."""
 
-from homeassistant.core import callback
 import asyncio
 import copy
 from datetime import timedelta
@@ -42,15 +41,6 @@ async def test_unreadable_calendar_journal_does_not_abort_entry(hass, hass_stora
     assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-def _mesa_profile(key: str, mode: str):
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-
-    return SemanticProfile.from_dict(
-        key, {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}},
-        default_origin=MetadataOrigin.USER,
-    )
-
-
 async def _setup_runtime(hass):
     assert await async_setup_component(hass, "homeassistant", {})
     entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
@@ -59,27 +49,6 @@ async def _setup_runtime(hass):
     await hass.async_block_till_done()
     assert entry.state is ConfigEntryState.LOADED
     return entry, hass.data[DOMAIN]
-
-
-async def test_reload_detaches_mesa_audit_handler(hass, enable_custom_integrations):
-    """Entry-owned logging handlers must not accumulate across real reloads."""
-    from custom_components.phoenix_mcp.mesa_audit import audit_logger, detach_mesa_audit_bridge
-
-    baseline = set(audit_logger.handlers)
-    entry = None
-    try:
-        entry, _ = await _setup_runtime(hass)
-        assert len(set(audit_logger.handlers) - baseline) == 1
-        assert await hass.config_entries.async_reload(entry.entry_id)
-        await hass.async_block_till_done()
-        assert len(set(audit_logger.handlers) - baseline) == 1
-        assert await hass.config_entries.async_unload(entry.entry_id)
-        assert set(audit_logger.handlers) == baseline
-    finally:
-        if entry is not None and entry.state is ConfigEntryState.LOADED:
-            await hass.config_entries.async_unload(entry.entry_id)
-        for handler in set(audit_logger.handlers) - baseline:
-            detach_mesa_audit_bridge(handler)
 
 
 async def test_unload_drains_owned_decision_job(hass, enable_custom_integrations):
@@ -147,7 +116,7 @@ async def test_real_entry_reload_has_stable_routes_and_deletion_retires_credenti
     from homeassistant.helpers import llm
 
     entry, data = await _setup_runtime(hass)
-    assert data.ready and not data.mesa_setup_failed
+    assert data.ready and data.rules.unreadable is None
     access_key, _ = await data.store.async_create_access_key("lifecycle", "admin")
     secrets = await _get_secret_store(hass)
     account = await secrets.add("chatgpt", {"api_key": "synthetic-example-key", "model": "example"})
@@ -355,34 +324,6 @@ async def test_startup_prunes_terminal_history_and_payloads(hass, enable_custom_
     assert len(rows) == APPROVAL_HISTORY_LIMIT
     assert all(row["args"] == {} and row["diff"] == {} and row["result"] is None for row in rows)
     assert await hass.config_entries.async_unload(entry.entry_id)
-
-
-async def test_unload_cancels_inflight_mesa_priming(hass, enable_custom_integrations, monkeypatch):
-    from custom_components.phoenix_mcp import mesa
-
-    entered, release, finished = asyncio.Event(), asyncio.Event(), asyncio.Event()
-    completed = []
-
-    async def import_profiles(*args):
-        entered.set()
-        try:
-            await release.wait()
-            completed.append(True)
-            return 0
-        finally:
-            finished.set()
-
-    monkeypatch.setattr(mesa, "async_import_sidecar_profiles", import_profiles)
-    entry, _ = await _setup_runtime(hass)
-    try:
-        async with asyncio.timeout(3):
-            await entered.wait()
-        assert await hass.config_entries.async_unload(entry.entry_id)
-        async with asyncio.timeout(3):
-            await finished.wait()
-        assert completed == []
-    finally:
-        release.set()
 
 
 async def test_removal_records_each_cancelled_approval_in_the_audit_log(hass, enable_custom_integrations):
@@ -596,65 +537,32 @@ async def test_an_entity_rename_carries_its_grant_over(hass, enable_custom_integ
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_an_entity_rename_carries_its_mesa_profile(hass, enable_custom_integrations, hass_storage):
-    """Protection follows the entity from the moment the registry event fires."""
+async def test_an_entity_rename_keeps_its_rule(hass, enable_custom_integrations, hass_storage):
+    """An entity rule is kept by registry entry, so it holds the entity under its new ID at once."""
     from homeassistant.helpers import entity_registry as er
-    from custom_components.phoenix_mcp.const import MESA_STORAGE_KEY
+    from custom_components.phoenix_mcp.const import RULES_STORAGE_KEY
 
     entry, data = await _setup_runtime(hass)
     try:
         registry = er.async_get(hass)
         entity = registry.async_get_or_create("light", "test", "vault", suggested_object_id="vault")
-        data.mesa.store.set(entity.entity_id, _mesa_profile(entity.entity_id, "prohibited"))
-        await data.mesa.async_save()
+        await data.rules.async_set(hass, "entities", entity.entity_id, "hide")
 
         registry.async_update_entity(entity.entity_id, new_entity_id="light.vault2")
-        # No await: nothing may run between the rename and the move.
-        assert data.mesa.store.get("light.vault2") is not None
-        assert data.mesa.store.get("light.vault") is None
+        # No await: nothing may run between the rename and the check.
+        assert data.rules.effective(hass, "light.vault2").mode == "hide"
+        assert data.rules.effective(hass, "light.vault").mode == "allow"
 
         await hass.async_block_till_done(wait_background_tasks=True)
-        stored = hass_storage[MESA_STORAGE_KEY]["data"]["profiles"]
-        assert "light.vault2" in stored and "light.vault" not in stored
-        assert data.mesa.orphans == []
+        stored = hass_storage[RULES_STORAGE_KEY]["data"]["rules"]["entities"]
+        assert stored == {entity.id: "hide"}
+        assert data.rules.admin_table(hass)["entities"] == {"light.vault2": "hide"}
     finally:
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-@pytest.mark.parametrize(("old_mode", "new_mode", "governs", "orphan"), [
-    ("prohibited", "autonomous", "prohibited", "autonomous"),
-    ("autonomous", "prohibited", "prohibited", "prohibited"),
-    ("confirm", "confirm", "confirm", "confirm"),
-])
-async def test_a_rename_onto_a_profiled_id_keeps_both_and_never_loosens(
-    hass, enable_custom_integrations, caplog, old_mode, new_mode, governs, orphan,
-):
-    from homeassistant.helpers import entity_registry as er
-
-    entry, data = await _setup_runtime(hass)
-    try:
-        registry = er.async_get(hass)
-        entity = registry.async_get_or_create("light", "test", "taken", suggested_object_id="before")
-        data.mesa.store.set("light.before", _mesa_profile("light.before", old_mode))
-        data.mesa.store.set("light.after", _mesa_profile("light.after", new_mode))
-        await data.mesa.async_save()
-
-        registry.async_update_entity(entity.entity_id, new_entity_id="light.after")
-        await hass.async_block_till_done(wait_background_tasks=True)
-
-        mode = lambda eid: data.mesa.store.get(eid).operational_boundaries.control_mode.value
-        assert mode("light.after") == governs
-        assert mode("light.before") == orphan
-        assert data.mesa.orphans == ["light.before"]
-        assert "already has a profile" in caplog.text
-    finally:
-        assert await hass.config_entries.async_unload(entry.entry_id)
-
-
-async def test_a_rename_whose_save_fails_keeps_the_entity_protected(
-    hass, enable_custom_integrations, caplog,
-):
-    """A failed save returns memory to the durable set, which the move already updated."""
+async def test_a_rename_whose_save_fails_keeps_the_entity_protected(hass, enable_custom_integrations):
+    """A rename writes nothing to the rules file, so a failing disk cannot lift a rule."""
     from unittest.mock import patch
 
     from homeassistant.helpers import entity_registry as er
@@ -664,48 +572,33 @@ async def test_a_rename_whose_save_fails_keeps_the_entity_protected(
     try:
         registry = er.async_get(hass)
         entity = registry.async_get_or_create("light", "test", "held", suggested_object_id="held")
-        data.mesa.store.set(entity.entity_id, _mesa_profile(entity.entity_id, "prohibited"))
-        await data.mesa.async_save()
+        await data.rules.async_set(hass, "entities", entity.entity_id, "read_only")
         with patch("homeassistant.helpers.storage.Store._async_write_data", side_effect=WriteError("full")):  # Core cannot: a full disk on demand
             registry.async_update_entity(entity.entity_id, new_entity_id="light.held2")
             await hass.async_block_till_done(wait_background_tasks=True)
-        assert data.mesa.store.get("light.held2") is not None
-        assert "could not be saved" in caplog.text
+        assert data.rules.effective(hass, "light.held2").mode == "read_only"
     finally:
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_a_corrupt_store_starts_the_integration_with_the_gates_closed(hass, enable_custom_integrations):
-    """Reads and recovery stay up; state changes refuse, and the operator is told."""
+async def test_a_corrupt_rules_file_starts_the_integration_with_every_entity_hidden(hass, enable_custom_integrations):
+    """Reads and recovery stay up; every entity is hidden from agents and rule changes refuse until it is restored."""
     from pathlib import Path
 
-    from custom_components.phoenix_mcp.const import MESA_STORAGE_KEY
+    from custom_components.phoenix_mcp.const import RULES_STORAGE_KEY
+    from custom_components.phoenix_mcp.rules import RulesUnreadableError
 
-    path = Path(hass.config.path(".storage", f"{MESA_STORAGE_KEY}.corrupt.2026-01-01T00:00:00+00:00"))
+    path = Path(hass.config.path(".storage", f"{RULES_STORAGE_KEY}.corrupt.2026-01-01T00:00:00+00:00"))
     path.parent.mkdir(exist_ok=True)
     path.write_text("not json")
     entry, data = await _setup_runtime(hass)
     try:
-        assert data.mesa is None
-        assert data.mesa_setup_failed is True
+        assert data.ready and data.rules.unreadable is not None
+        assert data.rules.effective(hass, "light.anything").mode == "hide"
+        with pytest.raises(RulesUnreadableError):
+            await data.rules.async_set(hass, "domains", "light", None)
     finally:
         assert await hass.config_entries.async_unload(entry.entry_id)
-
-
-async def test_unload_ends_leases_so_their_event_still_fires(hass, enable_custom_integrations):
-    """A reload replaces the lease manager, so a lease must end before it goes."""
-    entry, data = await _setup_runtime(hass)
-    ended = []
-    hass.bus.async_listen(f"{DOMAIN}_mesa_lease_expired", callback(lambda event: ended.append(event)))
-    entity = "light.leased"
-    hass.states.async_set(entity, "on")
-    granted = data.mesa.lease_manager.request([entity], 30, session_id="key", caller_id="key")
-    assert granted.granted
-
-    assert await hass.config_entries.async_unload(entry.entry_id)
-    await hass.async_block_till_done()
-
-    assert [event.data["lease_id"] for event in ended] == [granted.lease_id]
 
 
 async def test_reload_leaves_logger_handlers_where_it_found_them(hass, enable_custom_integrations):
@@ -935,7 +828,7 @@ async def test_stores_holding_raw_configuration_are_private(hass, enable_custom_
 
 
 @pytest.mark.parametrize(("setting", "builder", "sync", "remove", "marker"), [
-    ("mesa_inject_enabled", "_inject_url_with_cache_bust", "async_sync_mesa_inject", "remove_mesa_inject",
+    ("rule_buttons_enabled", "_inject_url_with_cache_bust", "async_sync_rule_buttons", "remove_rule_buttons",
      "phoenix-mcp-inject"),
     ("agentcli_global", "_agentchat_url_with_cache_bust", "async_sync_agentchat_inject", "remove_agentchat_inject",
      "agentchat"),

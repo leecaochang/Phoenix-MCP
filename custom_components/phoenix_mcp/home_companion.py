@@ -145,7 +145,7 @@ def record_outcome(access_key: Any, name: str, outcome: str, result: dict | None
             turn.sources[request_id] = turn.evidence.calls
         turn.outcomes.append({"tool": name, "outcome": outcome})
         if name in HOME_COMPANION_CONTROL_TOOLS and isinstance(result, RefusedBeforeWrite):
-            # Refused before dispatch (a MESA or scope refusal): this one changed nothing.
+            # Refused before dispatch (a guardrail or scope refusal): this one changed nothing.
             turn.writes_open -= 1
             turn.write_started = turn.writes_open > 0
         turn.evidence.observe(name, outcome, result, arguments)

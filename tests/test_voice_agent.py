@@ -84,7 +84,7 @@ def _make_data(**settings_over):
     settings = GlobalSettings(**settings_over)
     store = MagicMock()
     store.get_settings.return_value = settings
-    return SimpleNamespace(store=store, mesa=None, ready=True, shutting_down=False, agent_recovery=AgentRecovery())
+    return SimpleNamespace(store=store, ready=True, shutting_down=False, agent_recovery=AgentRecovery())
 
 
 # --------------------------------------------------------------------------- #
@@ -973,7 +973,7 @@ class _FakeStore:
 
 def _make_pipeline_data(**settings_over):
     return SimpleNamespace(
-        store=_FakeStore(GlobalSettings(**settings_over)), mesa=None, shutting_down=False
+        store=_FakeStore(GlobalSettings(**settings_over)), shutting_down=False
     )
 
 

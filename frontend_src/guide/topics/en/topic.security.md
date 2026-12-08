@@ -129,6 +129,6 @@ Deleting the integration revokes every access key and removes AI provider accoun
 
 Other settings, logs, and the keys in {{label:accessKeys.archivedTitle}} stay. To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** in {{label:settings.dataCard}} before you delete the integration.
 
-{{label:settings.wipeCoreLabel}} leaves safety copies, the record of calendar changes, and dashboard resource records. Unless you also select [{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa), it leaves MESA profiles too. After you delete the integration, delete any remaining files that start with `phoenix_mcp` in the `.storage` folder.
+{{label:settings.wipeCoreLabel}} leaves safety copies, the record of calendar changes, and dashboard resource records. Unless you also select [{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules), it leaves guardrails too. After you delete the integration, delete any remaining files that start with `phoenix_mcp` in the `.storage` folder.
 
 Related: [Removing Phoenix MCP](guide:topic.install#removing), [{{label:settings.wipeCoreLabel}}](guide:window.settingsSafety#wipe-core)

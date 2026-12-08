@@ -1,7 +1,7 @@
 """Arguments in an older or Home Assistant shape that name one request are read, never widened.
 
 The call runs as its current shape would, through every scope, capability and
-MESA check, and the result's arguments_adjusted says how it was read. A shape
+guardrail check, and the result's arguments_adjusted says how it was read. A shape
 that is ambiguous, or that would let a guess act on a write, is still refused.
 """
 
@@ -18,7 +18,6 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
-from custom_components.phoenix_mcp.const import MESA_MODE_OFF
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 
@@ -31,8 +30,8 @@ def _key(**caps) -> AccessKeyRecord:
 
 def _data() -> PhoenixData:
     store = MagicMock()
-    store.get_settings.return_value = SimpleNamespace(mesa_mode=MESA_MODE_OFF)
-    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = SimpleNamespace()
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
 
 @pytest.fixture
@@ -194,16 +193,17 @@ async def test_a_denied_secondary_capability_says_so_whatever_the_arguments(home
     assert result[1] == "denied" and result[0]["content"][0]["text"] == _CAP_FORBIDDEN_MESSAGE
 
 
-async def test_a_mesa_deny_says_mesa_not_capability(home):
+async def test_a_rule_deny_says_guardrails_not_capability(home):
+    """A write the guardrails refuse answers with the guardrail message, not the capability one."""
     from unittest.mock import patch
 
-    from custom_components.phoenix_mcp.mesa import MesaGateOutcome
-    from custom_components.phoenix_mcp.tool_common import MESA_DENIED_MESSAGE
+    from custom_components.phoenix_mcp.rules_gate import GateOutcome
+    from custom_components.phoenix_mcp.tool_common import RULE_DENIED_MESSAGE
 
-    with patch("custom_components.phoenix_mcp.tools.service.async_apply_mesa_to_call",
-               AsyncMock(return_value=MesaGateOutcome(decision="deny"))):
+    with patch("custom_components.phoenix_mcp.tools.service.async_apply_rules_to_call",
+               AsyncMock(return_value=GateOutcome(decision="deny"))):
         result = await _call_tool("call_service", {"service": {"domain": "light", "name": "turn_on"},
                                                    "targets": [{"kind": "entity", "ids": ["light.allowed"]}]},
                                   _key(), home.hass, _data())
-    assert result[1] == "denied" and result[0]["content"][0]["text"] == MESA_DENIED_MESSAGE
+    assert result[1] == "denied" and result[0]["content"][0]["text"] == RULE_DENIED_MESSAGE
     assert home.calls.await_count == 0

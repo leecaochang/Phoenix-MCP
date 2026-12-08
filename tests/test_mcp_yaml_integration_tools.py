@@ -20,6 +20,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.phoenix_mcp.const import MAX_FILE_BYTES
 from custom_components.phoenix_mcp.tools.config_files import _file_change_hash
 from custom_components.phoenix_mcp.config_recovery import ConfigurationRecovery
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.tool_catalog import _EXECUTOR_REGISTRY
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import (
@@ -58,6 +59,7 @@ async def _call(name, args, access_key, hass, data=None):
 def _data():
     value = MagicMock()
     value.config_recovery = ConfigurationRecovery()
+    value.rules = GlobalRules()
     return value
 
 
@@ -426,8 +428,7 @@ class TestIntegrations:
         access_key = _access_key()
         access_key.pass_through = True
         data = _data()
-        data.mesa = None
-        data.store.get_settings.return_value.mesa_mode = "off"
+        data.hass = hass
         content, outcome, _ = await _call(
             "set_integration_enabled", {"entry_id": "e2", "enabled": False}, access_key, hass, data)
         assert outcome == "allowed", content
@@ -443,8 +444,7 @@ class TestIntegrations:
         access_key = _access_key()
         access_key.pass_through = True
         data = _data()
-        data.mesa = None
-        data.store.get_settings.return_value.mesa_mode = "off"
+        data.hass = hass
         content, outcome, _ = await _call(
             "set_integration_enabled", {"entry_id": "e3", "enabled": True}, access_key, hass, data)
         assert outcome == "allowed", content

@@ -46,7 +46,7 @@ from ..authoring_validation import (
     CONFIG_ERRORS, async_target_findings, async_template_refusal, async_validation_message, authoring_input_error,
     native_form_findings,
 )
-from ..const import UPDATE_INSTALL_SERVICE, CAPABILITY_DENIED_REASONS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_LIST_DEFAULT_LIMIT, DEVICE_LIST_MAX_LIMIT, DUAL_GATE_SERVICES, MAX_COMPARE_LIST_VALUES, MAX_COMPARE_VALUE_CHARS, MAX_DANGLING_PATHS, MAX_CONFIG_CHECK_MESSAGES, MAX_SEARCH_QUERY_LEN, MAX_SEARCH_MEMBERS, MAX_SEARCH_MEMBER_CHECKS, MAX_SEARCH_MEMBER_ID_LEN, MESA_MODE_OFF, MUSIC_ASSISTANT_LIBRARY_SERVICES, STORAGE_HELPER_TYPES, NO_TARGET_SERVICES, RUNTIME_SERVICE_GUIDANCE, SCRIPT_ENTITY_SERVICES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_FUZZY_MATCH_CUTOFF, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_FIELDS_MAX, SYSTEM_HEALTH_MAX_APPS, SERVICE_FIELD_MAX_DESCRIPTION, SERVICE_FIELD_MAX_OPTIONS, SERVICE_FIELD_VALUE_MAX_DEPTH, REDACTION_SENTINEL, REFERENCE_WARNING_MAX
+from ..const import RULE_ALLOW, RULE_CONFIRM, RULE_READ_ONLY, UPDATE_INSTALL_SERVICE, CAPABILITY_DENIED_REASONS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_LIST_DEFAULT_LIMIT, DEVICE_LIST_MAX_LIMIT, DUAL_GATE_SERVICES, MAX_COMPARE_LIST_VALUES, MAX_COMPARE_VALUE_CHARS, MAX_DANGLING_PATHS, MAX_CONFIG_CHECK_MESSAGES, MAX_SEARCH_QUERY_LEN, MAX_SEARCH_MEMBERS, MAX_SEARCH_MEMBER_CHECKS, MAX_SEARCH_MEMBER_ID_LEN, MUSIC_ASSISTANT_LIBRARY_SERVICES, STORAGE_HELPER_TYPES, NO_TARGET_SERVICES, RUNTIME_SERVICE_GUIDANCE, SCRIPT_ENTITY_SERVICES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_FUZZY_MATCH_CUTOFF, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_FIELDS_MAX, SYSTEM_HEALTH_MAX_APPS, SERVICE_FIELD_MAX_DESCRIPTION, SERVICE_FIELD_MAX_OPTIONS, SERVICE_FIELD_VALUE_MAX_DEPTH, REDACTION_SENTINEL, REFERENCE_WARNING_MAX
 from ..consumer_identity import ConsumerIdentityIndex, IDENTITY_COVERAGE
 from ..audit import MAX_QUERY_LIMIT
 from ..data import PhoenixData
@@ -61,14 +61,10 @@ from ..device_semantics import (
     readable_entity_aliases,
 )
 from ..routing.intent_recognition import RecognitionUnavailable, async_recognize
-from ..service_targets import call_reach, CallReach, dedicated_tool_refusal, gate_entity_ids, merge_speech_players, named_script_refusal, required_secondary_targets, script_input_selector_error, script_input_selectors, secondary_target_error, speech_target_refusal, unreadable_group_error, unregistered_target_error, template_fields, template_fields_error, unbound_service_targets, unbound_target_error, unsupported_secondary_targets, visible_reach, visible_reach_warnings
+from ..service_targets import call_reach, CallReach, dedicated_tool_refusal, gate_entity_ids, merge_speech_players, named_script_refusal, required_secondary_targets, script_input_selector_error, script_input_selectors, secondary_target_error, speech_target_refusal, unreadable_group_error, unregistered_target_error, template_fields, template_fields_error, unbound_service_targets, unbound_target_error, unsupported_secondary_targets, visible_reach
 from ..tool_contracts import normalize_tool_args, state_projection
-from ..mesa import (
-    MESA_UNAVAILABLE_REASON, MESA_UNAVAILABLE_RULE, async_semantic_moments, build_expand_target,
-    entity_control_mode, evaluate_service_call,
-)
-from ..mesa_core.trigger_validator import entities_by_role
-from ..mesa_tools import MESA_TOOLS_CAP, authored_restrictions
+from ..automation_refs import async_semantic_moments, build_expand_target, entities_by_role
+from ..rules_gate import RuleVerdict, entity_rule, evaluate_service_call
 from ..helpers import parse_time_param as _parse_time_param
 from ..tool_input import sanitize_service_data as _sanitize_service_data, str_arg, str_list_arg
 from ..capability import effective_cap
@@ -95,9 +91,9 @@ _LOGGER = logging.getLogger(__name__)
 
 
 def _collect_entity_id_values(node: Any, found: set[str]) -> None:
-    """Collect entity_id values from a config subtree; for scripts, which mesa-core does not model.
+    """Collect entity_id values from a config subtree; for scripts, which the automation walk does not model.
 
-    Automations go through mesa-core's public entities_by_role, keeping HA-format knowledge
+    Automations go through automation_refs.entities_by_role, keeping HA-format knowledge
     single-sourced.
     """
     if isinstance(node, dict):
@@ -322,7 +318,7 @@ def _dangling_candidates(
     """
     # `dangling_references` is a list an operator acts on, so junk such as a CSS length, version
     # string or filename teaches them to ignore it. A value is kept if any holder vouches. Typed
-    # holders are mesa-core's role walk, a script's `entity_id:` key and a scene's entity keys, with
+    # holders are the automation role walk, a script's `entity_id:` key and a scene's entity keys, with
     # no domain check because a reference into a missing domain is more dangling. An untyped holder
     # (dashboard card, config-entry payload) found the value by shape alone. `perform_action:
     # button.press` names a verb, but running a script is its entity id; position is the signal
@@ -1590,20 +1586,23 @@ def _search_candidate_ids(
     ]
 
 
+# What an agent reads beside an entity's guardrail. A hidden entity never reaches a read.
+_RULE_NOTES = {
+    RULE_CONFIRM: "The owner's guardrails hold changes to this entity for an administrator's approval.",
+    RULE_READ_ONLY: "The owner's guardrails make this entity read-only: read it, but do not try to change it.",
+}
+
+
 def _annotate_search_rows(
     rows: list[dict], registry: Any, data: PhoenixData, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> None:
-    """Add MESA control_mode, entity_category and the operator hint to the returned rows, in place.
+    """Add the guardrail, entity_category and the operator hint to the returned rows, in place.
 
-    Runs on the capped page to bound cost. control_mode is omitted when autonomous, the others when
-    unset.
+    Runs on the capped page to bound cost. rule is omitted when allow, the others when unset.
     """
-    settings = data.store.get_settings()
-    if data.mesa is not None and settings.mesa_mode != MESA_MODE_OFF:
-        for row in rows:
-            mode = entity_control_mode(data.mesa, access_key, row["entity_id"])
-            if mode is not None and mode != "autonomous":
-                row["control_mode"] = mode
+    for row in rows:
+        if (mode := entity_rule(hass, row["entity_id"])) != RULE_ALLOW:
+            row["rule"] = mode
 
     # Discovery deliberately keeps config/diagnostic entities VISIBLE (a battery
     # or connectivity question is legitimate), unlike bulk service targeting
@@ -1895,16 +1894,6 @@ async def _tool_get_overview(
         "by_domain": dict(sorted(by_domain.items())),
         "by_area": dict(sorted(by_area.items())),
     }
-    # Deployment-wide MESA posture (off, advisory or enforced) tells the agent
-    # whether to expect confirm/read-only gates, plus the operator-authored
-    # prohibited/read-only entities to avoid. The rollup lists ONLY admin-authored
-    # profiles (never baseline-derived modes), so it reflects operator intent. Gated
-    # on cap_config_read (the profile-data cap) and only when MESA governs.
-    if data.mesa is not None:
-        mesa_mode = data.store.get_settings().mesa_mode
-        body["mesa_mode"] = mesa_mode
-        if mesa_mode != MESA_MODE_OFF and effective_cap(access_key, MESA_TOOLS_CAP) != CAP_DENY:
-            body["mesa_restrictions"] = authored_restrictions(data.mesa, access_key, hass)
     return _tool_success(json.dumps(body, default=str)), "allowed", "get_overview"
 
 
@@ -2072,8 +2061,8 @@ async def _tool_find_available_actions(
 ) -> tuple[dict, str, str]:
     """MCP tool: which services in an entity's domain this access key can currently invoke.
 
-    Reflects Phoenix scope (write access plus physical and dual gate caps). MESA still enforces at
-    call time; control_mode is an advisory hint when MESA is active.
+    Reflects Phoenix scope (write access plus physical and dual gate caps). A Confirm guardrail
+    still asks for approval at call time.
     """
     if effective_cap(access_key, "cap_search") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", "find_available_actions"
@@ -2172,24 +2161,15 @@ async def _tool_find_available_actions(
     if fields_unavailable:
         body["warnings"] = ["Home Assistant's service descriptions could not be read; fields are omitted."]
 
-    # Purpose-built automation triggers/conditions for this entity, with worked
-    # config examples. HA-level authoring data (independent of MESA), so it is
-    # exposed for ANY READ-accessible entity, not only profiled ones; this is the
-    # authoring-discovery path, distinct from mesa_get_profile's profile-gated
-    # MESA context. Best-effort: any HA failure omits the key.
+    # Purpose-built automation triggers and conditions for this entity, with worked config
+    # examples, for any entity the key can read. Best-effort: any HA failure omits the key.
     moments = await async_semantic_moments(hass, entity_id)
     if moments:
         body["semantic_moments"] = moments
 
-    settings = data.store.get_settings()
-    if data.mesa is not None and settings.mesa_mode != MESA_MODE_OFF:
-        control_mode = entity_control_mode(data.mesa, access_key, entity_id)
-        if control_mode is not None:
-            body["mesa_control_mode"] = control_mode
-            body["mesa_note"] = (
-                "MESA enforces this entity's nature at call time; "
-                "read_only and prohibited block writes, confirm may require admin approval."
-            )
+    if (mode := entity_rule(hass, entity_id)) != RULE_ALLOW:
+        body["rule"] = mode
+        body["rule_note"] = _RULE_NOTES[mode]
 
     return _tool_success(json.dumps(body, default=str)), "allowed", entity_id
 
@@ -2512,7 +2492,7 @@ def _relationship_scope(
     A selector naming nothing accessible is byte-identical to one naming nothing, so the refusal is
     not an existence oracle.
     """
-    # device/area/label go through mesa.build_expand_target, the one definition of what an indirect
+    # device/area/label go through automation_refs.build_expand_target, the one definition of what an indirect
     # reference names. `integration` is not an HA target selector, so it reads the registry's
     # platform field.
     def given_value(raw: Any) -> bool:
@@ -2892,14 +2872,9 @@ async def _tool_describe_entity(
     if hint := entity_hint_for_agent(access_key, entity_id, hass, data.store.get_entity_hints()):
         body["hint"] = hint
 
-    settings = data.store.get_settings()
-    if data.mesa is not None and settings.mesa_mode != MESA_MODE_OFF:
-        control_mode = entity_control_mode(data.mesa, access_key, entity_id)
-        if control_mode is not None:
-            body["mesa_control_mode"] = control_mode
-            body["mesa_note"] = (
-                "Call mesa_get_profile (requires cap_config_read) for the full semantic profile."
-            )
+    if (mode := entity_rule(hass, entity_id)) != RULE_ALLOW:
+        body["rule"] = mode
+        body["rule_note"] = _RULE_NOTES[mode]
 
     return _tool_success(json.dumps(body, default=str)), "allowed", entity_id
 
@@ -3461,20 +3436,19 @@ def _cap_outcome(mode: str) -> str:
     return "allowed"
 
 
-def _mesa_unavailable_preview(visible: list[str]) -> dict:
-    """The MESA part of a dry run while MESA is configured without a runtime: every visible target blocked."""
+def _rules_preview(verdict: RuleVerdict, visible: list[str]) -> dict:
+    """The guardrail part of a dry run, naming only targets the key can read."""
     return {
-        "allowed": [], "confirm": [],
-        "blocked": [{"entity_id": e, "rule": MESA_UNAVAILABLE_RULE, "reason": MESA_UNAVAILABLE_REASON}
-                    for e in visible],
-        "warnings": [],
+        "allowed": [entity_id for entity_id in verdict.allowed if entity_id in visible],
+        "confirm": [entity_id for entity_id in verdict.confirm if entity_id in visible],
+        "blocked": [{"entity_id": e, "rule": r, "reason": reason} for e, r, reason in verdict.blocked if e in visible],
     }
 
 
 async def _tool_dry_run_service(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
 ) -> tuple[dict, str, str]:
-    """MCP tool: preview a service call (resolved targets + MESA verdict) without executing."""
+    """MCP tool: preview a service call (resolved targets and the guardrails' verdict) without executing."""
     if effective_cap(access_key, "cap_search") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", "dry_run_service"
     args, error = normalize_tool_args("dry_run_service", args)
@@ -3503,7 +3477,7 @@ async def _tool_dry_run_service(
         return _tool_error(template_fields_error(templated)), "invalid_request", "dry_run_service"
     if refusal := await named_script_refusal(hass, domain, service):
         return _tool_error(refusal), "invalid_request", "dry_run_service"
-    if media := media_read_refusal(domain, args.get("service_data"), access_key, hass, data, preview=True):
+    if media := media_read_refusal(domain, args.get("service_data"), access_key, hass, data):
         return _tool_error(media[0]), media[1], "dry_run_service"
     # Sanitised exactly as the real call sanitises it, so the preview predicts
     # the call that would actually run rather than the one the caller wrote.
@@ -3550,7 +3524,7 @@ async def _tool_dry_run_service(
         return _tool_success(json.dumps(body, default=str)), "allowed", "dry_run_service"
 
     # ESPHome user-defined actions: no entity target, authorized by write scope over
-    # the owning device and MESA over all of it, as call_service does. Reporting the
+    # the owning device and the guardrails over all of it, as call_service does. Reporting the
     # declared argument signature is the point of a dry run here, since the schema is
     # device-defined and a wrong argument name is the likeliest failure.
     if domain == _ESPHOME_DOMAIN:
@@ -3563,33 +3537,16 @@ async def _tool_dry_run_service(
             predicted_action = "denied" if not writable else (
                 "allowed" if required_cap is None else _cap_outcome(effective_cap(access_key, required_cap))
             )
-            device_mesa: dict | None = None
-            device_settings = data.store.get_settings()
-            if writable and data.mesa is not None and device_settings.mesa_mode != MESA_MODE_OFF:
+            device_rules: dict | None = None
+            if writable:
                 device = CallReach(service_gate_targets(domain=domain, service=service, access_key=access_key, hass=hass))
-                device_verdict = evaluate_service_call(
-                    data.mesa, device_settings.mesa_mode, access_key, device.entities,
-                    domain=domain, service=service, service_data=service_data, session_id="dry_run",
-                )
-                shown = visible_reach(device.entities, access_key, hass)
-                device_mesa = {
-                    "allowed": [entity_id for entity_id in device_verdict.allowed if entity_id in shown],
-                    "confirm": [entity_id for entity_id in device_verdict.confirm if entity_id in shown],
-                    "blocked": [{"entity_id": e, "rule": r, "reason": reason} for e, r, reason in device_verdict.blocked
-                                if e in shown],
-                    "warnings": visible_reach_warnings(device_verdict.warnings, device, access_key, hass),
-                }
+                device_verdict = evaluate_service_call(hass, access_key, device.entities)
+                device_rules = _rules_preview(device_verdict, visible_reach(device.entities, access_key, hass))
                 if predicted_action == "allowed" and (device_verdict.blocked or not device_verdict.allowed
                                                       and not device_verdict.confirm):
                     predicted_action = "denied"
                 elif predicted_action == "allowed" and device_verdict.confirm:
                     predicted_action = "pending_approval"
-            elif writable and device_settings.mesa_mode != MESA_MODE_OFF:
-                # The call refuses every target while MESA has no runtime, so the preview does too.
-                device = CallReach(service_gate_targets(domain=domain, service=service, access_key=access_key, hass=hass))
-                device_mesa = _mesa_unavailable_preview(visible_reach(device.entities, access_key, hass))
-                if predicted_action == "allowed":
-                    predicted_action = "denied"
             allowed = predicted_action == "allowed"
             signature = _esphome_action_signature(esphome_entry, service)
             declared = {a["name"] for a in signature}
@@ -3599,7 +3556,7 @@ async def _tool_dry_run_service(
                 "declared_args": signature,
                 "unknown_args": sorted(k for k in service_data if k not in declared),
                 "missing_args": sorted(declared - set(service_data)),
-                "mesa": device_mesa,
+                "rules": device_rules,
                 "predicted_outcome": predicted_action,
                 "would_execute": allowed,
             }
@@ -3622,7 +3579,7 @@ async def _tool_dry_run_service(
         return _tool_error(script_input_selector_error(selecting)), "invalid_request", "dry_run_service"
     # A picture saved to a file is refused before anything else, as call_service refuses it.
     if picture := await picture_file_refusal(domain, service, args.get("service_data"), permitted,
-                                             access_key, hass, data, preview=True):
+                                             access_key, hass):
         return _tool_error(picture[0]), picture[1], "dry_run_service"
 
     target_args: dict[str, Any] = {
@@ -3649,8 +3606,8 @@ async def _tool_dry_run_service(
         permitted = []
 
     # Predict the outcome in the same order call_service applies its gates: the
-    # capability gate first (before MESA), then an empty resolution denies, then
-    # MESA (a confirm becomes pending, nothing allowed becomes a deny, else
+    # capability gate first (before the guardrails), then an empty resolution denies, then
+    # the guardrails (a confirm becomes pending, nothing allowed becomes a deny, else
     # allow). A confirm at any layer surfaces as pending. The predicate is the
     # enforcing path's own, not a copy, so the preview cannot drift from the call
     # it predicts.
@@ -3669,22 +3626,11 @@ async def _tool_dry_run_service(
     else:
         predicted = "allowed"
 
-    mesa: dict | None = None
-    settings = data.store.get_settings()
-    if data.mesa is not None and settings.mesa_mode != MESA_MODE_OFF and permitted:
-        verdict = evaluate_service_call(
-            data.mesa, settings.mesa_mode, access_key, reach.entities,
-            domain=domain, service=service, service_data=service_data, session_id="dry_run",
-        )
-        visible = visible_reach(reach.entities, access_key, hass)
-        mesa = {
-            "allowed": [entity_id for entity_id in verdict.allowed if entity_id in visible],
-            "confirm": [entity_id for entity_id in verdict.confirm if entity_id in visible],
-            "blocked": [{"entity_id": e, "rule": r, "reason": reason} for e, r, reason in verdict.blocked
-                        if e in visible],
-            "warnings": visible_reach_warnings(verdict.warnings, reach, access_key, hass),
-        }
-        # MESA only narrows the outcome, and only when the cap gate did not
+    rules: dict | None = None
+    if permitted:
+        verdict = evaluate_service_call(hass, access_key, reach.entities)
+        rules = _rules_preview(verdict, visible_reach(reach.entities, access_key, hass))
+        # The guardrails only narrow the outcome, and only when the cap gate did not
         # already deny/pend (mirrors call_service: the cap gate returns first).
         if predicted == "allowed":
             if reach.every_target and verdict.blocked:
@@ -3693,11 +3639,6 @@ async def _tool_dry_run_service(
                 predicted = "pending_approval"
             elif not verdict.allowed:
                 predicted = "denied"
-    elif settings.mesa_mode != MESA_MODE_OFF and permitted:
-        # The call refuses every target while MESA has no runtime, so the preview does too.
-        mesa = _mesa_unavailable_preview(visible_reach(reach.entities, access_key, hass))
-        if predicted == "allowed":
-            predicted = "denied"
 
     body = {
         "domain": domain,
@@ -3705,7 +3646,7 @@ async def _tool_dry_run_service(
         "requested_target_count": requested,
         "resolved_entities": permitted,
         "dropped_count": max(requested - len(permitted), 0),
-        "mesa": mesa,
+        "rules": rules,
         "physical_gate": physical_gate,
         "predicted_outcome": predicted,
     }

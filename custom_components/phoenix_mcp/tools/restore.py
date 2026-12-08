@@ -31,8 +31,8 @@ from .blueprint import (
 from .energy import async_restore_energy_prefs
 from .helper import (
     _execute_create_helper, _execute_edit_helper, _execute_set_config_entry_options,
-    _HELPER_RESTORE_ID, _read_helper_config, _helper_create_mesa_entity,
-    _enforce_helper_mesa_context, _HELPER_RESTORE_REPLACE, _storage_items,
+    _HELPER_RESTORE_ID, _read_helper_config, _helper_create_rule_entity,
+    _enforce_helper_rule_context, _HELPER_RESTORE_REPLACE, _storage_items,
 )
 from .integrations import _CONFIG_ENTRY_METADATA_SNAPSHOT, _CONFIG_SUBENTRY_TITLE_SNAPSHOT, _execute_set_integration
 from .labels import restore_label_version
@@ -246,12 +246,10 @@ async def async_restore_version(
                 return await _execute_edit_helper({"helper_type": ht, "helper_id": hid, "config": target,
                                                    _HELPER_RESTORE_REPLACE: complete}, access_key, hass, data)
             create_args = {"helper_type": ht, "config": target, _HELPER_RESTORE_ID: hid}
-            mesa_precheck = _enforce_helper_mesa_context(create_args, access_key, hass, data,
-                [_helper_create_mesa_entity(ht, create_args, hass)], action="create",
-                service_data={"helper_type": ht, "config": target, "flow_steps": None},
-                session_id="create_helper_execute")
-            if isinstance(mesa_precheck, tuple):
-                return mesa_precheck
+            rule_precheck = _enforce_helper_rule_context(create_args, access_key, hass, data,
+                [_helper_create_rule_entity(ht, create_args, hass)], action="create")
+            if isinstance(rule_precheck, tuple):
+                return rule_precheck
             rid = None
             try:
                 async with data.config_recovery.resource(f"helper:{resource_id}"):

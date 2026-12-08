@@ -13,7 +13,6 @@ from custom_components.phoenix_mcp.agent_recovery import AgentRecovery
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
 from custom_components.phoenix_mcp.tools.calendar import CalendarWriteJournal
@@ -66,32 +65,34 @@ async def test_failed_review_preserves_barrier_and_hides_exception(attention_env
     assert data.agent_recovery.blocks(access_key.id)
 
 
-async def test_a_renamed_profile_that_failed_to_save_needs_attention(attention_env, hass):
+async def test_an_unreadable_rules_file_needs_attention_until_it_is_repaired(attention_env, hass):
+    """An unreadable rules file is listed, cannot be marked reviewed, and leaves once the file is rewritten."""
     client, data, _access_key = attention_env
-    data.mesa = await async_setup_mesa(hass, "advisory")
     assert await (await client.get("/api/phoenix-mcp/admin/attention")).json() == {"items": []}
-    data.mesa.storage.rename_save_failed = True
-    item = {"id": "mesa_rename", "kind": "mesa_rename"}
-    assert await (await client.get("/api/phoenix-mcp/admin/attention")).json() == {"items": [item]}
-    assert (await client.post("/api/phoenix-mcp/admin/attention/mesa_rename/mesa_rename",
+    data.rules.unreadable = "The rules file at /config/.storage/private is corrupt."
+    item = {"id": "rules", "kind": "rules_unreadable"}
+    result = await (await client.get("/api/phoenix-mcp/admin/attention")).json()
+    assert result == {"items": [item]}
+    assert "private" not in json.dumps(result)
+    assert (await client.post("/api/phoenix-mcp/admin/attention/rules_unreadable/rules",
                               json={"checked_outcome": True})).status == 404
-    async with data.mesa.lock:
-        await data.mesa.async_save()
+    await data.rules.async_reset()
     assert await (await client.get("/api/phoenix-mcp/admin/attention")).json() == {"items": []}
 
 
-async def test_calendar_and_mesa_items_do_not_expose_payloads(attention_env, hass):
+async def test_calendar_and_rules_items_do_not_expose_payloads(attention_env, hass):
+    """Calendar and unreadable-rules items carry no payload, and only calendar items can be reviewed."""
     client, data, access_key = attention_env
     data.calendar_writes = CalendarWriteJournal(hass)
     data.calendar_writes.records = [{"receipt_id": "r", "entity_id": "calendar.test", "access_key_id": access_key.id,
                                     "operation": "create", "created_at": "2026-10-03T00:00:00Z",
                                     "status": "outcome_unknown", "requested": {"summary": "private event"}}]
     data.calendar_writes.save = AsyncMock()
-    data.mesa_setup_failed = True
+    data.rules.unreadable = "The rules file is corrupt."
     result = await (await client.get("/api/phoenix-mcp/admin/attention")).json()
-    assert {row["kind"] for row in result["items"]} == {"calendar", "mesa"}
+    assert {row["kind"] for row in result["items"]} == {"calendar", "rules_unreadable"}
     assert "private event" not in json.dumps(result)
-    for kind in ("mesa", "bad"):
+    for kind in ("rules_unreadable", "bad"):
         assert (await client.post(f"/api/phoenix-mcp/admin/attention/{kind}/r", json={"checked_outcome": True})).status == 404
     data.calendar_writes.active.add("r")
     assert (await client.post("/api/phoenix-mcp/admin/attention/calendar/r", json={"checked_outcome": True})).status == 409

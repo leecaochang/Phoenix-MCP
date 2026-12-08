@@ -7,7 +7,7 @@ This window lists every rule set in this key's [{{label:accessKeys.permissionsTr
 
 Each row shows a rule's type, name, ID, and state. When a {{label:perms.letterRed}} on the device or domain overrides the rule, the state reads {{label:perms.levelDeny}}. Sort, move, or hide columns from the column header's menu. To resize a column, drag its header's edge.
 
-Select a row to show it in the {{label:accessKeys.permissionsTree}}. The **MESA** button on an entity row opens its MESA profile. If an entity has no profile, the button shows **+** instead and starts a new profile.
+Select a row to show it in the {{label:accessKeys.permissionsTree}}.
 
 ## An empty summary {#empty}
 

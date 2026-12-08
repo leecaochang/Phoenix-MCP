@@ -30,18 +30,18 @@ from ..catalog_text import diff_summary_fields, version_summary_fields
 from ..component_guard import ComponentNotLoaded, require_component
 from ..const import (
     CAP_CONFIRM, CAP_DENY, CONFIG_RECOVERY_MAX_BYTES, STATISTIC_REPAIR_BINDING,
-    STATISTIC_REPAIR_CONFIRM_SECONDS, STATISTIC_REPAIR_CONFIRM_STEP_SECONDS, STATISTIC_REPAIR_MESA_FINGERPRINT,
+    STATISTIC_REPAIR_CONFIRM_SECONDS, STATISTIC_REPAIR_CONFIRM_STEP_SECONDS, STATISTIC_REPAIR_RULE_FINGERPRINT,
     STATISTIC_REPAIR_WAIT_SECONDS,
 )
 from ..data import PhoenixData
 from ..helpers import content_hash
-from ..mesa import RegistryMesaDecision, evaluate_registry_action, fire_mesa_blocked_event
+from ..rules_gate import RegistryDecision, evaluate_registry_action, fire_rule_blocked_event
 from ..policy_engine import Permission, full_pass_through, resolve_registry_access
 from ..request_authority import AuthorityChangedError, _approved_exec_ctx, check_request_authority, write_boundary
 from ..time_text import parse_datetime
 from ..tool_contracts import handler_arguments
 from ..tool_common import (
-    _CAP_FORBIDDEN_MESSAGE, _add_mesa_advisory, _check_authority_before_dispatch, _create_registry_mesa_approval,
+    _CAP_FORBIDDEN_MESSAGE, _check_authority_before_dispatch, _create_registry_rule_approval,
     _gate, _record_version, _recovery_failure, _tool_error, _tool_refused_before_write, _tool_success,
     _tool_uncertain,
 )
@@ -57,8 +57,8 @@ CLEARABLE_ISSUES = frozenset({
     "no_state", "entity_no_longer_recorded", "state_class_removed", "mean_type_changed", "units_changed",
 })
 RELABEL_ISSUE = "units_changed"
-# Core's job names, so MESA judges each repair as recorder.<job> on the statistic's entity.
-_MESA_ACTIONS = {
+# Core's job names, so the guardrails judge each repair as recorder.<job> on the statistic's entity.
+_RULE_ACTIONS = {
     "adjust_sum": "adjust_sum_statistics", "clear": "clear_statistics", "set_unit": "update_statistics_metadata",
     "import": "import_statistics",
 }
@@ -97,7 +97,7 @@ class RepairPlan:
     before: dict[str, Any]
     after: dict[str, Any] | None
     binding: str
-    mesa: RegistryMesaDecision | None
+    rules: RegistryDecision | None
     issue: dict[str, Any] | None = None
     start: datetime | None = None
     adjustment: float | None = None
@@ -183,16 +183,14 @@ def _scope(statistic_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) 
     raise RepairRefusal("Statistic not found.", "not_found")
 
 
-def _mesa(data: PhoenixData, access_key: AccessKeyRecord, statistic_id: str, operation: str,
-          service_data: dict[str, Any]) -> RegistryMesaDecision:
-    """MESA's verdict on the repair, fail closed."""
+def _rule(data: PhoenixData, access_key: AccessKeyRecord, statistic_id: str, operation: str) -> RegistryDecision:
+    """The guardrails' verdict on the repair, fail closed."""
     try:
         return evaluate_registry_action(
-            data, access_key, statistic_id, action=_MESA_ACTIONS[operation], registry_domain="recorder",
-            service_data=service_data, session_id=_TOOL)
-    except Exception:  # a safety resolver failure must block
-        _LOGGER.exception("MESA evaluation failed for a statistics repair of %s", statistic_id)
-        raise RepairRefusal("MESA safety evaluation failed; nothing was changed.", "denied") from None
+            data, access_key, statistic_id, action=_RULE_ACTIONS[operation], registry_domain="recorder")
+    except Exception:  # a guardrail lookup failure must block
+        _LOGGER.exception("Guardrail check failed for a statistics repair of %s", statistic_id)
+        raise RepairRefusal("The guardrail check failed; nothing was changed.", "denied") from None
 
 
 def _number(value: Any, name: str) -> float:
@@ -261,7 +259,6 @@ async def _prepare(
     public = _public_metadata(meta)
     issue = new_unit = new_unit_class = None
     after: dict[str, Any] | None
-    service_data: dict[str, Any]
     if operation == "adjust_sum":
         assert start is not None and adjustment is not None
         if not meta.get("has_sum"):
@@ -274,7 +271,6 @@ async def _prepare(
             raise RepairRefusal("This statistic has no hourly row starting at start_time; use a start from get_statistics.")
         before = {"statistic_id": statistic_id, "unit": unit, "start": start.isoformat(), "sum": state.anchor_sum}
         after = {**before, "sum": state.anchor_sum + adjustment}
-        service_data = {"start_time": start.isoformat(), "adjustment": adjustment, "unit": unit}
         binding_state: Any = before
     elif operation == "set_unit":
         issue = _issue(state, {RELABEL_ISSUE})
@@ -285,7 +281,6 @@ async def _prepare(
         before = {"statistic_id": statistic_id, "unit_of_measurement": public["unit_of_measurement"],
                   "unit_class": public["unit_class"]}
         after = {**before, "unit_of_measurement": new_unit, "unit_class": new_unit_class}
-        service_data = {"unit_of_measurement": new_unit, "unit_class": new_unit_class}
         binding_state = {"metadata": public, "issue": issue}
     else:
         issue = _issue(state, CLEARABLE_ISSUES)
@@ -303,14 +298,13 @@ async def _prepare(
                 "restore, so it is not deleted here. Delete it in Home Assistant's Developer Tools > Statistics.")
         before = {"statistic_id": statistic_id, "metadata": public, "rows": len(state.rows)}
         after = None
-        service_data = {}
         binding_state = {"metadata": public, "issue": issue, "rows": state.rows}
-    mesa = _mesa(data, access_key, statistic_id, operation, service_data)
-    if mesa.decision == "deny":
-        fire_mesa_blocked_event(hass, access_key, [(statistic_id, mesa.rule, mesa.reason)])
-        raise RepairRefusal(f"MESA blocked this statistics repair. {mesa.reason}", "denied")
+    rules = _rule(data, access_key, statistic_id, operation)
+    if rules.decision == "deny":
+        fire_rule_blocked_event(hass, access_key, [(statistic_id, rules.rule, rules.reason)])
+        raise RepairRefusal(f"The owner's guardrails refused this statistics repair. {rules.reason}", "denied")
     return RepairPlan(
-        statistic_id, operation, state, before, after, content_hash(binding_state), mesa, issue,
+        statistic_id, operation, state, before, after, content_hash(binding_state), rules, issue,
         start, adjustment, unit, new_unit, new_unit_class)
 
 
@@ -332,8 +326,8 @@ def _check_adjustment_unit(hass: HomeAssistant, meta: dict[str, Any], unit: str 
 def _preview(plan: RepairPlan, access_key: AccessKeyRecord) -> dict[str, Any]:
     """The approval page: what changes, and what Phoenix keeps to undo it."""
     preview: dict[str, Any] = {}
-    if plan.mesa is not None and plan.mesa.decision == "confirm":
-        preview["approval_reason"] = "MESA requires approval for this action."
+    if plan.rules is not None and plan.rules.decision == "confirm":
+        preview["approval_reason"] = "A guardrail requires approval for this action."
     elif effective_cap(access_key, _CAP) == CAP_CONFIRM:
         preview["approval_reason"] = "This access key's Manage statistics capability is set to Confirm."
     if plan.issue is not None:
@@ -356,9 +350,9 @@ def _preview(plan: RepairPlan, access_key: AccessKeyRecord) -> dict[str, Any]:
             "Deletes every stored statistic under this ID. Phoenix keeps a copy of the hourly rows; restoring "
             "this change from Changes imports them again while the statistic is absent. Five-minute statistics "
             "are not kept.")
-    if plan.mesa is not None and (plan.mesa.decision == "confirm" or plan.mesa.warnings):
-        preview["mesa"] = {"decision": plan.mesa.decision, "rule": plan.mesa.rule, "reason": plan.mesa.admin_reason,
-                           "effective_rule": plan.mesa.admin_rule, "warnings": plan.mesa.admin_warnings}
+    if plan.rules is not None and (plan.rules.decision == "confirm" or plan.rules.warnings):
+        preview["rules"] = {"decision": plan.rules.decision, "rule": plan.rules.rule, "reason": plan.rules.admin_reason,
+                           "effective_rule": plan.rules.admin_rule, "warnings": plan.rules.admin_warnings}
     return {
         "kind": "system_action",
         **diff_summary_fields(f"statistic.{plan.operation}", statistic_id=plan.statistic_id),
@@ -386,16 +380,16 @@ async def _tool_repair_statistic(
     approval_args.update({"statistic_id": plan.statistic_id, STATISTIC_REPAIR_BINDING: plan.binding})
     if plan.operation == "adjust_sum":
         approval_args["unit"] = plan.unit
-    confirm = plan.mesa is not None and plan.mesa.decision == "confirm"
+    confirm = plan.rules is not None and plan.rules.decision == "confirm"
     if confirm:
-        assert plan.mesa is not None
-        approval_args[STATISTIC_REPAIR_MESA_FINGERPRINT] = plan.mesa.profile_fingerprint
+        assert plan.rules is not None
+        approval_args[STATISTIC_REPAIR_RULE_FINGERPRINT] = plan.rules.profile_fingerprint
     blocked = await _gate(_CAP, access_key, hass, data, tool_name=_TOOL, args=approval_args,
                           request_id=request_id, client_ip=client_ip, diff=lambda: _preview(plan, access_key))
     if blocked is not None:
         return blocked
     if confirm:
-        return await _create_registry_mesa_approval(
+        return await _create_registry_rule_approval(
             hass, data, access_key, tool_name=_TOOL, args=approval_args, diff=_preview(plan, access_key),
             request_id=request_id, client_ip=client_ip, cap_name=_CAP)
     return await _execute_repair_statistic(approval_args, access_key, hass, data)
@@ -417,10 +411,10 @@ async def _execute_repair_statistic(
         if approved and args.get(STATISTIC_REPAIR_BINDING) != plan.binding:
             raise RepairRefusal("The statistic changed after this was reviewed; nothing was changed. "
                                 "Read it again and request a new review.")
-        if plan.mesa is not None and plan.mesa.decision == "confirm" and not (
-                approved and args.get(STATISTIC_REPAIR_MESA_FINGERPRINT) == plan.mesa.profile_fingerprint):
-            fire_mesa_blocked_event(hass, access_key, [(plan.statistic_id, plan.mesa.rule, plan.mesa.reason)])
-            raise RepairRefusal("MESA requires approval for this statistics repair.", "denied")
+        if plan.rules is not None and plan.rules.decision == "confirm" and not (
+                approved and args.get(STATISTIC_REPAIR_RULE_FINGERPRINT) == plan.rules.profile_fingerprint):
+            fire_rule_blocked_event(hass, access_key, [(plan.statistic_id, plan.rules.rule, plan.rules.reason)])
+            raise RepairRefusal("A guardrail requires approval for this statistics repair.", "denied")
     except RepairRefusal as exc:
         return _tool_error(str(exc)), exc.outcome, _TOOL
     return await _apply(plan, access_key, hass, data)
@@ -564,8 +558,6 @@ async def _apply(
         body["rows_saved"] = plan.before["rows"]
     else:
         body["rows_imported"] = observed["rows"]
-    if plan.mesa is not None and plan.mesa.warnings:
-        _add_mesa_advisory(body, plan.mesa.warnings)
     return _tool_success(json.dumps(body, default=str)), "allowed", resource
 
 
@@ -582,7 +574,7 @@ def _version_summary(plan: RepairPlan, observed: dict[str, Any]) -> dict[str, An
 
 
 # Restore from Changes. An administrator's restore is its own review: it skips the capability,
-# scope and issue checks, keeps MESA's refusals, and makes the statistic match the chosen side.
+# scope and issue checks, keeps the guardrails' refusals, and makes the statistic match the chosen side.
 
 async def async_restore_statistic(
     record: Any, target: dict[str, Any], side: str, access_key: AccessKeyRecord, hass: HomeAssistant,
@@ -609,10 +601,10 @@ async def async_restore_statistic(
     return await _apply(plan, access_key, hass, data)
 
 
-def _restore_mesa(data: PhoenixData, access_key: AccessKeyRecord, statistic_id: str, operation: str) -> RegistryMesaDecision:
-    decision = _mesa(data, access_key, statistic_id, operation, {"restore": True})
+def _restore_rule(data: PhoenixData, access_key: AccessKeyRecord, statistic_id: str, operation: str) -> RegistryDecision:
+    decision = _rule(data, access_key, statistic_id, operation)
     if decision.decision == "deny":
-        raise RepairRefusal(f"MESA blocked this statistics restore. {decision.reason}", "denied")
+        raise RepairRefusal(f"The owner's guardrails refused this statistics restore. {decision.reason}", "denied")
     return decision
 
 
@@ -633,7 +625,7 @@ async def _restore_sum_plan(
         return None
     before = {"statistic_id": statistic_id, "unit": unit, "start": start.isoformat(), "sum": current.anchor_sum}
     return RepairPlan(statistic_id, "adjust_sum", current, before, {**before, "sum": goal}, "",
-                      _restore_mesa(data, access_key, statistic_id, "adjust_sum"),
+                      _restore_rule(data, access_key, statistic_id, "adjust_sum"),
                       start=start, adjustment=adjustment, unit=unit)
 
 
@@ -648,7 +640,7 @@ def _restore_unit_plan(
               "unit_class": state.metadata.get("unit_class")}
     return RepairPlan(statistic_id, "set_unit", state, before,
                       {**before, "unit_of_measurement": unit, "unit_class": unit_class}, "",
-                      _restore_mesa(data, access_key, statistic_id, "set_unit"), new_unit=unit, new_unit_class=unit_class)
+                      _restore_rule(data, access_key, statistic_id, "set_unit"), new_unit=unit, new_unit_class=unit_class)
 
 
 async def _restore_copy(
@@ -666,6 +658,6 @@ async def _restore_copy(
     plan = RepairPlan(statistic_id, "import", state, {"statistic_id": statistic_id}, {
         "statistic_id": statistic_id, "metadata": copy["metadata"], "rows": len(copy["rows"]),
         "copy": target["copy"]}, "",
-        _restore_mesa(data, access_key, statistic_id, "import"))
+        _restore_rule(data, access_key, statistic_id, "import"))
     return await _apply(plan, access_key, hass, data, copy)
 

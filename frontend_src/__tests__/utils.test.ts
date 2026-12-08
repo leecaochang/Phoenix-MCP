@@ -146,8 +146,9 @@ describe("copyToClipboard", () => {
 });
 
 describe("friendlyToolName", () => {
-  it("maps the MESA-approved executor sentinel to a readable label", () => {
-    expect(friendlyToolName("call_service_mesa_approved")).toBe("MESA-gated action");
+  it("maps the guardrail executor to a readable label, and the MESA one an older approval carries too", () => {
+    expect(friendlyToolName("call_service_rule_approved")).toBe("Guardrail approval");
+    expect(friendlyToolName("call_service_mesa_approved")).toBe("Guardrail approval");
   });
 
   it("passes a real tool name through unchanged", () => {
@@ -156,9 +157,11 @@ describe("friendlyToolName", () => {
 });
 
 describe("friendlyResource", () => {
-  it("humanizes an embedded MESA sentinel in an approval resource string", () => {
+  it("humanizes an embedded guardrail executor in an approval resource string, old or new", () => {
+    expect(friendlyResource("approval:call_service_rule_approved:appr_abc123"))
+      .toBe("approval:Guardrail approval:appr_abc123");
     expect(friendlyResource("approval:call_service_mesa_approved:appr_abc123"))
-      .toBe("approval:MESA-gated action:appr_abc123");
+      .toBe("approval:Guardrail approval:appr_abc123");
   });
 
   it("passes a normal approval resource string through unchanged", () => {

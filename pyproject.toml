@@ -15,10 +15,6 @@ source = ["custom_components/phoenix_mcp"]
 branch = true
 # Instrument disposable workers without changing their runtime or OS limits.
 patch = ["subprocess"]
-# mesa_core is a vendored copy of a separate, read-only project. Its coverage
-# is not ours to move, and including it drags the measured total below what our
-# own tests actually cover, which would make the CI threshold meaningless.
-omit = ["custom_components/phoenix_mcp/mesa_core/*"]
 
 [tool.coverage.report]
 # Minimum first-party coverage gate over statements and branches together. This
@@ -39,7 +35,6 @@ fail_under = 89
 "approvals.py" = 96
 "helpers.py" = 89
 "mcp_transport.py" = 97
-"mesa.py" = 93
 "net_guard.py" = 99
 "oauth_client_metadata.py" = 88
 "oauth_flow.py" = 87
@@ -66,10 +61,6 @@ files = ["custom_components/phoenix_mcp"]
 # HA and its dependency tree ship incomplete stubs; without this every import
 # would be an error and the real findings would be buried.
 ignore_missing_imports = true
-# mesa_core is a vendored copy of a separate, read-only project (same reasoning
-# as the coverage omit above). It also resolves under two module names, which
-# stops mypy before it checks anything of ours.
-exclude = "custom_components/phoenix_mcp/mesa_core/"
 explicit_package_bases = true
 mypy_path = "."
 # Deliberately off: demanding annotated defs everywhere would bury the useful
@@ -80,9 +71,3 @@ warn_unused_ignores = true
 
 # Do not add a per-module ignore_errors; fix the finding.
 
-# Vendored read-only copy of a separate project (the coverage omit and the
-# exclude above say the same thing); it is reachable by import even when
-# excluded from discovery.
-[[tool.mypy.overrides]]
-module = ["custom_components.phoenix_mcp.mesa_core.*"]
-ignore_errors = true

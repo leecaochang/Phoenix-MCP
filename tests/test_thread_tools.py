@@ -28,7 +28,7 @@ from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execut
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.health.context import Coverage
-from tests.runtime_fixtures import THREAD_NETWORK_KEY as _KEY, mesa_off_store, thread_router as _router, thread_tlv as _tlv
+from tests.runtime_fixtures import THREAD_NETWORK_KEY as _KEY, settings_store, thread_router as _router, thread_tlv as _tlv
 
 HOME, GUEST = "0123456789abcdef", "1111222233334444"
 
@@ -53,16 +53,16 @@ class _Approvals:
         self._p = value
 
     def get_settings(self):
-        return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+        return SimpleNamespace(notify_on_approval=True)
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 def _appr_data() -> tuple[PhoenixData, _Approvals]:
     store = _Approvals()
-    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None), store
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock()), store
 
 
 def _text(result: tuple) -> str:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .const import MESA_APPROVED_EXECUTOR
+from .const import RULE_APPROVED_EXECUTOR
 from .routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
 
 # Historical payloads and configuration snapshots are deliberately not traversed.
@@ -37,11 +37,18 @@ def normalize_access_key_fields(record: dict) -> dict:
     return result
 
 
+_MESA_APPROVED_EXECUTOR = "call_service_mesa_approved"
+
+
 def _normalize_approval(record: dict) -> dict:
     """Rename Phoenix-owned proof and preview fields without refreshing authority."""
     result = normalize_access_key_fields(record)
+    if result.get("tool_name") == _MESA_APPROVED_EXECUTOR:
+        # Approved under the old safety layer: it runs now as a guardrail approval, which
+        # checks the guardrails again before anything is dispatched.
+        result["tool_name"] = RULE_APPROVED_EXECUTOR
     args = result.get("args")
-    if result.get("tool_name") in ("call_service", MESA_APPROVED_EXECUTOR) and isinstance(args, dict):
+    if result.get("tool_name") in ("call_service", RULE_APPROVED_EXECUTOR) and isinstance(args, dict):
         plan = args.get(COMMAND_ROUTING_PLAN_KEY)
         if isinstance(plan, dict):
             plan = normalize_access_key_fields(plan)

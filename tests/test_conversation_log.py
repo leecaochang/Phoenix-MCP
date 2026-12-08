@@ -25,7 +25,7 @@ def conversation_data(hass):
     access_key = AccessKeyRecord(id="test-id", name="test-client", access_key_hash="hash", created_at=utcnow(),
                         created_by="test-admin", pass_through=True)
     store = MagicMock(spec=AccessKeyStore)
-    store.get_settings.return_value = GlobalSettings(conversation_log_enabled=True, mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings(conversation_log_enabled=True)
     store.get_access_key_by_id.return_value = access_key
     store.get_access_key_by_hash.return_value = access_key
     store.get_pending_approvals.return_value = []

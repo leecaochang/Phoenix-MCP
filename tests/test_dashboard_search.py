@@ -28,7 +28,7 @@ from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import (
     async_get_lovelace_config, async_save_lovelace_config, async_ws_command,
 )
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 LAYOUT = {"views": [
     {"title": "Home", "badges": ["light.porch", {"type": "entity", "entity": "sensor.outside"}],
@@ -214,7 +214,7 @@ def _key(cap="allow", domains=("light", "switch", "climate")):
 
 
 def _data():
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
 
 
 def _body(content):

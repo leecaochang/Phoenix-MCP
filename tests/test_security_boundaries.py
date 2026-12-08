@@ -23,7 +23,7 @@ from custom_components.phoenix_mcp.template_sandbox import ScrubbedState
 from custom_components.phoenix_mcp.redaction import redact_secrets_in_text
 from custom_components.phoenix_mcp.tools.service import (
     _execute_call_service,
-    _execute_call_service_mesa_approved,
+    _execute_call_service_rule_approved,
 )
 from custom_components.phoenix_mcp.policy_engine import Permission, canonical_entity_id, resolve, resolve_registry_access
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
@@ -99,14 +99,13 @@ def test_secret_reference_exception_cannot_admit_literals(value):
     assert redact_secrets_in_text(f"password: {value}") == "password: <redacted>"
 
 
-@pytest.mark.parametrize("executor", [_execute_call_service, _execute_call_service_mesa_approved])
+@pytest.mark.parametrize("executor", [_execute_call_service, _execute_call_service_rule_approved])
 @pytest.mark.parametrize("mode", ["deny", "allow"])
 async def test_service_executor_rechecks_current_physical_capability(hass, executor, mode):
     store = AccessKeyStore(hass, AsyncMock())
     access_key, _ = await store.async_create_access_key("physical", "admin")
     access_key.cap_physical_control = mode
     access_key.permissions.domains["lock"] = PermissionNode("GREEN")
-    store.get_settings().mesa_mode = "off"
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog())
     hass.data[DOMAIN] = data
     entry = er.async_get(hass).async_get_or_create("lock", "test", "front_door", suggested_object_id="front_door")
@@ -199,7 +198,6 @@ async def test_missing_service_selector_refuses_before_creating_approval(hass):
     access_key, _ = await store.async_create_access_key("target", "admin")
     access_key.cap_physical_control = "confirm"
     access_key.permissions.domains["lock"] = PermissionNode("GREEN")
-    store.get_settings().mesa_mode = "off"
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog())
     hass.data[DOMAIN] = data
     response, outcome, _ = await _tool_call_service(
@@ -242,7 +240,6 @@ async def test_service_data_selector_refuses_before_creating_confirm_review(hass
     access_key, _ = await store.async_create_access_key("target", "admin")
     access_key.cap_physical_control = "confirm"
     access_key.permissions.domains["lock"] = PermissionNode("GREEN")
-    store.get_settings().mesa_mode = "off"
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog())
     hass.data[DOMAIN] = data
     er.async_get(hass).async_get_or_create("lock", "test", "front_door", suggested_object_id="front_door")

@@ -53,7 +53,6 @@ _DESCRIPTIONS_FAILED = f"{DOMAIN}_service_descriptions_failed"
 # A variable of these names selects a registry target, which only resolution can judge.
 _INPUT_SELECTOR_KEYS = TARGET_SELECTOR_KEYS - {"entity_id", "exclude"}
 _REGISTRY_ID_CHARS = 32
-_DEVICE_REACH_ADVISORY = "An entity of this device has an advisory policy restriction."
 
 
 async def _service_descriptions(hass: HomeAssistant) -> Mapping[str, Any] | None:
@@ -252,7 +251,7 @@ async def unbound_service_targets(
     hass: HomeAssistant, targets: list[str], *, domain: str, service: str
 ) -> tuple[str, ...]:
     """Return the resolved targets this service does not act on.
-    WRITE and MESA mean something only for an entity the service acts on, so a service with no
+    WRITE and the guardrails mean something only for an entity the service acts on, so a service with no
     declared target takes none. A script's named service, an unregistered name and unreadable
     descriptions keep the own-domain rule. tts.speak's named players are its own to judge.
     """
@@ -452,7 +451,7 @@ def script_input_selector_error(names: tuple[str, ...]) -> str:
 class CallReach:
     """What a call reaches beyond the targets it dispatches to.
 
-    ``entities`` is what WRITE, the approval binding and MESA judge, the targets among them.
+    ``entities`` is what WRITE, the approval binding and the guardrails judge, the targets among them.
     ``every_target`` means no permitted subset: all of it passes, or nothing runs.
     """
 
@@ -516,23 +515,6 @@ def visible_reach(entities: list[str], access_key: AccessKeyRecord, hass: HomeAs
         entity_id for entity_id in entities
         if resolve(entity_id, access_key, hass) in (Permission.READ, Permission.WRITE)
     ]
-
-
-def visible_reach_warnings(
-    warnings: list[str], reach: CallReach, access_key: AccessKeyRecord, hass: HomeAssistant,
-) -> list[str]:
-    """Return advisory warnings for the key; with a hidden entity in reach, only its own stay.
-
-    A warning can carry an operator's reason without naming its entity, so a warning that
-    does not open with an entity the key may see turns generic.
-    """
-    shown = visible_reach(reach.entities, access_key, hass)
-    if len(shown) == len(reach.entities):
-        return warnings
-    return list(dict.fromkeys(
-        warning if warning.startswith(tuple(f"{entity_id}:" for entity_id in shown)) else _DEVICE_REACH_ADVISORY
-        for warning in warnings
-    ))
 
 
 def unbound_target_error(domain: str, service: str, targets: tuple[str, ...]) -> str:

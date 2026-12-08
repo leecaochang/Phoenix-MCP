@@ -1,4 +1,4 @@
-"""Camera and image entity pictures with Phoenix capability, scope, and MESA checks.
+"""Camera and image entity pictures with Phoenix capability and scope checks, guardrails included.
 
 This module deliberately uses Home Assistant's in-process camera and image helpers. It
 never calls Home Assistant's own REST camera or image proxy, and it never returns a
@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import base64
-from contextlib import nullcontext
 import json
 import logging
 import os
@@ -21,14 +20,12 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from ..const import (
-    AI_TASK_ATTACHMENT_FIELD, AI_TASK_GENERATED_IMAGES_KEPT, AI_TASK_IMAGE_SERVICE, CAP_ALLOW, MESA_MODE_OFF,
+    AI_TASK_ATTACHMENT_FIELD, AI_TASK_GENERATED_IMAGES_KEPT, AI_TASK_IMAGE_SERVICE, CAP_ALLOW,
     PICTURE_FILE_SERVICES,
 )
 from ..data import PhoenixData
 from ..tool_input import str_arg
 from ..capability import effective_cap
-from ..mesa import build_caller_context
-from ..mesa_audit import request_context
 from ..policy_engine import (
     Permission, canonical_entity_id, required_service_cap, resolve_read, resolve_service_targets,
 )
@@ -78,36 +75,18 @@ def _camera_denied(resource: str, outcome: str = "denied") -> tuple[dict, str, s
     return _tool_error("Entity not found."), outcome, resource
 
 
-def picture_read_denied(
-    entity_id: str, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
-    request_id: str = "", client_ip: str | None = None, *, caller: str, preview: bool = False,
-) -> str | None:
+def picture_read_denied(entity_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> str | None:
     """Return the refusal outcome for reading one camera or image picture, or None if allowed.
 
-    Scope, then MESA privacy; the capability is the caller's check. "not_found" and "denied"
-    must reach the agent alike. A preview's privacy denial stays out of the audit log.
+    Scope decides, a Hide guardrail included; the capability is the caller's check. "not_found"
+    and "denied" must reach the agent alike.
     """
     permission = resolve_read(entity_id, access_key, hass)
     if permission == Permission.NOT_FOUND:
         return "not_found"
     if permission not in (Permission.READ, Permission.WRITE):
         return "denied"
-    if data.store.get_settings().mesa_mode == MESA_MODE_OFF:
-        return None
-    runtime = data.mesa
-    if runtime is None:
-        _LOGGER.warning("MESA runtime unavailable while reading picture %s", entity_id)
-        return "denied"
-    profile = runtime.resolver.resolve(entity_id)
-    with nullcontext() if preview else request_context(access_key, request_id, client_ip):
-        decision = runtime.enforcer.privacy.evaluate(
-            profile.privacy_classification,
-            build_caller_context(access_key, request_id or caller),
-            entity_id=entity_id,
-            is_person=profile.domain == "person",
-            is_minor=profile.person_traits.is_minor is True,
-        )
-    return None if decision.allowed else "denied"
+    return None
 
 
 MEDIA_READ_REFUSAL = (
@@ -125,10 +104,7 @@ LIBRARY_READ_REFUSAL = (
 )
 
 
-def _recording_read_denied(
-    source: str, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
-    request_id: str, client_ip: str | None, *, preview: bool,
-) -> bool:
+def _recording_read_denied(source: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
     """Whether some camera of the integration behind a recording source fails the picture read.
 
     Every registered camera of that integration counts, disabled ones too, as the integration
@@ -139,15 +115,14 @@ def _recording_read_denied(
         if entry.platform == source and entry.entity_id.startswith("camera.")
     ]
     return not cameras or any(
-        picture_read_denied(camera, access_key, hass, data, request_id, client_ip,
-                            caller="call_service", preview=preview) is not None
+        picture_read_denied(camera, access_key, hass) is not None
         for camera in cameras
     )
 
 
 def media_read_refusal(
     domain: str, service_data: object, access_key: AccessKeyRecord, hass: HomeAssistant,
-    data: PhoenixData, request_id: str = "", client_ip: str | None = None, *, preview: bool = False,
+    data: PhoenixData,
 ) -> tuple[str, str] | None:
     """Return (message, outcome) when a call's data names a picture the key may not read.
 
@@ -172,11 +147,9 @@ def media_read_refusal(
     for source, identifier in named:
         entity_id = canonical_entity_id(identifier, hass)
         if (not valid_entity_id(entity_id) or entity_id.split(".", 1)[0] != source
-                or picture_read_denied(entity_id, access_key, hass, data, request_id, client_ip,
-                                       caller="call_service", preview=preview) is not None):
+                or picture_read_denied(entity_id, access_key, hass) is not None):
             return MEDIA_READ_REFUSAL, "denied"
-    if any(_recording_read_denied(source, access_key, hass, data, request_id, client_ip, preview=preview)
-           for source in recordings):
+    if any(_recording_read_denied(source, access_key, hass) for source in recordings):
         return RECORDING_READ_REFUSAL, "denied"
     return None
 
@@ -228,8 +201,7 @@ def _picture_file_problem(config_dir: str, filename: str) -> str | None:
 
 async def picture_file_refusal(
     domain: str, service: str, service_data: object, targets: list[str], access_key: AccessKeyRecord,
-    hass: HomeAssistant, data: PhoenixData, request_id: str = "", client_ip: str | None = None,
-    *, preview: bool = False,
+    hass: HomeAssistant,
 ) -> tuple[str, str] | None:
     """Return (message, outcome) when a call would save a picture the key may not have saved.
 
@@ -242,8 +214,7 @@ async def picture_file_refusal(
         return None
     if effective_cap(access_key, "cap_camera_read") != CAP_ALLOW:
         return _CAP_FORBIDDEN_MESSAGE, "denied"
-    if any(picture_read_denied(target, access_key, hass, data, request_id, client_ip,
-                               caller="call_service", preview=preview) is not None for target in targets):
+    if any(picture_read_denied(target, access_key, hass) is not None for target in targets):
         return PICTURE_FILE_READ_REFUSAL, "denied"
     filename = service_data.get("filename") if isinstance(service_data, dict) else None
     # Home Assistant reads any scalar as the template text of the name.
@@ -278,7 +249,7 @@ def picture_describers(entity_id: str, mime_type: str, access_key: AccessKeyReco
 
     Each one takes data tasks with attachments and is writable to the key, and every capability
     ai_task.generate_data needs is Allow; its response needs cap_service_response, as Core
-    registers it response-only. MESA still judges the call.
+    registers it response-only. The guardrails still judge the call.
     """
     if "ai_task" not in hass.config.components or not hass.services.has_service("ai_task", "generate_data"):
         return []
@@ -355,8 +326,7 @@ async def _tool_get_entity_image(
     if not valid_entity_id(entity_id) or entity_id.split(".", 1)[0] not in _PICTURE_DOMAINS:
         return _camera_denied(entity_id, "not_found")
 
-    if (outcome := picture_read_denied(entity_id, access_key, hass, data, request_id, client_ip,
-                                       caller="get_entity_image")) is not None:
+    if (outcome := picture_read_denied(entity_id, access_key, hass)) is not None:
         return _camera_denied(entity_id, outcome)
 
     width, error = _dimension(args.get("width"), "width")

@@ -1,6 +1,6 @@
 """Send notifications and read Home Assistant's persistent ones.
 
-Sending needs cap_notify, which Confirm can gate. A notify entity also needs write and passes MESA;
+Sending needs cap_notify, which Confirm can gate. A notify entity also needs write and passes the guardrails;
 a legacy notify service has no entity and may pipe the message to a command or a URL, so a person
 reviews each one, even on Allow, except the mobile app's. Mobile app command messages act on the
 phone rather than inform anyone and are refused. Reading needs cap_log_read. Phoenix's
@@ -23,11 +23,11 @@ from ..data import PhoenixData
 from ..catalog_text import diff_summary_fields
 from ..redaction import redact_diagnostics, redact_inaccessible_entity_ids_in_text
 from ..household_authority import household_service_kwargs
-from ..mesa import async_apply_mesa_to_call, fire_mesa_blocked_event
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
 from ..policy_engine import Permission, resolve
 from ..request_authority import check_request_authority, mark_dispatch_started, write_boundary
 from ..tool_common import (
-    MESA_DENIED_MESSAGE, _gate, _pending_or_inline, _tool_error, _tool_refused_before_write, _tool_success, longest_fitting,
+    RULE_DENIED_MESSAGE, _gate, _pending_or_inline, _tool_error, _tool_refused_before_write, _tool_success, longest_fitting,
 )
 from ..request_authority import _approved_exec_ctx
 from ..ws_dispatch import async_ws_command
@@ -120,7 +120,7 @@ async def _execute_send_notification(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    """Send it, re-resolving the target and MESA now, since an approval may have waited."""
+    """Send it, re-resolving the target and the guardrails now, since an approval may have waited."""
     tool = "send_notification"
     resolved = _resolve_target(args.get("target"), access_key, hass)
     if isinstance(resolved, str):
@@ -131,18 +131,18 @@ async def _execute_send_notification(
         return _tool_error(error), "invalid_request", tool
     fields: dict[str, Any] = {"message": message, **({"title": title} if title else {})}
     if kind == "entity":
-        outcome = await async_apply_mesa_to_call(
+        outcome = await async_apply_rules_to_call(
             hass, data, access_key, domain="notify", service="send_message", service_data=fields,
-            entities=[name], request_id=request_id or tool, client_ip=client_ip, session_id=request_id or tool,
+            entities=[name], request_id=request_id or tool, client_ip=client_ip,
             confirm_approved=_approved_exec_ctx.get(), approval_tool_name=tool, approval_args=args,
             approval_diff=_build_diff_send_notification(args, access_key, hass), require_all=True,
         )
         if outcome.blocked:
-            fire_mesa_blocked_event(hass, access_key, outcome.blocked)
+            fire_rule_blocked_event(hass, access_key, outcome.blocked)
         if outcome.decision == "pending":
             return await _pending_or_inline(hass, data, access_key, outcome.approval)
         if outcome.decision == "deny":
-            return _tool_refused_before_write(MESA_DENIED_MESSAGE), "denied", name
+            return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", name
         domain, service, service_data = "notify", "send_message", {"entity_id": name, **fields}
     elif kind == "persistent":
         notification_id = uuid.uuid4().hex

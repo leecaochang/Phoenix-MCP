@@ -21,7 +21,6 @@ async def target_runtime(hass, access_key_store):
     access_key.confirm_inline_wait_seconds = 0
     access_key.cap_physical_control = 'confirm'
     access_key.permissions = PermissionTree(domains={'cover': PermissionNode(state='GREEN')})
-    access_key_store.get_settings().mesa_mode = 'off'
     data = PhoenixData(store=access_key_store, rate_limiter=MagicMock(), audit=MagicMock())
     hass.data[DOMAIN] = data
     area = ar.async_get(hass).async_create('Review room')
@@ -144,18 +143,11 @@ async def test_group_membership_and_member_identity_are_bound(hass, target_runti
     assert calls == []
 
 
-async def test_mesa_approval_freezes_primary_selection_and_rechecks_scope(hass, target_runtime):
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-
+async def test_rule_approval_freezes_primary_selection_and_rechecks_scope(hass, target_runtime):
+    """A Confirm-rule approval runs only the entities it previewed, and refuses once scope narrows."""
     access_key, data, area, first, second, calls = target_runtime
     access_key.cap_physical_control = 'allow'
-    data.store.get_settings().mesa_mode = 'enforced'
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set(first.entity_id, SemanticProfile.from_dict(
-        first.entity_id, {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}},
-        default_origin=MetadataOrigin.USER,
-    ))
+    await data.rules.async_set(hass, 'entities', first.entity_id, 'confirm')
     args = {'service': {'domain': 'cover', 'name': 'open_cover'}, 'targets': [{'kind': 'area', 'ids': [area.id]}]}
     approval = await queue(hass, target_runtime, 'call_service', args)
     assert approval.diff['preview']['target_semantics'] == 'exact'
@@ -170,11 +162,9 @@ async def test_mesa_approval_freezes_primary_selection_and_rechecks_scope(hass, 
     assert calls == []
 
 
-@pytest.mark.parametrize('change', ['scope', 'mesa'])
+@pytest.mark.parametrize('change', ['scope', 'rule'])
 async def test_exact_approval_never_dispatches_a_remaining_subset(hass, target_runtime, change):
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-
+    """An approval whose targets lose one entity, to scope or a Read-only rule, dispatches nothing."""
     access_key, data, area, first, second, calls = target_runtime
     er.async_get(hass).async_update_entity(second.entity_id, area_id=area.id)
     args = {'service': {'domain': 'cover', 'name': 'open_cover'}, 'targets': [{'kind': 'area', 'ids': [area.id]}]}
@@ -182,12 +172,7 @@ async def test_exact_approval_never_dispatches_a_remaining_subset(hass, target_r
     if change == 'scope':
         access_key.permissions.entities[first.entity_id] = PermissionNode(state='RED')
     else:
-        data.store.get_settings().mesa_mode = 'enforced'
-        data.mesa = await async_setup_mesa(hass, 'enforced')
-        data.mesa.store.set(first.entity_id, SemanticProfile.from_dict(
-            first.entity_id, {'semantic_profile': {'operational_boundaries': {'control_mode': 'prohibited'}}},
-            default_origin=MetadataOrigin.USER,
-        ))
+        await data.rules.async_set(hass, 'entities', first.entity_id, 'read_only')
     result, outcome, _ = await async_execute_approved_tool('call_service', approval.args, access_key, hass, data)
     assert outcome == 'denied', result
     assert calls == []

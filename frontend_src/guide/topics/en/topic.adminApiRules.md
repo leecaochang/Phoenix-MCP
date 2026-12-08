@@ -1,5 +1,5 @@
 ---
-{"id": "topic.adminApiRules", "title": "Rule Endpoints", "parent": "topic.adminApi", "order": 32, "keywords": ["rules API", "global rules", "allow", "confirm", "read_only", "hide"], "sectionKeywords": {"shared": ["rulesUnreadable", "rulesSaveFailed", "503", "audit log"], "list-rules": ["rules", "unreadable"], "set-rule": ["level", "mode", "ruleLevelInvalid", "ruleModeInvalid", "entities", "devices", "areas", "integrations", "domains"], "clear-rules": ["remove all", "starter rules"], "effective-rule": ["rules-effective", "entity_id", "which rule applies"]}, "covers": ["custom_components/phoenix_mcp/admin/rules.py", "custom_components/phoenix_mcp/rules.py"]}
+{"id": "topic.adminApiRules", "title": "Rule Endpoints", "parent": "topic.adminApi", "order": 32, "keywords": ["rules API", "global rules", "allow", "confirm", "read_only", "hide"], "sectionKeywords": {"shared": ["rulesUnreadable", "rulesSaveFailed", "503", "audit log"], "list-rules": ["rules", "unreadable", "integration_names"], "set-rule": ["level", "mode", "ruleLevelInvalid", "ruleModeInvalid", "entities", "devices", "areas", "integrations", "domains"], "clear-rules": ["remove all", "starter rules"], "effective-rule": ["rules-effective", "entity_id", "device_id", "inherited", "which rule applies", "deviceNotFound"]}, "covers": ["custom_components/phoenix_mcp/admin/rules.py", "custom_components/phoenix_mcp/rules.py"]}
 ---
 These endpoints read and change the rules that apply to every access key. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
@@ -26,9 +26,9 @@ Every change adds an audit log entry with the request path.
 GET    /api/phoenix-mcp/admin/rules
 ```
 
-The response is `{ rules, unreadable }`. `rules` holds one object per level, each mapping an ID to its rule. Entities are listed by entity ID.
+The response is `{ rules, unreadable, integration_names }`. `rules` holds one object per level, each mapping an ID to its rule. Entities are listed by entity ID. `integration_names` maps the domain of each integration that provides an entity to the integration's name, such as `hue` to `Philips Hue`.
 
-`unreadable` is `null`, or a message when Phoenix can't read the rules file. Until you repair the file, every entity is `read_only` for agents and no rule can change.
+`unreadable` is `null`, or a message if Phoenix can't read the rules file. Until you repair the file, every entity is hidden from agents, as if its mode were `hide`, and you can't change any rule.
 
 ## Set or remove a rule {#set-rule}
 
@@ -57,16 +57,24 @@ Use the ID that fits the level: an entity, device, or area ID, an integration's 
 DELETE /api/phoenix-mcp/admin/rules
 ```
 
-`DELETE` removes every rule, including the two starter rules that set locks and alarm panels to `confirm`. The response looks like the `GET` response, with no rules.
+`DELETE` removes every rule, including the two starter rules that set locks and alarm panels to `confirm`. The response looks like the `GET` response, with no rules. If Phoenix can't read the rules file, it refuses the request with `adminError.rulesUnreadable`. Use `wipe_rules` in [Wiping data](guide:topic.adminApiSettings#wipe) instead.
 
 ## Find the rule for an entity {#effective-rule}
 
 ```
 GET    /api/phoenix-mcp/admin/rules-effective?entity_id={entity_id}
+GET    /api/phoenix-mcp/admin/rules-effective?device_id={device_id}
 ```
 
-The response is `{ entity_id, mode, level, key }`. `level` and `key` name where the rule is set. Both are `null` when no level has a rule. If the rules file is unreadable, `mode` is `read_only` and `level` is `unreadable`.
+An entity's response is `{ entity_id, mode, level, key, inherited }`, and a device's is `{ device_id, mode, level, key, inherited }`. A device takes the first rule set on the device itself, its main device, its area, or its integration, in that order.
+
+`level` and `key` name where the rule is set, and both are `null` when no level has a rule. If the rules file is unreadable, `mode` is `hide` and `level` is `unreadable`.
+
+`inherited` has the same `mode`, `level`, and `key` fields. It shows the rule that would apply if the entity or device had no rule of its own.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.badEntityId` | `entity_id` is missing or malformed. |
+| 400 | `invalid_request` | `adminError.nodeIdTooLong` | `device_id` is too long. |
+| 400 | `invalid_request` | `adminError.nodeIdInvalidChars` | `device_id` contains characters an ID can't have. |
+| 404 | `not_found` | `adminError.deviceNotFound` | No device has that ID. |

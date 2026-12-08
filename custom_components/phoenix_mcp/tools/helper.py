@@ -43,16 +43,16 @@ from ..const import (
 )
 from ..config_recovery import ConfigurationRecoveryError
 from ..data import PhoenixData
-from ..mesa import (
-    RegistryMesaDecision,
-    async_create_mesa_approval,
+from ..rules_gate import (
+    RegistryDecision,
+    async_create_rule_approval,
     evaluate_registry_action,
-    fire_mesa_blocked_event,
+    fire_rule_blocked_event,
+    unresolved_context_refused,
 )
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary, mark_dispatch_started
 from ..template_snapshots import template_snapshot, protect_template
 from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command, ws_commands_unsettled
-from ..mesa_audit import note_mesa_advisory
 from ..helpers import content_hash, log_internal_failure
 from ..tool_input import dict_arg
 from ..catalog_text import (
@@ -110,7 +110,7 @@ _NO_STORED_ICON = (
     " {kind} have no stored icon; set_entity sets the icon shown for the entity."
 )
 _HELPER_CONTEXT_FINGERPRINT = "_phoenix_helper_context_fingerprint"
-_HELPER_MESA_FINGERPRINT = "_phoenix_helper_mesa_fingerprint"
+_HELPER_RULE_FINGERPRINT = "_phoenix_helper_rule_fingerprint"
 _HELPER_RESTORE_ID = "_phoenix_helper_restore_id"
 # Set only by version and recovery restore of a complete stored version: the
 # config replaces the item, rather than listing fields to change.
@@ -131,11 +131,11 @@ _MAX_HELPER_FLOW_STEPS = 8
 
 
 @dataclass(frozen=True)
-class _HelperMesaContext:
-    """One exact inherited-MESA snapshot for a helper mutation."""
+class _HelperRuleContext:
+    """One exact guardrail snapshot for a helper mutation."""
 
     action: str
-    decisions: tuple[tuple[str, RegistryMesaDecision], ...]
+    decisions: tuple[tuple[str, RegistryDecision], ...]
     decision: str
     fingerprint: str
     warnings: tuple[str, ...]
@@ -149,24 +149,22 @@ class _HelperMesaContext:
         )
 
 
-def _helper_mesa_context(
+def _helper_rule_context(
     data: PhoenixData,
     access_key: AccessKeyRecord,
     entity_ids: list[str] | tuple[str, ...],
     *,
     action: str,
-    service_data: dict[str, Any] | None = None,
-    session_id: str,
-) -> _HelperMesaContext | tuple[dict, str, str]:
+) -> _HelperRuleContext | tuple[dict, str, str]:
     """Resolve helper.<action> for every exact entity, failing closed."""
     entities = tuple(sorted(set(entity_ids)))
     if not entities:
         return (
-            _tool_error("MESA could not resolve an entity for this helper; nothing changed."),
+            _tool_error("No entity of this helper could be judged by the guardrails; nothing changed."),
             "denied",
             f"helper:{action}",
         )
-    decisions: list[tuple[str, RegistryMesaDecision]] = []
+    decisions: list[tuple[str, RegistryDecision]] = []
     try:
         for entity_id in entities:
             decisions.append((
@@ -177,14 +175,12 @@ def _helper_mesa_context(
                     entity_id,
                     action=action,
                     registry_domain="helper",
-                    service_data=dict(service_data or {}),
-                    session_id=session_id,
                 ),
             ))
     except Exception:  # a safety resolver failure must block
-        _LOGGER.exception("MESA helper %s evaluation failed for %s", action, entities)
+        _LOGGER.exception("Guardrail check for helper %s failed for %s", action, entities)
         return (
-            _tool_error("MESA safety evaluation failed; no helper change was made."),
+            _tool_error("The guardrail check failed; no helper change was made."),
             "denied",
             f"helper:{action}",
         )
@@ -215,7 +211,7 @@ def _helper_mesa_context(
     fingerprint = hashlib.sha256(json.dumps(
         fingerprint_doc, sort_keys=True, separators=(",", ":"), default=str
     ).encode()).hexdigest()
-    return _HelperMesaContext(
+    return _HelperRuleContext(
         action=action,
         decisions=tuple(decisions),
         decision=aggregate,
@@ -224,7 +220,7 @@ def _helper_mesa_context(
     )
 
 
-def _helper_mesa_preview(context: _HelperMesaContext, *, admin: bool = False) -> dict[str, Any]:
+def _helper_rule_preview(context: _HelperRuleContext, *, admin: bool = False) -> dict[str, Any]:
     """The decision for an agent's refusal, or with ``admin`` for an approval diff."""
     return {
         "decision": context.decision,
@@ -261,30 +257,30 @@ def _helper_mesa_preview(context: _HelperMesaContext, *, admin: bool = False) ->
     }
 
 
-def _helper_mesa_error(
-    context: _HelperMesaContext,
+def _helper_rule_error(
+    context: _HelperRuleContext,
     *,
     changed: bool = False,
 ) -> tuple[dict, str, str]:
     message = (
-        "MESA protection changed after this helper request was reviewed; nothing changed."
+        "The guardrails changed after this helper request was reviewed; nothing changed."
         if changed
-        else "MESA blocked this helper change."
+        else "The owner's guardrails refused this helper change."
     )
     return (
         _tool_error(json.dumps({
             "error": message,
-            "mesa": _helper_mesa_preview(context),
+            "rules": _helper_rule_preview(context),
         }, default=str)),
         "denied",
         f"helper:{context.action}",
     )
 
 
-def _fire_helper_mesa_blocks(
+def _fire_helper_rule_blocks(
     hass: HomeAssistant,
     access_key: AccessKeyRecord,
-    context: _HelperMesaContext,
+    context: _HelperRuleContext,
 ) -> None:
     blocked = [
         (entity_id, decision.rule, decision.reason)
@@ -292,39 +288,39 @@ def _fire_helper_mesa_blocks(
         if decision.decision == "deny"
     ]
     if blocked:
-        fire_mesa_blocked_event(hass, access_key, blocked)
+        fire_rule_blocked_event(hass, access_key, blocked)
 
 
-def _helper_mesa_diff(diff: dict, context: _HelperMesaContext) -> dict:
+def _helper_rule_diff(diff: dict, context: _HelperRuleContext) -> dict:
     preview = diff.setdefault("preview", {})
     if isinstance(preview, dict):
-        preview["mesa"] = _helper_mesa_preview(context, admin=True)
+        preview["rules"] = _helper_rule_preview(context, admin=True)
     return diff
 
 
-async def _helper_mesa_approval_gate(
+async def _helper_rule_approval_gate(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
     data: PhoenixData,
     *,
-    context: _HelperMesaContext,
+    context: _HelperRuleContext,
     tool_name: str,
     request_id: str,
     client_ip: str | None,
     diff_builder: Any,
 ) -> tuple[dict, tuple[dict, str, str] | None]:
-    """Merge inherited MESA with the ordinary helper capability approval."""
+    """Merge the guardrails with the ordinary helper capability approval."""
     if context.decision == "deny":
-        _fire_helper_mesa_blocks(hass, access_key, context)
-        return args, _helper_mesa_error(context)
-    approval_args = {**args, _HELPER_MESA_FINGERPRINT: context.fingerprint}
+        _fire_helper_rule_blocks(hass, access_key, context)
+        return args, _helper_rule_error(context)
+    approval_args = {**args, _HELPER_RULE_FINGERPRINT: context.fingerprint}
 
     async def _diff() -> dict:
         value = diff_builder()
         if hasattr(value, "__await__"):
             value = await value
-        return _helper_mesa_diff(value, context)
+        return _helper_rule_diff(value, context)
 
     blocked = await _gate(
         "cap_helper_write",
@@ -340,7 +336,7 @@ async def _helper_mesa_approval_gate(
     if blocked is not None:
         return approval_args, blocked
     if context.decision == "confirm":
-        approval = await async_create_mesa_approval(
+        approval = await async_create_rule_approval(
             hass,
             data,
             access_key,
@@ -356,7 +352,7 @@ async def _helper_mesa_approval_gate(
     return approval_args, None
 
 
-def _enforce_helper_mesa_context(
+def _enforce_helper_rule_context(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
@@ -364,22 +360,13 @@ def _enforce_helper_mesa_context(
     entity_ids: list[str] | tuple[str, ...],
     *,
     action: str,
-    service_data: dict[str, Any] | None = None,
-    session_id: str,
-) -> _HelperMesaContext | tuple[dict, str, str]:
-    context = _helper_mesa_context(
-        data,
-        access_key,
-        entity_ids,
-        action=action,
-        service_data=service_data,
-        session_id=session_id,
-    )
+) -> _HelperRuleContext | tuple[dict, str, str]:
+    context = _helper_rule_context(data, access_key, entity_ids, action=action)
     if isinstance(context, tuple):
         return context
-    saved = args.get(_HELPER_MESA_FINGERPRINT)
+    saved = args.get(_HELPER_RULE_FINGERPRINT)
     if isinstance(saved, str) and saved != context.fingerprint:
-        return _helper_mesa_error(context, changed=True)
+        return _helper_rule_error(context, changed=True)
     restoring = _restore_ctx.get() is not None
     confirmed = (
         _approved_exec_ctx.get()
@@ -389,9 +376,8 @@ def _enforce_helper_mesa_context(
     if context.decision == "deny" or (
         context.decision == "confirm" and not confirmed
     ):
-        _fire_helper_mesa_blocks(hass, access_key, context)
-        return _helper_mesa_error(context)
-    note_mesa_advisory(context.warnings)
+        _fire_helper_rule_blocks(hass, access_key, context)
+        return _helper_rule_error(context)
     return context
 
 
@@ -404,7 +390,7 @@ def _predict_tag_entity_id(hass: HomeAssistant, tag_id: str, name: str | None) -
     next free ID.
     """
     # A deleted entry whose ID is now taken renames from its old name and area, which is not
-    # predicted; the post-create MESA check then removes the tag and refuses, as for any wrong
+    # predicted; the post-create guardrail check then removes the tag and refuses, as for any wrong
     # prediction.
     registry = er.async_get(hass)
     if existing := registry.async_get_entity_id("tag", "tag", tag_id):
@@ -430,7 +416,7 @@ def _restored_helper_entity_id(hass: HomeAssistant, helper_type: str, storage_id
     return f"{helper_type}.{slugify(storage_id)}"
 
 
-def _helper_create_mesa_entity(
+def _helper_create_rule_entity(
     helper_type: str, args: dict, hass: HomeAssistant
 ) -> str:
     if helper_type == "template":
@@ -1476,27 +1462,21 @@ async def _tool_create_helper(
             )
         if status != "ready":
             return _tool_error(str(detail)), "invalid_request", "create_helper"
-    create_entity = _helper_create_mesa_entity(str(helper_type), args, hass)
-    mesa_context = _helper_mesa_context(
+    create_entity = _helper_create_rule_entity(str(helper_type), args, hass)
+    rule_context = _helper_rule_context(
         data,
         access_key,
         [create_entity],
         action="create",
-        service_data={
-            "helper_type": helper_type,
-            "config": args.get("config"),
-            "flow_steps": args.get("flow_steps"),
-        },
-        session_id=request_id or "create_helper",
     )
-    if isinstance(mesa_context, tuple):
-        return mesa_context
-    approval_args, blocked = await _helper_mesa_approval_gate(
+    if isinstance(rule_context, tuple):
+        return rule_context
+    approval_args, blocked = await _helper_rule_approval_gate(
         args,
         access_key,
         hass,
         data,
-        context=mesa_context,
+        context=rule_context,
         tool_name="create_helper",
         request_id=request_id,
         client_ip=client_ip,
@@ -1541,28 +1521,22 @@ async def _execute_create_helper(
     config = args.get("config")
     if helper_type == "tag":
         # A tag_id taken since review changes the predicted entity, which would
-        # otherwise surface as a MESA change. Scope first, so absence is no oracle.
+        # otherwise surface as a guardrail change. Scope first, so absence is no oracle.
         if scope_error := _scoped_helper_create_scope_error("tag", access_key, hass):
             return _tool_error(scope_error), "denied", "create_helper"
         if absence_error := await _tag_create_absence_error(args, hass, "create_helper"):
             return absence_error
-    create_entity = _helper_create_mesa_entity(str(helper_type), args, hass)
-    mesa_context = _enforce_helper_mesa_context(
+    create_entity = _helper_create_rule_entity(str(helper_type), args, hass)
+    rule_context = _enforce_helper_rule_context(
         args,
         access_key,
         hass,
         data,
         [create_entity],
         action="create",
-        service_data={
-            "helper_type": helper_type,
-            "config": config,
-            "flow_steps": args.get("flow_steps"),
-        },
-        session_id="create_helper_execute",
     )
-    if isinstance(mesa_context, tuple):
-        return mesa_context
+    if isinstance(rule_context, tuple):
+        return rule_context
     if not _valid_helper_type(helper_type):
         if not await _is_config_flow_helper(hass, helper_type):
             return _tool_error("This is not a creatable helper config flow."), "invalid_request", "create_helper"
@@ -1592,7 +1566,7 @@ async def _execute_create_helper(
             return _tool_error(message), "invalid_request", "create_helper"
         return await _execute_config_flow_helper(
             str(helper_type), flow_steps, access_key, hass, data,
-            create_mesa_context=mesa_context,
+            create_rule_context=rule_context,
         )
     if not isinstance(config, dict) or not config:
         return _tool_error("config must be a non-empty object (at least 'name')."), "invalid_request", "create_helper"
@@ -1732,32 +1706,30 @@ async def _execute_create_helper(
                 "denied",
                 "create_helper",
             )
-    post_mesa = (
-        _helper_mesa_context(
+    post_rule = (
+        _helper_rule_context(
             data,
             access_key,
             [entity_id] if entity_id is not None else [],
             action="create",
-            service_data={"helper_type": helper_type, "config": config},
-            session_id="create_helper_materialized",
         )
     )
     post_error: tuple[dict, str, str] | None = None
-    if isinstance(post_mesa, tuple):
-        post_error = post_mesa
-    elif post_mesa.decision == "deny":
-        _fire_helper_mesa_blocks(hass, access_key, post_mesa)
-        post_error = _helper_mesa_error(post_mesa)
-    elif post_mesa.decision == "confirm" and not (
+    if isinstance(post_rule, tuple):
+        post_error = post_rule
+    elif post_rule.decision == "deny":
+        _fire_helper_rule_blocks(hass, access_key, post_rule)
+        post_error = _helper_rule_error(post_rule)
+    elif post_rule.decision == "confirm" and not (
         _restore_ctx.get() is not None
         or (
             _approved_exec_ctx.get()
-            and post_mesa.profile_fingerprints.issubset(
-                mesa_context.profile_fingerprints
+            and post_rule.profile_fingerprints.issubset(
+                rule_context.profile_fingerprints
             )
         )
     ):
-        post_error = _helper_mesa_error(post_mesa, changed=True)
+        post_error = _helper_rule_error(post_rule, changed=True)
     if post_error is not None:
         if new_id is not None:
             try:
@@ -1769,15 +1741,14 @@ async def _execute_create_helper(
             except WsDispatchError:
                 return (
                     _tool_error(
-                        "MESA blocked the new helper, but automatic cleanup failed. "
+                        "The guardrails refused the new helper, but automatic cleanup failed. "
                         "Remove it in Home Assistant."
                     ),
                     "invalid_request",
                     "create_helper",
                 )
         return post_error
-    assert isinstance(post_mesa, _HelperMesaContext)
-    note_mesa_advisory(post_mesa.warnings)
+    assert isinstance(post_rule, _HelperRuleContext)
     # Read the stored row back: it must hold what Home Assistant reported creating,
     # which already carries HA's own normalization of the request. Unreadable
     # storage leaves the create unconfirmed rather than failed.
@@ -1817,7 +1788,7 @@ async def _execute_config_flow_helper(
     hass: HomeAssistant,
     data: PhoenixData,
     *,
-    create_mesa_context: _HelperMesaContext,
+    create_rule_context: _HelperRuleContext,
 ) -> tuple[dict, str, str]:
     """Run the approved helper flow through its final form exactly once."""
     flow_id = None
@@ -1852,11 +1823,10 @@ async def _execute_config_flow_helper(
                     "denied", "create_helper",
                 )
             check_request_authority()
-            fresh_mesa = _helper_mesa_context(data, access_key,
-                [_helper_create_mesa_entity(helper_type, {"flow_steps": steps}, hass)],
-                action="create", service_data={"helper_type": helper_type, "config": None, "flow_steps": steps},
-                session_id="create_helper_execute")
-            if isinstance(fresh_mesa, tuple) or fresh_mesa.fingerprint != create_mesa_context.fingerprint:
+            fresh_rule = _helper_rule_context(data, access_key,
+                [_helper_create_rule_entity(helper_type, {"flow_steps": steps}, hass)],
+                action="create")
+            if isinstance(fresh_rule, tuple) or fresh_rule.fingerprint != create_rule_context.fingerprint:
                 return _tool_error("Helper safety policy changed before creation; nothing was submitted."), "denied", "create_helper"
             result = await hass.config_entries.flow.async_configure(
                 flow_id, dict(supplied["data"])
@@ -1945,48 +1915,45 @@ async def _execute_config_flow_helper(
                 _tool_error("Template creation did not produce exactly one entity of the selected type; it was removed."),
                 "invalid_request", "create_helper",
             )
-    post_mesa = _helper_mesa_context(
+    post_rule = _helper_rule_context(
         data,
         access_key,
         entity_ids,
         action="create",
-        service_data={"helper_type": helper_type},
-        session_id="create_helper_flow_materialized",
     )
     post_error: tuple[dict, str, str] | None = None
-    if isinstance(post_mesa, tuple):
-        post_error = post_mesa
-    elif post_mesa.decision == "deny":
-        _fire_helper_mesa_blocks(hass, access_key, post_mesa)
-        post_error = _helper_mesa_error(post_mesa)
-    elif post_mesa.decision == "confirm" and not (
+    if isinstance(post_rule, tuple):
+        post_error = post_rule
+    elif post_rule.decision == "deny":
+        _fire_helper_rule_blocks(hass, access_key, post_rule)
+        post_error = _helper_rule_error(post_rule)
+    elif post_rule.decision == "confirm" and not (
         _restore_ctx.get() is not None
         or (
             _approved_exec_ctx.get()
-            and post_mesa.profile_fingerprints.issubset(
-                create_mesa_context.profile_fingerprints
+            and post_rule.profile_fingerprints.issubset(
+                create_rule_context.profile_fingerprints
             )
         )
     ):
-        post_error = _helper_mesa_error(post_mesa, changed=True)
+        post_error = _helper_rule_error(post_rule, changed=True)
     if post_error is not None:
         try:
             await hass.config_entries.async_remove(entry.entry_id)
         except Exception:  # report an unsafe partial create loudly
             _LOGGER.exception(
-                "MESA blocked new helper entry %s but cleanup failed", entry.entry_id
+                "The guardrails refused new helper entry %s but cleanup failed", entry.entry_id
             )
             return (
                 _tool_error(
-                    "MESA blocked the new helper, but automatic cleanup failed. "
+                    "The guardrails refused the new helper, but automatic cleanup failed. "
                     "Remove its configuration entry in Home Assistant."
                 ),
                 "invalid_request",
                 "create_helper",
             )
         return post_error
-    assert isinstance(post_mesa, _HelperMesaContext)
-    note_mesa_advisory(post_mesa.warnings)
+    assert isinstance(post_rule, _HelperRuleContext)
     await _record_version(
         data,
         access_key,
@@ -2061,27 +2028,25 @@ async def _tool_edit_helper(
     entity_id = _resolve_helper_entity_id(hass, helper_type, helper_id)
     if entity_id is None:
         return _tool_error("Helper not found."), "not_found", f"helper:{helper_type}:{helper_id}"
-    mesa_context = _helper_mesa_context(
+    rule_context = _helper_rule_context(
         data,
         access_key,
         [entity_id],
         action="edit",
-        service_data={"helper_type": helper_type, "config": args.get("config")},
-        session_id=request_id or "edit_helper",
     )
-    if isinstance(mesa_context, tuple):
-        return mesa_context
+    if isinstance(rule_context, tuple):
+        return rule_context
     # The executor needs this item as its safety copy, so refuse now rather
     # than after an approval that could only fail.
     current, missing = await _stored_helper_item(hass, access_key, helper_type, helper_id, entity_id, "edit_helper")
     if missing is not None:
         return missing
-    approval_args, blocked = await _helper_mesa_approval_gate(
+    approval_args, blocked = await _helper_rule_approval_gate(
         approval_args,
         access_key,
         hass,
         data,
-        context=mesa_context,
+        context=rule_context,
         tool_name="edit_helper",
         request_id=request_id,
         client_ip=client_ip,
@@ -2182,10 +2147,8 @@ async def _protected_storage_helper_write(args, access_key, hass: HomeAssistant,
                     entity_id = _resolve_helper_entity_id(hass, helper_type, helper_id)
                     if entity_id is None:
                         refusal = "Helper identity changed before dispatch"
-                    elif isinstance(_enforce_helper_mesa_context(args, access_key, hass, data, [entity_id],
-                            action="delete" if deleting else "edit",
-                            service_data={"helper_type": helper_type} if deleting else {"helper_type": helper_type, "config": args["config"]},
-                            session_id=operation), tuple):
+                    elif isinstance(_enforce_helper_rule_context(args, access_key, hass, data, [entity_id],
+                            action="delete" if deleting else "edit"), tuple):
                         refusal = "Helper safety policy changed before dispatch"
             except ConfigurationRecoveryError as exc:
                 refusal = str(exc)
@@ -2263,18 +2226,16 @@ async def _execute_edit_helper(
     entity_id = _resolve_helper_entity_id(hass, str(helper_type), str(helper_id))
     if entity_id is None:
         return _tool_error("Helper not found."), "not_found", f"helper:{helper_type}:{helper_id}"
-    mesa_context = _enforce_helper_mesa_context(
+    rule_context = _enforce_helper_rule_context(
         args,
         access_key,
         hass,
         data,
         [entity_id],
         action="edit",
-        service_data={"helper_type": helper_type, "config": config},
-        session_id="edit_helper_execute",
     )
-    if isinstance(mesa_context, tuple):
-        return mesa_context
+    if isinstance(rule_context, tuple):
+        return rule_context
     if scoped_context is not None:
         before_cfg = scoped_context["config"]
     else:
@@ -2365,18 +2326,16 @@ async def _execute_delete_helper(
     entity_id = _resolve_helper_entity_id(hass, str(helper_type), str(helper_id))
     if entity_id is None:
         return _tool_error("Helper not found."), "not_found", f"helper:{helper_type}:{helper_id}"
-    mesa_context = _enforce_helper_mesa_context(
+    rule_context = _enforce_helper_rule_context(
         args,
         access_key,
         hass,
         data,
         [entity_id],
         action="delete",
-        service_data={"helper_type": helper_type},
-        session_id="delete_helper_execute",
     )
-    if isinstance(mesa_context, tuple):
-        return mesa_context
+    if isinstance(rule_context, tuple):
+        return rule_context
     if scoped_context is not None:
         before_cfg = scoped_context["config"]
     else:
@@ -2514,23 +2473,17 @@ async def _scoped_helper_entry(hass: HomeAssistant, entry_id: Any, access_key: A
     return entry if all(resolve_read(eid, access_key, hass, registry=True) in readable for eid in owned) else None
 
 
-def _config_entry_helper_mesa_entities(
+def _config_entry_helper_rule_entities(
     hass: HomeAssistant, entry: Any, data: PhoenixData
 ) -> list[str] | tuple[dict, str, str]:
-    """Exact owners, or a harmless synthetic anchor only while MESA is off."""
+    """Exact owners, or a synthetic anchor that its integration's and domain's guardrails judge."""
     entity_ids = _config_entry_helper_entity_ids(hass, entry.entry_id)
     if entity_ids:
         return entity_ids
-    try:
-        if data.store.get_settings().mesa_mode != "off":
-            return (
-                _tool_error("MESA cannot protect this helper because it has no registry entities; nothing changed."),
-                "denied",
-                "set_helper_settings",
-            )
-    except Exception:  # unreadable safety mode fails closed
+    if unresolved_context_refused(data, integration=entry.domain):
         return (
-            _tool_error("MESA safety state could not be read; nothing changed."),
+            _tool_error("This helper has no registry entities, and its integration's guardrail allows no change "
+                        "without one; nothing changed."),
             "denied",
             "set_helper_settings",
         )
@@ -3105,25 +3058,23 @@ async def _tool_set_helper_settings(
         refusal = await _preflight_template_settings(hass, entry, args["settings"], access_key)
         if refusal is not None:
             return refusal
-    entity_ids = _config_entry_helper_mesa_entities(hass, entry, data)
+    entity_ids = _config_entry_helper_rule_entities(hass, entry, data)
     if isinstance(entity_ids, tuple):
         return entity_ids
-    mesa_context = _helper_mesa_context(
+    rule_context = _helper_rule_context(
         data,
         access_key,
         entity_ids,
         action="settings",
-        service_data={"helper_type": entry.domain, "settings": args.get("settings")},
-        session_id=request_id or tool,
     )
-    if isinstance(mesa_context, tuple):
-        return mesa_context
-    approval_args, blocked = await _helper_mesa_approval_gate(
+    if isinstance(rule_context, tuple):
+        return rule_context
+    approval_args, blocked = await _helper_rule_approval_gate(
         args,
         access_key,
         hass,
         data,
-        context=mesa_context,
+        context=rule_context,
         tool_name=tool,
         request_id=request_id,
         client_ip=client_ip,
@@ -3151,13 +3102,12 @@ async def _execute_set_config_entry_options(
     pre = _config_entry_settings_precheck(args.get("settings"), entry, _settings_mechanism(entry), access_key, hass, tool)
     if pre is not None:
         return pre
-    entities = _config_entry_helper_mesa_entities(hass, entry, data)
+    entities = _config_entry_helper_rule_entities(hass, entry, data)
     if isinstance(entities, tuple):
         return entities
-    mesa = _enforce_helper_mesa_context(args, access_key, hass, data, entities, action="settings",
-        service_data={"helper_type": entry.domain, "settings": args.get("settings")}, session_id=tool)
-    if isinstance(mesa, tuple):
-        return mesa
+    rule_context = _enforce_helper_rule_context(args, access_key, hass, data, entities, action="settings")
+    if isinstance(rule_context, tuple):
+        return rule_context
     wanted: dict = {}
     refusal = await _preflight_template_settings(hass, entry, args["settings"], access_key, intended=wanted)
     if refusal is not None:
@@ -3209,21 +3159,19 @@ async def _apply_config_entry_options(
     conflict = _cas_conflict(args.get("expected_hash"), _readable_settings(before, access_key, hass), tool)
     if conflict is not None:
         return conflict
-    entity_ids = _config_entry_helper_mesa_entities(hass, entry, data)
+    entity_ids = _config_entry_helper_rule_entities(hass, entry, data)
     if isinstance(entity_ids, tuple):
         return entity_ids
-    mesa_context = _enforce_helper_mesa_context(
+    rule_context = _enforce_helper_rule_context(
         args,
         access_key,
         hass,
         data,
         entity_ids,
         action="settings",
-        service_data={"helper_type": entry.domain, "settings": settings},
-        session_id="set_helper_settings_execute",
     )
-    if isinstance(mesa_context, tuple):
-        return mesa_context
+    if isinstance(rule_context, tuple):
+        return rule_context
     if mechanism is None:  # refused by the precheck above; narrows for the type checker
         return _tool_error("This helper exposes no way to change its settings."), "invalid_request", tool
 
@@ -3237,16 +3185,15 @@ async def _apply_config_entry_options(
             if (current_entry is None or id(current_entry) != id(entry)
                     or template_snapshot(hass, entry) != (recovery_before or version_before)):
                 raise ConfigurationRecoveryError("Template configuration changed before settings submission.")
-            fresh_entities = _config_entry_helper_mesa_entities(hass, entry, data)
+            fresh_entities = _config_entry_helper_rule_entities(hass, entry, data)
             if isinstance(fresh_entities, tuple):
                 await _abort_flow(hass, mechanism, flow_id)
                 return fresh_entities
-            fresh_mesa = _enforce_helper_mesa_context(args, access_key, hass, data, fresh_entities,
-                action="settings", service_data={"helper_type": entry.domain, "settings": settings},
-                session_id="set_helper_settings_execute")
-            if isinstance(fresh_mesa, tuple):
+            fresh_rule = _enforce_helper_rule_context(args, access_key, hass, data, fresh_entities,
+                action="settings")
+            if isinstance(fresh_rule, tuple):
                 await _abort_flow(hass, mechanism, flow_id)
-                return fresh_mesa
+                return fresh_rule
         payload = _settings_form_payload(result, settings) if isinstance(settings, dict) else {}
         if entry.domain == "template":
             payload = result["data_schema"](payload)

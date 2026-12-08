@@ -76,7 +76,6 @@ def _make_data(access_key: AccessKeyRecord) -> PhoenixData:
         log_entity_names=True,
         log_client_ip=True,
         notify_on_rate_limit=False,
-        mesa_mode="off",
     )
     store.update_last_used = MagicMock()
     store.get_pending_approvals.return_value = []
@@ -417,7 +416,7 @@ async def test_approved_reexecution_refuses_misplaced_selectors(hass, access_key
 
 @pytest.mark.asyncio
 async def test_dry_run_refuses_misplaced_selectors(hass, access_key_store):
-    """dry_run_service refuses misplaced selectors before consulting MESA.
+    """dry_run_service refuses misplaced selectors before consulting the guardrails.
 
     The preview predicts the verdict of the call that would actually run, so it
     never evaluates the caller's unsanitised service data.
@@ -426,15 +425,8 @@ async def test_dry_run_refuses_misplaced_selectors(hass, access_key_store):
 
     access_key, _ = _make_access_key(cap_search="allow")
     data = _make_data(access_key)
-    data.mesa = MagicMock()
-    data.store.get_settings.return_value.mesa_mode = "enforced"
     calls = _dispatched(hass, data, "light", "turn_on")
-
-    seen: dict = {}
-
-    def _capture(*_args, **kwargs):
-        seen.update(kwargs["service_data"])
-        return MagicMock(allowed=["light.kitchen"], confirm=[], blocked=[], warnings=[])
+    evaluate = MagicMock()
 
     args = {
         "service": {
@@ -446,50 +438,41 @@ async def test_dry_run_refuses_misplaced_selectors(hass, access_key_store):
     }
     with (
         patch.object(discovery, "resolve_service_targets", return_value=(["light.kitchen"], 1)),
-        patch.object(discovery, "evaluate_service_call", side_effect=_capture),
+        patch.object(discovery, "evaluate_service_call", evaluate),
     ):
         result, outcome, _ = await discovery._tool_dry_run_service(args, access_key, hass, data)
 
     assert outcome == "invalid_request"
     assert "targets" in result["content"][0]["text"]
-    assert seen == {} and calls == []
+    evaluate.assert_not_called()
+    assert calls == []
 
 
 @pytest.mark.asyncio
 @pytest.mark.usefixtures("named_gate_targets")
-async def test_mesa_evaluates_exactly_the_parameters_that_execute(hass, access_key_store):
-    """MESA judges the call that runs, not a filtered view of it.
+async def test_the_rules_gate_sees_exactly_the_parameters_that_execute(hass, access_key_store):
+    """The guardrail gate is handed the call that runs, not a filtered view of it.
 
-    The property is an equality, not a subset: a decision about a different payload
-    than the one sent is the divergence the target check exists to catch, and the
-    audit record would describe a call that never happened. The evaluated
-    parameters must equal the executed ones, differing only in the entity: MESA
-    decides per entity while the call carries the whole resolved list. This holds
-    because selectors never survive in service data (refused at ingress, stripped
-    for internal callers) and MESA and the executor receive the same service data.
+    The property is an equality, not a subset: an approval preview built from a
+    different payload than the one sent would describe a call that never happened.
+    The gate's service data must equal the executed data, apart from the entity list,
+    which the gate receives separately as the resolved targets. This holds because
+    selectors never survive in service data (refused at ingress, stripped for
+    internal callers) and the gate and the executor receive the same service data.
 
-    The capture sits on the ENFORCER, not on evaluate_service_entities: patching
-    the latter would replace the code that builds these parameters, so the
-    assertion would hold whatever that code did.
+    The spy calls through to the real gate, so the call still runs as it would.
     """
+    from custom_components.phoenix_mcp.rules_gate import async_apply_rules_to_call
     from custom_components.phoenix_mcp.tools.service import _execute_call_service
 
     access_key, _ = _make_access_key()
     data = _make_data(access_key)
-    data.store.get_settings.return_value.mesa_mode = "enforced"
     calls = _dispatched(hass, data, "light", "turn_on")
+    seen: list[dict] = []
 
-    evaluated: list[dict] = []
-
-    def _capture(*, entity_id, service, service_params, **_kw):
-        evaluated.append(dict(service_params))
-        result = MagicMock(allowed=True, warnings=[], rule_applied=None, reason=None)
-        result.effective_profile.operational_boundaries.declared_limits = []
-        result.effective_profile.operational_boundaries.temporal_constraints = []
-        return result
-
-    data.mesa = MagicMock()
-    data.mesa.enforcer.evaluate = MagicMock(side_effect=_capture)
+    async def _spy(*args, **kwargs):
+        seen.append(kwargs)
+        return await async_apply_rules_to_call(*args, **kwargs)
 
     args = {
         "domain": "light",
@@ -500,31 +483,14 @@ async def test_mesa_evaluates_exactly_the_parameters_that_execute(hass, access_k
     with patch(
         "custom_components.phoenix_mcp.tools.service.resolve_service_targets",
         return_value=(["light.kitchen", "light.hall"], 2),
-    ), patch("custom_components.phoenix_mcp.tools.service.unbound_service_targets", AsyncMock(return_value=())):
+    ), patch("custom_components.phoenix_mcp.tools.service.unbound_service_targets", AsyncMock(return_value=())), \
+            patch("custom_components.phoenix_mcp.tools.service.async_apply_rules_to_call", _spy):
         await _execute_call_service(args, access_key, hass, data, request_id="r1")
 
     executed = _call_data(calls)
-    assert [e["entity_id"] for e in evaluated] == ["light.kitchen", "light.hall"], (
-        "the enforcer was not consulted per resolved entity"
-    )
-    for params in evaluated:
-        assert {k: v for k, v in params.items() if k != "entity_id"} == {
-            k: v for k, v in executed.items() if k != "entity_id"
-        }
-
-
-def test_contradictory_target_rule_name_matches_the_library():
-    """The defect-signal branch keys on the rule name mesa-core actually emits.
-
-    Phoenix MCP logs this rule as its own bug rather than a policy outcome, so a
-    renamed rule would silently disable that alarm while the refusal persisted.
-    """
-    import inspect
-
-    from custom_components.phoenix_mcp.mesa import _RULE_CONTRADICTORY_TARGET
-    from custom_components.phoenix_mcp.mesa_core import enforcer
-
-    assert f'rule_applied="{_RULE_CONTRADICTORY_TARGET}"' in inspect.getsource(enforcer)
+    (gated,) = seen
+    assert gated["entities"] == ["light.kitchen", "light.hall"]
+    assert gated["service_data"] == {k: v for k, v in executed.items() if k != "entity_id"}
 
 
 def test_native_clean_area_argument_is_not_a_target_selector():
@@ -664,7 +630,7 @@ async def test_description_change_is_rechecked_by_executor(hass, remote_service_
         content, outcome, _ = await service_tools._execute_call_service(
             {'domain': 'remote', 'service': 'send_command', 'entity_id': 'remote.test',
              'service_data': {'device': 'group', 'command': 'not_sent'}}, access_key, hass, data,
-            mesa_approved=True,
+            rule_approved=True,
         )
     assert outcome == 'invalid_request'
     assert content['isError'] is True
@@ -693,13 +659,13 @@ async def test_a_target_block_joins_the_primary_selectors(hass):
     assert fields == ("area_id", "target")
 
 
-async def test_a_target_field_reaches_home_assistant_under_mesa_without_an_error_log(hass, caplog):
+async def test_a_target_field_reaches_home_assistant_under_guardrails_without_an_error_log(hass, caplog):
+    """A service field named target is service data, and the guardrails pass it through to Home Assistant."""
     from homeassistant.helpers import entity_registry as er
     from pytest_homeassistant.common import MockConfigEntry, async_mock_service
 
-    from custom_components.phoenix_mcp.access_key_store import GlobalSettings, PermissionNode, PermissionTree
+    from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
     from custom_components.phoenix_mcp.tool_dispatch import _call_tool
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
 
     entry = MockConfigEntry(domain="test", entry_id="target-field")
     entry.add_to_hass(hass)
@@ -711,9 +677,9 @@ async def test_a_target_field_reaches_home_assistant_under_mesa_without_an_error
     access_key, _ = _make_access_key()
     access_key.permissions = PermissionTree(domains={"light": PermissionNode(state="GREEN")})
     data = _make_data(access_key)
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="advisory")
-    data.mesa = await async_setup_mesa(hass, "advisory")
     hass.data[DOMAIN] = data
+    # Rules in force elsewhere, so the gate does its full evaluation.
+    await data.rules.async_set(hass, "domains", "switch", "read_only")
 
     result = await _call_tool(
         "call_service",

@@ -45,12 +45,12 @@ How the change is shown depends on what the request does:
 
 - Configuration and YAML: {{label:common.before}} and {{label:common.after}} side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides.
 - Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**. **{{label:common.preview}}** runs your cards with your access, but you can't click them. Requests open on whichever you last chose, and on **{{label:common.preview}}** at first.
-- Actions on devices: the action, its targets, and what MESA allows, holds, or blocks.
+- Actions on devices: the action, its targets, and what the guardrails allow, hold, or refuse.
 - Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
-- One registry change on many entities: each entity with its own before and after, and what MESA says about it. When you approve, Phoenix checks each entity again and skips any that no longer pass.
+- One registry change on many entities: each entity with its own before and after, and the verdict of any guardrail that holds it. When you approve, Phoenix checks each entity again and skips any that no longer pass.
 - Removing to-do items: each item with its status, and a warning that removal is permanent.
 
-If MESA checked the request, its verdict appears as a collapsed line, such as **{{label:audit.rowMesa}}: {{label:approvals.mesaAllowed}}**. Unfold it to see why.
+If guardrails checked the request, their verdict appears as a collapsed line, such as **{{label:approvals.rulesFold}}: {{label:approvals.rulesAllowed}}**. Unfold it to see why.
 
 Before a dashboard change reaches you, Phoenix tests its new templates. If one crashes, takes too long, or goes over a limit, the change never reaches you. The preview never draws a card that contains a Jinja template, and shows its configuration as text instead.
 

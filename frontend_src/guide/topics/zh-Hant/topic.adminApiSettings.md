@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiSettings", "title": "設定與系統端點", "parent": "topic.adminApi", "order": 50, "keywords": ["設定", "配置", "系統", "清除", "重設", "資訊", "版本", "目錄", "翻譯"], "sectionKeywords": { "settings": ["PATCH", "設定物件"], "settings-read": ["計算欄位", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["驗證", "副作用"], "writable-settings": ["預設", "範圍", "鉗制", "kill_switch", "mesa_mode"], "api-only": ["shadow", "工具審核", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["刪除全部", "恢復出廠設定", "WIPE", "wipe_core", "wipe_providers", "wipe_mesa"], "confirmations": ["確認", "確認欄位"], "info": ["版本", "工具數量", "home_companion_reach"], "catalog": ["語言", "地區設定", "字串", "翻譯"], "audit": ["請求日誌", "稽核日誌", "篩選"], "conversations": ["對話記錄", "逐字稿", "歷史"], "voice-pipeline": ["Assist 管線", "語音助理", "慣用助理"], "ai-task": ["AI 任務", "資料生成", "影像生成", "預設實體", "image_preferred"], "routing": ["命令路由", "辨識", "預覽", "統計", "請求預算", "決策提供者"] } }
+{ "id": "topic.adminApiSettings", "title": "設定與系統端點", "parent": "topic.adminApi", "order": 50, "keywords": ["設定", "配置", "系統", "清除", "重設", "資訊", "版本", "目錄", "翻譯"], "sectionKeywords": { "settings": ["PATCH", "設定物件"], "settings-read": ["計算欄位", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["驗證", "副作用"], "writable-settings": ["預設", "範圍", "鉗制", "kill_switch", "rule_buttons_enabled"], "api-only": ["shadow", "工具審核", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["刪除全部", "恢復出廠設定", "WIPE", "wipe_core", "wipe_providers", "wipe_rules"], "confirmations": ["確認", "確認欄位"], "info": ["版本", "工具數量", "home_companion_reach"], "catalog": ["語言", "地區設定", "字串", "翻譯"], "audit": ["請求日誌", "稽核日誌", "篩選"], "conversations": ["對話記錄", "逐字稿", "歷史"], "voice-pipeline": ["Assist 管線", "語音助理", "慣用助理"], "ai-task": ["AI 任務", "資料生成", "影像生成", "預設實體", "image_preferred"], "routing": ["命令路由", "辨識", "預覽", "統計", "請求預算", "決策提供者"] } }
 ---
 使用這些端點讀取和變更 Phoenix 的全域設定、清除其資料，以及讀取其日誌、版本和路由計數。每個端點都遵循[管理 API](guide:topic.adminApi)概述中的規則。
 
@@ -39,10 +39,9 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 - 開啟 `kill_switch` 會捨棄開放中的 OAuth 登入時段和等待核准的登入。已核准的登入會保留並暫停。
 - 開啟 `kill_switch` 還會取消正在執行的健康掃描，並結束所有健康檢查存取。
 - 關閉 `kill_switch` 會重新開啟智慧體路由。
-- Phoenix 會立即套用 `mesa_mode`。
 - `kill_switch` 開啟時，{{label:settings.voiceCard}}只回覆自己無法使用，{{label:settings.aiTaskCard}}實體無法使用，{{label:settings.assistCard}}不提供任何工具。
 - 變更 `voice_agent_`、`ai_task_` 或 `ai_image_` 設定會立即套用到該功能。變更 `decision_provider_id` 也會套用到 {{label:settings.aiTaskCard}}。
-- `mesa_inject_enabled` 和 `agentcli_global` 會在頁面下次完整載入時生效。
+- `rule_buttons_enabled` 和 `agentcli_global` 會在頁面下次完整載入時生效。
 
 稽核日誌會記錄變更，包含每個已變更設定的舊值和新值。回應與讀取相同。如果{{label:settings.voiceCard}}不再完全設定好，但 Home Assistant 保留了 Phoenix 的助理，回應會新增 `voice_agent_pipeline_kept: true`。它是唯一助理或刪除失敗時，Home Assistant 會保留它。
 
@@ -50,7 +49,7 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.unknownFields` | 某個欄位不可寫，例如 `voice_agent_pipeline_id`。`message_params` 包含 `fields`。 |
 | 400 | `invalid_request` | `adminError.booleanRequired` | 某個布林設定收到了其他類型。`message_params` 包含 `field`。 |
-| 400 | `invalid_request` | `adminError.valueAllowed` | 某個選擇設定收到了其他值：`mesa_mode`、某種風格、某個詳細級別、某種路由模式、`audit_flush_interval` 或 `audit_log_maxlen`。`message_params` 包含 `field` 和 `values`。 |
+| 400 | `invalid_request` | `adminError.valueAllowed` | `audit_flush_interval`、`audit_log_maxlen`，或某個風格、詳細級別或路由模式設定的值不被允許。`message_params` 包含 `field` 和 `values`。 |
 | 400 | `invalid_request` | `adminError.integerRequired` | `audit_flush_interval`、`audit_log_maxlen`、`agentcli_memory_chars`、`agentcli_max_iterations` 或 `provider_catalog_refresh_hours` 無法讀作整數。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` 不是清單、重複了某種語言，或指定了已安裝的 Assist 語言、`zh-Hans` 和 `zh-Hant` 以外的語言。 |
 | 400 | `invalid_request` | `adminError.conversationLimitInvalid` | 對話記錄限制、`command_routing_timeout_ms`、`decision_timeout_ms` 或 `decision_request_budget` 不是 JSON 整數或超出範圍。`message_params` 包含 `field`、`min` 和 `max`。 |
@@ -83,8 +82,7 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 | `conversation_log_max_entries` | integer，1 到 2000 | 100 | 拒絕。需要 JSON 整數。參見[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-entries)。 |
 | `conversation_log_max_days` | integer，1 到 365 | 7 | 拒絕。需要 JSON 整數。參見[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-days)。 |
 | `conversation_log_max_mb` | integer，1 到 250（十進位 MB） | 25 | 拒絕。需要 JSON 整數。參見[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size)。 |
-| `mesa_mode` | `off`、`advisory` 或 `enforced` | `advisory` | 參見[{{label:workspace.safety}}](guide:window.settingsSafety#mesa-mode)。 |
-| `mesa_inject_enabled` | boolean | `false` | 在頁面下次完整載入時生效。參見[{{label:workspace.general}}](guide:window.settingsGeneral#inject)。 |
+| `rule_buttons_enabled` | boolean | `false` | 在頁面下次完整載入時生效。參見[{{label:workspace.general}}](guide:window.settingsGeneral#inject)。 |
 | `access_key_presets_enabled` | boolean | `false` | 開啟會給每個沒有預設的金鑰一個名為 Default 的預設。參見[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
 | `agentcli_global` | boolean | `true` | 在頁面下次完整載入時生效。參見[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global)。 |
 | `health_enabled` | boolean | `true` | 關閉後會結束每位管理員的健康檢查存取，並停止正在執行的掃描。參見[健康檢查端點](guide:topic.adminApiHealth)。 |
@@ -157,7 +155,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 依範圍刪除 Phoenix 的資料。此操作無法復原。
 
 ```json
-{"confirm": "WIPE", "wipe_core": true, "wipe_providers": true, "wipe_mesa": false}
+{"confirm": "WIPE", "wipe_core": true, "wipe_providers": true, "wipe_rules": false}
 ```
 
 | 欄位 | 類型 | 說明 |
@@ -165,7 +163,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 | `confirm` | string | 必填。必須完全為 `"WIPE"`。 |
 | `wipe_core` | boolean | 預設 `true`。 |
 | `wipe_providers` | boolean | 預設 `true`。 |
-| `wipe_mesa` | boolean | 預設 `false`。 |
+| `wipe_rules` | boolean | 預設 `false`。 |
 
 缺少旗標，或旗標不是布林值，會使用其預設值。因此僅 `{"confirm": "WIPE"}` 就會清除核心資料和提供者帳戶。
 
@@ -181,11 +179,11 @@ DELETE /api/phoenix-mcp/admin/wipe
 - {{label:settings.healthLabel}}資料：報告、設定、排除項、已忽略的發現、判斷、健康檢查存取和{{label:health.placesTitle}}。正在執行的掃描會停止。
 - Phoenix Assist 管線。
 
-之後，Phoenix 會套用恢復的預設值，例如套用到 MESA 模式、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它新增到 Home Assistant 頁面的內容。如果智慧體路由已關閉，它會開啟它們。
+之後，Phoenix 會套用恢復的預設值，例如套用到{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它新增到 Home Assistant 頁面的內容。如果智慧體路由已關閉，它會開啟它們。
 
 `wipe_providers` 會清除每個對話帳戶和決策帳戶及其 API 金鑰。它還會清除使用它們的設定。即{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的提供者與模型，以及正在使用的決策帳戶及其預設值。影子觀察、工具審核和每個 `hybrid` 模式也會關閉。
 
-`wipe_mesa` 會清除每條 MESA 策略和已忽略的建議。
+`wipe_rules` 會刪除每條護欄。初始護欄不會恢復，因此之後不會有任何護欄適用。它還會修復 Phoenix 無法讀取的護欄檔案。
 
 沒有哪個旗標會清除設定復原記錄、行事曆寫入記錄或儀表板資源記錄。若要移除已解決的復原記錄，請使用[審核和刪除](guide:topic.adminApiApprovals#recovery-review)。
 
@@ -196,7 +194,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 | 400 | `invalid_request` | `adminError.wipeConfirmationRequired` | `confirm` 不完全是 `"WIPE"`。 |
 | 409 | `conflict` | `adminError.approvalWipeInProgress` | 有核准正在執行。請等待它完成。僅在使用 `wipe_core` 時。 |
 | 409 | `conflict` | `adminError.approvalWipeExecutionUncertain` | 某個核准可能已套用但未回報。請先檢查其結果。僅在使用 `wipe_core` 時。 |
-| 503 | `service_unavailable` | `adminError.mesaSaveFailed` | Phoenix 無法儲存 MESA 變更。僅限 `wipe_mesa`。 |
+| 503 | `service_unavailable` | `adminError.rulesSaveFailed` | Phoenix 無法儲存變更。僅限 `wipe_rules`。 |
 
 相關：[安全設定](guide:window.settingsSafety#data-management)
 
@@ -262,7 +260,9 @@ GET    /api/phoenix-mcp/admin/audit
 | `request_id` | string | 精確符合。 |
 | `since` | string | ISO 時間。沒有時區的時間按本地時間計算。 |
 
-回應包含 `entries` 和 `total`。每個條目有 `request_id`、`timestamp`、`access_key_id`、`access_key_name`、`method`、`resource`、`outcome`、`client_ip` 和 `pass_through`。它還可能包含 `payload`、`mesa_advisory`、`preset`、`stale_tools_advisory`、`ha_user_id` 和 `originating_access_key_id`。
+回應包含 `entries` 和 `total`。每個條目有 `request_id`、`timestamp`、`access_key_id`、`access_key_name`、`method`、`resource`、`outcome`、`client_ip` 和 `pass_through`。條目還可能包含 `payload`、`preset`、`stale_tools_advisory`、`ha_user_id` 和 `originating_access_key_id`。
+
+由早期版本的 Phoenix 寫入的條目還可能包含 `mesa_advisory`，Phoenix 已不再設定它。
 
 由 OAuth 登入發出的請求所寫入的條目還有 `oauth_app`，包含該登入的 `name` 和 `host`。
 

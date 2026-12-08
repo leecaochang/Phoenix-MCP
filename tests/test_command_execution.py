@@ -10,7 +10,7 @@ from tests.runtime_fixtures import fail_service, sent_call, decision_write_reply
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from custom_components.phoenix_mcp import mesa, tool_dispatch, voice_agent
+from custom_components.phoenix_mcp import rules_gate, tool_dispatch, voice_agent
 from custom_components.phoenix_mcp.tools import service as service_tools
 from custom_components.phoenix_mcp.access_key_schema import normalize_access_key_root
 from custom_components.phoenix_mcp.audit import AuditLog
@@ -19,8 +19,6 @@ from custom_components.phoenix_mcp.routing.command_routing import RoutingAuthori
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.access_key_store import PermissionTree, PermissionNode
 
@@ -33,7 +31,7 @@ async def local_home(hass, access_key_store, immediate_command_observation):
     data = PhoenixData(store=access_key_store, rate_limiter=RateLimiter(), audit=AuditLog())
     hass.data[DOMAIN] = data
     await access_key_store.async_patch_settings(voice_agent_enabled=True, voice_agent_access_key_id=access_key.id,
-        voice_agent_provider_id="p", voice_agent_model="model", voice_agent_routing_mode="local", mesa_mode="off",
+        voice_agent_provider_id="p", voice_agent_model="model", voice_agent_routing_mode="local",
         command_routing_timeout_ms=5000)
     registry = er.async_get(hass)
     entry = registry.async_get_or_create("light", "test", "desk", original_name="Desk lamp")
@@ -94,33 +92,38 @@ async def test_non_english_keeps_provider_path(hass, local_home, language):
     provider.assert_awaited_once()
 
 
-async def enable_mesa(hass, data, entity_id, mode):
-    await data.store.async_patch_settings(mesa_mode="enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    data.mesa.store.set(entity_id, SemanticProfile.from_dict(entity_id,
-        {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}}, default_origin=MetadataOrigin.USER))
+async def set_rule(hass, data, entity_id, mode):
+    """Put an entity-level guardrail on ``entity_id``."""
+    await data.rules.async_set(hass, "entities", entity_id, mode)
 
 
-@pytest.mark.parametrize("mode", ["prohibited", "confirm", "read_only"])
-async def test_mesa_checks_apply_to_local_commands(hass, local_home, mode, service_calls):
+@pytest.mark.parametrize("mode", ["hide", "confirm", "read_only"])
+async def test_rule_checks_apply_to_local_commands(hass, local_home, mode, service_calls):
+    """Confirm queues a local command for approval; Read-only and Hide run nothing.
+
+    Read-only and Hide take the write out of the key's reach, so the local path finds no
+    target and hands the turn to the model, as for any entity the key cannot change.
+    """
     data, access_key, entity_id = local_home
-    await enable_mesa(hass, data, entity_id, mode)
+    await set_rule(hass, data, entity_id, mode)
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
-        answer, build, _ = await run_voice(hass, data, "turn on the desk lamp", language="en")
+        answer, build, provider = await run_voice(hass, data, "turn on the desk lamp", language="en")
     assert service_calls == []
-    build.assert_not_called()
     if mode == "confirm":
+        build.assert_not_called()
         assert "needs approval" in answer
         assert COMMAND_ROUTING_PLAN_KEY in data.store.get_pending_approvals()[0]["args"]
     else:
-        assert "could not complete" in answer
+        assert answer == "Provider answer"
+        provider.assert_awaited_once()
+        assert data.store.get_pending_approvals() == []
 
 
 @pytest.mark.parametrize("legacy_proof", [False, True])
 @pytest.mark.parametrize("change", ["identity", "unavailable", "brightness", "settings", "scope", "version", "settings_digest", "proof_conflict"])
 async def test_saved_approval_rejects_changed_targets(hass, local_home, change, legacy_proof, service_calls):
     data, access_key, entity_id = local_home
-    await enable_mesa(hass, data, entity_id, "confirm")
+    await set_rule(hass, data, entity_id, "confirm")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         answer, _, _ = await run_voice(hass, data, "set the desk lamp brightness to 50 percent", language="en")
     assert "needs approval" in answer
@@ -159,7 +162,7 @@ async def test_saved_approval_rejects_changed_targets(hass, local_home, change, 
 @pytest.mark.parametrize("legacy_proof", [False, True])
 async def test_unchanged_approval_uses_existing_executor(hass, local_home, legacy_proof, service_calls):
     data, access_key, entity_id = local_home
-    await enable_mesa(hass, data, entity_id, "confirm")
+    await set_rule(hass, data, entity_id, "confirm")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         await run_voice(hass, data, "turn on the desk lamp", language="en")
     record = data.store.get_pending_approvals()[0]
@@ -244,22 +247,22 @@ async def test_unregistered_target_returns_to_provider_before_dispatch(hass, loc
     assert result is None
 
 
-async def test_mesa_wait_cannot_change_targets_before_effect(hass, local_home, service_calls):
+async def test_rule_wait_cannot_change_targets_before_effect(hass, local_home, service_calls):
     data, _, entity_id = local_home
-    apply = mesa.async_apply_mesa_to_call
+    apply = rules_gate.async_apply_rules_to_call
     async def changed(*args, **kwargs):
         result = await apply(*args, **kwargs)
         er.async_get(hass).async_update_entity(entity_id, name="Different target")
         return result
     with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
-          patch.object(service_tools, "async_apply_mesa_to_call", changed)):
+          patch.object(service_tools, "async_apply_rules_to_call", changed)):
         answer, build, _ = await run_voice(hass, data, "turn on the desk lamp", language="en")
     assert "could not complete" in answer
     assert service_calls == []
     build.assert_not_called()
 
 
-async def test_pass_through_does_not_bypass_mesa_or_allow_partial_area_actions(hass, local_home, service_calls):
+async def test_pass_through_does_not_bypass_rules_or_allow_partial_area_actions(hass, local_home, service_calls):
     from homeassistant.helpers import area_registry as ar
     data, access_key, entity_id = local_home
     access_key.pass_through = True
@@ -269,12 +272,13 @@ async def test_pass_through_does_not_bypass_mesa_or_allow_partial_area_actions(h
     other = registry.async_get_or_create("light", "test", "other", original_name="Other lamp")
     registry.async_update_entity(other.entity_id, area_id=area.id)
     hass.states.async_set(other.entity_id, "off", {"supported_color_modes": ["brightness"]})
-    await enable_mesa(hass, data, other.entity_id, "prohibited")
+    await set_rule(hass, data, other.entity_id, "read_only")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
-        answer, build, _ = await run_voice(hass, data, "turn on the kitchen lights", language="en")
-    assert "could not complete" in answer
+        answer, _, provider = await run_voice(hass, data, "turn on the kitchen lights", language="en")
+    # The local path never runs the area on the lamps left writable; the model gets the turn.
+    assert answer == "Provider answer"
+    provider.assert_awaited_once()
     assert service_calls == []
-    build.assert_not_called()
 
 
 async def test_failed_write_blocks_second_local_attempt_without_provider_replay(hass, local_home, service_calls):
@@ -290,14 +294,13 @@ async def test_failed_write_blocks_second_local_attempt_without_provider_replay(
     provider.assert_not_called()
 
 
-async def test_approval_rechecks_current_mesa_restrictions(hass, local_home, service_calls):
+async def test_approval_rechecks_current_rule_restrictions(hass, local_home, service_calls):
     data, access_key, entity_id = local_home
-    await enable_mesa(hass, data, entity_id, "confirm")
+    await set_rule(hass, data, entity_id, "confirm")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         await run_voice(hass, data, "turn on the desk lamp", language="en")
     record = data.store.get_pending_approvals()[0]
-    data.mesa.store.set(entity_id, SemanticProfile.from_dict(entity_id,
-        {"semantic_profile": {"operational_boundaries": {"control_mode": "prohibited"}}}, default_origin=MetadataOrigin.USER))
+    await set_rule(hass, data, entity_id, "read_only")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         _, outcome, _ = await tool_dispatch.async_execute_approved_tool(record["tool_name"], record["args"], access_key, hass, data)
     assert outcome == "denied"
@@ -331,7 +334,7 @@ async def test_multilingual_voice_approval_rechecks_language_selection(hass, loc
     data, access_key, entity_id = local_home
     await data.store.async_patch_settings(command_routing_languages=[language])
     er.async_get(hass).async_update_entity(entity_id, aliases={alias})
-    await enable_mesa(hass, data, entity_id, "confirm")
+    await set_rule(hass, data, entity_id, "confirm")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         answer, _, provider = await run_voice(hass, data, sentence, language=language)
         assert answer == reply
@@ -359,12 +362,16 @@ async def test_command_state_reply_localizes_prose_and_ha_state(hass, local_home
     ("zh-Hans", "台灯", "打开台灯", "Phoenix MCP 未能完成此指令。"),
     ("es", "Lámpara", "enciende la lámpara", "Phoenix MCP no pudo completar esta orden."),
 ])
-async def test_multilingual_local_command_keeps_mesa_denial(hass, local_home, language, alias, sentence, reply, service_calls):
+async def test_multilingual_local_command_keeps_rule_denial(hass, local_home, language, alias, sentence, reply, service_calls):
+    """A local command the guardrail gate refuses answers in the conversation language."""
+    from custom_components.phoenix_mcp.rules_gate import GateOutcome
+
     data, access_key, entity_id = local_home
     await data.store.async_patch_settings(command_routing_languages=[language])
-    await enable_mesa(hass, data, entity_id, "prohibited")
     er.async_get(hass).async_update_entity(entity_id, aliases={alias})
-    answer, build, provider = await run_voice(hass, data, sentence, language=language)
+    with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
+          patch.object(service_tools, "async_apply_rules_to_call", AsyncMock(return_value=GateOutcome(decision="deny")))):
+        answer, build, provider = await run_voice(hass, data, sentence, language=language)
     assert answer == reply
     assert service_calls == []
     build.assert_not_called()
@@ -402,7 +409,7 @@ async def test_success_reply_observes_actual_report_without_resending(hass, loca
 async def test_approved_routed_action_has_the_same_state_observation(hass, local_home, report_matches, service_calls):
     import json
     data, access_key, eid = local_home
-    await enable_mesa(hass, data, eid, 'confirm')
+    await set_rule(hass, data, eid, 'confirm')
     with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         answer, _, _ = await run_voice(hass, data, 'turn on the desk lamp', language='en')
     assert 'needs approval' in answer

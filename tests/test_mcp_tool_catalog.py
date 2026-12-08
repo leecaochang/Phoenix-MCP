@@ -42,7 +42,7 @@ _OPEN_WORLD_EXPECTED = {"list_blueprints", "get_blueprint"}
 # Words the tool-name scan matches that descriptions use for something else: Home
 # Assistant services, script keys, policy values and result fields.
 _DESCRIBED_NON_TOOLS = frozenset({
-    "get_library", "mesa_advisory", "read_only", "reload_status", "wait_for_trigger", "wait_template",
+    "get_library", "read_only", "reload_status", "wait_for_trigger", "wait_template",
 })
 
 
@@ -215,26 +215,26 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
     assert metrics == {
         "read_only": {
             "tool_count": 57,
-            "canonical_bytes": 73053,
-            "claude_bytes": 67311,
-            "openai_bytes": 68964,
+            "canonical_bytes": 72624,
+            "claude_bytes": 66882,
+            "openai_bytes": 68535,
         },
         "write_capable": {
             "tool_count": 103,
-            "canonical_bytes": 141200,
-            "claude_bytes": 130133,
-            "openai_bytes": 133120,
+            "canonical_bytes": 140759,
+            "claude_bytes": 129692,
+            "openai_bytes": 132679,
         },
         **({} if edition_tools else {"announce_all": {
             "tool_count": 178,
-            "canonical_bytes": 230371,
-            "claude_bytes": 211642,
-            "openai_bytes": 216804,
+            "canonical_bytes": 229977,
+            "claude_bytes": 211248,
+            "openai_bytes": 216410,
         }}),
     }
     if not edition_tools:
         assert metrics["announce_all"]["tool_count"] == len(_static_defs()) == 178
-    assert tool_catalog.tool_catalog_counts()["total"] == 184 + edition_tools
+    assert tool_catalog.tool_catalog_counts()["total"] == 178 + edition_tools
 
 
 def test_descriptions_name_only_tools_that_exist():
@@ -251,7 +251,7 @@ def test_descriptions_name_only_tools_that_exist():
     shaped = re.compile(
         r"\b((?:get|list|set|create|edit|delete|remove|search|find|describe|wait|watch|call|dry_run|compare"
         r"|recent|render|restore|validate|check|install|compile|clean|cancel|decode|analyze|scan|permit"
-        r"|reconfigure|configure|reload|restart|send|patch|add|read|mesa)_[a-z_]+)\b"
+        r"|reconfigure|configure|reload|restart|send|patch|add|read)_[a-z_]+)\b"
     )
     fields: set[str] = set()
 
@@ -446,8 +446,8 @@ async def test_esphome_persona_fits_the_provider_tool_cap(hass):
 async def test_the_largest_catalog_loads_within_every_capped_provider(hass, surface):
     """Tool-level loading must leave room for any one deferred group under the smallest cap.
 
-    The worst case grants every capability, satisfies every system requirement
-    and enables MESA. Past this bound a capped provider could not load some group
+    The worst case grants every capability and satisfies every system
+    requirement. Past this bound a capped provider could not load some group
     whole, and if the starting set alone outgrew the cap every turn would be
     refused, so a new tool must join a deferred group or leave room.
     """
@@ -467,7 +467,6 @@ async def test_the_largest_catalog_loads_within_every_capped_provider(hass, surf
     access_key.permissions = PermissionTree(domains={"light": PermissionNode(state="GREEN")})
     data = _make_data(access_key)
     data.hass = await prepare_mcp_hass(hass, data)
-    data.mesa = object()
     with patch.object(tool_catalog, "_requires_satisfied", return_value=True):
         catalog = tool_catalog.build_agent_tool_list(access_key, data, surface)
     limit = min(d.max_tools for d in llm_accounts.PROVIDER_DEFINITIONS.values() if d.max_tools)
@@ -690,7 +689,7 @@ def _handler_calls_gate(fn) -> bool:
             name = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
             if name in (
                 "_gate",
-                "_helper_mesa_approval_gate",
+                "_helper_rule_approval_gate",
                 "_integration_gate",
                 "_pending_or_inline",
                 "_tool_restore_energy_configuration",
@@ -721,7 +720,7 @@ def test_executor_registry_is_an_exact_proxy_for_gating():
     would misreport a read as approval-gated.
 
     Scoped to cap-tied tools: HassTurnOn/HassTurnOff gate through a helper, and
-    call_service_mesa_approved is the MESA sentinel executor that _call_tool never
+    call_service_rule_approved is the guardrail sentinel executor that _call_tool never
     dispatches; none of the three is cap-tied.
     """
     capped = {
@@ -748,7 +747,7 @@ def test_cap_tied_reads_are_not_reported_as_needing_approval():
         permissions=PermissionTree(domains={"light": PermissionNode(state="GREEN")}),
         **{cap: "confirm" for cap in const.CAPABILITY_NAMES},
     )
-    gate_map = system_tools._tool_gate_map(access_key, SimpleNamespace(mesa=None), None)
+    gate_map = system_tools._tool_gate_map(access_key, SimpleNamespace(), None)
     for read_tool in ("get_automation", "get_script", "get_dashboard_config", "get_yaml_config"):
         assert read_tool not in gate_map["needs_approval"], read_tool
         assert read_tool in gate_map["usable"], read_tool
@@ -832,7 +831,7 @@ async def _summary_tools(access_key: AccessKeyRecord) -> dict:
     """The tools section get_capability_summary returns for this access key."""
     import json
 
-    content, outcome, _ = await system_tools._tool_get_capability_summary({}, access_key, None, SimpleNamespace(mesa=None))
+    content, outcome, _ = await system_tools._tool_get_capability_summary({}, access_key, None, SimpleNamespace())
     assert outcome == "allowed"
     return json.loads(content["content"][0]["text"])["tools"]
 

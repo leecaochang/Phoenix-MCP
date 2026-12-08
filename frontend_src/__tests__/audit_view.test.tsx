@@ -179,10 +179,10 @@ describe("AuditView", () => {
     vi.mocked(api.getAudit).mockResolvedValue({ entries: [], total: 0 });
     const { getByLabelText } = render(<AuditView accessKeys={[]} />);
     await vi.waitFor(() => expect(api.getAudit).toHaveBeenCalledTimes(1));
-    fireEvent.change(getByLabelText("Filter by resource"), { target: { value: "approval:MESA-gated action:" } });
+    fireEvent.change(getByLabelText("Filter by resource"), { target: { value: "approval:Guardrail approval:" } });
     vi.advanceTimersByTime(300);
     await vi.waitFor(() =>
-      expect(api.getAudit).toHaveBeenLastCalledWith(expect.objectContaining({ resource: "approval:call_service_mesa_approved:" })),
+      expect(api.getAudit).toHaveBeenLastCalledWith(expect.objectContaining({ resource: "approval:call_service_rule_approved:" })),
     );
     vi.useRealTimers();
   });

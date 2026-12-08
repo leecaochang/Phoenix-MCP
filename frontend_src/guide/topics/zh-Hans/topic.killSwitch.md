@@ -21,7 +21,7 @@
 
 ## 什么继续工作 {#keeps}
 
-此面板继续工作，以便你查看发生了什么并重新关闭开关。你仍然可以在{{label:shell.tabChanges}}中还原更改、编辑 MESA 策略，以及查看并移除已登录到某个密钥的应用。{{label:settings.injectLabel}}也会继续工作。
+此面板继续工作，以便你查看发生了什么并重新关闭开关。你仍然可以在{{label:shell.tabChanges}}中还原更改、更改护栏，以及查看并移除已登录到某个密钥的应用。{{label:settings.injectLabel}}也会继续工作。
 
 在健康工作区中，你仍然可以阅读上次的结果、忽略发现、更改[{{label:health.scopeTitle}}](guide:window.healthScope)和健康检查设置，以及清除结果。
 

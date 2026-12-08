@@ -19,9 +19,10 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.tool_catalog import _EXECUTOR_REGISTRY
 from custom_components.phoenix_mcp.tool_common import UncertainOutcome
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
@@ -60,7 +61,7 @@ def _json(content: dict) -> dict:
 
 async def _call(name, args, access_key, hass):
     return await _call_tool(name, args, access_key, hass, PhoenixData(
-        store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(),
+        store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(),
     ))
 
 
@@ -385,7 +386,7 @@ class TestConfigFlowHelperCreation:
         ):
             hass.states.async_set(entity_id, value)
         data = MagicMock()
-        data.mesa.resolver.explain.return_value.effective_profile.operational_boundaries.control_reason = None
+        data.rules = GlobalRules()
         data.store.get_pending_approvals.return_value = []
         data.store.async_save = AsyncMock()
         before = {entry.entry_id for entry in hass.config_entries.async_entries("mold_indicator")}
@@ -668,7 +669,7 @@ class TestVersionCapture:
     def _data():
         versions = VersionStore()
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
         )
         return data, versions
 
@@ -757,7 +758,7 @@ class TestInputButtonLifecycle:
         await hass.async_block_till_done()
         versions = VersionStore()
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
         )
         access_key = _access_key()
 
@@ -909,7 +910,7 @@ class TestZoneLifecycle:
         await self._setup(hass)
         versions = VersionStore()
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(),
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(),
             versions=versions,
         )
         access_key = _access_key(permissions=PermissionTree(
@@ -945,7 +946,7 @@ class TestZoneLifecycle:
         await self._setup(hass)
         versions = VersionStore()
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(),
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(),
             versions=versions,
         )
         access_key = _access_key()
@@ -1097,7 +1098,7 @@ class TestZoneLifecycle:
             result, outcome, _ = await _call_tool(
                 "list_helpers", {"helper_type": "zone"}, _access_key(), hass,
                 PhoenixData(
-                    store=mesa_off_store(), rate_limiter=MagicMock(),
+                    store=settings_store(), rate_limiter=MagicMock(),
                     audit=MagicMock(), versions=VersionStore(),
                 ),
             )
@@ -1115,7 +1116,7 @@ class TestZoneLifecycle:
                 self.pending: list[dict] = []
                 self.async_lock = asyncio.Lock()
                 self.async_save = AsyncMock()
-                self.get_settings = mesa_off_store().get_settings
+                self.get_settings = settings_store().get_settings
 
             def get_pending_approvals(self) -> list[dict]:
                 return self.pending
@@ -1234,7 +1235,7 @@ class TestTagLifecycle:
         await self._setup(hass)
         versions = VersionStore()
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(),
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(),
             versions=versions,
         )
         access_key = _access_key(permissions=PermissionTree(
@@ -1270,7 +1271,7 @@ class TestTagLifecycle:
                 self.pending: list[dict] = []
                 self.async_lock = asyncio.Lock()
                 self.async_save = AsyncMock()
-                self.get_settings = mesa_off_store().get_settings
+                self.get_settings = settings_store().get_settings
 
             def get_pending_approvals(self) -> list[dict]:
                 return self.pending
@@ -1325,7 +1326,7 @@ class TestTagLifecycle:
             result, outcome, _ = await _call_tool(
                 "list_helpers", {"helper_type": "tag"}, _access_key(), hass,
                 PhoenixData(
-                    store=mesa_off_store(), rate_limiter=MagicMock(),
+                    store=settings_store(), rate_limiter=MagicMock(),
                     audit=MagicMock(), versions=VersionStore(),
                 ),
             )
@@ -1341,7 +1342,7 @@ class TestTagLifecycle:
         await self._setup(hass)
         versions = VersionStore()
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(),
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(),
             versions=versions,
         )
         access_key = _access_key()
@@ -1481,7 +1482,7 @@ class TestTagLifecycle:
                 self.pending: list[dict] = []
                 self.async_lock = asyncio.Lock()
                 self.async_save = AsyncMock()
-                self.get_settings = mesa_off_store().get_settings
+                self.get_settings = settings_store().get_settings
 
             def get_pending_approvals(self) -> list[dict]:
                 return self.pending
@@ -1635,7 +1636,7 @@ class TestPersonLifecycle:
         await self._setup(hass)
         versions = VersionStore()
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(),
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(),
             versions=versions,
         )
         access_key = _access_key()
@@ -1732,7 +1733,7 @@ class TestPersonLifecycle:
                 self.pending: list[dict] = []
                 self.async_lock = asyncio.Lock()
                 self.async_save = AsyncMock()
-                self.get_settings = mesa_off_store().get_settings
+                self.get_settings = settings_store().get_settings
 
             def get_pending_approvals(self) -> list[dict]:
                 return self.pending
@@ -1788,7 +1789,7 @@ class TestScheduleLifecycle:
         await hass.async_block_till_done()
         versions = VersionStore()
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
         )
         access_key = _access_key()
         initial_config = {
@@ -2018,7 +2019,7 @@ async def test_template_create_helper_covers_available_types(hass, kind):
     snapshot = template_snapshot(hass, entry)
     validate_snapshot(snapshot)
     await hass.config_entries.async_remove(entry_id)
-    runtime = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    runtime = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     from custom_components.phoenix_mcp.template_recovery import restore_template
     restored, restored_outcome, _ = await restore_template(snapshot, access_key, hass, runtime)
     assert restored_outcome == "allowed", (kind, restored)
@@ -2041,7 +2042,7 @@ async def test_template_helper_list_edit_delete_and_agent_restore(hass):
         cap_integration_write="allow",
         permissions=PermissionTree(domains={"sensor": PermissionNode(state="GREEN")}),
     )
-    runtime = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    runtime = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     steps = [
         {"step_id": "user", "data": {"next_step_id": "sensor"}},
         {"step_id": "sensor", "data": {"name": "CRUD template", "state": "{{ 7 }}"}},
@@ -2128,7 +2129,7 @@ async def test_template_creation_rechecks_terminal_boundary(hass):
     ):
         content, outcome, _ = await helper._execute_create_helper(
             {"helper_type": "template", "flow_steps": steps}, _access_key(), hass,
-            PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock()),
+            PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock()),
         )
     assert outcome == "invalid_request", content
     assert "final boundary changed" in content["content"][0]["text"]
@@ -2144,7 +2145,7 @@ async def test_template_creation_authority_loss_before_final_submit(hass):
                side_effect=[None, RuntimeError("Authority changed")]) as authority:
         content, outcome, _ = await helper._execute_create_helper(
             {"helper_type": "template", "flow_steps": steps}, _access_key(), hass,
-            PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock()),
+            PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock()),
         )
     assert outcome == "invalid_request", content
     assert authority.call_count == 2
@@ -2158,7 +2159,7 @@ class TestHelperIconsAndRestoreCompleteness:
     @staticmethod
     def _data() -> PhoenixData:
         return PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore(),
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore(),
         )
 
     @staticmethod
@@ -2289,9 +2290,9 @@ class TestHelperIconsAndRestoreCompleteness:
                                          _access_key(), hass, data)
         assert outcome == "allowed"
 
-        # The MESA prediction follows the deleted entry while its entity ID is free.
-        from custom_components.phoenix_mcp.tools.helper import _HELPER_RESTORE_ID, _helper_create_mesa_entity
-        assert _helper_create_mesa_entity("zone", {"config": {"name": "Studio"}, _HELPER_RESTORE_ID: zone_id}, hass) == "zone.workspace"
+        # The guardrail prediction follows the deleted entry while its entity ID is free.
+        from custom_components.phoenix_mcp.tools.helper import _HELPER_RESTORE_ID, _helper_create_rule_entity
+        assert _helper_create_rule_entity("zone", {"config": {"name": "Studio"}, _HELPER_RESTORE_ID: zone_id}, hass) == "zone.workspace"
         assert _restored_helper_entity_id(hass, "zone", zone_id) == "zone.workspace"
         hass.states.async_set("zone.workspace", "0")
         assert _restored_helper_entity_id(hass, "zone", zone_id) == f"zone.{zone_id}"

@@ -37,7 +37,7 @@ async def ambiguous_home(hass, access_key_store, immediate_command_observation):
     hass.data[DOMAIN] = data
     await access_key_store.async_patch_settings(voice_agent_enabled=True, voice_agent_access_key_id=access_key.id,
         voice_agent_provider_id='p', voice_agent_model='m', voice_agent_routing_mode='local',
-        agentcli_routing_mode='local', command_routing_timeout_ms=5000, mesa_mode='off')
+        agentcli_routing_mode='local', command_routing_timeout_ms=5000)
     ids = []
     for index in range(2):
         entry = er.async_get(hass).async_get_or_create('light', 'test', str(index), original_name=f'Lamp {index}')
@@ -159,12 +159,7 @@ async def test_competitor_changes_invalidate_captured_choice_plan(hass, ambiguou
 async def test_two_turn_choice_runs_existing_dispatch_and_approval(hass, ambiguous_home, service_calls, ingress, confirm):
     h = ambiguous_home
     if confirm:
-        from custom_components.phoenix_mcp.mesa import async_setup_mesa
-        from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-        await h.data.store.async_patch_settings(mesa_mode='enforced')
-        h.data.mesa = await async_setup_mesa(hass, 'enforced')
-        h.data.mesa.store.set(h.ids[0], SemanticProfile.from_dict(h.ids[0],
-            {'control_mode': 'confirm', 'origin': MetadataOrigin.USER.value}))
+        await h.data.rules.async_set(hass, 'entities', h.ids[0], 'confirm')
     store = MagicMock()
     store.resolve.return_value = SimpleNamespace(model='m')
     provider = MagicMock()

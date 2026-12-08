@@ -336,7 +336,6 @@ AGENT_CHAT_TOOL_GROUPS: Mapping[str, tuple[tuple[str, ...], str]] = MappingProxy
                                                                  "network, network maps, re-interviews, Z-Wave routes "
                                                                  "and failed Z-Wave devices."),
     "dashboards": (("dashboard",), "Lovelace dashboards, their views and cards, and dashboard resources."),
-    "mesa": (("mesa_",), "MESA device-safety profiles, their explanations and control leases."),
     "device_control": (("intent__", "light__", "fan__", "climate__", "media_player__", "vacuum__",
                         "assist_satellite__", "homeassistant__GetLiveContext", "recognize_intent", "dry_run_service",
                         "get_entity_image"),

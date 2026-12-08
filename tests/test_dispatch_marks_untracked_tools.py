@@ -129,7 +129,7 @@ async def test_an_interrupted_broadcast_is_unknown_only_once_it_announced(hass, 
         hass.services.async_register("assist_satellite", "announce", announce)
         rows = await _interrupt(hass, data, key, _BROADCAST, {"message": "Dinner"}, hold)
     else:
-        with patch(f"{_TOOLS}.native._mesa_gate_native", hold):
+        with patch(f"{_TOOLS}.native._rule_gate_native", hold):
             rows = await _interrupt(hass, data, key, _BROADCAST, {"message": "Dinner"}, hold)
     _assert_interrupted(rows, data, key, after_mark=after_mark)
 

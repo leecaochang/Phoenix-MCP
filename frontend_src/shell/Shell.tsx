@@ -36,7 +36,6 @@ import { scrollMotion } from "../ui/motion";
 import { GuideTargetTracker } from "./guideTarget";
 import { GuideTargetContext, GuideWindow, PhoneGuide, WizardGuideContext, useWizardGuide } from "./guide";
 import { Reconnecting } from "./Reconnecting";
-import { MesaProvider, type MesaFindings } from "./mesa";
 import { SettingsProvider, settingsGuideAnchor } from "./settings";
 import type { SettingsWindowId } from "./settingsIndex";
 import {
@@ -833,14 +832,12 @@ export function Shell() {
   }, []);
   const attentionRef = useRef({ attentionShownIn, showAttentionIn, waiting });
   attentionRef.current = { attentionShownIn, showAttentionIn, waiting };
-  // Orphaned Profiles and Advisory show only while MESA has undismissed findings for them.
-  const [mesaFindings, setMesaFindings] = useState<MesaFindings | null>(null);
   const settings = d.settings;
   const showArchived = d.showArchived;
   useEffect(() => {
     for (const [id, controller] of controllers) {
       // Presets appears only while its setting is on.
-      controller.availability = (w) => windowAvailable(w, settings, mesaFindings, showArchived);
+      controller.availability = (w) => windowAvailable(w, settings, showArchived);
       controller.syncAvailable();
       controller.onTransientClose = () => { setDismissedAt((prev) => ({ ...prev, [id]: attentionKeys })); dismissAttention(); };
       if (env === "desktop" && id === d.workspace && attentionShownIn(id)) controller.showTransient(ATTENTION_WINDOW);
@@ -933,7 +930,6 @@ export function Shell() {
     >
     <HealthProvider enabled={workspaceEnabled("health", d.settings)} active={shown("health")}>
     <ChangesProvider hass={d.hass} active={shown("changes")}>
-    <MesaProvider active={shown("mesa")} onFindings={setMesaFindings}>
     <SettingsProvider settings={d.settings} onSettingsChange={d.setSettings} theme={d.theme} onThemeChange={d.onThemeChange}
       language={d.language} onLanguageChange={d.onLanguageChange} active={shown("settings")} root={rootEl}
       revealWindow={revealSettings} onNavigate={showSettings}>
@@ -979,7 +975,7 @@ export function Shell() {
               maximized={phoneMax[active] ?? null} onMaximize={(id) => setPhoneMax((prev) => ({ ...prev, [active]: id }))}
               onCloseArchived={() => setShowArchived(false)}
               onCloseAttention={() => { setDismissedAt((prev) => ({ ...prev, [active]: attentionKeys })); dismissAttention(); }}
-              onAddToMy={addToMy} onRemoveFromMy={removeFromMy} settings={s} mesa={mesaFindings} showArchived={d.showArchived} myWindows={myWindows}
+              onAddToMy={addToMy} onRemoveFromMy={removeFromMy} settings={s} showArchived={d.showArchived} myWindows={myWindows}
               guide={guideShown ? <PhoneGuide workspace={active} language={language} onClose={wizardGuideShown ? undefined : () => updateGuide({ open: false })}
                 topicId={wizardGuideShown ? `wizard.${wizardStep.step}` : null} /> : null} />}
         </WorkspaceArea>
@@ -1025,7 +1021,6 @@ export function Shell() {
     </WindowMenuExtrasContext.Provider>
     </WorkspaceActionsContext.Provider>
     </SettingsProvider>
-    </MesaProvider>
     </ChangesProvider>
     </HealthProvider>
     </ApprovalsProvider>

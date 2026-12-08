@@ -2,7 +2,7 @@ import { BusyInput } from "./BusyButton";
 import React, { createContext, useState, useCallback, useContext, useEffect, useId, useMemo, useRef, forwardRef } from "react";
 import type { EntityTree, DomainTree, IntegrationPermissionOption, PermissionTree, NodeState } from "../types";
 import { PermissionSelector } from "./PermissionSelector";
-import { MesaProfileLink, type LinkScope } from "./MesaProfileLink";
+import { GuardrailBadge, GuardrailsContext, useGuardrails } from "./GuardrailBadge";
 import { api, currentHass } from "../api";
 import { HIGH_RISK_DOMAINS, PERMISSION_LABEL_KEYS } from "../utils";
 import { compareStrings, displayedLanguage, foldForSearch, t, tn } from "../i18n";
@@ -140,12 +140,6 @@ interface Props {
   // Bumped by the parent on every reveal request so re-selecting the same
   // target still re-runs the expand/scroll effects.
   revealNonce?: number;
-  // Entities that have a MESA profile, and the handler to open one. When given,
-  // each entity row shows a "MESA"/"+" jump to its profile.
-  mesaProfileEntities?: Set<string>;
-  mesaProfileDevices?: Set<string>;
-  mesaProfileDomains?: Set<string>;
-  onOpenMesa?: (targetKey: string, scope: LinkScope, targetName?: string) => void;
   // Offer Select By beside the filter, narrowing the tree to an area, label or integration.
   selectBy?: boolean;
   // A Home Companion key's reach; the labels then show what the resolver allows that key.
@@ -366,15 +360,13 @@ interface EntityRowProps {
   revealEntity?: string;
   revealDepth?: "entity" | "device" | "domain";
   revealNonce?: number;
-  mesaProfileEntities?: Set<string>;
-  onOpenMesa?: (targetKey: string, scope: LinkScope, targetName?: string) => void;
   globalHints: Record<string, string>;
   onGlobalHintsChange: (hints: Record<string, string>) => void;
 }
 
 function EntityRow({
   entityId, friendlyName, deviceId, parentDeviceId, domainKey, permissions,
-  accessKeyId, filterText, scope, isGhost, onPermChange, onEntityClick, revealEntity, revealDepth, revealNonce, mesaProfileEntities, onOpenMesa, globalHints, onGlobalHintsChange,
+  accessKeyId, filterText, scope, isGhost, onPermChange, onEntityClick, revealEntity, revealDepth, revealNonce, globalHints, onGlobalHintsChange,
 }: EntityRowProps) {
   const entityNode = permissions.entities[entityId];
   const state: NodeState = entityNode?.state ?? "GREY";
@@ -426,17 +418,6 @@ function EntityRow({
     <>
     <div ref={rowRef} className={`tree-node${isRevealed ? " tree-node-revealed" : ""}`}>
       <span className="tree-spacer" />
-      {onOpenMesa && !isGhost && (
-        <MesaProfileLink
-          targetKey={entityId}
-          // The friendly name when there is one: the tooltip is prose, and an
-          // entity_id in the middle of a sentence reads as debris next to the
-          // device and domain links, which both name their target properly.
-          targetName={friendlyName ?? undefined}
-          exists={!!mesaProfileEntities?.has(entityId)}
-          onOpen={onOpenMesa}
-        />
-      )}
       {onEntityClick ? (
         <button
           type="button"
@@ -456,6 +437,7 @@ function EntityRow({
       {isGhost && (
         <span className="tree-badge tree-badge-ghost" title={t("perms.missingTitle")}>{t("perms.missingBadge")}</span>
       )}
+      {!isGhost && <GuardrailBadge entityId={entityId} />}
       <span className="tree-effective" title={t("perms.effectiveTitle", { state: effectiveLabel(effective) })}>({effectiveLabel(effective)})</span>
       {state !== "GREY" && (
         <HintButton
@@ -506,9 +488,6 @@ interface DeviceGroupProps {
   revealEntity?: string;
   revealDepth?: "entity" | "device" | "domain";
   revealNonce?: number;
-  mesaProfileEntities?: Set<string>;
-  mesaProfileDevices?: Set<string>;
-  onOpenMesa?: (targetKey: string, scope: LinkScope, targetName?: string) => void;
   globalHints: Record<string, string>;
   onGlobalHintsChange: (hints: Record<string, string>) => void;
 }
@@ -545,7 +524,7 @@ function DeviceIdentity({ deviceId, deviceName, expanded, onToggle, nameId }: De
 
 function DeviceGroup({
   deviceId, deviceName, domainKey, entityIds, partDeviceIds = [], domainData,
-  permissions, accessKeyId, filterText, scope, allEntityIds, onPermChange, onEntityClick, collapseKey, revealEntity, revealDepth, revealNonce, mesaProfileEntities, mesaProfileDevices, onOpenMesa, globalHints, onGlobalHintsChange,
+  permissions, accessKeyId, filterText, scope, allEntityIds, onPermChange, onEntityClick, collapseKey, revealEntity, revealDepth, revealNonce, globalHints, onGlobalHintsChange,
 }: DeviceGroupProps) {
   const [expanded, setExpanded] = useState(false);
   const [permError, setPermError] = useState<string | null>(null);
@@ -636,18 +615,6 @@ function DeviceGroup({
         <button type="button" className="tree-expand" tabIndex={-1} data-help="help.treeExpand" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded} aria-label={expanded ? t("perms.treeCollapse", { name: deviceName }) : t("perms.treeExpand", { name: deviceName })}>
           <span className={`collapsible-chevron${expanded ? " open" : ""}`} aria-hidden="true" />
         </button>
-        {onOpenMesa && (
-          // Device scope profiles every entity this device owns in one write,
-          // which is the level an operator usually means for a physical thing.
-          // The name is passed because a device key is an opaque registry id.
-          <MesaProfileLink
-            targetKey={deviceId}
-            scope="device"
-            targetName={deviceName}
-            exists={!!mesaProfileDevices?.has(deviceId)}
-            onOpen={onOpenMesa}
-          />
-        )}
         <DeviceIdentity
           deviceId={deviceId}
           deviceName={deviceName}
@@ -658,6 +625,7 @@ function DeviceGroup({
         {isDynamic && (
           <span className="tree-badge tree-badge-dynamic" title={t("perms.dynamicTitle")}>{t("perms.dynamicBadge")}</span>
         )}
+        <GuardrailBadge deviceId={deviceId} />
         <span className="tree-effective" title={t("perms.effectiveTitle", { state: effectiveLabel(effective) })}>({effectiveLabel(effective)})</span>
         <PermissionSelector value={state} onChange={setDeviceState} label={t("perms.permForDevice", { name: deviceName })} />
         {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">: {permError}</span></span>}
@@ -685,8 +653,6 @@ function DeviceGroup({
                 revealEntity={revealEntity}
                 revealDepth={revealDepth}
                 revealNonce={revealNonce}
-                mesaProfileEntities={mesaProfileEntities}
-                onOpenMesa={onOpenMesa}
                 globalHints={globalHints}
                 onGlobalHintsChange={onGlobalHintsChange}
               />
@@ -713,9 +679,6 @@ function DeviceGroup({
                   revealEntity={revealEntity}
                   revealDepth={revealDepth}
                   revealNonce={revealNonce}
-                  mesaProfileEntities={mesaProfileEntities}
-                  mesaProfileDevices={mesaProfileDevices}
-                  onOpenMesa={onOpenMesa}
                   globalHints={globalHints}
                   onGlobalHintsChange={onGlobalHintsChange}
                 />
@@ -808,16 +771,12 @@ interface DomainGroupProps {
   revealEntity?: string;
   revealDepth?: "entity" | "device" | "domain";
   revealNonce?: number;
-  mesaProfileEntities?: Set<string>;
-  mesaProfileDevices?: Set<string>;
-  mesaProfileDomains?: Set<string>;
-  onOpenMesa?: (targetKey: string, scope: LinkScope, targetName?: string) => void;
   globalHints: Record<string, string>;
   onGlobalHintsChange: (hints: Record<string, string>) => void;
 }
 
 function DomainGroup({
-  domainKey, domainData, permissions, accessKeyId, filterText, scope, allEntityIds, onPermChange, onEntityClick, collapseKey, revealEntity, revealDepth, revealNonce, mesaProfileEntities, mesaProfileDevices, mesaProfileDomains, onOpenMesa, globalHints, onGlobalHintsChange,
+  domainKey, domainData, permissions, accessKeyId, filterText, scope, allEntityIds, onPermChange, onEntityClick, collapseKey, revealEntity, revealDepth, revealNonce, globalHints, onGlobalHintsChange,
 }: DomainGroupProps) {
   const [expanded, setExpanded] = useState(false);
   const [permError, setPermError] = useState<string | null>(null);
@@ -904,17 +863,6 @@ function DomainGroup({
             <span className={`collapsible-chevron${expanded ? " open" : ""}`} aria-hidden="true" />
           </button>
         ) : <span className="tree-spacer" />}
-        {onOpenMesa && (
-          // Domain scope is the broadest level the tree can offer, and the
-          // bluntest: it reaches every entity in the domain, including ones
-          // added later. No name is passed because the key IS the domain.
-          <MesaProfileLink
-            targetKey={domainKey}
-            scope="domain"
-            exists={!!mesaProfileDomains?.has(domainKey)}
-            onOpen={onOpenMesa}
-          />
-        )}
         {hasChildren ? (
           <button type="button" className="tree-name tree-cursor-pointer" data-help="help.treeExpand" onClick={() => setExpanded((x) => !x)} aria-expanded={expanded}>
             <span id={nameId} className="tree-friendly tree-domain-label">{domainKey}</span>
@@ -934,6 +882,7 @@ function DomainGroup({
         {isIndirect && (
           <span className="tree-badge tree-badge-risk" title={t("perms.indirectTitle")}><span aria-hidden="true">!</span><span className="sr-only">{t("perms.indirectTitle")}</span></span>
         )}
+        <GuardrailBadge domain={domainKey} />
         <span className="tree-effective" title={t("perms.effectiveTitle", { state: effectiveLabel(effective) })}>({effectiveLabel(effective)})</span>
         <PermissionSelector value={state} onChange={setDomainState} label={t("perms.permForDomain", { name: domainKey })} />
         {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">: {permError}</span></span>}
@@ -971,8 +920,6 @@ function DomainGroup({
                       revealEntity={revealEntity}
                       revealDepth={revealDepth}
                       revealNonce={revealNonce}
-                      mesaProfileEntities={mesaProfileEntities}
-                      onOpenMesa={onOpenMesa}
                       globalHints={globalHints}
                       onGlobalHintsChange={onGlobalHintsChange}
                     />
@@ -1002,9 +949,6 @@ function DomainGroup({
                 revealEntity={revealEntity}
                 revealDepth={revealDepth}
                 revealNonce={revealNonce}
-                mesaProfileEntities={mesaProfileEntities}
-                mesaProfileDevices={mesaProfileDevices}
-                onOpenMesa={onOpenMesa}
                 globalHints={globalHints}
                 onGlobalHintsChange={onGlobalHintsChange}
               />
@@ -1026,8 +970,6 @@ function DomainGroup({
               revealEntity={revealEntity}
               revealDepth={revealDepth}
               revealNonce={revealNonce}
-              mesaProfileEntities={mesaProfileEntities}
-              onOpenMesa={onOpenMesa}
               globalHints={globalHints}
               onGlobalHintsChange={onGlobalHintsChange}
             />
@@ -1180,8 +1122,9 @@ let lastHints: Record<string, string> = {};
 /** Keep a tree read elsewhere, so the first tree drawn after a pass-through key needs no loading state either. */
 export function rememberEntityTree(tree: EntityTree): void { lastTree = tree; }
 
-export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEntityClick, collapseKey, domainAllowlist, revealEntity, revealDepth, revealNonce, mesaProfileEntities, mesaProfileDevices, mesaProfileDomains, onOpenMesa, selectBy = false, companion = null }: Props) {
+export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEntityClick, collapseKey, domainAllowlist, revealEntity, revealDepth, revealNonce, selectBy = false, companion = null }: Props) {
   const [tree, setTree] = useState<EntityTree | null>(lastTree);
+  const guardrails = useGuardrails(tree);
   const [loading, setLoading] = useState(!lastTree);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
@@ -1297,6 +1240,7 @@ export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEn
   const hasFilterResults = (!filter.trim() && !scope) || hasDomainMatch || visibleUnmatchedDeviceIds.length > 0;
 
   return (
+    <GuardrailsContext.Provider value={guardrails}>
     <CompanionContext.Provider value={companion}>
     <HintEditorContext.Provider value={hintEditor}>
     <div>
@@ -1331,10 +1275,6 @@ export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEn
             revealEntity={revealEntity}
             revealDepth={revealDepth}
             revealNonce={revealNonce}
-            mesaProfileEntities={mesaProfileEntities}
-            mesaProfileDevices={mesaProfileDevices}
-            mesaProfileDomains={mesaProfileDomains}
-            onOpenMesa={onOpenMesa}
             globalHints={globalHints}
             onGlobalHintsChange={changeHints}
           />
@@ -1353,5 +1293,6 @@ export function EntityTree({ accessKeyId, permissions, onPermissionsChange, onEn
     </div>
     </HintEditorContext.Provider>
     </CompanionContext.Provider>
+    </GuardrailsContext.Provider>
   );
 }

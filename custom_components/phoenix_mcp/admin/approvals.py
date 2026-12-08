@@ -37,7 +37,7 @@ from ..config_recovery import ConfigurationRecoveryError, recovery_error_key, re
 from ..access_key_store import is_health
 from ..const import (
     DOMAIN, HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS, HEALTH_KEY_PREFIX, MAX_BATCH_APPROVALS,
-    MESA_CONFIRM_CAP,
+    RULE_CONFIRM_CAP,
 )
 from ..data import PhoenixData
 from ..durable_storage import DurableStorageError
@@ -527,8 +527,8 @@ async def _close_without_authority(
             "not_found", "The credential that asked for this has ended, so nothing was run.", 404, rid,
             key="approvalCredentialEnded",
         ))
-    if not recovery_request and record.cap_name != MESA_CONFIRM_CAP and effective_cap(access_key, record.cap_name) == "deny":
-        # The MESA sentinel cap is re-evaluated by its executor instead.
+    if not recovery_request and record.cap_name != RULE_CONFIRM_CAP and effective_cap(access_key, record.cap_name) == "deny":
+        # The Confirm guardrail's sentinel cap is re-evaluated by its executor instead.
         closed_record = await async_update_approval_status(
             data.store, approval_id,
             status=STATUS_FAILED,

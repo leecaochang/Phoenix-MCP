@@ -236,7 +236,7 @@ export function patchDurable(patch: Partial<AgentCliDurable>, owner = ownerId): 
 // localStorage on an admin-only page. It is bounded by MAX_CONV_BYTES and by
 // MAX_CONV_AGE_MS below. Home Assistant has no logout hook, so what an admin saved
 // stays until the next identity shows up. A non-admin session purges it only where
-// Phoenix code runs for that user: the global Agent Chat module or the MESA
+// Phoenix code runs for that user: the global Agent Chat module or the guardrail
 // injector, which load on every page. The panel bundle never loads for a non-admin,
 // because Home Assistant does not list an admin-only panel for them. With both
 // modules off, it stays until MAX_CONV_AGE_MS or a wipe. Another admin, who can read the same

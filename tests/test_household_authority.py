@@ -311,7 +311,7 @@ async def test_service_registration_change_after_gate_cannot_gain_system_authori
         effects.append(call)
     hass.services.async_register("light", "turn_on", service)
     module = native if native_tool else service_tools
-    gate_name = "_mesa_gate_native" if native_tool else "async_apply_mesa_to_call"
+    gate_name = "_rule_gate_native" if native_tool else "async_apply_rules_to_call"
     original_gate = getattr(module, gate_name)
     async def gate(*args, **kwargs):
         result = await original_gate(*args, **kwargs)

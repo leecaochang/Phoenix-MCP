@@ -2,7 +2,7 @@
 
 A list is read with READ access to its todo entity, through Home Assistant's own
 todo.get_items, so a shopping list needs no service-response capability. Item
-changes run as the matching todo service through call_service, so scope, MESA,
+changes run as the matching todo service through call_service, so scope, guardrails,
 approvals and the audit trail are exactly that tool's, and the item is read back
 afterwards so the result says what the list now holds.
 
@@ -422,7 +422,7 @@ async def _execute_set_todo_item(
 
     Core's remove_item takes any uid in any state and refuses the whole call for a missing one,
     so the check is here. Refuses before any write when none is left; scope, target binding and
-    MESA are call_service's executor's.
+    guardrails are call_service's executor's.
     """
     entity_id, action, reviewed = args.get("entity_id"), args.get("action"), args.get("reviewed")
     if (not isinstance(entity_id, str) or action not in ("remove", "clear_completed")

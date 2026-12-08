@@ -93,14 +93,14 @@ class ApprovalStore:
         self.pending = approvals
 
     def get_settings(self):
-        return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+        return SimpleNamespace(notify_on_approval=True)
 
 
 def _approval_data() -> tuple[PhoenixData, ApprovalStore]:
     store = ApprovalStore()
     data = PhoenixData(
         store=store, rate_limiter=MagicMock(), audit=MagicMock(),
-        versions=VersionStore(), mesa=None,
+        versions=VersionStore(),
     )
     return data, store
 

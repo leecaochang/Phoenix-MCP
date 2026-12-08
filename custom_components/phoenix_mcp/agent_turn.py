@@ -35,7 +35,7 @@ from .const import (
     HEALTH_KEY_PREFIX, TIME_CONTEXT_LEAD,
     ENGLISH_ONLY_CONVERSATION_STYLES,
     DOMAIN, HOME_COMPANION_FORMAT_ERROR_CODES, HOME_COMPANION_MAX_FORMAT_CORRECTIONS,
-    MAX_TOOL_NAME_LENGTH, MESA_APPROVED_EXECUTOR,
+    MAX_TOOL_NAME_LENGTH, RULE_APPROVED_EXECUTOR,
 )
 from .conversation_log import record_rejected_tool
 from .data import PhoenixData
@@ -444,7 +444,7 @@ def _parse_pending(
         record.status != STATUS_PENDING
         or record.expires_at <= utcnow()
         or record.access_key_id != access_key_id
-        or record.tool_name not in (internal_name, MESA_APPROVED_EXECUTOR)
+        or record.tool_name not in (internal_name, RULE_APPROVED_EXECUTOR)
         or record.request_id != request_id
     ):
         return None

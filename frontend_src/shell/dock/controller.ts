@@ -1168,7 +1168,7 @@ export class WorkspaceController {
         this.keepHeights(() => panel.api.close());
         changed = true;
       } else if (allowed && !panel && !this.closed.has(id)) {
-        // A window the workspace floats (MESA's findings) comes up over the
+        // A window the workspace floats comes up over the
         // workspace instead of taking space from it.
         if (home.host === "float") this.openFloating(id);
         else {

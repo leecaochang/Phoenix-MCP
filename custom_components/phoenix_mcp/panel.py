@@ -15,7 +15,7 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 
-from .const import DOMAIN, FRONTEND_URL_PATH, MESA_INJECT_MIN_HA
+from .const import DOMAIN, FRONTEND_URL_PATH, RULE_BUTTONS_MIN_HA
 from .helpers import log_fail_open
 
 _LOGGER = logging.getLogger(__name__)
@@ -28,7 +28,7 @@ _PANEL_KEY = "phoenix-mcp"
 _STATIC_REGISTERED_KEY = "phoenix_mcp_static_registered"
 _PANEL_REGISTERED_KEY = "phoenix_mcp_panel_registered"
 
-# Optional in-context profile injector (mesa_inject_enabled). Served from the same
+# Optional in-context guardrail buttons (rule_buttons_enabled). Served from the same
 # static dir as the panel, but loaded on EVERY HA page via the frontend extra-module
 # mechanism (admin-gated and feature-detected in JS), not as a panel.
 _INJECT_JS_FILE = _FRONTEND_DIR / "phoenix-mcp-inject.js"
@@ -36,7 +36,7 @@ _INJECT_JS_URL = f"{_PANEL_URL}/phoenix-mcp-inject.js"
 _INJECT_REGISTERED_URL_KEY = "phoenix_mcp_inject_registered_url"
 
 # Optional global Agent Chat window (agentcli_global). Same extra-module mechanism
-# as the MESA injector: loaded on every HA page so the chat window can float over
+# as the guardrail buttons: loaded on every HA page so the chat window can float over
 # the whole HA UI and its Shift+A shortcut works there. It self-disables (falling
 # back to the panel-only window) when injection is not
 # supported. Independent of the kill switch here; the panel gates showing it.
@@ -125,22 +125,22 @@ def _inject_version_ok() -> bool:
         # Local: ships with an optional component, not with this integration.
         from awesomeversion import AwesomeVersion
 
-        return AwesomeVersion(HA_VERSION) >= AwesomeVersion(MESA_INJECT_MIN_HA)
+        return AwesomeVersion(HA_VERSION) >= AwesomeVersion(RULE_BUTTONS_MIN_HA)
     except Exception as exc:  # version parsing must never disable the feature outright
         log_fail_open(_LOGGER, "the injector version baseline could not be compared", exc)
         return True
 
 
-async def async_sync_mesa_inject(hass: HomeAssistant) -> None:
-    """Add or remove the in-context profile injector module to match settings.
+async def async_sync_rule_buttons(hass: HomeAssistant) -> None:
+    """Add or remove the in-context guardrail buttons module to match settings.
 
-    Idempotent. Gated on mesa_inject_enabled and a soft HA-version baseline, never the kill
+    Idempotent. Gated on rule_buttons_enabled and a soft HA-version baseline, never the kill
     switch.
     """
     data = hass.data.get(DOMAIN)
     if data is None:
         return
-    enabled = data.store.get_settings().mesa_inject_enabled and _inject_version_ok()
+    enabled = data.store.get_settings().rule_buttons_enabled and _inject_version_ok()
     prior = hass.data.get(_INJECT_REGISTERED_URL_KEY)
 
     if not enabled:
@@ -165,7 +165,7 @@ async def async_sync_mesa_inject(hass: HomeAssistant) -> None:
     hass.data[_INJECT_REGISTERED_URL_KEY] = url
 
 
-def remove_mesa_inject(hass: HomeAssistant) -> None:
+def remove_rule_buttons(hass: HomeAssistant) -> None:
     """Remove the injector module URL on unload, if registered."""
     prior = hass.data.pop(_INJECT_REGISTERED_URL_KEY, None)
     if prior:

@@ -27,7 +27,7 @@ from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, Perm
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 DESK, CEILING, LOCK = "light.desk", "light.ceiling", "lock.front_door"
 
@@ -48,7 +48,7 @@ def _pass_through_key() -> AccessKeyRecord:
 
 
 def _data(global_hints: dict[str, str] | None = None) -> PhoenixData:
-    store = mesa_off_store()
+    store = settings_store()
     store.get_entity_hints.return_value = dict(global_hints or {})
     return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 

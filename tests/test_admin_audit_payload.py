@@ -326,10 +326,10 @@ async def test_a_wipe_records_the_scopes_it_cleared(env):
     hass, data = env
     await _new_key(hass, data)
     resp = await _call(hass, PhoenixAdminWipeView, "delete",
-                       {"confirm": "WIPE", "wipe_core": True, "wipe_providers": False, "wipe_mesa": False})
+                       {"confirm": "WIPE", "wipe_core": True, "wipe_providers": False, "wipe_rules": False})
     assert resp.status == 204, resp.text
     assert data.store.list_access_keys() == []
-    assert _row(data) == {"action": "wipe", "core": True, "providers": False, "mesa": False}
+    assert _row(data) == {"action": "wipe", "core": True, "providers": False, "rules": False}
 
 
 async def test_revoking_and_deleting_an_archived_key_name_the_key(env):

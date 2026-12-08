@@ -181,7 +181,6 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "ATTR_SUPPORTED_FEATURES": "0.0.0",
         "EntityCategory": "0.0.0",
         "EVENT_HOMEASSISTANT_FINAL_WRITE": "0.0.0",
-        "EVENT_HOMEASSISTANT_STARTED": "0.0.0",
         "EVENT_HOMEASSISTANT_STOP": "0.0.0",
         "MATCH_ALL": "0.0.0",
         "STATE_UNAVAILABLE": "0.0.0",
@@ -261,7 +260,6 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         # The llm.API extension point the Assist bridge subclasses at import.
         # Verified present in 2026.7.0; its first release was not checked.
         "llm": "2026.7.0",
-        "sun": "0.0.0",
         # Core's target expansion, which test_trigger uses to prove a target's reach.
         # Verified present in 2026.7.0.
         "target": "2026.7.0",
@@ -333,8 +331,6 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     "homeassistant.helpers.trigger": {"async_get_all_descriptions": "0.0.0"},
     # The public Repairs flow manager accessor, verified present in 2026.7.0.
     "homeassistant.components.repairs": {"repairs_flow_manager": "0.0.0"},
-    "homeassistant.components.light.const": {"DATA_PROFILES": "2024.8.0"},
-    "homeassistant.util.percentage": {"percentage_to_ranged_value": "0.0.0", "ranged_value_to_percentage": "0.0.0"},
     "homeassistant.helpers.entityfilter": {
         # Core's include/exclude filter, the one the Recorder applies; much older than any floor.
         "INCLUDE_EXCLUDE_BASE_FILTER_SCHEMA": "0.0.0",
@@ -347,11 +343,6 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "slugify": "0.0.0",
         # Unit system names and validation, part of core's configuration since long before any floor.
         "unit_system": "0.0.0",
-    },
-    "homeassistant.util.async_": {
-        # Core's thread-to-loop helper, used by sync worker-thread code across
-        # core for far longer than any claimed floor.
-        "run_callback_threadsafe": "0.0.0",
     },
     "homeassistant.util.color": {
         # Named-color catalog verified in 2024.5.0 util/color.py.
@@ -376,9 +367,6 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         # Re-exported from ulid_transform. Verified absent in 2024.7.0 and
         # present in 2024.8.0.
         "ulid_to_bytes_or_none": "2024.8.0",
-    },
-    "homeassistant.util.yaml": {
-        "load_yaml": "0.0.0",
     },
 }
 
@@ -422,7 +410,7 @@ def test_injector_floor_matches_the_supported_base() -> None:
     """The optional DOM injector cannot advertise an unsupported HA release."""
     from custom_components.phoenix_mcp import const
 
-    assert const.MESA_INJECT_MIN_HA == MIN_HA_VERSION
+    assert const.RULE_BUTTONS_MIN_HA == MIN_HA_VERSION
 
 
 def _unguarded_module_level_ha_imports() -> dict[tuple[str, str], set[str]]:
@@ -435,8 +423,6 @@ def _unguarded_module_level_ha_imports() -> dict[tuple[str, str], set[str]]:
     """
     found: dict[tuple[str, str], set[str]] = {}
     for path in sorted(PKG.rglob("*.py")):
-        if "mesa_core" in path.parts:
-            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         guarded: set[int] = set()
 

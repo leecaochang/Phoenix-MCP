@@ -11,7 +11,7 @@
 
 Phoenix MCP toimii eri tavalla kuin muut Home Assistant -järjestelmän MCP-palvelimet. Täyden käyttöoikeuden sijaan se aloittaa ilman mitään oikeuksia. Luot käyttöavaimen jokaista tehtävää varten, ja avain yltää vain valitsemiisi työkaluihin ja entiteetteihin. Agentin kannalta entiteetti, johon se ei pääse, näyttää samalta kuin entiteetti, jota ei ole olemassa.
 
-Ylimääräinen turvakerros, [MESA](https://github.com/leecaochang/mesa-core), voi tehdä entiteetistä vahvistusta vaativan tai kokonaan kielletyn riippumatta siitä, mitä käyttöavain sallii. Agentit eivät koskaan tarvitse pitkäaikaista käyttötunnusta (LLAT), joka antaisi niille täydet oikeudet tiliisi.
+Suojakaiteet voivat tehdä entiteetistä, laitteesta, alueesta tai integraatiosta vahvistusta vaativan, vain luku -tilaisen tai kaikilta agenteilta piilotetun riippumatta siitä, mitä käyttöavain sallii. Agentit eivät koskaan tarvitse pitkäaikaista käyttötunnusta (LLAT), joka antaisi niille täydet oikeudet tiliisi.
 
 - Muutokset voi esikatsella ja hyväksyä ensin, ja useimmat voi perua.
 - Suunniteltu minimoimaan työkalukutsut, jotta monimutkaiset kyselyt valmistuvat nopeammin.
@@ -25,7 +25,7 @@ Ylimääräinen turvakerros, [MESA](https://github.com/leecaochang/mesa-core), v
 
 Phoenix MCP toimii kokonaan Home Assistant -järjestelmän sisällä, ilman erillistä käyttöönotettavaa palvelua. Se toimii 27 API-palveluntarjoajan kanssa, mukaan lukien paikalliset palvelimet kuten Ollama, llama.cpp ja vLLM, ja paneeli on saatavilla 16 kielellä.
 
-Opastettu käyttöönotto vie sinut asennuksesta toimivaan agenttiin minuuteissa. Sen takana on 184 työkalua konfiguraatiosi lukemiseen, ohjaamiseen ja luomiseen. Paneelissa on tuttu ikkunapohjainen käyttöliittymä. Täydellinen dokumentaatio on sisäänrakennettu.
+Opastettu käyttöönotto vie sinut asennuksesta toimivaan agenttiin minuuteissa. Sen takana on 178 työkalua konfiguraatiosi lukemiseen, ohjaamiseen ja luomiseen. Paneelissa on tuttu ikkunapohjainen käyttöliittymä. Täydellinen dokumentaatio on sisäänrakennettu.
 
 ## Kuvakaappaukset
 

@@ -1,7 +1,7 @@
 """What the Health agent is told and the one tool only it has: reading a finding.
 
 Findings carry text from the home (names, log lines), so the agent receives them as tool
-data, never as instructions. A finding about a MESA Prohibited object is never handed over.
+data, never as instructions. A finding about an object hidden by a guardrail is never handed over.
 """
 
 from __future__ import annotations
@@ -54,8 +54,7 @@ def security_fix_tool() -> dict[str, Any]:
             "Repair a Security Checkup finding of the current Health scan, after an administrator approves: "
             "revoke_key revokes a Phoenix access key unused for 90 days, revoke_oauth removes an OAuth sign-in "
             "unused for 90 days, delete_token deletes a Home Assistant long-lived access token unused for 90 days, "
-            "mesa_on turns MESA on in Advisory mode, and app_protect turns an app's protection mode on and restarts "
-            "it if it runs." + (f" {EDITION.health_repair_text}" if EDITION.health_repair_text else "")
+            "and app_protect turns an app's protection mode on and restarts it if it runs." + (f" {EDITION.health_repair_text}" if EDITION.health_repair_text else "")
             + " Use the action and target the finding's fix names."
         ),
         "inputSchema": {
@@ -63,7 +62,7 @@ def security_fix_tool() -> dict[str, Any]:
             "properties": {
                 "action": {"type": "string", "enum": list(SECURITY_ACTIONS)},
                 "target": {"type": "string", "maxLength": 128,
-                           "description": "The key, sign-in, token or app id from the finding's fix; 'mesa' for mesa_on."},
+                           "description": "The key, sign-in, token or app id from the finding's fix."},
             },
             "required": ["action", "target"],
             "additionalProperties": False,
@@ -121,7 +120,7 @@ def health_instructions() -> str:
         "- An unused helper or script is removed with delete_helper or delete_script, one per call. It may still "
         "be used from outside Home Assistant (Node-RED, an app, a shortcut); ask before removing it.\n"
         "- A Security Checkup repair (fix_security_finding) uses the action and target the finding's fix names: it revokes "
-        "an unused Phoenix key, removes an unused OAuth sign-in, deletes an unused long-lived token or turns MESA on. "
+        "an unused Phoenix key, removes an unused OAuth sign-in or deletes an unused long-lived token. "
         "Say what stops working, and propose it alone. An open webhook trigger is fixed with the Make local only button "
         "on its finding in the Health workspace; point the person there.\n"
         "- Install firmware one device at a time. Propose restarting Home Assistant at most once, after "

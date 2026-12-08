@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  applyProfileButton,
+  applyRuleButton,
   areaIdFromPath,
   BTN_CLASS,
   deepQueryAll,
@@ -346,7 +346,7 @@ it("anchors HA 2026.7 state-less rows to their domain icon and ignores status ic
 });
 
 
-it("places the MESA control after the icon when HA selection mode adds a checkbox cell", () => {
+it("places the guardrail button after the icon when HA selection mode adds a checkbox cell", () => {
   const row = document.createElement("div");
   row.innerHTML = '<div role="cell" class="mdc-data-table__cell--checkbox"><ha-checkbox></ha-checkbox></div><div role="cell" id="icon"><span><ha-state-icon></ha-state-icon></span></div><div role="cell">Name</div>';
   const point = nameInsertionPoint(row);
@@ -354,23 +354,42 @@ it("places the MESA control after the icon when HA selection mode adds a checkbo
   expect(point?.before).toBeNull();
 });
 
-describe("applyProfileButton", () => {
-  it("relabels a button whose state is unchanged when its label changes", () => {
+describe("applyRuleButton", () => {
+  it("relabels a button whose rule is unchanged when its label changes", () => {
     const btn = document.createElement("button");
-    expect(applyProfileButton(btn, false, "Create MESA profile for light.x")).toBe(true);
-    expect(applyProfileButton(btn, false, "Create MESA profile for light.x")).toBe(false);
-    // A language change re-scans with the same profiled state.
-    expect(applyProfileButton(btn, false, "Profil MESA erstellen")).toBe(true);
-    expect(btn.getAttribute("aria-label")).toBe("Profil MESA erstellen");
-    expect(btn.title).toBe("Profil MESA erstellen");
-    expect(btn.textContent).toBe("+");
+    expect(applyRuleButton(btn, null, "Set a guardrail for light.x")).toBe(true);
+    expect(applyRuleButton(btn, null, "Set a guardrail for light.x")).toBe(false);
+    // A language change re-scans with the same rule.
+    expect(applyRuleButton(btn, null, "Leitplanke festlegen")).toBe(true);
+    expect(btn.getAttribute("aria-label")).toBe("Leitplanke festlegen");
+    expect(btn.title).toBe("Leitplanke festlegen");
+    expect(btn.dataset.phxState).toBe("none");
   });
 
-  it("flips the glyph with the profiled state", () => {
+  it("draws one hidden icon: an outline with no rule, filled in the rule's color with one", () => {
     const btn = document.createElement("button");
-    applyProfileButton(btn, false, "create");
-    expect(applyProfileButton(btn, true, "edit")).toBe(true);
-    expect(btn.dataset.phxState).toBe("has");
-    expect(btn.textContent).toBe("\u2713");
+    applyRuleButton(btn, null, "none");
+    const outline = btn.querySelector("svg path")!;
+    expect(btn.querySelectorAll("svg")).toHaveLength(1);
+    expect(btn.querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+    expect(outline.getAttribute("fill")).toBe("none");
+
+    expect(applyRuleButton(btn, "hide", "hidden")).toBe(true);
+    expect(btn.dataset.phxState).toBe("hide");
+    // The old icon is replaced, never stacked.
+    expect(btn.querySelectorAll("svg")).toHaveLength(1);
+    const filled = btn.querySelector("svg path")!;
+    expect(filled.getAttribute("fill")).toContain("--error-color");
+    expect(filled.getAttribute("stroke")).toBe(filled.getAttribute("fill"));
+    expect(btn.style.borderColor).toContain("--error-color");
+  });
+
+  it("gives each rule its own color", () => {
+    const fills = (["allow", "confirm", "read_only", "hide"] as const).map((mode) => {
+      const btn = document.createElement("button");
+      applyRuleButton(btn, mode, mode);
+      return btn.querySelector("svg path")!.getAttribute("fill");
+    });
+    expect(new Set(fills).size).toBe(4);
   });
 });

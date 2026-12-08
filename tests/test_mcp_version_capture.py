@@ -26,7 +26,7 @@ from homeassistant.util.dt import utcnow
 from homeassistant.util.yaml import load_yaml
 from pytest_homeassistant.common import MockConfigEntry
 
-from tests.runtime_fixtures import mesa_off_store, with_expected_hash
+from tests.runtime_fixtures import settings_store, with_expected_hash
 
 from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.const import MAX_DIFF_INLINE_BYTES, MAX_REQUEST_BODY_BYTES, VERSION_STORAGE_VERSION
@@ -70,7 +70,7 @@ def isolated_config_dir(hass: HomeAssistant, tmp_path):
 def _data() -> tuple[PhoenixData, VersionStore]:
     versions = VersionStore()
     data = PhoenixData(
-        store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
+        store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
     )
     return data, versions
 
@@ -529,7 +529,7 @@ class TestConfigurationFileVersionsAreHistoryOnly:
         current = path.read_text(encoding="utf-8")
         versions, rec = await self._seed(resource_type, resource_id)
         data = PhoenixData(
-            store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
+            store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=versions,
         )
 
         result, outcome, _res = await async_restore_version(rec, "admin-1", hass, data, side=side)

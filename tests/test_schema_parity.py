@@ -28,7 +28,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_catalog import _TOOL_DEFS_BY_NAME
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.version_store import VersionStore
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 LAMP = "light.kitchen"
 _SERVICE = {"domain": "light", "name": "turn_on"}
@@ -107,7 +107,7 @@ class _Store:
         self.pending: list = []
         self.async_lock = asyncio.Lock()
         self.async_save = AsyncMock()
-        self.get_settings = mesa_off_store().get_settings
+        self.get_settings = settings_store().get_settings
         self.get_access_key_by_id = MagicMock(return_value=None)
 
     def get_entity_hints(self) -> dict:

@@ -29,7 +29,6 @@ from custom_components.phoenix_mcp.tools.integrations import (
     _config_entry_private_identity,
 )
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
 from custom_components.phoenix_mcp.access_key_store import (
     GlobalSettings,
     PermissionNode,
@@ -69,7 +68,7 @@ async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
@@ -78,7 +77,6 @@ async def _data(hass: HomeAssistant) -> PhoenixData:
         rate_limiter=MagicMock(),
         audit=MagicMock(),
         hass=hass,
-        mesa=await async_setup_mesa(hass, "off"),
     )
     hass.data[DOMAIN] = data
     return data

@@ -174,6 +174,7 @@ def _build_entity_tree(hass: HomeAssistant) -> dict:
             "area_id": area_id,
             "area_name": area_name,
             "labels": labels,
+            "platform": entry.platform,
         }
 
         if entry.device_id:

@@ -37,7 +37,7 @@ import custom_components.phoenix_mcp.radio as radio
 from custom_components.phoenix_mcp.tool_common import ReportedFailure, UncertainOutcome
 import custom_components.phoenix_mcp.tools.radio as radio_tools
 from custom_components.phoenix_mcp.const import DOMAIN
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
@@ -502,7 +502,7 @@ def radio_env(hass: HomeAssistant):
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 def _access_key(tree: PermissionTree | None = None, **caps) -> AccessKeyRecord:
@@ -553,12 +553,12 @@ class _ApprStore:
         self._p = v
 
     def get_settings(self):
-        return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+        return SimpleNamespace(notify_on_approval=True)
 
 
 def _appr_data() -> tuple[PhoenixData, _ApprStore]:
     store = _ApprStore()
-    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None), store
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock()), store
 
 
 class TestGetRadioNetwork:
@@ -1806,26 +1806,26 @@ class TestSetZigbeeDeviceProperty:
         assert result[1] == "denied"
         assert broker.published == []
 
-    async def test_a_mesa_deny_says_mesa_not_capability(self, hass, radio_env, broker):
-
+    async def test_a_rule_deny_names_the_guardrails_not_a_capability(self, hass, radio_env, broker):
+        """A guardrail refusal says so, not a capability text the agent cannot act on."""
         hass.config.components.add("mqtt")  # radio_env fakes MQTT runtime data
         # A capability text would send the agent to get_capability_summary and a
-        # reconnect, neither of which can change a MESA policy.
-        from custom_components.phoenix_mcp.mesa import MesaGateOutcome
-        from custom_components.phoenix_mcp.tool_common import MESA_DENIED_MESSAGE
+        # reconnect, neither of which can change the owner's guardrails.
+        from custom_components.phoenix_mcp.rules_gate import GateOutcome
+        from custom_components.phoenix_mcp.tool_common import RULE_DENIED_MESSAGE
 
         access_key = _light_access_key(
             cap_diagnostics="allow", cap_radio_write="allow", cap_physical_control="allow")
         current = await self._current(hass, radio_env, access_key)
-        with patch("custom_components.phoenix_mcp.tools.radio.async_apply_mesa_to_call",
-                   AsyncMock(return_value=MesaGateOutcome(decision="deny"))):
+        with patch("custom_components.phoenix_mcp.tools.radio.async_apply_rules_to_call",
+                   AsyncMock(return_value=GateOutcome(decision="deny"))):
             result = await _call_tool(
                 "set_zigbee_device_property",
                 {"device_id": radio_env["z2m_bulb"], "property": "led_mode", "value": "on",
                  "expected_hash": current["content_hash"]},
                 access_key, hass, _data())
         assert result[1] == "denied" and not any(topic.endswith("/set") for topic, _ in broker.published)
-        assert result[0]["content"][0]["text"] == MESA_DENIED_MESSAGE
+        assert result[0]["content"][0]["text"] == RULE_DENIED_MESSAGE
 
     async def test_allow_changes_and_exactly_confirms_property(
         self, hass, radio_env, broker
@@ -3298,49 +3298,45 @@ class TestConfirmedZigbeeWrites:
         assert broker.published[-1][0].endswith("group/remove")
 
 
-class TestApprovalCardNamesMesaEntities:
+class TestApprovalCardNamesConfirmEntities:
     """A card names every Confirm entity the change reaches, not only those of the first device."""
 
-    async def _mesa(self, hass, access_key, tool: str, args: dict, confirm_entity: str) -> dict:
+    async def _rules(self, hass, access_key, tool: str, args: dict, confirm_entity: str) -> dict:
         data, store = _appr_data()
         hass.data[DOMAIN] = data
-
-        def preview(_data, _key, *, domain, service, service_data, entities):
-            return [entity_id for entity_id in entities if entity_id == confirm_entity]
-
-        with patch("custom_components.phoenix_mcp.tool_common.mesa_confirm_preview", preview):
-            result = await _call_tool(tool, args, access_key, hass, data, "rid-card", "1.2.3.4")
+        await data.rules.async_set(hass, "entities", confirm_entity, "confirm")
+        result = await _call_tool(tool, args, access_key, hass, data, "rid-card", "1.2.3.4")
         assert result[1] == "pending_approval", result
-        return store._p[0]["diff"]["preview"]["mesa"]
+        return store._p[0]["diff"]["preview"]["rules"]
 
     async def test_a_property_card_names_the_devices_entity(self, hass, radio_env, broker):
 
         hass.config.components.add("mqtt")  # radio_env fakes MQTT runtime data
         access_key = _light_access_key(cap_diagnostics="allow", cap_radio_write="confirm", cap_physical_control="allow")
         current = await TestSetZigbeeDeviceProperty()._current(hass, radio_env, access_key)
-        mesa = await self._mesa(hass, access_key, "set_zigbee_device_property", {
+        rules = await self._rules(hass, access_key, "set_zigbee_device_property", {
             "device_id": radio_env["z2m_bulb"], "property": "led_mode", "value": "on",
             "expected_hash": current["content_hash"],
         }, radio_env["z2m_bulb_eid"])
-        assert mesa["confirm_entities"] == [radio_env["z2m_bulb_eid"]]
+        assert rules["confirm_entities"] == [radio_env["z2m_bulb_eid"]]
 
     @pytest.mark.parametrize(("side", "entity"), [("source", "z2m_bulb_eid"), ("target", "z2m_lock_eid")])
     async def test_a_binding_card_names_an_entity_on_either_device(self, hass, radio_env, broker, side, entity):
         access_key = _z2m_pair_access_key(
             cap_diagnostics="allow", cap_radio_write="confirm", cap_physical_control="confirm")
         args = await TestSetZigbeeBinding()._args(hass, radio_env, access_key)
-        mesa = await self._mesa(hass, access_key, "set_zigbee_binding", args, radio_env[entity])
-        assert mesa["confirm_entities"] == [radio_env[entity]]
+        rules = await self._rules(hass, access_key, "set_zigbee_binding", args, radio_env[entity])
+        assert rules["confirm_entities"] == [radio_env[entity]]
 
     async def test_a_group_card_names_the_group_entity(self, hass, radio_env, broker):
         hass.config.components.add("mqtt")
         access_key = _z2m_pair_access_key(cap_radio_write="confirm", cap_physical_control="allow", cap_diagnostics="allow")
         groups = _body(await _call_tool("get_zigbee_groups", {}, access_key, hass, _data()))["groups"]
         group = next(row for row in groups if row["name"] == Z2M_GROUP_NAME)
-        mesa = await self._mesa(hass, access_key, "remove_zigbee_group", {
+        rules = await self._rules(hass, access_key, "remove_zigbee_group", {
             "group_entity_id": radio_env["z2m_group_eid"], "expected_hash": group["content_hash"],
         }, radio_env["z2m_group_eid"])
-        assert mesa["confirm_entities"] == [radio_env["z2m_group_eid"]]
+        assert rules["confirm_entities"] == [radio_env["z2m_group_eid"]]
 
 
 def _restarting(broker: FakeBroker, *, comes_back: bool = True):

@@ -38,6 +38,7 @@ from custom_components.phoenix_mcp.provider_constants import (
     AGENT_CHAT_MEMORY_CHARS_MIN,
 )
 from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.access_key_store import (
     KEEP_HINT,
     GlobalSettings,
@@ -1518,56 +1519,23 @@ async def test_settings_patch_conversation_behavior_validates_closed_enums(hass)
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_mesa_mode_valid_updates_enforcer(hass):
-    data = _make_data()
-    data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings(mesa_mode="enforced"))
-    data.mesa = MagicMock()
-    hass = prepare_admin_hass(hass, data)
-
-    view = PhoenixAdminSettingsView()
-    view.hass = hass
-
-    body = json.dumps({"mesa_mode": "enforced"}).encode()
-    resp = await view.patch(_make_admin_request(body=body))
-
-    assert resp.status == 200
-    assert "mesa_mode" in data.store.async_patch_settings.call_args.kwargs
-    data.mesa.set_mode.assert_called_once_with("enforced")
-
-
-@pytest.mark.asyncio
-async def test_settings_patch_mesa_mode_invalid_rejected(hass):
-    data = _make_data()
-    data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings())
-    hass = prepare_admin_hass(hass, data)
-
-    view = PhoenixAdminSettingsView()
-    view.hass = hass
-
-    body = json.dumps({"mesa_mode": "yolo"}).encode()
-    resp = await view.patch(_make_admin_request(body=body))
-
-    assert resp.status == 400
-    data.store.async_patch_settings.assert_not_called()
-
-
-@pytest.mark.asyncio
-async def test_settings_patch_mesa_inject_enables_and_syncs(hass):
+async def test_settings_patch_rule_buttons_enables_and_syncs(hass):
+    """Turning the guardrail buttons on saves the setting and syncs the page module."""
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(
-        return_value=GlobalSettings(mesa_inject_enabled=True)
+        return_value=GlobalSettings(rule_buttons_enabled=True)
     )
     hass = prepare_admin_hass(hass, data)
 
     view = PhoenixAdminSettingsView()
     view.hass = hass
 
-    body = json.dumps({"mesa_inject_enabled": True}).encode()
-    with patch("custom_components.phoenix_mcp.admin.settings.async_sync_mesa_inject", new=AsyncMock()) as sync:
+    body = json.dumps({"rule_buttons_enabled": True}).encode()
+    with patch("custom_components.phoenix_mcp.admin.settings.async_sync_rule_buttons", new=AsyncMock()) as sync:
         resp = await view.patch(_make_admin_request(body=body))
 
     assert resp.status == 200
-    assert data.store.async_patch_settings.call_args.kwargs["mesa_inject_enabled"] is True
+    assert data.store.async_patch_settings.call_args.kwargs["rule_buttons_enabled"] is True
     sync.assert_awaited_once_with(hass)
 
 
@@ -1595,7 +1563,8 @@ async def test_settings_patch_flush_interval_reschedules_timer(hass):
 
 
 @pytest.mark.asyncio
-async def test_settings_patch_mesa_inject_non_bool_rejected(hass):
+async def test_settings_patch_rule_buttons_non_bool_rejected(hass):
+    """A non-boolean guardrail-button setting is refused before anything is saved."""
     data = _make_data()
     data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings())
     hass = prepare_admin_hass(hass, data)
@@ -1603,7 +1572,7 @@ async def test_settings_patch_mesa_inject_non_bool_rejected(hass):
     view = PhoenixAdminSettingsView()
     view.hass = hass
 
-    body = json.dumps({"mesa_inject_enabled": "yes"}).encode()
+    body = json.dumps({"rule_buttons_enabled": "yes"}).encode()
     resp = await view.patch(_make_admin_request(body=body))
 
     assert resp.status == 400
@@ -1942,7 +1911,7 @@ async def test_entity_tree_force_reload_bypasses_cache(hass):
 
 
 def test_all_admin_views_exported():
-    assert len(ALL_ADMIN_VIEWS) == 94
+    assert len(ALL_ADMIN_VIEWS) == 74
 
 
 def test_archived_views_before_access_key_view():
@@ -2122,11 +2091,10 @@ async def test_wipe_requires_confirm_access_key(hass):
 
 
 @pytest.mark.asyncio
-async def test_wipe_defaults_hit_core_and_providers_but_not_mesa(hass):
+async def test_wipe_defaults_hit_core_and_providers_but_not_rules(hass):
+    """A wipe with no flags clears core data and provider keys and keeps the guardrails."""
     data = _make_wipe_data()
-    data.mesa = MagicMock()
-    data.mesa.lock = asyncio.Lock()
-    data.mesa.async_wipe = AsyncMock()
+    await data.rules.async_set(hass, "domains", "light", "read_only")
     hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
@@ -2140,28 +2108,25 @@ async def test_wipe_defaults_hit_core_and_providers_but_not_mesa(hass):
     assert resp.status == 204
     data.store.async_wipe.assert_awaited_once()
     wipe_secrets.assert_awaited_once()
-    data.mesa.async_wipe.assert_not_called()
+    assert data.rules.own_rule("domains", "light") == "read_only"
 
 
 @pytest.mark.asyncio
 async def test_wipe_core_applies_every_reset_setting_live(hass):
     """A core wipe resets every setting; each one that moved takes effect as a settings change makes it.
 
-    Before this, a MESA mode left Off kept skipping privacy and read-only rules while
-    Settings read Advisory, and the audit size, save timer, in-context modules and
-    the Assist API after a kill switch kept their old state until a reload.
+    Before this, the audit size, save timer, in-context modules and the Assist API
+    after a kill switch kept their old state until a reload.
     """
     data = _make_wipe_data()
     data.store.get_settings.return_value = GlobalSettings(
-        mesa_mode="off", audit_log_maxlen=1000, audit_flush_interval=60,
-        mesa_inject_enabled=True, agentcli_global=False, kill_switch=True,
+        audit_log_maxlen=1000, audit_flush_interval=60,
+        rule_buttons_enabled=True, agentcli_global=False, kill_switch=True,
     )
 
     async def reset() -> None:
         data.store.get_settings.return_value = GlobalSettings()
     data.store.async_wipe = AsyncMock(side_effect=reset)
-    data.mesa = MagicMock()
-    data.mesa.lock = asyncio.Lock()
     data.reschedule_audit_flush = MagicMock()
     data.routes_registered = True
     data.async_sync_voice_agent = MagicMock()
@@ -2170,14 +2135,13 @@ async def test_wipe_core_applies_every_reset_setting_live(hass):
     view = PhoenixAdminWipeView()
     view.hass = hass
 
-    with patch("custom_components.phoenix_mcp.admin.settings.async_sync_mesa_inject", new=AsyncMock()) as inject, \
+    with patch("custom_components.phoenix_mcp.admin.settings.async_sync_rule_buttons", new=AsyncMock()) as inject, \
             patch("custom_components.phoenix_mcp.admin.settings.async_sync_agentchat_inject", new=AsyncMock()) as chat, \
             patch("custom_components.phoenix_mcp.admin.settings.async_register_assist_api") as assist:
         resp = await view.delete(_make_admin_request(body=_wipe_body(wipe_providers=False)))
 
     assert resp.status == 204
     defaults = GlobalSettings()
-    data.mesa.set_mode.assert_called_once_with(defaults.mesa_mode)
     data.audit.resize.assert_called_once_with(defaults.audit_log_maxlen)
     data.reschedule_audit_flush.assert_called_once()
     inject.assert_awaited_once()
@@ -2191,18 +2155,15 @@ async def test_wipe_core_applies_every_reset_setting_live(hass):
 async def test_wipe_core_leaves_unchanged_settings_alone(hass):
     """Settings already at their defaults run nothing, as an unrelated settings change would not."""
     data = _make_wipe_data()
-    data.mesa = MagicMock()
-    data.mesa.lock = asyncio.Lock()
     data.reschedule_audit_flush = MagicMock()
     hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
-    with patch("custom_components.phoenix_mcp.admin.settings.async_sync_mesa_inject", new=AsyncMock()) as inject:
+    with patch("custom_components.phoenix_mcp.admin.settings.async_sync_rule_buttons", new=AsyncMock()) as inject:
         resp = await view.delete(_make_admin_request(body=_wipe_body(wipe_providers=False)))
 
     assert resp.status == 204
-    data.mesa.set_mode.assert_not_called()
     data.audit.resize.assert_not_called()
     data.reschedule_audit_flush.assert_not_called()
     inject.assert_not_called()
@@ -2372,11 +2333,11 @@ async def test_wipe_providers_only_clears_dependent_settings(hass):
 
 
 @pytest.mark.asyncio
-async def test_wipe_mesa_flag_wipes_mesa_and_can_spare_others(hass):
+async def test_wipe_rules_flag_clears_rules_and_can_spare_others(hass):
+    """wipe_rules alone removes every guardrail and leaves core data and provider keys."""
     data = _make_wipe_data()
-    data.mesa = MagicMock()
-    data.mesa.lock = asyncio.Lock()
-    data.mesa.async_wipe = AsyncMock()
+    await data.rules.async_set(hass, "domains", "light", "read_only")
+    await data.rules.async_set(hass, "entities", "lock.front", "confirm")
     hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
@@ -2387,63 +2348,53 @@ async def test_wipe_mesa_flag_wipes_mesa_and_can_spare_others(hass):
     ) as wipe_secrets:
         resp = await view.delete(
             _make_admin_request(
-                body=_wipe_body(wipe_core=False, wipe_providers=False, wipe_mesa=True)
+                body=_wipe_body(wipe_core=False, wipe_providers=False, wipe_rules=True)
             )
         )
 
     assert resp.status == 204
-    data.mesa.async_wipe.assert_awaited_once()
+    assert not data.rules.has_rules()
     data.store.async_wipe.assert_not_called()
     wipe_secrets.assert_not_called()
 
 
 @pytest.mark.asyncio
-async def test_wipe_mesa_without_runtime_clears_store_directly(hass):
+async def test_wipe_rules_repairs_an_unreadable_rules_file(hass):
+    """wipe_rules writes an empty rules file, which lifts the unreadable state."""
     data = _make_wipe_data()
-    data.mesa = None  # runtime unavailable
+    data.rules.unreadable = "The rules file is corrupt."
     hass = prepare_admin_hass(hass, data)
     view = PhoenixAdminWipeView()
     view.hass = hass
 
-    saved = {}
-
-    class _FakeStore:
-        def __init__(self, *a, **k):
-            pass
-
-        async def async_save(self, payload):
-            saved.update(payload)
-
-    with patch("custom_components.phoenix_mcp.admin.settings.DurableStore", _FakeStore):
-        resp = await view.delete(
-            _make_admin_request(body=_wipe_body(wipe_core=False, wipe_providers=False, wipe_mesa=True))
-        )
+    resp = await view.delete(
+        _make_admin_request(body=_wipe_body(wipe_core=False, wipe_providers=False, wipe_rules=True))
+    )
 
     assert resp.status == 204
-    assert saved == {"profiles": {}, "dismissed_suggestions": []}
+    assert data.rules.unreadable is None
+    assert not data.rules.has_rules()
 
 
 @pytest.mark.asyncio
-async def test_wipe_mesa_without_runtime_reports_a_failed_write(hass):
+async def test_wipe_rules_reports_a_failed_write(hass):
+    """A rules wipe that cannot be saved answers 503 and keeps the rules in force."""
     data = _make_wipe_data()
-    data.mesa = None
+    rules_store = MagicMock()
+    rules_store.async_save = AsyncMock()
+    data.rules = GlobalRules(rules_store)
+    await data.rules.async_set(hass, "domains", "light", "read_only")
+    rules_store.async_save.side_effect = DurableStorageError("full")
     view = PhoenixAdminWipeView()
     view.hass = prepare_admin_hass(hass, data)
 
-    class _FailingStore:
-        def __init__(self, *a, **k):
-            pass
-
-        async def async_save(self, payload):
-            raise DurableStorageError("full")
-
-    with patch("custom_components.phoenix_mcp.admin.settings.DurableStore", _FailingStore):
-        resp = await view.delete(
-            _make_admin_request(body=_wipe_body(wipe_core=False, wipe_providers=False, wipe_mesa=True))
-        )
+    resp = await view.delete(
+        _make_admin_request(body=_wipe_body(wipe_core=False, wipe_providers=False, wipe_rules=True))
+    )
 
     assert resp.status == 503
-    assert json.loads(resp.text)["message_key"] == "adminError.mesaSaveFailed"
+    assert json.loads(resp.text)["message_key"] == "adminError.rulesSaveFailed"
+    assert data.rules.own_rule("domains", "light") == "read_only"
 
 
 # ---------------------------------------------------------------------------
@@ -2843,7 +2794,7 @@ async def test_voice_pipeline_create_serializes_with_wipe_cleanup(hass, wipe_fla
         )
         await create_entered.wait()
         wipe_task = asyncio.create_task(wipe_view.delete(_make_admin_request(
-            body=_wipe_body(wipe_mesa=False, **wipe_flags)
+            body=_wipe_body(wipe_rules=False, **wipe_flags)
         )))
         await asyncio.sleep(0)
         assert not wipe_task.done()
@@ -3188,7 +3139,6 @@ def _patchable_hass(hass):
     [
         ({"kill_switch": "yes"}, "must be a boolean"),
         ({"notify_on_approval": 1}, "must be a boolean"),
-        ({"mesa_mode": "sideways"}, "mesa_mode must be one of"),
         ({"audit_flush_interval": "soon"}, "audit_flush_interval must be an integer"),
         ({"audit_flush_interval": 7}, "audit_flush_interval must be one of"),
         ({"audit_log_maxlen": "big"}, "audit_log_maxlen must be an integer"),

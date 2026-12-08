@@ -1,8 +1,8 @@
 /**
  * The Health workspace's windows around their shared state: ranked and folded
  * findings, the consent dialog in front of every start of Health access, the
- * prompt Follow Up hands to Agent Chat, MESA Prohibited findings kept from
- * the agent, the off switch, and the reviewing model's verdicts: findings judged
+ * prompt Follow Up hands to Agent Chat, findings on devices a guardrail hides
+ * kept from the agent, the off switch, and the reviewing model's verdicts: findings judged
  * probably fine fold into one row at the end, never hidden, and an administrator
  * can overrule any verdict.
  */
@@ -1306,16 +1306,16 @@ describe("Health workspace", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("keeps a MESA Prohibited finding from the agent", async () => {
-    getHealthReport.mockResolvedValue(report([finding("p1", { severity: "high", name: "Prohibited lock", agent_hidden: true })]));
+  it("keeps a finding on a device a guardrail hides from the agent", async () => {
+    getHealthReport.mockResolvedValue(report([finding("p1", { severity: "high", name: "Hidden lock", agent_hidden: true })]));
     getHealthGrant.mockResolvedValue(GRANT);
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    await waitFor(() => expect(within(details).getByRole("heading", { name: "Prohibited lock" })).toBeInTheDocument());
+    await waitFor(() => expect(within(details).getByRole("heading", { name: "Hidden lock" })).toBeInTheDocument());
     expect(within(details).queryByRole("button", { name: /Follow Up/ })).toBeNull();
-    expect(details).toHaveTextContent("set to Prohibited in MESA");
+    expect(details).toHaveTextContent("hidden by a guardrail, so the Health agent doesn't see it");
   });
 
   it("sends a Follow Up under running access at once, opening Agent Chat on the click", async () => {

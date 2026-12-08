@@ -27,6 +27,7 @@ from custom_components.phoenix_mcp.const import ACCESS_KEY_NOTES_MAX_LENGTH, DOM
 from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_CLIENT_IP
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.redaction import ACCESS_KEY_NOTES_FRAMING
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.personas import PERSONA_DEFINITIONS, get_persona_caps
 from tests.runtime_fixtures import patch_readers
 
@@ -48,8 +49,8 @@ def _record(**kwargs) -> AccessKeyRecord:
 
 def _settings_data(**settings) -> SimpleNamespace:
     store = MagicMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off", **settings)
-    return SimpleNamespace(store=store, mesa=None, ready=True, shutting_down=False,
+    store.get_settings.return_value = GlobalSettings(**settings)
+    return SimpleNamespace(store=store, rules=GlobalRules(), ready=True, shutting_down=False,
                            agent_recovery=AgentRecovery())
 
 
@@ -339,7 +340,7 @@ async def test_assist_follows_the_bound_key_and_its_notes(home):
     prompt = (await api.async_get_api_instance(context)).api_prompt
     assert "alpha household" in prompt and "bravo household" not in prompt
 
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="off", assist_bound_access_key_id="b")
+    data.store.get_settings.return_value = GlobalSettings(assist_bound_access_key_id="b")
     prompt = (await api.async_get_api_instance(context)).api_prompt
     assert "bravo household" in prompt and "alpha household" not in prompt
 

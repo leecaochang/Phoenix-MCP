@@ -11,7 +11,7 @@ import hmac
 import logging
 import secrets
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, TypeGuard, cast
@@ -32,7 +32,7 @@ from .const import (
     CAP_GRANT_TRANSITIONS, DEFAULT_PRESET_NAME,
     DEFAULT_CONFIRM_INLINE_WAIT_SECONDS, ACCESS_KEY_MUTABLE_FIELDS, DEFAULT_RATE_LIMIT_BURST,
     DEFAULT_RATE_LIMIT_REQUESTS, ACCESS_KEY_NOTES_MAX_LENGTH, MAX_CONFIRM_INLINE_WAIT_SECONDS,
-    MIN_CONFIRM_INLINE_WAIT_SECONDS, MAX_PRESETS_PER_ACCESS_KEY, MESA_MODE_ADVISORY, MESA_MODES,
+    MIN_CONFIRM_INLINE_WAIT_SECONDS, MAX_PRESETS_PER_ACCESS_KEY,
     PERSONA_CUSTOM, PERSONA_HOME_COMPANION, PERSONA_NAMES, STORAGE_KEY, STORAGE_VERSION,
     ACCESS_KEY_HEX_LENGTH, ACCESS_KEY_PREFIX,
 )
@@ -615,11 +615,6 @@ class HealthGrantKey(AccessKeyRecord):
     health_scope: HealthScope = EMPTY_SCOPE
     # Security Checkup repairs wait for an administrator; every other key lacks it, so it is Deny there.
     cap_security_repair: str = CAP_CONFIRM
-    # Whether MESA prohibits an entity for this grant at the moment of a read, set with the grant's
-    # capabilities (health/prohibited.py, which this module cannot import); the scan's own
-    # snapshot in ``health_scope`` applies as well.
-    mesa_prohibits: Callable[[HomeAssistant, AccessKeyRecord, str], bool] | None = field(
-        default=None, compare=False, repr=False)
 
 
 def is_health(access_key: object) -> TypeGuard[HealthGrantKey]:
@@ -775,11 +770,10 @@ class GlobalSettings:
     conversation_log_max_days: int = CONVERSATION_LOG_DEFAULTS["conversation_log_max_days"]
     conversation_log_max_mb: int = CONVERSATION_LOG_DEFAULTS["conversation_log_max_mb"]
     audit_log_maxlen: int = 10000
-    mesa_mode: str = MESA_MODE_ADVISORY
-    # Experimental, admin-only convenience: inject a (+)/MESA-pill control into HA's
-    # native config list pages so profiles can be created in context. Default off
-    # because it DOM-patches the HA frontend (fragile across HA updates).
-    mesa_inject_enabled: bool = False
+    # Admin-only convenience: a guardrail button on Home Assistant's own entity, device, area
+    # and integration pages. Default off because it patches the HA frontend's pages, which
+    # can change across HA updates.
+    rule_buttons_enabled: bool = False
     # Access key settings presets: default off. Enabling seeds every access key
     # with a "Default preset" from its current state.
     access_key_presets_enabled: bool = False
@@ -875,8 +869,7 @@ class GlobalSettings:
             "conversation_log_max_days": self.conversation_log_max_days,
             "conversation_log_max_mb": self.conversation_log_max_mb,
             "audit_log_maxlen": self.audit_log_maxlen,
-            "mesa_mode": self.mesa_mode,
-            "mesa_inject_enabled": self.mesa_inject_enabled,
+            "rule_buttons_enabled": self.rule_buttons_enabled,
             "access_key_presets_enabled": self.access_key_presets_enabled,
             "agentcli_memory_chars": self.agentcli_memory_chars,
             "agentcli_max_iterations": self.agentcli_max_iterations,
@@ -928,7 +921,6 @@ class GlobalSettings:
 
     @classmethod
     def from_dict(cls, data: dict) -> GlobalSettings:
-        mesa_mode = data.get("mesa_mode", MESA_MODE_ADVISORY)
         languages = data.get("command_routing_languages", list(COMMAND_ROUTING_DEFAULT_LANGUAGES))
         return cls(
             kill_switch=bool(data.get("kill_switch", False)),
@@ -946,8 +938,7 @@ class GlobalSettings:
             conversation_log_max_days=_clamp_range(data.get("conversation_log_max_days"), *CONVERSATION_LOG_LIMITS["conversation_log_max_days"], CONVERSATION_LOG_DEFAULTS["conversation_log_max_days"]),
             conversation_log_max_mb=_clamp_range(data.get("conversation_log_max_mb"), *CONVERSATION_LOG_LIMITS["conversation_log_max_mb"], CONVERSATION_LOG_DEFAULTS["conversation_log_max_mb"]),
             audit_log_maxlen=_clamp_int(data.get("audit_log_maxlen"), AUDIT_LOG_MAXLENS, 10000),
-            mesa_mode=mesa_mode if mesa_mode in MESA_MODES else MESA_MODE_ADVISORY,
-            mesa_inject_enabled=bool(data.get("mesa_inject_enabled", False)),
+            rule_buttons_enabled=bool(data.get("rule_buttons_enabled", False)),
             access_key_presets_enabled=bool(data.get("access_key_presets_enabled", False)),
             agentcli_memory_chars=_clamp_range(
                 data.get("agentcli_memory_chars", AGENT_CHAT_MEMORY_CHARS_DEFAULT),

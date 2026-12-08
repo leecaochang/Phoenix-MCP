@@ -41,7 +41,7 @@ Phoenix 也可以使用你的決策提供者，為自動化和腳本回答 Home 
 
 在該智慧體的 **AI 工具**設定中，只選擇 **Phoenix MCP (scoped)**，不要選其他。
 
-Home Assistant 自帶的**裝置控制**和 **Home Assistant** 選項不經過 Phoenix。如果同時選擇它們，模型會得到繞過金鑰、核准、MESA 和稽核日誌的工具。**Home Assistant** 選項能觸及的最多：所有實體和操作、範本、日誌和設定。
+Home Assistant 自帶的**裝置控制**和 **Home Assistant** 選項不經過 Phoenix。如果同時選擇它們，模型會得到繞過金鑰、核准、護欄和稽核日誌的工具。**Home Assistant** 選項能觸及的最多：所有實體和操作、範本、日誌和設定。
 
 Home Assistant 無法把攝影機或影像實體的影像傳給該智慧體的模型。Phoenix 會告訴模型，這張影像沒有送到它那裡。
 

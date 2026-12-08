@@ -31,7 +31,6 @@ from custom_components.phoenix_mcp.const import (
     MEDIA_SOURCE_ENTITY_DOMAINS,
     MEDIA_SOURCE_OPEN_DOMAINS,
     MEDIA_SOURCE_RECORDING_DOMAINS,
-    MESA_SUGGEST_COVER_DEVICE_CLASSES,
     NO_TARGET_SERVICES,
     REACH_WIDENING_FLAGS,
     SCRIPT_INPUT_FIELD,
@@ -319,12 +318,6 @@ _RETIRED_STATES = {"media_player": {"standby"}}
 @pytest.mark.parametrize("domain", sorted(COMMAND_SUMMARY_STATES))
 def test_summary_states_are_states_core_reports(domain) -> None:
     assert set(COMMAND_SUMMARY_STATES[domain]) - _core_states(domain) - _RETIRED_STATES.get(domain, set()) == set()
-
-
-def test_mesa_cover_classes_are_core_device_classes() -> None:
-    from homeassistant.components.cover import CoverDeviceClass
-
-    assert MESA_SUGGEST_COVER_DEVICE_CLASSES <= {str(member.value) for member in CoverDeviceClass}
 
 
 def test_announce_bit_is_cores_satellite_feature() -> None:

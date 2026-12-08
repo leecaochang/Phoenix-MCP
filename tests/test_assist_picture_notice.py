@@ -21,7 +21,7 @@ from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.assist_api import PhoenixAssistTool
-from custom_components.phoenix_mcp.const import DOMAIN, MESA_MODE_OFF
+from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools.camera import picture_describers
@@ -97,9 +97,8 @@ def _camera_module():
 
 def _mcp_data() -> PhoenixData:
     store = MagicMock()
-    store.get_settings.return_value = SimpleNamespace(mesa_mode=MESA_MODE_OFF)
-    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None,
-                       mesa_setup_failed=False)
+    store.get_settings.return_value = SimpleNamespace()
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
 
 async def _picture_result(hass, key: AccessKeyRecord, entity_id: str = "camera.front_door") -> dict:

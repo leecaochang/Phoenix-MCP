@@ -15,7 +15,7 @@ from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, Perm
 from custom_components.phoenix_mcp.const import RUNTIME_SERVICE_GUIDANCE, SERVICE_FIELD_MAX_DESCRIPTION
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 # The validated description shape: feature filters are integers, attribute
 # filters hold enum values, and a section nests its own fields.
@@ -40,7 +40,7 @@ def _key(domain: str = "climate") -> AccessKeyRecord:
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 async def _actions(hass, include_fields=True, descriptions=DESCRIPTIONS):

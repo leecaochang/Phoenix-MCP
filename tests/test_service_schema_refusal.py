@@ -28,7 +28,7 @@ async def test_a_rejected_call_is_refused_before_write_and_never_reaches_the_han
     )
     key = AccessKeyRecord(id=str(uuid.uuid4()), name="t", access_key_hash="x", created_at=utcnow(), created_by="u",
                           permissions=PermissionTree(domains={"media_player": PermissionNode(state="GREEN")}))
-    data = MagicMock(mesa=None, mesa_setup_failed=False)
+    data = MagicMock(mesa_setup_failed=False)
     data.store.get_settings.return_value.mesa_mode = "off"
     content, outcome, _ = await _call_tool(
         "call_service",

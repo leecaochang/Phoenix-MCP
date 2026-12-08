@@ -25,7 +25,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.routing.decision_targets import capture_targets
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.version_store import VersionStore
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 PARENT = "Vault Hub"
 COMPOSED = "Vault Hub Plug Relay"
@@ -39,7 +39,7 @@ def _key(permissions: PermissionTree, **fields) -> AccessKeyRecord:
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
 
 
 async def _call(hass, tool, args, key):

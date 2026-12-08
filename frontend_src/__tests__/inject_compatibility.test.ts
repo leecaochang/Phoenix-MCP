@@ -5,10 +5,10 @@ import { injectSessionBlocked } from "../inject/compatibility";
 vi.mock("../api", () => ({
   setHass: vi.fn(),
   api: {
-    listMesaProfiles: async () => ({ profiles: [{ entity_id: "light.profiled" }], has_more: false }),
-    listMesaDevices: async () => ({ devices: [] }),
-    listMesaAreas: async () => ({ areas: [] }),
-    listMesaIntegrations: async () => ({ integrations: [] }),
+    getRules: async () => ({
+      rules: { entities: { "light.profiled": "confirm" }, devices: {}, areas: {}, integrations: {}, domains: {} },
+      unreadable: null, integration_names: {},
+    }),
   },
 }));
 vi.mock("../utils/card_harvest", () => ({ syncCardCatalog: vi.fn() }));
@@ -18,7 +18,7 @@ vi.mock("../i18n", () => ({
   resolveLanguage: () => "en",
   t: (key: string) => key,
 }));
-vi.mock("../inject/QuickAdd", () => ({ QUICK_ADD_TAG: "phx-mesa-quick-add-test-build" }));
+vi.mock("../inject/RulePopover", () => ({ RULE_POPOVER_TAG: "phx-rule-popover-test-build" }));
 
 // HA inherits this conditional slot from @material/mwc-list 0.27.0:
 // ListItemBase.render() only calls renderMeta() when hasMeta is true.
@@ -144,7 +144,7 @@ describe("HA frontend 20260826.7 injection templates", () => {
     ["/config/automation/dashboard", "automation.morning", "<div><ha-state-icon></ha-state-icon><ha-svg-icon></ha-svg-icon></div>"],
     ["/config/scene/dashboard", "scene.evening", "<ha-state-icon></ha-state-icon>"],
     ["/config/script/dashboard", "script.evening", "<ha-state-icon></ha-state-icon>"],
-  ])("decorates %s row %s and opens its profile", async (path, entityId, markup) => {
+  ])("decorates %s row %s and opens its guardrail", async (path, entityId, markup) => {
     const sr = start(path);
     const table = document.createElement("ha-data-table");
     sr.appendChild(table);
@@ -157,17 +157,17 @@ describe("HA frontend 20260826.7 injection templates", () => {
     await boot();
     const button = row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!;
     expect(button).not.toBeNull();
-    expect(button.dataset.phxState).toBe(entityId === "light.profiled" ? "has" : "new");
+    expect(button.dataset.phxState).toBe(entityId === "light.profiled" ? "confirm" : "none");
     button.click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(document.querySelector("phx-mesa-quick-add-test-build")?.getAttribute("key")).toBe(entityId);
+    expect(document.querySelector("phx-rule-popover-test-build")?.getAttribute("key")).toBe(entityId);
     expect(haClick).not.toHaveBeenCalled();
     Object.assign(row, { rowId: "light.recycled" });
     await vi.advanceTimersByTimeAsync(2200);
     expect(row.querySelectorAll(`.${BTN_CLASS}`)).toHaveLength(1);
     row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(document.querySelectorAll("phx-mesa-quick-add-test-build")[1].getAttribute("key")).toBe("light.recycled");
+    expect(document.querySelectorAll("phx-rule-popover-test-build")[1].getAttribute("key")).toBe("light.recycled");
     Object.assign(row, { rowId: "not-an-entity" });
     await vi.advanceTimersByTimeAsync(2200);
     expect(row.querySelector(`.${BTN_CLASS}`)).toBeNull();
@@ -200,7 +200,7 @@ describe("HA frontend 20260826.7 injection templates", () => {
     }
     buttons[0].click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(document.querySelector("phx-mesa-quick-add-test-build")?.getAttribute("key")).toBe("person.renamed");
+    expect(document.querySelector("phx-rule-popover-test-build")?.getAttribute("key")).toBe("person.renamed");
     await vi.advanceTimersByTimeAsync(2200);
     expect(root.querySelectorAll(`.${BTN_CLASS}`)).toHaveLength(2);
     const controller = (window as unknown as { __phxMesaInjectActive: { dispose: () => void } }).__phxMesaInjectActive;
@@ -244,7 +244,7 @@ describe("HA frontend 20260826.7 injection templates", () => {
     }
     buttons[0].click();
     await vi.advanceTimersByTimeAsync(0);
-    expect(document.querySelector("phx-mesa-quick-add-test-build")?.getAttribute("key")).toBe("person.storage");
+    expect(document.querySelector("phx-rule-popover-test-build")?.getAttribute("key")).toBe("person.storage");
     expect(opened).toEqual([]);
     await vi.advanceTimersByTimeAsync(2200);
     expect(root.querySelectorAll(`.${BTN_CLASS}`)).toHaveLength(2);
@@ -269,12 +269,12 @@ describe("HA frontend 20260826.7 injection templates", () => {
     expect(button.slot).toBe("toolbar-icon");
     button.click();
     await vi.advanceTimersByTimeAsync(0);
-    const modal = document.querySelector("phx-mesa-quick-add-test-build")!;
-    expect(modal.getAttribute("scope")).toBe("integration");
+    const modal = document.querySelector("phx-rule-popover-test-build")!;
+    expect(modal.getAttribute("level")).toBe("integrations");
     expect(modal.getAttribute("key")).toBe("hue");
     const controller = (window as unknown as { __phxMesaInjectActive: { dispose: () => void } }).__phxMesaInjectActive;
     controller.dispose();
-    expect(document.querySelector("phx-mesa-quick-add-test-build")).toBeNull();
+    expect(document.querySelector("phx-rule-popover-test-build")).toBeNull();
   });
 
   it("does not inject for non-admin users", async () => {

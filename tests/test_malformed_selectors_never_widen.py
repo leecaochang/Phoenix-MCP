@@ -14,7 +14,7 @@ from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, Perm
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tool_catalog import _tool_is_announced
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 from tests.runtime_fixtures import patch_readers
 
 
@@ -25,7 +25,7 @@ def _key(**fields) -> AccessKeyRecord:
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 @pytest.mark.parametrize("tool,args,cap", [

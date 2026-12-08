@@ -37,7 +37,7 @@ from custom_components.phoenix_mcp.provider_constants import (
     AGENT_CHAT_DEEPSEEK_MAX_TOKENS, AGENT_CHAT_PROVIDERS,
 )
 from custom_components.phoenix_mcp.const import (
-    CONVERSATION_STYLES, ENGLISH_ONLY_CONVERSATION_STYLES, MESA_APPROVED_EXECUTOR,
+    CONVERSATION_STYLES, ENGLISH_ONLY_CONVERSATION_STYLES, RULE_APPROVED_EXECUTOR,
 )
 from custom_components.phoenix_mcp.access_key_store import GlobalSettings
 from tests.runtime_fixtures import patch_readers
@@ -1488,7 +1488,7 @@ def test_tool_list_orders_orientation_tools_first():
     # exercises pure ordering. Priority tools lead in their declared order; the
     # rest keep source order (stable sort).
     access_key = SimpleNamespace(announce_all_tools=True, pass_through=True)
-    data = SimpleNamespace(mesa=None)
+    data = SimpleNamespace()
     names = [t["name"] for t in tool_catalog.build_mcp_tool_list(access_key, data)]
     priority = list(tool_catalog._TOOL_PRIORITY)
     assert names[:len(priority)] == priority
@@ -1600,7 +1600,7 @@ def test_parse_pending_strict():
         assert parse(access_key_id="foreign") is None
         assert parse(tool_name="get_state") is None
         assert parse(request_id="other-invocation") is None
-        record.tool_name = MESA_APPROVED_EXECUTOR
+        record.tool_name = RULE_APPROVED_EXECUTOR
         assert parse()["approval_id"] == "a1"
         assert parse(dict(pend, isError=True)) is None
         assert parse({"content": [{"type": "text", "text": '{"status":"pending_approval"}'}]}) is None
@@ -5919,8 +5919,7 @@ def _full_catalog() -> list[dict]:
         _NATIVE_TOOL_DEFS,
         _SYSTEM_TOOL_DEFS,
     )
-    from custom_components.phoenix_mcp.mesa_tools import mesa_tool_defs
-    return [*_ENTITY_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *mesa_tool_defs()]
+    return [*_ENTITY_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *_SYSTEM_TOOL_DEFS]
 
 
 def _sent_schemas(kind: str, catalog: list[dict]) -> list[tuple[str, dict]]:

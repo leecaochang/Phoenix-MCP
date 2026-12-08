@@ -11,7 +11,7 @@
 
 Phoenix MCP fonctionne autrement que les autres serveurs MCP pour Home Assistant. Au lieu de démarrer avec un accès complet, il démarre sans aucun accès. Vous créez une clé d’accès pour chaque tâche, et cette clé ne peut atteindre que les outils et les entités que vous choisissez. Pour un agent, une entité inaccessible a le même aspect qu’une entité qui n’existe pas.
 
-Une couche de sécurité supplémentaire, [MESA](https://github.com/leecaochang/mesa-core), peut exiger une confirmation pour une entité ou la rendre interdite, quoi que permette une clé d’accès. Les agents n’ont jamais besoin d’un jeton d’accès longue durée (LLAT), qui leur donnerait un accès complet à votre compte.
+Les garde-fous peuvent exiger une confirmation pour une entité, un appareil, une pièce ou une intégration, les mettre en lecture seule ou les masquer à tous les agents, quoi que permette une clé d’accès. Les agents n’ont jamais besoin d’un jeton d’accès longue durée (LLAT), qui leur donnerait un accès complet à votre compte.
 
 - Les modifications peuvent être prévisualisées et approuvées au préalable, et la plupart peuvent être annulées.
 - Conçu pour réduire au minimum les appels d’outils, afin que les requêtes complexes se terminent plus vite.
@@ -25,7 +25,7 @@ Une couche de sécurité supplémentaire, [MESA](https://github.com/leecaochang/
 
 Phoenix MCP s’exécute entièrement dans Home Assistant, sans service séparé à déployer. Il fonctionne avec 27 fournisseurs d’API, y compris des serveurs locaux comme Ollama, llama.cpp et vLLM, et le panneau est disponible en 16 langues.
 
-Une configuration guidée vous mène de l’installation à un agent opérationnel en quelques minutes. Derrière elle, 184 outils permettent de lire, de contrôler et de rédiger votre configuration. Le panneau utilise une interface à fenêtres familière. La documentation complète est intégrée.
+Une configuration guidée vous mène de l’installation à un agent opérationnel en quelques minutes. Derrière elle, 178 outils permettent de lire, de contrôler et de rédiger votre configuration. Le panneau utilise une interface à fenêtres familière. La documentation complète est intégrée.
 
 ## Captures d’écran
 

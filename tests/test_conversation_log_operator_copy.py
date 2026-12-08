@@ -36,7 +36,7 @@ def data(hass, isolated_config_dir):
     key = AccessKeyRecord(id="yaml-reader", name="YAML reader", access_key_hash="hash", created_at=utcnow(),
                           created_by="admin", permissions=PermissionTree(), cap_yaml_edit="allow")
     store = MagicMock(spec=AccessKeyStore)
-    store.get_settings.return_value = GlobalSettings(conversation_log_enabled=True, mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings(conversation_log_enabled=True)
     store.get_access_key_by_id.return_value = key
     store.get_access_key_by_hash.return_value = key
     store.get_pending_approvals.return_value = []

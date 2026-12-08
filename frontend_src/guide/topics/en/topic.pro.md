@@ -1,7 +1,7 @@
 ---
 { "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "edition", "Marketplace", "YAML", "files", "upgrade"], "sectionKeywords": { "adds": ["write files", "capability", "core configuration", "Health repair", "badge", "debug logs", "upgrade", "persona", "right away"], "switch": ["install", "Add from link", "GitHub link", "uninstall", "repair"], "back": ["downgrade", "Marketplace edition"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
 ---
-Phoenix MCP Pro is the edition of Phoenix MCP you add to the Marketplace from its GitHub link. It adds tools the Marketplace edition doesn't have, such as writing files and changing YAML configuration and ESPHome device files. Access keys, permissions, MESA, and approvals work the same way in both editions.
+Phoenix MCP Pro is the edition of Phoenix MCP you add to the Marketplace from its GitHub link. It adds tools the Marketplace edition doesn't have, such as writing files and changing YAML configuration and ESPHome device files. Access keys, permissions, guardrails, and approvals work the same way in both editions.
 
 ## What Pro adds {#adds}
 

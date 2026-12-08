@@ -1,4 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+import type { RuleLevel, RuleMode } from "../types";
 /**
  * Pure DOM helpers for the injector, separated so they can be unit-tested without
  * the entry module's load-time side effects.
@@ -7,11 +9,17 @@
  * these adapters against upstream templates when HA changes its config pages.
  */
 
+/** The scopes the injector decorates, and the guardrail level each one sets. */
+export type InjectScope = "entity" | "device" | "area" | "integration";
+export const SCOPE_LEVELS: Record<InjectScope, RuleLevel> = {
+  entity: "entities", device: "devices", area: "areas", integration: "integrations",
+};
+
 export const ENTITY_ID_RE = /^[a-z_]+\.[a-z0-9_]+$/;
-export const BTN_CLASS = "phx-mesa-inject-btn";
+export const BTN_CLASS = "phx-rule-btn";
 // id of the per-table <style> injected to widen the icon column. Lives here so
 // isSelfMutation can recognise it as one of the injector's own nodes.
-export const WIDEN_STYLE_ID = "phx-mesa-col-widen";
+export const WIDEN_STYLE_ID = "phx-rule-col-widen";
 
 // URL prefixes whose data-table rows are profilable entity rows. The
 // /config/entities list covers every entity (including person.*), so it is the
@@ -120,34 +128,49 @@ export function personEntityId(
   return matches.length === 1 ? matches[0][0] : null;
 }
 
-/** Is this node injected by this module (the +/MESA button or the column-width style)? */
+/** Is this node injected by this module (the guardrail button or the column-width style)? */
 function isOurNode(n: Node): boolean {
   const el = n as HTMLElement;
   return el.nodeType === 1 && (el.classList?.contains(BTN_CLASS) || el.id === WIDEN_STYLE_ID);
 }
 
-/** Bring a MESA profile button to the given state and label.
- *
- *  Writes nothing when both are already current, so the injector's own table
- *  observer does not feed back into an endless rescan loop. The label is
- *  compared on its own: a language change or a device rename alters it while
- *  the profiled state stays the same. Returns whether anything was written.
- */
-export function applyProfileButton(btn: HTMLButtonElement, has: boolean, label: string): boolean {
-  const want = has ? "has" : "new";
+// The Phoenix sidebar icon (mdi:star-four-points), drawn inline so the button needs nothing from
+// Home Assistant's icon set.
+const PHOENIX_ICON_PATH = "M12,1L9,9L1,12L9,15L12,23L15,15L23,12L15,9L12,1Z";
+// Each guardrail's color, from Home Assistant's own theme variables.
+const RULE_COLORS: Record<RuleMode, string> = {
+  allow: "var(--success-color, #43a047)",
+  confirm: "var(--warning-color, #ffa600)",
+  read_only: "var(--info-color, #039be5)",
+  hide: "var(--error-color, #db4437)",
+};
+
+/** Bring a guardrail button to the target's own rule and label: an outline icon with no rule,
+ *  the icon filled in the rule's color with one. Returns whether anything changed. */
+export function applyRuleButton(btn: HTMLButtonElement, mode: RuleMode | null, label: string): boolean {
+  const want = mode ?? "none";
   if (btn.dataset.phxState === want && btn.getAttribute("aria-label") === label) return false;
   btn.dataset.phxState = want;
-  // Compact, fixed-width glyphs (no "MESA" text, which is too wide for the cell):
-  // a check on an accent fill means "profile set, click to edit"; a "+" outline
-  // means "create". The MESA wording lives in the tooltip.
-  btn.textContent = has ? "\u2713" : "+";
+  const color = mode ? RULE_COLORS[mode] : "var(--secondary-text-color, #717171)";
+  btn.replaceChildren();
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", PHOENIX_ICON_PATH);
+  path.setAttribute("fill", mode ? color : "none");
+  path.setAttribute("stroke", color);
+  path.setAttribute("stroke-width", "1.6");
+  path.setAttribute("stroke-linejoin", "round");
+  svg.appendChild(path);
+  btn.appendChild(svg);
   btn.title = label;
-  // The glyph alone ("+"/"check") is a useless accessible name, so mirror the
-  // title into aria-label (which the title does not provide on its own).
+  // The icon is no accessible name, so the title is mirrored into aria-label.
   btn.setAttribute("aria-label", label);
-  btn.style.background = has ? "var(--primary-color, #03a9f4)" : "var(--secondary-background-color, rgba(127,127,127,0.16))";
-  btn.style.color = has ? "var(--text-primary-color, #fff)" : "var(--secondary-text-color, #717171)";
-  btn.style.borderColor = has ? "var(--primary-color, #03a9f4)" : "var(--divider-color)";
+  btn.style.background = "var(--secondary-background-color, rgba(127,127,127,0.16))";
+  btn.style.borderColor = mode ? color : "var(--divider-color)";
   return true;
 }
 
@@ -169,7 +192,7 @@ export function applyProfileButton(btn: HTMLButtonElement, has: boolean, label: 
 export function isSelfMutation(records: MutationRecord[]): boolean {
   for (const r of records) {
     const target = r.target as HTMLElement;
-    // Glyph/text churn on the injected button (applyButtonState swapping + and check).
+    // Icon churn on the injected button (applyButtonState repainting it).
     if (target?.nodeType === 1 && target.classList?.contains(BTN_CLASS)) continue;
     // The button or width-style being ADDED by the injector. Pure additions only;
     // a removal means HA dropped the node, which must be reacted to.

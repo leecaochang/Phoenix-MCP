@@ -1,5 +1,5 @@
 ---
-{ "id": "window.auditLog", "title": "{{label:shell.tabAudit}}", "parent": "workspace.logs", "order": 1, "keywords": ["稽核", "請求", "歷史"], "sectionKeywords": { "list": ["欄", "排序", "載入更多", "MESA 建議", "來源"], "filters": ["結果", "存取金鑰", "時間", "方法", "資源", "請求 ID", "搜尋"], "updates": ["暫停", "重新整理", "即時"], "attention": ["需要關注", "在稽核日誌中顯示"] } }
+{ "id": "window.auditLog", "title": "{{label:shell.tabAudit}}", "parent": "workspace.logs", "order": 1, "keywords": ["稽核", "請求", "歷史"], "sectionKeywords": { "list": ["欄", "排序", "載入更多", "來源"], "filters": ["結果", "存取金鑰", "時間", "方法", "資源", "請求 ID", "搜尋"], "updates": ["暫停", "重新整理", "即時"], "attention": ["需要關注", "在稽核日誌中顯示"] } }
 ---
 智慧體和管理員透過 Phoenix 採取的每個操作，最新的在前。
 
@@ -10,7 +10,6 @@
 選擇一筆條目，即可在[{{label:workspace.logDetails}}](guide:window.logDetails)中閱讀它。上下方向鍵可在清單中移動。
 
 - {{label:audit.rowAccess}} 說明金鑰是使用了其權限還是[直通模式](guide:topic.passThrough)。
-- {{label:audit.rowMesa}} 在 MESA 警告智慧體但允許操作執行時顯示 {{label:mesa.modeAdvisory}}。
 - {{label:audit.rowIp}} 是呼叫方的 IP 位址，或發起呼叫的 Phoenix 功能，例如 {{label:agentchat.title}}。
 - {{label:audit.colAccessKey}} 顯示金鑰的目前名稱，即使事後已重新命名。
 

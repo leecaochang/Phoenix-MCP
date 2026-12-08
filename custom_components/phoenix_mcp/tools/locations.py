@@ -17,13 +17,13 @@ from homeassistant.helpers import label_registry as lr
 
 from ..const import (
     CAP_CONFIRM, CAP_DENY, LOCATION_REGISTRY_BINDING, LOCATION_REGISTRY_COLLECTION_LIMIT,
-    LOCATION_REGISTRY_FIELDS, LOCATION_REGISTRY_TEXT_LIMIT, MESA_MODE_OFF,
+    LOCATION_REGISTRY_FIELDS, LOCATION_REGISTRY_TEXT_LIMIT,
 )
 from ..data import PhoenixData
 from ..device_semantics import device_registry_snapshot
 from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
-from ..mesa import evaluate_registry_action, fire_mesa_blocked_event
+from ..rules_gate import evaluate_registry_action, fire_rule_blocked_event
 from ..policy_engine import (
     LocationRegistryContext, Permission, device_config_entry_ids, full_pass_through,
     location_registry_context, resolve_location_registry_write,
@@ -31,7 +31,7 @@ from ..policy_engine import (
 from ..request_authority import check_request_authority, write_boundary
 from ..access_key_store import AccessKeyRecord
 from ..tool_common import (
-    _create_registry_mesa_approval, _gate, _record_version, _restore_ctx, _tool_error, _tool_success, _tool_uncertain,
+    _create_registry_rule_approval, _gate, _record_version, _restore_ctx, _tool_error, _tool_success, _tool_uncertain,
     unknown_label_message,
 )
 from ..request_authority import _approved_exec_ctx
@@ -91,7 +91,7 @@ class LocationPlan:
     updates: dict[str, Any]
     before: dict[str, Any] | None
     binding: str
-    mesa: list[dict[str, Any]]
+    rules: list[dict[str, Any]]
 
 
 def _prepare(
@@ -179,7 +179,7 @@ def _prepare(
            for field in updates):
         raise LocationRefusal("This Home Assistant version does not support a requested location field.")
     membership: dict[str, Any] = {}
-    mesa = []
+    rules = []
     if context is not None:
         registry = er.async_get(hass)
         devices = device_registry_snapshot(hass)
@@ -197,45 +197,30 @@ def _prepare(
         }
         action = "delete" if operation == "delete" else ("rename" if "name" in changes else None)
         if action:
-            mesa_active = data.store.get_settings().mesa_mode != MESA_MODE_OFF and (
-                data.mesa is not None or data.mesa_setup_failed is True)
-            # Empty locations have no inherited entity/device effects. Floors
-            # have no MESA layer; an empty area with a profile cannot be evaluated
-            # through mesa-core's entity API and therefore refuses identity writes.
-            unresolved_empty_area = not context.entity_ids and any(
-                data.mesa_setup_failed is True or (data.mesa is not None
-                    and data.mesa.store.get_area_profile(area_id) is not None)
-                for area_id in context.area_ids
-            )
-            if mesa_active and (unresolved_empty_area or any(
-                not any(getattr(registry.async_get(entity_id), "device_id", None) == device_id
-                        for entity_id in context.entity_ids) for device_id in context.device_ids
-            )):
-                raise LocationRefusal("MESA cannot resolve the complete location context for this identity action.", "denied")
+            # Each entity in the location is judged under its current rule, which a deleted area
+            # can only loosen. An empty location carries no entity a rule could protect.
             for entity_id in context.entity_ids:
                 try:
                     decision = evaluate_registry_action(
                         data, access_key, entity_id, action=action, registry_domain=f"{kind}_registry",
-                        service_data={"name": changes["name"]} if "name" in changes else {},
-                        session_id=_TOOL,
                     )
                 except Exception:
-                    _LOGGER.exception("MESA location evaluation failed")
-                    raise LocationRefusal("MESA safety evaluation failed; no location change was made.", "denied") from None
+                    _LOGGER.exception("Guardrail check for a location change failed")
+                    raise LocationRefusal("The guardrail check failed; no location change was made.", "denied") from None
                 if decision.decision == "deny":
-                    fire_mesa_blocked_event(hass, access_key, [(entity_id, decision.rule, decision.reason)])
-                    raise LocationRefusal("MESA blocked the location identity action.", "denied")
-                mesa.append({"entity_id": entity_id, "decision": decision.decision,
+                    fire_rule_blocked_event(hass, access_key, [(entity_id, decision.rule, decision.reason)])
+                    raise LocationRefusal("The owner's guardrails refused the location identity action.", "denied")
+                rules.append({"entity_id": entity_id, "decision": decision.decision,
                              "profile_fingerprint": decision.profile_fingerprint,
                              "rule": decision.rule, "reason": decision.reason})
     destination = None
     if changes.get("floor_id") is not None:
         destination = _snapshot("floor", fr.async_get(hass).async_get_floor(changes["floor_id"]))
     binding = hashlib.sha256(json.dumps(
-        {"before": before, "membership": membership, "destination": destination, "mesa": mesa},
+        {"before": before, "membership": membership, "destination": destination, "rules": rules},
         sort_keys=True, default=str, separators=(",", ":"),
     ).encode()).hexdigest()
-    return LocationPlan(kind, operation, location_id, context, updates, before, binding, mesa)
+    return LocationPlan(kind, operation, location_id, context, updates, before, binding, rules)
 
 
 def _preview(plan: LocationPlan) -> dict[str, Any]:
@@ -245,7 +230,7 @@ def _preview(plan: LocationPlan) -> dict[str, Any]:
         **diff_summary_fields(f"location.{plan.operation}", name=(plan.before or updates).get("name", plan.kind)),
         "target": {"type": plan.kind, "id": plan.location_id or "new", "label": (plan.before or updates).get("name", plan.kind)},
         "preview": {
-            "before": plan.before, "changes": updates, "mesa": plan.mesa,
+            "before": plan.before, "changes": updates, "rules": plan.rules,
             "affected_entities": list(plan.context.entity_ids) if plan.context else [],
             "affected_devices": list(plan.context.device_ids) if plan.context else [],
             "affected_areas": list(plan.context.area_ids) if plan.context else [],
@@ -270,8 +255,8 @@ async def _tool_set_area_or_floor(
     )
     if blocked is not None:
         return blocked
-    if any(item["decision"] == "confirm" for item in plan.mesa):
-        return await _create_registry_mesa_approval(
+    if any(item["decision"] == "confirm" for item in plan.rules):
+        return await _create_registry_rule_approval(
             hass, data, access_key, tool_name=_TOOL, args=saved, diff=_preview(plan),
             request_id=request_id, client_ip=client_ip,
         )
@@ -288,10 +273,10 @@ async def _execute_set_area_or_floor(
         plan = _prepare(args, access_key, hass, data, internal=True)
         approved = _approved_exec_ctx.get()
         if (effective_cap(access_key, "cap_registry_write") == CAP_CONFIRM or any(
-                item["decision"] == "confirm" for item in plan.mesa)) and not (approved or _restore_ctx.get() is not None):
+                item["decision"] == "confirm" for item in plan.rules)) and not (approved or _restore_ctx.get() is not None):
             raise LocationRefusal("This location write requires approval.", "denied")
         if approved and args.get(LOCATION_REGISTRY_BINDING) != plan.binding:
-            raise LocationRefusal("Location identity, membership, metadata or MESA context changed; request a new review.", "denied")
+            raise LocationRefusal("Location identity, membership, metadata or guardrails changed; request a new review.", "denied")
     except LocationRefusal as exc:
         return _tool_error(str(exc)), exc.outcome, _TOOL
     registry = _registry(plan.kind, hass)

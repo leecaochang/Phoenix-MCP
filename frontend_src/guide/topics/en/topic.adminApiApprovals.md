@@ -24,7 +24,7 @@ Use these to review, approve, reject, or cancel the actions agents are waiting o
 | `access_key_id`, `access_key_name` | The access key that asked. |
 | `tool_name`, `cap_name` | The tool held for approval and the capability it needs. |
 | `args` | The tool's arguments as the agent sent them. Access keys, tokens, and other values that sign someone in show as `<redacted>`, as does every argument whose name starts with `_`. |
-| `diff` | The proposed change. Its MESA reasons and warnings name every entity, including ones the key can't read. |
+| `diff` | The proposed change. Its guardrail reasons name every entity, including ones the key can't read. |
 | `status` | `pending`, `approved`, `rejected`, `failed`, `expired`, or `cancelled`. |
 | `created_at`, `expires_at`, `resolved_at` | When it was asked, when it expires, and when it ended. |
 | `approved_by_user_id`, `approved_at` | Who approved it, and when. |
@@ -91,7 +91,7 @@ If a run reaches the action and never reports back, that marker stays. Until Pho
 
 If the client disconnects, the action still finishes. Read the outcome from the record or the `phoenix_mcp_approval_resolved` event.
 
-Approvals that MESA held for confirmation, and recovery reviews, skip the capability check. Recovery reviews skip the kill switch check too.
+Recovery reviews, and approvals whose `cap_name` is `rule_confirm`, skip the capability check. Recovery reviews skip the kill switch check too. When a `rule_confirm` approval runs, the action still needs its capability, so it fails if that capability is now {{label:caps.modeDeny}}.
 
 The response is `200` with the updated record:
 
@@ -319,8 +319,7 @@ The response is `{ items }`. Each item is one of these:
 - A calendar write whose outcome is unknown: `{ id, "kind": "calendar", tool, access_key_name, started_at, entity_id, "dispatch_result": "unknown" }`. Its `tool` is `<operation>_calendar_event`.
 - `{ "id": "calendar_storage", "kind": "calendar_storage" }` when Phoenix can't read its calendar records.
 - `{ "id": "audit_storage", "kind": "audit_storage" }` when Phoenix's last audit log save failed.
-- `{ "id": "mesa", "kind": "mesa" }` when MESA failed to start.
-- `{ "id": "mesa_rename", "kind": "mesa_rename" }` when a renamed entity's profile is in force but its save failed.
+- `{ "id": "rules", "kind": "rules_unreadable" }` when Phoenix can't read the guardrails file. Until you repair it, every entity is hidden from agents.
 
 When a request wrote to a calendar, its calendar item replaces the agent item for the same request.
 

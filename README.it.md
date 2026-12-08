@@ -11,7 +11,7 @@
 
 Phoenix MCP funziona in modo diverso dagli altri server MCP per Home Assistant. Invece di partire con accesso completo, parte senza alcun accesso. Crei una chiave di accesso per ogni attività, e quella chiave raggiunge solo gli strumenti e le entità che scegli. Per un agente, un'entità che non può raggiungere appare uguale a una che non esiste.
 
-Un ulteriore livello di sicurezza, [MESA](https://github.com/leecaochang/mesa-core), può rendere un'entità accessibile solo con conferma o non accessibile affatto, qualunque cosa consenta una chiave di accesso. Gli agenti non hanno mai bisogno di un token di accesso a lunga durata (LLAT), che darebbe loro pieno accesso al tuo account.
+I guardrail possono rendere un'entità, un dispositivo, un'area o un'integrazione accessibile solo con conferma, in sola lettura o nascosta a tutti gli agenti, qualunque cosa consenta una chiave di accesso. Gli agenti non hanno mai bisogno di un token di accesso a lunga durata (LLAT), che darebbe loro pieno accesso al tuo account.
 
 - Le modifiche possono essere visualizzate in anteprima e approvate prima, e la maggior parte può essere annullata.
 - Progettato per ridurre al minimo le chiamate agli strumenti, così le richieste complesse si completano più in fretta.
@@ -25,7 +25,7 @@ Un ulteriore livello di sicurezza, [MESA](https://github.com/leecaochang/mesa-co
 
 Phoenix MCP funziona interamente all'interno di Home Assistant, senza servizi separati da distribuire. Funziona con 27 provider API, inclusi server locali come Ollama, llama.cpp e vLLM, e il pannello è disponibile in 16 lingue.
 
-Una configurazione guidata ti porta dall'installazione a un agente funzionante in pochi minuti. Dietro ci sono 184 strumenti per leggere, controllare e creare la tua configurazione. Il pannello usa un'interfaccia a finestre familiare. La documentazione completa è integrata.
+Una configurazione guidata ti porta dall'installazione a un agente funzionante in pochi minuti. Dietro ci sono 178 strumenti per leggere, controllare e creare la tua configurazione. Il pannello usa un'interfaccia a finestre familiare. La documentazione completa è integrata.
 
 ## Schermate
 

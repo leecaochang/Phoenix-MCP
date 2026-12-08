@@ -40,23 +40,23 @@ function connection(initial: unknown, opts: { noSubscribe?: boolean; failWrites?
 
 describe("merging records", () => {
   it("takes this browser's changed sections over the stored copy and keeps the rest", () => {
-    const stored = record({ rev: 4, toolbar: { dock: "left", x: 1, y: 1, collapsed: false, mode: "icons", vertical: false, singleRow: false }, workspaces: { logs: layout("other-logs"), mesa: layout("other-mesa") }, myDefaults: { logs: layout("other-default") } });
-    const local = record({ rev: 3, toolbar: { dock: "top", x: 1, y: 1, collapsed: true, mode: "icons", vertical: false, singleRow: false }, workspaces: { logs: layout("mine-logs"), mesa: layout("mine-mesa") }, myDefaults: { mesa: layout("mine-default") } });
-    const merged = mergeRecords(stored, local, new Set(["ws:logs", "my:mesa"]), "browser-b");
+    const stored = record({ rev: 4, toolbar: { dock: "left", x: 1, y: 1, collapsed: false, mode: "icons", vertical: false, singleRow: false }, workspaces: { logs: layout("other-logs"), guardrails: layout("other-guardrails") }, myDefaults: { logs: layout("other-default") } });
+    const local = record({ rev: 3, toolbar: { dock: "top", x: 1, y: 1, collapsed: true, mode: "icons", vertical: false, singleRow: false }, workspaces: { logs: layout("mine-logs"), guardrails: layout("mine-guardrails") }, myDefaults: { guardrails: layout("mine-default") } });
+    const merged = mergeRecords(stored, local, new Set(["ws:logs", "my:guardrails"]), "browser-b");
     expect(merged.rev).toBe(5);
     expect(merged.writer).toBe("browser-b");
     expect(merged.workspaces.logs).toEqual(layout("mine-logs"));
-    expect(merged.workspaces.mesa).toEqual(layout("other-mesa"));
+    expect(merged.workspaces.guardrails).toEqual(layout("other-guardrails"));
     expect(merged.toolbar?.dock).toBe("left");
-    expect(merged.myDefaults).toEqual({ logs: layout("other-default"), mesa: layout("mine-default") });
+    expect(merged.myDefaults).toEqual({ logs: layout("other-default"), guardrails: layout("mine-default") });
     expect(merged.pending).toBeUndefined();
   });
 
   it("removes a section this browser removed, and writes the whole record when nothing is stored", () => {
     const stored = record({ rev: 2, workspaces: { logs: layout("x") } });
     expect(mergeRecords(stored, record(), new Set(["ws:logs"]), "w").workspaces).toEqual({});
-    const first = mergeRecords(null, record({ workspaces: { mesa: layout("m") }, pending: true }), new Set(), "w");
-    expect(first.workspaces).toEqual({ mesa: layout("m") });
+    const first = mergeRecords(null, record({ workspaces: { guardrails: layout("m") }, pending: true }), new Set(), "w");
+    expect(first.workspaces).toEqual({ guardrails: layout("m") });
     expect(first.rev).toBe(1);
     expect(first.pending).toBeUndefined();
   });
@@ -123,13 +123,13 @@ describe("writing to Home Assistant", () => {
   });
 
   it("writes at once when asked, and reports the stored record", async () => {
-    const local = record({ myDefaults: { mesa: layout("d") } });
+    const local = record({ myDefaults: { guardrails: layout("d") } });
     const { remote, written } = make(record({ rev: 1 }), local);
     await remote.start(() => {});
-    remote.schedule(["my:mesa"], true);
+    remote.schedule(["my:guardrails"], true);
     await vi.advanceTimersByTimeAsync(0);
     expect(written).toHaveLength(1);
-    expect(written[0]).toMatchObject({ rev: 2, writer: "browser-a", myDefaults: { mesa: layout("d") } });
+    expect(written[0]).toMatchObject({ rev: 2, writer: "browser-a", myDefaults: { guardrails: layout("d") } });
   });
 
   it("holds changes until the stored copy has been read", async () => {

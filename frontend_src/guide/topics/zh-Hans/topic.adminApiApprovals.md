@@ -24,7 +24,7 @@ POST   /api/phoenix-mcp/admin/approvals/{approval_id}/reject
 | `access_key_id`、`access_key_name` | 发起请求的访问密钥。 |
 | `tool_name`、`cap_name` | 被暂缓等待审批的工具，以及它需要的能力。 |
 | `args` | 智能体发送的工具参数。用于登录的值（例如访问密钥和令牌）以及每个以 `_` 开头的键都显示为 `<redacted>`。 |
-| `diff` | 提议的更改。其中的 MESA 原因和警告会写出每个实体，包括该访问密钥无法读取的实体。 |
+| `diff` | 提议的更改。其中的护栏原因会写出每个实体，包括该访问密钥无法读取的实体。 |
 | `status` | `pending`、`approved`、`rejected`、`failed`、`expired` 或 `cancelled`。 |
 | `created_at`、`expires_at`、`resolved_at` | 请求时间、过期时间和结束时间。 |
 | `approved_by_user_id`、`approved_at` | 谁批准了它，以及何时。 |
@@ -91,7 +91,7 @@ Phoenix 按错误表列出的顺序检查审批，然后在运行任何内容之
 
 如果客户端断开连接，操作仍会完成。请从记录或 `phoenix_mcp_approval_resolved` 事件读取结果。
 
-MESA 为确认而暂缓的审批，以及恢复审核，会跳过能力检查。恢复审核还会跳过紧急停止开关检查。
+恢复审核，以及 `cap_name` 为 `rule_confirm` 的审批，会跳过能力检查。恢复审核还会跳过紧急停止开关检查。`rule_confirm` 审批运行时，操作仍需要其能力，因此如果该能力现在为{{label:caps.modeDeny}}，它会失败。
 
 响应为 `200`，包含更新后的记录：
 
@@ -319,8 +319,7 @@ POST   /api/phoenix-mcp/admin/attention/{kind}/{record_id}
 - 结果未知的日历写入：`{ id, "kind": "calendar", tool, access_key_name, started_at, entity_id, "dispatch_result": "unknown" }`。其 `tool` 为 `<operation>_calendar_event`。
 - 当 Phoenix 无法读取其日历记录时：`{ "id": "calendar_storage", "kind": "calendar_storage" }`。
 - 当 Phoenix 上一次保存审计日志失败时：`{ "id": "audit_storage", "kind": "audit_storage" }`。
-- 当 MESA 启动失败时：`{ "id": "mesa", "kind": "mesa" }`。
-- 当重命名实体的策略已生效但保存失败时：`{ "id": "mesa_rename", "kind": "mesa_rename" }`。
+- 当 Phoenix 无法读取护栏文件时：`{ "id": "rules", "kind": "rules_unreadable" }`。在你修复该文件之前，每个实体对智能体都是隐藏的。
 
 请求写入日历时，其日历项目会替换同一请求的智能体项目。
 

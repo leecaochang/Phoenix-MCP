@@ -5,7 +5,7 @@ This window lists the messages Phoenix showed you during this visit to the panel
 
 ## Messages {#toasts}
 
-After a panel action finishes, such as saving a MESA profile, a short message appears at the bottom of the screen for a few seconds. To keep it there, point at it or move to it with the keyboard. To hide it, select **{{label:notifications.dismiss}}**.
+After some panel actions, such as restoring a change, a short message appears at the bottom of the screen for a few seconds. To keep it there, point at it or move to it with the keyboard. To hide it, select **{{label:notifications.dismiss}}**.
 
 Problems usually appear in the window where they happened. A few show as a message instead, which stays until you dismiss it.
 

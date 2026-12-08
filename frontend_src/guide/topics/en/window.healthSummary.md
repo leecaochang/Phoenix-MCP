@@ -37,7 +37,7 @@ A category shown as {{label:health.coverageFailed}} hit an error and has no find
 
 Open **{{label:health.sentTitle}}** to see exactly what Phoenix sent to the AI model. The part under {{label:health.sentSummary}} has problem types, counts, names, and the review's one-line reasons, but no evidence or log excerpts. A name or a reason might include an entity ID.
 
-The part under {{label:health.sentReview}} has names, areas, evidence, and log excerpts, with each email address replaced by "[email]". Phoenix never sends findings about devices MESA prohibits.
+The part under {{label:health.sentReview}} has names, areas, evidence, and log excerpts, with each email address replaced by "[email]". Phoenix never sends findings about devices a guardrail hides.
 
 For a cloud model, Phoenix replaces the IP addresses and failed sign-in host names in log excerpts with placeholders such as `<public-address>`.
 

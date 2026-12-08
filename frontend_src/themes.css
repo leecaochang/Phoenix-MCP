@@ -43,7 +43,7 @@
   --phx-ws-accessKeys: currentColor;
   --phx-ws-approvals: currentColor;
   --phx-ws-changes: currentColor;
-  --phx-ws-mesa: currentColor;
+  --phx-ws-guardrails: currentColor;
   --phx-ws-logs: currentColor;
   --phx-ws-settings: currentColor;
   --phx-ws-my: currentColor;
@@ -97,7 +97,7 @@
   --phx-ws-accessKeys: #6d4bd8;
   --phx-ws-approvals: #a35200;
   --phx-ws-changes: #0e7490;
-  --phx-ws-mesa: #be123c;
+  --phx-ws-guardrails: #be123c;
   --phx-ws-logs: #4d7c0f;
   --phx-ws-settings: #57534e;
   --phx-ws-my: #be185d;
@@ -109,7 +109,7 @@
     --phx-ws-accessKeys: #b4a0ff;
     --phx-ws-approvals: #f5b851;
     --phx-ws-changes: #5fd4ea;
-    --phx-ws-mesa: #ff8fa3;
+    --phx-ws-guardrails: #ff8fa3;
     --phx-ws-logs: #b5e07a;
     --phx-ws-settings: #c4bfba;
     --phx-ws-my: #f59ac6;
@@ -121,7 +121,7 @@
   --phx-ws-accessKeys: #b4a0ff;
   --phx-ws-approvals: #f5b851;
   --phx-ws-changes: #5fd4ea;
-  --phx-ws-mesa: #ff8fa3;
+  --phx-ws-guardrails: #ff8fa3;
   --phx-ws-logs: #b5e07a;
   --phx-ws-settings: #c4bfba;
   --phx-ws-my: #f59ac6;
@@ -696,7 +696,7 @@
 .phx-toolbar-button[data-toolbar-workspace="accessKeys"]:not(.is-current) > svg { color: var(--phx-ws-accessKeys); }
 .phx-toolbar-button[data-toolbar-workspace="approvals"]:not(.is-current) > svg { color: var(--phx-ws-approvals); }
 .phx-toolbar-button[data-toolbar-workspace="changes"]:not(.is-current) > svg { color: var(--phx-ws-changes); }
-.phx-toolbar-button[data-toolbar-workspace="mesa"]:not(.is-current) > svg { color: var(--phx-ws-mesa); }
+.phx-toolbar-button[data-toolbar-workspace="guardrails"]:not(.is-current) > svg { color: var(--phx-ws-guardrails); }
 .phx-toolbar-button[data-toolbar-workspace="logs"]:not(.is-current) > svg { color: var(--phx-ws-logs); }
 .phx-toolbar-button[data-toolbar-workspace="settings"]:not(.is-current) > svg { color: var(--phx-ws-settings); }
 .phx-toolbar-button[data-toolbar-workspace="my"]:not(.is-current) > svg { color: var(--phx-ws-my); }
@@ -704,7 +704,7 @@
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="accessKeys"] { background: var(--phx-ws-accessKeys); border-color: var(--phx-ws-accessKeys); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="approvals"] { background: var(--phx-ws-approvals); border-color: var(--phx-ws-approvals); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="changes"] { background: var(--phx-ws-changes); border-color: var(--phx-ws-changes); color: var(--phx-ws-fg); }
-:host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="mesa"] { background: var(--phx-ws-mesa); border-color: var(--phx-ws-mesa); color: var(--phx-ws-fg); }
+:host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="guardrails"] { background: var(--phx-ws-guardrails); border-color: var(--phx-ws-guardrails); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="logs"] { background: var(--phx-ws-logs); border-color: var(--phx-ws-logs); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="settings"] { background: var(--phx-ws-settings); border-color: var(--phx-ws-settings); color: var(--phx-ws-fg); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-button.is-current[data-toolbar-workspace="my"] { background: var(--phx-ws-my); border-color: var(--phx-ws-my); color: var(--phx-ws-fg); }
@@ -714,7 +714,7 @@
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="accessKeys"] { --phx-action-icon: var(--phx-ws-accessKeys); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="approvals"] { --phx-action-icon: var(--phx-ws-approvals); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="changes"] { --phx-action-icon: var(--phx-ws-changes); }
-:host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="mesa"] { --phx-action-icon: var(--phx-ws-mesa); }
+:host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="guardrails"] { --phx-action-icon: var(--phx-ws-guardrails); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="logs"] { --phx-action-icon: var(--phx-ws-logs); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="settings"] { --phx-action-icon: var(--phx-ws-settings); }
 :host([data-phx-palette="wayfinding"]) .phx-toolbar-tools[data-workspace="my"] { --phx-action-icon: var(--phx-ws-my); }
@@ -751,7 +751,7 @@
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="accessKeys"] { --phx-action-icon: var(--phx-ws-accessKeys); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="approvals"] { --phx-action-icon: var(--phx-ws-approvals); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="changes"] { --phx-action-icon: var(--phx-ws-changes); }
-:host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="mesa"] { --phx-action-icon: var(--phx-ws-mesa); }
+:host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="guardrails"] { --phx-action-icon: var(--phx-ws-guardrails); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="logs"] { --phx-action-icon: var(--phx-ws-logs); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="settings"] { --phx-action-icon: var(--phx-ws-settings); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="my"] { --phx-action-icon: var(--phx-ws-my); }

@@ -60,7 +60,7 @@ const ICONS = {
   accessKeys: KeyRound,
   approvals: ListChecks,
   changes: History,
-  mesa: Shield,
+  guardrails: Shield,
   logs: ScrollText,
   agentChat: MessagesSquare,
   documentation: BookOpen,

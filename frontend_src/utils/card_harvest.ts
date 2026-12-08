@@ -12,7 +12,7 @@
  * appear as literals in the shipped file: parsing files on disk finds only a
  * fraction of a real catalog, with no descriptions or example configs.
  *
- * Design rules, matching the MESA injector next door: admin only; every entry
+ * Design rules, matching the guardrail buttons' injector next door: admin only; every entry
  * point logs and no-ops on a throw, so a harvest failure never breaks the panel
  * or an HA page; best effort per card (a throwing getStubConfig costs that card
  * its example, not the catalog); idempotent, since `import()` is deduplicated by

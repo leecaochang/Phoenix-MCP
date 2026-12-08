@@ -10,7 +10,7 @@ from homeassistant.components.homeassistant.exposed_entities import async_expose
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from custom_components.phoenix_mcp import mesa, tool_dispatch, voice_agent
+from custom_components.phoenix_mcp import rules_gate, tool_dispatch, voice_agent
 from custom_components.phoenix_mcp.llm import accounts as llm_accounts
 from custom_components.phoenix_mcp.tools import service as service_tools
 from custom_components.phoenix_mcp.admin.settings import _validated_settings_patch
@@ -22,8 +22,6 @@ from custom_components.phoenix_mcp.routing.routing_tables import (
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.routing.decision_types import DecisionError
 from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
 from tests.runtime_fixtures import (
@@ -47,7 +45,7 @@ async def hybrid_home(hass, access_key_store, immediate_command_observation, mon
     chat = await store.add("deepseek", {"api_key": "chat-secret", "model": "chat"})
     await access_key_store.async_patch_settings(voice_agent_enabled=True, voice_agent_access_key_id=access_key.id,
         voice_agent_provider_id=chat, voice_agent_model="chat", voice_agent_routing_mode="hybrid",
-        decision_provider_id=decision, mesa_mode="off")
+        decision_provider_id=decision)
     await allow_cold_intent_loading(monkeypatch, access_key_store)
     assert await async_setup_component(hass, "homeassistant", {})
     assert await async_setup_component(hass, "conversation", {})
@@ -204,36 +202,37 @@ async def test_pre_dispatch_declines_keep_regular_provider(hass, hybrid_home, ca
     assert data.decision_shadow.observations == 0
 
 
-async def set_mesa(hass, home, mode):
+async def set_rule(hass, home, mode):
+    """Put an entity-level guardrail on the home's target."""
     data, _, _, _, entity_id = home
-    await data.store.async_patch_settings(mesa_mode="enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    data.mesa.store.set(entity_id, SemanticProfile.from_dict(entity_id,
-        {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}}, default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, "entities", entity_id, mode)
 
 
-@pytest.mark.parametrize("restriction", ["mesa_prohibited", "mesa_read_only", "mesa_confirm", "pass_through"])
+@pytest.mark.parametrize("restriction", ["rule_hide", "rule_read_only", "rule_confirm", "pass_through"])
 @pytest.mark.parametrize("routing_mode", ["hybrid", "auto"])
-async def test_decision_execution_preserves_mesa_and_approval(hass, hybrid_home, restriction, routing_mode, service_calls):
+async def test_decision_execution_preserves_rules_and_approval(hass, hybrid_home, restriction, routing_mode, service_calls):
+    """A decision-routed command never runs on a guarded target; only Confirm queues an approval.
+
+    Hide and Read-only, pass-through keys included, take the write out of the key's reach, so
+    the decision path finds no target to act on and the model gets the turn.
+    """
     await hybrid_home[0].store.async_patch_settings(voice_agent_routing_mode=routing_mode)
     data, access_key, *_ = hybrid_home
-    if restriction.startswith("mesa_") or restriction == "pass_through":
-        await set_mesa(hass, hybrid_home, restriction[5:] if restriction.startswith("mesa_") else "prohibited")
-    else:
-        access_key.cap_physical_control = restriction
+    await set_rule(hass, hybrid_home, restriction[5:] if restriction.startswith("rule_") else "read_only")
     if restriction == "pass_through": access_key.pass_through = True
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         answer, remote, provider = await run_voice(hass, hybrid_home)
-    assert remote.await_count == 2
     assert service_calls == []
-    provider.assert_not_called()
     if restriction.endswith("confirm"):
+        assert remote.await_count == 2
+        provider.assert_not_called()
         assert "needs approval" in answer
         plan = data.store.get_pending_approvals()[0]["args"][COMMAND_ROUTING_PLAN_KEY]
         assert plan["decision_category"] == "light_on"
         assert "decision-secret" not in json.dumps(plan)
     else:
-        assert "could not complete" in answer
+        provider.assert_awaited_once()
+        assert answer == "Provider answer"
         assert not data.store.get_pending_approvals()
 
 
@@ -253,20 +252,19 @@ async def mutate(hass, home, change):
     elif change == "new_candidate":
         entry = registry.async_get_or_create("light", "test", "other", original_name="Desk lamp")
         hass.states.async_set(entry.entity_id, "off", {"supported_color_modes": ["brightness"]})
-    elif change == "mesa":
-        data.mesa.store.set(entity_id, SemanticProfile.from_dict(entity_id,
-            {"semantic_profile": {"operational_boundaries": {"control_mode": "prohibited"}}}, default_origin=MetadataOrigin.USER))
+    elif change == "rule":
+        await data.rules.async_set(hass, "entities", entity_id, "read_only")
     elif change == "revision":
         # The revision that planned it is no longer qualified (the fixture's monkeypatch restores it).
         from custom_components.phoenix_mcp.routing import decision_provider, routing_tables
         decision_provider.DECISION_SEQUENTIAL_EXECUTION_MODELS = routing_tables.DECISION_SEQUENTIAL_EXECUTION_MODELS
 
 
-@pytest.mark.parametrize("change", ["none", "account", "model_restored", "deleted", "settings", "revoked", "scope", "name", "new_candidate", "mesa", "revision"])
+@pytest.mark.parametrize("change", ["none", "account", "model_restored", "deleted", "settings", "revoked", "scope", "name", "new_candidate", "rule", "revision"])
 @pytest.mark.parametrize("category,service", [("light_on", "turn_on"), ("light_off", "turn_off")])
 async def test_saved_decision_approval_revalidates_account_and_full_catalog(hass, hybrid_home, change, category, service, service_calls):
     data, access_key, _, _, entity_id = hybrid_home
-    await set_mesa(hass, hybrid_home, "confirm")
+    await set_rule(hass, hybrid_home, "confirm")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         answer, _, _ = await run_voice(hass, hybrid_home, category=category)
     assert "needs approval" in answer
@@ -284,14 +282,14 @@ async def test_saved_decision_approval_revalidates_account_and_full_catalog(hass
 
 
 @pytest.mark.parametrize("change", ["account", "new_candidate", "name"])
-async def test_mesa_wait_rechecks_decision_plan_without_provider_replay(hass, hybrid_home, change, service_calls):
-    apply = mesa.async_apply_mesa_to_call
+async def test_rule_wait_rechecks_decision_plan_without_provider_replay(hass, hybrid_home, change, service_calls):
+    apply = rules_gate.async_apply_rules_to_call
     async def changed(*args, **kwargs):
         result = await apply(*args, **kwargs)
         await mutate(hass, hybrid_home, change)
         return result
     with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
-          patch.object(service_tools, "async_apply_mesa_to_call", changed)):
+          patch.object(service_tools, "async_apply_rules_to_call", changed)):
         answer, _, provider = await run_voice(hass, hybrid_home)
     assert "could not complete" in answer
     assert service_calls == []
@@ -634,11 +632,11 @@ async def test_numeric_disagreement_or_uncertainty_falls_back_without_execution(
 
 
 @pytest.mark.parametrize('change', ['none', 'source_value', 'proposal', 'missing_review', 'account', 'model_restored',
-                                    'scope', 'new_candidate', 'mesa'])
+                                    'scope', 'new_candidate', 'rule'])
 async def test_numeric_approval_binds_evidence_catalog_and_current_authority(hass, jev_numeric_home, change, service_calls):
     home, spec = jev_numeric_home
     data, access_key, _, _, _ = home
-    await set_mesa(hass, home, 'confirm')
+    await set_rule(hass, home, 'confirm')
     async def respond(session, method, path, timeout, payload): return numeric_reply(payload, home, spec)
     with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         reply, remote, provider = await run_voice(hass, home, request=respond,
@@ -662,19 +660,29 @@ async def test_numeric_approval_binds_evidence_catalog_and_current_authority(has
     assert len(service_calls) == (1 if change == 'none' else 0)
 
 
-@pytest.mark.parametrize('restriction', ['capability', 'prohibited', 'pass_through'])
-async def test_numeric_fast_path_preserves_capability_and_mesa(hass, jev_numeric_home, restriction, service_calls):
+@pytest.mark.parametrize('restriction', ['capability', 'read_only', 'pass_through'])
+async def test_numeric_fast_path_preserves_capability_and_rules(hass, jev_numeric_home, restriction, service_calls):
+    """A denied capability or a Read-only target keeps the numeric fast path from acting on it.
+
+    Read-only, for a pass-through key too, takes the write out of the key's reach, so the model
+    gets the turn and nothing runs.
+    """
     home, spec = jev_numeric_home
     if restriction == 'capability': home[1].cap_physical_control = 'deny'
-    else: await set_mesa(hass, home, 'prohibited')
+    else: await set_rule(hass, home, 'read_only')
     if restriction == 'pass_through': home[1].pass_through = True
     async def respond(session, method, path, timeout, payload): return numeric_reply(payload, home, spec)
     _, remote, provider = await run_voice(hass, home, request=respond,
                                         sentence=f'I would like {home[-1]} at 37 percent now.')
-    remote.assert_awaited_once()
-    provider.assert_not_called()
-    # The physical-control policy gates covers only, not lighting or media volume.
-    assert len(service_calls) == (1 if restriction == 'capability' and spec[1] != 'cover' else 0)
+    if restriction == 'capability':
+        remote.assert_awaited_once()
+        provider.assert_not_called()
+        # The physical-control policy gates covers only, not lighting or media volume.
+        assert len(service_calls) == (0 if spec[1] == 'cover' else 1)
+    else:
+        provider.assert_awaited_once()
+        assert service_calls == []
+        assert not home[0].store.get_pending_approvals()
 
 
 @pytest.mark.parametrize('change', ['account', 'scope', 'revoked'])
@@ -719,7 +727,7 @@ async def test_jev_latest_acts_on_whichever_revision_answers(hass, jev_hybrid_ho
     data, *_, entity_id = jev_hybrid_home
     async def respond(session, method, path, timeout, payload):
         return wire_answer(payload, "light_on", model=returned)
-    await set_mesa(hass, jev_hybrid_home, "confirm")
+    await set_rule(hass, jev_hybrid_home, "confirm")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         answer, remote, provider = await run_voice(hass, jev_hybrid_home, request=respond)
     remote.assert_awaited_once()
@@ -791,18 +799,26 @@ async def test_jev_large_union_keeps_all_candidates_in_one_joint_request(hass, j
     provider.assert_not_called()
 
 
-@pytest.mark.parametrize("restriction", ["prohibited", "read_only", "confirm", "pass_through"])
-async def test_jev_joint_preserves_mesa(hass, jev_hybrid_home, restriction, service_calls):
+@pytest.mark.parametrize("restriction", ["hide", "read_only", "confirm", "pass_through"])
+async def test_jev_joint_preserves_rules(hass, jev_hybrid_home, restriction, service_calls):
+    """A joint decision never runs on a guarded target; Confirm queues an approval bound to the model.
+
+    Hide and Read-only take the write out of the key's reach, so the model gets the turn.
+    """
     data, access_key, *_ = jev_hybrid_home
-    await set_mesa(hass, jev_hybrid_home, "prohibited" if restriction == "pass_through" else restriction)
+    await set_rule(hass, jev_hybrid_home, "read_only" if restriction == "pass_through" else restriction)
     if restriction == "pass_through":
         access_key.pass_through = True
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         answer, remote, provider = await run_voice(hass, jev_hybrid_home, request=jev_response)
-    remote.assert_awaited_once()
     assert service_calls == []
+    if restriction != "confirm":
+        provider.assert_awaited_once()
+        assert not data.store.get_pending_approvals()
+        return
+    remote.assert_awaited_once()
     provider.assert_not_called()
-    assert ("needs approval" in answer) if restriction == "confirm" else ("could not complete" in answer)
+    assert "needs approval" in answer
     if restriction == "confirm":
         plan = data.store.get_pending_approvals()[0]["args"][COMMAND_ROUTING_PLAN_KEY]
         assert set(plan["decision_batch"]) == {"model", "language", "catalog"}
@@ -810,7 +826,7 @@ async def test_jev_joint_preserves_mesa(hass, jev_hybrid_home, restriction, serv
         assert "decision-secret" not in json.dumps(plan) and "Desk lamp" not in json.dumps(plan)
 
 
-@pytest.mark.parametrize("change", ["none", "account", "model_restored", "scope", "name", "new_candidate", "read_competitor", "mesa", "missing_target_evidence", "wrong_target_evidence"])
+@pytest.mark.parametrize("change", ["none", "account", "model_restored", "scope", "name", "new_candidate", "read_competitor", "rule", "missing_target_evidence", "wrong_target_evidence"])
 async def test_jev_joint_approval_binds_full_union_and_model(hass, jev_hybrid_home, change, service_calls):
     data, access_key, _, _, entity_id = jev_hybrid_home
     access_key.permissions.domains["sensor"] = PermissionNode(state="YELLOW")
@@ -818,7 +834,7 @@ async def test_jev_joint_approval_binds_full_union_and_model(hass, jev_hybrid_ho
         entry = er.async_get(hass).async_get_or_create("sensor", "test", f"catalog_{index}")
         hass.states.async_set(entry.entity_id, "20")
         async_expose_entity(hass, "conversation", entry.entity_id, True)
-    await set_mesa(hass, jev_hybrid_home, "confirm")
+    await set_rule(hass, jev_hybrid_home, "confirm")
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         answer, _, _ = await run_voice(hass, jev_hybrid_home, request=jev_response)
     assert "needs approval" in answer
@@ -906,14 +922,14 @@ async def test_jev_joint_keeps_sensitive_inputs_out_of_decision_request(hass, je
 
 
 @pytest.mark.parametrize('change', ['account', 'new_candidate'])
-async def test_jev_joint_revalidates_after_mesa_wait_without_replay(hass, jev_hybrid_home, change, service_calls):
-    apply = mesa.async_apply_mesa_to_call
+async def test_jev_joint_revalidates_after_rule_wait_without_replay(hass, jev_hybrid_home, change, service_calls):
+    apply = rules_gate.async_apply_rules_to_call
     async def changed(*args, **kwargs):
         result = await apply(*args, **kwargs)
         await mutate(hass, jev_hybrid_home, change)
         return result
     with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
-          patch.object(service_tools, 'async_apply_mesa_to_call', changed)):
+          patch.object(service_tools, 'async_apply_rules_to_call', changed)):
         answer, remote, provider = await run_voice(hass, jev_hybrid_home, request=jev_response)
     assert 'could not complete' in answer
     remote.assert_awaited_once()
@@ -991,7 +1007,7 @@ async def test_native_numeric_approval_rechecks_bounds_units_and_value(hass, jev
     hass.states.async_set(entry.entity_id, '0', attributes)
     async_expose_entity(hass, 'conversation', entry.entity_id, True)
     home = data, access_key, store, account, entry.entity_id
-    await set_mesa(hass, home, 'confirm')
+    await set_rule(hass, home, 'confirm')
     async def respond(session, method, path, timeout, payload):
         return scalar_reply(payload, entry.entity_id, 'number_value')
     with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
@@ -1101,7 +1117,7 @@ async def test_temporal_approval_revalidates_value_catalog_and_authority(hass, t
             entry = er.async_get(hass).async_get_or_create('sensor', 'test', f'competitor_{index}')
             hass.states.async_set(entry.entity_id, '20', {'friendly_name': f'Competing reading {index}'})
             async_expose_entity(hass, 'conversation', entry.entity_id, True)
-    await set_mesa(hass, temporal_home, 'confirm')
+    await set_rule(hass, temporal_home, 'confirm')
     async def respond(*args): return temporal_wire(args[4], entity_id)
     with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         reply, _, provider = await run_voice(hass, temporal_home, request=respond,
@@ -1259,12 +1275,11 @@ def _buildable(category: str) -> bool:
     return not feature or domain in _FEATURES
 
 
-@pytest.mark.parametrize('mesa_mode', ['off', 'advisory'])
 @pytest.mark.parametrize('entity_command_home', [(category, 'Away' if category.endswith('_option') else None)
                                                  for category in sorted(DECISION_PROVIDER_REFUSED_CATEGORIES)
                                                  if _buildable(category)],
                          indirect=True)
-async def test_joint_decision_never_runs_a_category_outside_the_allowlist(hass, entity_command_home, mesa_mode, service_calls):
+async def test_joint_decision_never_runs_a_category_outside_the_allowlist(hass, entity_command_home, service_calls):
     """Only listed categories run from a decision; the user said close, lock, silence or arm, or anything else."""
     from custom_components.phoenix_mcp.entity_commands import _FEATURES
     home, category, value, _, (domain, _, _) = entity_command_home
@@ -1274,9 +1289,6 @@ async def test_joint_decision_never_runs_a_category_outside_the_allowlist(hass, 
         # A toggle needs both directions, so it is offered only for a device that can open and close.
         features = int(getattr(_FEATURES[domain], flags[0]) | getattr(_FEATURES[domain], flags[1]))
         hass.states.async_set(home[-1], 'off', {'friendly_name': 'Test helper', 'supported_features': features})
-    if mesa_mode == 'advisory':
-        await data.store.async_patch_settings(mesa_mode='advisory')
-        data.mesa = await async_setup_mesa(hass, 'advisory')
     offered = []
     async def respond(*args):
         offered.append(category in args[4]['questions']['route']['criteria'])
@@ -1368,7 +1380,7 @@ async def test_saved_plan_for_a_risky_operation_is_never_current(hass, entity_co
     from custom_components.phoenix_mcp.routing import decision_batch, plan_currency
     home, category, value, _, (domain, service, _) = entity_command_home
     data, access_key, *_ = home
-    await set_mesa(hass, home, 'confirm')
+    await set_rule(hass, home, 'confirm')
     async def respond(*args): return entity_command_wire(args[4], home[-1], category, value)
     with (patch.object(decision_batch, 'DECISION_PROVIDER_REFUSED_CATEGORIES', frozenset()),
           patch.object(plan_currency, 'DECISION_PROVIDER_REFUSED_CATEGORIES', frozenset()),
@@ -1398,7 +1410,7 @@ async def test_reply_after_a_decision_write_names_the_operation(hass, entity_com
 async def test_entity_value_approval_preserves_current_options_and_exact_value(hass, entity_command_home, change, service_calls):
     home, category, value, _, _ = entity_command_home
     data, access_key, _, _, entity_id = home
-    await set_mesa(hass, home, 'confirm')
+    await set_rule(hass, home, 'confirm')
     async def respond(*args): return entity_command_wire(args[4], entity_id, category, value)
     with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         reply, _, provider = await run_voice(hass, home, request=respond, sentence='Set Test helper to Away')
@@ -1480,7 +1492,7 @@ async def test_numbered_options_share_one_decision_and_bind_the_complete_catalog
     home, category, value, _, (domain, service, field) = entity_command_home
     data, access_key, _, _, entity_id = home
     hass.states.async_set(entity_id, 'Home', {'friendly_name': 'Test helper', 'options': ['Home', value]})
-    await set_mesa(hass, home, 'confirm')
+    await set_rule(hass, home, 'confirm')
     async def respond(*args):
         payload = args[4]
         assert 'percentage' in payload['questions'] and 'value' in payload['questions']
@@ -1576,7 +1588,7 @@ async def test_fixed_controls_dispatch_exact_native_fields(hass, entity_command_
 async def test_fixed_control_approval_rechecks_features_and_arguments(hass, entity_command_home, change, service_calls):
     home, category, value, _, _ = entity_command_home
     data, access_key, _, _, entity_id = home
-    await set_mesa(hass, home, 'confirm')
+    await set_rule(hass, home, 'confirm')
     async def respond(*args): return entity_command_wire(args[4], entity_id, category, value)
     with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         reply, _, provider = await run_voice(hass, home, request=respond, sentence=f'Please perform {category} for Test helper')
@@ -1651,7 +1663,7 @@ async def test_generic_large_catalog_dispatch_and_approval_revalidation(hass, hy
         other = registry.async_get_or_create('light', 'test', f'extra_{i}')
         hass.states.async_set(other.entity_id, 'off')
     if confirm:
-        await set_mesa(hass, hybrid_home, 'confirm')
+        await set_rule(hass, hybrid_home, 'confirm')
     async def respond(session, method, path, timeout, payload=None):
         if method == 'GET':
             return {'data': [{'id': 'local-model'}]}
@@ -1792,7 +1804,7 @@ async def test_sequential_missing_name_falls_back_without_write_or_approval(hass
 
 
 async def test_temporal_missing_name_falls_back_before_approval(hass, temporal_home, service_calls):
-    await set_mesa(hass, temporal_home, 'confirm')
+    await set_rule(hass, temporal_home, 'confirm')
     async def respond(*args): return temporal_wire(args[4], temporal_home[-1])
     answer, remote, provider = await run_voice(hass, temporal_home, request=respond,
         sentence='Set UnknownHelper to 2026-12-25 18:30')

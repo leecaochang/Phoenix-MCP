@@ -3,7 +3,7 @@
 ---
 The panel manages Phoenix through the admin API. Use it from a script, an automation tool, or your own app.
 
-Related: [Access Key Endpoints](guide:topic.adminApiKeys), [Approval and Change Endpoints](guide:topic.adminApiApprovals), [MESA Endpoints](guide:topic.adminApiMesa), [Agent Chat Endpoints](guide:topic.adminApiChat), [Settings and System Endpoints](guide:topic.adminApiSettings), [Health Checkup Endpoints](guide:topic.adminApiHealth), [Agent Endpoints](guide:topic.agentEndpoints)
+Related: [Access Key Endpoints](guide:topic.adminApiKeys), [Approval and Change Endpoints](guide:topic.adminApiApprovals), [Rule Endpoints](guide:topic.adminApiRules), [Agent Chat Endpoints](guide:topic.adminApiChat), [Settings and System Endpoints](guide:topic.adminApiSettings), [Health Checkup Endpoints](guide:topic.adminApiHealth), [Agent Endpoints](guide:topic.agentEndpoints)
 
 ## Signing in {#auth}
 
@@ -27,7 +27,7 @@ Related: [The administrator side](guide:topic.security#admin)
 
 A successful call answers `200` or `201` with a JSON body, or `204` with no body. Every response from Phoenix carries `X-Phoenix-Request-ID`. Phoenix writes it to Home Assistant's log at the info level, and to the audit entry of a change. Responses with a body add `Cache-Control: no-store`, except the {{label:agentchat.title}} stream, which sends `no-cache`.
 
-While logging is turned on and {{label:settings.logAllowedLabel}} is on, Phoenix records API changes in the audit log under the administrator who made them. Phoenix doesn't record reads, except a MESA export.
+While logging is turned on and {{label:settings.logAllowedLabel}} is on, Phoenix records API changes in the audit log under the administrator who made them. Phoenix doesn't record reads, but it records approval decisions even while {{label:settings.logAllowedLabel}} is off.
 
 ## Errors {#errors}
 
@@ -73,7 +73,7 @@ Send a JSON object of up to 1 MiB. An empty body counts as `{}`. Phoenix reads t
 | Not valid JSON | 400 | `adminError.badJson` |
 | JSON that isn't an object | 400 | `adminError.bodyNotObject` |
 
-Most paged lists take `limit` and `offset`, both whole numbers of 0 or more. Phoenix lowers a `limit` over the endpoint's cap to that cap. For a negative value, or one that isn't a whole number, it answers `400` with `adminError.badPagination` or `adminError.paginationNonNegative`. The [MESA profile list](guide:topic.adminApiMesa#list-profiles) pages with a cursor instead.
+Most paged lists take `limit` and `offset`, both whole numbers of 0 or more. If a `limit` is over the endpoint's cap, Phoenix uses the cap. If a value is negative, Phoenix answers `400` with `adminError.paginationNonNegative`, and if it isn't a whole number, with `adminError.badPagination`.
 
 ## IDs in paths {#ids}
 

@@ -13,7 +13,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
-from custom_components.phoenix_mcp.const import MESA_MODE_OFF, SERVICE_FAILURE_TEXT_MAX
+from custom_components.phoenix_mcp.const import SERVICE_FAILURE_TEXT_MAX
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_common import ReportedFailure, UncertainOutcome
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
@@ -27,8 +27,8 @@ def _key(entity_id: str | None = None, **caps) -> AccessKeyRecord:
 
 def _data() -> PhoenixData:
     store = MagicMock()
-    store.get_settings.return_value = SimpleNamespace(mesa_mode=MESA_MODE_OFF)
-    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = SimpleNamespace()
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
 
 def _entity(hass, domain: str) -> str:

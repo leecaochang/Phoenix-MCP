@@ -19,7 +19,6 @@ from homeassistant.helpers import issue_registry as ir
 from .access_key_schema import normalize_access_key_fields
 from .const import DOMAIN, TURN_DELIVERED_EVENT
 from .durable_storage import save_through_cancellation
-from .tool_defs import _MESA_TOOL_ANNOTATIONS, MESA_TOOL_NAMES
 from .tool_defs import _TOOL_ANNOTATIONS, _NATIVE_TOOL_NAMES
 
 # Approval outcomes that settle a dispatch claim; mirrors approvals.TERMINAL_STATUSES,
@@ -48,7 +47,7 @@ class NotDispatched(RecoveryRequired):
 def _journal_tool_name(tool: str) -> str:
     """Persist only server catalog names, never an unbounded caller label."""
 
-    return tool if tool in _TOOL_ANNOTATIONS or tool in _NATIVE_TOOL_NAMES or tool in MESA_TOOL_NAMES else "unknown_tool"
+    return tool if tool in _TOOL_ANNOTATIONS or tool in _NATIVE_TOOL_NAMES else "unknown_tool"
 
 
 class AgentRecovery:
@@ -376,8 +375,6 @@ def recovery_turn(run: Callable) -> Callable:
 def tool_is_read_only(name: str) -> bool:
     """Use the server-owned catalog, never model-provided annotations."""
 
-    if name in _MESA_TOOL_ANNOTATIONS:
-        return _MESA_TOOL_ANNOTATIONS[name]["readOnlyHint"] is True
     canonical = _NATIVE_TOOL_NAMES.get(name, name)
     return _TOOL_ANNOTATIONS.get(canonical, {}).get("readOnlyHint") is True
 

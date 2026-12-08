@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.about", "title": "About Phoenix MCP", "order": 1, "keywords": ["introduction", "overview", "what is", "getting started", "MCP"], "sectionKeywords": { "ways": ["agent chat", "external app", "Claude", "ChatGPT", "client"], "checks": ["capabilities", "permissions", "MESA", "approvals", "layers"], "token": ["long-lived access token", "LLAT", "token"], "start": ["wizard", "set up an agent", "first steps"] }, "covers": ["custom_components/phoenix_mcp/catalog_text.py", "custom_components/phoenix_mcp/tool_dispatch.py", "custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/tool_defs.py"] }
+{ "id": "topic.about", "title": "About Phoenix MCP", "order": 1, "keywords": ["introduction", "overview", "what is", "getting started", "MCP"], "sectionKeywords": { "ways": ["agent chat", "external app", "Claude", "ChatGPT", "client"], "checks": ["capabilities", "permissions", "guardrails", "approvals", "layers"], "token": ["long-lived access token", "LLAT", "token"], "start": ["wizard", "set up an agent", "first steps"] }, "covers": ["custom_components/phoenix_mcp/catalog_text.py", "custom_components/phoenix_mcp/tool_dispatch.py", "custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/tool_defs.py"] }
 ---
 Phoenix MCP lets AI agents work with your Home Assistant, safely. Each agent gets its own access key, and you decide what that key can see and do.
 
@@ -17,10 +17,10 @@ Related: [{{label:agentchat.title}}](guide:window.agentChat), [Connecting Extern
 
 1. Capabilities: the kinds of things the key can do, such as control devices or edit automations. Each is {{label:caps.modeDeny}}, {{label:caps.modeAllow}}, or {{label:caps.modeConfirm}}.
 2. Permissions: which areas, devices, and entities the key can see and change.
-3. MESA: for each device, whether agents can act on it, must ask you first, or must leave it alone. By default it mostly warns. [{{label:settings.mesaModeEnforced}}](guide:window.settingsSafety#mesa-mode) blocks prohibited actions and holds some for approval, though MESA [doesn't cover every action](guide:topic.mesaCoverage#coverage).
-4. Approvals: a change under a capability set to {{label:caps.modeConfirm}}, or one MESA holds for you, waits until you approve it.
+3. [Guardrails](guide:workspace.guardrails): rules for any domain, area, integration, device, or entity. Each rule says whether agents can change that item, must ask you first, can only read it, or can't see it. They apply to every key.
+4. Approvals: a change under a capability set to {{label:caps.modeConfirm}}, or one a guardrail holds for you, waits until you approve it.
 
-Related: [What Agents Can Do](guide:topic.tools), [Security](guide:topic.security), [Running Phoenix](guide:topic.running), [Admin API](guide:topic.adminApi), [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities), [How a permission is decided](guide:topic.permissionResolution), [How MESA Decides](guide:topic.mesaRules), [How an approval works](guide:topic.approvalLifecycle)
+Related: [What Agents Can Do](guide:topic.tools), [Security](guide:topic.security), [Running Phoenix](guide:topic.running), [Admin API](guide:topic.adminApi), [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities), [How a permission is decided](guide:topic.permissionResolution), [Which guardrail applies](guide:window.guardrails#which-rule), [How an approval works](guide:topic.approvalLifecycle)
 
 ## Why not a long-lived access token {#token}
 

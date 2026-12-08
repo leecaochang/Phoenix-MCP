@@ -191,7 +191,7 @@ OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或
 
 允許「評估」動作執行的存取金鑰。它與{{label:settings.aiTaskCard}}的金鑰彼此獨立。它必須處於有效狀態，並將{{label:caps.cap_service_response.label}}設為 {{label:caps.modeAllow}}。直通金鑰視為已有此設定。
 
-實體權限和 MESA 在此不適用：此動作沒有目標實體，也不會變更任何內容。
+實體權限和護欄不適用於「評估」動作，因為這些動作沒有目標實體，也不會變更任何內容。
 
 ### {{label:routingStats.aiTaskTitle}} {#ai-decisions-statistics}
 

@@ -19,7 +19,7 @@ describe("WIPE dialog", () => {
     try {
       const { container } = render(
         <MenuRootContext.Provider value={shell}>
-          <div className="phx-window"><WipeConfirmModal scopes={{ core: true, providers: false, mesa: false }} onWiped={vi.fn()} onClose={vi.fn()} /></div>
+          <div className="phx-window"><WipeConfirmModal scopes={{ core: true, providers: false, rules: false }} onWiped={vi.fn()} onClose={vi.fn()} /></div>
         </MenuRootContext.Provider>,
       );
       const dialog = screen.getByRole("dialog");
@@ -40,7 +40,7 @@ describe("WIPE dialog", () => {
 });
 
 describe("what a wipe does to this browser's chat", () => {
-  const confirm = async (scopes: { core: boolean; providers: boolean; mesa: boolean }) => {
+  const confirm = async (scopes: { core: boolean; providers: boolean; rules: boolean }) => {
     const onWiped = vi.fn();
     vi.mocked(api.wipe).mockResolvedValue({} as never);
     render(<WipeConfirmModal scopes={scopes} onWiped={onWiped} onClose={vi.fn()} />);
@@ -53,7 +53,7 @@ describe("what a wipe does to this browser's chat", () => {
 
   it("goes with a wipe of the core data", async () => {
     setSessionTurns([{ text: "tool output" }]);
-    await confirm({ core: true, providers: false, mesa: false });
+    await confirm({ core: true, providers: false, rules: false });
     expect(chatKeys()).toEqual([]);
   });
 
@@ -61,7 +61,8 @@ describe("what a wipe does to this browser's chat", () => {
     setAgentCliOwner(null);
     setAgentCliOwner("test-admin");
     setSessionTurns([{ text: "tool output" }]);
-    await confirm({ core: false, providers: true, mesa: true });
+    await confirm({ core: false, providers: true, rules: true });
+    expect(api.wipe).toHaveBeenLastCalledWith({ wipe_core: false, wipe_providers: true, wipe_rules: true });
     expect(chatKeys()).toHaveLength(1);
   });
 });

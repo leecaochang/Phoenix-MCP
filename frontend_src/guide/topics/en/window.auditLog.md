@@ -1,5 +1,5 @@
 ---
-{ "id": "window.auditLog", "title": "{{label:shell.tabAudit}}", "parent": "workspace.logs", "order": 1, "keywords": ["audit", "requests", "history"], "sectionKeywords": { "list": ["columns", "sort", "load more", "MESA advisory", "source"], "filters": ["outcome", "access key", "time", "method", "resource", "request ID", "search"], "updates": ["pause", "refresh", "live"], "attention": ["needs attention", "show in audit log"] }, "covers": ["frontend_src/views/AuditView.tsx", "frontend_src/components/AuditEntry.tsx", "frontend_src/utils/audit_source.ts", "frontend_src/ui/table/ConfigTable.tsx", "custom_components/phoenix_mcp/admin/logs.py"] }
+{ "id": "window.auditLog", "title": "{{label:shell.tabAudit}}", "parent": "workspace.logs", "order": 1, "keywords": ["audit", "requests", "history"], "sectionKeywords": { "list": ["columns", "sort", "load more", "source"], "filters": ["outcome", "access key", "time", "method", "resource", "request ID", "search"], "updates": ["pause", "refresh", "live"], "attention": ["needs attention", "show in audit log"] }, "covers": ["frontend_src/views/AuditView.tsx", "frontend_src/components/AuditEntry.tsx", "frontend_src/utils/audit_source.ts", "frontend_src/ui/table/ConfigTable.tsx", "custom_components/phoenix_mcp/admin/logs.py"] }
 ---
 This window lists the actions agents and administrators took through Phoenix, newest first.
 
@@ -10,7 +10,6 @@ Related: [What the Logs Record](guide:topic.logRecords)
 Select an entry to read it in [{{label:workspace.logDetails}}](guide:window.logDetails). Use the Up and Down Arrow keys to move through the list.
 
 - {{label:audit.rowAccess}} says whether the key used its permissions or [pass-through](guide:topic.passThrough).
-- {{label:audit.rowMesa}} shows {{label:mesa.modeAdvisory}} when MESA warned the agent but let the action run.
 - {{label:audit.rowIp}} is the caller's IP address, or the Phoenix feature that made the call, such as {{label:agentchat.title}}.
 - {{label:audit.colAccessKey}} shows the key's current name, even after it's renamed.
 

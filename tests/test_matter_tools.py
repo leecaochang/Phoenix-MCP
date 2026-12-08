@@ -45,7 +45,7 @@ from custom_components.phoenix_mcp.health.fixes import HEALTH_TOOLS, health_call
 from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.policy_engine import device_registry_entries
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 from matter_server.common.models import (
     NetworkTopology, NetworkTopologyConnection, NetworkTopologyNode, TopologyDirectionInfo,
@@ -171,7 +171,7 @@ EVERYTHING = ("switch", "light", "binary_sensor", "sensor", "select", "button", 
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 class _Approvals:
@@ -189,12 +189,12 @@ class _Approvals:
         self.pending = value
 
     def get_settings(self):
-        return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+        return SimpleNamespace(notify_on_approval=True)
 
 
 def _approval_data() -> tuple[PhoenixData, _Approvals]:
     store = _Approvals()
-    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None), store
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock()), store
 
 
 async def _call(hass: HomeAssistant, tool: str, args: dict, key: AccessKeyRecord,

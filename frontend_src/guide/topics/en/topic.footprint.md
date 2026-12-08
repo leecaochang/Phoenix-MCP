@@ -7,7 +7,7 @@ Related: [What leaves your home](guide:topic.security#leaves-home), [What's stor
 
 ## The code you install {#code}
 
-You install Phoenix from its GitHub repository, through the [Marketplace](guide:topic.install#marketplace). MESA, the safety layer Phoenix uses to check changes, ships inside Phoenix.
+You install Phoenix from its GitHub repository, through the [Marketplace](guide:topic.install#marketplace).
 
 Phoenix uses these Python packages from PyPI:
 
@@ -18,7 +18,7 @@ Home Assistant OS and Home Assistant Container already include Babel for Home As
 
 Home Assistant installs maxminddb only for Phoenix, at the exact version Phoenix requires. A new maxminddb release reaches you only with a Phoenix update.
 
-While either of two settings is on, Home Assistant loads a Phoenix script on every page for everyone who signs in. The settings are {{label:settings.agentcliGlobalLabel}} for {{label:shell.agentChat}} and MESA's {{label:settings.injectLabel}}. For someone who isn't an administrator, the script shows nothing and deletes any {{label:shell.agentChat}} conversation left in that browser.
+If {{label:settings.agentcliGlobalLabel}} (for {{label:shell.agentChat}}) or {{label:settings.injectLabel}} is on, Home Assistant loads a Phoenix script on every page for everyone who signs in. For someone who isn't an administrator, the script shows nothing and deletes any {{label:shell.agentChat}} conversation left in that browser.
 
 Phoenix itself never downloads code. The only files it downloads hold data, such as the Security Checkup's location data, which Phoenix reads and never runs.
 

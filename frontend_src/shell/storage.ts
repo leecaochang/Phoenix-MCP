@@ -14,7 +14,7 @@ import { readPhoneLayout, type PhoneLayout } from "./phoneLayout";
 import type { DisplayMode } from "../ui/ActionButton";
 
 export type Env = "desktop" | "mobile";
-export const WORKSPACE_IDS = ["accessKeys", "approvals", "changes", "mesa", "logs", "health", "settings", "my"] as const;
+export const WORKSPACE_IDS = ["accessKeys", "approvals", "changes", "guardrails", "logs", "health", "settings", "my"] as const;
 export type WorkspaceId = (typeof WORKSPACE_IDS)[number];
 
 /** Whether a workspace is offered at all: Health only while Health Checkup is on in Settings. */

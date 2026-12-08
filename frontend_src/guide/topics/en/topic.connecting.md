@@ -118,7 +118,7 @@ Only administrators can use the Home Assistant set of AI tools. It reaches any e
 
 If you switch an app from the Home Assistant set of AI tools to Phoenix's, it sees Phoenix's tool names instead of Home Assistant's. Phoenix has no tools for setting up integrations or reading the full log.
 
-On `/api/mcp`, tools from Home Assistant's other sets of AI tools don't pass through Phoenix. The key, approvals, MESA, and the audit log don't cover them. When two sets use the same tool name, Home Assistant adds a prefix such as `phoenix-mcp__`.
+On `/api/mcp`, tools from Home Assistant's other sets of AI tools don't pass through Phoenix. The key, approvals, guardrails, and the audit log don't cover them. When two sets use the same tool name, Home Assistant adds a prefix such as `phoenix-mcp__`.
 
 ## When it doesn't connect {#problems}
 

@@ -11,7 +11,7 @@
 
 Phoenix MCP funktioniert anders als andere MCP-Server für Home Assistant. Statt mit vollem Zugriff zu starten, beginnt es ganz ohne Zugriff. Du erstellst für jede Aufgabe einen Zugriffsschlüssel, und der Schlüssel erreicht nur die Tools und Entitäten, die du auswählst. Für einen Agenten sieht eine Entität, die er nicht erreichen kann, genauso aus wie eine, die nicht existiert.
 
-Eine zusätzliche Sicherheitsebene, [MESA](https://github.com/leecaochang/mesa-core), kann eine Entität auf Bestätigung beschränken oder komplett sperren, ganz gleich, was ein Zugriffsschlüssel erlaubt. Agenten brauchen nie ein langlebiges Zugriffstoken (LLAT), das ihnen vollen Zugriff auf dein Konto geben würde.
+Leitplanken können eine Entität, ein Gerät, einen Bereich oder eine Integration auf Bestätigung beschränken, schreibschützen oder vor allen Agenten ausblenden, ganz gleich, was ein Zugriffsschlüssel erlaubt. Agenten brauchen nie ein langlebiges Zugriffstoken (LLAT), das ihnen vollen Zugriff auf dein Konto geben würde.
 
 - Änderungen lassen sich vorab ansehen und genehmigen, und die meisten können rückgängig gemacht werden.
 - Entwickelt, um Tool-Aufrufe zu minimieren, damit komplexe Abfragen schneller fertig sind.
@@ -25,7 +25,7 @@ Eine zusätzliche Sicherheitsebene, [MESA](https://github.com/leecaochang/mesa-c
 
 Phoenix MCP läuft vollständig in Home Assistant, ganz ohne separaten Dienst, den du bereitstellen müsstest. Es funktioniert mit 27 API-Anbietern, darunter lokale Server wie Ollama, llama.cpp und vLLM, und das Bedienfeld ist in 16 Sprachen verfügbar.
 
-Eine geführte Einrichtung bringt dich in wenigen Minuten von der Installation zu einem funktionierenden Agenten. Dahinter stehen 184 Tools zum Lesen, Steuern und Erstellen deiner Konfiguration. Das Bedienfeld nutzt eine vertraute Fensteroberfläche. Die vollständige Dokumentation ist integriert.
+Eine geführte Einrichtung bringt dich in wenigen Minuten von der Installation zu einem funktionierenden Agenten. Dahinter stehen 178 Tools zum Lesen, Steuern und Erstellen deiner Konfiguration. Das Bedienfeld nutzt eine vertraute Fensteroberfläche. Die vollständige Dokumentation ist integriert.
 
 ## Screenshots
 

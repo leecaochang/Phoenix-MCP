@@ -1,6 +1,6 @@
 """Registration of the optional in-context injectors (panel.py).
 
-async_sync_mesa_inject and async_sync_agentchat_inject add their extra ES-module URL
+async_sync_rule_buttons and async_sync_agentchat_inject add their extra ES-module URL
 only when the matching setting is on AND the HA version meets the soft baseline, and
 remove it when the setting is toggled off. The DOM injection itself is frontend code;
 this file covers the registration gate, on Home Assistant's real frontend and its own
@@ -24,8 +24,8 @@ from custom_components.phoenix_mcp.access_key_store import GlobalSettings
 # Per injector: its sync and remove functions, its base URL, the hass.data key holding
 # the URL it registered, and the setting that turns it on.
 _KINDS = {
-    "mesa": (panel_mod.async_sync_mesa_inject, panel_mod.remove_mesa_inject,
-             panel_mod._INJECT_JS_URL, panel_mod._INJECT_REGISTERED_URL_KEY, "mesa_inject_enabled"),
+    "rules": (panel_mod.async_sync_rule_buttons, panel_mod.remove_rule_buttons,
+             panel_mod._INJECT_JS_URL, panel_mod._INJECT_REGISTERED_URL_KEY, "rule_buttons_enabled"),
     "agentchat": (panel_mod.async_sync_agentchat_inject, panel_mod.remove_agentchat_inject,
                   panel_mod._AGENTCHAT_JS_URL, panel_mod._AGENTCHAT_REGISTERED_URL_KEY, "agentcli_global"),
 }
@@ -87,7 +87,7 @@ async def test_sync_skips_below_version_baseline(hass: HomeAssistant, modules: U
     """A floor above the running Home Assistant withholds the injector."""
     sync, _remove, base, key, _setting = _KINDS[kind]
     _settings(hass, kind, True)
-    with patch.object(panel_mod, "MESA_INJECT_MIN_HA", "9999.1.0"):
+    with patch.object(panel_mod, "RULE_BUTTONS_MIN_HA", "9999.1.0"):
         await sync(hass)
     assert _ours(modules, base) == set()
     assert key not in hass.data
@@ -129,7 +129,7 @@ def test_version_gate_actually_compares():
 
     assert panel_mod._inject_version_ok() is True
 
-    with patch.object(panel_mod, "MESA_INJECT_MIN_HA", "9999.1.0"):
+    with patch.object(panel_mod, "RULE_BUTTONS_MIN_HA", "9999.1.0"):
         assert panel_mod._inject_version_ok() is False
 
 
@@ -143,7 +143,7 @@ def test_version_gate_fails_open_on_an_unparseable_baseline():
     """
     from custom_components.phoenix_mcp import panel as panel_mod
 
-    with patch.object(panel_mod, "MESA_INJECT_MIN_HA", "not-a-version"):
+    with patch.object(panel_mod, "RULE_BUTTONS_MIN_HA", "not-a-version"):
         assert panel_mod._inject_version_ok() is True
 
 
@@ -154,9 +154,9 @@ def test_the_baseline_is_below_the_home_assistant_under_test():
     from awesomeversion import AwesomeVersion
     from homeassistant.const import __version__ as ha_version
 
-    from custom_components.phoenix_mcp.const import MESA_INJECT_MIN_HA
+    from custom_components.phoenix_mcp.const import RULE_BUTTONS_MIN_HA
 
-    assert AwesomeVersion(ha_version) >= AwesomeVersion(MESA_INJECT_MIN_HA)
+    assert AwesomeVersion(ha_version) >= AwesomeVersion(RULE_BUTTONS_MIN_HA)
 
 
 def test_module_graph_revision_matches_entry_url(tmp_path):

@@ -43,7 +43,7 @@ const { apiMock } = vi.hoisted(() => {
     kill_switch: false, disable_all_logging: false, log_allowed: true,
     log_denied: true, log_rate_limited: true, log_entity_names: true,
     log_client_ip: true, notify_on_rate_limit: false, notify_on_approval: true,
-    audit_flush_interval: 15, audit_log_maxlen: 10000, mesa_mode: "advisory",
+    audit_flush_interval: 15, audit_log_maxlen: 10000, rule_buttons_enabled: false,
     agentcli_global: true,
   };
   const apiMock = {
@@ -58,6 +58,7 @@ const { apiMock } = vi.hoisted(() => {
     listApprovals: async () => ({ approvals: [], total: 3 }),
     getApproval: async () => approval,
     getEntityHints: async () => ({ entity_hints: {} }),
+    getRules: async () => ({ rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} }, unreadable: null, integration_names: {} }),
     // Agent Chat is on the toolbar only with a provider to talk to.
     getAgentCliProviders: async () => ({ instances: [{ id: "p1", kind: "anthropic", name: "Claude", model: "model-1" }], default_instance_id: "p1" }),
     // One branch, so the tree has a triangle to open.
@@ -163,8 +164,8 @@ describe("Access Keys", () => {
   });
 
   it("keeps the archived window out of the phone stack and Workspace Options until Show Archived is on", () => {
-    expect(windowAvailable("archivedAccessKeys", null, null)).toBe(false);
-    expect(windowAvailable("archivedAccessKeys", null, null, true)).toBe(true);
+    expect(windowAvailable("archivedAccessKeys", null)).toBe(false);
+    expect(windowAvailable("archivedAccessKeys", null, true)).toBe(true);
     expect(WORKSPACES.accessKeys.toolWindows).toContain("archivedAccessKeys");
   });
 

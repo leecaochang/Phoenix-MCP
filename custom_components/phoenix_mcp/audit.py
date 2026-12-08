@@ -62,7 +62,7 @@ _INTERNAL_SOURCES = frozenset({
     HEALTH_CLIENT_IP,
 })
 # Payload keys that hold entity IDs, hidden with the resource when Log entity IDs is off, and
-# the endings of keys that name one (a MESA profile's presence_entity).
+# the endings of keys that name one (a presence_entity).
 _ENTITY_KEYS = frozenset({"entity_id", "entity_ids", "entity", "entities"})
 _ENTITY_KEY_ENDINGS = ("_entity", "_entities", "_entity_id", "_entity_ids")
 # Longer than any written IPv6 address with a zone, so a long text is never parsed.
@@ -211,7 +211,7 @@ def _scrubbed_payload(payload: Any) -> str | None:
             text_form = value is None
             value = payload if text_form else value
         else:
-            # Values that are not JSON (a datetime in a MESA event) keep their text form.
+            # Values that are not JSON (a datetime in an event) keep their text form.
             text_form = False
             value = json.loads(json.dumps(payload, default=str))
         clean = sanitized(value, max_bytes=CONVERSATION_LOG_SCAN_BYTES, scan_chars=AUDIT_PAYLOAD_SCAN_CHARS)
@@ -242,7 +242,7 @@ class AuditEntry:
     client_ip: str
     pass_through: bool = False
     payload: str | None = None
-    # True when MESA waved this action through under advisory mode (a confirm/
+    # Rows written before the guardrails replaced MESA: True when MESA's advisory mode let a confirm/
     # read_only-by-nature entity proceeded with a warning instead of being gated).
     mesa_advisory: bool = False
     # Name of the access key's active settings preset at request time.

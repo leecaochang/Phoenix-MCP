@@ -11,7 +11,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.file import WriteError
 
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 from custom_components.phoenix_mcp.edition import RECOVERY_ADAPTERS
 from custom_components.phoenix_mcp.config_recovery import ConfigurationRecovery, ConfigurationRecoveryError
@@ -28,7 +28,7 @@ from homeassistant.util.dt import utcnow
 
 
 def data():
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 async def test_failed_save_keeps_barrier_and_no_active_claim():

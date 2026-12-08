@@ -9,7 +9,7 @@ from homeassistant.core import HomeAssistant
 
 from .access_key_store import AccessKeyRecord, is_health
 from .const import (
-    CALL_SERVICE_NO_TARGET_CAPS, CAP_DENY, HEALTH_SECURITY_FIX_TOOL, HOME_COMPANION_TOOLS, MESA_APPROVED_EXECUTOR,
+    CALL_SERVICE_NO_TARGET_CAPS, CAP_DENY, HEALTH_SECURITY_FIX_TOOL, HOME_COMPANION_TOOLS, RULE_APPROVED_EXECUTOR,
 )
 from .health.agent import finding_tool, security_fix_tool
 from .health.fixes import HEALTH_TOOLS
@@ -18,7 +18,6 @@ from .helpers import content_hash
 from .capability import access_key_has_write_scope, effective_cap
 from .home_companion import is_companion, internal_turn, wrapper_tool
 from .household_authority import household_tool_access
-from .mesa_tools import mesa_tool_defs
 from .tool_defs import (
     _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _NATIVE_TOOL_NAMES, _NATIVE_TOOL_PUBLIC_TO_INTERNAL,
     _SYSTEM_TOOL_DEFS, _TOOL_ANNOTATIONS,
@@ -37,7 +36,7 @@ def _catalog_fingerprint() -> str:
     """Hash every tool name and inputSchema this build defines."""
     catalog = [
         (d["name"], d.get("inputSchema"))
-        for d in (*_ENTITY_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *mesa_tool_defs())
+        for d in (*_ENTITY_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *_SYSTEM_TOOL_DEFS)
     ]
     return content_hash(sorted(catalog, key=lambda row: row[0]))[:16]
 
@@ -48,12 +47,11 @@ _TOOL_CATALOG_FINGERPRINT = _catalog_fingerprint()
 def tool_catalog_counts() -> dict[str, int]:
     """Return the tool counts from the registry, the one definition.
 
-    Native means HA's domain-prefixed tool names; additional is everything else, mesa_*
-    included.
+    Native means HA's domain-prefixed tool names; additional is everything else.
     """
     names = {
         d["name"]
-        for d in (*_ENTITY_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *mesa_tool_defs())
+        for d in (*_ENTITY_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *_SYSTEM_TOOL_DEFS)
     }
     native = names & set(_NATIVE_TOOL_NAMES.values())
     return {"total": len(names), "native": len(native), "additional": len(names - native)}
@@ -164,8 +162,8 @@ async def run_security_fix(arguments: dict, access_key: Any, hass: HomeAssistant
     return await _SECURITY_FIX[0](arguments, access_key, hass, data, request_id, client_ip)
 
 
-# Approved executors with no published tool: the MESA confirm re-run and the Health-only repair.
-_EXECUTORS_WITHOUT_TOOL = frozenset({MESA_APPROVED_EXECUTOR, HEALTH_SECURITY_FIX_TOOL})
+# Approved executors with no published tool: the Confirm guardrail re-run and the Health-only repair.
+_EXECUTORS_WITHOUT_TOOL = frozenset({RULE_APPROVED_EXECUTOR, HEALTH_SECURITY_FIX_TOOL})
 
 
 def _register_executor(tool_name: str, fn: Any) -> None:
@@ -237,7 +235,7 @@ def _register_tool(name: str, handler: Any, /, **bound: Any) -> None:
 
 _TOOL_DEFS_BY_NAME: dict[str, dict] = {
     definition["name"]: definition
-    for definition in (*_ENTITY_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *mesa_tool_defs())
+    for definition in (*_ENTITY_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *_NATIVE_TOOL_DEFS)
 }
 # Registry names of the defined tools: a native tool registers under its internal name.
 _DEFINED_HANDLER_NAMES: frozenset[str] = frozenset(
@@ -272,9 +270,8 @@ def build_mcp_tool_list(access_key: AccessKeyRecord, data: PhoenixData) -> list[
     announce_all = getattr(access_key, "announce_all_tools", False) and not is_companion(access_key)
     has_write = access_key_has_write_scope(access_key)
     hass = getattr(data, "hass", None)
-    mesa_defs = mesa_tool_defs() if getattr(data, "mesa", None) is not None else []
     out = []
-    for d in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS) + mesa_defs:
+    for d in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS):
         if household_tool_access(d["name"]) and (announce_all or _tool_is_announced(d, access_key, has_write, cast(Any, hass))):
             out.append({k: v for k, v in d.items() if k not in ("cap", "caps", "caps_any", "requires")})
     if is_companion(access_key):

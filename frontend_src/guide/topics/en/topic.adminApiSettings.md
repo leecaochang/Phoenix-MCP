@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.adminApiSettings", "title": "Settings and System Endpoints", "parent": "topic.adminApi", "order": 50, "keywords": ["settings", "configuration", "system", "wipe", "reset", "info", "version", "catalog", "translation"], "sectionKeywords": { "settings": ["PATCH", "settings object"], "settings-read": ["computed fields", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["validation", "side effects"], "writable-settings": ["default", "range", "clamped", "kill_switch", "mesa_mode"], "api-only": ["shadow", "tool review", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["delete everything", "factory reset", "WIPE", "wipe_core", "wipe_providers", "wipe_mesa"], "confirmations": ["confirm", "confirmation"], "info": ["version", "tool count", "home_companion_reach"], "catalog": ["language", "locale", "strings", "translation"], "audit": ["request log", "audit log", "filter"], "conversations": ["Conversation Log", "transcript", "history"], "voice-pipeline": ["Assist pipeline", "voice assistant", "preferred assistant"], "ai-task": ["AI Task", "data generation", "image generation", "default entity", "image_preferred"], "routing": ["command routing", "recognition", "preview", "statistics", "request budget", "decision provider"] }, "covers": ["custom_components/phoenix_mcp/admin/settings.py", "custom_components/phoenix_mcp/access_key_store.py", "custom_components/phoenix_mcp/const.py"] }
+{ "id": "topic.adminApiSettings", "title": "Settings and System Endpoints", "parent": "topic.adminApi", "order": 50, "keywords": ["settings", "configuration", "system", "wipe", "reset", "info", "version", "catalog", "translation"], "sectionKeywords": { "settings": ["PATCH", "settings object"], "settings-read": ["computed fields", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["validation", "side effects"], "writable-settings": ["default", "range", "clamped", "kill_switch", "rule_buttons_enabled"], "api-only": ["shadow", "tool review", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["delete everything", "factory reset", "WIPE", "wipe_core", "wipe_providers", "wipe_rules"], "confirmations": ["confirm", "confirmation"], "info": ["version", "tool count", "home_companion_reach"], "catalog": ["language", "locale", "strings", "translation"], "audit": ["request log", "audit log", "filter"], "conversations": ["Conversation Log", "transcript", "history"], "voice-pipeline": ["Assist pipeline", "voice assistant", "preferred assistant"], "ai-task": ["AI Task", "data generation", "image generation", "default entity", "image_preferred"], "routing": ["command routing", "recognition", "preview", "statistics", "request budget", "decision provider"] }, "covers": ["custom_components/phoenix_mcp/admin/settings.py", "custom_components/phoenix_mcp/access_key_store.py", "custom_components/phoenix_mcp/const.py"] }
 ---
 Use these endpoints to read and change Phoenix's global settings, clear its data, and read its logs, version, and routing counters. Every endpoint follows the rules in the [Admin API](guide:topic.adminApi) overview.
 
@@ -39,10 +39,9 @@ An accepted change has these effects:
 - Turning `kill_switch` on drops open OAuth sign-in periods and sign-ins waiting for approval. Approved sign-ins stay, paused.
 - Turning `kill_switch` on also cancels a running Health scan and ends all Health access.
 - Turning `kill_switch` off opens the agent routes again.
-- Phoenix applies `mesa_mode` straight away.
 - While `kill_switch` is on, the {{label:settings.voiceCard}} only replies that it's unavailable, the {{label:settings.aiTaskCard}} entities are unavailable, and {{label:settings.assistCard}} offers no tools.
 - A change to a `voice_agent_`, `ai_task_`, or `ai_image_` setting applies to that feature straight away. A change to `decision_provider_id` also applies to {{label:settings.aiTaskCard}}.
-- `mesa_inject_enabled` and `agentcli_global` take effect on the next full page load.
+- `rule_buttons_enabled` and `agentcli_global` take effect on the next full page load.
 
 The audit log records the change with each changed setting's old and new value. The response is the same as for a read.
 
@@ -52,7 +51,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.unknownFields` | A field isn't writable, such as `voice_agent_pipeline_id`. `message_params` has `fields`. |
 | 400 | `invalid_request` | `adminError.booleanRequired` | A boolean setting has a value other than `true` or `false`. `message_params` has `field`. |
-| 400 | `invalid_request` | `adminError.valueAllowed` | One of these settings has a value that isn't allowed: `mesa_mode`, a style, a detail level, a routing mode, `audit_flush_interval`, or `audit_log_maxlen`. `message_params` has `field` and `values`. |
+| 400 | `invalid_request` | `adminError.valueAllowed` | `audit_flush_interval`, `audit_log_maxlen`, or a style, detail level, or routing mode setting has a value that isn't allowed. `message_params` has `field` and `values`. |
 | 400 | `invalid_request` | `adminError.integerRequired` | `audit_flush_interval`, `audit_log_maxlen`, `agentcli_memory_chars`, `agentcli_max_iterations`, or `provider_catalog_refresh_hours` can't be read as an integer. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` isn't a list, repeats a language, or names one other than an installed Assist language, `zh-Hans`, or `zh-Hant`. |
 | 400 | `invalid_request` | `adminError.conversationLimitInvalid` | A Conversation Log limit, `command_routing_timeout_ms`, `decision_timeout_ms`, or `decision_request_budget` isn't a JSON integer or is out of range. `message_params` has `field`, `min`, and `max`. |
@@ -85,8 +84,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | `conversation_log_max_entries` | integer, 1 to 2,000 | 100 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-entries). |
 | `conversation_log_max_days` | integer, 1 to 365 | 7 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-days). |
 | `conversation_log_max_mb` | integer, 1 to 250 (decimal MB) | 25 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size). |
-| `mesa_mode` | `off`, `advisory`, or `enforced` | `advisory` | See [{{label:workspace.safety}}](guide:window.settingsSafety#mesa-mode). |
-| `mesa_inject_enabled` | boolean | `false` | Takes effect on the next full page load. See [{{label:workspace.general}}](guide:window.settingsGeneral#inject). |
+| `rule_buttons_enabled` | boolean | `false` | Takes effect on the next full page load. See [{{label:workspace.general}}](guide:window.settingsGeneral#inject). |
 | `access_key_presets_enabled` | boolean | `false` | Turning it on gives each key without presets a Default preset. See [{{label:workspace.general}}](guide:window.settingsGeneral#presets). |
 | `agentcli_global` | boolean | `true` | Takes effect on the next full page load. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global). |
 | `health_enabled` | boolean | `true` | Turning it off ends every administrator's Health access and stops a running scan. See [Health Checkup Endpoints](guide:topic.adminApiHealth). |
@@ -159,7 +157,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 Deletes Phoenix's data, by scope. This can't be undone.
 
 ```json
-{"confirm": "WIPE", "wipe_core": true, "wipe_providers": true, "wipe_mesa": false}
+{"confirm": "WIPE", "wipe_core": true, "wipe_providers": true, "wipe_rules": false}
 ```
 
 | Field | Type | Notes |
@@ -167,7 +165,7 @@ Deletes Phoenix's data, by scope. This can't be undone.
 | `confirm` | string | Required. Exactly `"WIPE"`. |
 | `wipe_core` | boolean | Default `true`. |
 | `wipe_providers` | boolean | Default `true`. |
-| `wipe_mesa` | boolean | Default `false`. |
+| `wipe_rules` | boolean | Default `false`. |
 
 A missing flag, or one that isn't a boolean, uses its default. So `{"confirm": "WIPE"}` alone wipes core data and provider accounts.
 
@@ -183,11 +181,11 @@ A missing flag, or one that isn't a boolean, uses its default. So `{"confirm": "
 - {{label:settings.healthLabel}} data: reports, settings, exclusions, ignored findings, verdicts, Health access, and {{label:health.placesTitle}}. A running scan stops.
 - The Phoenix Assist pipeline.
 
-Afterward, Phoenix applies the restored defaults, for example to MESA mode, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and what it adds to Home Assistant's pages. If the agent routes were off, Phoenix opens them.
+Afterward, Phoenix applies the restored defaults, for example to the {{label:settings.voiceCard}}, to {{label:settings.aiTaskCard}}, and to what it adds to Home Assistant's pages. If the agent routes were off, Phoenix opens them.
 
 `wipe_providers` clears every conversation and decision account with their API keys, along with the settings that use them. Those are the provider and model of the {{label:settings.voiceCard}} and {{label:settings.aiTaskCard}}, plus the decision account in use and its default. Shadow observation, tool review, and every `hybrid` mode turn off too.
 
-`wipe_mesa` clears every MESA profile and dismissed suggestion.
+`wipe_rules` deletes every guardrail. The starter guardrails don't come back, so no guardrail applies afterward. It also repairs a guardrails file that Phoenix can't read.
 
 No flag clears configuration recovery records, the calendar write journal, or dashboard resource records. To remove a resolved recovery record, use [Review and delete](guide:topic.adminApiApprovals#recovery-review).
 
@@ -198,7 +196,7 @@ The response is `204` with no body.
 | 400 | `invalid_request` | `adminError.wipeConfirmationRequired` | `confirm` isn't exactly `"WIPE"`. |
 | 409 | `conflict` | `adminError.approvalWipeInProgress` | An approval is running. Wait for it to finish. Only with `wipe_core`. |
 | 409 | `conflict` | `adminError.approvalWipeExecutionUncertain` | An approval might have applied without reporting back. Check its result first. Only with `wipe_core`. |
-| 503 | `service_unavailable` | `adminError.mesaSaveFailed` | Phoenix couldn't save the MESA change. Only with `wipe_mesa`. |
+| 503 | `service_unavailable` | `adminError.rulesSaveFailed` | Phoenix couldn't save the change. Only with `wipe_rules`. |
 
 Related: [Safety settings](guide:window.settingsSafety#data-management)
 
@@ -266,7 +264,7 @@ Pages through the log of agent requests, newest first.
 
 The response has `entries` and `total`. Each entry has `request_id`, `timestamp`, `access_key_id`, `access_key_name`, `method`, `resource`, `outcome`, `client_ip`, and `pass_through`.
 
-It might also have `payload`, `mesa_advisory`, `preset`, `stale_tools_advisory`, `ha_user_id`, and `originating_access_key_id`.
+An entry might also have `payload`, `preset`, `stale_tools_advisory`, `ha_user_id`, and `originating_access_key_id`. An entry that an earlier version of Phoenix wrote might also have `mesa_advisory`, which Phoenix no longer sets.
 
 Entries for requests from an OAuth sign-in also have `oauth_app`, with that sign-in's `name` and `host`.
 

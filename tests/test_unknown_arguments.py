@@ -189,8 +189,8 @@ async def test_service_omission_refuses_implicit_domain_fanout(hass, extra):
 
     hass.services.async_register('light', 'turn_on', record)
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode='off')
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
     _, outcome, _ = await _call_tool('call_service', {
         'service': {'domain': 'light', 'name': 'turn_on'}, **extra,
     }, access_key(pass_through=True), hass, data)

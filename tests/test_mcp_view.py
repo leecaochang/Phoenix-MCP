@@ -2597,8 +2597,8 @@ async def test_call_service_cover_toggle_denied_without_physical_control(hass):
     access_key, _ = _make_access_key(permissions=perms)
     access_key.cap_physical_control = "deny"
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _tool_call_service(
         {"service": {"domain": "cover", "name": "toggle"}, "targets": [{"kind": "entity", "ids": ["cover.g"]}]},
@@ -2863,13 +2863,13 @@ async def test_turn_on_confirm_creates_real_approval_then_executor_actuates(hass
             self._p = v
 
         def get_settings(self):
-            return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+            return SimpleNamespace(notify_on_approval=True)
 
     access_key = _make_physical_access_key("confirm")
     store = _ApprStore()
     from custom_components.phoenix_mcp.access_key_store import GlobalSettings
-    store.get_settings = lambda: GlobalSettings(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings = lambda: GlobalSettings()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
     hass.data[DOMAIN] = data
 
     er.async_get(hass).async_get_or_create("lock", "test", "front_door", suggested_object_id="front_door")
@@ -2916,7 +2916,7 @@ async def test_turn_on_confirm_creates_real_approval_then_executor_actuates(hass
 def _inline_wait_data(pending_records: list) -> PhoenixData:
     store = MagicMock()
     store.get_pending_approvals.return_value = pending_records
-    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
 
 def _approval_record(status: str, *, result=None, closure_reason=None) -> dict:
@@ -3459,8 +3459,8 @@ async def test_call_service_surfaces_validation_error_as_invalid_request(hass):
 
     access_key, _ = _make_access_key(pass_through=True)
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _execute_call_service(
         {
@@ -3515,8 +3515,8 @@ async def test_call_service_surfaces_schema_rejection_as_invalid_request(hass):
 
     access_key, _ = _make_access_key(pass_through=True)
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _execute_call_service(
         {
@@ -3595,8 +3595,8 @@ async def test_call_service_service_not_found_stays_generic_forbidden(hass):
 
     access_key, _ = _make_access_key(pass_through=True)
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _execute_call_service(
         {
@@ -3635,8 +3635,8 @@ async def test_call_service_service_not_found_hints_verbs_for_core_domain(hass):
     access_key, _ = _make_access_key(pass_through=True)
     access_key.cap_physical_control = "allow"
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _execute_call_service(
         {
@@ -3680,8 +3680,8 @@ async def test_no_target_reload_executes_bare_without_entity_flattening(hass):
     access_key, _ = _make_access_key()
     access_key.cap_yaml_edit = "allow"
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _execute_call_service(
         {"domain": "automation", "service": "reload"},
@@ -3709,8 +3709,8 @@ async def test_no_target_reload_denied_without_cap_yaml_edit(hass):
     access_key, _ = _make_access_key()
     access_key.cap_yaml_edit = "deny"
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _tool_call_service(
         {"service": {"domain": "automation", "name": "reload"}},
@@ -3744,7 +3744,7 @@ async def test_no_target_reload_pending_under_confirm(hass):
             self._p = v
 
         def get_settings(self):
-            return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+            return SimpleNamespace(notify_on_approval=True)
 
     called: list = []
 
@@ -3756,7 +3756,7 @@ async def test_no_target_reload_pending_under_confirm(hass):
     access_key, _ = _make_access_key()
     access_key.cap_yaml_edit = "confirm"
     store = _ApprStore()
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _tool_call_service(
         {"service": {"domain": "automation", "name": "reload"}},
@@ -3780,8 +3780,8 @@ async def test_dry_run_no_target_reload_predicts_cap_yaml_edit(hass):
     access_key.cap_search = "allow"
     access_key.cap_yaml_edit = "confirm"
     store = MagicMock()
-    store.get_settings.return_value = MagicMock(mesa_mode="off")
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    store.get_settings.return_value = MagicMock()
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
     result, outcome, _res = await _tool_dry_run_service(
         {"service": {"domain": "automation", "name": "reload"}}, access_key, hass, data,

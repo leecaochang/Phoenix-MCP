@@ -11,7 +11,7 @@ import { ConversationBehaviorControls } from "./ConversationBehaviorControls";
 
 // AI Task settings. Registers Phoenix MCP as a Home Assistant AI Task entity ("Phoenix MCP AI
 // Task") so ai_task.generate_data can target Phoenix MCP and run its own model on the chosen
-// access key's scope, with MESA safety, approvals, and audit. Independent of the Voice
+// access key's scope, with guardrails, approvals, and audit. Independent of the Voice
 // Agent and the Assist tool provider; needs an access key, an Agent Chat provider account, a model.
 //
 // Enable and Use as Default apply directly, as accepted for Settings. Home Assistant has one

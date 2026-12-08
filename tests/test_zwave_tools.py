@@ -40,7 +40,7 @@ from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 FIXTURES = Path(__file__).parent / "fixtures" / "zwave"
 CONTROLLER, PLUG, LIGHT, DOOR, PUMP, PATH = 1, 102, 2, 53, 32, 52
@@ -184,15 +184,15 @@ class _Approvals:
         self.pending = value
 
     def get_settings(self):
-        return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+        return SimpleNamespace(notify_on_approval=True)
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 def _approval_data() -> PhoenixData:
-    return PhoenixData(store=_Approvals(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    return PhoenixData(store=_Approvals(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 async def _call(hass: HomeAssistant, tool: str, args: dict, key, data=None) -> tuple[Any, str]:

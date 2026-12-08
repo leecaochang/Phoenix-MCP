@@ -1,7 +1,7 @@
 ---
 { "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "发行版", "Marketplace", "市场", "YAML", "文件", "升级"], "sectionKeywords": { "adds": ["写入文件", "能力", "核心配置", "健康检查修复", "徽章", "调试日志", "升级", "角色", "立即生效"], "switch": ["安装", "从链接添加", "GitHub 链接", "卸载", "修复项"], "back": ["降级", "Marketplace 发行版"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
 ---
-Phoenix MCP Pro 是 Phoenix MCP 的一个发行版，通过 GitHub 链接添加到 Marketplace 后安装。它增加了 Marketplace 发行版没有的工具，例如写入文件以及更改 YAML 配置和 ESPHome 设备文件。访问密钥、权限、MESA 和审批在两个发行版中的工作方式相同。
+Phoenix MCP Pro 是 Phoenix MCP 的一个发行版，通过 GitHub 链接添加到 Marketplace 后安装。它增加了 Marketplace 发行版没有的工具，例如写入文件以及更改 YAML 配置和 ESPHome 设备文件。访问密钥、权限、护栏和审批在两个发行版中的工作方式相同。
 
 ## Pro 增加了什么 {#adds}
 

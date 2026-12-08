@@ -21,7 +21,7 @@ Phoenix 的传感器会继续计数，通知仍会到达。
 
 ### {{label:settings.logDeniedLabel}} {#log-denied}
 
-记录被拒绝、格式错误、不受支持或指向不存在内容的请求。MESA 阻止也计在这里。默认开启。
+记录被拒绝、格式错误、不受支持或指向不存在内容的请求。被护栏拒绝的请求也计在这里。默认开启。
 
 ### {{label:settings.logRateLimitedLabel}} {#log-rate-limited}
 

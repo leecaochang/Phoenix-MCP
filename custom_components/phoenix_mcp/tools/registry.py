@@ -1,4 +1,4 @@
-"""Entity and device registry edits, removals and their MESA decisions."""
+"""Entity and device registry edits, removals and their guardrail decisions."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from homeassistant.config_entries import RELOAD_AFTER_UPDATE_DELAY
 
 from ..access_key_store import AccessKeyRecord
 from ..const import (
-    CAP_CONFIRM, CAP_DENY, DELETE_ENTITY_MAX_BATCH, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES, MESA_MODE_OFF,
+    CAP_CONFIRM, CAP_DENY, DELETE_ENTITY_MAX_BATCH, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES,
     SENSOR_DISPLAY_PRECISION_MAX, SET_DEVICE_MAX_BATCH, SET_ENTITY_MAX_BATCH,
 )
 from ..data import PhoenixData
@@ -33,9 +33,9 @@ from ..device_semantics import (
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..redaction import _scrub_log_text, redact_diagnostics
-from ..mesa import (
-    gated_area_moves, evaluate_registry_action, fire_mesa_blocked_event, RegistryMesaDecision,
-    unresolved_context_refused, UNRESOLVED_CONTEXT_WARNING,
+from ..rules_gate import (
+    gated_area_moves, evaluate_registry_action, fire_rule_blocked_event, RegistryDecision,
+    unresolved_context_refused,
 )
 from ..policy_engine import (
     device_cascade_entity_ids, device_config_entry_ids, device_read_check, Permission,
@@ -43,7 +43,7 @@ from ..policy_engine import (
 )
 from ..request_authority import AuthorityChangedError, check_request_authority, mark_dispatch_started
 from ..tool_common import (
-    _add_mesa_advisory, _CAP_FORBIDDEN_MESSAGE, _create_registry_mesa_approval, _gate, _record_version, _record_versions, _restore_ctx, _tool_error, _tool_refused_before_write, _tool_success, unknown_category_message, unknown_label_message,
+    _CAP_FORBIDDEN_MESSAGE, _create_registry_rule_approval, _gate, _record_version, _record_versions, _restore_ctx, _tool_error, _tool_refused_before_write, _tool_success, unknown_category_message, unknown_label_message,
 )
 from ..request_authority import _approved_exec_ctx
 from ..tool_contracts import handler_arguments, normalize_tool_args
@@ -480,7 +480,7 @@ def _set_entity_args_error(
     return None
 
 
-_REGISTRY_MESA_FINGERPRINT = "_registry_mesa_fingerprint"
+_REGISTRY_RULE_FINGERPRINT = "_registry_rule_fingerprint"
 
 
 def _contains_entity_identity(value: Any, entity_id: str) -> bool:
@@ -571,16 +571,16 @@ def _rename_blocker_error(
     )
 
 
-def _registry_mesa_error(
-    entity_id: str, action: str, decision: RegistryMesaDecision
+def _registry_rule_error(
+    entity_id: str, action: str, decision: RegistryDecision
 ) -> tuple[dict, str, str]:
     return (
         _tool_error(
             json.dumps(
                 {
-                    "error": f"MESA blocked entity registry {action}.",
+                    "error": f"The owner's guardrails refused entity registry {action}.",
                     "entity_id": entity_id,
-                    "mesa": {
+                    "rules": {
                         "rule": decision.rule,
                         "reason": decision.reason,
                         "effective_rule": decision.effective_rule,
@@ -595,40 +595,25 @@ def _registry_mesa_error(
     )
 
 
-def _registry_mesa_decision(
+def _registry_rule_decision(
     data: PhoenixData,
     access_key: AccessKeyRecord,
     entity_id: str,
     *,
     action: str,
-    service_data: dict[str, Any] | None = None,
-    session_id: str,
-) -> RegistryMesaDecision | tuple[dict, str, str]:
-    """Resolve MESA fail-closed for a registry identity action."""
+) -> RegistryDecision | tuple[dict, str, str]:
+    """Resolve the guardrails fail-closed for a registry identity action."""
     try:
-        return evaluate_registry_action(
-            data,
-            access_key,
-            entity_id,
-            action=action,
-            service_data=service_data,
-            session_id=session_id,
-        )
-    except Exception:  # a safety resolver failure must block
-        _LOGGER.exception("MESA registry %s evaluation failed for %s", action, entity_id)
+        return evaluate_registry_action(data, access_key, entity_id, action=action)
+    except Exception:  # a guardrail lookup failure must block
+        _LOGGER.exception("Guardrail check for registry %s failed for %s", action, entity_id)
         return (
-            _tool_error("MESA safety evaluation failed; no registry change was made."),
+            _tool_error("The guardrail check failed; no registry change was made."),
             "denied",
             entity_id,
         )
 
 
-# An approval preview never shows MESA's dispatch warning ("proceeding because MESA is
-# in advisory mode"): the action is waiting for approval, not proceeding.
-_ADVISORY_CONFIRM_NOTE = (
-    "MESA marks this action Confirm, but MESA is in Advisory mode, so MESA is not "
-    "what asks for this approval."
-)
 # Capability labels as the panel's English catalog names them, for approval previews.
 _CAP_PREVIEW_LABELS = {
     "cap_registry_write": "Manage entity registry",
@@ -636,80 +621,68 @@ _CAP_PREVIEW_LABELS = {
 }
 
 
-def _mesa_preview(decision: RegistryMesaDecision) -> dict[str, Any]:
-    rule = decision.admin_rule or {}
-    advisory_confirm = (decision.decision == "allow" and rule.get("control_mode") == "confirm"
-                        and rule.get("enforcement_mode") == "advisory")
+def _rule_preview(decision: RegistryDecision) -> dict[str, Any]:
     return {
         "decision": decision.decision,
         "rule": decision.rule,
         "reason": decision.admin_reason,
         "effective_rule": decision.admin_rule,
-        "warnings": [] if advisory_confirm else decision.admin_warnings,
-        **({"note": _ADVISORY_CONFIRM_NOTE} if advisory_confirm else {}),
     }
 
 
-def _approval_reason(access_key: AccessKeyRecord, cap: str, mesa_decision: Any) -> dict[str, str]:
+def _approval_reason(access_key: AccessKeyRecord, cap: str, rule_decision: Any) -> dict[str, str]:
     """The preview's first line: what asks for this approval."""
-    if mesa_decision is not None and getattr(mesa_decision, "decision", None) == "confirm":
-        return {"approval_reason": "MESA requires approval for this action."}
+    if rule_decision is not None and getattr(rule_decision, "decision", None) == "confirm":
+        return {"approval_reason": "A guardrail requires approval for this action."}
     if effective_cap(access_key, cap) == CAP_CONFIRM:
         return {"approval_reason": f"This access key's {_CAP_PREVIEW_LABELS[cap]} capability is set to Confirm."}
     return {}
 
 
-def _entity_mesa_actions(
+def _entity_rule_actions(
     data: PhoenixData, hass: HomeAssistant, entry: Any, args: dict, *, restoring: bool
-) -> list[tuple[str, dict[str, Any]]]:
-    """The MESA actions in one set_entity edit, each with its synthetic parameters.
+) -> list[str]:
+    """The guardrail actions in one set_entity edit.
 
-    Rename, disable, leaving a profiled area and an entry that loosens are actions; other metadata
+    Rename, enable, disable and an area move that loosens the rule are actions; other metadata
     is not, and an edit leaving the state as it is gates nothing.
     """
     if entry is None:
         return []
-    actions: list[tuple[str, dict[str, Any]]] = []
+    actions: list[str] = []
     if isinstance(args.get("new_entity_id"), str):
-        actions.append(("rename", {"new_entity_id": args["new_entity_id"]}))
+        actions.append("rename")
     disabled: bool | None = None
     if "enabled" in args:
         disabled = not args["enabled"]
     elif restoring and "disabled_by" in args:
         disabled = args["disabled_by"] is not None
     if disabled is not None and disabled != (entry.disabled_by is not None):
-        actions.append(("disable" if disabled else "enable", {"enabled": not disabled}))
+        actions.append("disable" if disabled else "enable")
     if "area_id" in args:
         after = args["area_id"] or device_effective_area_id(hass, entry.device_id)
         if gated_area_moves(data, {entry.entity_id: after}):
-            actions.append(("move_area", {}))
+            actions.append("move_area")
     return actions
 
 
-def _entity_mesa_decision(
+def _entity_rule_decision(
     data: PhoenixData,
     access_key: AccessKeyRecord,
     entity_id: str,
-    actions: list[tuple[str, dict[str, Any]]],
-    *,
-    session_id: str,
-) -> RegistryMesaDecision | tuple[dict, str, str]:
-    """The strictest decision across one edit's actions, with every warning."""
-    strictest: RegistryMesaDecision | None = None
-    warnings: list[str] = []
-    for action, service_data in actions:
-        resolved = _registry_mesa_decision(
-            data, access_key, entity_id, action=action,
-            service_data=service_data, session_id=session_id,
-        )
+    actions: list[str],
+) -> RegistryDecision | tuple[dict, str, str]:
+    """The strictest decision across one edit's actions."""
+    strictest: RegistryDecision | None = None
+    for action in actions:
+        resolved = _registry_rule_decision(data, access_key, entity_id, action=action)
         if isinstance(resolved, tuple):
             return resolved
-        warnings.extend(warning for warning in resolved.warnings if warning not in warnings)
         order = ("allow", "confirm", "deny")
         if strictest is None or order.index(resolved.decision) > order.index(strictest.decision):
             strictest = resolved
     assert strictest is not None
-    return dataclasses.replace(strictest, warnings=warnings)
+    return strictest
 
 
 def _registry_write_precheck(
@@ -759,12 +732,12 @@ _SET_DEVICE_UPDATE_ARGUMENTS = frozenset(
     {"name", "area_id", "enabled", "add_labels", "remove_labels"}
 )
 _SET_DEVICE_RESTORE_ARGUMENTS = frozenset({"labels", "disabled_by"})
-_DEVICE_MESA_FINGERPRINT = "_device_mesa_fingerprint"
+_DEVICE_RULE_FINGERPRINT = "_device_rule_fingerprint"
 
 
 @dataclasses.dataclass
-class _DeviceMesaDecision:
-    """Aggregate MESA verdict for every entity and action on one device."""
+class _DeviceRuleDecision:
+    """The guardrails' verdict for every entity and action on one device."""
 
     decision: str
     actions: list[str]
@@ -991,7 +964,7 @@ def _device_child_write_error(
     )
 
 
-def _device_mesa_actions(args: dict, *, restoring: bool) -> list[str]:
+def _device_rule_actions(args: dict, *, restoring: bool) -> list[str]:
     actions: list[str] = []
     if "name" in args:
         actions.append("rename")
@@ -1005,7 +978,7 @@ def _device_mesa_actions(args: dict, *, restoring: bool) -> list[str]:
 def _device_area_exits(
     data: PhoenixData, hass: HomeAssistant, device: Any, args: dict
 ) -> list[str]:
-    """Entities a set_device area change takes out of a profiled area, or into one that loosens them.
+    """Entities whose guardrail a set_device area change would loosen.
 
     Entities and child devices with their own area stay; a child without one follows this device,
     and clearing a child's area returns it to its parent's.
@@ -1028,34 +1001,17 @@ def _device_area_exits(
     return gated_area_moves(data, moves)
 
 
-def _device_mesa_service_data(args: dict) -> dict[str, Any]:
-    """Metadata parameters for MESA after Phoenix expands the exact targets.
-
-    Only rename and enable/disable fields belong here.
-    """
-    # device_id and area_id are target selectors that could expand to other entities, so mesa-core
-    # rejects them beside one resolved entity as contradictory. A move out of a profiled area is
-    # judged on where the entity is now.
-    return {
-        field: args[field]
-        for field in ("name", "enabled", "disabled_by")
-        if field in args
-    }
-
-
-def _device_mesa_decision(
+def _device_rule_decision(
     data: PhoenixData,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
     device: Any,
     *,
     actions: list[str],
-    service_data: dict[str, Any],
-    session_id: str,
     entity_ids: list[str] | None = None,
     area_exits: list[str] | None = None,
-) -> _DeviceMesaDecision | tuple[dict, str, str]:
-    """Resolve all device MESA actions across the exact attached membership.
+) -> _DeviceRuleDecision | tuple[dict, str, str]:
+    """Resolve every device action under the guardrails across the exact attached membership.
 
     ``area_exits`` adds move_area for just the entities whose move ``gated_area_moves`` returned.
     """
@@ -1065,15 +1021,8 @@ def _device_mesa_decision(
         entity_ids = device_cascade_entity_ids(hass, device.id)
     else:
         entity_ids = sorted(set(entity_ids))
-    mesa_active = (
-        (data.mesa is not None or data.mesa_setup_failed is True)
-        and data.store.get_settings().mesa_mode != MESA_MODE_OFF
-    )
-    if mesa_active and not entity_ids and unresolved_context_refused(data, device.id):
-        reason = (
-            "MESA is active and this device has no registry entity from which "
-            "mesa-core can resolve its inherited device context."
-        )
+    if not entity_ids and unresolved_context_refused(data, device.id):
+        reason = "This device has no registry entity, and its own guardrail allows no change without one."
         decision_doc = {
             "decision": "deny",
             "actions": actions,
@@ -1081,14 +1030,14 @@ def _device_mesa_decision(
             "warnings": [],
             "blocked": [{
                 "entity_id": None,
-                "rule": "mesa:unresolved_device_context",
+                "rule": "rule:unresolved_device",
                 "reason": reason,
             }],
         }
         fingerprint = hashlib.sha256(
             json.dumps(decision_doc, sort_keys=True, separators=(",", ":")).encode()
         ).hexdigest()
-        return _DeviceMesaDecision(
+        return _DeviceRuleDecision(
             decision="deny",
             actions=actions,
             entities=[],
@@ -1096,14 +1045,14 @@ def _device_mesa_decision(
             profile_fingerprint=fingerprint,
             blocked=[(
                 device.id,
-                "mesa:unresolved_device_context",
+                "rule:unresolved_device",
                 reason,
             )],
         )
 
     resolved_entities: list[dict[str, Any]] = []
-    warnings: list[str] = [UNRESOLVED_CONTEXT_WARNING] if mesa_active and not entity_ids else []
-    admin_warnings = list(warnings)
+    warnings: list[str] = []
+    admin_warnings: list[str] = []
     blocked: list[tuple[str, str, str]] = []
     has_confirm = False
     try:
@@ -1115,8 +1064,6 @@ def _device_mesa_decision(
                     entity_id,
                     action=action,
                     registry_domain="device_registry",
-                    service_data=service_data,
-                    session_id=session_id,
                 )
                 resolved_entities.append({
                     "entity_id": entity_id,
@@ -1141,10 +1088,10 @@ def _device_mesa_decision(
                     blocked.append((entity_id, decision.rule, decision.reason))
                 elif decision.decision == "confirm":
                     has_confirm = True
-    except Exception:  # MESA resolution must fail closed
-        _LOGGER.exception("MESA device registry evaluation failed for %s", device.id)
+    except Exception:  # a guardrail lookup failure must block
+        _LOGGER.exception("Guardrail check for device registry update failed for %s", device.id)
         return (
-            _tool_error("MESA safety evaluation failed; no device change was made."),
+            _tool_error("The guardrail check failed; no device change was made."),
             "denied",
             device.id,
         )
@@ -1161,7 +1108,7 @@ def _device_mesa_decision(
             default=str,
         ).encode()
     ).hexdigest()
-    return _DeviceMesaDecision(
+    return _DeviceRuleDecision(
         decision="deny" if blocked else "confirm" if has_confirm else "allow",
         actions=actions,
         entities=resolved_entities,
@@ -1172,7 +1119,7 @@ def _device_mesa_decision(
     )
 
 
-def _device_mesa_preview(decision: _DeviceMesaDecision, *, admin: bool = False) -> dict[str, Any]:
+def _device_rule_preview(decision: _DeviceRuleDecision, *, admin: bool = False) -> dict[str, Any]:
     """The decision for an agent's refusal, or with ``admin`` for an approval diff."""
     hidden = ("profile_fingerprint", "admin_rule", *_ADMIN_TEXT_KEYS)
     return {
@@ -1190,16 +1137,16 @@ def _device_mesa_preview(decision: _DeviceMesaDecision, *, admin: bool = False) 
     }
 
 
-def _device_mesa_error(
-    device: Any, decision: _DeviceMesaDecision
+def _device_rule_error(
+    device: Any, decision: _DeviceRuleDecision
 ) -> tuple[dict, str, str]:
     return (
         _tool_error(
             json.dumps(
                 {
-                    "error": "MESA blocked the device registry update.",
+                    "error": "The owner's guardrails refused the device registry update.",
                     "device_id": device.id,
-                    "mesa": _device_mesa_preview(decision),
+                    "rules": _device_rule_preview(decision),
                     "blocked": [
                         {"entity_id": eid, "rule": rule, "reason": reason}
                         for eid, rule, reason in decision.blocked
@@ -1213,19 +1160,19 @@ def _device_mesa_error(
     )
 
 
-def _device_mesa_context_changed_error(
-    device: Any, decision: _DeviceMesaDecision
+def _device_rule_context_changed_error(
+    device: Any, decision: _DeviceRuleDecision
 ) -> tuple[dict, str, str]:
     return (
         _tool_error(
             json.dumps(
                 {
                     "error": (
-                        "The device's entity membership or effective MESA profile "
+                        "The device's entity membership or guardrails "
                         "changed after approval. Review the update again."
                     ),
                     "device_id": device.id,
-                    "mesa": _device_mesa_preview(decision),
+                    "rules": _device_rule_preview(decision),
                 },
                 default=str,
             )
@@ -1266,13 +1213,13 @@ async def _build_diff_set_device(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
-    mesa_decision: _DeviceMesaDecision | None = None,
+    rule_decision: _DeviceRuleDecision | None = None,
 ) -> dict[str, Any]:
     device_id = str(args.get("device_id") or "")
     device = device_registry_snapshot(hass).get(device_id)
     before = _device_meta_snapshot(device) if device is not None else {}
     fields: list[str] = []
-    preview: dict[str, Any] = _approval_reason(access_key, "cap_registry_write", mesa_decision)
+    preview: dict[str, Any] = _approval_reason(access_key, "cap_registry_write", rule_decision)
     for field in ("name", "area_id"):
         if field in args:
             fields.append(field)
@@ -1311,8 +1258,8 @@ async def _build_diff_set_device(
     if device is not None and args.get("enabled") is True:
         if planned := _activation(hass, _device_entity_entries(hass, device.id)):
             preview["activation"] = {**planned, "note": _activation_note(planned, planned=True)}
-    if mesa_decision is not None:
-        preview["mesa"] = _device_mesa_preview(mesa_decision, admin=True)
+    if rule_decision is not None:
+        preview["rules"] = _device_rule_preview(rule_decision, admin=True)
     label = (
         device.name_by_user or device.name or device_id
         if device is not None
@@ -1353,37 +1300,35 @@ async def _tool_set_device(
     device = device_registry_snapshot(hass).get(device_id)
     if device is None:
         return _tool_error("Device not found."), "not_found", device_id
-    actions = _device_mesa_actions(args, restoring=False)
+    actions = _device_rule_actions(args, restoring=False)
     area_exits = _device_area_exits(data, hass, device, args)
-    mesa_decision: _DeviceMesaDecision | None = None
+    rule_decision: _DeviceRuleDecision | None = None
     approval_args = dict(args)
     if actions or area_exits:
-        resolved = _device_mesa_decision(
+        resolved = _device_rule_decision(
             data,
             access_key,
             hass,
             device,
             actions=actions,
-            service_data=_device_mesa_service_data(args),
-            session_id=request_id or "set_device",
             area_exits=area_exits,
         )
         if isinstance(resolved, tuple):
             return resolved
-        mesa_decision = resolved
-        if mesa_decision.decision == "deny":
-            if mesa_decision.blocked:
-                fire_mesa_blocked_event(hass, access_key, mesa_decision.blocked)
-            return _device_mesa_error(device, mesa_decision)
-        # The normal capability gate may create the approval even when MESA's
-        # own verdict is allow. Pin the complete membership/profile context in
-        # either case so a device cannot gain a child or change profile in the
+        rule_decision = resolved
+        if rule_decision.decision == "deny":
+            if rule_decision.blocked:
+                fire_rule_blocked_event(hass, access_key, rule_decision.blocked)
+            return _device_rule_error(device, rule_decision)
+        # The normal capability gate may create the approval even when the
+        # guardrails allow. Pin the complete membership and rule context in
+        # either case so a device cannot gain a child or change rule in the
         # approval window and still execute under the old preview.
-        approval_args[_DEVICE_MESA_FINGERPRINT] = (
-            mesa_decision.profile_fingerprint
+        approval_args[_DEVICE_RULE_FINGERPRINT] = (
+            rule_decision.profile_fingerprint
         )
     diff_builder = lambda: _build_diff_set_device(
-        args, access_key, hass, mesa_decision
+        args, access_key, hass, rule_decision
     )
     blocked = await _gate(
         "cap_registry_write",
@@ -1398,8 +1343,8 @@ async def _tool_set_device(
     )
     if blocked is not None:
         return blocked
-    if mesa_decision is not None and mesa_decision.decision == "confirm":
-        return await _create_registry_mesa_approval(
+    if rule_decision is not None and rule_decision.decision == "confirm":
+        return await _create_registry_rule_approval(
             hass,
             data,
             access_key,
@@ -1490,41 +1435,39 @@ def _commit_set_device(
     if child_error is not None:
         return child_error
 
-    actions = _device_mesa_actions(args, restoring=restoring)
+    actions = _device_rule_actions(args, restoring=restoring)
     area_exits = _device_area_exits(data, hass, device, args)
-    mesa_decision: _DeviceMesaDecision | None = None
+    rule_decision: _DeviceRuleDecision | None = None
     if actions or area_exits:
-        resolved = _device_mesa_decision(
+        resolved = _device_rule_decision(
             data,
             access_key,
             hass,
             device,
             actions=actions,
-            service_data=_device_mesa_service_data(args),
-            session_id="set_device_execute",
             area_exits=area_exits,
         )
         if isinstance(resolved, tuple):
             return resolved
-        mesa_decision = resolved
-        saved_fingerprint = args.get(_DEVICE_MESA_FINGERPRINT)
+        rule_decision = resolved
+        saved_fingerprint = args.get(_DEVICE_RULE_FINGERPRINT)
         if (
             _approved_exec_ctx.get()
             and isinstance(saved_fingerprint, str)
-            and saved_fingerprint != mesa_decision.profile_fingerprint
+            and saved_fingerprint != rule_decision.profile_fingerprint
         ):
-            return _device_mesa_context_changed_error(device, mesa_decision)
-        mesa_confirmed = (
+            return _device_rule_context_changed_error(device, rule_decision)
+        rule_confirmed = (
             _approved_exec_ctx.get()
             and isinstance(saved_fingerprint, str)
-            and saved_fingerprint == mesa_decision.profile_fingerprint
+            and saved_fingerprint == rule_decision.profile_fingerprint
         )
-        if mesa_decision.decision == "deny" or (
-            mesa_decision.decision == "confirm" and not mesa_confirmed
+        if rule_decision.decision == "deny" or (
+            rule_decision.decision == "confirm" and not rule_confirmed
         ):
-            if mesa_decision.blocked:
-                fire_mesa_blocked_event(hass, access_key, mesa_decision.blocked)
-            return _device_mesa_error(device, mesa_decision)
+            if rule_decision.blocked:
+                fire_rule_blocked_event(hass, access_key, rule_decision.blocked)
+            return _device_rule_error(device, rule_decision)
 
     updates: dict[str, Any] = {}
     if "name" in args:
@@ -1588,8 +1531,6 @@ def _commit_set_device(
     if "enabled" in args and args["enabled"]:
         if fields := _activation(hass, _device_entity_entries(hass, device_id)):
             body["activation"] = {**fields, "note": _activation_note(fields)}
-    if mesa_decision is not None and mesa_decision.warnings:
-        _add_mesa_advisory(body, mesa_decision.warnings)
     return _RegistryCommit(
         result=(_tool_success(json.dumps(body, default=str)), "allowed", device_id),
         resource_type="device", resource_id=device_id, action="edit",
@@ -1597,7 +1538,7 @@ def _commit_set_device(
     )
 
 
-_DEVICE_MESA_FINGERPRINTS = "_device_mesa_fingerprints"
+_DEVICE_RULE_FINGERPRINTS = "_device_rule_fingerprints"
 
 
 def _bulk_device_items(args: dict) -> list[dict[str, Any]] | str:
@@ -1688,7 +1629,7 @@ def _device_row_changes(before: dict, after: dict) -> dict[str, Any]:
 
 async def _build_diff_set_devices(
     items: list[dict[str, Any]], access_key: AccessKeyRecord, hass: HomeAssistant,
-    decisions: dict[str, _DeviceMesaDecision],
+    decisions: dict[str, _DeviceRuleDecision],
 ) -> dict:
     """The approval preview of a batch: every device with its own before and after."""
     snapshot = device_registry_snapshot(hass)
@@ -1718,15 +1659,15 @@ async def _build_diff_set_devices(
                             if not isinstance(add, str) and not isinstance(remove, str) else None)
             row["labels"] = {"before": sorted(device.labels), "after": after_labels}
         rows.append(row)
-    mesa = [{"device_id": device_id, "decision": decision.decision, "warnings": decision.admin_warnings,
+    held = [{"device_id": device_id, "decision": decision.decision, "warnings": decision.admin_warnings,
              "reason": "; ".join(dict.fromkeys(str(row.get("admin_reason", row.get("reason")))
                                                for row in decision.entities if row.get("reason")))}
             for device_id, decision in decisions.items()
             if decision.decision == "confirm" or decision.warnings]
     confirm = next((decision for decision in decisions.values() if decision.decision == "confirm"), None)
     preview: dict[str, Any] = {**_approval_reason(access_key, "cap_registry_write", confirm), "devices": rows}
-    if mesa:
-        preview["mesa"] = mesa
+    if held:
+        preview["rules"] = held
     return {
         "kind": "system_action",
         **_summary("set_device.bulk", count=len(rows)),
@@ -1745,7 +1686,7 @@ async def _tool_set_devices(
         return _tool_refused_before_write(items), "invalid_request", "set_device"
     accepted: list[dict[str, Any]] = []
     refused: list[tuple[dict, str]] = []
-    decisions: dict[str, _DeviceMesaDecision] = {}
+    decisions: dict[str, _DeviceRuleDecision] = {}
     blocked: list[Any] = []
     snapshot = device_registry_snapshot(hass)
     for item in items:
@@ -1757,32 +1698,31 @@ async def _tool_set_devices(
         if device is None:
             refused.append(_device_refusal(item["device_id"], (_tool_error("Device not found."), "not_found", item["device_id"])))
             continue
-        actions = _device_mesa_actions(item, restoring=False)
+        actions = _device_rule_actions(item, restoring=False)
         area_exits = _device_area_exits(data, hass, device, item)
         if actions or area_exits:
-            resolved = _device_mesa_decision(
-                data, access_key, hass, device, actions=actions, service_data=_device_mesa_service_data(item),
-                session_id=request_id or "set_device", area_exits=area_exits,
+            resolved = _device_rule_decision(
+                data, access_key, hass, device, actions=actions, area_exits=area_exits,
             )
             if isinstance(resolved, tuple):
                 refused.append(_device_refusal(device.id, resolved))
                 continue
             if resolved.decision == "deny":
                 blocked.extend(resolved.blocked or [])
-                refused.append(_device_refusal(device.id, _device_mesa_error(device, resolved)))
+                refused.append(_device_refusal(device.id, _device_rule_error(device, resolved)))
                 continue
             decisions[device.id] = resolved
         accepted.append(item)
     if blocked:
-        fire_mesa_blocked_event(hass, access_key, blocked)
+        fire_rule_blocked_event(hass, access_key, blocked)
     if not accepted:
-        return _bulk_result([], [], refused, False, tool="set_device")
+        return _bulk_result([], refused, False, tool="set_device")
     approval_args: dict[str, Any] = {"devices": [
         {"device_id": item["device_id"], "changes": {key: value for key, value in item.items() if key != "device_id"}}
         for item in accepted]}
     # Every decided device is pinned, as one set_device pins its membership and profile context.
     if decisions:
-        approval_args[_DEVICE_MESA_FINGERPRINTS] = {
+        approval_args[_DEVICE_RULE_FINGERPRINTS] = {
             device_id: decision.profile_fingerprint for device_id, decision in decisions.items()}
     diff_builder = lambda: _build_diff_set_devices(accepted, access_key, hass, decisions)
     gated = await _gate(
@@ -1793,7 +1733,7 @@ async def _tool_set_devices(
     if gated is not None:
         return _with_bulk_refusals(gated, refused)
     if any(decision.decision == "confirm" for decision in decisions.values()):
-        return _with_bulk_refusals(await _create_registry_mesa_approval(
+        return _with_bulk_refusals(await _create_registry_rule_approval(
             hass, data, access_key, tool_name="set_device", args=approval_args,
             diff=await diff_builder(), request_id=request_id, client_ip=client_ip,
         ), refused)
@@ -1811,19 +1751,18 @@ async def _execute_set_devices(
     items = _bulk_device_items({"devices": args.get("devices")})
     if isinstance(items, str):
         return _tool_error(items), "invalid_request", "set_device"
-    fingerprints = args.get(_DEVICE_MESA_FINGERPRINTS)
+    fingerprints = args.get(_DEVICE_RULE_FINGERPRINTS)
     if not isinstance(fingerprints, dict):
         fingerprints = {}
     refusals = list(refused or [])
     commits: list[_RegistryCommit] = []
     applied: list[dict] = []
-    warnings: list[str] = []
     device_activation = False
     # No await until every device is committed, so authority cannot change mid-batch.
     for item in items:
         row_args = dict(item)
         if isinstance(fingerprints.get(item["device_id"]), str):
-            row_args[_DEVICE_MESA_FINGERPRINT] = fingerprints[item["device_id"]]
+            row_args[_DEVICE_RULE_FINGERPRINT] = fingerprints[item["device_id"]]
         commit = _commit_set_device(row_args, access_key, hass, data)
         if isinstance(commit, tuple):
             refusals.append(_device_refusal(item["device_id"], commit))
@@ -1836,11 +1775,6 @@ async def _execute_set_devices(
             row.update(fields)
             device_activation = True
         applied.append(row)
-        try:
-            advisory = json.loads(commit.result[0]["content"][0]["text"]).get("mesa_advisory") or []
-        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-            advisory = []
-        warnings.extend(warning for warning in advisory if warning not in warnings)
     await _record_versions(data, access_key, [
         {"resource_type": commit.resource_type, "resource_id": commit.resource_id,
          "action": commit.action, "before": commit.before, "after": commit.after,
@@ -1848,11 +1782,11 @@ async def _execute_set_devices(
         for commit in commits
     ])
     check_request_authority()
-    return _bulk_result(applied, warnings, refusals, device_activation, tool="set_device")
+    return _bulk_result(applied, refusals, device_activation, tool="set_device")
 
 
 _REMOVE_DEVICE_CONTEXT_FINGERPRINT = "_remove_device_context_fingerprint"
-_REMOVE_DEVICE_MESA_FINGERPRINT = "_remove_device_mesa_fingerprint"
+_REMOVE_DEVICE_RULE_FINGERPRINT = "_remove_device_rule_fingerprint"
 
 
 @dataclasses.dataclass
@@ -2074,17 +2008,17 @@ def _device_removal_context(
     )
 
 
-def _device_removal_mesa_error(
-    context: _DeviceRemovalContext, decision: _DeviceMesaDecision
+def _device_removal_rule_error(
+    context: _DeviceRemovalContext, decision: _DeviceRuleDecision
 ) -> tuple[dict, str, str]:
     return (
         _tool_error(
             json.dumps(
                 {
-                    "error": "MESA blocked device removal.",
+                    "error": "The owner's guardrails refused device removal.",
                     "device_id": context.device.id,
                     "config_entry_id": context.config_entry.entry_id,
-                    "mesa": _device_mesa_preview(decision),
+                    "rules": _device_rule_preview(decision),
                     "blocked": [
                         {"entity_id": eid, "rule": rule, "reason": reason}
                         for eid, rule, reason in decision.blocked
@@ -2099,7 +2033,7 @@ def _device_removal_mesa_error(
 
 
 def _device_removal_context_changed_error(
-    context: _DeviceRemovalContext, mesa_decision: _DeviceMesaDecision
+    context: _DeviceRemovalContext, rule_decision: _DeviceRuleDecision
 ) -> tuple[dict, str, str]:
     return (
         _tool_error(
@@ -2107,12 +2041,12 @@ def _device_removal_context_changed_error(
                 {
                     "error": (
                         "The device's ownership, affected entities, integration "
-                        "support, child relationships, or effective MESA profile "
+                        "support, child relationships, or guardrails "
                         "changed after approval. Review the removal again."
                     ),
                     "device_id": context.device.id,
                     "config_entry_id": context.config_entry.entry_id,
-                    "mesa": _device_mesa_preview(mesa_decision),
+                    "rules": _device_rule_preview(rule_decision),
                 },
                 default=str,
             )
@@ -2127,7 +2061,7 @@ async def _build_diff_remove_device(
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
     data: PhoenixData,
-    mesa_decision: _DeviceMesaDecision,
+    rule_decision: _DeviceRuleDecision,
 ) -> dict[str, Any]:
     remaining_owner_ids = [
         owner_id
@@ -2145,13 +2079,8 @@ async def _build_diff_remove_device(
         if resolve_device_registry_access(child_id, access_key, hass)
         in (Permission.READ, Permission.WRITE)
     ]
-    stored_device_profile = (
-        data.mesa.store.get_device_profile(context.device.id)
-        if data.mesa is not None
-        else None
-    )
     preview = {
-        **_approval_reason(access_key, "cap_integration_write", mesa_decision),
+        **_approval_reason(access_key, "cap_integration_write", rule_decision),
         "selected_owner": _device_owner_summary(
             context.config_entry, supports_removal=True
         ),
@@ -2165,12 +2094,8 @@ async def _build_diff_remove_device(
         "device_permission_references": _device_permission_references(
             data, context.device.id
         ),
-        "device_mesa_profile": (
-            stored_device_profile.to_dict()
-            if stored_device_profile is not None
-            else None
-        ),
-        "mesa": _device_mesa_preview(mesa_decision, admin=True),
+        "device_rule": data.rules.own_rule("devices", context.device.id),
+        "rules": _device_rule_preview(rule_decision, admin=True),
         "warning": (
             "The owning integration will decide whether removal is accepted. "
             "Known consumers are not rewritten, and this operation cannot be restored."
@@ -2207,36 +2132,30 @@ async def _tool_remove_device(
     if isinstance(resolved, tuple):
         return resolved
     context = resolved
-    mesa = _device_mesa_decision(
+    verdict = _device_rule_decision(
         data,
         access_key,
         hass,
         context.device,
         actions=["remove"],
-        # config_entry_id is also a Home Assistant target selector. Phoenix has
-        # already expanded the selected owner to exact entity IDs, so passing
-        # the selector into mesa-core would correctly be rejected as
-        # contradictory (it could name entities outside this decision).
-        service_data={},
-        session_id=request_id or "remove_device",
         entity_ids=context.affected_entity_ids,
     )
-    if isinstance(mesa, tuple):
-        return mesa
-    if mesa.decision == "deny":
-        if mesa.blocked:
-            fire_mesa_blocked_event(hass, access_key, mesa.blocked)
-        return _device_removal_mesa_error(context, mesa)
+    if isinstance(verdict, tuple):
+        return verdict
+    if verdict.decision == "deny":
+        if verdict.blocked:
+            fire_rule_blocked_event(hass, access_key, verdict.blocked)
+        return _device_removal_rule_error(context, verdict)
 
     approval_args = {
         **args,
         "device_id": context.device.id,
         "config_entry_id": context.config_entry.entry_id,
         _REMOVE_DEVICE_CONTEXT_FINGERPRINT: context.fingerprint,
-        _REMOVE_DEVICE_MESA_FINGERPRINT: mesa.profile_fingerprint,
+        _REMOVE_DEVICE_RULE_FINGERPRINT: verdict.profile_fingerprint,
     }
     diff_builder = lambda: _build_diff_remove_device(
-        context, access_key, hass, data, mesa
+        context, access_key, hass, data, verdict
     )
     blocked = await _gate(
         "cap_integration_write",
@@ -2251,8 +2170,8 @@ async def _tool_remove_device(
     )
     if blocked is not None:
         return blocked
-    if mesa.decision == "confirm":
-        return await _create_registry_mesa_approval(
+    if verdict.decision == "confirm":
+        return await _create_registry_rule_approval(
             hass,
             data,
             access_key,
@@ -2291,37 +2210,35 @@ async def _execute_remove_device(
     if isinstance(resolved, tuple):
         return resolved
     context = resolved
-    mesa = _device_mesa_decision(
+    verdict = _device_rule_decision(
         data,
         access_key,
         hass,
         context.device,
         actions=["remove"],
-        service_data={},
-        session_id="remove_device_execute",
         entity_ids=context.affected_entity_ids,
     )
-    if isinstance(mesa, tuple):
-        return mesa
+    if isinstance(verdict, tuple):
+        return verdict
     approved = _approved_exec_ctx.get()
     saved_context = args.get(_REMOVE_DEVICE_CONTEXT_FINGERPRINT)
-    saved_mesa = args.get(_REMOVE_DEVICE_MESA_FINGERPRINT)
+    saved_rules = args.get(_REMOVE_DEVICE_RULE_FINGERPRINT)
     if approved and (
         saved_context != context.fingerprint
-        or saved_mesa != mesa.profile_fingerprint
+        or saved_rules != verdict.profile_fingerprint
     ):
-        return _device_removal_context_changed_error(context, mesa)
-    mesa_confirmed = (
+        return _device_removal_context_changed_error(context, verdict)
+    rule_confirmed = (
         approved
-        and isinstance(saved_mesa, str)
-        and saved_mesa == mesa.profile_fingerprint
+        and isinstance(saved_rules, str)
+        and saved_rules == verdict.profile_fingerprint
     )
-    if mesa.decision == "deny" or (
-        mesa.decision == "confirm" and not mesa_confirmed
+    if verdict.decision == "deny" or (
+        verdict.decision == "confirm" and not rule_confirmed
     ):
-        if mesa.blocked:
-            fire_mesa_blocked_event(hass, access_key, mesa.blocked)
-        return _device_removal_mesa_error(context, mesa)
+        if verdict.blocked:
+            fire_rule_blocked_event(hass, access_key, verdict.blocked)
+        return _device_removal_rule_error(context, verdict)
 
     device_id = context.device.id
     selected_owner = context.config_entry.entry_id
@@ -2370,14 +2287,13 @@ async def _execute_remove_device(
                 fresh.config_entry is not context.config_entry
                 or fresh.fingerprint != context.fingerprint
             )
-            current_mesa = _device_mesa_decision(
+            current_rules = _device_rule_decision(
                 data, access_key, hass, fresh.device, actions=["remove"],
-                service_data={}, session_id="remove_device_cleanup",
                 entity_ids=fresh.affected_entity_ids,
             )
             changed = changed or (
-                isinstance(current_mesa, tuple)
-                or current_mesa.profile_fingerprint != mesa.profile_fingerprint
+                isinstance(current_rules, tuple)
+                or current_rules.profile_fingerprint != verdict.profile_fingerprint
             )
         if changed:
             return _device_removal_cleanup_error(device_id)
@@ -2456,8 +2372,6 @@ async def _execute_remove_device(
         "device_disappeared": disappeared,
         "remaining_owners": remaining_owners,
     }
-    if mesa.warnings:
-        _add_mesa_advisory(body, mesa.warnings)
     return _tool_success(json.dumps(body, default=str)), "allowed", device_id
 
 
@@ -2482,14 +2396,14 @@ async def _build_diff_set_entity(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
-    mesa_decision: RegistryMesaDecision | None = None,
+    rule_decision: RegistryDecision | None = None,
 ) -> dict:
     entity_id = str(args.get("entity_id") or "")
     entry = er.async_get(hass).async_get(entity_id)
     before = _entity_meta_snapshot(entry) if entry else {}
     fields = [f for f in ("name", "icon", "area_id", "device_class", *_SENSOR_OPTION_FIELDS) if f in args]
     preview: dict[str, Any] = {
-        **_approval_reason(access_key, "cap_registry_write", mesa_decision),
+        **_approval_reason(access_key, "cap_registry_write", rule_decision),
         **{f: {"before": before.get(f), "after": args.get(f)} for f in fields},
     }
     if entry is not None and "use_device_name" in args:
@@ -2586,8 +2500,8 @@ async def _build_diff_set_entity(
             "Home Assistant does not rewrite consumers of the old entity ID. "
             "Update every relationship listed here separately."
         )
-    if mesa_decision is not None:
-        preview["mesa"] = _mesa_preview(mesa_decision)
+    if rule_decision is not None:
+        preview["rules"] = _rule_preview(rule_decision)
     return {
         "kind": "system_action",
         **_summary("set_entity", fields=", ".join(fields) or "nothing", entity_id=entity_id),
@@ -2600,7 +2514,7 @@ async def _build_diff_delete_entity(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
-    mesa_decision: RegistryMesaDecision | None = None,
+    rule_decision: RegistryDecision | None = None,
 ) -> dict:
     entity_id = str(args.get("entity_id") or "")
     entry = er.async_get(hass).async_get(entity_id)
@@ -2612,7 +2526,7 @@ async def _build_diff_delete_entity(
     )
     data = hass.data.get(DOMAIN)
     preview: dict[str, Any] = {
-        **_approval_reason(access_key, "cap_registry_write", mesa_decision),
+        **_approval_reason(access_key, "cap_registry_write", rule_decision),
         "name": snap.get("name"),
         "area_id": snap.get("area_id"),
         "warning": "Removes the entity's registry entry. A live entity's integration may re-create it; an orphan stays gone. Not re-creatable through Phoenix MCP.",
@@ -2621,8 +2535,8 @@ async def _build_diff_delete_entity(
             _entity_identity_references(data, entity_id) if data is not None else []
         ),
     }
-    if mesa_decision is not None:
-        preview["mesa"] = _mesa_preview(mesa_decision)
+    if rule_decision is not None:
+        preview["rules"] = _rule_preview(rule_decision)
     return {
         "kind": "system_action",
         **_summary("delete_entity", entity_id=entity_id),
@@ -2650,36 +2564,36 @@ async def _tool_set_entity(
     pre = _registry_write_precheck(args, access_key, hass, "set_entity", data)
     if pre is not None:
         return pre
-    mesa_decision: RegistryMesaDecision | None = None
+    rule_decision: RegistryDecision | None = None
     approval_args = dict(args)
     entity_id = str(args.get("entity_id") or "").strip()
     registry_entry = er.async_get(hass).async_get(entity_id)
     if registry_entry is not None:
         entity_id = registry_entry.entity_id
         approval_args["entity_id"] = entity_id
-    mesa_actions = _entity_mesa_actions(data, hass, registry_entry, args, restoring=False)
-    if mesa_actions:
-        resolved = _entity_mesa_decision(
-            data, access_key, entity_id, mesa_actions, session_id=request_id or "set_entity",
+    rule_actions = _entity_rule_actions(data, hass, registry_entry, args, restoring=False)
+    if rule_actions:
+        resolved = _entity_rule_decision(
+            data, access_key, entity_id, rule_actions,
         )
         if isinstance(resolved, tuple):
             return resolved
-        mesa_decision = resolved
-        if mesa_decision.decision == "deny":
-            fire_mesa_blocked_event(
+        rule_decision = resolved
+        if rule_decision.decision == "deny":
+            fire_rule_blocked_event(
                 hass,
                 access_key,
-                [(entity_id, mesa_decision.rule, mesa_decision.reason)],
+                [(entity_id, rule_decision.rule, rule_decision.reason)],
             )
-            return _registry_mesa_error(
-                entity_id, "/".join(action for action, _ in mesa_actions), mesa_decision
+            return _registry_rule_error(
+                entity_id, "/".join(rule_actions), rule_decision
             )
-        if mesa_decision.decision == "confirm":
-            approval_args[_REGISTRY_MESA_FINGERPRINT] = (
-                mesa_decision.profile_fingerprint
+        if rule_decision.decision == "confirm":
+            approval_args[_REGISTRY_RULE_FINGERPRINT] = (
+                rule_decision.profile_fingerprint
             )
     diff_builder = lambda: _build_diff_set_entity(
-        args, access_key, hass, mesa_decision
+        args, access_key, hass, rule_decision
     )
     blocked = await _gate(
         "cap_registry_write", access_key, hass, data,
@@ -2688,8 +2602,8 @@ async def _tool_set_entity(
     )
     if blocked is not None:
         return blocked
-    if mesa_decision is not None and mesa_decision.decision == "confirm":
-        return await _create_registry_mesa_approval(
+    if rule_decision is not None and rule_decision.decision == "confirm":
+        return await _create_registry_rule_approval(
             hass,
             data,
             access_key,
@@ -2742,37 +2656,37 @@ def _commit_set_entity(
     if args_error is not None:
         return args_error
     new_entity_id = args.get("new_entity_id")
-    mesa_decision: RegistryMesaDecision | None = None
+    rule_decision: RegistryDecision | None = None
     if isinstance(new_entity_id, str):
         blocker_error = _rename_blocker_error(data, entry.entity_id)
         if blocker_error is not None:
             return blocker_error
-    mesa_actions = _entity_mesa_actions(data, hass, entry, args, restoring=restoring)
-    if mesa_actions:
-        resolved = _entity_mesa_decision(
-            data, access_key, entry.entity_id, mesa_actions, session_id="set_entity_execute",
+    rule_actions = _entity_rule_actions(data, hass, entry, args, restoring=restoring)
+    if rule_actions:
+        resolved = _entity_rule_decision(
+            data, access_key, entry.entity_id, rule_actions,
         )
         if isinstance(resolved, tuple):
             return resolved
-        mesa_decision = resolved
+        rule_decision = resolved
         # An administrator's own restore is the confirmation; it never passes a
         # refusal.
-        mesa_confirmed = restoring or (
+        rule_confirmed = restoring or (
             _approved_exec_ctx.get()
-            and isinstance(args.get(_REGISTRY_MESA_FINGERPRINT), str)
-            and args[_REGISTRY_MESA_FINGERPRINT]
-            == mesa_decision.profile_fingerprint
+            and isinstance(args.get(_REGISTRY_RULE_FINGERPRINT), str)
+            and args[_REGISTRY_RULE_FINGERPRINT]
+            == rule_decision.profile_fingerprint
         )
-        if mesa_decision.decision == "deny" or (
-            mesa_decision.decision == "confirm" and not mesa_confirmed
+        if rule_decision.decision == "deny" or (
+            rule_decision.decision == "confirm" and not rule_confirmed
         ):
-            fire_mesa_blocked_event(
+            fire_rule_blocked_event(
                 hass,
                 access_key,
-                [(entry.entity_id, mesa_decision.rule, mesa_decision.reason)],
+                [(entry.entity_id, rule_decision.rule, rule_decision.reason)],
             )
-            return _registry_mesa_error(
-                entry.entity_id, "/".join(action for action, _ in mesa_actions), mesa_decision
+            return _registry_rule_error(
+                entry.entity_id, "/".join(rule_actions), rule_decision
             )
     will_disable = args.get("enabled") is False or (
         restoring and args.get("disabled_by") is not None
@@ -2942,8 +2856,6 @@ def _commit_set_entity(
         if updated_entry is not None:
             fields = _activation(hass, [updated_entry])
             body["activation"] = {**fields, "note": _activation_note(fields)}
-    if mesa_decision is not None and mesa_decision.warnings:
-        _add_mesa_advisory(body, mesa_decision.warnings)
     return _RegistryCommit(
         result=(_tool_success(json.dumps(body, default=str)), "allowed", updated_id),
         resource_type="entity", resource_id=updated_id, action="edit",
@@ -2956,7 +2868,7 @@ def _commit_set_entity(
 _SET_ENTITY_BULK_ARGUMENTS = (
     "enabled", "hidden", "add_labels", "remove_labels", "categories", *_SENSOR_OPTION_FIELDS,
 )
-_REGISTRY_MESA_FINGERPRINTS = "_registry_mesa_fingerprints"
+_REGISTRY_RULE_FINGERPRINTS = "_registry_rule_fingerprints"
 
 
 def _bulk_entity_ids(args: dict, limit: int = SET_ENTITY_MAX_BATCH) -> list[str] | str:
@@ -3006,9 +2918,9 @@ def _bulk_refusal(entity_id: str, result: tuple[dict, str, str]) -> tuple[dict, 
         parsed = None
     if isinstance(parsed, dict) and isinstance(parsed.get("error"), str):
         reason = parsed["error"]
-        mesa = parsed.get("mesa")
-        if isinstance(mesa, dict) and isinstance(mesa.get("reason"), str) and mesa["reason"]:
-            reason = f"{reason} {mesa['reason']}"
+        rules = parsed.get("rules")
+        if isinstance(rules, dict) and isinstance(rules.get("reason"), str) and rules["reason"]:
+            reason = f"{reason} {rules['reason']}"
     return {"entity_id": entity_id, "refused": reason}, outcome
 
 
@@ -3018,7 +2930,7 @@ class _BulkPlan:
 
     accepted: list[str] = dataclasses.field(default_factory=list)
     refused: list[tuple[dict, str]] = dataclasses.field(default_factory=list)
-    decisions: dict[str, RegistryMesaDecision] = dataclasses.field(default_factory=dict)
+    decisions: dict[str, RegistryDecision] = dataclasses.field(default_factory=dict)
     blocked: list[tuple[str, Any, Any]] = dataclasses.field(default_factory=list)
 
 
@@ -3041,18 +2953,18 @@ def _plan_set_entities(
             continue
         entity_id = entry.entity_id
         seen.add(entity_id)
-        mesa_actions = _entity_mesa_actions(data, hass, entry, row_args, restoring=False)
-        if mesa_actions:
-            resolved = _entity_mesa_decision(
-                data, access_key, entity_id, mesa_actions, session_id=session_id,
+        rule_actions = _entity_rule_actions(data, hass, entry, row_args, restoring=False)
+        if rule_actions:
+            resolved = _entity_rule_decision(
+                data, access_key, entity_id, rule_actions,
             )
             if isinstance(resolved, tuple):
                 plan.refused.append(_bulk_refusal(entity_id, resolved))
                 continue
             if resolved.decision == "deny":
                 plan.blocked.append((entity_id, resolved.rule, resolved.reason))
-                plan.refused.append(_bulk_refusal(entity_id, _registry_mesa_error(
-                    entity_id, "/".join(action for action, _ in mesa_actions), resolved
+                plan.refused.append(_bulk_refusal(entity_id, _registry_rule_error(
+                    entity_id, "/".join(rule_actions), resolved
                 )))
                 continue
             plan.decisions[entity_id] = resolved
@@ -3085,7 +2997,7 @@ def _with_bulk_refusals(
 
 async def _build_diff_set_entities(
     entity_ids: list[str], changes: dict, access_key: AccessKeyRecord, hass: HomeAssistant,
-    decisions: dict[str, RegistryMesaDecision],
+    decisions: dict[str, RegistryDecision],
 ) -> dict:
     """The approval preview of a batch: every entity with its own before and after."""
     registry = er.async_get(hass)
@@ -3130,7 +3042,7 @@ async def _build_diff_set_entities(
         rows.append(row)
     listed = set(entity_ids)
     # Per entity, without the full rule each would repeat: a batch can carry hundreds.
-    mesa = [
+    held = [
         {"entity_id": entity_id, "decision": decision.decision, "rule": decision.rule,
          "reason": decision.admin_reason, "warnings": decision.admin_warnings}
         for entity_id, decision in decisions.items()
@@ -3141,8 +3053,8 @@ async def _build_diff_set_entities(
         **_approval_reason(access_key, "cap_registry_write", confirm),
         "entities": rows,
     }
-    if mesa:
-        preview["mesa"] = mesa
+    if held:
+        preview["rules"] = held
     fields = [
         *(field for field in ("enabled", "hidden") if field in changes),
         *(["labels"] if label_edit is not None else []),
@@ -3171,16 +3083,16 @@ async def _tool_set_entities(
     changes = {field: args[field] for field in _SET_ENTITY_BULK_ARGUMENTS if field in args}
     plan = _plan_set_entities(ids, changes, access_key, hass, data, request_id or "set_entity")
     if plan.blocked:
-        fire_mesa_blocked_event(hass, access_key, plan.blocked)
+        fire_rule_blocked_event(hass, access_key, plan.blocked)
     if not plan.accepted:
-        return _bulk_result([], [], plan.refused, False)
+        return _bulk_result([], plan.refused, False)
     approval_args: dict[str, Any] = {"entity_ids": plan.accepted, **changes}
     fingerprints = {
         entity_id: decision.profile_fingerprint
         for entity_id, decision in plan.decisions.items() if decision.decision == "confirm"
     }
     if fingerprints:
-        approval_args[_REGISTRY_MESA_FINGERPRINTS] = fingerprints
+        approval_args[_REGISTRY_RULE_FINGERPRINTS] = fingerprints
     diff_builder = lambda: _build_diff_set_entities(
         plan.accepted, changes, access_key, hass, plan.decisions
     )
@@ -3192,7 +3104,7 @@ async def _tool_set_entities(
     if blocked is not None:
         return _with_bulk_refusals(blocked, plan.refused)
     if fingerprints:
-        return _with_bulk_refusals(await _create_registry_mesa_approval(
+        return _with_bulk_refusals(await _create_registry_rule_approval(
             hass, data, access_key, tool_name="set_entity", args=approval_args,
             diff=await diff_builder(), request_id=request_id, client_ip=client_ip,
         ), plan.refused)
@@ -3226,7 +3138,7 @@ def _bulk_row_changes(before: dict, after: dict) -> dict[str, Any]:
 
 
 def _bulk_result(
-    applied: list[dict], warnings: list[str], refused: list[tuple[dict, str]], activation: bool,
+    applied: list[dict], refused: list[tuple[dict, str]], activation: bool,
     tool: str = "set_entity",
 ) -> tuple[dict, str, str]:
     """A batch's short answer: counts, then each entity's (or device's) change or refusal."""
@@ -3239,8 +3151,6 @@ def _bulk_result(
         body["activation_note"] = _BULK_ACTIVATION_NOTE
     if any("unit_of_measurement" in row.get("changed", {}) for row in applied):
         body["statistics_note"] = _UNIT_STATISTICS_NOTE
-    if warnings:
-        _add_mesa_advisory(body, warnings)
     if not applied:
         return _tool_error(json.dumps(body, default=str)), _bulk_outcome(
             [outcome for _, outcome in refused]), tool
@@ -3262,14 +3172,13 @@ async def _execute_set_entities(
     if error is not None:
         return _tool_error(error), "invalid_request", "set_entity"
     changes = {field: args[field] for field in _SET_ENTITY_BULK_ARGUMENTS if field in args}
-    fingerprints = args.get(_REGISTRY_MESA_FINGERPRINTS)
+    fingerprints = args.get(_REGISTRY_RULE_FINGERPRINTS)
     if not isinstance(fingerprints, dict):
         fingerprints = {}
     refusals = list(refused or [])
     commits: list[_RegistryCommit] = []
     committed: set[str] = set()
     applied: list[dict] = []
-    warnings: list[str] = []
     activation = False
     # No await until every entity is committed, so authority cannot change mid-batch.
     for entity_id in ids:
@@ -3277,7 +3186,7 @@ async def _execute_set_entities(
             continue
         row_args: dict[str, Any] = {**changes, "entity_id": entity_id}
         if isinstance(fingerprints.get(entity_id), str):
-            row_args[_REGISTRY_MESA_FINGERPRINT] = fingerprints[entity_id]
+            row_args[_REGISTRY_RULE_FINGERPRINT] = fingerprints[entity_id]
         commit = _commit_set_entity(row_args, access_key, hass, data)
         if isinstance(commit, tuple):
             refusals.append(_bulk_refusal(entity_id, commit))
@@ -3290,11 +3199,6 @@ async def _execute_set_entities(
             row.update(_activation(hass, [entry]))
             activation = True
         applied.append(row)
-        try:
-            advisory = json.loads(commit.result[0]["content"][0]["text"]).get("mesa_advisory") or []
-        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-            advisory = []
-        warnings.extend(warning for warning in advisory if warning not in warnings)
     await _record_versions(data, access_key, [
         {"resource_type": commit.resource_type, "resource_id": commit.resource_id,
          "action": commit.action, "before": commit.before, "after": commit.after,
@@ -3302,7 +3206,7 @@ async def _execute_set_entities(
         for commit in commits
     ])
     check_request_authority()
-    return _bulk_result(applied, warnings, refusals, activation)
+    return _bulk_result(applied, refusals, activation)
 
 
 def _plan_delete_entities(
@@ -3326,13 +3230,13 @@ def _plan_delete_entities(
             continue
         entity_id = entry.entity_id
         seen.add(entity_id)
-        resolved = _registry_mesa_decision(data, access_key, entity_id, action="delete", session_id=session_id)
+        resolved = _registry_rule_decision(data, access_key, entity_id, action="delete")
         if isinstance(resolved, tuple):
             plan.refused.append(_bulk_refusal(entity_id, resolved))
             continue
         if resolved.decision == "deny":
             plan.blocked.append((entity_id, resolved.rule, resolved.reason))
-            plan.refused.append(_bulk_refusal(entity_id, _registry_mesa_error(entity_id, "delete", resolved)))
+            plan.refused.append(_bulk_refusal(entity_id, _registry_rule_error(entity_id, "delete", resolved)))
             continue
         plan.decisions[entity_id] = resolved
         plan.accepted.append(entity_id)
@@ -3341,16 +3245,16 @@ def _plan_delete_entities(
 
 async def _build_diff_delete_entities(
     entity_ids: list[str], access_key: AccessKeyRecord, hass: HomeAssistant,
-    decisions: dict[str, RegistryMesaDecision],
+    decisions: dict[str, RegistryDecision],
 ) -> dict:
-    """The approval preview of a batch removal: every entity by name, with its MESA judgement."""
+    """The approval preview of a batch removal: every entity by name, with its guardrail judgement."""
     registry = er.async_get(hass)
     rows: list[dict[str, Any]] = []
     for entity_id in entity_ids:
         entry = registry.async_get(entity_id)
         rows.append({"entity_id": entity_id, "name": entity_full_name(hass, entry) or entity_id}
                     if entry is not None else {"entity_id": entity_id})
-    mesa = [
+    held = [
         {"entity_id": entity_id, "decision": decision.decision, "rule": decision.rule,
          "reason": decision.admin_reason, "warnings": decision.admin_warnings}
         for entity_id, decision in decisions.items()
@@ -3363,8 +3267,8 @@ async def _build_diff_delete_entities(
                     "an orphan stays gone. Not re-creatable through Phoenix MCP."),
         "entities": rows,
     }
-    if mesa:
-        preview["mesa"] = mesa
+    if held:
+        preview["rules"] = held
     return {
         "kind": "system_action",
         **_summary("delete_entity.bulk", count=len(rows)),
@@ -3383,16 +3287,16 @@ async def _tool_delete_entities(
         return _tool_refused_before_write(ids), "invalid_request", "delete_entity"
     plan = _plan_delete_entities(ids, access_key, hass, data, request_id or "delete_entity")
     if plan.blocked:
-        fire_mesa_blocked_event(hass, access_key, plan.blocked)
+        fire_rule_blocked_event(hass, access_key, plan.blocked)
     if not plan.accepted:
-        return _bulk_result([], [], plan.refused, False, tool="delete_entity")
+        return _bulk_result([], plan.refused, False, tool="delete_entity")
     approval_args: dict[str, Any] = {"entity_ids": plan.accepted}
     fingerprints = {
         entity_id: decision.profile_fingerprint
         for entity_id, decision in plan.decisions.items() if decision.decision == "confirm"
     }
     if fingerprints:
-        approval_args[_REGISTRY_MESA_FINGERPRINTS] = fingerprints
+        approval_args[_REGISTRY_RULE_FINGERPRINTS] = fingerprints
     diff_builder = lambda: _build_diff_delete_entities(plan.accepted, access_key, hass, plan.decisions)
     blocked = await _gate(
         "cap_registry_write", access_key, hass, data,
@@ -3402,7 +3306,7 @@ async def _tool_delete_entities(
     if blocked is not None:
         return _with_bulk_refusals(blocked, plan.refused)
     if fingerprints:
-        return _with_bulk_refusals(await _create_registry_mesa_approval(
+        return _with_bulk_refusals(await _create_registry_rule_approval(
             hass, data, access_key, tool_name="delete_entity", args=approval_args,
             diff=await diff_builder(), request_id=request_id, client_ip=client_ip,
         ), plan.refused)
@@ -3420,29 +3324,23 @@ async def _execute_delete_entities(
     ids = _bulk_entity_ids(args, DELETE_ENTITY_MAX_BATCH)
     if isinstance(ids, str):
         return _tool_error(ids), "invalid_request", "delete_entity"
-    fingerprints = args.get(_REGISTRY_MESA_FINGERPRINTS)
+    fingerprints = args.get(_REGISTRY_RULE_FINGERPRINTS)
     if not isinstance(fingerprints, dict):
         fingerprints = {}
     refusals = list(refused or [])
     commits: list[_RegistryCommit] = []
     applied: list[dict] = []
-    warnings: list[str] = []
     # No await until every entity is removed, so authority cannot change mid-batch.
     for entity_id in ids:
         row_args: dict[str, Any] = {"entity_id": entity_id}
         if isinstance(fingerprints.get(entity_id), str):
-            row_args[_REGISTRY_MESA_FINGERPRINT] = fingerprints[entity_id]
+            row_args[_REGISTRY_RULE_FINGERPRINT] = fingerprints[entity_id]
         commit = _commit_delete_entity(row_args, access_key, hass, data)
         if isinstance(commit, tuple):
             refusals.append(_bulk_refusal(entity_id, commit))
             continue
         commits.append(commit)
         applied.append({"entity_id": commit.resource_id, "deleted": True})
-        try:
-            advisory = json.loads(commit.result[0]["content"][0]["text"]).get("mesa_advisory") or []
-        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
-            advisory = []
-        warnings.extend(warning for warning in advisory if warning not in warnings)
     await _record_versions(data, access_key, [
         {"resource_type": commit.resource_type, "resource_id": commit.resource_id,
          "action": commit.action, "before": commit.before, "after": commit.after,
@@ -3450,7 +3348,7 @@ async def _execute_delete_entities(
         for commit in commits
     ])
     check_request_authority()
-    return _bulk_result(applied, warnings, refusals, False, tool="delete_entity")
+    return _bulk_result(applied, refusals, False, tool="delete_entity")
 
 
 async def _tool_delete_entity(
@@ -3474,30 +3372,29 @@ async def _tool_delete_entity(
     if er.async_get(hass).async_get(entity_id) is None:
         # The executor refuses it too, so an approval would only show an empty consumer list.
         return _tool_error("Entity has no registry entry to delete."), "invalid_request", entity_id
-    resolved = _registry_mesa_decision(
+    resolved = _registry_rule_decision(
         data,
         access_key,
         entity_id,
         action="delete",
-        session_id=request_id or "delete_entity",
     )
     if isinstance(resolved, tuple):
         return resolved
-    mesa_decision = resolved
-    if mesa_decision.decision == "deny":
-        fire_mesa_blocked_event(
+    rule_decision = resolved
+    if rule_decision.decision == "deny":
+        fire_rule_blocked_event(
             hass,
             access_key,
-            [(entity_id, mesa_decision.rule, mesa_decision.reason)],
+            [(entity_id, rule_decision.rule, rule_decision.reason)],
         )
-        return _registry_mesa_error(entity_id, "delete", mesa_decision)
+        return _registry_rule_error(entity_id, "delete", rule_decision)
     approval_args = {**args, "entity_id": entity_id}
-    if mesa_decision.decision == "confirm":
-        approval_args[_REGISTRY_MESA_FINGERPRINT] = (
-            mesa_decision.profile_fingerprint
+    if rule_decision.decision == "confirm":
+        approval_args[_REGISTRY_RULE_FINGERPRINT] = (
+            rule_decision.profile_fingerprint
         )
     diff_builder = lambda: _build_diff_delete_entity(
-        args, access_key, hass, mesa_decision
+        args, access_key, hass, rule_decision
     )
     blocked = await _gate(
         "cap_registry_write", access_key, hass, data,
@@ -3506,8 +3403,8 @@ async def _tool_delete_entity(
     )
     if blocked is not None:
         return blocked
-    if mesa_decision.decision == "confirm":
-        return await _create_registry_mesa_approval(
+    if rule_decision.decision == "confirm":
+        return await _create_registry_rule_approval(
             hass,
             data,
             access_key,
@@ -3550,31 +3447,30 @@ def _commit_delete_entity(
     entry = reg.async_get(entity_id)
     if entry is None:
         return _tool_error("Entity has no registry entry to delete."), "invalid_request", entity_id
-    resolved = _registry_mesa_decision(
+    resolved = _registry_rule_decision(
         data,
         access_key,
         entry.entity_id,
         action="delete",
-        session_id="delete_entity_execute",
     )
     if isinstance(resolved, tuple):
         return resolved
-    mesa_decision = resolved
-    mesa_confirmed = (
+    rule_decision = resolved
+    rule_confirmed = (
         _approved_exec_ctx.get()
-        and isinstance(args.get(_REGISTRY_MESA_FINGERPRINT), str)
-        and args[_REGISTRY_MESA_FINGERPRINT]
-        == mesa_decision.profile_fingerprint
+        and isinstance(args.get(_REGISTRY_RULE_FINGERPRINT), str)
+        and args[_REGISTRY_RULE_FINGERPRINT]
+        == rule_decision.profile_fingerprint
     )
-    if mesa_decision.decision == "deny" or (
-        mesa_decision.decision == "confirm" and not mesa_confirmed
+    if rule_decision.decision == "deny" or (
+        rule_decision.decision == "confirm" and not rule_confirmed
     ):
-        fire_mesa_blocked_event(
+        fire_rule_blocked_event(
             hass,
             access_key,
-            [(entry.entity_id, mesa_decision.rule, mesa_decision.reason)],
+            [(entry.entity_id, rule_decision.rule, rule_decision.reason)],
         )
-        return _registry_mesa_error(entry.entity_id, "delete", mesa_decision)
+        return _registry_rule_error(entry.entity_id, "delete", rule_decision)
     before = _entity_meta_snapshot(entry)
     label = entity_full_name(hass, entry)
     mark_dispatch_started()
@@ -3587,8 +3483,6 @@ def _commit_delete_entity(
     # Read back: the registry entry is gone. A live entity's integration can still
     # report state or re-create the entry later; the tool description says so.
     body: dict[str, Any] = {"entity_id": entity_id, "deleted": True, "verified": reg.async_get(entity_id) is None}
-    if mesa_decision.warnings:
-        _add_mesa_advisory(body, mesa_decision.warnings)
     return _RegistryCommit(
         result=(_tool_success(json.dumps(body)), "allowed", entity_id),
         resource_type="entity", resource_id=entity_id, action="delete",

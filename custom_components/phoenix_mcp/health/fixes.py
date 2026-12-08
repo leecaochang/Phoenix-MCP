@@ -173,7 +173,7 @@ def _area_group(fixes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 # Security Checkup repairs through the Health-only tool: each action changes one object its finding names.
-CORE_SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "mesa_on", "app_protect", "theme_reset")
+CORE_SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "app_protect", "theme_reset")
 if set(EDITION.health_repair_actions) & set(CORE_SECURITY_ACTIONS):
     raise ValueError("edition Health repair actions reuse a core action")
 # The edition's repairs (a YAML edit Health could only describe in the core) join them as actions.
@@ -338,7 +338,7 @@ def health_call_refusal(scope: HealthScope, tool: str, arguments: Mapping[str, A
 
 
 def _public(arguments: Mapping[str, Any]) -> dict[str, Any]:
-    """A call's own arguments, without the private keys an approval adds (target bindings, MESA
+    """A call's own arguments, without the private keys an approval adds (target bindings, guardrail
     fingerprints). The approved executor rechecks with them attached, and the tool contracts refuse
     any key they do not define; a caller's own _health keys are refused before this."""
     return {key: value for key, value in arguments.items() if not (isinstance(key, str) and key.startswith("_"))}

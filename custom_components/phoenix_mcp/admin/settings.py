@@ -27,19 +27,17 @@ from ..edition_types import EDITION_PRO
 from ..const import (
     AUDIT_FLUSH_INTERVALS, AUDIT_LOG_MAXLENS, CONVERSATION_LOG_LIMITS, CONVERSATION_STYLES,
     DETAIL_LEVELS, DOMAIN, GITHUB_URL, PRO_GITHUB_URL, HOME_COMPANION_CONTROL_DOMAINS, HOME_COMPANION_READ_DOMAINS,
-    HOME_COMPANION_SENSOR_CLASSES, MAX_SEARCH_QUERY_LEN, MESA_MODES, MESA_STORAGE_KEY,
-    MESA_STORAGE_VERSION, MIN_HA_VERSION, PHOENIX_VERSION,
+    HOME_COMPANION_SENSOR_CLASSES, MAX_SEARCH_QUERY_LEN, MIN_HA_VERSION, PHOENIX_VERSION,
 )
 from ..conversation_log import recorder
 from ..data import PhoenixData
-from ..durable_storage import DurableStorageError, DurableStore, MesaSaveError
 from ..helpers import cancel_expiry_timer
 from ..llm.image_generation import image_generation_supported
 from ..llm.accounts import (
     _get_secret_store, async_wipe_agentcli_secrets, loaded_decision_account, provider_purpose,
 )
 from ..locales import canonical_language
-from ..panel import async_sync_agentchat_inject, async_sync_mesa_inject
+from ..panel import async_sync_agentchat_inject, async_sync_rule_buttons
 from ..provider_constants import (
     AGENT_CHAT_MAX_ITERATIONS_MAX, AGENT_CHAT_MAX_ITERATIONS_MIN, AGENT_CHAT_MEMORY_CHARS_MAX,
     AGENT_CHAT_MEMORY_CHARS_MIN, PROVIDER_CATALOG_REFRESH_HOURS_MAX, PROVIDER_CATALOG_REFRESH_HOURS_MIN,
@@ -165,7 +163,7 @@ def _settings_response(settings, hass: HomeAssistant) -> dict:
 _BOOL_SETTINGS = frozenset({
     "kill_switch", "disable_all_logging", "log_allowed", "log_denied",
     "log_rate_limited", "log_entity_names", "log_client_ip", "notify_on_rate_limit",
-    "notify_on_approval", "mesa_inject_enabled", "access_key_presets_enabled",
+    "notify_on_approval", "rule_buttons_enabled", "access_key_presets_enabled",
     "agentcli_global", "agentcli_home_focused", "voice_agent_enabled",
     "voice_agent_home_focused", "ai_task_enabled", "ai_task_decisions_enabled", "decision_shadow_enabled",
     "ai_image_enabled",
@@ -205,7 +203,7 @@ _SURFACE_ACCESS_KEY_PROVIDER_PAIRS = (
 _PATCHABLE_SETTINGS = _BOOL_SETTINGS | set(CONVERSATION_LOG_LIMITS) | {
     *TOOL_ROUTING_SETTINGS.values(),
     "voice_agent_routing_mode", "agentcli_routing_mode", "command_routing_languages", "command_routing_timeout_ms", "decision_timeout_ms", "decision_request_budget",
-    "audit_flush_interval", "audit_log_maxlen", "mesa_mode",
+    "audit_flush_interval", "audit_log_maxlen",
     "agentcli_memory_chars", "agentcli_max_iterations", "assist_bound_access_key_id",
     "provider_catalog_refresh_hours",
     *_NULLABLE_STRING_SETTINGS,
@@ -272,12 +270,6 @@ async def _validated_settings_patch(
                 400, rid, key="booleanRequired", params={"field": key},
             )
 
-    if "mesa_mode" in patchable and not _in_menu(patchable["mesa_mode"], MESA_MODES):
-        return {}, _err(
-            "invalid_request", f"mesa_mode must be one of: {sorted(MESA_MODES)}.",
-            400, rid, key="valueAllowed",
-            params={"field": "mesa_mode", "values": ", ".join(sorted(MESA_MODES))},
-        )
 
 
     for key in _CONVERSATION_STYLE_SETTINGS & patchable.keys():
@@ -484,9 +476,6 @@ async def _apply_settings_side_effects(
     if "audit_flush_interval" in patchable and data.reschedule_audit_flush is not None:
         data.reschedule_audit_flush()
 
-    if "mesa_mode" in patchable and data.mesa is not None:
-        data.mesa.set_mode(updated.mesa_mode)
-
     if "kill_switch" in patchable and updated.kill_switch and not old_kill_switch:
         # Nothing begun before the kill switch may finish after it: open sign-in windows,
         # parked requests and unredeemed codes go. Approved sign-ins stay, paused.
@@ -536,10 +525,10 @@ async def _apply_settings_side_effects(
     ):
         data.async_sync_ai_task()
 
-    if "mesa_inject_enabled" in patchable:
-        # Add/remove the in-context profile injector module. Takes effect on the
+    if "rule_buttons_enabled" in patchable:
+        # Add or remove the in-context guardrail buttons. Takes effect on the
         # next full HA page load (already-open tabs are unaffected).
-        await async_sync_mesa_inject(hass)
+        await async_sync_rule_buttons(hass)
 
     if "agentcli_global" in patchable:
         # Add/remove the global Agent Chat window module. Takes effect on the
@@ -995,7 +984,7 @@ class PhoenixAdminWipeView(PhoenixView):
 
     Body flags (all optional): wipe_core (access keys/audit/versions/settings,
     default True), wipe_providers (Agent Chat provider keys, default True),
-    wipe_mesa (MESA profiles, default False).
+    wipe_rules (the guardrails, default False).
     """
 
     url = "/api/phoenix-mcp/admin/wipe"
@@ -1020,11 +1009,11 @@ class PhoenixAdminWipeView(PhoenixView):
 
         # Selective scope. A non-boolean value (garbage) falls back to the
         # default, which for a destructive op means the safe direction: the two
-        # credential-bearing scopes default on, MESA (authored safety policy)
+        # credential-bearing scopes default on, the guardrails (authored safety policy)
         # defaults off, matching the panel's checkbox defaults.
         wipe_core = _wipe_flag(body.get("wipe_core"), True)
         wipe_providers = _wipe_flag(body.get("wipe_providers"), True)
-        wipe_mesa = _wipe_flag(body.get("wipe_mesa"), False)
+        wipe_rules = _wipe_flag(body.get("wipe_rules"), False)
 
         if wipe_core:
 
@@ -1125,9 +1114,7 @@ class PhoenixAdminWipeView(PhoenixView):
             data.access_key_id_sensors.clear()
 
             # Every setting is back at its default. Apply each one that moved the way a
-            # settings change would, so what runs matches what Settings shows: a MESA
-            # mode left Off while Settings read Advisory skipped privacy and read-only
-            # rules. This also re-syncs the Voice Agent and AI Task (no longer
+            # settings change would, so what runs matches what Settings shows. This re-syncs the Voice Agent and AI Task (no longer
             # configured), the Assist API after a kill switch, the audit log size and
             # save timer, and the in-context modules.
             settings_after = data.store.get_settings()
@@ -1185,25 +1172,12 @@ class PhoenixAdminWipeView(PhoenixView):
                         and data.async_sync_ai_task is not None:
                     data.async_sync_ai_task()
 
-        if wipe_mesa:
-            if data.mesa is not None:
-                async with data.mesa.lock:
-                    await data.mesa.async_wipe()
-            else:
-                # MESA runtime unavailable (setup failed or off): clear the
-                # on-disk store directly so "delete MESA data" still holds.
-                mesa_store: DurableStore[dict] = DurableStore(
-                    hass, MESA_STORAGE_VERSION, MESA_STORAGE_KEY, atomic_writes=True
-                )
-                try:
-                    await mesa_store.async_save(
-                        {"profiles": {}, "dismissed_suggestions": []}
-                    )
-                except DurableStorageError as err:
-                    raise MesaSaveError("MESA profiles could not be cleared.") from err
+        if wipe_rules:
+            # Also the way back from an unreadable rules file.
+            await data.rules.async_reset()
 
         _audit_admin(hass, request, rid, request.path,
-                     action("wipe", core=wipe_core, providers=wipe_providers, mesa=wipe_mesa))
+                     action("wipe", core=wipe_core, providers=wipe_providers, rules=wipe_rules))
 
         return web.Response(status=204, headers={"X-Phoenix-Request-ID": rid})
 

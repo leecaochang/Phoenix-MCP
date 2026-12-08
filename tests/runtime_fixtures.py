@@ -28,7 +28,8 @@ from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMockResponse
 
-from custom_components.phoenix_mcp import mcp_transport, mesa_tools, tool_defs
+from custom_components.phoenix_mcp import mcp_transport, tool_defs
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.catalog_text import voice_text
 from custom_components.phoenix_mcp.access_key_store import (
     AccessKeyRecord,
@@ -39,7 +40,7 @@ from custom_components.phoenix_mcp.access_key_store import (
 )
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.const import (
-    ACCESS_KEY_PREFIX, DOMAIN, MCP_LEGACY_PROTOCOL_VERSION_PREFERRED, MESA_MODE_OFF,
+    ACCESS_KEY_PREFIX, DOMAIN, MCP_LEGACY_PROTOCOL_VERSION_PREFERRED,
 )
 from custom_components.phoenix_mcp.esphome_constants import (
     ESPHOME_BUILDER_VERIFIED_VERSION, ESPHOME_COMPILER_VERIFIED_VERSION,
@@ -78,13 +79,10 @@ def patch_readers(target: str, new: Any = DEFAULT, **kwargs: Any):
 
 
 
-def mesa_off_store() -> MagicMock:
-    """AccessKeyStore mock whose settings put MESA in off mode.
-
-    For tests that isolate non-MESA behavior.
-    """
+def settings_store() -> MagicMock:
+    """AccessKeyStore mock whose settings are all at their defaults."""
     store = MagicMock(spec=AccessKeyStore)
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     return store
 
 
@@ -148,7 +146,6 @@ def make_mcp_data(access_key: AccessKeyRecord | None = None) -> PhoenixData:
         store.get_access_key_by_hash.return_value = None
     store.get_settings.return_value = MagicMock(
         kill_switch=False,
-        mesa_mode="off",
         disable_all_logging=False,
         log_allowed=True,
         log_denied=True,
@@ -297,7 +294,7 @@ def prepare_admin_hass(hass: HomeAssistant, data: PhoenixData) -> HomeAssistant:
     return hass
 
 
-def mesa_admin_request(body: bytes = b"", query: dict | None = None) -> MagicMock:
+def admin_request(body: bytes = b"", query: dict | None = None) -> MagicMock:
     from homeassistant.components.http.const import KEY_AUTHENTICATED, KEY_HASS_USER
 
     user = MagicMock()
@@ -314,7 +311,7 @@ def mesa_admin_request(body: bytes = b"", query: dict | None = None) -> MagicMoc
 
     request = MagicMock()
     request.method = "GET"
-    request.path = "/api/phoenix-mcp/admin/mesa"
+    request.path = "/api/phoenix-mcp/admin/rules"
     request.remote = "127.0.0.1"
     request.query = query or {}
     request.content_length = len(body)
@@ -481,10 +478,10 @@ def exposure_key(*, filtered: bool = True) -> AccessKeyRecord:
     )
 
 
-def exposure_data(mesa: object | None = None) -> PhoenixData:
+def exposure_data() -> PhoenixData:
     store = MagicMock()
-    store.get_settings.return_value = SimpleNamespace(mesa_mode=MESA_MODE_OFF)
-    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=mesa)
+    store.get_settings.return_value = SimpleNamespace()
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
 
 
 def expose_to_assist(hass, shown: str, hidden: str) -> None:
@@ -583,7 +580,7 @@ def static_tool_defs() -> list[dict]:
 
 
 def all_tool_defs() -> list[dict]:
-    return [*static_tool_defs(), *mesa_tools.mesa_tool_defs()]
+    return static_tool_defs()
 
 
 def make_assist_access_key(*, announce_all: bool = False, cap_config_read: str = "allow") -> AccessKeyRecord:
@@ -609,7 +606,7 @@ def make_assist_data(access_key: AccessKeyRecord | None, *, kill_switch: bool = 
     store.get_access_key_by_id.side_effect = lambda tid: access_key if (access_key and tid == access_key.id) else None
     return SimpleNamespace(
         store=store,
-        mesa=None,
+        rules=GlobalRules(),
         ready=True,
         shutting_down=False,
         assist_api_unregister=None,

@@ -61,7 +61,7 @@ async def player(hass):
     """Stand-in services over real states on a set-up media_player, with MESA switched off."""
     assert await async_setup_component(hass, "media_player", {})
     stub = Player(hass)
-    data = MagicMock(mesa=None, mesa_setup_failed=False)
+    data = MagicMock(mesa_setup_failed=False)
     data.store.get_settings.return_value.mesa_mode = "off"
     hass.data[DOMAIN] = data
     hass.services.async_register("media_player", "search_media", stub.search, supports_response=SupportsResponse.ONLY)

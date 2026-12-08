@@ -89,14 +89,14 @@ describe("api.wipe", () => {
   it("passes the selected scope flags alongside confirm", async () => {
     globalThis.fetch = mockFetchResponse(204);
 
-    await api.wipe({ wipe_core: true, wipe_providers: false, wipe_mesa: true });
+    await api.wipe({ wipe_core: true, wipe_providers: false, wipe_rules: true });
 
     const [, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(JSON.parse(opts.body)).toEqual({
       confirm: "WIPE",
       wipe_core: true,
       wipe_providers: false,
-      wipe_mesa: true,
+      wipe_rules: true,
     });
   });
 });
@@ -160,112 +160,54 @@ describe("api entity hints", () => {
   });
 });
 
-describe("api MESA profile endpoints", () => {
-  it("listMesaProfiles builds a filtered query", async () => {
-    globalThis.fetch = mockFetchResponse(200, { profiles: [], total_matched: 0, has_more: false, next_cursor: null });
-    await api.listMesaProfiles({ domain: "light", limit: 50 });
-    const [url] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toContain("/api/phoenix-mcp/admin/mesa/profiles?");
-    expect(url).toContain("domain=light");
-    expect(url).toContain("limit=50");
-  });
-
-  it("getMesaProfile encodes the entity_id", async () => {
-    globalThis.fetch = mockFetchResponse(200, { entity_id: "light.a", stored: null, effective: {}, explanation: {} });
-    await api.getMesaProfile("light.a");
-    const [url] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/profiles/light.a");
-  });
-
-  it("putMesaProfile sends PUT with the document body", async () => {
-    globalThis.fetch = mockFetchResponse(200, { entity_id: "light.a", stored: {}, warnings: [] });
-    const doc = { semantic_profile: { semantic_tags: ["lighting.ambient"] } };
-    await api.putMesaProfile("light.a", doc);
+describe("api guardrail endpoints", () => {
+  it("getRules reads every rule", async () => {
+    const body = { rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: { lock: "confirm" } }, unreadable: null, integration_names: {} };
+    globalThis.fetch = mockFetchResponse(200, body);
+    const result = await api.getRules();
     const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/profiles/light.a");
+    expect(url).toBe("/api/phoenix-mcp/admin/rules");
+    expect(opts.method).toBe("GET");
+    expect(result.rules.domains.lock).toBe("confirm");
+  });
+
+  it("setRule sends PUT with the mode to the level and key", async () => {
+    globalThis.fetch = mockFetchResponse(200, { level: "areas", key: "kitchen", mode: "read_only" });
+    await api.setRule("areas", "kitchen", "read_only");
+    const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(url).toBe("/api/phoenix-mcp/admin/rules/areas/kitchen");
     expect(opts.method).toBe("PUT");
-    expect(JSON.parse(opts.body)).toEqual(doc);
+    expect(JSON.parse(opts.body)).toEqual({ mode: "read_only" });
   });
 
-  it("deleteMesaProfile sends DELETE", async () => {
-    globalThis.fetch = mockFetchResponse(200, { entity_id: "light.a", deleted: true });
-    await api.deleteMesaProfile("light.a");
+  it("removeRule sends DELETE and encodes the key", async () => {
+    globalThis.fetch = mockFetchResponse(200, { level: "devices", key: "a/b c", mode: null });
+    await api.removeRule("devices", "a/b c");
     const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/profiles/light.a");
+    expect(url).toBe("/api/phoenix-mcp/admin/rules/devices/a%2Fb%20c");
     expect(opts.method).toBe("DELETE");
   });
 
-  it("getMesaIssues adds refresh flag when requested", async () => {
-    globalThis.fetch = mockFetchResponse(200, { issues: [], orphans: [] });
-    await api.getMesaIssues(true);
-    const [url] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/issues?refresh=1");
-  });
-
-  it("getMesaIssues scopes to suggestions-only when requested", async () => {
-    globalThis.fetch = mockFetchResponse(200, { issues: [], orphans: [] });
-    await api.getMesaIssues("suggestions");
-    const [url] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/issues?refresh=suggestions");
-  });
-
-  it("putMesaDomain sends PUT to the domain endpoint", async () => {
-    globalThis.fetch = mockFetchResponse(200, { domain: "light", stored: {} });
-    const doc = { semantic_profile: { operational_boundaries: { control_mode: "confirm" } } };
-    await api.putMesaDomain("light", doc);
+  it("clearRules sends DELETE to the list", async () => {
+    globalThis.fetch = mockFetchResponse(200, { rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} }, unreadable: null });
+    await api.clearRules();
     const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/domains/light");
-    expect(opts.method).toBe("PUT");
-    expect(JSON.parse(opts.body)).toEqual(doc);
-  });
-
-  it("deleteMesaDomain sends DELETE to the domain endpoint", async () => {
-    globalThis.fetch = mockFetchResponse(200, { domain: "light", deleted: true });
-    await api.deleteMesaDomain("light");
-    const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/domains/light");
+    expect(url).toBe("/api/phoenix-mcp/admin/rules");
     expect(opts.method).toBe("DELETE");
   });
 
-  it("listMesaDomains sends GET to the domains endpoint", async () => {
-    globalThis.fetch = mockFetchResponse(200, { domains: [{ domain: "lock", document: {} }] });
-    const result = await api.listMesaDomains();
-    const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/domains");
-    expect(opts.method).toBe("GET");
-    expect(result.domains[0].domain).toBe("lock");
-  });
-
-  it("listMesaAreas sends GET to the areas endpoint", async () => {
-    globalThis.fetch = mockFetchResponse(200, { areas: [{ area_id: "bedroom", document: {} }] });
-    const result = await api.listMesaAreas();
-    const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/areas");
-    expect(opts.method).toBe("GET");
-    expect(result.areas[0].area_id).toBe("bedroom");
-  });
-
-  it("getMesaVocabulary sends GET to the vocabulary endpoint", async () => {
-    globalThis.fetch = mockFetchResponse(200, { canonical_tags: ["lighting.ambient"], canonical_roots: ["lighting"] });
-    const result = await api.getMesaVocabulary();
-    const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/vocabulary");
-    expect(opts.method).toBe("GET");
-    expect(result.canonical_tags).toContain("lighting.ambient");
-  });
-
-  it("putMesaArea and deleteMesaArea hit the area endpoint", async () => {
-    globalThis.fetch = mockFetchResponse(200, { area_id: "bedroom", stored: {} });
-    await api.putMesaArea("bedroom", { semantic_profile: {} });
+  it("getEntityRule and getDeviceRule ask for the effective rule by query", async () => {
+    globalThis.fetch = mockFetchResponse(200, { entity_id: "light.a", mode: "allow", level: null, key: null, inherited: { mode: "allow", level: null, key: null } });
+    await api.getEntityRule("light.a");
     let [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/areas/bedroom");
-    expect(opts.method).toBe("PUT");
+    expect(url).toBe("/api/phoenix-mcp/admin/rules-effective?entity_id=light.a");
+    expect(opts.method).toBe("GET");
 
-    globalThis.fetch = mockFetchResponse(200, { area_id: "bedroom", deleted: true });
-    await api.deleteMesaArea("bedroom");
+    globalThis.fetch = mockFetchResponse(200, { device_id: "d&1", mode: "hide", level: "devices", key: "d&1", inherited: { mode: "allow", level: null, key: null } });
+    await api.getDeviceRule("d&1");
     [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/areas/bedroom");
-    expect(opts.method).toBe("DELETE");
+    expect(url).toBe("/api/phoenix-mcp/admin/rules-effective?device_id=d%261");
+    expect(opts.method).toBe("GET");
   });
 });
 
@@ -467,42 +409,6 @@ describe("api version history", () => {
   });
 });
 
-describe("api.clearMesaOrphans", () => {
-  it("POSTs to the orphans clear endpoint", async () => {
-    const body = { deleted: { entities: ["light.gone"], areas: [], integrations: [] }, count: 1 };
-    globalThis.fetch = mockFetchResponse(200, body);
-
-    const result = await api.clearMesaOrphans();
-    expect(result).toEqual(body);
-    const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/orphans/clear");
-    expect(opts.method).toBe("POST");
-  });
-});
-
-describe("api MESA suggestions", () => {
-  it("dismiss POSTs the key", async () => {
-    const body = { dismissed: "naked_risky:entity:lock.front", suggestions: [], dismissed_suggestions: ["naked_risky:entity:lock.front"] };
-    globalThis.fetch = mockFetchResponse(200, body);
-
-    const result = await api.dismissMesaSuggestion("naked_risky:entity:lock.front");
-    expect(result).toEqual(body);
-    const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/suggestions/dismiss");
-    expect(opts.method).toBe("POST");
-    expect(JSON.parse(opts.body)).toEqual({ key: "naked_risky:entity:lock.front" });
-  });
-
-  it("restore POSTs all: true", async () => {
-    globalThis.fetch = mockFetchResponse(200, { restored: 2, suggestions: [], dismissed_suggestions: [] });
-
-    await api.restoreMesaSuggestions({ all: true });
-    const [url, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(url).toBe("/api/phoenix-mcp/admin/mesa/suggestions/restore");
-    expect(JSON.parse(opts.body)).toEqual({ all: true });
-  });
-});
-
 
 it("sends the current panel language with chat using live HA authentication", async () => {
   const fetchWithAuth = vi.fn().mockResolvedValue({
@@ -531,34 +437,6 @@ describe("api.previewCommandRoute", () => {
   });
 });
 
-
-describe("complete MESA profile catalog", () => {
-  it("follows authoritative cursors and combines every page", async () => {
-    const request = vi.fn()
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ profiles: [{ entity_id: "light.first" }], total_matched: 2, has_more: true, next_cursor: "second" }) })
-      .mockResolvedValueOnce({ ok: true, status: 200, json: async () => ({ profiles: [{ entity_id: "light.last" }], total_matched: 2, has_more: false, next_cursor: null }) });
-    setHass({ fetchWithAuth: request });
-    const result = await api.listMesaProfiles({ all: true });
-    expect(result.profiles.map((profile) => profile.entity_id)).toEqual(["light.first", "light.last"]);
-    expect(result.has_more).toBe(false);
-    expect(request.mock.calls[1][0]).toContain("cursor=second");
-  });
-
-  it("refuses a non-progressing cursor rather than publishing a partial catalog", async () => {
-    setHass({ fetchWithAuth: vi.fn().mockResolvedValue({ ok: true, status: 200,
-      json: async () => ({ profiles: [{ entity_id: "light.same" }], total_matched: 100, has_more: true, next_cursor: "same" }) }) });
-    await expect(api.listMesaProfiles({ all: true })).rejects.toBeInstanceOf(ApiError);
-  });
-
-  it("uses a create-only condition for MESA create requests", async () => {
-    const request = mockFetchResponse(200);
-    setHass({ fetchWithAuth: request });
-    await api.putMesaProfile("light.example", {}, true);
-    expect(request.mock.calls[0][1].headers["If-None-Match"]).toBe("*");
-    await api.putMesaProfile("light.example", {});
-    expect(request.mock.calls[1][1].headers["If-None-Match"]).toBeUndefined();
-  });
-});
 
 it("serializes permission edits per access key and continues after a failed edit", async () => {
   let first!: (response: unknown) => void;
@@ -642,19 +520,3 @@ it("accepts the access key audit endpoint's list envelope", async () => {
   expect(await api.getAccessKeyAudit("access_key")).toEqual([{ request_id: "request" }]);
 });
 
-it.each([false, true])("restarts an invalidated full MESA load at most once (repeat=%s)", async repeat => {
-  const responses = [
-    { status: 200, body: { profiles: [{ entity_id: "light.old" }], has_more: true, next_cursor: "old" } },
-    { status: 400, body: { error: "invalid_request", message: "cursor invalidated by profile changes" } },
-    { status: 200, body: { profiles: [{ entity_id: "light.current" }], has_more: repeat, next_cursor: repeat ? "new" : null } },
-    { status: 400, body: { error: "invalid_request", message: "cursor invalidated by profile changes" } },
-  ];
-  globalThis.fetch = vi.fn().mockImplementation(async () => {
-    const { status, body } = responses.shift()!;
-    return { ok: status === 200, status, json: async () => body };
-  });
-  if (repeat) await expect(api.listMesaProfiles({ all: true })).rejects.toMatchObject({ status: 400 });
-  else expect((await api.listMesaProfiles({ all: true })).profiles).toEqual([{ entity_id: "light.current" }]);
-  expect(fetch).toHaveBeenCalledTimes(repeat ? 4 : 3);
-  expect(vi.mocked(fetch).mock.calls[2][0]).not.toContain("cursor=");
-});

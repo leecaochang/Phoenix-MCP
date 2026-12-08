@@ -2,8 +2,8 @@
  * The Settings workspace's windows, around the shared state in
  * `shell/settings.tsx`: AI Providers (provider accounts, model catalog checks
  * and the Decision Provider), Agent Chat, Home Assistant (Voice Agent, AI Task
- * and Assist Tool Provider on local tabs), Safety (kill switch, MESA mode and
- * Data Management), Logs and Notifications, and General. Every window offers
+ * and Assist Tool Provider on local tabs), Safety (kill switch and Data
+ * Management), Logs and Notifications, and General. Every window offers
  * Find Setting on the toolbar; a change that fails is reported in the window
  * where it was made.
  */
@@ -248,25 +248,11 @@ export function SafetyWindow() {
   const [showWipe, setShowWipe] = useState(false);
   useSettingsTools("settingsSafety");
   if (!settings) return <SettingsPending />;
-  const nothingSelected = !scopes.core && !scopes.providers && !scopes.mesa;
-  // The warning about Enforced without profiles applies only while Enforced is chosen.
-  const mesaModeHelp = settings.mesa_mode === "enforced"
-    ? `${t("settings.mesaModeHelp")}${t("common.sentenceSeparator")}${t("settings.mesaEnforcedWarning")}`
-    : t("settings.mesaModeHelp");
+  const nothingSelected = !scopes.core && !scopes.providers && !scopes.rules;
   return (
     <SettingsBody error={error}>
       <div className="phx-kill-switch">
         <KillSwitch settings={settings} onToggle={(value) => change("kill_switch", value)} saving={saving} />
-      </div>
-      {/* What the modes do, and what Enforced means without profiles, is in Help. */}
-      <div className="toggle-row toggle-row-stacked-control" {...helpRow(mesaModeHelp)}>
-        <SettingLabel help={mesaModeHelp}><span>{t("settings.mesaModeLabel")}</span></SettingLabel>
-        <BusySelect aria-label={t("settings.mesaModeAria")} className="input input-auto" value={settings.mesa_mode} busy={saving}
-          onChange={(e) => change("mesa_mode", e.target.value)}>
-          <option value="off" data-help="settings.mesaModeOffHelp">{t("settings.mesaModeOff")}</option>
-          <option value="advisory" data-help="settings.mesaModeAdvisoryHelp">{t("settings.mesaModeAdvisory")}</option>
-          <option value="enforced" data-help="settings.mesaModeEnforcedHelp">{t("settings.mesaModeEnforced")}</option>
-        </BusySelect>
       </div>
       <Disclosure title={t("settings.dataCard")} guide="window.settingsSafety#data-management" help="settings.dataCardHelp">
         {/* The choices form one group, without rules between them. */}
@@ -429,8 +415,8 @@ export function GeneralSettingsWindow() {
           </SettingLabel>
           <label className={`toggle-switch${saving || injectBlocked ? " disabled" : ""}`}>
             <BusyInput type="checkbox" aria-label={t("settings.injectLabel")} aria-describedby={injectHelpId}
-              checked={settings.mesa_inject_enabled && !injectBlocked} busy={saving} disabled={injectBlocked}
-              onChange={(e) => change("mesa_inject_enabled", e.target.checked)} />
+              checked={settings.rule_buttons_enabled && !injectBlocked} busy={saving} disabled={injectBlocked}
+              onChange={(e) => change("rule_buttons_enabled", e.target.checked)} />
             <span className="toggle-switch-track" />
           </label>
         </div>

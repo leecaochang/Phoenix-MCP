@@ -17,8 +17,7 @@ import { AuditView } from "../views/AuditView";
 import { ChangesListWindow, ComparisonWindow, ItemHistoryWindow } from "../views/ChangesView";
 import { ConversationsView } from "../views/ConversationsView";
 import { HealthDetailsWindow, HealthScopeWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSummaryWindow } from "../views/HealthView";
-import { AdvisoryWindow, MesaProfilesWindow, ProfileEditorWindow, SuggestedProfilesWindow } from "../views/MesaWindows";
-import type { MesaFindings } from "./mesa";
+import { GuardrailsWindow } from "../views/GuardrailsView";
 import { SETTINGS_WINDOW_TITLE_KEYS } from "./settingsIndex";
 import { OnboardingWizard } from "../views/OnboardingWizard";
 import { AgentChatSettingsWindow, AiProvidersWindow, AiTaskRoutingStatisticsWindow, ChatRoutingStatisticsWindow, GeneralSettingsWindow, HealthCheckupSettingsWindow, HomeAssistantWindow, LogsSettingsWindow, SafetyWindow, VoiceRoutingStatisticsWindow } from "../views/SettingsWindows";
@@ -57,10 +56,7 @@ export const WINDOW_TITLE_KEYS = {
   changes: "shell.tabChanges",
   comparison: "workspace.comparison",
   itemHistory: "workspace.itemHistory",
-  mesaProfiles: "workspace.mesaProfiles",
-  mesaEditor: "workspace.profileEditor",
-  mesaSuggestions: "mesa.suggestTitle",
-  mesaAdvisory: "workspace.advisory",
+  guardrails: "workspace.guardrails",
   auditLog: "shell.tabAudit",
   conversationLog: "conversations.title",
   logDetails: "workspace.logDetails",
@@ -135,13 +131,11 @@ export interface WorkspaceDef {
 
 /**
  * Whether a conditional window is allowed now; null while unknown. Presets
- * follows its setting; Advisory appears only while MESA has a finding, of any
- * kind, that is not dismissed.
+ * follows its setting.
  */
-export function windowAvailable(id: string, settings: GlobalSettings | null, mesa: MesaFindings | null = null, showArchived = false): boolean | null {
+export function windowAvailable(id: string, settings: GlobalSettings | null, showArchived = false): boolean | null {
   if (id === "presets") return settings ? !!settings.access_key_presets_enabled : null;
   if (id === ARCHIVED_WINDOW) return showArchived;
-  if (id === "mesaAdvisory") return mesa ? mesa.advisory : null;
   return true;
 }
 
@@ -235,35 +229,16 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     // 2: the three windows replaced the single Changes window.
     layoutVersion: 2,
   },
-  mesa: {
-    labelKey: "shell.tabMesa",
-    helpKey: "help.wsMesa",
-    icon: "mesa",
-    windows: ["mesaProfiles", "mesaEditor", "mesaSuggestions", "mesaAdvisory", "attention"],
-    // Two columns of equal width, each the full height: Profiles with Suggested
-    // Profiles under it, and Profile Editor beside them.
-    // Importing is part of Profiles, and the findings windows float over the
-    // workspace rather than taking space from either column.
-    arrange: (api, add) => {
-      add("mesaProfiles");
-      add("mesaEditor", { referencePanel: "mesaProfiles", direction: "right" });
-      add("mesaSuggestions", { referencePanel: "mesaProfiles", direction: "below" });
-      share(api, "mesaProfiles", 0.5);
+  guardrails: {
+    labelKey: "shell.tabGuardrails",
+    helpKey: "help.wsGuardrails",
+    icon: "guardrails",
+    windows: ["guardrails", "attention"],
+    // One window, the full workspace: the guardrail tree.
+    arrange: (_, add) => {
+      add("guardrails");
     },
-    conditional: {
-      mesaAdvisory: { neighbor: "mesaProfiles", side: "bottom", host: "float" },
-    },
-    heights: { mesaProfiles: 560, mesaEditor: 560, mesaSuggestions: 260 },
-    // The windows always fit the screen; Suggested Profiles takes a third of its column
-    // and Profiles the rest. Advisory floats at the height of its
-    // findings, up to the workspace's own.
     fit: true,
-    contentWindows: ["mesaSuggestions", "mesaAdvisory"],
-    contentMax: { mesaSuggestions: 1 / 3, mesaAdvisory: 1 },
-    contentFill: ["mesaSuggestions"],
-    // 4: one floating Advisory window holds every finding; Orphaned Profiles and Diagnostics are gone.
-    // 5: Advisory drops the width it saved when floating windows opened without a maximum.
-    layoutVersion: 5,
   },
   logs: {
     labelKey: "workspace.logs",
@@ -635,10 +610,7 @@ export const WINDOW_CONTENT: Record<WindowId, FunctionComponent> = {
   changes: ChangesListWindow,
   comparison: ComparisonWindow,
   itemHistory: ItemHistoryWindow,
-  mesaProfiles: MesaProfilesWindow,
-  mesaEditor: ProfileEditorWindow,
-  mesaSuggestions: SuggestedProfilesWindow,
-  mesaAdvisory: AdvisoryWindow,
+  guardrails: GuardrailsWindow,
   auditLog: AuditLogContent,
   conversationLog: ConversationLogContent,
   settingsProviders: AiProvidersWindow,

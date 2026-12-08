@@ -89,7 +89,7 @@ def _device_findings(ctx: ScanContext, entities_by_device: dict[str, list[str]])
             continue
         if resolve_device_registry_access(device_id, ctx.key, ctx.hass) not in (Permission.READ, Permission.WRITE):
             continue
-        # A device holding a MESA Prohibited entity is the administrator's to place.
+        # A device holding an entity hidden by a guardrail is the administrator's to place.
         if any(entry.entity_id in ctx.prohibited for entry in ctx.entities.entities.get_entries_for_device_id(device_id)):
             continue
         ctx.cover("tidy").checked += 1

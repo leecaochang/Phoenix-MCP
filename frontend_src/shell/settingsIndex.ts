@@ -101,10 +101,9 @@ export const SETTING_INDEX: readonly SettingEntry[] = [
   { id: "assistAccessKey", labelKey: "settings.assistBoundAccessKeyAria", window: "settingsHome", tab: "assist", aria: ["settings.assistBoundAccessKeyAria"] },
 
   { id: "killSwitch", labelKey: "settings.killSwitchCard", window: "settingsSafety", selector: ".phx-kill-switch input" },
-  { id: "mesaMode", labelKey: "settings.mesaModeLabel", window: "settingsSafety", aria: ["settings.mesaModeAria"] },
   { id: "wipeCore", labelKey: "settings.wipeCoreLabel", window: "settingsSafety", aria: ["settings.wipeCoreLabel"] },
   { id: "wipeProviders", labelKey: "settings.wipeProvidersLabel", window: "settingsSafety", aria: ["settings.wipeProvidersLabel"] },
-  { id: "wipeMesa", labelKey: "settings.wipeMesaLabel", window: "settingsSafety", aria: ["settings.wipeMesaLabel"] },
+  { id: "wipeRules", labelKey: "settings.wipeRulesLabel", window: "settingsSafety", aria: ["settings.wipeRulesLabel"] },
 
   { id: "logEnable", labelKey: "settings.logEnableLabel", window: "settingsLogs", aria: ["settings.logEnableLabel"] },
   { id: "logAllowed", labelKey: "settings.logAllowedLabel", window: "settingsLogs", aria: ["settings.logAllowedLabel"] },

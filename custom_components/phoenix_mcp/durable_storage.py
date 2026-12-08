@@ -14,10 +14,6 @@ class DurableStorageError(OSError):
     """A critical record was not confirmed written; no new effect may be dispatched."""
 
 
-class MesaSaveError(DurableStorageError):
-    """A MESA profile change was not written, and was withdrawn from memory."""
-
-
 async def save_through_cancellation(save: Coroutine[Any, Any, None]) -> None:
     """Run ``save`` to its end even when the caller is cancelled, then raise CancelledError.
 

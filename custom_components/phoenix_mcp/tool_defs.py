@@ -342,7 +342,7 @@ _ENTITY_TOOL_DEFS: list[dict] = [
     },
     {'name': 'create_calendar_event',
      'cap': 'cap_calendar_write',
-     'description': ('Create one event on a writable calendar. Integration feature checks, MESA and approval '
+     'description': ('Create one event on a writable calendar. Integration feature checks, guardrails and approval '
                     'apply, and the result is a durable recovery receipt. For a recurring event set event.rrule '
                     'without the RRULE: prefix, e.g. FREQ=WEEKLY;BYDAY=MO,WE or FREQ=MONTHLY;BYMONTHDAY=1. No '
                     'automatic retry or rollback; if a write is interrupted, read get_calendar_write before '
@@ -524,7 +524,7 @@ _ENTITY_TOOL_DEFS: list[dict] = [
             "only the list: it reads the completed items and removes exactly those, by uid, up to 500 in one call "
             "and only as many as the result can name; removed gives each uid and summary, remaining_completed "
             "what is left. Removal is permanent: nothing can restore an item. Runs as the todo service through "
-            "call_service, with the same scope, MESA and approval checks, then reads the list back: the result "
+            "call_service, with the same scope, guardrail and approval checks, then reads the list back: the result "
             "gives the item as the list now holds it and verified; a change that does not read back is an error. "
             "An approved remove or clear leaves any item changed since the review, listed in not_removed; an "
             "approved add or update answers as call_service does."
@@ -578,8 +578,8 @@ _ENTITY_TOOL_DEFS: list[dict] = [
             "silently. A service only takes the targets it declares: every target must be of the service's own domain or "
             "listed in its description, and homeassistant.turn_on, turn_off, toggle and update_entity take any entity, without data when a target is a script. "
             "A service without a target is refused, except the core reloads (cap_yaml_edit), "
-            "homeassistant.restart and stop (cap_restart), ESPHome device actions (write on everything the device can operate, and MESA over all its entities) and the Music Assistant library reads music_assistant.search and get_library (cap_service_response and read on a Music Assistant entity; for a genre, mood or year search playlists first; with none, search for artists that fit and pass the found uris as the music_assistant.play_media media_id list). The call passes the capability gate and "
-            "per-entity MESA policy, so it may return pending_approval or be refused. Preview a risky "
+            "homeassistant.restart and stop (cap_restart), ESPHome device actions (write on everything the device can operate, and the guardrails over all its entities) and the Music Assistant library reads music_assistant.search and get_library (cap_service_response and read on a Music Assistant entity; for a genre, mood or year search playlists first; with none, search for artists that fit and pass the found uris as the music_assistant.play_media media_id list). The call passes the capability gate and "
+            "owner's per-entity guardrails, so it may return pending_approval or be refused. Preview a risky "
             "call first with dry_run_service (and whatif to see which automations it would trigger). "
             "For runtime controls use automation.trigger (run actions, skip_condition defaults true), "
             "automation.turn_on/turn_off (enable/disable future triggers; turn_off also stops actions "
@@ -1395,7 +1395,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "than by replacing the list, so an entity never loses the ability to answer to its own name; "
             "describe_entity reports the names it currently matches. new_entity_id renames within the same "
             "domain only after checking Phoenix identity blockers and showing known relationship consumers. "
-            "Rename is governed by the fully inherited MESA profile. Captured in version history. "
+            "Rename is governed by the entity's guardrail. Captured in version history. "
             "To apply the same enabled, hidden, label, category, unit or precision change to many entities, send "
             f"entity_ids (up to {SET_ENTITY_MAX_BATCH}) instead of entity_id: one approval covers the batch, "
             "each entity is checked on its own, and the result lists each entity's changes or its refusal. "
@@ -1442,7 +1442,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Area labels must reference existing label IDs: labels replaces the set ([] clears), while "
             "add_labels/remove_labels patch it. Floors have no labels. Deletion clears placement references, "
             "does not rewrite consumers, and cannot be restored automatically. Approvals refuse identity, "
-            "membership, metadata or MESA drift. Inspect current state after an interrupted write before retrying."
+            "membership, metadata or guardrail drift. Inspect current state after an interrupted write before retrying."
         ),
         "cap": "cap_registry_write",
         "inputSchema": {
@@ -1476,8 +1476,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "or domain grants cannot authorize a whole-device mutation. Use changes.name: null to restore the integration-provided name, or area_id: null to clear placement. Renaming a device keeps its entities' entity_ids; entities named relative to the device show the new name in their friendly names. Change an entity_id with set_entity. Only "
             "user-disabled devices may be toggled, and a disabled owning config entry prevents enable. Name, area, "
             "and enabled-state changes require every attached registry entity to remain writable; label-only edits "
-            "do not. Device rename and enable/disable are evaluated against every attached entity's fully inherited "
-            "MESA profile and may be blocked or merged into the normal approval. Captured in version history. To "
+            "do not. Device rename and enable/disable are evaluated against every attached entity's "
+            "guardrail and may be blocked or merged into the normal approval. Captured in version history. To "
             f"change many devices, each its own way (such as moving each into its area), send devices (up to {SET_DEVICE_MAX_BATCH}) "
             "instead of device_id and changes: one approval covers the batch, each device is checked on its own, and the "
             "result lists each device's changes or its refusal."
@@ -1505,8 +1505,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "is inferred only when the device has exactly one owner; multi-owner devices require it explicitly. "
             "Unsupported integrations and Phoenix MCP's own devices are refused before approval. The approval "
             "preview lists the selected owner's affected entities and known consumers, remaining owners, child "
-            "devices at risk of losing their parent, permission references, and device-level MESA configuration. "
-            "Removal is governed by the fully inherited MESA profile of exactly the affected entities. The "
+            "devices at risk of losing their parent, permission references, and device-level guardrails. "
+            "Removal is governed by the guardrails of exactly the affected entities. The "
             "integration may reject the request. This is destructive and cannot be restored from version history."
         ),
         "cap": "cap_integration_write",
@@ -1535,7 +1535,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "admin-confirmed). A live entity whose integration still provides it will be re-created by that "
             "integration; an orphaned entry stays gone. Captured in version history, but a deleted entry "
             "cannot be re-created through Phoenix MCP. Known relationship consumers are shown in the "
-            "approval preview. Delete is governed by the entity's fully inherited MESA profile. To remove many "
+            "approval preview. Delete is governed by the entity's guardrail. To remove many "
             f"orphaned entries, send entity_ids (up to {DELETE_ENTITY_MAX_BATCH}) instead of entity_id: one approval "
             "covers the batch, each entity is checked on its own, and the result lists each removal or its refusal."
         ),
@@ -1559,8 +1559,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "clear deletes the statistic and set_unit relabels its stored values with the entity's new unit, "
             "both only when Home Assistant's statistics check reports an issue that fix applies to; "
             "get_statistics names those issues. Requires cap_statistics_write and WRITE on the entity; a "
-            "statistic whose entity no longer exists needs a pass-through key. Governed by the entity's MESA "
-            "profile. Captured in version history: an administrator can restore the previous state from "
+            "statistic whose entity no longer exists needs a pass-through key. Governed by the entity's "
+            "guardrail. Captured in version history: an administrator can restore the previous state from "
             "Changes, and a cleared statistic's hourly rows are kept so they can be imported again."
         ),
         "cap": "cap_statistics_write",
@@ -1746,7 +1746,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "device on it again, and a battery device answers when it next wakes. A Z-Wave device is interviewed "
             "again from the start; a battery device waits until it next wakes. Completion can take a minute or "
             "more. Requires WRITE access to the device (and a Matter device's bridge) and cap_radio_write (often "
-            "admin-confirmed); MESA judges the device."
+            "admin-confirmed); its guardrails judge the device."
         ),
         "cap": "cap_radio_write",
         "inputSchema": {
@@ -1762,7 +1762,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "its neighbours for new routes to the controller. The device and its neighbours are busier while it "
             "runs, and a battery device waits until it next wakes. The network-wide rebuild is not offered: it "
             "loads the whole network for a long time, and Home Assistant's Z-Wave page runs it. Requires WRITE "
-            "access to the device and cap_radio_write (often admin-confirmed); MESA judges the device."
+            "access to the device and cap_radio_write (often admin-confirmed); its guardrails judge the device."
         ),
         "cap": "cap_radio_write",
         "inputSchema": {
@@ -1777,7 +1777,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Remove a Z-Wave device that Z-Wave JS marks as dead from the network, for a device that is gone for "
             "good. Refused for a device that is alive or asleep: ping it first, or exclude it from Home "
             "Assistant's Z-Wave page. The device must be paired again to come back. Requires WRITE access to "
-            "the device and cap_radio_write (often admin-confirmed); MESA judges the device."
+            "the device and cap_radio_write (often admin-confirmed); its guardrails judge the device."
         ),
         "cap": "cap_radio_write",
         "inputSchema": {
@@ -1837,7 +1837,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "discovery proves no entity owns it. First call get_radio_device with property and pass property_read."
             "content_hash as expected_hash. Values are validated against the converter expose definition and the "
             "device state must exactly confirm the result. Requires WRITE access to the device plus both "
-            "cap_radio_write and cap_physical_control; either capability or MESA may require admin confirmation. "
+            "cap_radio_write and cap_physical_control; either capability or a guardrail may require admin confirmation. "
             "No MQTT topic, friendly name, IEEE address, or arbitrary payload is caller-controlled."
         ),
         "caps": ["cap_radio_write", "cap_physical_control"],
@@ -1872,7 +1872,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "addresses or broker topics. For Zigbee2MQTT, first read both devices and pass explicit endpoint IDs, a "
             "non-empty cluster subset that is present as source-output and target-input, and both radio_configuration "
             "hashes. ZHA instead derives all compatible endpoints/clusters internally, so omit those Z2M-only fields. "
-            "Requires both cap_radio_write and cap_physical_control plus inherited MESA evaluation across both devices, "
+            "Requires both cap_radio_write and cap_physical_control plus the guardrails across both devices, "
             "and may require confirmation. Unbinding preserves unrelated manual reporting configuration."
         ),
         "caps": ["cap_radio_write", "cap_physical_control"],
@@ -2007,7 +2007,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "member device registry IDs; every endpoint must be listed by get_zigbee_groups.groupable_members, and all "
             "members must share one network. Phoenix allocates the raw group ID and resolves IEEE addresses internally. "
             "The name is a bounded display name, not a topic, and MQTT topic characters are rejected. Requires Radio "
-            "Management, Physical Control, inherited MESA, and may require approval."
+            "Management, Physical Control and the guardrails, and may require approval."
         ),
         "caps": ["cap_radio_write", "cap_physical_control"],
         "inputSchema": {
@@ -2040,7 +2040,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "group by an accessible Home Assistant group_entity_id and pass its latest content_hash. Member devices "
             "must be WRITE-accessible on the same backend; add endpoints must be listed by get_zigbee_groups. Removal "
             "always preserves unrelated Zigbee2MQTT reporting. Requires Radio Management, Physical Control, inherited "
-            "MESA, and may require approval. Raw group IDs and IEEE addresses are never accepted."
+            "the guardrails, and may require approval. Raw group IDs and IEEE addresses are never accepted."
         ),
         "caps": ["cap_radio_write", "cap_physical_control"],
         "inputSchema": {
@@ -2079,7 +2079,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "description": (
             "Remove one existing ZHA or Zigbee2MQTT group by an accessible Home Assistant group_entity_id and its "
             "latest content_hash. Phoenix refuses removal when any current member is hidden or not WRITE-accessible, "
-            "and Zigbee2MQTT force removal is never used. Requires Radio Management, Physical Control, inherited MESA "
+            "and Zigbee2MQTT force removal is never used. Requires Radio Management, Physical Control, the guardrails "
             "across the group and every member, and may require approval."
         ),
         "caps": ["cap_radio_write", "cap_physical_control"],
@@ -2271,7 +2271,6 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "explicitly disabled registry entries, or all to also include enabled registry entries "
             "whose integration currently publishes no state. Registry-only access is inherited from "
             "the entity's device or domain. "
-            "For semantic/profile-based discovery (tags, classification, control mode) use mesa_query_profiles instead. "
             "A multi-word query matches entities containing all the words (in entity_id, friendly_name, the "
             "entity's Assist aliases, or its area, floor, label, device name, manufacturer or model), and results are "
             "ranked by relevance so the best matches lead, name matches first; a row found through its area, floor, "
@@ -2279,7 +2278,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "with AND. Returns a compact list (entity_id, state, friendly_name, domain, area), with composed_name, the "
             "name Home Assistant now shows, when it differs from friendly_name and names no parent device the key "
             "cannot read; each "
-            "result also carries control_mode when its MESA nature is non-default (read_only, confirm, prohibited), "
+            "result also carries rule when an owner's guardrail applies to it (read_only or confirm), "
             "so you can spot restricted entities without a follow-up describe_entity call, entity_category "
             "(config or diagnostic) when the entity is a setup/health entity rather than a primary control, "
             "hidden true when it is hidden in Home Assistant's UI, and hint, the operator's note on what the "
@@ -2387,11 +2386,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "description": (
             "A compact summary of the home as this access key sees it: total accessible entities, "
             "counts by domain and by area, how many are unavailable and how many unknown (normal for a "
-            "never-pressed button, a scene or an event), and the deployment MESA mode "
-            "(off | advisory | enforced) so you know whether to expect confirm/read-only gates. "
-            "When MESA is active it also lists the operator-set prohibited and read-only entities "
-            "with reasons, so this is the fastest way to learn what is off-limits or must not be "
-            "controlled, prefer it over enumerating profiles. Use it for a question about the home as a "
+            "never-pressed button, a scene or an event). Use it for a question about the home as a "
             "whole; a question about particular entities can go straight to search_entities."
         ),
         "cap": "cap_search",
@@ -2419,8 +2414,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "invoke each right now (considering write access and capability gates). Also lists the "
             "entity's purpose-built automation triggers and conditions ('semantic_moments'), each with "
             "a ready-to-use config example where the shape is non-obvious, so you can author the exact "
-            "native trigger/condition rather than a generic equivalent. Includes the entity's MESA "
-            "control_mode when MESA is active. Runtime controls include descriptions explaining start, "
+            "native trigger/condition rather than a generic equivalent. Includes the entity's guardrail "
+            "(rule: read_only or confirm) when one applies. Runtime controls include descriptions explaining start, "
             "stop, enable and trigger behavior. Named script services are listed only for this entity. "
             "Set include_fields to get what each service does and its data fields (required, type, range, options, "
             "example, description) limited to the ones this entity supports, before calling call_service. "
@@ -3048,15 +3043,14 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "composed_name when the name Home Assistant now shows differs from friendly_name and names no parent "
             "device the key cannot read, "
             "an allowlisted registry projection with name_source (custom, device, integration or none), area, "
-            "domain services, references, MESA control_mode, and hint, the operator's note on what the "
+            "domain services, references, rule (the owner's guardrail, read_only or confirm) when one applies, and hint, the operator's note on what the "
             "entity is or how to use it, when one is set. "
             "defined_by says where the entity is defined and which tool reads that definition: ui_helper (a "
             "helper created in Home Assistant's UI, such as a Template helper; read it with get_helper_settings "
             "and its entry_id, not from YAML), storage_helper (list_helpers), yaml (get_yaml_config, or "
             "get_automation, get_script or get_scene), or integration. "
             "If configuration branches could not be read, 'referenced_by_not_searched' explains why the "
-            "reverse-reference list is incomplete. For full "
-            "semantic profile data use mesa_get_profile (requires cap_config_read). 'not found' if not accessible."
+            "reverse-reference list is incomplete. 'not found' if not accessible."
         ),
         "cap": "cap_search",
         "inputSchema": {
@@ -3147,9 +3141,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "dry_run_service",
         "description": (
             "Preview a service call without executing it: resolves and flattens the targets to the "
-            "entities this access key can write, reports the MESA verdict (allow/confirm/block) per entity, and "
+            "entities this access key can write, reports the guardrails' verdict (allowed, confirm or blocked) per entity in rules, and "
             "gives a single predicted_outcome (allowed | pending_approval | denied) folding in the "
-            "capability gate and MESA. Use before a risky call_service to know in advance whether it will "
+            "capability gate and the guardrails. Use before a risky call_service to know in advance whether it will "
             "run, need approval, or be refused."
         ),
         "cap": "cap_search",
@@ -3300,7 +3294,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "flow once the helper exists, next_flow names the tool and arguments that run it. Creating a zone requires "
             "write access to its entire entity domain so the new entity remains manageable. Person creation similarly requires person-domain write plus write access to every proposed device tracker; only name and device_trackers are accepted, never a raw Home Assistant user id or picture. Tag creation "
             "requires tag_id and accepts only name/description metadata; scan history cannot be forged. "
-            "Inherited MESA applies to the proposed helper and is rechecked after materialization; a "
+            "The guardrails apply to the proposed helper and are checked again after it is created; a "
             "new entity that resolves more restrictively than the approved proposal is removed. "
             "OTP is excluded."
         ),
@@ -3336,7 +3330,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     },
     {
         "name": "edit_helper",
-        "description": "Update an existing helper's config by its helper_type and helper_id. Send only the fields to change: every other stored field keeps its current value, and null clears an optional field. For Template helpers, list_helpers reports the entity domain as helper_type; config contains settings-flow values and is checked against the entry's live options schema. Omitted options are preserved by Home Assistant's options flow. A verified Template helper edit includes a recovery_id. Inherited MESA is resolved before approval and fingerprint-rechecked at execution. Zone, tag, and person edits require write access to that storage entity and reject unknown fields. Person edits accept only name/device_trackers, require write access to every current and proposed tracker, and preserve private user/picture bindings. Tags expose only name and description; scan history is read-only. A zone's icon can be replaced but not removed.",
+        "description": "Update an existing helper's config by its helper_type and helper_id. Send only the fields to change: every other stored field keeps its current value, and null clears an optional field. For Template helpers, list_helpers reports the entity domain as helper_type; config contains settings-flow values and is checked against the entry's live options schema. Omitted options are preserved by Home Assistant's options flow. A verified Template helper edit includes a recovery_id. The guardrails are resolved before approval and fingerprint-rechecked at execution. Zone, tag, and person edits require write access to that storage entity and reject unknown fields. Person edits accept only name/device_trackers, require write access to every current and proposed tracker, and preserve private user/picture bindings. Tags expose only name and description; scan history is read-only. A zone's icon can be replaced but not removed.",
         "cap": "cap_helper_write",
         "inputSchema": {
             "type": "object",
@@ -3350,7 +3344,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     },
     {
         "name": "delete_helper",
-        "description": "Delete a helper by its helper_type and helper_id. A Template helper is removed through remove_integration, so it also needs cap_integration_write and passes its MESA checks; the response includes a recovery_id for the captured pre-delete snapshot. Inherited MESA is resolved before approval and fingerprint-rechecked at execution. Zone, tag, and person deletion require write access to that storage-backed entity; person deletion also requires write access to every linked tracker. Scanning a deleted physical tag can make Home Assistant discover it again.",
+        "description": "Delete a helper by its helper_type and helper_id. A Template helper is removed through remove_integration, so it also needs cap_integration_write and passes its guardrail checks; the response includes a recovery_id for the captured pre-delete snapshot. The guardrails are resolved before approval and fingerprint-rechecked at execution. Zone, tag, and person deletion require write access to that storage-backed entity; person deletion also requires write access to every linked tracker. Scanning a deleted physical tag can make Home Assistant discover it again.",
         "cap": "cap_helper_write",
         "inputSchema": {
             "type": "object",
@@ -3558,7 +3552,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "form's validation. Pass that read's content_hash as expected_hash so the write is "
             "refused if something else changed the settings meanwhile. Any "
             "entity you name must be one this access key could already control. May require admin "
-            "approval. Inherited MESA is resolved across every entity owned by the helper and "
+            "approval. The guardrails are resolved across every entity owned by the helper and "
             "fingerprint-rechecked before its flow runs. The helper reloads with the new settings; no restart. Helpers only, and a "
             "helper whose options flow has more than one step must be changed in the Home "
             "Assistant UI."
@@ -3608,7 +3602,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Update reversible config-entry metadata by entry_id: title, whether newly discovered entities "
             "start disabled, and whether polling is disabled. With subentry_id, renames that subentry, such as "
             "an AI conversation agent or AI Task entity, and changes takes only title. Requires complete WRITE "
-            "coverage of every owned entity and device and may require one merged capability/MESA approval. "
+            "coverage of every owned entity and device and may require one merged capability and guardrail approval. "
             "No-op updates do not create an approval or version."
         ),
         "cap": "cap_integration_write",
@@ -3729,7 +3723,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "set_integration_enabled",
         "description": (
             "Enable or disable a user-controlled integration by entry_id. Requires complete WRITE coverage and "
-            "may require one merged capability/MESA approval. Disabling proves registry-only authorization first; "
+            "may require one merged capability and guardrail approval. Disabling proves registry-only authorization first; "
             "the result truthfully reports reload success and whether a restart is needed."
         ),
         "cap": "cap_integration_write",
@@ -3746,7 +3740,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "reload_integration",
         "description": (
             "Reload an enabled, recoverable config entry by entry_id. Requires complete WRITE coverage and may "
-            "require one merged capability/MESA approval. Unsupported and non-recoverable entries are refused. "
+            "require one merged capability and guardrail approval. Unsupported and non-recoverable entries are refused. "
             "A reload creates no configuration version."
         ),
         "cap": "cap_integration_write",
@@ -3762,9 +3756,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "remove_integration",
         "description": (
             "Permanently remove a Home Assistant config entry through ConfigEntries.async_remove. Requires "
-            "complete WRITE coverage and one merged capability/MESA approval when confirmation applies. The "
+            "complete WRITE coverage and one merged capability and guardrail approval when confirmation applies. The "
             "preview reports affected resources, consumers, shared ownership, Phoenix identity references, and "
-            "MESA context. Phoenix never manually deletes registry records. Generic removal records are not "
+            "guardrails. Phoenix never manually deletes registry records. Generic removal records are not "
             "restorable; qualified Template sensor/binary-sensor snapshots support HA-admin recovery."
         ),
         "cap": "cap_integration_write",
@@ -4712,29 +4706,3 @@ _TOOL_ANNOTATIONS.update({name: dict(hints) for name, hints in EDITION.tool_anno
 # refused, as HA's Assist engine already refuses it.
 for _definition in (*_ENTITY_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *_NATIVE_TOOL_DEFS):
     _definition["inputSchema"].setdefault("additionalProperties", False)
-
-
-MESA_TOOL_NAMES = frozenset({
-    "mesa_query_profiles",
-    "mesa_get_profile",
-    "mesa_explain_profile",
-    "mesa_get_caller_context",
-    "mesa_request_lease",
-    "mesa_release_lease",
-})
-
-
-# MCP tool annotations for the six mesa_* tools, in the same shape as
-# tool_defs._TOOL_ANNOTATIONS (see it for the conventions). The four retrieval
-# tools are pure reads; the lease tools mutate in-memory lease state, so they are
-# not read-only, but a lease is advisory metadata, never a device action, so
-# neither is destructive.
-_MESA_TOOL_ANNOTATIONS: dict[str, dict[str, bool]] = {
-    "mesa_query_profiles": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
-    "mesa_get_profile": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
-    "mesa_explain_profile": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
-    "mesa_get_caller_context": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
-    # Each request mints a new lease with its own expiry, so repeating is not a no-op.
-    "mesa_request_lease": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": False, "openWorldHint": False},
-    "mesa_release_lease": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False},
-}

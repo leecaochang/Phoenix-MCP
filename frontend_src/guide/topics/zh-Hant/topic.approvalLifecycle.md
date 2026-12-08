@@ -7,7 +7,7 @@ Phoenix 會暫緩需要核准的請求，直到你做出決定或請求過期。
 
 設為{{label:caps.modeConfirm}}的能力會暫緩它涵蓋的變更。同一能力涵蓋的讀取會直接執行。
 
-只有當 MESA 處於{{label:settings.mesaModeEnforced}}，或策略本身設為{{label:mesa.modeEnforced}}時，MESA 的{{label:mesa.modeConfirm}}才會暫緩操作。一次核准同時涵蓋兩者，因此你永遠不會對同一操作核准兩次。設定復原在放回內容之前也會在{{label:shell.tabApprovals}}中詢問。
+設為{{label:rules.modeConfirm}}的[護欄](guide:workspace.guardrails)會暫緩智慧體對該項請求的變更。一次核准同時涵蓋兩者，因此你永遠不會對同一操作核准兩次。如果某項變更沒有可關聯核准的實體，護欄會拒絕它，而不是暫緩它。設定復原在放回[安全副本](guide:topic.configurationHistory#recovery)之前也會在{{label:shell.tabApprovals}}中詢問。
 
 相關：[拒絕存取、允許和確認](guide:window.capabilities#modes)
 
@@ -37,7 +37,7 @@ Phoenix 會在執行前再次檢查請求：
 - 如果其能力現在為{{label:caps.modeDeny}}，請求會在未執行的情況下失敗。
 - 如果緊急停止開關已開啟，請求會被取消，設定復原審核除外。
 
-這些檢查通過後，Phoenix 會先記錄你的決定，再執行任何內容。每個操作還會再次檢查其目標、權限和 MESA 規則。如果它鎖定的裝置自請求以來已變更，請求會被拒絕，智慧體必須重新詢問。
+這些檢查通過後，Phoenix 會記錄你的決定，並在執行任何內容之前再次檢查每個操作的目標、權限和護欄。如果它鎖定的裝置自請求以來已變更，請求會被拒絕，智慧體必須重新詢問。
 
 對自動化、指令碼、場景、藍圖或儀表板的編輯，以及藍圖的刪除，也是如此。如果你審核的內容此後已變更，請求會被拒絕。可能有人在 Home Assistant 中編輯了它，或另一項核准移動了儀表板的卡片。Phoenix 不會覆寫任何內容，智慧體必須重新詢問。
 

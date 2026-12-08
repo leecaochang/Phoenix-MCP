@@ -18,16 +18,16 @@ export function validApiResponse(path: string, method: string, value: unknown): 
   if (route.startsWith("/attention/") && method === "POST") return value.reviewed === true;
   if (route === "/attention" && method === "GET") {
     return records(value.items) && value.items.every(row => typeof row.id === "string"
-      && ["agent", "calendar", "mesa", "mesa_rename", "calendar_storage", "audit_storage"].includes(row.kind as string)
+      && ["agent", "calendar", "rules_unreadable", "calendar_storage", "audit_storage"].includes(row.kind as string)
       && (row.kind !== "agent" && row.kind !== "calendar" ||
         typeof row.tool === "string" && typeof row.access_key_name === "string"
         && typeof row.started_at === "string" && typeof row.dispatch_result === "string"));
   }
   const field = route === "/approvals" ? "approvals" : route === "/audit" ? "entries"
-    : route === "/versions" ? "versions" : route === "/mesa/profiles" ? "profiles" : null;
+    : route === "/versions" ? "versions" : null;
   if (field) {
     if (!records(value[field])) return false;
-    if (field !== "profiles" && (!Number.isSafeInteger(value.total) || (value.total as number) < 0)) return false;
+    if (!Number.isSafeInteger(value.total) || (value.total as number) < 0) return false;
     if (field === "approvals" && !value[field].every(row => typeof row.id === "string" && object(row.args) && object(row.diff))) return false;
   }
   if (route === "/conversations" && method === "GET") {
@@ -47,10 +47,9 @@ export function validApiResponse(path: string, method: string, value: unknown): 
       && records(value.events) && value.events.every(row => typeof row.kind === "string" && typeof row.timestamp === "string");
   }
   if (route === "/settings") {
-    for (const key of ["kill_switch", "disable_all_logging", "log_allowed", "log_denied", "access_key_presets_enabled", "mesa_inject_enabled", "agentcli_global", "conversation_log_enabled"]) {
+    for (const key of ["kill_switch", "disable_all_logging", "log_allowed", "log_denied", "access_key_presets_enabled", "rule_buttons_enabled", "agentcli_global", "conversation_log_enabled"]) {
       if (key in value && typeof value[key] !== "boolean") return false;
     }
-    if ("mesa_mode" in value && !["off", "advisory", "enforced"].includes(value.mesa_mode as string)) return false;
   }
   return true;
 }

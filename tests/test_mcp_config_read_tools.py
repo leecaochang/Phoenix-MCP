@@ -294,7 +294,7 @@ class TestApprovalDiffCompleteness:
                 self._p = v
 
             def get_settings(self):
-                return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+                return SimpleNamespace(notify_on_approval=True)
 
         big_cfg = {
             "alias": "Long",
@@ -307,7 +307,7 @@ class TestApprovalDiffCompleteness:
         }
         store = _ApprStore()
         data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(),
-                       versions=VersionStore(), mesa=None)
+                       versions=VersionStore())
         access_key = _access_key(cap_automation_write="allow")
         created = _json((await _call_tool("create_automation", {"config": big_cfg}, access_key, hass, data))[0])
         aid = created["automation_id"]

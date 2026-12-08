@@ -12,7 +12,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.device_semantics import (
@@ -63,7 +63,7 @@ def registry_name_env(hass, request):
         created_at=utcnow(), created_by="test", cap_registry_write="allow",
         permissions=PermissionTree(devices={device.id: PermissionNode(state="GREEN")}),
     )
-    data = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    data = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     return kind, registry, target, name_field, other_field, access_key, data
 
 
@@ -163,7 +163,7 @@ def device_name_env(hass):
         created_at=utcnow(), created_by="test", cap_registry_write="allow",
         permissions=PermissionTree(domains={"sensor": PermissionNode(state="GREEN")}),
     )
-    data = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    data = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     return entity.entity_id, device.id, access_key, data
 
 
@@ -317,7 +317,7 @@ def naming_env(hass):
     hass.states.async_set(named.entity_id, "1", {"friendly_name": "Porch sensor Battery"})
     hass.states.async_set(deviceless.entity_id, "1", {"friendly_name": "Alone"})
     hass.states.async_set("sensor.no_registry", "1", {"friendly_name": "Unregistered"})
-    data = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    data = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     return registry, named, deviceless, data
 
 

@@ -3,11 +3,10 @@
 ``fix_security_finding`` exists only for a Health grant, as ``get_health_finding`` does: no other
 access key sees or reaches it. Each action changes exactly the object its open finding names, and
 only after an administrator approves: revoke a Phoenix access key or OAuth sign-in nobody used for
-90 days, delete a Home Assistant long-lived access token nobody used for 90 days, turn MESA on in
-Advisory mode, or turn an app's protection mode back on (restarting the app if it runs, since the
-Supervisor applies protection when the app starts). Every action checks again when it runs that its
-finding still holds, so an approval granted after the key was used, or MESA was turned on, changes
-nothing.
+90 days, delete a Home Assistant long-lived access token nobody used for 90 days, or turn an app's
+protection mode back on (restarting the app if it runs, since the Supervisor applies protection when
+the app starts). Every action checks again when it runs that its finding still holds, so an approval
+granted after the key was used changes nothing.
 
 A webhook trigger open to the internet is fixed through ``edit_automation`` (health/webhook_fix.py).
 """
@@ -26,9 +25,7 @@ from ..access_key_store import AccessKeyRecord
 from ..audit import Outcome
 from ..approvals import REASON_OAUTH_SIGN_IN_REMOVED, async_cancel_sign_in_approvals
 from ..catalog_text import diff_summary_fields as _summary
-from ..const import (
-    HEALTH_SECURITY_FIX_CAP, HEALTH_SECURITY_FIX_TOOL, MESA_MODE_ADVISORY, MESA_MODE_OFF,
-)
+from ..const import HEALTH_SECURITY_FIX_CAP, HEALTH_SECURITY_FIX_TOOL
 from ..data import PhoenixData
 from ..request_authority import write_boundary
 from ..tool_common import (
@@ -99,10 +96,6 @@ async def _current(action: str, target: str, hass: HomeAssistant, data: PhoenixD
         if token is None or not _idle(token.last_used_at, token.created_at, now):
             return None, "This long-lived access token is gone or was used lately."
         return token, None
-    if action == "mesa_on":
-        if target != "mesa" or data.store.get_settings().mesa_mode != MESA_MODE_OFF:
-            return None, "MESA is already on."
-        return target, None
     if action == "app_protect":
         app = await _app(hass, target)
         if app is None or app.protected:
@@ -142,13 +135,9 @@ def _diff(action: str, subject: Any) -> dict[str, Any]:
         return {"kind": "system_action", **_summary(f"security_fix.theme_reset.{mode}", name=name),
                 "target": {"type": "theme", "id": mode, "label": name},
                 "preview": {"mode": mode, "missing_theme": name}}
-    if action == "app_protect":
-        return {"kind": "system_action", **_summary("security_fix.app_protect", name=subject.name or subject.slug),
-                "target": {"type": "app", "id": subject.slug, "label": subject.name or subject.slug},
-                "preview": {"protected": True, "restarts": _running(subject)}}
-    return {"kind": "system_action", **_summary("security_fix.mesa_on"),
-            "target": {"type": "system", "id": "mesa", "label": "MESA"},
-            "preview": {"mesa_mode": MESA_MODE_ADVISORY}}
+    return {"kind": "system_action", **_summary("security_fix.app_protect", name=subject.name or subject.slug),
+            "target": {"type": "app", "id": subject.slug, "label": subject.name or subject.slug},
+            "preview": {"protected": True, "restarts": _running(subject)}}
 
 
 def _running(app: Any) -> bool:
@@ -225,7 +214,7 @@ async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, has
             done = await repair.execute(subject, target, access_key, hass, data)
         except HealthRepairFailed as failed:
             return failed.result
-    elif action == "app_protect":
+    else:
         # Local: the Supervisor client library matters only where the Supervisor runs.
         from aiohasupervisor.models import AddonsSecurityOptions
         client = supervisor_client(hass)
@@ -240,13 +229,4 @@ async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, has
                 done["restarted"] = True
             except Exception:  # protection is saved; it applies at the app's next start
                 done["restart_failed"] = True
-    else:
-        async with data.settings_update_lock:
-            async with data.store.async_lock:
-                if data.store.get_settings().mesa_mode != MESA_MODE_OFF:
-                    return _tool_error("MESA is already on."), "denied", HEALTH_SECURITY_FIX_TOOL
-                updated = await data.store.async_patch_settings(mesa_mode=MESA_MODE_ADVISORY)
-        if data.mesa is not None:
-            data.mesa.set_mode(updated.mesa_mode)
-        done = {"mesa_mode": MESA_MODE_ADVISORY}
     return _tool_success(json.dumps(done)), "allowed", HEALTH_SECURITY_FIX_TOOL

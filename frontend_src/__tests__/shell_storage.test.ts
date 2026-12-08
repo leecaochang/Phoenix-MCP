@@ -24,14 +24,26 @@ describe("workspace state in the browser", () => {
   it("resumes the old tab once, mapping the two log tabs onto Logs", () => {
     localStorage.setItem("phx-tab", "audit");
     expect(readRecord("u1", "desktop")?.lastWorkspace).toBe("logs");
+    localStorage.setItem("phx-tab", "settings");
+    expect(readRecord("u1", "desktop")?.lastWorkspace).toBe("settings");
+    // The MESA workspace is gone, so its old tab resumes nothing.
     localStorage.setItem("phx-tab", "mesa");
-    expect(readRecord("u1", "desktop")?.lastWorkspace).toBe("mesa");
+    expect(readRecord("u1", "desktop")?.lastWorkspace).toBeUndefined();
     localStorage.setItem("phx-tab", "nonsense");
     expect(readRecord("u1", "desktop")?.lastWorkspace).toBeUndefined();
     // Once a record exists, the old key no longer decides.
     writeRecord("u1", "desktop", record({ lastWorkspace: "settings" }));
     localStorage.setItem("phx-tab", "audit");
     expect(readRecord("u1", "desktop")?.lastWorkspace).toBe("settings");
+  });
+
+  it("drops what a build from before the guardrails kept for the MESA workspace", () => {
+    localStorage.setItem(storageKey("u1", "desktop"), JSON.stringify({
+      schema: SHELL_SCHEMA, savedAt: 0, lastWorkspace: "mesa", workspaces: { mesa: { grid: {} }, logs: { grid: {} } },
+    }));
+    const stored = readRecord("u1", "desktop")!;
+    expect(stored.lastWorkspace).toBeUndefined();
+    expect(Object.keys(stored.workspaces)).toEqual(["logs"]);
   });
 
   it("leaves a record from a newer build untouched", () => {

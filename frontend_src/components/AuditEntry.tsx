@@ -53,14 +53,9 @@ export function outcomeLabel(entry: AuditEntry): string {
   return key ? t(key) : entry.outcome;
 }
 
-/** "Advisory" when MESA only warned about the request; empty otherwise. */
-export function mesaLabel(entry: AuditEntry): string {
-  return entry.mesa_advisory ? t("mesa.modeAdvisory") : "";
-}
-
 /**
  * How the request's authority was decided: by the access key's permissions, or
- * not at all because the key is pass-through (MESA and approvals still apply).
+ * not at all because the key is pass-through (guardrails and approvals still apply).
  */
 export function accessLabel(entry: AuditEntry): string {
   return t(entry.pass_through ? "audit.accessPassThrough" : "audit.accessPermissions");
@@ -102,8 +97,7 @@ export function AuditEntryDetail({ entry, accessKeyName }: { entry: AuditEntry; 
     <>
       <h3 className="phx-detail-name">{friendlyResource(entry.resource)}</h3>
       <StatusBlock tone={outcomeSignal(entry.outcome)} icon={outcomeIcon(entry.outcome)}
-        words={[outcomeLabel(entry), localeDateTime(entry.timestamp)]}
-        notes={entry.mesa_advisory ? [t("common.labelValue", { label: t("audit.rowMesa"), value: t("audit.mesaAdvisory") })] : []} />
+        words={[outcomeLabel(entry), localeDateTime(entry.timestamp)]} />
       <DetailFacts facts={facts} label={t("audit.detailTitle")} />
       {prettyPayload && (
         <DetailSection icon="code" label={t("audit.rowPayload")}>

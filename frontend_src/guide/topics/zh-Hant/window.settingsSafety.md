@@ -1,7 +1,7 @@
 ---
-{ "id": "window.settingsSafety", "title": "{{label:workspace.safety}}", "parent": "workspace.settings", "order": 4, "sectionKeywords": { "kill-switch": ["緊急", "停止", "停用"], "mesa-mode": ["MESA", "建議", "強制", "執行"], "data-management": ["清除", "刪除", "重設", "擦除"] } }
+{ "id": "window.settingsSafety", "title": "{{label:workspace.safety}}", "parent": "workspace.settings", "order": 4, "sectionKeywords": { "kill-switch": ["緊急", "停止", "停用"], "data-management": ["清除", "刪除", "重設", "擦除"] } }
 ---
-在緊急情況下停止 Phoenix，選擇 MESA 保護裝置的嚴格程度，並刪除 Phoenix 的資料。
+在緊急情況下停止 Phoenix，並刪除 Phoenix 的資料。
 
 ## {{label:settings.killSwitchCard}} {#kill-switch}
 
@@ -10,18 +10,6 @@
 開啟時，工具列上的警告按鈕會引導你回到此開關。
 
 相關：[緊急停止開關會停止什麼](guide:topic.killSwitch)
-
-## {{label:settings.mesaModeLabel}} {#mesa-mode}
-
-當操作違反策略規則時，Phoenix 的裝置安全層 MESA 會做什麼。預設：{{label:settings.mesaModeAdvisory}}。
-
-- {{label:settings.mesaModeOff}}：MESA 不做任何檢查。每個存取金鑰的權限和能力仍然適用。
-- {{label:settings.mesaModeAdvisory}}：大多數規則只會警告。隱私規則、唯讀裝置和設為強制的策略仍會阻止。
-- {{label:settings.mesaModeEnforced}}：禁止的操作會被阻止，需要確認的操作會等待你的核准。
-
-在任何層級都沒有 MESA 策略的裝置會遵循內建基線：燈被允許，門鎖和警報控制面板被禁止，其他所有都需要核准。匯入的部署預設設定會替換該基線。在依賴 {{label:settings.mesaModeEnforced}} 之前，請先新增策略。
-
-相關：[MESA](guide:workspace.mesa)
 
 ## {{label:settings.dataCard}} {#data-management}
 
@@ -43,6 +31,6 @@
 
 刪除所有 AI 和決策提供者帳戶及其金鑰。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和命令路由會失去帳戶，{{label:settings.aiDecisionsHeading}}也會關閉。Phoenix 也會移除它建立的語音助理，除非它是 Home Assistant 唯一的助理。
 
-### {{label:settings.wipeMesaLabel}} {#wipe-mesa}
+### {{label:settings.wipeRulesLabel}} {#wipe-rules}
 
-刪除所有層級的每條 MESA 策略，以及你忽略的建議。預設為關閉。
+刪除所有層級的每條護欄。門鎖和警報控制面板的初始護欄不會恢復，因此之後不會有任何護欄適用。它還會取代 Phoenix 無法讀取的護欄檔案。預設為關閉。

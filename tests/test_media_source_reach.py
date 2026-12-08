@@ -11,7 +11,6 @@ from __future__ import annotations
 import asyncio
 import json
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import homeassistant
@@ -31,7 +30,6 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import async_mock_service
 
-from custom_components.phoenix_mcp import mesa_audit
 from custom_components.phoenix_mcp.access_key_store import (
     AccessKeyRecord,
     AccessKeyStore,
@@ -45,8 +43,6 @@ from custom_components.phoenix_mcp.const import (
     MEDIA_SOURCE_ENTITY_DOMAINS,
     MEDIA_SOURCE_OPEN_DOMAINS,
     MEDIA_SOURCE_RECORDING_DOMAINS,
-    MESA_MODE_ADVISORY,
-    MESA_MODE_OFF,
 )
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
@@ -87,16 +83,16 @@ class _OtherVendorTask(AITaskEntity):
                                   mime_type="image/png")
 
 
-def _environment(hass, *, mesa_mode: str = MESA_MODE_OFF, mesa=None) -> tuple[PhoenixData, list]:
+def _environment(hass) -> tuple[PhoenixData, list]:
     pending: list = []
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
     store.get_pending_approvals.side_effect = lambda: pending
     store.set_pending_approvals.side_effect = lambda rows: pending.__setitem__(slice(None), rows)
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.get_entity_hints.return_value = {}
-    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), mesa=mesa)
+    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock())
     hass.data[DOMAIN] = data
     return data, pending
 
@@ -284,38 +280,26 @@ async def test_an_attachment_from_another_source_is_refused(hass, other_vendor, 
     assert resolved == [] and entity.tasks == []
 
 
-async def test_a_mesa_privacy_denial_refuses_the_attachment(hass, other_vendor):
+async def test_a_hide_rule_refuses_the_attachment(hass, other_vendor):
+    """A camera the guardrails hide cannot be attached, though the key's scope reads it."""
     entity, resolved = other_vendor
-    runtime = MagicMock()
-    runtime.resolver.resolve.return_value = SimpleNamespace(
-        domain="camera", privacy_classification=MagicMock(), person_traits=SimpleNamespace(is_minor=False))
-    runtime.enforcer.privacy.evaluate.return_value = SimpleNamespace(allowed=False)
-    data, _ = _environment(hass, mesa_mode=MESA_MODE_ADVISORY, mesa=runtime)
+    data, _ = _environment(hass)
+    await data.rules.async_set(hass, "entities", CAMERA, "hide")
     result, outcome, _ = await _call_tool(
         "call_service", _generate(f"media-source://camera/{CAMERA}"), _key({TASK: "GREEN", CAMERA: "YELLOW"}), hass, data)
     assert outcome == "denied", result
     assert resolved == [] and entity.tasks == []
-    runtime.enforcer.privacy.evaluate.assert_called_once()
 
 
-async def test_the_preview_predicts_the_refusal_without_recording_a_privacy_denial(hass, other_vendor):
-    runtime = MagicMock()
-    runtime.resolver.resolve.return_value = SimpleNamespace(
-        domain="camera", privacy_classification=MagicMock(), person_traits=SimpleNamespace(is_minor=False))
-    attributed: list = []
-
-    def evaluate(*_args, **_kwargs):
-        attributed.append(mesa_audit._context.get())
-        return SimpleNamespace(allowed=False)
-
-    runtime.enforcer.privacy.evaluate.side_effect = evaluate
-    data, _ = _environment(hass, mesa_mode=MESA_MODE_ADVISORY, mesa=runtime)
+async def test_the_preview_predicts_the_refusal_of_a_hidden_camera(hass, other_vendor):
+    """A dry run refuses a camera out of scope and one the guardrails hide alike."""
+    data, _ = _environment(hass)
+    await data.rules.async_set(hass, "entities", CAMERA, "hide")
     key = _key({TASK: "GREEN", CAMERA: "YELLOW", HIDDEN: "RED"}, cap_search="allow")
     hidden = await _call_tool("dry_run_service", _generate(f"media-source://camera/{HIDDEN}"), key, hass, data)
     assert hidden[1] == "denied" and "camera image access" in _text(hidden[0])
-    private = await _call_tool("dry_run_service", _generate(f"media-source://camera/{CAMERA}"), key, hass, data)
-    assert private[1] == "denied"
-    assert attributed == [None]
+    ruled = await _call_tool("dry_run_service", _generate(f"media-source://camera/{CAMERA}"), key, hass, data)
+    assert ruled[1] == "denied"
 
 
 async def test_a_saved_approval_is_refused_when_the_camera_left_scope(hass, other_vendor):
@@ -464,13 +448,10 @@ async def test_pass_through_with_the_camera_capability_plays_recordings(hass, re
     assert played[1] == "allowed", played
 
 
-async def test_a_mesa_privacy_denial_on_one_camera_refuses_the_recording(hass, recorder):
-    data, _ = _environment(hass, mesa_mode=MESA_MODE_ADVISORY, mesa=MagicMock())
-    data.mesa.resolver.resolve.side_effect = lambda entity_id: SimpleNamespace(
-        privacy_classification="private" if entity_id == YARD else "public", domain="camera",
-        person_traits=SimpleNamespace(is_minor=None))
-    data.mesa.enforcer.privacy.evaluate.side_effect = lambda classification, *_a, **_k: SimpleNamespace(
-        allowed=classification != "private")
+async def test_a_hide_rule_on_one_camera_refuses_the_recording(hass, recorder):
+    """A recording reaches every camera of its integration, so one hidden camera refuses it."""
+    data, _ = _environment(hass)
+    await data.rules.async_set(hass, "entities", YARD, "hide")
     refused = await _call_tool("call_service", _play(RECORDING), _key(_EVERY_CAMERA), hass, data)
     assert refused[1] == "denied", refused
     assert recorder == []

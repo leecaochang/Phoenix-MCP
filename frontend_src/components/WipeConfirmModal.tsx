@@ -9,17 +9,17 @@ import { t } from "../i18n";
 export interface WipeScopes {
   core: boolean;
   providers: boolean;
-  mesa: boolean;
+  rules: boolean;
 }
 
-/** The two credential-bearing scopes start selected; MESA (authored safety policy, not
- *  credentials) does not, so a reset never silently discards hand-authored profiles. */
-export const DEFAULT_WIPE_SCOPES: WipeScopes = { core: true, providers: true, mesa: false };
+/** The two credential-bearing scopes start selected; the guardrails (authored safety policy, not
+ *  credentials) do not, so a reset never silently discards the owner's rules. */
+export const DEFAULT_WIPE_SCOPES: WipeScopes = { core: true, providers: true, rules: false };
 
 export const WIPE_SCOPES: { key: keyof WipeScopes; labelKey: string; helpKey: string }[] = [
   { key: "core", labelKey: "settings.wipeCoreLabel", helpKey: "settings.wipeCoreHelp" },
   { key: "providers", labelKey: "settings.wipeProvidersLabel", helpKey: "settings.wipeProvidersHelp" },
-  { key: "mesa", labelKey: "settings.wipeMesaLabel", helpKey: "settings.wipeMesaHelp" },
+  { key: "rules", labelKey: "settings.wipeRulesLabel", helpKey: "settings.wipeRulesHelp" },
 ];
 
 interface Props {
@@ -33,13 +33,13 @@ export function WipeConfirmModal({ scopes, onWiped, onClose }: Props) {
   const [typed, setTyped] = useState("");
   const [wiping, setWiping] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const nothingSelected = !scopes.core && !scopes.providers && !scopes.mesa;
+  const nothingSelected = !scopes.core && !scopes.providers && !scopes.rules;
 
   async function doWipe() {
     setWiping(true);
     setError(null);
     try {
-      await api.wipe({ wipe_core: scopes.core, wipe_providers: scopes.providers, wipe_mesa: scopes.mesa });
+      await api.wipe({ wipe_core: scopes.core, wipe_providers: scopes.providers, wipe_rules: scopes.rules });
       // The logs a core wipe deletes include the conversations; the browser's copy goes with them.
       if (scopes.core) purgeAgentCliStorage();
       onWiped();

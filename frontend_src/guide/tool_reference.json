@@ -620,7 +620,7 @@
   },
   {
    "name": "create_calendar_event",
-   "description": "Create one event on a writable calendar. Integration feature checks, MESA and approval apply, and the result is a durable recovery receipt. For a recurring event set event.rrule without the RRULE: prefix, e.g. FREQ=WEEKLY;BYDAY=MO,WE or FREQ=MONTHLY;BYMONTHDAY=1. No automatic retry or rollback; if a write is interrupted, read get_calendar_write before trying again.",
+   "description": "Create one event on a writable calendar. Integration feature checks, guardrails and approval apply, and the result is a durable recovery receipt. For a recurring event set event.rrule without the RRULE: prefix, e.g. FREQ=WEEKLY;BYDAY=MO,WE or FREQ=MONTHLY;BYMONTHDAY=1. No automatic retry or rollback; if a write is interrupted, read get_calendar_write before trying again.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -992,7 +992,7 @@
   },
   {
    "name": "set_todo_item",
-   "description": "Add, update or remove one item on a todo list the access key can WRITE, or clear its completed items. add takes summary (the item's text) and optional due and description. update renames (summary), completes or reopens (status), or sets due or description of the item named by item: its uid from get_todo_items, or its exact summary when only one item has it; null clears due or description, and cleared gives the old values. A null in summary or status marks a padded call: its other nulls are ignored and listed in ignored_null. remove deletes that item. clear_completed takes only the list: it reads the completed items and removes exactly those, by uid, up to 500 in one call and only as many as the result can name; removed gives each uid and summary, remaining_completed what is left. Removal is permanent: nothing can restore an item. Runs as the todo service through call_service, with the same scope, MESA and approval checks, then reads the list back: the result gives the item as the list now holds it and verified; a change that does not read back is an error. An approved remove or clear leaves any item changed since the review, listed in not_removed; an approved add or update answers as call_service does.",
+   "description": "Add, update or remove one item on a todo list the access key can WRITE, or clear its completed items. add takes summary (the item's text) and optional due and description. update renames (summary), completes or reopens (status), or sets due or description of the item named by item: its uid from get_todo_items, or its exact summary when only one item has it; null clears due or description, and cleared gives the old values. A null in summary or status marks a padded call: its other nulls are ignored and listed in ignored_null. remove deletes that item. clear_completed takes only the list: it reads the completed items and removes exactly those, by uid, up to 500 in one call and only as many as the result can name; removed gives each uid and summary, remaining_completed what is left. Removal is permanent: nothing can restore an item. Runs as the todo service through call_service, with the same scope, guardrail and approval checks, then reads the list back: the result gives the item as the list now holds it and verified; a change that does not read back is an error. An approved remove or clear leaves any item changed since the review, listed in not_removed; an approved add or update answers as call_service does.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1130,7 +1130,7 @@
   },
   {
    "name": "call_service",
-   "description": "Call a Home Assistant service. Target groups (kind entity, device, area or all) are resolved and flattened to the entities this access key can write; out-of-scope targets are dropped silently. A service only takes the targets it declares: every target must be of the service's own domain or listed in its description, and homeassistant.turn_on, turn_off, toggle and update_entity take any entity, without data when a target is a script. A service without a target is refused, except the core reloads (cap_yaml_edit), homeassistant.restart and stop (cap_restart), ESPHome device actions (write on everything the device can operate, and MESA over all its entities) and the Music Assistant library reads music_assistant.search and get_library (cap_service_response and read on a Music Assistant entity; for a genre, mood or year search playlists first; with none, search for artists that fit and pass the found uris as the music_assistant.play_media media_id list). The call passes the capability gate and per-entity MESA policy, so it may return pending_approval or be refused. Preview a risky call first with dry_run_service (and whatif to see which automations it would trigger). For runtime controls use automation.trigger (run actions, skip_condition defaults true), automation.turn_on/turn_off (enable/disable future triggers; turn_off also stops actions unless stop_actions=false), script.turn_on (start, inputs in data.variables), script.turn_off (stop all runs), or scene.turn_on (activate). Named script services require the exact script entity target and wait for completion; their inputs go directly in data. An entity named in a script or automation input needs the same access as a target. Use create/edit tools for configuration and set_entity for registry disabling. The result's targets reports how many entities were called, each one's state right after the call, and any that were unavailable, which Home Assistant skips without failing the call. Use find_available_actions with include_fields to learn a service's data fields first.",
+   "description": "Call a Home Assistant service. Target groups (kind entity, device, area or all) are resolved and flattened to the entities this access key can write; out-of-scope targets are dropped silently. A service only takes the targets it declares: every target must be of the service's own domain or listed in its description, and homeassistant.turn_on, turn_off, toggle and update_entity take any entity, without data when a target is a script. A service without a target is refused, except the core reloads (cap_yaml_edit), homeassistant.restart and stop (cap_restart), ESPHome device actions (write on everything the device can operate, and the guardrails over all its entities) and the Music Assistant library reads music_assistant.search and get_library (cap_service_response and read on a Music Assistant entity; for a genre, mood or year search playlists first; with none, search for artists that fit and pass the found uris as the music_assistant.play_media media_id list). The call passes the capability gate and owner's per-entity guardrails, so it may return pending_approval or be refused. Preview a risky call first with dry_run_service (and whatif to see which automations it would trigger). For runtime controls use automation.trigger (run actions, skip_condition defaults true), automation.turn_on/turn_off (enable/disable future triggers; turn_off also stops actions unless stop_actions=false), script.turn_on (start, inputs in data.variables), script.turn_off (stop all runs), or scene.turn_on (activate). Named script services require the exact script entity target and wait for completion; their inputs go directly in data. An entity named in a script or automation input needs the same access as a target. Use create/edit tools for configuration and set_entity for registry disabling. The result's targets reports how many entities were called, each one's state right after the call, and any that were unavailable, which Home Assistant skips without failing the call. Use find_available_actions with include_fields to learn a service's data fields first.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2681,7 +2681,7 @@
   },
   {
    "name": "set_entity",
-   "description": "Update an entity's user-controlled registry metadata: friendly name, icon, area, device class, enabled/hidden state, labels, categories, the alternative spoken names (aliases) Assist matches it by, and a sensor's unit and display precision. Requires WRITE access to a live entity; a disabled or otherwise registry-only entity instead requires inherited WRITE on its device or domain. cap_registry_write also applies and is often admin-confirmed. Use null to clear name, icon, area_id, or device_class. Aliases and labels are edited by adding and removing values rather than by replacing the list, so an entity never loses the ability to answer to its own name; describe_entity reports the names it currently matches. new_entity_id renames within the same domain only after checking Phoenix identity blockers and showing known relationship consumers. Rename is governed by the fully inherited MESA profile. Captured in version history. To apply the same enabled, hidden, label, category, unit or precision change to many entities, send entity_ids (up to 500) instead of entity_id: one approval covers the batch, each entity is checked on its own, and the result lists each entity's changes or its refusal. Registry disabling unloads an entity; to stop running script executions use call_service with script.turn_off. To disable future automation triggers use automation.turn_off.",
+   "description": "Update an entity's user-controlled registry metadata: friendly name, icon, area, device class, enabled/hidden state, labels, categories, the alternative spoken names (aliases) Assist matches it by, and a sensor's unit and display precision. Requires WRITE access to a live entity; a disabled or otherwise registry-only entity instead requires inherited WRITE on its device or domain. cap_registry_write also applies and is often admin-confirmed. Use null to clear name, icon, area_id, or device_class. Aliases and labels are edited by adding and removing values rather than by replacing the list, so an entity never loses the ability to answer to its own name; describe_entity reports the names it currently matches. new_entity_id renames within the same domain only after checking Phoenix identity blockers and showing known relationship consumers. Rename is governed by the entity's guardrail. Captured in version history. To apply the same enabled, hidden, label, category, unit or precision change to many entities, send entity_ids (up to 500) instead of entity_id: one approval covers the batch, each entity is checked on its own, and the result lists each entity's changes or its refusal. Registry disabling unloads an entity; to stop running script executions use call_service with script.turn_off. To disable future automation triggers use automation.turn_off.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2841,7 +2841,7 @@
   },
   {
    "name": "set_area_or_floor",
-   "description": "Create, update or delete an area or floor through cap_registry_write. Scoped access keys require WRITE on every affected registry entity and an explicit WRITE grant on every affected device; empty locations and creation require pass-through authority. Use exact IDs from list_areas/list_floors. Area labels must reference existing label IDs: labels replaces the set ([] clears), while add_labels/remove_labels patch it. Floors have no labels. Deletion clears placement references, does not rewrite consumers, and cannot be restored automatically. Approvals refuse identity, membership, metadata or MESA drift. Inspect current state after an interrupted write before retrying.",
+   "description": "Create, update or delete an area or floor through cap_registry_write. Scoped access keys require WRITE on every affected registry entity and an explicit WRITE grant on every affected device; empty locations and creation require pass-through authority. Use exact IDs from list_areas/list_floors. Area labels must reference existing label IDs: labels replaces the set ([] clears), while add_labels/remove_labels patch it. Floors have no labels. Deletion clears placement references, does not rewrite consumers, and cannot be restored automatically. Approvals refuse identity, membership, metadata or guardrail drift. Inspect current state after an interrupted write before retrying.",
    "inputSchema": {
     "type": "object",
     "additionalProperties": false,
@@ -2958,7 +2958,7 @@
   },
   {
    "name": "set_device",
-   "description": "Update one device's user-controlled registry metadata: display-name override, area, enabled state, and labels. Requires cap_registry_write plus an explicit WRITE grant on the device; attached entity or domain grants cannot authorize a whole-device mutation. Use changes.name: null to restore the integration-provided name, or area_id: null to clear placement. Renaming a device keeps its entities' entity_ids; entities named relative to the device show the new name in their friendly names. Change an entity_id with set_entity. Only user-disabled devices may be toggled, and a disabled owning config entry prevents enable. Name, area, and enabled-state changes require every attached registry entity to remain writable; label-only edits do not. Device rename and enable/disable are evaluated against every attached entity's fully inherited MESA profile and may be blocked or merged into the normal approval. Captured in version history. To change many devices, each its own way (such as moving each into its area), send devices (up to 100) instead of device_id and changes: one approval covers the batch, each device is checked on its own, and the result lists each device's changes or its refusal.",
+   "description": "Update one device's user-controlled registry metadata: display-name override, area, enabled state, and labels. Requires cap_registry_write plus an explicit WRITE grant on the device; attached entity or domain grants cannot authorize a whole-device mutation. Use changes.name: null to restore the integration-provided name, or area_id: null to clear placement. Renaming a device keeps its entities' entity_ids; entities named relative to the device show the new name in their friendly names. Change an entity_id with set_entity. Only user-disabled devices may be toggled, and a disabled owning config entry prevents enable. Name, area, and enabled-state changes require every attached registry entity to remain writable; label-only edits do not. Device rename and enable/disable are evaluated against every attached entity's guardrail and may be blocked or merged into the normal approval. Captured in version history. To change many devices, each its own way (such as moving each into its area), send devices (up to 100) instead of device_id and changes: one approval covers the batch, each device is checked on its own, and the result lists each device's changes or its refusal.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3056,7 +3056,7 @@
   },
   {
    "name": "remove_device",
-   "description": "Ask one owning integration to remove a device through Home Assistant's integration-aware removal hook. Requires cap_integration_write plus an explicit WRITE grant on the device. config_entry_id is inferred only when the device has exactly one owner; multi-owner devices require it explicitly. Unsupported integrations and Phoenix MCP's own devices are refused before approval. The approval preview lists the selected owner's affected entities and known consumers, remaining owners, child devices at risk of losing their parent, permission references, and device-level MESA configuration. Removal is governed by the fully inherited MESA profile of exactly the affected entities. The integration may reject the request. This is destructive and cannot be restored from version history.",
+   "description": "Ask one owning integration to remove a device through Home Assistant's integration-aware removal hook. Requires cap_integration_write plus an explicit WRITE grant on the device. config_entry_id is inferred only when the device has exactly one owner; multi-owner devices require it explicitly. Unsupported integrations and Phoenix MCP's own devices are refused before approval. The approval preview lists the selected owner's affected entities and known consumers, remaining owners, child devices at risk of losing their parent, permission references, and device-level guardrails. Removal is governed by the guardrails of exactly the affected entities. The integration may reject the request. This is destructive and cannot be restored from version history.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3093,7 +3093,7 @@
   },
   {
    "name": "delete_entity",
-   "description": "Delete an entity's registry entry, the common use is removing a stale or duplicate entry left after a device re-pair. Requires WRITE access to the entity and cap_registry_write (often admin-confirmed). A live entity whose integration still provides it will be re-created by that integration; an orphaned entry stays gone. Captured in version history, but a deleted entry cannot be re-created through Phoenix MCP. Known relationship consumers are shown in the approval preview. Delete is governed by the entity's fully inherited MESA profile. To remove many orphaned entries, send entity_ids (up to 500) instead of entity_id: one approval covers the batch, each entity is checked on its own, and the result lists each removal or its refusal.",
+   "description": "Delete an entity's registry entry, the common use is removing a stale or duplicate entry left after a device re-pair. Requires WRITE access to the entity and cap_registry_write (often admin-confirmed). A live entity whose integration still provides it will be re-created by that integration; an orphaned entry stays gone. Captured in version history, but a deleted entry cannot be re-created through Phoenix MCP. Known relationship consumers are shown in the approval preview. Delete is governed by the entity's guardrail. To remove many orphaned entries, send entity_ids (up to 500) instead of entity_id: one approval covers the batch, each entity is checked on its own, and the result lists each removal or its refusal.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3132,7 +3132,7 @@
   },
   {
    "name": "repair_statistic",
-   "description": "Repair one entity's Recorder statistics, the data the Energy dashboard and history graphs read. adjust_sum adds adjustment to the sum of the hourly row starting at start_time and to every later sum, which removes a spike left by a replaced or reset meter: find the hour with get_statistics. clear deletes the statistic and set_unit relabels its stored values with the entity's new unit, both only when Home Assistant's statistics check reports an issue that fix applies to; get_statistics names those issues. Requires cap_statistics_write and WRITE on the entity; a statistic whose entity no longer exists needs a pass-through key. Governed by the entity's MESA profile. Captured in version history: an administrator can restore the previous state from Changes, and a cleared statistic's hourly rows are kept so they can be imported again.",
+   "description": "Repair one entity's Recorder statistics, the data the Energy dashboard and history graphs read. adjust_sum adds adjustment to the sum of the hourly row starting at start_time and to every later sum, which removes a spike left by a replaced or reset meter: find the hour with get_statistics. clear deletes the statistic and set_unit relabels its stored values with the entity's new unit, both only when Home Assistant's statistics check reports an issue that fix applies to; get_statistics names those issues. Requires cap_statistics_write and WRITE on the entity; a statistic whose entity no longer exists needs a pass-through key. Governed by the entity's guardrail. Captured in version history: an administrator can restore the previous state from Changes, and a cleared statistic's hourly rows are kept so they can be imported again.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3401,7 +3401,7 @@
   },
   {
    "name": "reinterview_radio_device",
-   "description": "Have a device's own radio integration learn it again, for a device that misbehaves after a re-pair or firmware update, or whose entities look wrong or stale. What happens depends on the device's radio. A Zigbee device has its bindings and reporting applied again; ZHA first reads its endpoints again, Zigbee2MQTT does not. A battery Zigbee device must be awake. A Matter device has every attribute read again by the Matter server; a bridged device is read through its bridge, which reads the bridge and every device on it again, and a battery device answers when it next wakes. A Z-Wave device is interviewed again from the start; a battery device waits until it next wakes. Completion can take a minute or more. Requires WRITE access to the device (and a Matter device's bridge) and cap_radio_write (often admin-confirmed); MESA judges the device.",
+   "description": "Have a device's own radio integration learn it again, for a device that misbehaves after a re-pair or firmware update, or whose entities look wrong or stale. What happens depends on the device's radio. A Zigbee device has its bindings and reporting applied again; ZHA first reads its endpoints again, Zigbee2MQTT does not. A battery Zigbee device must be awake. A Matter device has every attribute read again by the Matter server; a bridged device is read through its bridge, which reads the bridge and every device on it again, and a battery device answers when it next wakes. A Z-Wave device is interviewed again from the start; a battery device waits until it next wakes. Completion can take a minute or more. Requires WRITE access to the device (and a Matter device's bridge) and cap_radio_write (often admin-confirmed); its guardrails judge the device.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3434,7 +3434,7 @@
   },
   {
    "name": "rebuild_zwave_routes",
-   "description": "Rebuild one Z-Wave device's routes, for a device on a weak or failing link: Z-Wave JS asks it and its neighbours for new routes to the controller. The device and its neighbours are busier while it runs, and a battery device waits until it next wakes. The network-wide rebuild is not offered: it loads the whole network for a long time, and Home Assistant's Z-Wave page runs it. Requires WRITE access to the device and cap_radio_write (often admin-confirmed); MESA judges the device.",
+   "description": "Rebuild one Z-Wave device's routes, for a device on a weak or failing link: Z-Wave JS asks it and its neighbours for new routes to the controller. The device and its neighbours are busier while it runs, and a battery device waits until it next wakes. The network-wide rebuild is not offered: it loads the whole network for a long time, and Home Assistant's Z-Wave page runs it. Requires WRITE access to the device and cap_radio_write (often admin-confirmed); its guardrails judge the device.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3467,7 +3467,7 @@
   },
   {
    "name": "remove_zwave_failed_node",
-   "description": "Remove a Z-Wave device that Z-Wave JS marks as dead from the network, for a device that is gone for good. Refused for a device that is alive or asleep: ping it first, or exclude it from Home Assistant's Z-Wave page. The device must be paired again to come back. Requires WRITE access to the device and cap_radio_write (often admin-confirmed); MESA judges the device.",
+   "description": "Remove a Z-Wave device that Z-Wave JS marks as dead from the network, for a device that is gone for good. Refused for a device that is alive or asleep: ping it first, or exclude it from Home Assistant's Z-Wave page. The device must be paired again to come back. Requires WRITE access to the device and cap_radio_write (often admin-confirmed); its guardrails judge the device.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3580,7 +3580,7 @@
   },
   {
    "name": "set_zigbee_device_property",
-   "description": "Directly change one readable/writable Zigbee2MQTT exposed property only when Home Assistant MQTT discovery proves no entity owns it. First call get_radio_device with property and pass property_read.content_hash as expected_hash. Values are validated against the converter expose definition and the device state must exactly confirm the result. Requires WRITE access to the device plus both cap_radio_write and cap_physical_control; either capability or MESA may require admin confirmation. No MQTT topic, friendly name, IEEE address, or arbitrary payload is caller-controlled.",
+   "description": "Directly change one readable/writable Zigbee2MQTT exposed property only when Home Assistant MQTT discovery proves no entity owns it. First call get_radio_device with property and pass property_read.content_hash as expected_hash. Values are validated against the converter expose definition and the device state must exactly confirm the result. Requires WRITE access to the device plus both cap_radio_write and cap_physical_control; either capability or a guardrail may require admin confirmation. No MQTT topic, friendly name, IEEE address, or arbitrary payload is caller-controlled.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3640,7 +3640,7 @@
   },
   {
    "name": "set_zigbee_binding",
-   "description": "Create or remove a direct device-to-device Zigbee binding. Both source and target are Home Assistant device registry IDs and must be WRITE-accessible on the same Zigbee network; callers never provide IEEE addresses or broker topics. For Zigbee2MQTT, first read both devices and pass explicit endpoint IDs, a non-empty cluster subset that is present as source-output and target-input, and both radio_configuration hashes. ZHA instead derives all compatible endpoints/clusters internally, so omit those Z2M-only fields. Requires both cap_radio_write and cap_physical_control plus inherited MESA evaluation across both devices, and may require confirmation. Unbinding preserves unrelated manual reporting configuration.",
+   "description": "Create or remove a direct device-to-device Zigbee binding. Both source and target are Home Assistant device registry IDs and must be WRITE-accessible on the same Zigbee network; callers never provide IEEE addresses or broker topics. For Zigbee2MQTT, first read both devices and pass explicit endpoint IDs, a non-empty cluster subset that is present as source-output and target-input, and both radio_configuration hashes. ZHA instead derives all compatible endpoints/clusters internally, so omit those Z2M-only fields. Requires both cap_radio_write and cap_physical_control plus the guardrails across both devices, and may require confirmation. Unbinding preserves unrelated manual reporting configuration.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3823,7 +3823,7 @@
   },
   {
    "name": "create_zigbee_group",
-   "description": "Create one non-empty ZHA or Zigbee2MQTT group. The backend is inferred from 1 to 32 WRITE-accessible member device registry IDs; every endpoint must be listed by get_zigbee_groups.groupable_members, and all members must share one network. Phoenix allocates the raw group ID and resolves IEEE addresses internally. The name is a bounded display name, not a topic, and MQTT topic characters are rejected. Requires Radio Management, Physical Control, inherited MESA, and may require approval.",
+   "description": "Create one non-empty ZHA or Zigbee2MQTT group. The backend is inferred from 1 to 32 WRITE-accessible member device registry IDs; every endpoint must be listed by get_zigbee_groups.groupable_members, and all members must share one network. Phoenix allocates the raw group ID and resolves IEEE addresses internally. The name is a bounded display name, not a topic, and MQTT topic characters are rejected. Requires Radio Management, Physical Control and the guardrails, and may require approval.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3896,7 +3896,7 @@
   },
   {
    "name": "set_zigbee_group_members",
-   "description": "Add or remove 1 to 32 scoped device endpoints from an existing ZHA or Zigbee2MQTT group. Address the group by an accessible Home Assistant group_entity_id and pass its latest content_hash. Member devices must be WRITE-accessible on the same backend; add endpoints must be listed by get_zigbee_groups. Removal always preserves unrelated Zigbee2MQTT reporting. Requires Radio Management, Physical Control, inherited MESA, and may require approval. Raw group IDs and IEEE addresses are never accepted.",
+   "description": "Add or remove 1 to 32 scoped device endpoints from an existing ZHA or Zigbee2MQTT group. Address the group by an accessible Home Assistant group_entity_id and pass its latest content_hash. Member devices must be WRITE-accessible on the same backend; add endpoints must be listed by get_zigbee_groups. Removal always preserves unrelated Zigbee2MQTT reporting. Requires Radio Management, Physical Control, inherited the guardrails, and may require approval. Raw group IDs and IEEE addresses are never accepted.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3979,7 +3979,7 @@
   },
   {
    "name": "remove_zigbee_group",
-   "description": "Remove one existing ZHA or Zigbee2MQTT group by an accessible Home Assistant group_entity_id and its latest content_hash. Phoenix refuses removal when any current member is hidden or not WRITE-accessible, and Zigbee2MQTT force removal is never used. Requires Radio Management, Physical Control, inherited MESA across the group and every member, and may require approval.",
+   "description": "Remove one existing ZHA or Zigbee2MQTT group by an accessible Home Assistant group_entity_id and its latest content_hash. Phoenix refuses removal when any current member is hidden or not WRITE-accessible, and Zigbee2MQTT force removal is never used. Requires Radio Management, Physical Control, the guardrails across the group and every member, and may require approval.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4427,7 +4427,7 @@
   },
   {
    "name": "search_entities",
-   "description": "Search the entities this access key can access by name, domain, area, device_class, state, integration, or radio (zigbee, zwave, matter or bluetooth, read from the device registry). By default this searches live enabled entities. Set registry_state to disabled to find explicitly disabled registry entries, or all to also include enabled registry entries whose integration currently publishes no state. Registry-only access is inherited from the entity's device or domain. For semantic/profile-based discovery (tags, classification, control mode) use mesa_query_profiles instead. A multi-word query matches entities containing all the words (in entity_id, friendly_name, the entity's Assist aliases, or its area, floor, label, device name, manufacturer or model), and results are ranked by relevance so the best matches lead, name matches first; a row found through its area, floor, labels or device names them in matched. Filters combine with AND. Returns a compact list (entity_id, state, friendly_name, domain, area), with composed_name, the name Home Assistant now shows, when it differs from friendly_name and names no parent device the key cannot read; each result also carries control_mode when its MESA nature is non-default (read_only, confirm, prohibited), so you can spot restricted entities without a follow-up describe_entity call, entity_category (config or diagnostic) when the entity is a setup/health entity rather than a primary control, hidden true when it is hidden in Home Assistant's UI, and hint, the operator's note on what the entity is or how to use it, when one is set. total counts all scoped matching entities before paging; count is the number returned. When has_more is true, call again with offset set to next_offset for the next page. When the matches span several domains, by_domain counts all of them per domain. For counts alone (a total, or by_domain), use limit=1 to avoid enumerating the full list. To read the matching entities' current values too (a temperature with its unit, a thermostat's hvac_action), add projection exactly as get_state takes it, which saves a get_state call. To learn how the matching entities behaved over a period (which did not trigger this week), skip this listing: call get_history with mode summary and these filters as select, which finds and summarizes them in one call.",
+   "description": "Search the entities this access key can access by name, domain, area, device_class, state, integration, or radio (zigbee, zwave, matter or bluetooth, read from the device registry). By default this searches live enabled entities. Set registry_state to disabled to find explicitly disabled registry entries, or all to also include enabled registry entries whose integration currently publishes no state. Registry-only access is inherited from the entity's device or domain. A multi-word query matches entities containing all the words (in entity_id, friendly_name, the entity's Assist aliases, or its area, floor, label, device name, manufacturer or model), and results are ranked by relevance so the best matches lead, name matches first; a row found through its area, floor, labels or device names them in matched. Filters combine with AND. Returns a compact list (entity_id, state, friendly_name, domain, area), with composed_name, the name Home Assistant now shows, when it differs from friendly_name and names no parent device the key cannot read; each result also carries rule when an owner's guardrail applies to it (read_only or confirm), so you can spot restricted entities without a follow-up describe_entity call, entity_category (config or diagnostic) when the entity is a setup/health entity rather than a primary control, hidden true when it is hidden in Home Assistant's UI, and hint, the operator's note on what the entity is or how to use it, when one is set. total counts all scoped matching entities before paging; count is the number returned. When has_more is true, call again with offset set to next_offset for the next page. When the matches span several domains, by_domain counts all of them per domain. For counts alone (a total, or by_domain), use limit=1 to avoid enumerating the full list. To read the matching entities' current values too (a temperature with its unit, a thermostat's hvac_action), add projection exactly as get_state takes it, which saves a get_state call. To learn how the matching entities behaved over a period (which did not trigger this week), skip this listing: call get_history with mode summary and these filters as select, which finds and summarizes them in one call.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4651,7 +4651,7 @@
   },
   {
    "name": "get_overview",
-   "description": "A compact summary of the home as this access key sees it: total accessible entities, counts by domain and by area, how many are unavailable and how many unknown (normal for a never-pressed button, a scene or an event), and the deployment MESA mode (off | advisory | enforced) so you know whether to expect confirm/read-only gates. When MESA is active it also lists the operator-set prohibited and read-only entities with reasons, so this is the fastest way to learn what is off-limits or must not be controlled, prefer it over enumerating profiles. Use it for a question about the home as a whole; a question about particular entities can go straight to search_entities.",
+   "description": "A compact summary of the home as this access key sees it: total accessible entities, counts by domain and by area, how many are unavailable and how many unknown (normal for a never-pressed button, a scene or an event). Use it for a question about the home as a whole; a question about particular entities can go straight to search_entities.",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -4705,7 +4705,7 @@
   },
   {
    "name": "find_available_actions",
-   "description": "Given an accessible entity, list the services in its domain and whether this access key can invoke each right now (considering write access and capability gates). Also lists the entity's purpose-built automation triggers and conditions ('semantic_moments'), each with a ready-to-use config example where the shape is non-obvious, so you can author the exact native trigger/condition rather than a generic equivalent. Includes the entity's MESA control_mode when MESA is active. Runtime controls include descriptions explaining start, stop, enable and trigger behavior. Named script services are listed only for this entity. Set include_fields to get what each service does and its data fields (required, type, range, options, example, description) limited to the ones this entity supports, before calling call_service. Returns 'not found' if the entity is not accessible.",
+   "description": "Given an accessible entity, list the services in its domain and whether this access key can invoke each right now (considering write access and capability gates). Also lists the entity's purpose-built automation triggers and conditions ('semantic_moments'), each with a ready-to-use config example where the shape is non-obvious, so you can author the exact native trigger/condition rather than a generic equivalent. Includes the entity's guardrail (rule: read_only or confirm) when one applies. Runtime controls include descriptions explaining start, stop, enable and trigger behavior. Named script services are listed only for this entity. Set include_fields to get what each service does and its data fields (required, type, range, options, example, description) limited to the ones this entity supports, before calling call_service. Returns 'not found' if the entity is not accessible.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5815,7 +5815,7 @@
   },
   {
    "name": "describe_entity",
-   "description": "A comprehensive summary of one accessible entity, including disabled and registry-only entries when access is inherited from their device or domain: its state when available, composed_name when the name Home Assistant now shows differs from friendly_name and names no parent device the key cannot read, an allowlisted registry projection with name_source (custom, device, integration or none), area, domain services, references, MESA control_mode, and hint, the operator's note on what the entity is or how to use it, when one is set. defined_by says where the entity is defined and which tool reads that definition: ui_helper (a helper created in Home Assistant's UI, such as a Template helper; read it with get_helper_settings and its entry_id, not from YAML), storage_helper (list_helpers), yaml (get_yaml_config, or get_automation, get_script or get_scene), or integration. If configuration branches could not be read, 'referenced_by_not_searched' explains why the reverse-reference list is incomplete. For full semantic profile data use mesa_get_profile (requires cap_config_read). 'not found' if not accessible.",
+   "description": "A comprehensive summary of one accessible entity, including disabled and registry-only entries when access is inherited from their device or domain: its state when available, composed_name when the name Home Assistant now shows differs from friendly_name and names no parent device the key cannot read, an allowlisted registry projection with name_source (custom, device, integration or none), area, domain services, references, rule (the owner's guardrail, read_only or confirm) when one applies, and hint, the operator's note on what the entity is or how to use it, when one is set. defined_by says where the entity is defined and which tool reads that definition: ui_helper (a helper created in Home Assistant's UI, such as a Template helper; read it with get_helper_settings and its entry_id, not from YAML), storage_helper (list_helpers), yaml (get_yaml_config, or get_automation, get_script or get_scene), or integration. If configuration branches could not be read, 'referenced_by_not_searched' explains why the reverse-reference list is incomplete. 'not found' if not accessible.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6012,7 +6012,7 @@
   },
   {
    "name": "dry_run_service",
-   "description": "Preview a service call without executing it: resolves and flattens the targets to the entities this access key can write, reports the MESA verdict (allow/confirm/block) per entity, and gives a single predicted_outcome (allowed | pending_approval | denied) folding in the capability gate and MESA. Use before a risky call_service to know in advance whether it will run, need approval, or be refused.",
+   "description": "Preview a service call without executing it: resolves and flattens the targets to the entities this access key can write, reports the guardrails' verdict (allowed, confirm or blocked) per entity in rules, and gives a single predicted_outcome (allowed | pending_approval | denied) folding in the capability gate and the guardrails. Use before a risky call_service to know in advance whether it will run, need approval, or be refused.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6409,7 +6409,7 @@
   },
   {
    "name": "create_helper",
-   "description": "Create a Home Assistant helper. Storage helpers (input_boolean, input_number, input_text, input_select, input_datetime, input_button, counter, timer, schedule, zone, tag, person) use config. A helper integration that Home Assistant creates through a config flow, such as mold_indicator or history_stats (list_helpers with available_types lists every one), uses cumulative flow_steps instead: start with [] to receive its first real form or supported menu, then append each {step_id, data} and call again. Fields carry Home Assistant's own help text. A rejected step returns that form with its errors: replace that step's data rather than appending. Template creation starts with {step_id: 'user', data: {next_step_id: '<listed type>'}}, followed by the returned final form. Every supported Template type offered by this Home Assistant release is listed. Incomplete flows are closed without creating anything; the final form is approval-gated. If Home Assistant opens a follow-up flow once the helper exists, next_flow names the tool and arguments that run it. Creating a zone requires write access to its entire entity domain so the new entity remains manageable. Person creation similarly requires person-domain write plus write access to every proposed device tracker; only name and device_trackers are accepted, never a raw Home Assistant user id or picture. Tag creation requires tag_id and accepts only name/description metadata; scan history cannot be forged. Inherited MESA applies to the proposed helper and is rechecked after materialization; a new entity that resolves more restrictively than the approved proposal is removed. OTP is excluded.",
+   "description": "Create a Home Assistant helper. Storage helpers (input_boolean, input_number, input_text, input_select, input_datetime, input_button, counter, timer, schedule, zone, tag, person) use config. A helper integration that Home Assistant creates through a config flow, such as mold_indicator or history_stats (list_helpers with available_types lists every one), uses cumulative flow_steps instead: start with [] to receive its first real form or supported menu, then append each {step_id, data} and call again. Fields carry Home Assistant's own help text. A rejected step returns that form with its errors: replace that step's data rather than appending. Template creation starts with {step_id: 'user', data: {next_step_id: '<listed type>'}}, followed by the returned final form. Every supported Template type offered by this Home Assistant release is listed. Incomplete flows are closed without creating anything; the final form is approval-gated. If Home Assistant opens a follow-up flow once the helper exists, next_flow names the tool and arguments that run it. Creating a zone requires write access to its entire entity domain so the new entity remains manageable. Person creation similarly requires person-domain write plus write access to every proposed device tracker; only name and device_trackers are accepted, never a raw Home Assistant user id or picture. Tag creation requires tag_id and accepts only name/description metadata; scan history cannot be forged. The guardrails apply to the proposed helper and are checked again after it is created; a new entity that resolves more restrictively than the approved proposal is removed. OTP is excluded.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6473,7 +6473,7 @@
   },
   {
    "name": "edit_helper",
-   "description": "Update an existing helper's config by its helper_type and helper_id. Send only the fields to change: every other stored field keeps its current value, and null clears an optional field. For Template helpers, list_helpers reports the entity domain as helper_type; config contains settings-flow values and is checked against the entry's live options schema. Omitted options are preserved by Home Assistant's options flow. A verified Template helper edit includes a recovery_id. Inherited MESA is resolved before approval and fingerprint-rechecked at execution. Zone, tag, and person edits require write access to that storage entity and reject unknown fields. Person edits accept only name/device_trackers, require write access to every current and proposed tracker, and preserve private user/picture bindings. Tags expose only name and description; scan history is read-only. A zone's icon can be replaced but not removed.",
+   "description": "Update an existing helper's config by its helper_type and helper_id. Send only the fields to change: every other stored field keeps its current value, and null clears an optional field. For Template helpers, list_helpers reports the entity domain as helper_type; config contains settings-flow values and is checked against the entry's live options schema. Omitted options are preserved by Home Assistant's options flow. A verified Template helper edit includes a recovery_id. The guardrails are resolved before approval and fingerprint-rechecked at execution. Zone, tag, and person edits require write access to that storage entity and reject unknown fields. Person edits accept only name/device_trackers, require write access to every current and proposed tracker, and preserve private user/picture bindings. Tags expose only name and description; scan history is read-only. A zone's icon can be replaced but not removed.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6520,7 +6520,7 @@
   },
   {
    "name": "delete_helper",
-   "description": "Delete a helper by its helper_type and helper_id. A Template helper is removed through remove_integration, so it also needs cap_integration_write and passes its MESA checks; the response includes a recovery_id for the captured pre-delete snapshot. Inherited MESA is resolved before approval and fingerprint-rechecked at execution. Zone, tag, and person deletion require write access to that storage-backed entity; person deletion also requires write access to every linked tracker. Scanning a deleted physical tag can make Home Assistant discover it again.",
+   "description": "Delete a helper by its helper_type and helper_id. A Template helper is removed through remove_integration, so it also needs cap_integration_write and passes its guardrail checks; the response includes a recovery_id for the captured pre-delete snapshot. The guardrails are resolved before approval and fingerprint-rechecked at execution. Zone, tag, and person deletion require write access to that storage-backed entity; person deletion also requires write access to every linked tracker. Scanning a deleted physical tag can make Home Assistant discover it again.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6912,7 +6912,7 @@
   },
   {
    "name": "set_helper_settings",
-   "description": "Change a HELPER's settings, for example repointing one at a different source entity after the original was removed. This is what finishes a migration: a helper whose source is gone keeps existing and quietly produces nothing, and no other tool can repoint it. Read get_helper_settings first and send back its editable_settings with your change applied, NOT the full settings: your input is merged over the form's current suggested values. Omitted fields retain those values; a key the flow does not offer is rejected if you send it. To clear an optional field with no default, explicitly send null; other fields follow the form's validation. Pass that read's content_hash as expected_hash so the write is refused if something else changed the settings meanwhile. Any entity you name must be one this access key could already control. May require admin approval. Inherited MESA is resolved across every entity owned by the helper and fingerprint-rechecked before its flow runs. The helper reloads with the new settings; no restart. Helpers only, and a helper whose options flow has more than one step must be changed in the Home Assistant UI.",
+   "description": "Change a HELPER's settings, for example repointing one at a different source entity after the original was removed. This is what finishes a migration: a helper whose source is gone keeps existing and quietly produces nothing, and no other tool can repoint it. Read get_helper_settings first and send back its editable_settings with your change applied, NOT the full settings: your input is merged over the form's current suggested values. Omitted fields retain those values; a key the flow does not offer is rejected if you send it. To clear an optional field with no default, explicitly send null; other fields follow the form's validation. Pass that read's content_hash as expected_hash so the write is refused if something else changed the settings meanwhile. Any entity you name must be one this access key could already control. May require admin approval. The guardrails are resolved across every entity owned by the helper and fingerprint-rechecked before its flow runs. The helper reloads with the new settings; no restart. Helpers only, and a helper whose options flow has more than one step must be changed in the Home Assistant UI.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -7006,7 +7006,7 @@
   },
   {
    "name": "set_integration",
-   "description": "Update reversible config-entry metadata by entry_id: title, whether newly discovered entities start disabled, and whether polling is disabled. With subentry_id, renames that subentry, such as an AI conversation agent or AI Task entity, and changes takes only title. Requires complete WRITE coverage of every owned entity and device and may require one merged capability/MESA approval. No-op updates do not create an approval or version.",
+   "description": "Update reversible config-entry metadata by entry_id: title, whether newly discovered entities start disabled, and whether polling is disabled. With subentry_id, renames that subentry, such as an AI conversation agent or AI Task entity, and changes takes only title. Requires complete WRITE coverage of every owned entity and device and may require one merged capability and guardrail approval. No-op updates do not create an approval or version.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -7236,7 +7236,7 @@
   },
   {
    "name": "set_integration_enabled",
-   "description": "Enable or disable a user-controlled integration by entry_id. Requires complete WRITE coverage and may require one merged capability/MESA approval. Disabling proves registry-only authorization first; the result truthfully reports reload success and whether a restart is needed.",
+   "description": "Enable or disable a user-controlled integration by entry_id. Requires complete WRITE coverage and may require one merged capability and guardrail approval. Disabling proves registry-only authorization first; the result truthfully reports reload success and whether a restart is needed.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -7275,7 +7275,7 @@
   },
   {
    "name": "reload_integration",
-   "description": "Reload an enabled, recoverable config entry by entry_id. Requires complete WRITE coverage and may require one merged capability/MESA approval. Unsupported and non-recoverable entries are refused. A reload creates no configuration version.",
+   "description": "Reload an enabled, recoverable config entry by entry_id. Requires complete WRITE coverage and may require one merged capability and guardrail approval. Unsupported and non-recoverable entries are refused. A reload creates no configuration version.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -7308,7 +7308,7 @@
   },
   {
    "name": "remove_integration",
-   "description": "Permanently remove a Home Assistant config entry through ConfigEntries.async_remove. Requires complete WRITE coverage and one merged capability/MESA approval when confirmation applies. The preview reports affected resources, consumers, shared ownership, Phoenix identity references, and MESA context. Phoenix never manually deletes registry records. Generic removal records are not restorable; qualified Template sensor/binary-sensor snapshots support HA-admin recovery.",
+   "description": "Permanently remove a Home Assistant config entry through ConfigEntries.async_remove. Requires complete WRITE coverage and one merged capability and guardrail approval when confirmation applies. The preview reports affected resources, consumers, shared ownership, Phoenix identity references, and guardrails. Phoenix never manually deletes registry records. Generic removal records are not restorable; qualified Template sensor/binary-sensor snapshots support HA-admin recovery.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -9667,323 +9667,6 @@
    },
    "shortName": "HassStopMoving",
    "onConfirm": "approval"
-  },
-  {
-   "name": "mesa_query_profiles",
-   "description": "Query MESA semantic profiles by domain, tag, area, device, integration, intent, or origin, with pagination. Returns effective (inheritance-resolved) profiles.",
-   "inputSchema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {
-     "domains": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Optional entity domains to match."
-     },
-     "tags": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Optional semantic tags to match."
-     },
-     "tags_match": {
-      "enum": [
-       "any",
-       "all"
-      ],
-      "default": "any",
-      "description": "Whether any or all requested tags must match."
-     },
-     "areas": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Optional Home Assistant area IDs or names to match."
-     },
-     "devices": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Filter by HA device registry ID; an entity matches when its device, or that device's parent device, is listed. Requires the host's entity-to-device mapping (Spec 5.6)."
-     },
-     "integrations": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Filter by the integration that created the entity; requires the host's entity-to-integration mapping (Spec 5.6)."
-     },
-     "intents": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Optional semantic intent names to match."
-     },
-     "min_origin_authority": {
-      "enum": [
-       "inferred_ai",
-       "hybrid",
-       "user",
-       "developer"
-      ],
-      "description": "Minimum accepted profile-origin authority."
-     },
-     "include_inferred": {
-      "type": "boolean",
-      "default": false,
-      "description": "Whether inferred effective profiles may be returned."
-     },
-     "include_fields": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Optional profile fields to include in each row."
-     },
-     "limit": {
-      "type": "integer",
-      "default": 50,
-      "minimum": 1,
-      "maximum": 200,
-      "description": "Maximum profile rows to return."
-     },
-     "cursor": {
-      "type": "string",
-      "description": "Opaque cursor from the previous page with the same filters."
-     }
-    }
-   },
-   "annotations": {
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   },
-   "caps": [
-    "cap_config_read"
-   ],
-   "capsAny": [],
-   "capsWhen": {},
-   "capsSometimes": [],
-   "example": {
-    "domains": [
-     "lock"
-    ],
-    "limit": 20
-   }
-  },
-  {
-   "name": "mesa_get_profile",
-   "description": "Retrieve the complete effective MESA profile for one entity, optionally including its diagnostic profile.",
-   "inputSchema": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": [
-     "entity_id"
-    ],
-    "properties": {
-     "entity_id": {
-      "type": "string",
-      "description": "Accessible entity whose effective MESA profile to return."
-     },
-     "include_diagnostic": {
-      "type": "boolean",
-      "default": true,
-      "description": "Whether to include profile-resolution diagnostics."
-     },
-     "include_semantic_moments": {
-      "type": "boolean",
-      "default": false,
-      "description": "Include the HA purpose-specific triggers/conditions (2026.7+) this entity participates in, when the host exposes them. Context only; carries no MESA authority."
-     }
-    }
-   },
-   "annotations": {
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   },
-   "caps": [
-    "cap_config_read"
-   ],
-   "capsAny": [],
-   "capsWhen": {},
-   "capsSometimes": [],
-   "example": {
-    "entity_id": "lock.front_door"
-   }
-  },
-  {
-   "name": "mesa_explain_profile",
-   "description": "Return the full inheritance resolution path for an entity: which profile level contributed each effective field and why. The first tool to reach for when agent behaviour is unexpected.",
-   "inputSchema": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": [
-     "entity_id"
-    ],
-    "properties": {
-     "entity_id": {
-      "type": "string",
-      "description": "Accessible entity whose MESA inheritance to explain."
-     },
-     "show_conflicts": {
-      "type": "boolean",
-      "default": true,
-      "description": "Whether to include conflicting inherited values."
-     }
-    }
-   },
-   "annotations": {
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   },
-   "caps": [
-    "cap_config_read"
-   ],
-   "capsAny": [],
-   "capsWhen": {},
-   "capsSometimes": [],
-   "example": {
-    "entity_id": "lock.front_door"
-   }
-  },
-  {
-   "name": "mesa_get_caller_context",
-   "description": "Retrieve caller identity and roles for the current session.",
-   "inputSchema": {
-    "type": "object",
-    "additionalProperties": false,
-    "properties": {}
-   },
-   "annotations": {
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   },
-   "caps": [
-    "cap_config_read"
-   ],
-   "capsAny": [],
-   "capsWhen": {},
-   "capsSometimes": [],
-   "example": {}
-  },
-  {
-   "name": "mesa_request_lease",
-   "description": "Request a temporary advisory coordination lease on entities (max 30s). Not a lock: native automations remain unaware. Partial grants are valid; denial_reasons explains denied entities.",
-   "inputSchema": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": [
-     "entities",
-     "duration_seconds"
-    ],
-    "properties": {
-     "entities": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "minItems": 1,
-      "description": "Entity IDs the advisory lease should cover."
-     },
-     "duration_seconds": {
-      "type": "number",
-      "exclusiveMinimum": 0,
-      "minimum": 0.001,
-      "description": "Requested duration; values above 30 are clamped (Spec 21.2)."
-     },
-     "intent": {
-      "type": "string",
-      "description": "Short description of the operation protected by the lease."
-     },
-     "priority_level": {
-      "enum": [
-       "deferential",
-       "cooperative",
-       "assertive"
-      ],
-      "default": "cooperative",
-      "description": "Requested advisory lease priority."
-     },
-     "caller_priority": {
-      "type": "number",
-      "minimum": 0.0,
-      "maximum": 1.0,
-      "description": "Accepted but unused until multi-agent resolution (Spec 21.6)."
-     },
-     "preemption_handling": {
-      "enum": [
-       "rollback_abort",
-       "continue_ignore"
-      ],
-      "default": "rollback_abort",
-      "description": "How competing higher-priority leases should be handled."
-     }
-    }
-   },
-   "annotations": {
-    "readOnlyHint": false,
-    "destructiveHint": false,
-    "idempotentHint": false,
-    "openWorldHint": false
-   },
-   "caps": [
-    "cap_config_read"
-   ],
-   "capsAny": [],
-   "capsWhen": {},
-   "capsSometimes": [],
-   "example": {
-    "entities": [
-     "climate.living_room"
-    ],
-    "duration_seconds": 20,
-    "intent": "Adjust the evening setpoint"
-   }
-  },
-  {
-   "name": "mesa_release_lease",
-   "description": "Release a held coordination lease early to signal completion.",
-   "inputSchema": {
-    "type": "object",
-    "additionalProperties": false,
-    "required": [
-     "lease_id"
-    ],
-    "properties": {
-     "lease_id": {
-      "type": "string",
-      "description": "Lease identifier returned by mesa_request_lease."
-     }
-    }
-   },
-   "annotations": {
-    "readOnlyHint": false,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   },
-   "caps": [
-    "cap_config_read"
-   ],
-   "capsAny": [],
-   "capsWhen": {},
-   "capsSometimes": [],
-   "example": {
-    "lease_id": "lease_01JD4N5M6K7J8H9G0F1D2S3A4P"
-   }
   },
   {
    "name": "home_request",

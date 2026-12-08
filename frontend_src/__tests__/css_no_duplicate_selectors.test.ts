@@ -158,10 +158,19 @@ describe("panel stylesheet", () => {
     expect(CSS).toMatch(/\.phx-review-reason\s+\.approval-reason-input\s*\{[^}]*min-width:\s*0;/s);
   });
 
-  it("keeps long localized MESA names and modes inside their column, and the editor grid responsive", () => {
-    // Every table cell clips rather than widening its column; MESA's lists rely on it.
+  it("keeps long localized names inside their table column", () => {
+    // Every table cell clips rather than widening its column.
     expect(CSS).toMatch(/\.phx-table\s+td\s*\{[^}]*text-overflow:\s*ellipsis;/s);
-    expect(CSS).toMatch(/\.mesa-grid\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fill,/s);
+  });
+
+  it("colors every guardrail button, and every guardrail badge the tree can show", () => {
+    for (const mode of ["inherit", "allow", "confirm", "read_only", "hide"]) {
+      expect(CSS).toMatch(new RegExp(`\\.perm-btn\\.active-rule-${mode}\\s*\\{[^}]*background:`));
+    }
+    // Allow shows no badge, so it needs no color.
+    for (const mode of ["confirm", "read_only", "hide"]) {
+      expect(CSS).toMatch(new RegExp(`\\.rule-badge-${mode}\\s*\\{[^}]*background:`));
+    }
   });
 
   it("never defines the same class in two separate blocks", () => {

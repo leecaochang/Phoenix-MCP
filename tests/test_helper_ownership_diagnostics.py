@@ -26,7 +26,7 @@ from custom_components.phoenix_mcp.request_authority import AuthorityChangedErro
 from custom_components.phoenix_mcp.tools import helper
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import WsDispatchError, async_ws_command
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 def _key(cap="allow", domains=("input_boolean", "input_number", "sensor")):
@@ -38,7 +38,7 @@ def _key(cap="allow", domains=("input_boolean", "input_number", "sensor")):
 
 
 def _data():
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
 
 
 def _text(content):

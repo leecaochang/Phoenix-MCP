@@ -21,7 +21,8 @@ from custom_components.phoenix_mcp.helpers import content_hash
 from custom_components.phoenix_mcp.tools import esphome
 from custom_components.phoenix_mcp.tools.restore import async_restore_version
 from custom_components.phoenix_mcp.tools.esphome import esphome_availability
-from custom_components.phoenix_mcp.const import VERSION_STORAGE_VERSION
+from custom_components.phoenix_mcp.const import DOMAIN, VERSION_STORAGE_VERSION
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.version_store import VersionRecord, VersionStore
 from custom_components.phoenix_mcp.policy_engine import resolve_esphome_user_service
 from custom_components.phoenix_mcp.ws_dispatch import ALLOWED_WS_COMMANDS
@@ -364,19 +365,20 @@ class TestUserServiceDryRun:
         assert body["predicted_outcome"] == "denied"
 
 
-    async def test_mesa_without_a_runtime_predicts_denied(self, hass, esphome_entries):
-        """The device action is refused while a configured MESA has no runtime, so the preview says so."""
+    async def test_a_confirm_rule_on_the_device_predicts_pending(self, hass, esphome_entries):
+        """A Confirm rule on an entity of the device holds the device action, so the preview says so."""
         _esphome_entry(hass, esphome_entries, runtime=_runtime(services={1: _user_service()}))
         hass.states.async_set("sensor.rf_blaster1_rssi", "-60")
         data = MagicMock()
-        data.mesa = None
-        data.store.get_settings.return_value = SimpleNamespace(mesa_mode="enforced")
+        data.rules = GlobalRules()
+        hass.data[DOMAIN] = data
+        await data.rules.async_set(hass, "entities", "sensor.rf_blaster1_rssi", "confirm")
         content, _, _ = await _call_tool("dry_run_service", {"service": {
             "domain": "esphome", "name": "rf_blaster1_transmit_raw", "data": {"timings": [1], "repeats": 1}}},
             _access_key(cap_search="allow"), hass, data)
         body = _json(content)
-        assert body["predicted_outcome"] == "denied" and body["would_execute"] is False
-        assert {b["rule"] for b in body["mesa"]["blocked"]} == {"mesa:runtime_unavailable"}
+        assert body["predicted_outcome"] == "pending_approval" and body["would_execute"] is False
+        assert body["rules"]["confirm"] == ["sensor.rf_blaster1_rssi"]
 
 
 class TestUserServiceDiscovery:

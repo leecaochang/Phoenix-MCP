@@ -65,7 +65,7 @@ async def _environment(hass: HomeAssistant):
     key.pass_through = True
     for cap in CAPABILITY_NAMES:
         setattr(key, cap, "allow")
-    await store.async_patch_settings(mesa_mode="off", voice_agent_enabled=True, voice_agent_access_key_id=key.id,
+    await store.async_patch_settings(voice_agent_enabled=True, voice_agent_access_key_id=key.id,
                                      ai_task_enabled=True, ai_task_access_key_id=key.id)
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog())
     data.ready = True

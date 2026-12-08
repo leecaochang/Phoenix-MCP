@@ -11,7 +11,7 @@
 
 Phoenix MCP werkt anders dan andere MCP-servers voor Home Assistant. In plaats van met volledige toegang te beginnen, begint het zonder toegang. Je maakt voor elke taak een toegangssleutel, en die sleutel kan alleen bij de tools en entiteiten die je kiest. Voor een agent ziet een entiteit die hij niet kan bereiken er hetzelfde uit als een entiteit die niet bestaat.
 
-Een extra beveiligingslaag, [MESA](https://github.com/leecaochang/mesa-core), kan een entiteit alleen met bevestiging toegankelijk maken of volledig afschermen, wat een toegangssleutel ook toestaat. Agenten hebben nooit een langlevend toegangstoken (LLAT) nodig, dat hun volledige toegang tot je account zou geven.
+Vangrails kunnen een entiteit, apparaat, ruimte of integratie alleen met bevestiging toegankelijk maken, alleen-lezen maken of verbergen voor alle agents, wat een toegangssleutel ook toestaat. Agenten hebben nooit een langlevend toegangstoken (LLAT) nodig, dat hun volledige toegang tot je account zou geven.
 
 - Wijzigingen kun je vooraf bekijken en goedkeuren, en de meeste kunnen ongedaan worden gemaakt.
 - Ontworpen om het aantal toolaanroepen te beperken, zodat complexe vragen sneller klaar zijn.
@@ -25,7 +25,7 @@ Een extra beveiligingslaag, [MESA](https://github.com/leecaochang/mesa-core), ka
 
 Phoenix MCP draait volledig binnen Home Assistant, zonder aparte service om te implementeren. Het werkt met 27 API-providers, waaronder lokale servers zoals Ollama, llama.cpp en vLLM, en het paneel is beschikbaar in 16 talen.
 
-Een begeleide installatie brengt je binnen enkele minuten van installatie naar een werkende agent. Daarachter zitten 184 tools om je configuratie te lezen, te bedienen en op te stellen. Het paneel heeft een vertrouwde vensterinterface. De volledige documentatie is ingebouwd.
+Een begeleide installatie brengt je binnen enkele minuten van installatie naar een werkende agent. Daarachter zitten 178 tools om je configuratie te lezen, te bedienen en op te stellen. Het paneel heeft een vertrouwde vensterinterface. De volledige documentatie is ingebouwd.
 
 ## Schermafbeeldingen
 

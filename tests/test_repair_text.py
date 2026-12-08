@@ -26,7 +26,7 @@ from custom_components.phoenix_mcp.health.context import Coverage
 from custom_components.phoenix_mcp.health.store import HealthSettings
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from homeassistant.util.dt import utcnow
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 def _key(**overrides) -> AccessKeyRecord:
@@ -37,7 +37,7 @@ def _key(**overrides) -> AccessKeyRecord:
 
 
 async def _repairs(hass: HomeAssistant, args: dict | None = None) -> dict:
-    data = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    data = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     result, outcome, _ = await _call_tool("get_repairs", args or {}, _key(), hass, data, "rid", "1.2.3.4")
     assert outcome == "allowed"
     return json.loads(result["content"][0]["text"])

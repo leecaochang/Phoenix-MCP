@@ -1895,8 +1895,6 @@ def test_device_registry_lookups_core_deprecates_stay_behind_a_fallback():
     fallbacks = {("policy_engine.py", "devices_by_identifier"), ("proxy_diagnostics.py", "_bluetooth_devices")}
     found = []
     for path in package.rglob("*.py"):
-        if "mesa_core" in path.parts:
-            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         owner = {child: node.name for node in ast.walk(tree)
                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) for child in ast.walk(node)}

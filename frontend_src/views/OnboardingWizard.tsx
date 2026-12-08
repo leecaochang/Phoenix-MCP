@@ -91,7 +91,6 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
   const [permissions, setPermissions] = useWizardValue<PermissionTree>("permissions", { domains: {}, devices: {}, entities: {} });
 
   const [entityTree, setEntityTree] = useState<EntityTreeData | null>(null);
-  const [mesaEnforced, setMesaEnforced] = useState(false);
   // Home Companion answers an app with the Voice provider; without one its requests fail.
   const [voiceProvider, setVoiceProvider] = useState(true);
   // With the kill switch on Agent Chat cannot open, so Try Now says so rather than waiting.
@@ -104,7 +103,7 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
 
   useEffect(() => {
     api.getEntityTree().then(setEntityTree).catch(() => null);
-    api.getSettings().then((s) => { setMesaEnforced(s.mesa_mode === "enforced"); setVoiceProvider(!!s.voice_agent_provider_id); setKillSwitch(!!s.kill_switch); }).catch(() => null);
+    api.getSettings().then((s) => { setVoiceProvider(!!s.voice_agent_provider_id); setKillSwitch(!!s.kill_switch); }).catch(() => null);
   }, []);
 
   // Keyboard focus lands on the new step's heading after Next/Back; the
@@ -236,7 +235,7 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
     setStep("try");
   }, [accessKeyId, setStep]);
 
-  const prompts = buildTestPrompt(grantedFriendlyName || t("wizard.yourDevice"), mesaEnforced);
+  const prompts = buildTestPrompt(grantedFriendlyName || t("wizard.yourDevice"));
 
   // Until a path is chosen, the stepper shows the external app's steps.
   const steps = [...SHARED_STEPS, ...BRANCH_STEPS[branch ?? "app"]];
@@ -439,9 +438,6 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
                   <code className="connect-field-value">{prompts.action}</code>
                 </CopyBox>
               </div>
-            )}
-            {mesaEnforced && (
-              <p className="wizard-hint">{t("wizard.mesaHint")}</p>
             )}
             {persona === "home_companion" && !voiceProvider && (
               <p className="wizard-hint wizard-hint-warning" role="status">{t("wizard.companionNoVoiceProvider")}</p>

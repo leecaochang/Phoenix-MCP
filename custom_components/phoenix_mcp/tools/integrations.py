@@ -22,7 +22,7 @@ from ..access_key_store import AccessKeyRecord
 from ..authoring_validation import async_template_refusal
 from ..config_recovery import ConfigurationRecoveryError
 from ..const import (
-    CAP_DENY, DOMAIN, INTEGRATION_LIST_DEFAULT_LIMIT, INTEGRATION_LIST_MAX_LIMIT, MESA_MODE_OFF,
+    CAP_DENY, DOMAIN, INTEGRATION_LIST_DEFAULT_LIMIT, INTEGRATION_LIST_MAX_LIMIT, RULE_READ_ONLY,
 )
 from ..data import PhoenixData
 from ..helpers import content_hash, log_internal_failure
@@ -32,19 +32,19 @@ from ..catalog_text import (
 )
 from ..capability import effective_cap
 from ..redaction import _scrub_log_text, redact_diagnostics, redact_structure
-from ..mesa import (
-    evaluate_registry_action, fire_mesa_blocked_event, unresolved_context_refused,
-    UNRESOLVED_CONTEXT_WARNING,
+from ..rules_gate import (
+    evaluate_registry_action, fire_rule_blocked_event, unresolved_context_refused,
 )
 from ..policy_engine import (
     assist_expose_check, config_entry_registry_context, device_config_entry_ids, full_pass_through, Permission,
     resolve_config_entry_registry_access, resolve_config_entry_registry_write,
     resolve_device_registry_access, resolve_registry_access,
 )
+from ..rules import rules_of
 from ..proxy_diagnostics import discovered_flows, integration_serial_ports
 from ..template_snapshots import template_snapshot, protect_template
 from ..tool_common import (
-    _add_mesa_advisory, _CAP_FORBIDDEN_MESSAGE, _create_registry_mesa_approval, _gate, _record_version, _restore_ctx, _tool_error, _tool_success, _tool_uncertain, fitted_offset_page, offset_page,
+    RULE_DENIED_MESSAGE, _CAP_FORBIDDEN_MESSAGE, _create_registry_rule_approval, _gate, _record_version, _restore_ctx, _tool_error, _tool_success, _tool_uncertain, fitted_offset_page, offset_page,
 )
 from ..request_authority import _approved_exec_ctx, write_boundary
 from ..tool_contracts import normalize_tool_args
@@ -309,13 +309,30 @@ def _config_entry_write_error(
     *,
     force_registry_only: bool = False,
 ) -> tuple[dict, str, str] | None:
-    """Require WRITE on all entities and devices the entry owns, else not found."""
+    """Require WRITE on all entities and devices the entry owns, else not found.
+
+    An administrator's restore that only a Read-only guardrail keeps from writing is told so;
+    agents, and a hidden entity, still see the entry as missing.
+    """
     permission = resolve_config_entry_registry_write(
         entry_id, access_key, hass, force_registry_only=force_registry_only
     )
     if permission == Permission.WRITE:
         return None
+    if permission == Permission.READ and _restore_ctx.get() is not None and _read_only_by_rule(entry_id, hass):
+        return _tool_error(RULE_DENIED_MESSAGE), "denied", entry_id
     return _tool_error("Integration not found."), "not_found", entry_id
+
+
+def _read_only_by_rule(entry_id: str, hass: HomeAssistant) -> bool:
+    """Whether a Read-only guardrail covers an entity or device of the entry."""
+    rules = rules_of(hass)
+    context = config_entry_registry_context(entry_id, hass)
+    if rules is None or context is None:
+        return False
+    return (any(rules.effective(hass, entity_id).mode == RULE_READ_ONLY for entity_id in context.entity_ids)
+            or any(rules.effective_for_device(hass, device_id).mode == RULE_READ_ONLY
+                   for device_id in context.device_ids))
 
 
 def _config_entry_action_decision(
@@ -325,24 +342,15 @@ def _config_entry_action_decision(
     entry: Any,
     *,
     actions: list[str],
-    service_data: dict[str, Any],
-    session_id: str,
 ) -> _ConfigEntryActionDecision | tuple[dict, str, str]:
-    """Resolve MESA and pin entry state plus exact resource membership."""
+    """Resolve the guardrails and pin entry state plus exact resource membership."""
     context = config_entry_registry_context(entry.entry_id, hass)
     if context is None:
         return _tool_error("Integration not found."), "not_found", entry.entry_id
-    mesa_active = (
-        (data.mesa is not None or data.mesa_setup_failed is True)
-        and data.store.get_settings().mesa_mode != MESA_MODE_OFF
-    )
     entity_ids = sorted(context.entity_ids)
-    if mesa_active and actions and not entity_ids and unresolved_context_refused(data):
-        reason = (
-            "MESA is active and this integration has no registry entity from "
-            "which mesa-core can resolve a complete config-entry context."
-        )
-        blocked = [(entry.entry_id, "mesa:unresolved_config_entry_context", reason)]
+    if actions and not entity_ids and unresolved_context_refused(data, integration=entry.domain):
+        reason = "This integration has no registry entity, and its guardrail allows no change without one."
+        blocked = [(entry.entry_id, "rule:unresolved_config_entry", reason)]
         entities: list[dict[str, Any]] = []
         decision_name = "deny"
         warnings: list[str] = []
@@ -350,8 +358,8 @@ def _config_entry_action_decision(
     else:
         entities = []
         blocked = []
-        warnings = [UNRESOLVED_CONTEXT_WARNING] if mesa_active and actions and not entity_ids else []
-        admin_warnings = list(warnings)
+        warnings = []
+        admin_warnings = []
         has_confirm = False
         try:
             for action in actions:
@@ -362,12 +370,7 @@ def _config_entry_action_decision(
                         entity_id,
                         action=action,
                         registry_domain="config_entry",
-                        service_data=service_data,
-                        session_id=session_id,
                     )
-                    explanation = None
-                    if mesa_active and data.mesa is not None and decision.effective_rule is not None:
-                        explanation = data.mesa.resolver.explain(entity_id).to_dict()
                     entities.append({
                         "entity_id": entity_id,
                         "action": action,
@@ -377,7 +380,6 @@ def _config_entry_action_decision(
                         "warnings": decision.warnings,
                         "effective_rule": decision.effective_rule,
                         "admin_rule": decision.admin_rule,
-                        "explanation": explanation,
                         "admin_reason": decision.admin_reason,
                         "admin_warnings": decision.admin_warnings,
                     })
@@ -391,13 +393,13 @@ def _config_entry_action_decision(
                         blocked.append((entity_id, decision.rule, decision.reason))
                     elif decision.decision == "confirm":
                         has_confirm = True
-        except Exception:  # safety resolution must fail closed
+        except Exception:  # a guardrail lookup failure must block
             _LOGGER.exception(
-                "MESA config-entry evaluation failed for %s", entry.entry_id
+                "Guardrail check for config entry %s failed", entry.entry_id
             )
             return (
                 _tool_error(
-                    "MESA safety evaluation failed; no integration change was made."
+                    "The guardrail check failed; no integration change was made."
                 ),
                 "denied",
                 entry.entry_id,
@@ -434,13 +436,10 @@ def _config_entry_action_decision(
     )
 
 
-def _config_entry_mesa_preview(
+def _config_entry_rule_preview(
     decision: _ConfigEntryActionDecision, *, admin: bool = False
 ) -> dict[str, Any]:
-    """The decision for an agent's refusal, or with ``admin`` for an approval diff.
-
-    The explanation repeats the stored reasons as written, so only the diff carries it.
-    """
+    """The decision for an agent's refusal, or with ``admin`` for an approval diff."""
     return {
         "decision": decision.decision,
         "actions": decision.actions,
@@ -450,7 +449,7 @@ def _config_entry_mesa_preview(
                  "effective_rule": item["admin_rule"],
                  **{key.removeprefix("admin_"): item[key] for key in _ADMIN_TEXT_KEYS if key in item}}
                 if admin else
-                {key: value for key, value in item.items() if key not in ("admin_rule", "explanation", *_ADMIN_TEXT_KEYS)}
+                {key: value for key, value in item.items() if key not in ("admin_rule", *_ADMIN_TEXT_KEYS)}
             )
             for item in decision.entities
         ],
@@ -459,14 +458,14 @@ def _config_entry_mesa_preview(
     }
 
 
-def _config_entry_mesa_error(
+def _config_entry_rule_error(
     entry_id: str, decision: _ConfigEntryActionDecision
 ) -> tuple[dict, str, str]:
     return (
         _tool_error(json.dumps({
-            "error": "MESA blocked the integration action.",
+            "error": "The owner's guardrails refused the integration action.",
             "entry_id": entry_id,
-            "mesa": _config_entry_mesa_preview(decision),
+            "rules": _config_entry_rule_preview(decision),
             "blocked": [
                 {"entity_id": eid, "rule": rule, "reason": reason}
                 for eid, rule, reason in decision.blocked
@@ -484,10 +483,10 @@ def _config_entry_context_changed_error(
         _tool_error(json.dumps({
             "error": (
                 "The integration's state, resource membership, permissions, or "
-                "effective MESA profile changed after approval. Review it again."
+                "guardrails changed after approval. Review it again."
             ),
             "entry_id": entry_id,
-            "mesa": _config_entry_mesa_preview(decision),
+            "rules": _config_entry_rule_preview(decision),
         }, default=str)),
         "denied",
         entry_id,
@@ -510,22 +509,20 @@ async def _integration_gate(
     cap_name: str = "cap_integration_write",
     approval_bindings: dict[str, str] | None = None,
 ) -> tuple[dict, str, str] | None:
-    """Merge capability and MESA confirmation into one pending approval."""
+    """Merge capability and guardrail confirmation into one pending approval."""
     resolved = _config_entry_action_decision(
         data,
         access_key,
         hass,
         entry,
         actions=actions,
-        service_data=service_data,
-        session_id=request_id or tool_name,
     )
     if isinstance(resolved, tuple):
         return resolved
     if resolved.decision == "deny":
         if resolved.blocked:
-            fire_mesa_blocked_event(hass, access_key, resolved.blocked)
-        return _config_entry_mesa_error(entry.entry_id, resolved)
+            fire_rule_blocked_event(hass, access_key, resolved.blocked)
+        return _config_entry_rule_error(entry.entry_id, resolved)
     approval_args = dict(args)
     approval_args[_CONFIG_ENTRY_CONTEXT_FINGERPRINT] = resolved.fingerprint
     if approval_bindings:
@@ -544,7 +541,7 @@ async def _integration_gate(
     if blocked is not None:
         return blocked
     if resolved.decision == "confirm":
-        return await _create_registry_mesa_approval(
+        return await _create_registry_rule_approval(
             hass,
             data,
             access_key,
@@ -790,7 +787,7 @@ async def _build_diff_reconfigure_integration(
     args: dict[str, Any],
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
-    mesa_decision: _ConfigEntryActionDecision | None = None,
+    rule_decision: _ConfigEntryActionDecision | None = None,
 ) -> dict[str, Any]:
     entry_id = str(args.get("entry_id") or "").strip()
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -827,8 +824,8 @@ async def _build_diff_reconfigure_integration(
         ]
         preview["cross_domain_coowners"] = identity.cross_domain_coowners
         preview["identity_binding"] = "private_identity_and_registry_context_pinned"
-    if mesa_decision is not None:
-        preview["mesa"] = _config_entry_mesa_preview(mesa_decision, admin=True)
+    if rule_decision is not None:
+        preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)
     return {
         "kind": "system_action",
         **_summary("integration.reconfigure", label=label),
@@ -914,7 +911,7 @@ async def _inspect_reconfigure_integration(
 ) -> tuple[dict, str, str]:
     """Show the reconfigure flow's first step without submitting it; no approval, nothing changes.
 
-    The same capability, complete WRITE coverage, identity and MESA deny checks as a run apply. The
+    The same capability, complete WRITE coverage, identity and guardrail deny checks as a run apply. The
     form keeps no stored value, and a placeholder carrying the entry's configuration is withheld.
     """
     entry_id = args.get("entry_id")
@@ -937,14 +934,13 @@ async def _inspect_reconfigure_integration(
             "This integration does not expose Home Assistant's official reconfigure flow."
         ), "invalid_request", entry_id
     decision = _config_entry_action_decision(
-        data, access_key, hass, entry, actions=["config_entry.reconfigure"],
-        service_data={"submitted_fields": []}, session_id=request_id or "reconfigure_integration")
+        data, access_key, hass, entry, actions=["config_entry.reconfigure"])
     if isinstance(decision, tuple):
         return decision
     if decision.decision == "deny":
         if decision.blocked:
-            fire_mesa_blocked_event(hass, access_key, decision.blocked)
-        return _config_entry_mesa_error(entry.entry_id, decision)
+            fire_rule_blocked_event(hass, access_key, decision.blocked)
+        return _config_entry_rule_error(entry.entry_id, decision)
     manager = hass.config_entries.flow
     body = await async_inspect_flow(
         manager,
@@ -992,8 +988,6 @@ async def _execute_reconfigure_integration(
         hass,
         entry,
         actions=["config_entry.reconfigure"],
-        service_data={"submitted_fields": sorted(args["config"])},
-        session_id="reconfigure_integration_execute",
     )
     if isinstance(resolved, tuple):
         return resolved
@@ -1009,8 +1003,8 @@ async def _execute_reconfigure_integration(
         return _config_entry_context_changed_error(entry_id, resolved)
     if resolved.decision == "deny" or (resolved.decision == "confirm" and not approved):
         if resolved.blocked:
-            fire_mesa_blocked_event(hass, access_key, resolved.blocked)
-        return _config_entry_mesa_error(entry_id, resolved)
+            fire_rule_blocked_event(hass, access_key, resolved.blocked)
+        return _config_entry_rule_error(entry_id, resolved)
 
     flow_result = await async_run_reconfigure_flow(
         hass,
@@ -1046,8 +1040,6 @@ async def _execute_reconfigure_integration(
         body["warning"] = (
             "One or more affected devices also belong to another integration domain."
         )
-    if resolved.warnings:
-        _add_mesa_advisory(body, resolved.warnings)
     if flow_result.applied:
         body["retry_warning"] = (
             "Do not automatically retry any applied_* result. Inspect Home Assistant "
@@ -1176,8 +1168,6 @@ async def _execute_set_integration_enabled(
         hass,
         entry,
         actions=[action],
-        service_data={"enabled": enabled},
-        session_id="set_integration_enabled_execute",
     )
     if isinstance(resolved, tuple):
         return resolved
@@ -1193,8 +1183,8 @@ async def _execute_set_integration_enabled(
         resolved.decision == "confirm" and not approved_same
     ):
         if resolved.blocked:
-            fire_mesa_blocked_event(hass, access_key, resolved.blocked)
-        return _config_entry_mesa_error(entry_id, resolved)
+            fire_rule_blocked_event(hass, access_key, resolved.blocked)
+        return _config_entry_rule_error(entry_id, resolved)
     before = _config_entry_metadata_snapshot(entry)
     try:
         reload_succeeded = await hass.config_entries.async_set_disabled_by(
@@ -1228,8 +1218,6 @@ async def _execute_set_integration_enabled(
         "reload_succeeded": bool(reload_succeeded),
         "requires_restart": not bool(reload_succeeded),
     }
-    if resolved.warnings:
-        _add_mesa_advisory(body, resolved.warnings)
     return _tool_success(json.dumps(body, default=str)), "allowed", f"integration:{entry_id}"
 
 
@@ -1393,8 +1381,6 @@ async def _execute_set_integration(
         hass,
         entry,
         actions=actions,
-        service_data={key: value for key, value in changes.items() if key in ("title", "disabled_by")},
-        session_id="set_integration_execute",
     )
     if isinstance(resolved, tuple):
         return resolved
@@ -1407,15 +1393,15 @@ async def _execute_set_integration(
     if _approved_exec_ctx.get() and isinstance(saved_fingerprint, str) and not approved_same:
         return _config_entry_context_changed_error(entry_id, resolved)
     # The Changes-tab restore is itself an explicit, authenticated admin
-    # confirmation and runs synchronously after this fresh MESA resolution.
+    # confirmation and runs synchronously after this fresh guardrail resolution.
     # It may satisfy only `confirm`; deny verdicts (including read_only and
     # enforced prohibited) still fail below.  Normal MCP execution continues to
     # require the exact approval fingerprint captured in its preview.
-    mesa_confirmed = approved_same or restoring
+    rule_confirmed = approved_same or restoring
     if resolved.decision == "deny" or (
-        resolved.decision == "confirm" and not mesa_confirmed
+        resolved.decision == "confirm" and not rule_confirmed
     ):
-        return _config_entry_mesa_error(entry_id, resolved)
+        return _config_entry_rule_error(entry_id, resolved)
 
     before = _config_entry_metadata_snapshot(entry)
     update_values = {
@@ -1467,8 +1453,6 @@ async def _execute_set_integration(
         "reload_succeeded": reload_succeeded,
         "requires_restart": reload_attempted and reload_succeeded is False,
     }
-    if resolved.warnings:
-        _add_mesa_advisory(body, resolved.warnings)
     return _tool_success(json.dumps(body, default=str)), "allowed", f"integration:{entry_id}"
 
 
@@ -1496,8 +1480,7 @@ async def _execute_rename_subentry(
             "entry_id": entry_id, "subentry_id": subentry.subentry_id, "changed": False,
         })), "allowed", f"integration:{entry_id}"
     resolved = _config_entry_action_decision(
-        data, access_key, hass, entry, actions=["rename"], service_data={"title": changes["title"]},
-        session_id="set_integration_execute",
+        data, access_key, hass, entry, actions=["rename"],
     )
     if isinstance(resolved, tuple):
         return resolved
@@ -1508,7 +1491,7 @@ async def _execute_rename_subentry(
     if _approved_exec_ctx.get() and isinstance(saved_fingerprint, str) and not approved_same:
         return _config_entry_context_changed_error(entry_id, resolved)
     if resolved.decision == "deny" or (resolved.decision == "confirm" and not (approved_same or restoring)):
-        return _config_entry_mesa_error(entry_id, resolved)
+        return _config_entry_rule_error(entry_id, resolved)
 
     before = _subentry_title_snapshot(subentry)
     try:
@@ -1533,8 +1516,6 @@ async def _execute_rename_subentry(
         "changed": before != after,
         "updated": {"title": redact_diagnostics(updated.title)},
     }
-    if resolved.warnings:
-        _add_mesa_advisory(body, resolved.warnings)
     return _tool_success(json.dumps(body, default=str)), "allowed", f"integration:{entry_id}"
 
 
@@ -1616,8 +1597,6 @@ async def _execute_reload_integration(
         hass,
         entry,
         actions=["reload"],
-        service_data={},
-        session_id="reload_integration_execute",
     )
     if isinstance(resolved, tuple):
         return resolved
@@ -1632,7 +1611,7 @@ async def _execute_reload_integration(
     if resolved.decision == "deny" or (
         resolved.decision == "confirm" and not approved_same
     ):
-        return _config_entry_mesa_error(entry_id, resolved)
+        return _config_entry_rule_error(entry_id, resolved)
     try:
         reloaded = await hass.config_entries.async_reload(entry_id)
     except Exception as exc:
@@ -1646,8 +1625,6 @@ async def _execute_reload_integration(
             getattr(hass.config_entries.async_get_entry(entry_id), "state", None)
         ),
     }
-    if resolved.warnings:
-        _add_mesa_advisory(body, resolved.warnings)
     return _tool_success(json.dumps(body, default=str)), "allowed", f"integration:{entry_id}"
 
 
@@ -1754,16 +1731,12 @@ def _config_entry_safe_owner_summary(entry: Any) -> dict[str, Any]:
     }
 
 
-def _stored_profile_document(profile: Any | None) -> dict[str, Any] | None:
-    return profile.to_dict() if profile is not None else None
-
-
 async def _build_diff_remove_integration(
     args: dict[str, Any],
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
     data: PhoenixData,
-    mesa_decision: _ConfigEntryActionDecision | None = None,
+    rule_decision: _ConfigEntryActionDecision | None = None,
 ) -> dict[str, Any]:
     """Build the exact removal and surviving-identity preview."""
     entry_id = str(args.get("entry_id") or "").strip()
@@ -1795,30 +1768,13 @@ async def _build_diff_remove_integration(
             shared_devices.append(device_summary)
 
     hints = data.store.get_entity_hints()
-    mesa_profiles: dict[str, Any] = {
-        "entities": [],
-        "devices": [],
-        "integration": None,
+    rules = data.rules
+    rule_profiles: dict[str, Any] = {
+        "entities": {entity_id: mode for entity_id in entity_ids
+                     if (mode := rules.own_rule("entities", rules.storage_key(hass, "entities", entity_id)))},
+        "devices": {device_id: mode for device_id in device_ids if (mode := rules.own_rule("devices", device_id))},
+        "integration": rules.own_rule("integrations", entry.domain) if entry is not None else None,
     }
-    if data.mesa is not None:
-        for entity_id in entity_ids:
-            stored = data.mesa.store.get(entity_id)
-            if stored is not None:
-                mesa_profiles["entities"].append({
-                    "entity_id": entity_id,
-                    "profile": _stored_profile_document(stored),
-                })
-        for device_id in device_ids:
-            stored = data.mesa.store.get_device_profile(device_id)
-            if stored is not None:
-                mesa_profiles["devices"].append({
-                    "device_id": device_id,
-                    "profile": _stored_profile_document(stored),
-                })
-        if entry is not None:
-            mesa_profiles["integration"] = _stored_profile_document(
-                data.mesa.store.get_integration_profile(entry.domain)
-            )
 
     identities = {entry_id, *entity_ids, *device_ids}
     settings = data.store.get_settings().to_dict()
@@ -1834,17 +1790,17 @@ async def _build_diff_remove_integration(
             data, entity_ids=entity_ids, device_ids=device_ids
         ),
         "global_hints": [entity_id for entity_id in entity_ids if entity_id in hints],
-        "mesa_profiles": mesa_profiles,
+        "guardrails": rule_profiles,
         "pending_approvals": _config_entry_pending_references(data, identities),
         "other_phoenix_identity_paths": sorted(set(_identity_paths(settings, identities))),
         "warning": (
             "Home Assistant will remove this config entry through its integration-aware "
             "cleanup. Known consumers and Phoenix identity-keyed configuration are not "
-            "rewritten, MESA profiles are not deleted, and this cannot be restored."
+            "rewritten, guardrails are not removed, and this cannot be restored."
         ),
     }
-    if mesa_decision is not None:
-        preview["mesa"] = _config_entry_mesa_preview(mesa_decision, admin=True)
+    if rule_decision is not None:
+        preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)
     label = (
         f"{entry.domain} ({redact_diagnostics(entry.title)})"
         if entry is not None
@@ -1976,13 +1932,12 @@ async def _execute_remove_integration(
     perm_error = _config_entry_write_error(entry.entry_id, access_key, hass)
     if perm_error is not None:
         return perm_error
-    resolved = _config_entry_action_decision(data, access_key, hass, entry, actions=["remove"],
-        service_data={}, session_id="remove_integration_execute")
+    resolved = _config_entry_action_decision(data, access_key, hass, entry, actions=["remove"])
     if isinstance(resolved, tuple):
         return resolved
     approved = _approved_exec_ctx.get() and args.get(_CONFIG_ENTRY_CONTEXT_FINGERPRINT) == resolved.fingerprint
     if resolved.decision == "deny" or resolved.decision == "confirm" and not approved:
-        return _config_entry_mesa_error(entry.entry_id, resolved)
+        return _config_entry_rule_error(entry.entry_id, resolved)
     rid = None
     try:
         async with protect_template(hass, data, access_key, entry, "remove_integration") as rid:
@@ -2028,8 +1983,6 @@ async def _apply_remove_integration(
         hass,
         entry,
         actions=["remove"],
-        service_data={},
-        session_id="remove_integration_execute",
     )
     if isinstance(resolved, tuple):
         return resolved
@@ -2045,8 +1998,8 @@ async def _apply_remove_integration(
         resolved.decision == "confirm" and not approved_same
     ):
         if resolved.blocked:
-            fire_mesa_blocked_event(hass, access_key, resolved.blocked)
-        return _config_entry_mesa_error(entry_id, resolved)
+            fire_rule_blocked_event(hass, access_key, resolved.blocked)
+        return _config_entry_rule_error(entry_id, resolved)
 
     before_entity_ids = sorted(context.entity_ids)
     before_device_ids = sorted(context.device_ids)
@@ -2073,8 +2026,6 @@ async def _apply_remove_integration(
         "home_assistant_raised": remove_raised,
         "observed_cleanup": observed,
     }
-    if resolved.warnings:
-        _add_mesa_advisory(body, resolved.warnings)
     if observed["entry_removed"]:
         await _record_version(
             data,
@@ -2108,7 +2059,7 @@ async def _build_diff_set_integration_enabled(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
-    mesa_decision: _ConfigEntryActionDecision | None = None,
+    rule_decision: _ConfigEntryActionDecision | None = None,
 ) -> dict:
     entry_id = str(args.get("entry_id") or "").strip()
     enabled = bool(args.get("enabled"))
@@ -2123,8 +2074,8 @@ async def _build_diff_set_integration_enabled(
         "enabled": enabled,
         "warning": None if enabled else "Disabling unloads the integration and its entities.",
     }
-    if mesa_decision is not None:
-        preview["mesa"] = _config_entry_mesa_preview(mesa_decision, admin=True)
+    if rule_decision is not None:
+        preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)
     return {
         "kind": "system_action",
         **_summary("integration.enable" if enabled else "integration.disable", label=label),
@@ -2137,7 +2088,7 @@ async def _build_diff_set_integration(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
-    mesa_decision: _ConfigEntryActionDecision | None = None,
+    rule_decision: _ConfigEntryActionDecision | None = None,
 ) -> dict[str, Any]:
     entry_id = str(args.get("entry_id") or "").strip()
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -2151,8 +2102,8 @@ async def _build_diff_set_integration(
     if subentry is not None and not isinstance(subentry, tuple):
         preview["subentry"] = {"subentry_id": subentry.subentry_id, "subentry_type": subentry.subentry_type}
         preview["title"] = {"before": redact_diagnostics(subentry.title), "after": redact_diagnostics(args["title"])}
-        if mesa_decision is not None:
-            preview["mesa"] = _config_entry_mesa_preview(mesa_decision, admin=True)
+        if rule_decision is not None:
+            preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)
         return {
             "kind": "system_action",
             **_summary("integration.subentry.rename", label=label, subject=redact_diagnostics(subentry.title)),
@@ -2167,8 +2118,8 @@ async def _build_diff_set_integration(
                     "before": redact_diagnostics(before) if field == "title" else before,
                     "after": redact_diagnostics(args[field]) if field == "title" else args[field],
                 }
-    if mesa_decision is not None:
-        preview["mesa"] = _config_entry_mesa_preview(mesa_decision, admin=True)
+    if rule_decision is not None:
+        preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)
     return {
         "kind": "system_action",
         **_summary("integration.update", label=label),
@@ -2181,7 +2132,7 @@ async def _build_diff_reload_integration(
     args: dict,
     access_key: AccessKeyRecord,
     hass: HomeAssistant,
-    mesa_decision: _ConfigEntryActionDecision | None = None,
+    rule_decision: _ConfigEntryActionDecision | None = None,
 ) -> dict[str, Any]:
     entry_id = str(args.get("entry_id") or "").strip()
     entry = hass.config_entries.async_get_entry(entry_id)
@@ -2195,8 +2146,8 @@ async def _build_diff_reload_integration(
         "state": _config_entry_value(entry.state) if entry is not None else None,
         "warning": "Reload temporarily unloads and sets up the integration again.",
     }
-    if mesa_decision is not None:
-        preview["mesa"] = _config_entry_mesa_preview(mesa_decision, admin=True)
+    if rule_decision is not None:
+        preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)
     return {
         "kind": "system_action",
         **_summary("integration.reload", label=label),

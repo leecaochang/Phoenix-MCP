@@ -22,7 +22,7 @@ name: phoenix
 description: >-
   Use when controlling, inspecting, or configuring Home Assistant through a Phoenix MCP
   connection. Covers Phoenix MCP's scoped permission
-  model, the human-approval ("confirm") gate, the MESA per-entity safety layer,
+  model, the human-approval ("confirm") gate, the owner's per-entity guardrails,
   and the recommended discover, preview, act, verify workflow for reads, service
   calls, and authoring automations, scripts, scenes, helpers, and dashboards,
   with domain recipes for triggers, cards, conditional visibility, and climate.
@@ -32,8 +32,8 @@ description: >-
 
 You are connected to Home Assistant through Phoenix MCP, a
 scoped gateway. Your access key sees only the entities and tools an operator
-granted it, and some actions are gated behind human approval or a per-entity
-safety layer. Phoenix MCP is the enforcement: this guide is advisory. Working with the
+granted it, and some actions are gated behind human approval or the owner's
+guardrails. Phoenix MCP is the enforcement: this guide is advisory. Working with the
 grain of the model gives the smoothest results and avoids dead ends.
 
 ## The three rules that explain almost every surprise
@@ -43,8 +43,8 @@ grain of the model gives the smoothest results and avoids dead ends.
    infer that an entity exists because it would in a default Home Assistant.
 2. Some actions need a human. They return `status: "pending_approval"`. That is
    a normal outcome, not an error.
-3. A separate safety layer (MESA) can make an entity read-only,
-   confirm-before-act, or prohibited regardless of your capabilities.
+3. The owner's guardrails can make an entity read-only or confirm-before-act, or
+   hide it, regardless of your capabilities.
 
 ## Recommended workflow: orient, discover, preview, act, verify
 
@@ -52,7 +52,6 @@ grain of the model gives the smoothest results and avoids dead ends.
 - `get_capability_summary` (no special capability needed): your persona, which
   capabilities are allowed, which are gated behind admin approval ("confirm"),
   whether you can write at all, and your rate limits. {orientation}
-- `mesa_get_caller_context`: who this access key is from MESA's perspective.
 - `get_audit_summary`: your own recent calls, useful to avoid repeating work.
 
 ### 2. Discover (read-only; results are always scoped to your access key)
@@ -72,9 +71,6 @@ grain of the model gives the smoothest results and avoids dead ends.
   one sentence without executing it. A match includes parsed slots and only
   entity targets in this access key's read scope; an incomplete match includes the
   closest candidate. Use it when a spoken command is not matching as expected.
-- `mesa_query_profiles`: a different search, by MESA's semantic profile (an
-  entity's nature/role), not by name. Reach for it when you care about what an
-  entity is, not what it is called.
 - `list_areas`, `list_floors`, `list_zones`, `list_devices`, `get_device`:
   registry enumeration. Scoped areas require an accessible entity; unrestricted
   pass-through area/floor listings also include empty locations. Devices may instead
@@ -83,12 +79,12 @@ grain of the model gives the smoothest results and avoids dead ends.
   accessible children and allowlisted owner and hardware metadata.
 - `describe_entity`: one entity's state when available, its safe registry
   metadata (including disabled/hidden state, labels, categories and overrides),
-  the services that act on it, its MESA profile and `control_mode`, what
+  the services that act on it, its guardrail (`rule`) when one applies, what
   references it, the spoken names Assist matches it by (`aliases`), and the
   operator's `hint` when one is set.
-- `describe_area`: a registry, state, and MESA rollup for one area.
+- `describe_area`: a registry and state rollup for one area.
 - `find_available_actions`: the services you may actually invoke on an entity or
-  area, already filtered by your capabilities and MESA's control mode.
+  area, already filtered by your capabilities and the guardrails.
 - `get_relationships`: what still USES something, before you change or remove
   it. Pass one `scope` object with `kind` (`entity`, `device`, `integration`,
   `area`, or `label`) and its `id`. Reach for the
@@ -246,7 +242,7 @@ config is good on the strength of validation alone if you can compile it.
   again. Polling spends the turn's remaining calls and it ends with no reply at
   all, which is worse for the user than saying "it is building".
 - `install_esphome_firmware` compiles AND flashes the device over the air, and
-  usually needs an operator's approval. MESA judges every entity of the device, so
+  usually needs an operator's approval. The guardrails judge every entity of the device, so
   one refused entity stops the install. If you do not have this tool, this access key
   cannot flash: build it, report that it builds, and let the operator install.
 - **A finished compile does not mean the device was flashed.** An install runs
@@ -261,7 +257,7 @@ config is good on the strength of validation alone if you can compile it.
 
 ### 3. Preview before you commit
 - `dry_run_service`: resolves and flattens the targets and returns the per-entity
-  MESA verdict without changing anything.
+  guardrail verdict without changing anything.
   Use it before any bulk or risky call.
 - `whatif`: predicts which automations would fire if an entity became a given
   state, so you can reason about side effects first.
@@ -300,10 +296,10 @@ config is good on the strength of validation alone if you can compile it.
     devices join.
   - `scan_radio_network` maps the Zigbee or Matter network again
     (`get_radio_network` already shows the last map).
-  - MESA judges each of these device actions, and `set_zigbee_device_options`
+  - The guardrails judge each of these device actions, and `set_zigbee_device_options`
     and `configure_zigbee_reporting`, across every entity of the device,
-    including ones you cannot write; with MESA active, a device that has no
-    entity is refused.
+    including ones you cannot write; a device that has no entity is judged by
+    its own guardrail.
 
 <!-- needs: @control @authoring @dashboards set_entity set_device -->
 ### 5. Verify
@@ -337,29 +333,19 @@ must approve it. Handle it like this:
 - Approval is the operator's intent to stay in the loop. Respect it; do not look
   for a way around it.
 
-## Respect the safety layer (MESA)
+## Respect the guardrails
 
-MESA classifies entities by their real-world nature, independent of your access key's
-capabilities. An entity's `control_mode` (shown by `describe_entity` and
-`find_available_actions`) may be:
+The owner sets guardrails on domains, integrations, areas, devices and entities. They
+apply to every access key, whatever its capabilities. An entity's `rule` (shown by
+`describe_entity`, `find_available_actions` and `search_entities`) may be:
 
-- read-only: you can observe it but not change it.
-- confirm: changing it routes through the approval gate above, even if your
-  capability is "allow". Door locks, alarms, covers, and valves commonly behave
-  this way.
-- prohibited: it cannot be changed through Phoenix MCP at all.
+- `read_only`: you can observe it but not change it.
+- `confirm`: changing it routes through the approval gate above, even if your
+  capability is "allow". Door locks and alarm panels start this way.
 
-In advisory mode MESA lets a call through but attaches a warning (a
-`mesa_advisory` array on the response, or the `speech` field on native action
-results). Read those warnings; they explain risk you should relay to the user.
-
-For a short multi-step sequence on the same entities (for example dim, wait,
-check, restore), you may announce it first with `mesa_request_lease` (up to 30
-seconds; release early with `mesa_release_lease`). A lease is a courtesy signal
-to other MESA-aware components, not a lock and not permission: every call is
-still gated exactly as above, and a denial (an entity another session is
-operating, or one under protected automation control) is advice to wait, not an
-error to retry around.
+An entity hidden by a guardrail is simply absent, as if it did not exist. A
+refusal from a guardrail is final for this connection: do not retry it or look
+for another tool that reaches the same entity.
 
 ## Risky and irreversible actions
 
@@ -391,7 +377,7 @@ capability instead. A `forbidden` result means the same thing.
 <!-- needs: create_calendar_event update_calendar_event delete_calendar_event -->
 ## Calendar event authoring
 
-Use `get_calendar_events` to read an accessible calendar and its integration-provided `uid`, `recurrence_id`, `rrule` and `content_hash`. Reads are bounded to 31 days and 500 events. `create_calendar_event`, `update_calendar_event` and `delete_calendar_event` require `cap_calendar_write`, WRITE scope, integration feature support and MESA.
+Use `get_calendar_events` to read an accessible calendar and its integration-provided `uid`, `recurrence_id`, `rrule` and `content_hash`. Reads are bounded to 31 days and 500 events. `create_calendar_event`, `update_calendar_event` and `delete_calendar_event` require `cap_calendar_write`, WRITE scope, integration feature support and the guardrails.
 
 Generic calendar writes through `call_service` are refused.
 
@@ -494,7 +480,7 @@ mode: single
 <!-- needs: call_service -->
 - Named `script.<stored_id>` services wait for completion and take inputs directly in `service.data`. Target that exact script's current entity ID, even after a rename; `find_available_actions` lists its matching service. An unrelated target cannot authorize a named script. A service timeout may leave effects in progress; inspect before retrying.
 <!-- needs: @authoring -->
-- Author configuration with the existing create/edit tools, then make a separate runtime call after a successful response. Authoring awaits blocking reload; script/scene receipts additionally report `reload_status` and scoped `registration`. On reload failure or registration timeout, inspect the saved configuration or retry entity lookup instead of repeating creation. Runtime WRITE and MESA checks apply to the automation/script/scene itself; HA-native downstream actions do not receive recursive Phoenix checks.
+- Author configuration with the existing create/edit tools, then make a separate runtime call after a successful response. Authoring awaits blocking reload; script/scene receipts additionally report `reload_status` and scoped `registration`. On reload failure or registration timeout, inspect the saved configuration or retry entity lookup instead of repeating creation. Runtime WRITE and guardrail checks apply to the automation/script/scene itself; HA-native downstream actions do not receive recursive Phoenix checks.
 <!-- needs: create_script edit_script -->
 - A script runs a `sequence` of steps (service calls, `delay`, `wait_template`,
   `wait_for_trigger`, `choose`). Use `fields` to make it callable with parameters
@@ -607,11 +593,9 @@ mode: single
   be unoccupied. Rename does not repair automations, scripts, scenes, groups,
   dashboards, or integration configuration that names the old ID; inspect the
   approval's relationship preview and update those consumers separately.
-- Rename, delete, enable and disable obey the entity's fully inherited MESA
-  profile, as does an area change that takes the entity out of an area with a MESA
-  profile. A device- or domain-level `read_only` rule blocks them even when the
-  entity itself is more permissive. Do not retry a MESA refusal or create a second
-  approval: an enforced `confirm` rule is already merged into the ordinary registry
+- Rename, delete, enable and disable obey the entity's guardrail, as does an area
+  change that would loosen it. Do not retry a guardrail refusal or create a second
+  approval: a `confirm` guardrail is already merged into the ordinary registry
   approval.
 
 <!-- needs: @integrations -->
@@ -638,15 +622,14 @@ mode: single
   `applied_but_incomplete`, or `applied_identity_mismatch`. Never automatically
   retry an `applied_*` result: Phoenix cannot roll it back.
 - Rename, reload, enable, disable, and removal resolve `config_entry.*` against
-  every owned entity, including entity, device, area, integration, and domain
-  MESA layers. One denial blocks the whole entry and one enforced confirmation is
-  already merged into the capability approval.
+  every owned entity's guardrail. One refusal blocks the whole entry and one
+  confirmation is already merged into the capability approval.
 - `remove_integration` is permanent. It calls Home Assistant's config-entry
   removal manager and never deletes registry rows itself. Review the approval's
-  affected entities/devices, consumers, shared owners, permissions, hints, MESA
-  profiles, pending actions, and other Phoenix identities before approving.
-  Consumers and Phoenix configuration are reported, not rewritten; MESA profiles
-  are reported, not deleted. The result describes observed cleanup and restart
+  affected entities/devices, consumers, shared owners, permissions, hints,
+  guardrails, pending actions, and other Phoenix identities before approving.
+  Consumers and Phoenix configuration are reported, not rewritten; guardrails
+  are reported, not removed. The result describes observed cleanup and restart
   need even if an integration raises. Its version is an audit record and cannot
   restore the removed entry.
 
@@ -657,7 +640,7 @@ mode: single
 - `cap_registry_write` applies. Scoped writes require every affected registry entity to be writable and every affected device to have an explicit WRITE grant. Empty locations and floors with empty child areas require pass-through authority.
 - Name, icon and aliases are supported for both kinds; aliases replace the collection. Areas accept a writable `floor_id`; floors accept integer `level`. Null clears icon, floor assignment or level. Requested fields unavailable in the installed HA version refuse.
 - Area `labels` replaces the set (`[]` clears); `add_labels` and `remove_labels` patch current labels without dropping unrelated assignments. Supply existing label IDs and never combine replacement with patches. Floors have no labels.
-- Rename/delete preserve inherited MESA gates over complete affected membership. Unresolved MESA identity context refuses. Other metadata is not an actuation. Approvals pin current identity, membership, metadata and MESA context; a drifted review must be replaced.
+- Rename/delete are judged under the guardrail of every affected entity. Other metadata is not an actuation. Approvals pin current identity, membership, metadata and guardrails; a drifted review must be replaced.
 - Successful writes create history. Admin metadata restore requires the same surviving identity. Deletion clears placement references, does not rewrite consumers, and has no automatic inverse. Interrupted/uncertain writes must be inspected before any retry; Phoenix does not replay them.
 
 <!-- needs: set_device remove_device -->
@@ -685,15 +668,11 @@ mode: single
   or Home Assistant restart before its entities return.
 <!-- needs: set_device -->
 - Device rename and enable/disable are evaluated for every attached entity under
-  `device_registry.rename|enable|disable`, so entity, device, area, integration,
-  and domain MESA layers all contribute. One denial blocks the whole device and
-  one enforced confirmation joins the ordinary registry approval. An area change
-  that takes an entity out of an area with a MESA profile, or into one whose
-  profile would loosen its control mode, is evaluated the same way under
-  `device_registry.move_area`, for those entities only. Label edits have
-  no MESA gate. With MESA active, an entity-less device cannot be renamed or
-  enabled/disabled because mesa-core has no complete entity context from which to
-  resolve it.
+  `device_registry.rename|enable|disable`, under each entity's guardrail. One
+  refusal blocks the whole device and one confirmation joins the ordinary registry
+  approval. An area change that would loosen an entity's guardrail is evaluated
+  the same way under `device_registry.move_area`, for those entities only. Label
+  edits have no guardrail. A device with no entity is judged by its own guardrail.
 - `remove_device` is destructive and uses an owning integration's Home Assistant
   removal hook; it never deletes a raw registry row. It needs
   `cap_integration_write` plus explicit device WRITE. Pass `config_entry_id` for
@@ -701,9 +680,9 @@ mode: single
 <!-- needs: remove_device -->
 - The removal preview shows exactly the selected owner's entities and consumers,
   remaining owners, child devices at risk of losing their parent, device
-  permission references, and device-level MESA configuration. Removal evaluates
-  `device_registry.remove` across exactly those affected entities and fails
-  closed with MESA active when no complete entity context exists. The integration
+  permission references, and the device's own guardrail. Removal evaluates
+  `device_registry.remove` across exactly those affected entities, and a device
+  with no entity is judged by its own guardrail. The integration
   may reject removal. Successful removal versions are audit-only and cannot be
   restored.
 
@@ -746,7 +725,7 @@ mode: single
 For a deeper Home Assistant authoring guide (blueprints, YAML-only integrations,
 helper selection), see the community Agent Skill at
 https://github.com/homeassistant-ai/skills. Phoenix MCP's permission tree, approval
-gate, and MESA remain the enforcement regardless of any external guidance.
+gate, and guardrails remain the enforcement regardless of any external guidance.
 """.replace("{orientation}", ORIENTATION_GUIDANCE)
 
 PHOENIX_SKILL_MARKDOWN = "\n".join(

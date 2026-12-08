@@ -12,7 +12,6 @@ import asyncio
 import json
 import logging
 import uuid
-from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -28,6 +27,8 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.phoenix_mcp.const import DOMAIN
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.household_authority import household_scope
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
@@ -157,7 +158,7 @@ def reg_env(hass: HomeAssistant):
 
 async def _call(name: str, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> tuple[dict, str, str]:
     data = MagicMock()
-    data.mesa = None  # MESA-off path; per-tool MESA behavior is tested separately
+    data.rules = GlobalRules()  # no guardrails; per-tool rule behavior is tested separately
     return await _call_tool(name, args, access_key, hass, data)
 
 
@@ -662,31 +663,28 @@ class TestSearchEntities:
         body = _result_json(content)
         assert "oldest_last_changed" not in body and "last_changed" not in body["entities"][0]
 
-    async def test_control_mode_annotated_when_non_default(self, hass, reg_env):
+    async def test_rule_annotated_when_not_allow(self, hass, reg_env):
+        """A search row carries the guardrail an entity is held to when it is not Allow."""
         data = MagicMock()
-        data.mesa = MagicMock()
-        data.store.get_settings.return_value = SimpleNamespace(mesa_mode="advisory")
-        with patch("custom_components.phoenix_mcp.tools.discovery.entity_control_mode", return_value="read_only"):
-            content, outcome, _ = await _call_tool(
-                "search_entities", {"query": "kitchen"}, _access_key(), hass, data)
+        data.rules = GlobalRules()
+        hass.data[DOMAIN] = data
+        await data.rules.async_set(hass, "entities", reg_env["light_kitchen"], "confirm")
+        content, outcome, _ = await _call_tool(
+            "search_entities", {"query": "kitchen"}, _access_key(), hass, data)
         assert outcome == "allowed"
         row = _result_json(content)["entities"][0]
-        assert row["control_mode"] == "read_only"
+        assert row["rule"] == "confirm"
 
-    async def test_control_mode_omitted_when_autonomous(self, hass, reg_env):
-        data = MagicMock()
-        data.mesa = MagicMock()
-        data.store.get_settings.return_value = SimpleNamespace(mesa_mode="advisory")
-        with patch("custom_components.phoenix_mcp.tools.discovery.entity_control_mode", return_value="autonomous"):
-            content, _, _ = await _call_tool(
-                "search_entities", {"query": "kitchen"}, _access_key(), hass, data)
-        assert "control_mode" not in _result_json(content)["entities"][0]
+    async def test_rule_omitted_when_allow(self, hass, reg_env):
+        """A search row of an entity no guardrail holds carries no rule field."""
+        content, _, _ = await _call("search_entities", {"query": "kitchen"}, _access_key(), hass)
+        assert "rule" not in _result_json(content)["entities"][0]
 
     async def test_entity_category_annotated(self, hass, reg_env):
         # A config/diagnostic entity in scope is tagged with its entity_category so
         # the agent can tell a setup/health entity from a primary control. Discovery
         # keeps it visible (unlike bulk service targeting) and just labels it. The
-        # annotation is independent of MESA (data.mesa is None via _call here).
+        # annotation is independent of the guardrails (none are set via _call here).
         ent_reg = er.async_get(hass)
         diag = ent_reg.async_get_or_create(
             "light", "test_integration", "uid_calib",
@@ -1039,7 +1037,7 @@ class TestSearchByPower:
         assert _result_json(content)["total"] == 0
         from custom_components.phoenix_mcp.tools.history import _resolve_select
         data = MagicMock()
-        data.mesa = None
+        data.rules = GlobalRules()
         chosen, selection = await _resolve_select({"power": "battery", "radio": "zigbee"}, "get_history",
                                                   self._key(hidden), hass, data)
         assert [eid.split(".")[1] for eid in chosen] == ["z2m_door", *_PART, "zha_leak"]
@@ -1069,7 +1067,6 @@ class TestGetOverview:
         assert body["by_area"] == {"(no area)": 1, "Bedroom": 1, "Kitchen": 1}
         assert body["unavailable_count"] == 0
         assert body["unknown_count"] == 0
-        assert "mesa_mode" not in body  # mesa disabled in this data mock
 
     async def test_unknown_is_counted_apart_from_unavailable(self, hass, reg_env):
         # A never-pressed button or an idle event entity reads unknown; that is not an outage.
@@ -1078,54 +1075,6 @@ class TestGetOverview:
         content, _, _ = await _call("get_overview", {}, _access_key(), hass)
         body = _result_json(content)
         assert body["unavailable_count"] == 1 and body["unknown_count"] == 1
-
-    async def test_mesa_mode_present_when_active(self, hass, reg_env):
-        data = MagicMock()
-        data.mesa = MagicMock()
-        data.store.get_settings.return_value = SimpleNamespace(mesa_mode="enforced")
-        content, _, _ = await _call_tool("get_overview", {}, _access_key(), hass, data)
-        assert _result_json(content)["mesa_mode"] == "enforced"
-
-    @staticmethod
-    async def _data_with_authored(hass, mesa_mode):
-        from custom_components.phoenix_mcp.mesa import async_setup_mesa
-        from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-
-        runtime = await async_setup_mesa(hass, "enforced")
-        runtime.store.set("light.gov", SemanticProfile.from_dict(
-            "light.gov",
-            {"semantic_profile": {"operational_boundaries": {
-                "control_mode": "read_only", "control_reason": "Observe only."}}},
-            default_origin=MetadataOrigin.USER,
-        ))
-        hass.states.async_set("light.gov", "on", {})
-        data = MagicMock()
-        data.mesa = runtime
-        data.store.get_settings.return_value = SimpleNamespace(mesa_mode=mesa_mode)
-        return data
-
-    async def test_mesa_restrictions_present_with_cap(self, hass, reg_env):
-        data = await self._data_with_authored(hass, "enforced")
-        content, _, _ = await _call_tool(
-            "get_overview", {}, _access_key(cap_config_read="allow"), hass, data)
-        body = _result_json(content)
-        assert body["mesa_mode"] == "enforced"
-        r = body["mesa_restrictions"]
-        assert r["by_control_mode"] == {"read_only": 1}
-        assert r["restricted_entities"][0]["entity_id"] == "light.gov"
-
-    async def test_mesa_restrictions_omitted_without_cap(self, hass, reg_env):
-        data = await self._data_with_authored(hass, "enforced")
-        content, _, _ = await _call_tool("get_overview", {}, _access_key(), hass, data)
-        body = _result_json(content)
-        assert body["mesa_mode"] == "enforced"
-        assert "mesa_restrictions" not in body  # cap_config_read defaults to deny
-
-    async def test_mesa_restrictions_omitted_when_off(self, hass, reg_env):
-        data = await self._data_with_authored(hass, "off")
-        content, _, _ = await _call_tool(
-            "get_overview", {}, _access_key(cap_config_read="allow"), hass, data)
-        assert "mesa_restrictions" not in _result_json(content)
 
 
 class TestDescribeArea:
@@ -1154,9 +1103,9 @@ class TestDescribeArea:
         assert outcome == "invalid_request"
 
 
-def _data_no_mesa():
+def _data_no_rules():
     data = MagicMock()
-    data.mesa = None
+    data.rules = GlobalRules()
     return data
 
 
@@ -1169,35 +1118,46 @@ class TestFindAvailableActions:
     async def test_deny_without_cap(self, hass, reg_env):
         content, outcome, _ = await _call_tool(
             "find_available_actions", {"entity_id": reg_env["light_kitchen"]},
-            _access_key(cap_search="deny"), hass, _data_no_mesa(),
+            _access_key(cap_search="deny"), hass, _data_no_rules(),
         )
         assert outcome == "denied"
 
     async def test_inaccessible_identical_not_found(self, hass, reg_env):
         access_key = _access_key()
         missing, missing_o, _ = await _call_tool(
-            "find_available_actions", {"entity_id": "light.ghost"}, access_key, hass, _data_no_mesa())
+            "find_available_actions", {"entity_id": "light.ghost"}, access_key, hass, _data_no_rules())
         # sensor.garage exists but is denied to this access key.
         hidden, hidden_o, _ = await _call_tool(
-            "find_available_actions", {"entity_id": "sensor.garage"}, access_key, hass, _data_no_mesa())
+            "find_available_actions", {"entity_id": "sensor.garage"}, access_key, hass, _data_no_rules())
         assert hidden_o == missing_o == "not_found"
         assert hidden == missing
 
     async def test_writable_service_available(self, hass, reg_env):
         content, outcome, _ = await _call_tool(
             "find_available_actions", {"entity_id": reg_env["light_kitchen"]},
-            _access_key(), hass, _data_no_mesa())
+            _access_key(), hass, _data_no_rules())
         assert outcome == "allowed"
         body = _result_json(content)
         assert body["writable"] is True
         turn_on = next(a for a in body["actions"] if a["service"] == "light.turn_on")
         assert turn_on["available"] is True
-        assert "mesa_control_mode" not in body  # mesa disabled in this data mock
+        assert "rule" not in body and "rule_note" not in body  # no guardrail holds it
+
+    async def test_a_read_only_rule_is_reported_with_its_note(self, hass, reg_env):
+        """An entity a Read-only guardrail holds reports the rule and a note saying what it allows."""
+        data = _data_no_rules()
+        hass.data[DOMAIN] = data
+        await data.rules.async_set(hass, "entities", reg_env["light_kitchen"], "read_only")
+        content, outcome, _ = await _call_tool(
+            "find_available_actions", {"entity_id": reg_env["light_kitchen"]}, _access_key(), hass, data)
+        body = _result_json(content)
+        assert outcome == "allowed" and body["rule"] == "read_only" and body["rule_note"]
+        assert body["writable"] is False
 
     async def test_physical_gate_blocks_without_cap(self, hass, reg_env):
         content, outcome, _ = await _call_tool(
             "find_available_actions", {"entity_id": reg_env["lock_front"]},
-            _lock_access_key(cap_physical_control="deny"), hass, _data_no_mesa())
+            _lock_access_key(cap_physical_control="deny"), hass, _data_no_rules())
         assert outcome == "allowed"
         lock_svc = next(a for a in _result_json(content)["actions"] if a["service"] == "lock.lock")
         assert lock_svc["available"] is False
@@ -1206,18 +1166,18 @@ class TestFindAvailableActions:
     async def test_physical_gate_allows_with_cap(self, hass, reg_env):
         content, _, _ = await _call_tool(
             "find_available_actions", {"entity_id": reg_env["lock_front"]},
-            _lock_access_key(cap_physical_control="allow"), hass, _data_no_mesa())
+            _lock_access_key(cap_physical_control="allow"), hass, _data_no_rules())
         lock_svc = next(a for a in _result_json(content)["actions"] if a["service"] == "lock.lock")
         assert lock_svc["available"] is True
 
     async def test_missing_arg(self, hass, reg_env):
         _, outcome, _ = await _call_tool(
-            "find_available_actions", {}, _access_key(), hass, _data_no_mesa())
+            "find_available_actions", {}, _access_key(), hass, _data_no_rules())
         assert outcome == "invalid_request"
 
     async def test_includes_semantic_moments_for_any_read_entity(self, hass, reg_env, monkeypatch):
         # Purpose-built triggers/conditions (with examples) surface here for any
-        # READ-accessible entity, independent of MESA profiles - the authoring
+        # READ-accessible entity, independent of the guardrails, as the authoring
         # discovery path. Moments are omitted (not errored) if the HA lookup fails.
         async def _fake_moments(_hass, entity_id):
             return [{"id": "light.turned_on", "kind": "trigger", "example": {"trigger": "light.turned_on"}}]
@@ -1227,7 +1187,7 @@ class TestFindAvailableActions:
         )
         content, outcome, _ = await _call_tool(
             "find_available_actions", {"entity_id": reg_env["light_kitchen"]},
-            _access_key(), hass, _data_no_mesa())
+            _access_key(), hass, _data_no_rules())
         assert outcome == "allowed"
         body = _result_json(content)
         assert body["semantic_moments"][0]["id"] == "light.turned_on"
@@ -1242,7 +1202,7 @@ class TestFindAvailableActions:
         )
         content, _, _ = await _call_tool(
             "find_available_actions", {"entity_id": reg_env["light_kitchen"]},
-            _access_key(), hass, _data_no_mesa())
+            _access_key(), hass, _data_no_rules())
         assert "semantic_moments" not in _result_json(content)
 
 
@@ -1633,7 +1593,7 @@ class TestSearchMembership:
         async def change():
             access_key.permissions.entities["light.bedroom"] = PermissionNode(state="RED")
 
-        data = MagicMock(mesa=None)
+        data = MagicMock(rules=GlobalRules())
         with _during_fuzzy_ranking(hass, change):
             content, _, _ = await _tool_search_entities({"query": "kitchne", "include_membership": True}, access_key, hass, data)
         assert _result_json(content)["entities"][0]["member_entity_ids"] == []
@@ -1655,7 +1615,7 @@ class TestSearchMembership:
         from custom_components.phoenix_mcp.tools.discovery import _tool_search_entities
 
         access_key = _access_key()
-        data = MagicMock(mesa=None, ready=True, shutting_down=False)
+        data = MagicMock(ready=True, shutting_down=False)
         data.store.get_settings.return_value.kill_switch = False
         data.store.get_access_key_by_hash.return_value = access_key
         hass.data[DOMAIN] = data

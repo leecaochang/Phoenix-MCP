@@ -90,7 +90,7 @@ async def test_an_edit_home_assistant_normalized_is_verified(hass, hass_admin_us
     item = await async_ws_command(hass, f"{domain}/create", create)
     await hass.async_block_till_done()
     key, data = _key(cap_helper_write="allow", pass_through=True), _runtime()
-    with patch_readers("custom_components.phoenix_mcp.tools.helper._enforce_helper_mesa_context", return_value=MagicMock()):
+    with patch_readers("custom_components.phoenix_mcp.tools.helper._enforce_helper_rule_context", return_value=MagicMock()):
         result = await helper._execute_edit_helper(
             {"helper_type": domain, "helper_id": item["id"], "config": edit}, key, hass, data)
         assert not result[0].get("isError"), result
@@ -119,7 +119,7 @@ async def test_an_edit_the_row_does_not_show_stays_partial(hass, hass_admin_user
             return {**item, "duration": "0:10:00"}
         return await real(hass_, command, payload, **kwargs)
 
-    with (patch_readers("custom_components.phoenix_mcp.tools.helper._enforce_helper_mesa_context", return_value=MagicMock()),
+    with (patch_readers("custom_components.phoenix_mcp.tools.helper._enforce_helper_rule_context", return_value=MagicMock()),
           patch.object(helper, "async_ws_command", lost_update)):
         result = await helper._execute_edit_helper(
             {"helper_type": "timer", "helper_id": item["id"], "config": {"duration": "00:10:00"}}, key, hass, data)

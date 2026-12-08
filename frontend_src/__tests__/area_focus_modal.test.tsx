@@ -8,7 +8,6 @@ import userEvent from "@testing-library/user-event";
 import { useRef, useState, type ReactNode } from "react";
 import { useAreaKeys } from "../shell/areaFocus";
 import { Modal } from "../components/Modal";
-import { TagInput } from "../components/TagInput";
 import { InlineConfirm } from "../ui/InlineConfirm";
 import { MenuRootContext } from "../ui/Menu";
 
@@ -36,12 +35,28 @@ function Panel({ children }: { children: ReactNode }) {
   );
 }
 
+/** Chips whose remove buttons go away when pressed: the control that held focus leaves the page. */
+function Chips({ value, onChange }: { value: string[]; onChange: (tags: string[]) => void }) {
+  return (
+    <div className="tag-input">
+      {value.map((tag) => (
+        <span key={tag} className="tag-chip">
+          {tag}
+          <button type="button" className="tag-chip-x" aria-label={`Remove ${tag}`}
+            onClick={() => onChange(value.filter((other) => other !== tag))} />
+        </span>
+      ))}
+      <input aria-label="Add a tag" />
+    </div>
+  );
+}
+
 function ChipEditor() {
   const [tags, setTags] = useState(["ns.a", "ns.b"]);
   return (
     <Modal titleId="t" overWorkspace onClose={() => {}}>
       <h3 id="t">Title</h3>
-      <TagInput value={tags} onChange={setTags} canonicalTags={["ns.a", "ns.b", "ns.c"]} />
+      <Chips value={tags} onChange={setTags} />
       <button>Save</button>
     </Modal>
   );
@@ -70,7 +85,7 @@ describe("focus lost inside a dialog with no panel around it", () => {
     return (
       <Modal titleId="t" onClose={() => {}}>
         <h3 id="t">Title</h3>
-        <TagInput value={tags} onChange={setTags} canonicalTags={["ns.a", "ns.b", "ns.c"]} />
+        <Chips value={tags} onChange={setTags} />
         <button>Save</button>
       </Modal>
     );

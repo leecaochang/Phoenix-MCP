@@ -346,12 +346,14 @@ class TestGlobalSettings:
         assert GlobalSettings.from_dict({"agentcli_max_iterations": 1}).agentcli_max_iterations == 3
         assert GlobalSettings.from_dict({"agentcli_max_iterations": "x"}).agentcli_max_iterations == AGENT_CHAT_MAX_ITERATIONS
 
-    def test_mesa_inject_default_off(self):
-        assert GlobalSettings().mesa_inject_enabled is False
+    def test_rule_buttons_default_off(self):
+        """The guardrail buttons on Home Assistant pages start off."""
+        assert GlobalSettings().rule_buttons_enabled is False
 
-    def test_mesa_inject_round_trip(self):
-        s = GlobalSettings(mesa_inject_enabled=True)
-        assert GlobalSettings.from_dict(s.to_dict()).mesa_inject_enabled is True
+    def test_rule_buttons_round_trip(self):
+        """The guardrail-button setting survives a save and load."""
+        s = GlobalSettings(rule_buttons_enabled=True)
+        assert GlobalSettings.from_dict(s.to_dict()).rule_buttons_enabled is True
 
     def test_assist_binding_default_none(self):
         assert GlobalSettings().assist_bound_access_key_id is None
@@ -1164,7 +1166,6 @@ class TestSettings:
             ai_task_tool_routing_mode="advise",
             agentcli_routing_mode="auto", voice_agent_routing_mode="auto",
             decision_provider_id="decision-account", decision_provider_default_id="decision-account",
-            mesa_mode="enforced",
         ).to_dict()
         assert "command_routing_version" not in settings
         assert "tool_routing_version" not in settings

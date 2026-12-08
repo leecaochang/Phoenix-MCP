@@ -1,4 +1,4 @@
-"""Device registry metadata writes, approval revalidation, and MESA safety."""
+"""Device registry metadata writes, approval revalidation, and guardrail safety."""
 
 from __future__ import annotations
 
@@ -20,14 +20,12 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tools.registry import (
-    _DEVICE_MESA_FINGERPRINT,
+    _DEVICE_RULE_FINGERPRINT,
     _build_diff_set_device,
     _execute_set_device,
 )
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools.restore import async_restore_version
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.access_key_store import (
     GlobalSettings,
     PermissionNode,
@@ -39,21 +37,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 
 def _body(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
-
-
-def _profile(key: str, mode: str, reason: str = "Device safety test") -> SemanticProfile:
-    return SemanticProfile.from_dict(
-        key,
-        {
-            "semantic_profile": {
-                "operational_boundaries": {
-                    "control_mode": mode,
-                    "control_reason": reason,
-                }
-            }
-        },
-        default_origin=MetadataOrigin.USER,
-    )
 
 
 def _access_key(
@@ -78,11 +61,11 @@ def _access_key(
     )
 
 
-async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
+async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
@@ -91,7 +74,6 @@ async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
         rate_limiter=MagicMock(),
         audit=MagicMock(),
         hass=hass,
-        mesa=await async_setup_mesa(hass, mesa_mode),
     )
     hass.data[DOMAIN] = data
     return data
@@ -423,52 +405,35 @@ async def test_disable_preview_includes_membership_and_relationships(
     relationship_preview.assert_awaited_once_with(hass, sorted(device_env["entities"]))
 
 
-@pytest.mark.parametrize(
-    "mesa_mode,control_mode,expected",
-    [
-        ("enforced", "read_only", "denied"),
-        ("enforced", "prohibited", "denied"),
-        ("advisory", "prohibited", "allowed"),
-    ],
-)
-async def test_device_mesa_modes_apply_to_name_and_disable(
-    hass: HomeAssistant, device_env, mesa_mode, control_mode, expected
+@pytest.mark.parametrize("mode", ["read_only", "hide"])
+async def test_device_rules_apply_to_name_and_disable(
+    hass: HomeAssistant, device_env, mode
 ):
+    """A Read-only or hidden device refuses a rename and a disable."""
     device_id = device_env["device_id"]
-    data = await _data(hass, mesa_mode)
-    data.mesa.store.set_device_profile(
-        device_id, _profile(device_id, control_mode, "Device profile controls writes")
-    )
-    for update in ({"name": "MESA name"}, {"enabled": False}):
-        content, outcome, _ = await _call_tool(
+    data = await _data(hass)
+    await data.rules.async_set(hass, "devices", device_id, mode)
+    for update in ({"name": "Guarded name"}, {"enabled": False}):
+        _content, outcome, _ = await _call_tool(
             "set_device",
             {"device_id": device_id, "changes": update},
             _access_key(device_id),
             hass,
             data,
         )
-        assert outcome == expected
-        if expected == "allowed":
-            assert _body(content)["mesa_advisory"]
-            if update.get("enabled") is False:
-                await _call_tool(
-                    "set_device",
-                    {"device_id": device_id, "changes": {"enabled": True}},
-                    _access_key(device_id),
-                    hass,
-                    data,
-                )
+        assert outcome == "denied"
+    device = dr.async_get(hass).async_get(device_id)
+    assert device.name_by_user is None and device.disabled_by is None
 
 
-async def test_area_and_labels_have_no_mesa_gate(
+async def test_area_and_labels_have_no_rule_gate(
     hass: HomeAssistant, device_env
 ):
+    """Under a Confirm device rule, an area or label change runs without an approval."""
     device_id = device_env["device_id"]
-    data = await _data(hass, "enforced")
-    data.mesa.store.set_device_profile(
-        device_id, _profile(device_id, "read_only")
-    )
-    label = lr.async_get(hass).async_create("No MESA metadata")
+    data = await _data(hass)
+    await data.rules.async_set(hass, "devices", device_id, "confirm")
+    label = lr.async_get(hass).async_create("No guardrail metadata")
     content, outcome, _ = await _call_tool(
         "set_device",
         {
@@ -482,21 +447,21 @@ async def test_area_and_labels_have_no_mesa_gate(
         hass,
         data,
     )
-    assert outcome == "allowed"
-    assert "mesa_advisory" not in _body(content)
+    assert outcome == "allowed", content
+    assert data.store.get_pending_approvals() == []
+    assert label.label_id in dr.async_get(hass).async_get(device_id).labels
 
 
-async def test_restrictive_device_profile_cannot_be_loosened_by_entity_profile(
+async def test_restrictive_device_rule_cannot_be_loosened_by_entity_rules(
     hass: HomeAssistant, device_env
 ):
+    """Allow rules on every entity do not lift a Read-only rule on their device."""
     device_id = device_env["device_id"]
-    data = await _data(hass, "enforced")
-    data.mesa.store.set_device_profile(
-        device_id, _profile(device_id, "read_only", "Device is immutable")
-    )
+    data = await _data(hass)
+    await data.rules.async_set(hass, "devices", device_id, "read_only")
     for entity_id in device_env["entities"]:
-        data.mesa.store.set(entity_id, _profile(entity_id, "autonomous"))
-    content, outcome, _ = await _call_tool(
+        await data.rules.async_set(hass, "entities", entity_id, "allow")
+    _content, outcome, _ = await _call_tool(
         "set_device",
         {"device_id": device_id, "changes": {"name": "Still blocked"}},
         _access_key(device_id),
@@ -504,25 +469,22 @@ async def test_restrictive_device_profile_cannot_be_loosened_by_entity_profile(
         data,
     )
     assert outcome == "denied"
-    blocked = _body(content)["blocked"]
-    assert blocked
-    assert all(item["rule"] == "control_mode:read_only" for item in blocked)
+    assert dr.async_get(hass).async_get(device_id).name_by_user is None
 
 
-async def test_enforced_confirm_joins_normal_approval_and_covers_membership(
+async def test_rule_confirm_joins_normal_approval_and_covers_membership(
     hass: HomeAssistant, device_env
 ):
+    """With a Confirm device rule and a Confirm capability, one capability approval pins the rule context."""
     device_id = device_env["device_id"]
-    data = await _data(hass, "enforced")
-    data.mesa.store.set_device_profile(
-        device_id, _profile(device_id, "confirm", "Confirm whole device rename")
-    )
+    data = await _data(hass)
+    await data.rules.async_set(hass, "devices", device_id, "confirm")
     gate = AsyncMock(return_value=({}, "pending_approval", "cap-approval"))
     create = AsyncMock()
     with (
         patch("custom_components.phoenix_mcp.tools.registry._gate", gate),
         patch(
-            "custom_components.phoenix_mcp.tools.registry._create_registry_mesa_approval",
+            "custom_components.phoenix_mcp.tools.registry._create_registry_rule_approval",
             create,
         ),
     ):
@@ -535,15 +497,16 @@ async def test_enforced_confirm_joins_normal_approval_and_covers_membership(
         )
     assert outcome == "pending_approval"
     saved = gate.await_args.kwargs["args"]
-    assert isinstance(saved[_DEVICE_MESA_FINGERPRINT], str)
+    assert isinstance(saved[_DEVICE_RULE_FINGERPRINT], str)
     create.assert_not_awaited()
 
 
-async def test_capability_approval_pins_membership_even_when_mesa_is_off(
+async def test_capability_approval_pins_membership_with_no_rules(
     hass: HomeAssistant, device_env
 ):
+    """A capability approval pins the device's membership even when no guardrail exists."""
     device_id = device_env["device_id"]
-    data = await _data(hass, "off")
+    data = await _data(hass)
     gate = AsyncMock(return_value=({}, "pending_approval", "cap-approval"))
     with patch("custom_components.phoenix_mcp.tools.registry._gate", gate):
         _content, outcome, _ = await _call_tool(
@@ -555,7 +518,7 @@ async def test_capability_approval_pins_membership_even_when_mesa_is_off(
         )
     assert outcome == "pending_approval"
     approved_args = gate.await_args.kwargs["args"]
-    assert isinstance(approved_args[_DEVICE_MESA_FINGERPRINT], str)
+    assert isinstance(approved_args[_DEVICE_RULE_FINGERPRINT], str)
 
     owner = device_env["owner"]
     joined = er.async_get(hass).async_get_or_create(
@@ -574,17 +537,16 @@ async def test_capability_approval_pins_membership_even_when_mesa_is_off(
     assert dr.async_get(hass).async_get(device_id).name_by_user is None
 
 
-async def test_membership_and_mesa_changes_are_rechecked_for_approved_execution(
+async def test_membership_and_rule_changes_are_rechecked_for_approved_execution(
     hass: HomeAssistant, device_env
 ):
+    """A Confirm-rule approval refuses once the device gains an entity or its rule tightens."""
     device_id = device_env["device_id"]
-    data = await _data(hass, "enforced")
-    data.mesa.store.set_device_profile(
-        device_id, _profile(device_id, "confirm", "Initial confirmation")
-    )
-    create = AsyncMock(return_value=({}, "pending_approval", "mesa-approval"))
+    data = await _data(hass)
+    await data.rules.async_set(hass, "devices", device_id, "confirm")
+    create = AsyncMock(return_value=({}, "pending_approval", "rule-approval"))
     with patch(
-        "custom_components.phoenix_mcp.tools.registry._create_registry_mesa_approval",
+        "custom_components.phoenix_mcp.tools.registry._create_registry_rule_approval",
         create,
     ):
         _content, outcome, _ = await _call_tool(
@@ -615,9 +577,7 @@ async def test_membership_and_mesa_changes_are_rechecked_for_approved_execution(
     assert dr.async_get(hass).async_get(device_id).name_by_user is None
 
     er.async_get(hass).async_remove(new_entity.entity_id)
-    data.mesa.store.set_device_profile(
-        device_id, _profile(device_id, "read_only", "Tightened while pending")
-    )
+    await data.rules.async_set(hass, "devices", device_id, "read_only")
     _content, outcome, _ = await async_execute_approved_tool(
         "set_device", approved_args, access_key, hass, data
     )
@@ -639,23 +599,25 @@ async def test_permission_change_is_rechecked_for_approved_execution(
     assert dr.async_get(hass).async_get(device_id).name_by_user is None
 
 
-async def test_entityless_device_fails_closed_only_for_mesa_actions(
+async def test_entityless_guarded_device_fails_closed_only_for_rule_actions(
     hass: HomeAssistant
 ):
+    """A device with a rule and no entity refuses rename and disable, and still takes labels."""
     owner = MockConfigEntry(domain="test_integration", entry_id="entityless-owner")
     owner.add_to_hass(hass)
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=owner.entry_id,
         identifiers={("test_integration", "entityless-device")},
     )
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
+    await data.rules.async_set(hass, "devices", device.id, "confirm")
     access_key = _access_key(device.id)
     for update in ({"name": "Blocked"}, {"enabled": False}):
         content, outcome, _ = await _call_tool(
             "set_device", {"device_id": device.id, "changes": update}, access_key, hass, data
         )
         assert outcome == "denied"
-        assert "unresolved_device_context" in content["content"][0]["text"]
+        assert "unresolved_device" in content["content"][0]["text"]
 
     label = lr.async_get(hass).async_create("Entityless metadata")
     _content, outcome, _ = await _call_tool(

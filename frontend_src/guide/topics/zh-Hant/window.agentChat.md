@@ -43,7 +43,7 @@
 
 標題下方的列顯示正在使用的存取金鑰、提供者和模型。選擇其三角形可變更它們。
 
-- **{{label:agentchat.accessKey}}**：智慧體只能做此金鑰的權限和能力允許的事，MESA 照常適用。
+- **{{label:agentchat.accessKey}}**：智慧體只能做此金鑰的權限和能力允許的事，護欄照常適用。
 - **{{label:agentchat.provider}}**：執行智慧體的 AI 提供者帳戶。
 - **{{label:agentchat.model}}**：要使用的模型，來自該帳戶的清單。無法使用工具的模型會顯示為灰色。
 - **{{label:agentchat.thinking}}** 和 **{{label:agentchat.temperature}}**：僅在模型提供它們時顯示。{{label:agentchat.thinking}}從模型自己的預設級別開始。只有模型能停止思考時才提供{{label:agentchat.levelOff}}。**{{label:agentchat.temperature}}**留空表示使用提供者的預設值。

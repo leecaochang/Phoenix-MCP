@@ -129,6 +129,6 @@ Phoenix 按你提供的地址访问本地 Ollama 服务器或 OpenAI 兼容服�
 
 其他设置、日志和{{label:accessKeys.archivedTitle}}中的密钥会保留。要同时移除 Phoenix 的数据，请在删除集成前使用{{label:settings.dataCard}}中的 **{{label:settings.wipeCoreLabel}}**。
 
-“{{label:settings.wipeCoreLabel}}”会留下安全副本、日历更改记录和仪表盘资源记录。除非你同时选择[{{label:settings.wipeMesaLabel}}](guide:window.settingsSafety#wipe-mesa)，它也会留下 MESA 策略。删除集成后，请删除 `.storage` 文件夹中所有以 `phoenix_mcp` 开头的剩余文件。
+“{{label:settings.wipeCoreLabel}}”会留下安全副本、日历更改记录和仪表盘资源记录。除非你同时选择[{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules)，它也会留下护栏。删除集成后，请删除 `.storage` 文件夹中所有以 `phoenix_mcp` 开头的剩余文件。
 
 相关：[移除 Phoenix MCP](guide:topic.install#removing)、[{{label:settings.wipeCoreLabel}}](guide:window.settingsSafety#wipe-core)

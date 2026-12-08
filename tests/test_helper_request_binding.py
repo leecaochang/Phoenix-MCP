@@ -11,19 +11,17 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import (
-    AccessKeyRecord, GlobalSettings, PermissionNode, PermissionTree,
+    AccessKeyRecord, PermissionNode, PermissionTree,
 )
 from custom_components.phoenix_mcp.config_recovery import ConfigurationRecoveryError
-from custom_components.phoenix_mcp.const import STORAGE_HELPER_TYPES
+from custom_components.phoenix_mcp.const import DOMAIN, STORAGE_HELPER_TYPES
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools.restore import async_restore_version
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.tools import helper
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import async_ws_command
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 def _key(cap="allow", *, pass_through=False):
@@ -39,7 +37,7 @@ def _key(cap="allow", *, pass_through=False):
 
 def _data():
     return PhoenixData(
-        store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(),
+        store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(),
         versions=VersionStore(),
     )
 
@@ -165,16 +163,13 @@ async def test_confirm_edit_delete_and_recovery_bind_same_identity(hass, pair):
 
 
 @pytest.mark.parametrize("approved", (False, True))
-async def test_override_cannot_reach_mesa_protected_target(hass, pair, approved):
+async def test_override_cannot_reach_rule_protected_target(hass, pair, approved):
+    """An id override cannot redirect an edit onto a Read-only helper, which still refuses a direct edit."""
     data, key = _data(), _key("confirm")
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
+    data.hass = hass
+    hass.data[DOMAIN] = data
     target = er.async_get(hass).async_get_entity_id("input_boolean", "input_boolean", pair[1]["id"])
-    data.mesa.store.set(target, SemanticProfile.from_dict(target, {
-        "semantic_profile": {"operational_boundaries": {
-            "control_mode": "read_only", "control_reason": "Exact target binding",
-        }},
-    }, default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, "entities", target, "read_only")
     args = {"helper_type": "input_boolean", "helper_id": pair[0]["id"],
             "config": {"name": "Reviewed A"}}
     gate = AsyncMock(return_value=({}, "pending_approval", "approval"))

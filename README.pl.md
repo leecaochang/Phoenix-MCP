@@ -11,7 +11,7 @@
 
 Phoenix MCP działa inaczej niż inne serwery MCP dla Home Assistant. Zamiast zaczynać z pełnym dostępem, zaczyna bez żadnego. Dla każdego zadania tworzysz klucz dostępu, a klucz może sięgać tylko po narzędzia i encje, które wybierzesz. Dla agenta encja, do której nie ma dostępu, wygląda tak samo jak encja, która nie istnieje.
 
-Dodatkowa warstwa bezpieczeństwa, [MESA](https://github.com/leecaochang/mesa-core), może sprawić, że encja będzie wymagać potwierdzenia lub będzie całkowicie niedostępna, niezależnie od tego, na co pozwala klucz dostępu. Agenci nigdy nie potrzebują długoterminowego tokena dostępu (LLAT), który dałby im pełny dostęp do Twojego konta.
+Bariery ochronne mogą sprawić, że encja, urządzenie, obszar lub integracja będą wymagać potwierdzenia, będą tylko do odczytu albo zostaną ukryte przed wszystkimi agentami, niezależnie od tego, na co pozwala klucz dostępu. Agenci nigdy nie potrzebują długoterminowego tokena dostępu (LLAT), który dałby im pełny dostęp do Twojego konta.
 
 - Zmiany można najpierw obejrzeć w podglądzie i zatwierdzić, a większość z nich da się cofnąć.
 - Zaprojektowany tak, by ograniczać liczbę wywołań narzędzi, dzięki czemu złożone zapytania kończą się szybciej.
@@ -25,7 +25,7 @@ Dodatkowa warstwa bezpieczeństwa, [MESA](https://github.com/leecaochang/mesa-co
 
 Phoenix MCP działa w całości wewnątrz Home Assistant, bez osobnej usługi do wdrożenia. Współpracuje z 27 dostawcami API, w tym z lokalnymi serwerami, takimi jak Ollama, llama.cpp i vLLM, a panel jest dostępny w 16 językach.
 
-Kreator konfiguracji prowadzi od instalacji do działającego agenta w ciągu kilku minut. Za nim stoją 184 narzędzia do odczytu, sterowania i tworzenia Twojej konfiguracji. Panel ma znajomy interfejs okienkowy. Pełna dokumentacja jest wbudowana.
+Kreator konfiguracji prowadzi od instalacji do działającego agenta w ciągu kilku minut. Za nim stoi 178 narzędzi do odczytu, sterowania i tworzenia Twojej konfiguracji. Panel ma znajomy interfejs okienkowy. Pełna dokumentacja jest wbudowana.
 
 ## Zrzuty ekranu
 

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["翻译", "区域设置"], "theme": ["深色模式", "浅色模式"], "color-theme": ["颜色", "调色板", "外观", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["预设"], "inject": ["策略按钮", "MESA"], "about": ["版本"] } }
+{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["翻译", "区域设置"], "theme": ["深色模式", "浅色模式"], "color-theme": ["颜色", "调色板", "外观", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["预设"], "inject": ["护栏按钮", "菱形"], "about": ["版本"] } }
 ---
 选择面板的语言和主题，开启或关闭可选功能，并查看你的版本。
 
@@ -39,11 +39,13 @@
 
 ## {{label:settings.injectLabel}} {#inject}
 
-向 Home Assistant 自己的页面添加 MESA 策略按钮。包括实体、自动化、脚本、场景、辅助元素和人员列表，以及设备、区域和集成页面。只有管理员能看到它们。默认关闭。
+向 Home Assistant 自己的页面添加护栏按钮。包括实体、自动化、脚本、场景、辅助元素和人员列表，以及设备、区域和集成页面。只有管理员能看到它们。默认关闭。
+
+按钮是一个菱形，和侧边栏中的 Phoenix 图标一样。项目没有自己的护栏时，它只显示轮廓；有自己的护栏时，它以该护栏的颜色填充。选择它会打开一个列出五种护栏的小窗口。窗口中有一行说明{{label:rules.modeInherit}}会应用什么。
 
 更改会在页面下次完整加载时生效。如果按钮在某个页面上失败，它们会关闭直到页面重新加载，但设置仍保持开启。
 
-相关：[MESA](guide:workspace.mesa)
+相关：[{{label:workspace.guardrails}}](guide:window.guardrails)
 
 ## {{label:settings.about}} {#about}
 

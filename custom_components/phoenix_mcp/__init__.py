@@ -12,9 +12,9 @@ from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
-    EVENT_HOMEASSISTANT_FINAL_WRITE, EVENT_HOMEASSISTANT_STARTED, EVENT_HOMEASSISTANT_STOP,
+    EVENT_HOMEASSISTANT_FINAL_WRITE, EVENT_HOMEASSISTANT_STOP,
 )
-from homeassistant.core import CoreState, HomeAssistant, Event, EventType, callback
+from homeassistant.core import HomeAssistant, Event, EventType, callback
 from homeassistant.helpers import area_registry as ar_mod
 from homeassistant.helpers import device_registry as dr_mod
 from homeassistant.helpers import entity_registry as er_mod
@@ -93,8 +93,8 @@ _SETUP_MODULES = (
     "assist_api", "config_reconciliation", "config_recovery", "content_hash_key", "conversation_log",
     "dashboard_resource_ownership", "debug_capture", "durable_storage", "edition", "health.manager", "health.store",
     "llm.accounts",
-    "log_read", "logger_control", "mcp_transport", "mesa", "mesa_audit", "mesa_core", "oauth_views",
-    "mesa_suggestions", "oauth_grants", "panel", "recovery_storage", "redaction", "routing.decision_budget",
+    "log_read", "logger_control", "mcp_transport", "oauth_views",
+    "oauth_grants", "panel", "recovery_storage", "redaction", "routing.decision_budget",
     "routing.routing_statistics", "rules", "sensor", "skill_view", "template_sandbox", "tool_registration",
     "tools.calendar", "voice_agent", "ws_dispatch",
 )
@@ -273,16 +273,6 @@ def _register_views(hass: HomeAssistant, view_classes: list) -> None:
         registered.add(view_cls.__name__)
 
 
-async def _async_shutdown_mesa_workers() -> None:
-    """Drain policy callbacks while HA's loop and executor are still available."""
-    from .mesa_core import ashutdown_policy_workers
-
-    try:
-        await ashutdown_policy_workers()
-    except Exception:
-        _LOGGER.exception("Phoenix MCP: could not shut down MESA policy workers")
-
-
 async def _rollback_failed_setup(
     hass: HomeAssistant, entry: ConfigEntry, data: PhoenixData | None
 ) -> None:
@@ -296,7 +286,6 @@ async def _rollback_failed_setup(
             data.health.async_unload()
         await data.conversations.async_save()
         await data.decision_shadow.async_cancel()
-        await _async_shutdown_mesa_workers()
         try:
             from .assist_api import async_unregister_assist_api
 
@@ -373,6 +362,8 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
     if state is not None:
         # Reloading stays the way to retry a request ledger that could not be read.
         await state.decision_budget.async_retry_load()
+        # And so is a rules file that was repaired after it could not be read.
+        await state.rules.async_retry_load(hass)
         return state
 
     # Before anything computes a content hash, so stored hashes keep matching across restarts.
@@ -530,40 +521,6 @@ async def _async_attach_diagnostics(hass: HomeAssistant, data: PhoenixData) -> N
         hass, EDITION.debug_wide_read_cap is not None and data.store.get_settings().debug_capture_all)
 
 
-async def _async_start_mesa(
-    hass: HomeAssistant, entry: ConfigEntry, data: PhoenixData, state: DurableState
-) -> None:
-    """Build the MESA runtime and bridge its denials into the audit log."""
-    store = data.store
-    # Build the MESA runtime unconditionally (even under the kill switch): the
-    # admin profile API must work regardless, and the enforcement gate is never
-    # reached when no client routes are registered. A failure here must
-    # not block Phoenix MCP setup. The integration remains available for reads
-    # and recovery, while state-changing MESA gates fail closed unless the
-    # operator explicitly selected off mode.
-    from .mesa import async_setup_mesa
-    try:
-        data.mesa = await async_setup_mesa(hass, store.get_settings().mesa_mode, state)
-        data.mesa_setup_failed = False
-        ir.async_delete_issue(hass, DOMAIN, "mesa_runtime_unavailable")
-    except Exception:  # MESA must never block Phoenix MCP startup
-        _LOGGER.exception(
-            "Phoenix MCP: MESA runtime setup failed; protected writes will be refused"
-        )
-        data.mesa = None
-        data.mesa_setup_failed = True
-
-
-    # Record mesa-core's own denials into the audit log. Attached even when MESA
-    # is off (the mode is a runtime setting an admin can flip without a restart)
-    # and independent of the kill switch, like the rest of the audit plumbing.
-    # Detached on unload so a config-entry reload cannot stack handlers, which
-    # would duplicate every future row.
-    from .mesa_audit import attach_mesa_audit_bridge, detach_mesa_audit_bridge
-    _mesa_bridge = attach_mesa_audit_bridge(data)
-    entry.async_on_unload(lambda: detach_mesa_audit_bridge(_mesa_bridge))
-
-
 def _warn_on_incompatible_internals(hass: HomeAssistant) -> None:
     """Name, once at startup, any Home Assistant internal that changed shape."""
     # Surface, once at startup, any HA-internal drift that would break the
@@ -597,12 +554,12 @@ async def _async_register_surfaces(hass: HomeAssistant, data: PhoenixData) -> No
     from .panel import (
         async_register_phoenix_panel,
         async_sync_agentchat_inject,
-        async_sync_mesa_inject,
+        async_sync_rule_buttons,
     )
     await async_register_phoenix_panel(hass)
-    # Optional, experimental, default-off: inject the in-context profile control
-    # into HA's native config pages. Independent of the kill switch (admin-only).
-    await async_sync_mesa_inject(hass)
+    # Optional, default-off: the guardrail buttons on HA's own config pages.
+    # Independent of the kill switch (admin-only).
+    await async_sync_rule_buttons(hass)
     # Optional, default-off: the global Agent Chat window module (floats over the
     # whole HA UI). Independent of the kill switch here; the panel gates showing it.
     await async_sync_agentchat_inject(hass)
@@ -1004,7 +961,6 @@ def _listen_for_stop(hass: HomeAssistant, entry: ConfigEntry, data: PhoenixData)
         hass.data[RUNTIME_READY_KEY] = False
         await data.conversations.async_save()
         await data.decision_shadow.async_cancel()
-        await _async_shutdown_mesa_workers()
         try:
             await data.routing_statistics.async_save()
         except Exception:
@@ -1028,12 +984,7 @@ def _listen_for_registry_changes(hass: HomeAssistant, entry: ConfigEntry, data: 
     def _invalidate_entity_tree(_event=None) -> None:
         data.entity_tree_cache_valid = False
 
-    async def _carry_renamed_entity(
-        old_entity_id: str, new_entity_id: str, mesa_carried: bool
-    ) -> None:
-        if mesa_carried and data.mesa is not None:
-            from .mesa import async_persist_renamed_profile
-            await async_persist_renamed_profile(hass, data.mesa)
+    async def _carry_renamed_entity(old_entity_id: str, new_entity_id: str) -> None:
         async with data.store.async_lock:
             await data.store.async_rename_entity(old_entity_id, new_entity_id)
         # Its Changes history follows too, rather than splitting across two ids.
@@ -1043,20 +994,15 @@ def _listen_for_registry_changes(hass: HomeAssistant, entry: ConfigEntry, data: 
     def _on_entity_registry_updated(event: Event) -> None:
         _invalidate_entity_tree(event)
         _warn_on_computed_alias_loss(hass, event)
-        # A renamed entity keeps its grants, hints, history and MESA profile. The
-        # profile moves here, before this event returns, so no call can address
-        # the new id while it is unprotected.
+        # A renamed entity keeps its grants, hints and history. Its guardrail needs no move:
+        # rules are kept by registry entry.
         old_entity_id = event.data.get("old_entity_id")
         if event.data.get("action") == "update" and isinstance(old_entity_id, str):
             new_entity_id = event.data["entity_id"]
-            mesa_carried = False
-            if data.mesa is not None:
-                from .mesa import carry_renamed_profile
-                mesa_carried = carry_renamed_profile(data.mesa, old_entity_id, new_entity_id)
             # Not an entry task: every object it writes outlives a reload, and an unload
             # must not drop the move halfway.
             hass.async_create_background_task(
-                _carry_renamed_entity(old_entity_id, new_entity_id, mesa_carried),
+                _carry_renamed_entity(old_entity_id, new_entity_id),
                 "phoenix_mcp_carry_renamed_entity",
             )
 
@@ -1074,80 +1020,6 @@ def _listen_for_registry_changes(hass: HomeAssistant, entry: ConfigEntry, data: 
         entry.async_on_unload(
             hass.bus.async_listen(_registry_event, _invalidate_entity_tree)  # type: ignore[misc]  # loop var erases the event's typed payload
         )
-    # After the listener, so no rename falls between the two.
-    if data.mesa is not None:
-        from .mesa import async_persist_renamed_profile, reconcile_renamed_profiles
-        if reconcile_renamed_profiles(data.mesa):
-            hass.async_create_background_task(
-                async_persist_renamed_profile(hass, data.mesa), "phoenix_mcp_persist_renamed_profiles",
-            )
-
-
-def _start_mesa_background_work(hass: HomeAssistant, entry: ConfigEntry, data: PhoenixData) -> None:
-    """Prime the MESA caches and suggestions and keep them current on reload."""
-    if data.mesa is not None:
-        # Bound once here rather than read as data.mesa inside each closure: the
-        # closures run long after this guard, so the attribute read cannot be
-        # narrowed at their call sites and the runtime is fixed for this entry's
-        # lifetime anyway.
-        mesa_runtime = data.mesa
-        from .mesa import (
-            async_import_sidecar_profiles,
-            async_refresh_trigger_issues,
-            async_track_lease_expiry,
-            refresh_orphans,
-        )
-        from .mesa_suggestions import refresh_suggestions
-
-        entry.async_on_unload(async_track_lease_expiry(hass, mesa_runtime))
-
-        async def _mesa_startup() -> None:
-            """Import sidecar profiles and prime trigger/orphan caches."""
-            try:
-                count = await async_import_sidecar_profiles(hass, mesa_runtime)
-                if count:
-                    _LOGGER.info("Phoenix MCP MESA: imported %d developer domain profile(s)", count)
-                await async_refresh_trigger_issues(hass, mesa_runtime)
-                refresh_orphans(hass, mesa_runtime)
-            except Exception:  # background priming must not crash setup
-                _LOGGER.warning("Phoenix MCP MESA: startup priming failed", exc_info=True)
-
-        mesa_task = hass.async_create_background_task(_mesa_startup(), "phoenix_mcp_mesa_startup")
-        def _cancel_mesa_startup() -> None:
-            mesa_task.cancel()
-
-        entry.async_on_unload(_cancel_mesa_startup)
-
-        # Suggestions scan entity STATES, which are still loading while Phoenix MCP sets
-        # up (a scan at that point would see a near-empty state machine and cache
-        # zero findings). Prime once HA has fully started; on a reload HA is already
-        # running with populated states, so prime immediately.
-        @callback
-        def _prime_suggestions(_event: Event | None = None) -> None:
-            try:
-                refresh_suggestions(hass, mesa_runtime)
-            except Exception:  # priming must not crash startup
-                _LOGGER.warning("Phoenix MCP MESA: suggestion priming failed", exc_info=True)
-
-        if hass.state is CoreState.running:
-            _prime_suggestions()
-        else:
-            _listen_once_until_unload(
-                hass, entry, EVENT_HOMEASSISTANT_STARTED, _prime_suggestions,
-            )
-
-        async def _on_automation_reloaded(_event=None) -> None:
-            # Script/scene edits fire no reload event, so their suggestion
-            # staleness is bounded by the next explicit refresh (panel Rescan).
-            await async_refresh_trigger_issues(hass, mesa_runtime)
-            refresh_orphans(hass, mesa_runtime)
-            refresh_suggestions(hass, mesa_runtime)
-
-        # "automation_reloaded" is fired by HA's automation component on reload;
-        # listen by string to avoid importing that component.
-        entry.async_on_unload(
-            hass.bus.async_listen("automation_reloaded", _on_automation_reloaded)
-        )
 
 
 async def _async_setup_entry_impl(hass: HomeAssistant, entry: ConfigEntry) -> bool:
@@ -1157,7 +1029,6 @@ async def _async_setup_entry_impl(hass: HomeAssistant, entry: ConfigEntry) -> bo
     """
     data, state = await _async_build_runtime(hass)
     await _async_attach_diagnostics(hass, data)
-    await _async_start_mesa(hass, entry, data, state)
     _warn_on_incompatible_internals(hass)
     await _async_register_surfaces(hass, data)
     await _async_register_conversation_agents(hass, entry, data)
@@ -1171,7 +1042,6 @@ async def _async_setup_entry_impl(hass: HomeAssistant, entry: ConfigEntry) -> bo
     _listen_for_stop(hass, entry, data)
     _audit_template_sandbox()
     _listen_for_registry_changes(hass, entry, data)
-    _start_mesa_background_work(hass, entry, data)
     from .edition import EDITION
     if EDITION.async_setup is not None:
         await EDITION.async_setup(hass, entry)
@@ -1228,10 +1098,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         # Only now: an entry whose unload failed stays loaded and keeps its Health timers and scan.
         if data is not None and data.health is not None:
             data.health.async_unload()
-        if data is not None and data.mesa is not None:
-            from .mesa import async_end_leases
-            await async_end_leases(hass, data.mesa)
-        await _async_shutdown_mesa_workers()
         from .debug_capture import async_detach_debug_capture
         async_detach_debug_capture(hass)
         release_parser()
@@ -1373,12 +1239,12 @@ def _remove_frontend(hass: HomeAssistant) -> None:
     """
     from .panel import (
         remove_agentchat_inject,
-        remove_mesa_inject,
+        remove_rule_buttons,
         remove_phoenix_panel,
     )
 
     for name, remove in (
-        ("MESA injector", remove_mesa_inject),
+        ("guardrail buttons", remove_rule_buttons),
         ("Agent Chat injector", remove_agentchat_inject),
         ("panel", remove_phoenix_panel),
     ):

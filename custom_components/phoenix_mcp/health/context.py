@@ -1,7 +1,7 @@
 """What every scan section shares: the grant, registries read once, exclusions and coverage.
 
 Readability is the grant's own resolver answer, so the scan sees exactly what the Health
-agent may read. MESA Prohibited entities are kept apart for the one pass that reports their
+agent may read. Entities hidden by a guardrail are kept apart for the one pass that reports their
 availability and battery without ever handing them to the agent.
 """
 
@@ -77,7 +77,7 @@ class ScanContext:
         return self.devices.async_get(entry.device_id) if entry is not None and entry.device_id else None
 
     def readable(self, entity_id: str) -> bool:
-        """The grant's answer, asked once per scan: each ask includes MESA's current policy."""
+        """The grant's answer, asked once per scan: each ask includes the current guardrails."""
         if (known := self._readable.get(entity_id)) is None:
             known = self._readable[entity_id] = resolve(entity_id, self.key, self.hass) in _READABLE
         return known
@@ -120,7 +120,7 @@ class ScanContext:
                 yield state
 
     def prohibited_states(self) -> Iterator[State]:
-        """Live states of MESA Prohibited entities, for the availability and battery pass only."""
+        """Live states of entities hidden by a guardrail, for the availability and battery pass only."""
         for entity_id in sorted(self.prohibited):
             state = self.hass.states.get(entity_id)
             if state is not None and not self.excluded_entity(entity_id):

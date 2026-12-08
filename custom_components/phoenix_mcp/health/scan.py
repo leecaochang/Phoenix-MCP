@@ -22,10 +22,10 @@ from ..edition import HEALTH_FINDING_FIXERS
 from ..access_key_store import HealthGrantKey
 from ..agent_turn import dispatch_tool_result
 from ..audit import generate_request_id
-from ..const import HEALTH_CLIENT_IP, MESA_MODE_OFF
+from ..const import HEALTH_CLIENT_IP, RULE_HIDE
 from ..helpers import log_fail_open
 from ..helpers import log_request
-from ..mesa import entity_control_mode
+from ..rules_gate import entity_rule
 from ..recorder_queries import read_recorder_runs
 from ..tool_dispatch import _dispatch_mcp
 from ..tools.discovery import _repair_ref
@@ -59,12 +59,12 @@ _PROHIBITED_YIELD_EVERY = 200
 
 
 async def prohibited_entities(hass: HomeAssistant, data: Any, key: HealthGrantKey) -> frozenset[str]:
-    """Entities MESA prohibits, read once per scan; none while MESA is off."""
-    if data.mesa is None or data.store.get_settings().mesa_mode == MESA_MODE_OFF:
+    """Entities a guardrail hides, read once per scan."""
+    if not data.rules.restricts():
         return frozenset()
     found: set[str] = set()
     for index, entity_id in enumerate(hass.states.async_entity_ids()):
-        if entity_control_mode(data.mesa, key, entity_id) == "prohibited":
+        if entity_rule(hass, entity_id) == RULE_HIDE:
             found.add(entity_id)
         if index % _PROHIBITED_YIELD_EVERY == _PROHIBITED_YIELD_EVERY - 1:
             await asyncio.sleep(0)
@@ -99,7 +99,7 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
             (orphans if fix.get("orphan") else entities).add(target)
         elif fix["kind"] == "edit_scene":
             # A scene edit needs every member writable, the old ones and the missing ones, which
-            # are this scene's own content; MESA Prohibited members stay out, so the edit refuses.
+            # are this scene's own content; members hidden by a guardrail stay out, so the edit refuses.
             entities.update(item for item in fix.get("entities") or []
                             if isinstance(item, str) and item not in prohibited)
         elif fix["kind"] in ("device_area", "zwave_routes", "zwave_reinterview", "zwave_remove_failed", "device_remove"):

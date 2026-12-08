@@ -15,7 +15,6 @@ import pytest
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionTree
-from custom_components.phoenix_mcp.const import MESA_MODE_OFF
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 
 
@@ -28,8 +27,8 @@ def _key() -> AccessKeyRecord:
 
 def _data():
     store = MagicMock()
-    store.get_settings.return_value = SimpleNamespace(mesa_mode=MESA_MODE_OFF)
-    return SimpleNamespace(store=store, mesa=None, entity_hints={})
+    store.get_settings.return_value = SimpleNamespace()
+    return SimpleNamespace(store=store, entity_hints={})
 
 
 @pytest.fixture

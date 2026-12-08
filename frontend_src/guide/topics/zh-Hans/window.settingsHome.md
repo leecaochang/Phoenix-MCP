@@ -191,7 +191,7 @@
 
 允许“评估”操作运行的访问密钥。它与{{label:settings.aiTaskCard}}的密钥相互独立。它必须处于有效状态，并将{{label:caps.cap_service_response.label}}设为 {{label:caps.modeAllow}}。直通密钥视为已有此设置。
 
-实体权限和 MESA 在此不适用：此操作没有目标实体，也不会改变任何内容。
+实体权限和护栏不适用于“评估”操作，因为这些操作没有目标实体，也不会改变任何内容。
 
 ### {{label:routingStats.aiTaskTitle}} {#ai-decisions-statistics}
 

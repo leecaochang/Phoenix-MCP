@@ -130,9 +130,9 @@ def _data(hass) -> tuple[PhoenixData, list]:
     store.async_save = AsyncMock()
     store.get_pending_approvals.side_effect = lambda: pending
     store.set_pending_approvals.side_effect = lambda rows: pending.__setitem__(slice(None), rows)
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.get_entity_hints.return_value = {}
-    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), mesa=None)
+    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock())
     hass.data[DOMAIN] = data
     return data, pending
 

@@ -7,7 +7,7 @@ Phoenix 会暂缓需要审批的请求，直到你做出决定或请求过期。
 
 设为{{label:caps.modeConfirm}}的能力会暂缓它涵盖的更改。同一能力涵盖的读取会直接运行。
 
-只有当 MESA 处于{{label:settings.mesaModeEnforced}}，或策略本身设为{{label:mesa.modeEnforced}}时，MESA 的{{label:mesa.modeConfirm}}才会暂缓操作。一次审批同时覆盖两者，因此你永远不会对同一操作批准两次。配置恢复在放回内容之前也会在{{label:shell.tabApprovals}}中询问。
+设为{{label:rules.modeConfirm}}的[护栏](guide:workspace.guardrails)会暂缓智能体对该项请求的更改。一次审批同时覆盖两者，因此你永远不会对同一操作批准两次。如果某项更改没有可关联审批的实体，护栏会拒绝它，而不是暂缓它。配置恢复在放回[安全副本](guide:topic.configurationHistory#recovery)之前也会在{{label:shell.tabApprovals}}中询问。
 
 相关：[拒绝访问、允许和确认](guide:window.capabilities#modes)
 
@@ -37,7 +37,7 @@ Phoenix 会在运行前再次检查请求：
 - 如果其能力现在为{{label:caps.modeDeny}}，请求会在不运行的情况下失败。
 - 如果紧急停止开关已打开，请求会被取消，配置恢复审核除外。
 
-这些检查通过后，Phoenix 会先记录你的决定，再运行任何内容。每个操作还会再次检查其目标、权限和 MESA 规则。如果它针对的设备自请求以来发生了变化，请求会被拒绝，智能体必须重新询问。
+这些检查通过后，Phoenix 会记录你的决定，并在运行任何内容之前再次检查每个操作的目标、权限和护栏。如果它针对的设备自请求以来发生了变化，请求会被拒绝，智能体必须重新询问。
 
 对自动化、脚本、场景、蓝图或仪表盘的编辑，以及蓝图的删除，也是如此。如果你审核的内容此后发生了变化，请求会被拒绝。可能有人在 Home Assistant 中编辑了它，或另一项批准移动了仪表盘的卡片。Phoenix 不会覆盖任何内容，智能体必须重新询问。
 

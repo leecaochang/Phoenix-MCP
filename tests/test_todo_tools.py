@@ -21,16 +21,16 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
-from custom_components.phoenix_mcp.const import APPROVAL_TARGETS_KEY, TOOL_RESULT_MAX_BYTES
+from custom_components.phoenix_mcp.const import APPROVAL_TARGETS_KEY, DOMAIN, TOOL_RESULT_MAX_BYTES
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import MesaVerdict, build_mesa_service_diff
+from custom_components.phoenix_mcp.rules_gate import RuleVerdict, build_rules_service_diff
 from custom_components.phoenix_mcp.service_targets import todo_items_in_review, todo_removal_review
 from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite, UncertainOutcome, stored_result_bytes
 from custom_components.phoenix_mcp.tool_defs import _ENTITY_TOOL_DEFS
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools import todo as todo_tools
 from custom_components.phoenix_mcp.tools.service import _build_diff_call_service
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 class _List(TodoListEntity):
@@ -86,7 +86,7 @@ def _key(state: str = "GREEN") -> AccessKeyRecord:
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 async def _call(hass, tool, args, key=None):
@@ -500,15 +500,22 @@ async def test_an_approval_shows_the_items_and_binds_their_uids(hass, lists):
     assert diff["preview"]["service_data"] == {"item": ["eggs", "bread2"]}
 
 
-async def test_a_confirm_profile_queues_the_items_for_review_without_removing_them(hass, lists):
+async def _confirm_rule(hass) -> PhoenixData:
+    """Runtime data in force with a Confirm rule on the shopping list."""
     data = _data()
-    data.mesa = MagicMock()
-    data.store.get_settings().mesa_mode = "enforced"
+    hass.data[DOMAIN] = data
+    await data.rules.async_set(hass, "entities", "todo.shopping", "confirm")
+    return data
+
+
+_CREATE_APPROVAL = "custom_components.phoenix_mcp.rules_gate.async_create_rule_approval"
+
+
+async def test_a_confirm_rule_queues_the_items_for_review_without_removing_them(hass, lists):
+    """A Confirm rule queues a clear with the items it would remove, and removes none yet."""
+    data = await _confirm_rule(hass)
     approval = MagicMock(id="a", expires_at=utcnow())
-    verdict = MesaVerdict(confirm=["todo.shopping"])
-    with (patch("custom_components.phoenix_mcp.mesa.evaluate_service_call", return_value=verdict),
-          patch("custom_components.phoenix_mcp.mesa.async_create_mesa_approval",
-                AsyncMock(return_value=approval)) as create):
+    with patch(_CREATE_APPROVAL, AsyncMock(return_value=approval)) as create:
         await _call_tool("set_todo_item", {"entity_id": "todo.shopping", "action": "clear_completed"},
                          _key(), hass, data)
     saved = create.await_args.kwargs
@@ -526,8 +533,8 @@ async def test_a_confirm_profile_queues_the_items_for_review_without_removing_th
 
 
 def test_a_review_without_items_adds_nothing(hass):
-    verdict = MesaVerdict(confirm=["todo.shopping"])
-    assert "todo_items" not in build_mesa_service_diff("todo", "remove_item", {"item": []}, verdict)["preview"]
+    verdict = RuleVerdict(confirm=["todo.shopping"])
+    assert "todo_items" not in build_rules_service_diff("todo", "remove_item", {"item": []}, verdict)["preview"]
     assert todo_removal_review(hass, "todo", "remove_item", {"item": []}, ["todo.shopping"]).keys() == {"warning"}
     assert todo_removal_review(hass, "todo", "update_item", {"item": "eggs"}, ["todo.shopping"]) == {}
 
@@ -544,15 +551,10 @@ async def test_only_a_named_item_on_a_resolved_list_reaches_the_review(hass, lis
 
 
 async def _queued(hass, lists, key, **args) -> dict:
-    """What a MESA Confirm saves for a request, with the list left as it was."""
-    data = _data()
-    data.mesa = MagicMock()
-    data.store.get_settings().mesa_mode = "enforced"
+    """What a Confirm rule saves for a request, with the list left as it was."""
+    data = await _confirm_rule(hass)
     approval = MagicMock(id="a", expires_at=utcnow())
-    with (patch("custom_components.phoenix_mcp.mesa.evaluate_service_call",
-                return_value=MesaVerdict(confirm=["todo.shopping"])),
-          patch("custom_components.phoenix_mcp.mesa.async_create_mesa_approval",
-                AsyncMock(return_value=approval)) as create):
+    with patch(_CREATE_APPROVAL, AsyncMock(return_value=approval)) as create:
         await _call_tool("set_todo_item", {"entity_id": "todo.shopping", **args}, key, hass, data)
     return create.await_args.kwargs
 
@@ -613,17 +615,15 @@ async def test_an_approved_clear_with_nothing_still_reviewed_writes_nothing(hass
     assert [row["reason"] for row in body["not_removed"]] == ["reopened", "reopened"]
 
 
-async def test_an_approved_clear_is_gated_by_mesa_again(hass, lists):
+async def test_an_approved_clear_is_gated_by_the_rules_again(hass, lists):
+    """An approved clear meets the guardrails again, as approved, and a refusal there removes nothing."""
     key = _key()
     saved = await _queued(hass, lists, key, action="clear_completed")
-    data = _data()
-    data.mesa = MagicMock()
-    data.store.get_settings().mesa_mode = "enforced"
-    with patch("custom_components.phoenix_mcp.mesa.evaluate_service_call",
-               return_value=MesaVerdict(blocked=[("todo.shopping", "prohibited", "Now prohibited.")])) as judged:
-        _, outcome, _ = await _approve(hass, saved, key, data)
+    with patch("custom_components.phoenix_mcp.rules_gate.evaluate_service_call",
+               return_value=RuleVerdict(blocked=[("todo.shopping", "rule:read_only", "Now read-only.")])) as judged:
+        _, outcome, _ = await _approve(hass, saved, key)
     assert outcome == "denied" and len(lists._attr_todo_items) == 4
-    assert judged.call_args.kwargs["service"] == "remove_item"
+    assert judged.call_args.args[2] == ["todo.shopping"]
     assert judged.call_args.kwargs["confirm_approved"] is True
 
 
@@ -763,15 +763,10 @@ async def test_a_change_that_does_not_read_back_is_uncertain(hass, lists):
 
 
 async def _queued_call(hass, key, items) -> dict:
-    """What a MESA Confirm saves for a raw call_service todo.remove_item."""
-    data = _data()
-    data.mesa = MagicMock()
-    data.store.get_settings().mesa_mode = "enforced"
+    """What a Confirm rule saves for a raw call_service todo.remove_item."""
+    data = await _confirm_rule(hass)
     approval = MagicMock(id="a", expires_at=utcnow())
-    with (patch("custom_components.phoenix_mcp.mesa.evaluate_service_call",
-                return_value=MesaVerdict(confirm=["todo.shopping"])),
-          patch("custom_components.phoenix_mcp.mesa.async_create_mesa_approval",
-                AsyncMock(return_value=approval)) as create):
+    with patch(_CREATE_APPROVAL, AsyncMock(return_value=approval)) as create:
         result = await _call_tool("call_service", {"domain": "todo", "service": "remove_item", "entity_id": "todo.shopping",
                                                    "service_data": {"item": items}}, key, hass, data)
     assert create.await_args is not None, result

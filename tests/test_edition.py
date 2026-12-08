@@ -35,7 +35,7 @@ _HINTS = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True
     EditionSpec(capabilities=(EditionCapability("yaml_write", "system"),)),
     EditionSpec(capabilities=(EditionCapability("cap_x", "read"),)),
     EditionSpec(capabilities=(EditionCapability("cap_x", "system"), EditionCapability("cap_x", "system"))),
-    EditionSpec(tool_defs=(_tool("mesa_extra"),), tool_annotations={"mesa_extra": _HINTS}),
+    EditionSpec(tool_defs=(_tool("HassExtra"),), tool_annotations={"HassExtra": _HINTS}),
     EditionSpec(tool_defs=(_tool("extra"),)),
     EditionSpec(tool_annotations={"extra": _HINTS}),
 ])
@@ -376,8 +376,8 @@ def _seam_data():
     from unittest.mock import MagicMock
 
     from custom_components.phoenix_mcp.data import PhoenixData
-    from tests.runtime_fixtures import mesa_off_store
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    from tests.runtime_fixtures import settings_store
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 @pytest.mark.parametrize("cap_restart, runs", [(CAP_DENY, False), ("confirm", True)])

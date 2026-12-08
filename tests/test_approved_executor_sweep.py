@@ -24,10 +24,10 @@ import pytest
 import yaml
 
 from custom_components.phoenix_mcp.edition import EDITION, EDITION_CAPABILITY_NAMES
-from custom_components.phoenix_mcp import mesa_tools, tool_catalog, tool_defs, tool_dispatch
+from custom_components.phoenix_mcp import tool_catalog, tool_defs, tool_dispatch
 from custom_components.phoenix_mcp.approval_targets import bind_targets
 from custom_components.phoenix_mcp.approvals import async_create_pending_approval
-from custom_components.phoenix_mcp.const import CAPABILITY_NAMES, DOMAIN, MESA_APPROVED_EXECUTOR, MESA_CONFIRM_CAP
+from custom_components.phoenix_mcp.const import CAPABILITY_NAMES, DOMAIN, RULE_APPROVED_EXECUTOR, RULE_CONFIRM_CAP
 from custom_components.phoenix_mcp.tool_common import UncertainOutcome
 from custom_components.phoenix_mcp.tools import authoring
 from custom_components.phoenix_mcp.tools.todo import _items, _reviewed
@@ -39,7 +39,7 @@ APPROVE = "/api/phoenix-mcp/admin/approvals/{}/approve"
 OUTCOMES = frozenset({"allowed", "denied", "not_found", "invalid_request", "not_implemented", "pending_approval"})
 PUBLIC = {internal: public for public, internal in tool_defs._NATIVE_TOOL_PUBLIC_TO_INTERNAL.items()}
 DEFS = {tool["name"]: tool for tool in (
-    *tool_defs._ENTITY_TOOL_DEFS, *tool_defs._NATIVE_TOOL_DEFS, *tool_defs._SYSTEM_TOOL_DEFS, *mesa_tools.mesa_tool_defs())}
+    *tool_defs._ENTITY_TOOL_DEFS, *tool_defs._NATIVE_TOOL_DEFS, *tool_defs._SYSTEM_TOOL_DEFS)}
 LAMP = "light.sweep"
 AUTOMATION = {"alias": "Sweep", "triggers": [{"trigger": "state", "entity_id": LAMP}],
               "actions": [{"action": "light.turn_on", "target": {"entity_id": LAMP}}]}
@@ -60,10 +60,10 @@ CALENDAR_HASH = "Needs the expected hash of an event read back from a calendar."
 ZIGBEE = "Needs a Zigbee coordinator, which only the radio tool harness fakes."
 # The approval half of these still runs from saved arguments below.
 GATE_EXEMPT: dict[str, str] = {
-    MESA_APPROVED_EXECUTOR: "Only MESA Confirm creates it; it has no tool call of its own.",
+    RULE_APPROVED_EXECUTOR: "Only a Confirm guardrail creates it; it has no tool call of its own.",
     "HassSetVolumeRelative": "Needs a real media player entity behind the intent.",
-    "HassTurnOff": "No capability gates it, so only MESA Confirm queues it.",
-    "HassTurnOn": "No capability gates it, so only MESA Confirm queues it.",
+    "HassTurnOff": "No capability gates it, so only a Confirm guardrail queues it.",
+    "HassTurnOn": "No capability gates it, so only a Confirm guardrail queues it.",
     "configure_zigbee_reporting": ZIGBEE,
     "create_backup": "Needs the backup integration and its agents.",
     "create_zigbee_group": ZIGBEE,
@@ -87,7 +87,7 @@ GATE_EXEMPT: dict[str, str] = {
     "restore_configuration": "Needs a recorded configuration recovery point.",
     "scan_radio_network": ZIGBEE,
     "set_helper_settings": "Needs an entry of an integration classified as a helper.",
-    "set_todo_item": "No capability gates it, so only MESA Confirm queues it.",
+    "set_todo_item": "No capability gates it, so only a Confirm guardrail queues it.",
     "set_zigbee_binding": ZIGBEE,
     "set_zigbee_device_options": ZIGBEE,
     "set_zigbee_device_property": ZIGBEE,
@@ -213,7 +213,6 @@ async def sweep(hass, hass_storage, enable_custom_integrations, hass_client, has
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
     data = hass.data[DOMAIN]
-    await data.store.async_patch_settings(mesa_mode="off")
 
     other = MockConfigEntry(domain="demo", entry_id="sweep_entry", title="Sweep", data={"host": "old.invalid"})
     other.add_to_hass(hass)
@@ -312,7 +311,7 @@ async def test_a_saved_approval_reaches_every_registered_executor(sweep, name):
     async with sweep.data.store.async_lock:
         record = await async_create_pending_approval(
             sweep.data.store, access_key_id=sweep.access_key.id, access_key_name=sweep.access_key.name,
-            tool_name=name, cap_name=MESA_CONFIRM_CAP if name == MESA_APPROVED_EXECUTOR else "cap_restart",
+            tool_name=name, cap_name=RULE_CONFIRM_CAP if name == RULE_APPROVED_EXECUTOR else "cap_restart",
             args=_resolve(_schema_args(name), sweep.device_id),
             diff={"kind": "system_action", "summary": name}, request_id=f"r-{name}",
         )
@@ -356,7 +355,7 @@ async def test_an_approved_clear_that_leaves_items_closes_as_interrupted(sweep):
     async with sweep.data.store.async_lock:
         record = await async_create_pending_approval(
             sweep.data.store, access_key_id=sweep.access_key.id, access_key_name=sweep.access_key.name,
-            tool_name="set_todo_item", cap_name=MESA_CONFIRM_CAP, args=args,
+            tool_name="set_todo_item", cap_name=RULE_CONFIRM_CAP, args=args,
             diff={"kind": "service_preview", "summary": "clear"}, request_id="r-clear",
         )
     status, calls = await sweep.approve("set_todo_item", record.id)

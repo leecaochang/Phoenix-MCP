@@ -24,21 +24,19 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 
 from ..const import (
-    CAP_CONFIRM, CAP_DENY, DEVICE_ACTUATOR_DOMAINS, MATTER_INTERVIEW_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MESA_MODE_OFF,
+    RULE_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_ACTUATOR_DOMAINS, MATTER_INTERVIEW_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
     PROXY_TIMEOUT_SECONDS, Z2M_BASE_TOPIC, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS, ZWAVE_INTERVIEW_TIMEOUT_SECONDS,
     ZWAVE_NEIGHBORS_TIMEOUT_SECONDS, ZWAVE_ROUTES_TIMEOUT_SECONDS,
 )
 from ..data import PhoenixData
 from ..device_semantics import device_entry_value, device_registry_snapshot
-from ..mesa import (
-    UNRESOLVED_CONTEXT_WARNING,
+from ..rules_gate import (
     unresolved_context_refused,
-    async_apply_mesa_to_call,
-    entity_control_mode,
-    fire_mesa_blocked_event,
+    async_apply_rules_to_call,
+    entity_rule,
+    fire_rule_blocked_event,
 )
 from ..radio import RadioError
-from ..mesa_audit import note_mesa_advisory
 from ..catalog_text import (
     diff_summary_fields as _summary, version_summary_fields as _version_summary,
 )
@@ -46,7 +44,7 @@ from ..capability import effective_cap
 from ..redaction import _scrub_log_text
 from .discovery import _accessible_entity_ids
 from ..tool_common import (
-    MESA_DENIED_MESSAGE, _CAP_FORBIDDEN_MESSAGE, _gate, _mesa_confirm_annotation, _pending_or_inline, _record_version, _set_progress_status, _tool_error, _tool_refused_before_write, _tool_reported_failure, _tool_success, _tool_uncertain, _truncate, _with_mesa_advisory,
+    RULE_DENIED_MESSAGE, _CAP_FORBIDDEN_MESSAGE, _gate, _rule_confirm_annotation, _pending_or_inline, _record_version, _set_progress_status, _tool_error, _tool_refused_before_write, _tool_reported_failure, _tool_success, _tool_uncertain, _truncate,
 )
 from ..request_authority import _approved_exec_ctx, mark_dispatch_started, write_boundary
 from ..policy_engine import (
@@ -61,7 +59,6 @@ from ..policy_engine import (
 )
 from ..proxy_diagnostics import bluetooth_network, serial_inventory
 from ..access_key_store import AccessKeyRecord
-from ..service_targets import CallReach, visible_reach_warnings
 from .. import matter_radio, zwave_radio
 from .. import radio as radio_backend
 from ..component_guard import require_component
@@ -610,7 +607,7 @@ def _valid_content_hash(value: Any) -> bool:
     )
 
 
-def _radio_mesa_entities(
+def _radio_rule_entities(
     hass: HomeAssistant, device_ids: Iterable[str], extra: Iterable[str] = ()
 ) -> list[str]:
     """Every entity an action on these devices must satisfy, children and disabled ones included.
@@ -624,7 +621,7 @@ def _radio_mesa_entities(
     })
 
 
-async def _radio_device_mesa_gate(
+async def _radio_device_rule_gate(
     hass: HomeAssistant,
     data: PhoenixData,
     access_key: AccessKeyRecord,
@@ -640,28 +637,24 @@ async def _radio_device_mesa_gate(
     extra_entities: Iterable[str] = (),
     resource: str | None = None,
     domain: str = "zigbee",
-) -> tuple[dict, str, str] | list[str]:
-    """Apply MESA to an action on whole Zigbee or Matter devices; the only gate of a radio tool.
+) -> tuple[dict, str, str] | None:
+    """Apply the guardrails to an action on whole Zigbee or Matter devices; the only gate of a radio tool.
 
-    Returns the refusal or pending approval, else advisory warnings. Every entity of
-    _radio_mesa_entities is evaluated, and one refusal stops the action.
+    Returns the refusal or pending approval, else None. Every entity of _radio_rule_entities is
+    evaluated, and one refusal stops the action.
     """
     # Called from the tool and again from its executor, where an approval satisfies Confirm for this
-    # exact action and nothing stricter. A device with no registry entity cannot be judged: it warns
-    # in advisory mode and is refused where policy must be met.
+    # exact action and nothing stricter. A device with no registry entity is judged by its own
+    # guardrail, and anything but Allow refuses it.
     device_ids = [device.id for device in devices]
     resource = resource or device_ids[0]
-    entities = _radio_mesa_entities(hass, device_ids, extra_entities)
+    entities = _radio_rule_entities(hass, device_ids, extra_entities)
     unjudged = [device_id for device_id in device_ids if not device_cascade_entity_ids(hass, device_id)]
-    warnings: list[str] = []
-    if unjudged and data.store.get_settings().mesa_mode != MESA_MODE_OFF:
-        if any(unresolved_context_refused(data, device_id) for device_id in unjudged):
-            return _tool_refused_before_write(MESA_DENIED_MESSAGE), "denied", resource
-        note_mesa_advisory([UNRESOLVED_CONTEXT_WARNING])
-        warnings = [UNRESOLVED_CONTEXT_WARNING]
-        if not entities:
-            return warnings
-    outcome = await async_apply_mesa_to_call(
+    if any(unresolved_context_refused(data, device_id) for device_id in unjudged):
+        return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", resource
+    if not entities:
+        return None
+    outcome = await async_apply_rules_to_call(
         hass,
         data,
         access_key,
@@ -671,7 +664,6 @@ async def _radio_device_mesa_gate(
         entities=entities,
         request_id=request_id or tool_name,
         client_ip=client_ip,
-        session_id=request_id or tool_name,
         confirm_approved=_approved_exec_ctx.get(),
         approval_tool_name=tool_name,
         approval_args=args,
@@ -679,12 +671,12 @@ async def _radio_device_mesa_gate(
         require_all=True,
     )
     if outcome.blocked:
-        fire_mesa_blocked_event(hass, access_key, outcome.blocked)
+        fire_rule_blocked_event(hass, access_key, outcome.blocked)
     if outcome.decision == "pending":
         return await _pending_or_inline(hass, data, access_key, outcome.approval)
     if outcome.decision == "deny":
-        return _tool_refused_before_write(MESA_DENIED_MESSAGE), "denied", resource
-    return [*warnings, *visible_reach_warnings(outcome.warnings, CallReach(entities), access_key, hass)]
+        return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", resource
+    return None
 
 
 def _same_radio_network(
@@ -1659,13 +1651,13 @@ async def _build_diff_set_zigbee_device_property(
             "This bypasses Home Assistant's entity layer only because MQTT discovery proves no entity owns the property."
         ),
     }
-    mesa_note = _mesa_confirm_annotation(
+    rules_note = _rule_confirm_annotation(
         access_key,
         hass,
-        [("zigbee", "set_property", _radio_mesa_entities(hass, [change.device.id]))],
+        [("zigbee", "set_property", _radio_rule_entities(hass, [change.device.id]))],
     )
-    if mesa_note:
-        preview["mesa"] = mesa_note
+    if rules_note:
+        preview["rules"] = rules_note
     return {
         "kind": "config_diff",
         **_summary(
@@ -1747,13 +1739,13 @@ async def _build_diff_set_zigbee_binding(
     }
     if change.backend == radio_backend.BACKEND_ZHA:
         preview["selection"] = "ZHA will derive every compatible endpoint and cluster."
-    mesa_note = _mesa_confirm_annotation(
+    rules_note = _rule_confirm_annotation(
         access_key,
         hass,
-        [("zigbee", "set_binding", _radio_mesa_entities(hass, [change.source.device.id, change.target.device.id]))],
+        [("zigbee", "set_binding", _radio_rule_entities(hass, [change.source.device.id, change.target.device.id]))],
     )
-    if mesa_note:
-        preview["mesa"] = mesa_note
+    if rules_note:
+        preview["rules"] = rules_note
     return {
         "kind": "config_diff",
         **_summary(
@@ -1842,13 +1834,13 @@ async def _build_diff_zigbee_group(
     if change.before_hash:
         preview["content_hash"] = change.before_hash
     devices, group_entity = _group_change_entities(change)
-    mesa_note = _mesa_confirm_annotation(
+    rules_note = _rule_confirm_annotation(
         access_key,
         hass,
-        [("zigbee", f"group_{change.operation}", _radio_mesa_entities(hass, [d.id for d in devices], group_entity))],
+        [("zigbee", f"group_{change.operation}", _radio_rule_entities(hass, [d.id for d in devices], group_entity))],
     )
-    if mesa_note:
-        preview["mesa"] = mesa_note
+    if rules_note:
+        preview["rules"] = rules_note
     target = (
         {
             "type": "entity",
@@ -1938,17 +1930,13 @@ async def _build_diff_remove_zigbee_device(
     device, ieee = resolved.device, resolved.ieee
     preview = _radio_device_diff_preview(device, ieee)
     # The approval diff is admin-only, so it lists all of the device's registry
-    # entities (not just the access-key-visible ones) plus any MESA control modes:
+    # entities (not just the access-key-visible ones) plus any guardrails:
     # the reviewer should see the full blast radius of dropping the device.
     entries = er.async_entries_for_device(er.async_get(hass), device.id, include_disabled_entities=True)
     preview["entities"] = sorted(entry.entity_id for entry in entries)
-    mesa_modes = {}
-    for entry in entries:
-        mode = entity_control_mode(data.mesa, access_key, entry.entity_id)
-        if mode is not None:
-            mesa_modes[entry.entity_id] = mode
-    if mesa_modes:
-        preview["mesa_control_modes"] = mesa_modes
+    rules = {entry.entity_id: mode for entry in entries if (mode := entity_rule(hass, entry.entity_id)) != RULE_ALLOW}
+    if rules:
+        preview["rules"] = rules
     preview["warning"] = "Device must be re-paired to rejoin; its entities become unavailable."
     label = preview["device"]
     return {
@@ -2539,12 +2527,12 @@ async def _reinterview_matter(
         # Refused before any approval: one queued now could only fail when it runs.
         return _tool_error(matter_radio.NOT_CONNECTED_MESSAGE), "invalid_request", resolved.device.id
     diff = lambda: _build_diff_reinterview_matter_device(args, access_key, hass)
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (resolved.node,), tool_name=REINTERVIEW_TOOL, service="interview",
         service_data={}, args=args, diff=diff, request_id=request_id, client_ip=client_ip,
         resource=resolved.device.id, domain="matter",
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     blocked = await _gate("cap_radio_write", access_key, hass, data, tool_name=REINTERVIEW_TOOL,
                           args=args, request_id=request_id, client_ip=client_ip, diff=diff)
@@ -2559,20 +2547,20 @@ async def _execute_reinterview_matter(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    # A MESA approval carries no capability of its own, so the current one is read here.
+    # A guardrail approval carries no capability of its own, so the current one is read here.
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", REINTERVIEW_TOOL
     resolved = _resolve_matter_interview(args, access_key, hass)
     if isinstance(resolved, tuple):
         return resolved
     device, node = resolved.device, resolved.node
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (node,), tool_name=REINTERVIEW_TOOL, service="interview",
         service_data={}, args=args, diff=lambda: _build_diff_reinterview_matter_device(args, access_key, hass),
         request_id=request_id, client_ip=client_ip, resource=device.id, domain="matter",
     )
-    if isinstance(advisory, tuple):
-        return advisory
+    if refused is not None:
+        return refused
     _set_progress_status("Reading every attribute of the Matter device again.")
     mark_dispatch_started()
     try:
@@ -2580,7 +2568,7 @@ async def _execute_reinterview_matter(
     except matter_radio.StillRunning:
         body = {"success": True, "partial": True,
                 "message": "The interview started and is still running; a battery device answers when it next wakes."}
-        return _with_mesa_advisory((_tool_success(json.dumps(body)), "allowed", device.id), advisory)
+        return (_tool_success(json.dumps(body)), "allowed", device.id)
     except matter_radio.NotConnected:
         return _tool_error(matter_radio.NOT_CONNECTED_MESSAGE), "invalid_request", device.id
     except matter_radio.MatterReadError as exc:
@@ -2589,7 +2577,7 @@ async def _execute_reinterview_matter(
     body = {"success": True, "message": "Interview completed; the device's entities show what it reported."}
     if node is not device:
         body["bridge"] = node.name_by_user or node.name or node.id
-    return _with_mesa_advisory((_tool_success(json.dumps(body)), "allowed", device.id), advisory)
+    return (_tool_success(json.dumps(body)), "allowed", device.id)
 
 
 async def _tool_get_radio_device(
@@ -2783,12 +2771,12 @@ async def _reinterview_zigbee(
     if isinstance(pre, tuple):
         return pre
     diff = lambda: _build_diff_reconfigure_zigbee_device(args, access_key, hass)
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (pre.device,),
         tool_name=REINTERVIEW_TOOL, service="reconfigure", service_data={},
         args=args, diff=diff, request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     blocked = await _gate(
         "cap_radio_write", access_key, hass, data,
@@ -2807,7 +2795,7 @@ async def _execute_reinterview_zigbee(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    # A MESA approval carries no capability of its own, so the current one is read here.
+    # A guardrail approval carries no capability of its own, so the current one is read here.
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", REINTERVIEW_TOOL
     resolved = _resolve_radio_device(
@@ -2816,15 +2804,15 @@ async def _execute_reinterview_zigbee(
     if isinstance(resolved, tuple):
         return resolved
     device, backend, ieee = resolved.device, resolved.backend, resolved.ieee
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (device,),
         tool_name=REINTERVIEW_TOOL, service="reconfigure", service_data={},
         args=args, diff=lambda: _build_diff_reconfigure_zigbee_device(args, access_key, hass),
         request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(advisory, tuple):
-        return advisory
-    return _with_mesa_advisory(await _reconfigure_zigbee_device(hass, device, backend, ieee), advisory)
+    if refused is not None:
+        return refused
+    return await _reconfigure_zigbee_device(hass, device, backend, ieee)
 
 
 async def _reconfigure_zigbee_device(
@@ -2874,13 +2862,13 @@ async def _tool_set_zigbee_device_options(
     diff = lambda: _build_diff_set_zigbee_device_options(
         args, access_key, hass, change=pre
     )
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (pre.device,),
         tool_name="set_zigbee_device_options", service="set_options",
         service_data={"changes": pre.changes},
         args=args, diff=diff, request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     blocked = await _gate(
         "cap_radio_write",
@@ -2911,7 +2899,7 @@ async def _execute_set_zigbee_device_options(
     change = await _resolve_z2m_option_change(args, access_key, hass)
     if isinstance(change, tuple):
         return change
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (change.device,),
         tool_name="set_zigbee_device_options", service="set_options",
         service_data={"changes": change.changes},
@@ -2919,9 +2907,9 @@ async def _execute_set_zigbee_device_options(
         diff=lambda: _build_diff_set_zigbee_device_options(args, access_key, hass, change=change),
         request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(advisory, tuple):
-        return advisory
-    return _with_mesa_advisory(await _apply_zigbee_device_options(change, access_key, hass, data), advisory)
+    if refused is not None:
+        return refused
+    return await _apply_zigbee_device_options(change, access_key, hass, data)
 
 
 async def _apply_zigbee_device_options(
@@ -3058,7 +3046,7 @@ async def _tool_set_zigbee_device_property(
 ) -> tuple[dict, str, str]:
     """MCP tool: direct Z2M exposed-property write.
 
-    Gated by cap_radio_write and cap_physical_control, then MESA.
+    Gated by cap_radio_write and cap_physical_control, then the guardrails.
     """
     caps = ("cap_radio_write", "cap_physical_control")
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
@@ -3069,13 +3057,13 @@ async def _tool_set_zigbee_device_property(
     pre_diff = await _build_diff_set_zigbee_device_property(
         args, access_key, hass, change=pre
     )
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (pre.device,),
         tool_name="set_zigbee_device_property", service="set_property",
         service_data={"property": pre.property_name, "value": pre.after},
         args=args, diff=pre_diff, request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     if not _approved_exec_ctx.get():
         for cap in caps:
@@ -3121,14 +3109,14 @@ async def _execute_set_zigbee_device_property(
     diff = await _build_diff_set_zigbee_device_property(
         args, access_key, hass, change=change
     )
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (change.device,),
         tool_name="set_zigbee_device_property", service="set_property",
         service_data={"property": change.property_name, "value": change.after},
         args=args, diff=diff, request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(advisory, tuple):
-        return advisory
+    if refused is not None:
+        return refused
 
     try:
         confirmed = await radio_backend.async_set_z2m_exposed_property(
@@ -3179,8 +3167,6 @@ async def _execute_set_zigbee_device_property(
         "confirmation": "device_state",
         "message": "Property changed and confirmed by Zigbee2MQTT device state.",
     }
-    if advisory:
-        body["mesa_advisory"] = advisory
     return _tool_success(json.dumps(body)), "allowed", change.device.id
 
 
@@ -3194,7 +3180,7 @@ async def _tool_set_zigbee_binding(
 ) -> tuple[dict, str, str]:
     """MCP tool: bind/unbind two scoped Zigbee devices.
 
-    Gated by cap_radio_write and cap_physical_control, then MESA.
+    Gated by cap_radio_write and cap_physical_control, then the guardrails.
     """
     caps = ("cap_radio_write", "cap_physical_control")
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
@@ -3205,7 +3191,7 @@ async def _tool_set_zigbee_binding(
     pre_diff = await _build_diff_set_zigbee_binding(
         args, access_key, hass, change=pre
     )
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (pre.source.device, pre.target.device),
         tool_name="set_zigbee_binding", service="set_binding",
         service_data={
@@ -3216,7 +3202,7 @@ async def _tool_set_zigbee_binding(
         },
         args=args, diff=pre_diff, request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     if not _approved_exec_ctx.get():
         for cap in caps:
@@ -3261,7 +3247,7 @@ async def _execute_set_zigbee_binding(
     diff = await _build_diff_set_zigbee_binding(
         args, access_key, hass, change=change
     )
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (change.source.device, change.target.device),
         tool_name="set_zigbee_binding", service="set_binding",
         service_data={
@@ -3272,8 +3258,8 @@ async def _execute_set_zigbee_binding(
         },
         args=args, diff=diff, request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(advisory, tuple):
-        return advisory
+    if refused is not None:
+        return refused
 
     source_after_hash: str | None = None
     target_after_hash: str | None = None
@@ -3380,8 +3366,6 @@ async def _execute_set_zigbee_binding(
     }
     if change.backend == radio_backend.BACKEND_ZHA:
         body["selection"] = "all_zha_compatible_clusters"
-    if advisory:
-        body["mesa_advisory"] = advisory
     return _tool_success(json.dumps(body)), "allowed", change.source.device.id
 
 
@@ -3402,13 +3386,13 @@ async def _tool_configure_zigbee_reporting(
     diff = lambda: _build_diff_configure_zigbee_reporting(
         args, access_key, hass, change=pre
     )
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (pre.device,),
         tool_name="configure_zigbee_reporting", service="configure_reporting",
         service_data=dict(pre.desired),
         args=args, diff=diff, request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     blocked = await _gate(
         "cap_radio_write",
@@ -3443,7 +3427,7 @@ async def _execute_configure_zigbee_reporting(
     change = await _resolve_zigbee_reporting_change(args, access_key, hass)
     if isinstance(change, tuple):
         return change
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (change.device,),
         tool_name="configure_zigbee_reporting", service="configure_reporting",
         service_data=dict(change.desired),
@@ -3451,9 +3435,9 @@ async def _execute_configure_zigbee_reporting(
         diff=lambda: _build_diff_configure_zigbee_reporting(args, access_key, hass, change=change),
         request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(advisory, tuple):
-        return advisory
-    return _with_mesa_advisory(await _apply_zigbee_reporting(change, access_key, hass, data), advisory)
+    if refused is not None:
+        return refused
+    return await _apply_zigbee_reporting(change, access_key, hass, data)
 
 
 async def _apply_zigbee_reporting(
@@ -3555,7 +3539,7 @@ async def _tool_zigbee_group_change(
 ) -> tuple[dict, str, str]:
     """Shared gate for group topology changes.
 
-    cap_radio_write and cap_physical_control, then MESA.
+    cap_radio_write and cap_physical_control, then the guardrails.
     """
     caps = ("cap_radio_write", "cap_physical_control")
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
@@ -3568,7 +3552,7 @@ async def _tool_zigbee_group_change(
         args, access_key, hass, tool_name=tool_name, change=pre
     )
     devices, group_entity = _group_change_entities(pre)
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, devices,
         tool_name=tool_name, service=f"group_{pre.operation}",
         service_data={
@@ -3582,7 +3566,7 @@ async def _tool_zigbee_group_change(
         args=args, diff=pre_diff, request_id=request_id, client_ip=client_ip,
         extra_entities=group_entity, resource=tool_name,
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     if not _approved_exec_ctx.get():
         for cap in caps:
@@ -3635,7 +3619,7 @@ async def _execute_zigbee_group_change(
         args, access_key, hass, tool_name=tool_name, change=change
     )
     devices, group_entity = _group_change_entities(change)
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, devices,
         tool_name=tool_name, service=f"group_{change.operation}",
         service_data={
@@ -3649,8 +3633,8 @@ async def _execute_zigbee_group_change(
         args=args, diff=diff, request_id=request_id, client_ip=client_ip,
         extra_entities=group_entity, resource=tool_name,
     )
-    if isinstance(advisory, tuple):
-        return advisory
+    if refused is not None:
+        return refused
 
     mark_dispatch_started()
     try:
@@ -3741,8 +3725,6 @@ async def _execute_zigbee_group_change(
     }
     if change.group is not None:
         body["group_entity_id"] = change.group.entity_id
-    if advisory:
-        body["mesa_advisory"] = advisory
     return _tool_success(json.dumps(body)), "allowed", target_id
 
 
@@ -3792,12 +3774,12 @@ async def _tool_remove_zigbee_device(
     if isinstance(pre, tuple):
         return pre
     diff = lambda: _build_diff_remove_zigbee_device(args, access_key, hass, data)
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (pre.device,),
         tool_name="remove_zigbee_device", service="remove", service_data={},
         args=args, diff=diff, request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     blocked = await _gate(
         "cap_radio_write", access_key, hass, data,
@@ -3824,15 +3806,15 @@ async def _execute_remove_zigbee_device(
     if isinstance(resolved, tuple):
         return resolved
     device, backend, ieee = resolved.device, resolved.backend, resolved.ieee
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (device,),
         tool_name="remove_zigbee_device", service="remove", service_data={},
         args=args, diff=lambda: _build_diff_remove_zigbee_device(args, access_key, hass, data),
         request_id=request_id, client_ip=client_ip,
     )
-    if isinstance(advisory, tuple):
-        return advisory
-    return _with_mesa_advisory(await _remove_zigbee_device(hass, device, backend, ieee), advisory)
+    if refused is not None:
+        return refused
+    return await _remove_zigbee_device(hass, device, backend, ieee)
 
 
 async def _remove_zigbee_device(
@@ -4042,7 +4024,7 @@ async def _zwave_device(
 
 @dataclasses.dataclass(frozen=True)
 class _ZwaveWrite:
-    """One device-level Z-Wave write: its tool, MESA service name and what it does."""
+    """One device-level Z-Wave write: its tool, the service name it is judged as and what it does."""
 
     tool: str
     service: str
@@ -4115,7 +4097,7 @@ async def _zwave_device_write(
     write: _ZwaveWrite, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    """A Z-Wave device write: scope, MESA on the device, then the capability's approval."""
+    """A Z-Wave device write: scope, the guardrails on the device, then the capability's approval."""
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", write.tool
     resolved = _resolve_zwave_write(write, args, access_key, hass)
@@ -4123,11 +4105,11 @@ async def _zwave_device_write(
         return resolved
     device, _node = resolved
     diff = lambda: _zwave_write_diff(write, args, access_key, hass)
-    refused = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (device,), tool_name=write.tool, service=write.service, service_data={},
         args=args, diff=diff, request_id=request_id, client_ip=client_ip, resource=device.id, domain=zwave_radio.DOMAIN,
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     blocked = await _gate("cap_radio_write", access_key, hass, data, tool_name=write.tool, args=args,
                           request_id=request_id, client_ip=client_ip, diff=diff)
@@ -4147,21 +4129,21 @@ async def _execute_zwave_device_write(
     write: _ZwaveWrite, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    """Run an approved Z-Wave device write after checking scope, the node and MESA again."""
-    # A MESA approval carries no capability of its own, so the current one is read here.
+    """Run an approved Z-Wave device write after checking scope, the node and the guardrails again."""
+    # A guardrail approval carries no capability of its own, so the current one is read here.
     if effective_cap(access_key, "cap_radio_write") == CAP_DENY:
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", write.tool
     resolved = _resolve_zwave_write(write, args, access_key, hass)
     if len(resolved) == 3:
         return resolved
     device, node = resolved
-    advisory = await _radio_device_mesa_gate(
+    refused = await _radio_device_rule_gate(
         hass, data, access_key, (device,), tool_name=write.tool, service=write.service, service_data={},
         args=args, diff=lambda: _zwave_write_diff(write, args, access_key, hass), request_id=request_id,
         client_ip=client_ip, resource=device.id, domain=zwave_radio.DOMAIN,
     )
-    if isinstance(advisory, tuple):
-        return advisory
+    if refused is not None:
+        return refused
     # Local: the client library is installed only with Home Assistant's Z-Wave JS integration.
     from zwave_js_server.exceptions import BaseZwaveJSServerError
     _set_progress_status(write.progress)
@@ -4186,7 +4168,7 @@ async def _execute_zwave_device_write(
     except BaseZwaveJSServerError as exc:  # Z-Wave JS refused the command; anything else is an unknown outcome
         _LOGGER.error("Z-Wave %s failed: %s", write.service, _scrub_log_text(str(exc)))
         return _tool_error("Z-Wave JS refused this for the device."), "invalid_request", device.id
-    return _with_mesa_advisory((_tool_success(json.dumps(body)), "allowed", device.id), advisory)
+    return (_tool_success(json.dumps(body)), "allowed", device.id)
 
 
 async def _tool_rebuild_zwave_routes(

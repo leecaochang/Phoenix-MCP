@@ -9,7 +9,7 @@ rule's beside it, and an administrator can overrule any verdict.
 The chat model the scan summary uses answers, since only it can give reasons and see across
 findings. Without one, a decision model account answers the verdict alone. Without either the
 report stays as the rules made it. Names, evidence and log text are framed as data, the answer
-must be the requested JSON, and findings about MESA Prohibited objects are never sent.
+must be the requested JSON, and findings about objects hidden by a guardrail are never sent.
 """
 
 from __future__ import annotations

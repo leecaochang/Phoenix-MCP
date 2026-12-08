@@ -68,7 +68,7 @@ describe("Traditional Chinese", () => {
   it("has one term for a provider in the catalog", () => {
     const values = flat(zhHant);
     expect(values.filter(([, value]) => value.includes("提供方"))).toEqual([]);
-    expect(values.filter(([, value]) => value.includes("供應商")).map(([key]) => key)).toEqual(["panel.mesa.vendorBadge"]);
+    expect(values.filter(([, value]) => value.includes("供應商")).map(([key]) => key)).toEqual([]);
   });
 
   it("has one term for a provider in the Guide", () => {

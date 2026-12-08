@@ -45,7 +45,7 @@
 
 工具列顯示適用於這個發現的操作。對於包含多個發現的一列，其操作會一次套用到所有這些發現。
 
-- 選擇 **{{label:health.toolAsk}}**，讓健康檢查智慧體提出修復方案供你核准；如果 Phoenix 沒有修復方式，則由它解釋該發現。對於 MESA 禁止的裝置，代理看不到該發現，請自行修復。
+- 選擇 **{{label:health.toolAsk}}**，讓健康檢查智慧體提出修復方案供你核准；如果 Phoenix 沒有修復方式，則由它解釋該發現。護欄隱藏的裝置，智慧體看不到，請自行修復其發現。
 - 要自行修復，請選擇 **{{label:health.toolOpenInHa}}**。對於 Phoenix 自己的存取金鑰，**{{label:health.viewAccessKey}}** 會在{{label:shell.tabAccessKeys}}中開啟該金鑰。
 - 自行修復後，選擇 **{{label:health.checkAgain}}** 再次掃描此發現所在的類別。如果健康檢查存取已關閉，它會先請你開啟。
 - 修復加入佇列後，**{{label:health.reviewApproval}}** 會在{{label:shell.tabApprovals}}中開啟該請求。

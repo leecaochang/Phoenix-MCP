@@ -4,7 +4,7 @@ The caller writes the questions and supplies the state, so nothing here reads Ho
 Assistant or runs a tool, and no answer carries execution authority. The bound access key
 and its ``cap_service_response`` decide whether a call may spend the provider at all, and a
 known Home Assistant user also needs Control on the Decisions entity, whether or not the call
-named it. Permission grants and MESA have no entity to judge. Each call and refusal leaves one
+named it. Permission grants and guardrails have no entity to judge. Each call and refusal leaves one
 audit row naming the bound key, without its questions or state; no rate limit counts it.
 """
 from __future__ import annotations

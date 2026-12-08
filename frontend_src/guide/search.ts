@@ -7,7 +7,7 @@
  * section). The page's title and keywords let a section match a word it does
  * not use, but only alongside a word of its own. Every word typed must match,
  * so adding a word narrows the results. A near miss counts only for a word
- * the Guide has nowhere, so "meta" finds Meta and not every page about MESA.
+ * the Guide has nowhere, so "meta" finds Meta and not every page that merely contains the letters.
  * Words are compared without case or accents. Text
  * written without spaces (Chinese, Japanese) is split into words by the
  * browser, but only to find where words begin and end: the

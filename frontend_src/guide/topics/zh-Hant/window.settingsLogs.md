@@ -21,7 +21,7 @@ Phoenix 的感測器會繼續計數，通知仍會到達。
 
 ### {{label:settings.logDeniedLabel}} {#log-denied}
 
-記錄被拒絕存取、格式錯誤、不受支援或指向不存在內容的請求。MESA 阻止也計在這裡。預設為開啟。
+記錄被拒絕存取、格式錯誤、不受支援或指向不存在內容的請求。被護欄拒絕的請求也計在這裡。預設為開啟。
 
 ### {{label:settings.logRateLimitedLabel}} {#log-rate-limited}
 

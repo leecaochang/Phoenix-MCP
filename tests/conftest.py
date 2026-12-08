@@ -43,18 +43,6 @@ def loaded_catalogs():
 
 
 @pytest.fixture(autouse=True)
-async def cleanup_mesa_policy_workers(hass):
-    """Shut down mesa-core policy workers after each test.
-
-    Unit tests call its async API outside integration setup, so nothing else stops them.
-    """
-    from custom_components.phoenix_mcp.mesa_core import ashutdown_policy_workers
-
-    yield
-    await ashutdown_policy_workers()
-
-
-@pytest.fixture(autouse=True)
 def inprocess_template_worker(request, monkeypatch):
     """Run template worker requests in this process with the worker's own request code.
 

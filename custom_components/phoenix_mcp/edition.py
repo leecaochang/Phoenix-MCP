@@ -37,7 +37,7 @@ def _validated(spec: EditionSpec) -> EditionSpec:
             raise ValueError(f"edition capability {capability.name!r} has tier {capability.tier!r}")
         seen.add(capability.name)
     names = [definition["name"] for definition in spec.tool_defs]
-    if any(name.startswith(("mesa_", "Hass", "llm__")) for name in names):
+    if any(name.startswith(("Hass", "llm__")) for name in names):
         raise ValueError("edition tools may not use a reserved prefix")
     if len(set(names)) != len(names) or set(names) != set(spec.tool_annotations):
         raise ValueError("edition tool definitions and annotations disagree")

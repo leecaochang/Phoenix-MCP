@@ -943,7 +943,7 @@ async def _tool_set_integration_log_level(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
-    """Gate a scoped process-wide integration logger change without MESA."""
+    """Gate a scoped process-wide integration logger change, which has no entity for the guardrails to judge."""
     # Capability ordering is intentional: argument errors must not become an
     # oracle for access keys lacking either explicit capability.
     if effective_cap(access_key, "cap_log_read") == CAP_DENY:

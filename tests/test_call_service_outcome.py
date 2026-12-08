@@ -12,7 +12,7 @@ from homeassistant.util.dt import utcnow
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 async def test_result_lists_targets_their_states_and_unavailable_ones(hass):
@@ -32,7 +32,7 @@ async def test_result_lists_targets_their_states_and_unavailable_ones(hass):
     key = AccessKeyRecord(id=str(uuid.uuid4()), name="t", access_key_hash="x", created_at=utcnow(), created_by="u",
                           permissions=PermissionTree(domains={"switch": PermissionNode(state="GREEN")}),
                           cap_physical_control="allow")
-    data = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    data = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     result, outcome, _ = await _call_tool("call_service", {
         "service": {"domain": "switch", "name": "turn_off"},
         "targets": [{"kind": "entity", "ids": ["switch.fan", "switch.pump"]}],

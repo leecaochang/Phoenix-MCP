@@ -14,7 +14,7 @@ from homeassistant.util.dt import utcnow
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 def _key() -> AccessKeyRecord:
@@ -25,7 +25,7 @@ def _key() -> AccessKeyRecord:
 
 
 async def _search(hass, **args) -> dict:
-    data = PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    data = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
     result, outcome, _ = await _call_tool("search_entities", args, _key(), hass, data)
     assert outcome == "allowed", result
     return json.loads(result["content"][0]["text"])

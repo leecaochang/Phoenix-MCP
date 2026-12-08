@@ -856,7 +856,7 @@
    unless its window fills the screen. */
 .phx-phone-window:not(.is-maximized) :is(.phx-log-view, .phx-list-view) .phx-table-wrap { max-height: var(--phx-rows-cap, none); }
 /* Wrappers that group controls for the Guide only; what they hold keeps its place in the layout. */
-.approvals-table, .changes-table, .mesa-table, .log-group { display: contents; }
+.approvals-table, .changes-table, .log-group { display: contents; }
 
 /* Approvals: the list with its Show menu and search, Review, and Request Details. */
 .phx-window-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
@@ -1218,10 +1218,6 @@
   text-overflow: ellipsis;
 }
 .collapsible-body { margin-top: 16px; }
-
-/* Effective resolved control_mode/enforcement panel in the MESA entity editor. */
-
-/* Small "MESA" tag on an audit row whose action was waved through under advisory. */
 
 /* ============================================================
    Buttons
@@ -1748,27 +1744,20 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
    ============================================================ */
 .banner { padding: 12px 16px; border-radius: var(--phx-radius-sm); font-size: 13px; margin-bottom: 14px; border: 1px solid; }
 .banner-warn  { background: var(--phx-warning-bg); border-color: var(--phx-warning); color: var(--phx-text); }
-/* mesa-core's own resolution warnings, one per line. The text is a full
-   sentence from the library, so the list needs room rather than the tight
-   spacing a banner's prose gets. */
-.mesa-resolution-warnings ul { margin: 6px 0 0; padding-left: 18px; }
-.mesa-resolution-warnings li { margin-top: 4px; line-height: 1.45; }
+
+
 .banner-info  { background: var(--phx-info-bg);    border-color: var(--phx-info);    color: var(--phx-text); }
 .banner-error { background: var(--phx-error-bg);   border-color: var(--phx-error);   color: var(--phx-error); }
-.mesa-notice {
-  display: flex; align-items: flex-start; gap: 12px; overflow-wrap: anywhere;
-  border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm);
-  background: var(--phx-surface); padding: 12px; line-height: 1.5;
-}
-.mesa-notice-icon { flex: none; color: var(--phx-warning, var(--phx-text)); margin-top: 2px; }
-.mesa-notice-content { flex: 1; min-width: 0; }
-.mesa-notice-status { margin: 8px 0 0; font-size: 12px; color: var(--phx-text-2); }
-.mesa-notice-actions { margin-top: 10px; }
-.mesa-notice p { margin: 6px 0 0; }
-.mesa-notice p:first-child { margin-top: 0; }
-.mesa-notice-details { margin-top: 8px; }
-.mesa-notice-details summary { cursor: pointer; }
-.mesa-notice-details ul { margin: 6px 0 0; padding-left: 20px; }
+
+
+
+
+
+
+
+
+
+
 
 /* Reconnect reminder banner: info banner with a flexible text column + dismiss. */
 .reconnect-banner { display: flex; align-items: flex-start; gap: 12px; }
@@ -1918,6 +1907,23 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 .perm-btn.active-YELLOW { background: var(--phx-read-bg);      color: var(--phx-read); }
 .perm-btn.active-GREEN  { background: var(--phx-success-bg);   color: var(--phx-success); }
 .perm-btn.active-RED    { background: var(--phx-error-bg);     color: var(--phx-error); }
+/* Guardrails: the same control with five buttons, each rule in its meaning color. */
+.perm-btn.active-rule-inherit   { background: var(--phx-grey-tint);   color: var(--phx-text-2); }
+.perm-btn.active-rule-allow     { background: var(--phx-success-bg);  color: var(--phx-success); }
+.perm-btn.active-rule-confirm   { background: var(--phx-warning-bg);  color: var(--phx-warning); }
+.perm-btn.active-rule-read_only { background: var(--phx-read-bg);     color: var(--phx-read); }
+.perm-btn.active-rule-hide      { background: var(--phx-error-bg);    color: var(--phx-error); }
+.rule-note-allow { color: var(--phx-success); }
+.rule-note-confirm { color: var(--phx-warning); }
+.rule-note-read_only { color: var(--phx-read); }
+.rule-note-hide { color: var(--phx-error); }
+.rule-note-inherited { color: var(--phx-text-2); }
+.rule-badge-confirm { background: var(--phx-warning-bg); color: var(--phx-warning); }
+.rule-badge-read_only { background: var(--phx-read-bg); color: var(--phx-read); }
+.rule-badge-hide { background: var(--phx-error-bg); color: var(--phx-error); }
+.rule-popover { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 8px; }
+.rule-popover-inherit, .rule-popover-note { margin: 0; font-size: 13px; color: var(--phx-text-2); }
+.guardrails .tree-filter { flex-wrap: wrap; gap: 8px; }
 /* The chosen state is drawn as a ring and a heavier letter as well as its tint, so it does not rest on colour.
    The ring is 1px: at 2px it boxed the letter in. */
 .perm-btn[aria-pressed="true"] { font-weight: 800; box-shadow: inset 0 0 0 1px currentColor; }
@@ -2147,12 +2153,12 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
    their column is sized for the pair in icons-and-text mode. */
 .phx-table td.phx-td-actions { overflow: visible; }
 /* Import lines up with its heading, and Import, Cancel and the switch share one height. */
-.phx-inline-panel .mesa-import { padding: 10px 12px 12px; }
-.mesa-import-actions { align-items: center; }
+
+
 /* The switch sits in the button row, so it drops the divider a settings list gives it. */
-.mesa-import-actions .mesa-import-replace { border: 0; padding: 0; gap: 10px; margin-inline-end: 4px; }
-.mesa-import-browse { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.mesa-import-filename { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--phx-text-2); }
+
+
+
 
 /* Whole-row click for the access key and audit tables, kept accessible. The Name/
    Access key cell holds a real <button> (so the row is reachable by Tab and
@@ -2325,7 +2331,6 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
   color: var(--phx-text-2);
 }
 .preset-diff-list li { margin: 2px 0; }
-/* MESA Suggested Profiles: the chosen suggestion's reason under the list, and the dismissed count. */
 .access-key-card-badges {
   display: flex;
   gap: 6px;
@@ -2846,11 +2851,10 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .connect-details { margin: 12px 0; }
 .connect-details > summary { cursor: pointer; font-weight: 600; font-size: 13px; color: var(--phx-text); padding: 6px 0; }
 
-/* MESA profile editor + previews */
-.mesa-editor-body { display: flex; flex-direction: column; gap: 14px; max-height: 60vh; overflow-y: auto; }
-.mesa-explain .data-table { font-size: 13px; }
-.mesa-preview-block { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--phx-border); }
-.mesa-preview-warnings { margin: 6px 0 0 0; padding-left: 18px; font-size: 12px; color: var(--phx-text-2); }
+
+
+.preview-block { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--phx-border); }
+.preview-warnings { margin: 6px 0 0 0; padding-left: 18px; font-size: 12px; color: var(--phx-text-2); }
 
 /* A system action's review: labelled sections, consumers grouped by kind, the full data folded. */
 .action-preview, .phx-service-preview { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -2866,17 +2870,13 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
   .action-preview-consumer { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 
-/* MESA profile editor: tidy two-column form, fuzzy key search, inline help */
-.mesa-editor-body .field { margin-bottom: 14px; }
+
 /* Grouped fields: each group's last field adds no space of its own; the groups are spaced as sections are. */
-.mesa-editor-group .phx-detail-body { gap: 0; }
-.mesa-editor-group .field:last-child, .mesa-editor-group .mesa-grid:last-child .field { margin-bottom: 0; }
-.mesa-editor-window .mesa-editor-body { max-height: none; overflow: visible; }
-.mesa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0 16px; }
-.mesa-field-label {
-  display: flex; align-items: center; gap: 6px;
-  font-size: 12px; font-weight: 600; color: var(--phx-text-2);
-}
+
+
+
+
+
 .combo { position: relative; }
 .combo-list {
   position: absolute; z-index: var(--phx-z-dropdown); top: calc(100% + 2px); left: 0; right: 0;
@@ -2892,120 +2892,77 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .combo-option:hover, .combo-option[aria-selected="true"] { background: var(--phx-hover); }
 .combo-option-label { color: var(--phx-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .combo-option-sub { color: var(--phx-text-2); font-size: 11px; flex: 0 0 auto; }
-@media (max-width: 600px) { .mesa-grid { grid-template-columns: 1fr; } }
 
-/* MESA semantic-tag input (GitHub-topics style, canonical-only) */
-.tag-input-wrap { position: relative; }
-.tag-input {
-  position: relative;
-  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
-  padding: 6px 8px; min-height: 40px; cursor: text;
-  border: 1px solid var(--phx-field-border); border-radius: var(--phx-radius-sm);
-  background: var(--phx-surface);
-}
-.tag-input:focus-within { border-color: var(--phx-accent); box-shadow: 0 0 0 3px var(--phx-accent-lt); }
-.tag-chip {
-  display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px 2px 8px;
-  border-radius: 12px; background: var(--phx-accent-lt); font-size: 12px; max-width: 100%;
-}
-.tag-chip-ns { color: var(--phx-text-2); font-size: 11px; }
-.tag-chip-ns::after { content: "\203a"; margin-left: 4px; opacity: 0.6; }
-.tag-chip-qual { color: var(--phx-text); font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+
+
+
+
+
+
+
+
 /* A 24 px target; the negative margin keeps it from making the chip taller. */
-.tag-chip-x {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 24px; min-height: 24px; margin-block: -3px;
-  border: none; background: none; cursor: pointer; color: var(--phx-text-2);
-  font-size: 15px; line-height: 1; padding: 0; border-radius: 50%;
-}
-.tag-chip-x:hover { color: var(--phx-error); }
-.tag-input-field {
-  flex: 1 1 120px; min-width: 80px; border: none; outline: 2px solid transparent; background: none;
-  color: var(--phx-text); font-size: 14px; font-family: inherit; padding: 4px 2px;
-}
-.tag-suggest {
-  position: absolute; z-index: var(--phx-z-dropdown); top: 100%; left: 0; right: 0; margin: 2px 0 0 0;
-  padding: 4px; list-style: none; max-height: 240px; overflow-y: auto;
-  background: var(--phx-surface); border: 1.5px solid var(--phx-border);
-  border-radius: var(--phx-radius-sm); box-shadow: 0 6px 18px rgba(0,0,0,0.12);
-}
-.tag-suggest-item {
-  display: flex; align-items: baseline; gap: 6px; padding: 7px 9px;
-  border-radius: var(--phx-radius-xs); cursor: pointer; font-size: 13px;
-}
-.tag-suggest-item.active, .tag-suggest-item:hover { background: var(--phx-hover); }
-.tag-suggest-ns { color: var(--phx-text-2); font-size: 12px; }
-.tag-suggest-ns::after { content: "\203a"; margin-left: 6px; opacity: 0.6; }
-.tag-suggest-qual { color: var(--phx-text); font-weight: 600; }
-.tag-input-note { font-size: 12px; color: var(--phx-text-2); margin-top: 5px; }
-.link-btn {
-  border: none; background: none; cursor: pointer; padding: 0;
-  color: var(--phx-accent); font-size: 12px; font-weight: 600; font-family: inherit; text-decoration: underline; text-underline-offset: 2px;
-}
-.link-btn:hover { text-decoration: underline; }
-.tag-reco { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px 0; }
 
-/* Inline "jump to MESA profile" affordance (access key cards) */
-.mesa-link {
-  display: inline-flex; align-items: center; justify-content: center;
-  min-width: 18px; height: 18px; padding: 0 5px; flex: 0 0 auto;
-  border: 1px solid var(--phx-border); border-radius: 9px; background: var(--phx-surface);
-  color: var(--phx-text-2); font-size: 10px; font-weight: 600; line-height: 1; cursor: pointer;
-  position: relative;
-}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 /* The badge stays small; its pointer target reaches 24 px, and 32 under a coarse pointer. */
-.mesa-link::after { content: ""; position: absolute; inset: -4px; }
-@media (pointer: coarse) {
-  .mesa-link::after { inset: -8px; }
-}
-.mesa-link:hover { border-color: var(--phx-accent); color: var(--phx-accent); background: var(--phx-accent-lt); }
-.mesa-link-exists { border-color: var(--phx-accent); color: var(--phx-accent); }
-.perm-summary-name-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
-.sim-mesa-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 12px; color: var(--phx-text-2); }
-.tag-reco-chip {
-  display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px;
-  border: 1px dashed var(--phx-border); border-radius: 12px; background: none;
-  cursor: pointer; font-size: 12px;
-}
-.tag-reco-chip:hover { border-color: var(--phx-accent); border-style: solid; background: var(--phx-hover); }
 
-/* MESA Profiles: the name with its control mode and ID under it; control modes in their meaning colors. */
-.mesa-control-autonomous { color: var(--phx-success); }
-.mesa-control-confirm { color: var(--phx-warning); }
-.mesa-control-read_only { color: var(--phx-read); }
-.mesa-control-prohibited { color: var(--phx-error); }
-.mesa-control { max-width: 100%; }
-.mesa-control > svg { flex: none; }
-.mesa-control > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+
+
+.perm-summary-name-wrap { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+
+
+
+
+
+
+
+
+
+
+
 /* Profile Editor as a window: the target and its actions, then the form. */
 /* The profile editor in its window: the details windows' top row and name, then its fields under grouped headings. */
-.mesa-editor-target { flex-wrap: wrap; min-width: 0; }
-.mesa-editor-target code { font-size: 13px; overflow-wrap: anywhere; }
-.mesa-editor-name { overflow-wrap: anywhere; }
-.mesa-editor-group .mesa-grid { margin-top: 4px; }
-.mesa-findings { display: flex; flex-direction: column; gap: 12px; }
-.mesa-findings > .banner, .mesa-findings > .mesa-notice { margin: 0; }
-.mesa-orphan-group + .mesa-orphan-group { margin-top: 8px; }
+
+
+
+
+
+
+
 /* Import opens in place at the top of Profiles, framed like an inline confirmation. */
-.phx-inline-panel { border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); background: var(--phx-surface); margin-block-end: 12px; }
-.phx-inline-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px 0; }
-.phx-inline-panel-head .phx-section-title { margin: 0; }
+
+
+
 /* A window with nothing to show says so, and offers the way out of it. */
-.phx-window-nothing { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-.phx-window-nothing p { margin: 0; }
+
+
 /* The suggested tags open from a button at the end of the tag input. */
-.mesa-tag-row { display: flex; align-items: flex-start; gap: 8px; }
-.mesa-tag-row > :first-child { flex: 1 1 auto; min-width: 0; }
-.mesa-import { display: flex; flex-direction: column; gap: 10px; }
-.mesa-import .field, .mesa-import p { margin: 0; }
-.mesa-import-summary { margin-top: 8px; }
-.mesa-import-result { border-top: 1px solid var(--phx-divider); padding-top: 10px; }
-.mesa-identity { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; max-width: 100%; vertical-align: top; }
-.mesa-identity-name { font-size: 13px; font-weight: 600; color: var(--phx-text); overflow-wrap: anywhere; }
-.mesa-identity-id { font-size: 13px; overflow-wrap: anywhere; white-space: normal; }
-.mesa-identity .mesa-identity-secondary { font-size: 11px; color: var(--phx-text-2); }
-.mesa-notice-identities { margin: 6px 0; padding-left: 20px; }
-.mesa-notice-identities li, .mesa-notice-details li { margin-top: 4px; }
+
+
+
+
+
+
+
+
+
+
+
+
 
 /* ---------------------------------------------------------------------------
    agentCLI floating chat window
@@ -3802,7 +3759,7 @@ section.phx-guide:focus-visible,
   :is([aria-pressed="true"], [aria-current="page"], [aria-current="step"], [role="tab"][aria-selected="true"]:not(.dv-tab), [role="option"][aria-selected="true"], [role="radio"][aria-checked="true"]) {
     background: Highlight; color: HighlightText; forced-color-adjust: none;
   }
-  :is(.input, .tag-input, .command-block-codewrap, .agentcli-input textarea):is(:focus, :focus-within) { outline: 2px solid Highlight; outline-offset: 0; }
+  :is(.input, .command-block-codewrap, .agentcli-input textarea):is(:focus, :focus-within) { outline: 2px solid Highlight; outline-offset: 0; }
   .phx-select-highlight { background: transparent; outline: 2px solid Highlight; outline-offset: -2px; }
   .phx-segmented-pill { border-color: Highlight; }
 }
@@ -4162,7 +4119,7 @@ section.phx-guide:focus-visible,
    (tables, notes, an update's warnings and release notes, a chart's tip, empty messages) are raised here. */
 .phx-health-details .phx-table, .phx-health-details .phx-table th,
 .phx-health-details .conversation-secondary,
-.phx-health-details .mesa-preview-warnings, .phx-health-details .phx-markdown,
+.phx-health-details .preview-warnings, .phx-health-details .phx-markdown,
 .phx-health-details .phx-copy-failed, .phx-health-details .phx-chart-tooltip { font-size: 14px; }
 
 /* Details windows (Review and Log Details) built from the parts Finding Details set: the top row, the name, one
@@ -4173,7 +4130,7 @@ section.phx-guide:focus-visible,
 .phx-detail-head > span:not(.phx-health-tag) + span:not(.phx-health-tag)::before { content: "\00b7"; margin-inline-end: 10px; }
 .phx-detail-name { font-weight: 600; overflow-wrap: anywhere; }
 .phx-detail-mono, .phx-detail code { font-family: var(--phx-mono); font-size: 13px; overflow-wrap: anywhere; }
-.phx-detail :is(.conversation-secondary, .mesa-preview-warnings) { font-size: 14px; }
+.phx-detail :is(.conversation-secondary, .preview-warnings) { font-size: 14px; }
 /* A fold: the heading of a section with a chevron that turns when it opens. */
 .phx-detail-fold > summary { width: fit-content; padding: 2px 0; border-radius: var(--phx-radius-xs); }
 .phx-detail-fold > summary:hover { color: var(--phx-text); }

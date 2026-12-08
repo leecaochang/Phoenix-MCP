@@ -30,7 +30,7 @@ from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.rules import (
     GlobalRules, RulesSaveError, RulesUnreadableError, async_load_rules,
 )
-from tests.runtime_fixtures import mesa_admin_request as _admin_request
+from tests.runtime_fixtures import admin_request as _admin_request
 
 
 class _FakeStore:
@@ -114,13 +114,16 @@ async def test_a_saved_file_loads_as_written_and_starter_rules_stay_removed(hass
     {"rules": {"domains": {"lock": "prohibited"}}},
     {"rules": {"domains": {"": "hide"}}},
 ])
-async def test_a_file_phoenix_did_not_write_makes_every_entity_read_only(hass: HomeAssistant, raw: Any) -> None:
-    """An unreadable file never falls back to no rules: everything is Read-only and changes are refused."""
+async def test_a_file_phoenix_did_not_write_hides_every_entity(hass: HomeAssistant, raw: Any) -> None:
+    """An unreadable file never falls back to no rules: everything is hidden and changes are refused.
+
+    Read-only would show agents what the lost file hid, such as a camera's pictures.
+    """
     rules, _store = await _rules(raw)
     await rules.async_load(hass)
     assert rules.unreadable
     effective = rules.effective(hass, "light.anything")
-    assert (effective.mode, effective.level) == ("read_only", "unreadable")
+    assert (effective.mode, effective.level) == ("hide", "unreadable")
     assert rules.has_rules()
     with pytest.raises(RulesUnreadableError):
         await rules.async_set(hass, "domains", "light", "allow")
@@ -295,7 +298,8 @@ async def test_admin_sets_lists_and_removes_a_rule_with_an_audit_row_each(hass: 
     assert resp.status == 200
     listed = json.loads((await _view(PhoenixAdminRulesView, hass).get(_admin_request())).text)
     assert listed == {"rules": {"entities": {home.lamp: "hide"}, "devices": {}, "areas": {}, "integrations": {},
-                                "domains": {"lock": "confirm"}}, "unreadable": None}
+                                "domains": {"lock": "confirm"}}, "unreadable": None,
+                      "integration_names": {"hub": "hub", "other": "other"}}
     resp = await rule.delete(_admin_request(), level="entities", key=home.lamp)
     assert resp.status == 200
     assert data.rules.effective(hass, home.lamp).mode == "allow"
@@ -349,6 +353,59 @@ async def test_admin_reports_the_rule_that_governs_an_entity_and_where_it_comes_
     await _admin(hass)
     view = _view(PhoenixAdminRuleEffectiveView, hass)
     body = json.loads((await view.get(_admin_request(query={"entity_id": home.lock}))).text)
-    assert body == {"entity_id": home.lock, "mode": "confirm", "level": "domains", "key": "lock"}
+    assert body == {"entity_id": home.lock, "mode": "confirm", "level": "domains", "key": "lock",
+                    "inherited": {"mode": "confirm", "level": "domains", "key": "lock"}}
     resp = await view.get(_admin_request(query={"entity_id": "nope"}))
     assert resp.status == 400
+
+
+# -- rules set before an entity had a registry entry --------------------------
+
+
+async def test_a_rule_set_on_a_bare_entity_id_still_applies_once_the_entity_is_registered(
+        hass: HomeAssistant) -> None:
+    """A Hide set on a state-only entity is not lost when its integration registers it later."""
+    rules, _ = await _rules({"rules": {"entities": {"light.late": "hide"}}})
+    await rules.async_load(hass)
+    assert rules.effective(hass, "light.late").mode == "hide"
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create("light", "hub", "late", suggested_object_id="late", config_entry=entry)
+    assert rules.effective(hass, "light.late").mode == "hide"
+    assert rules.admin_table(hass)["entities"] == {"light.late": "hide"}
+
+
+async def test_changing_that_rule_moves_it_under_the_registry_entry(hass: HomeAssistant) -> None:
+    """Setting or removing the rule through the entity ID also clears the bare-ID copy."""
+    rules, store = await _rules({"rules": {"entities": {"light.late": "hide"}}})
+    await rules.async_load(hass)
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    registered = er.async_get(hass).async_get_or_create("light", "hub", "late", suggested_object_id="late",
+                                                         config_entry=entry)
+    assert await rules.async_set(hass, "entities", "light.late", "confirm") == "hide"
+    assert store.saves[-1]["rules"]["entities"] == {registered.id: "confirm"}
+    assert await rules.async_set(hass, "entities", "light.late", None) == "confirm"
+    assert rules.effective(hass, "light.late").mode == "allow"
+
+
+async def test_retrying_an_unreadable_file_keeps_everything_hidden_until_the_repaired_file_is_in(
+        hass: HomeAssistant) -> None:
+    """The retry reads into a fresh owner, so no moment passes with no rule at all."""
+    rules, store = await _rules({"rules": "broken"})
+    await rules.async_load(hass)
+    assert rules.unreadable is not None
+    store.raw = {"rules": {"domains": {"lock": "confirm"}}}
+    seen = []
+    original = store.async_load
+
+    async def watching_load():
+        seen.append(rules.effective(hass, "light.any").mode)
+        return await original()
+
+    store.async_load = watching_load
+    await rules.async_retry_load(hass)
+    assert seen == ["hide"]
+    assert rules.unreadable is None
+    assert rules.effective(hass, "light.any").mode == "allow"
+    assert rules.effective(hass, "lock.door").mode == "confirm"

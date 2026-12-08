@@ -28,7 +28,7 @@ from ..catalog_text import diff_summary_fields as _summary
 from ..const import CAP_DENY, DOMAIN
 from ..data import PhoenixData
 from ..helpers import log_fail_open
-from ..mesa import fire_mesa_blocked_event
+from ..rules_gate import fire_rule_blocked_event
 from ..redaction import redact_structure
 from ..request_authority import _approved_exec_ctx, write_boundary
 from ..tool_common import _CAP_FORBIDDEN_MESSAGE, _gate, _tool_error, _tool_success
@@ -38,8 +38,8 @@ from .flow_driver import (
 )
 from .integration_reconfigure import MENU_CHOICE_BUDGET, _result_type
 from .integrations import (
-    _ConfigEntryActionDecision, _config_entry_action_decision, _config_entry_mesa_error,
-    _config_entry_mesa_preview, _config_entry_write_error,
+    _ConfigEntryActionDecision, _config_entry_action_decision, _config_entry_rule_error,
+    _config_entry_rule_preview, _config_entry_write_error,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -105,8 +105,7 @@ def _resolve(
                 "This repair's integration is outside this access key's write scope."
             ), refusal[1], _TOOL
         decision = _config_entry_action_decision(
-            data, access_key, hass, entry, actions=["repair.fix"],
-            service_data={"repair_ref": ref}, session_id=session_id)
+            data, access_key, hass, entry, actions=["repair.fix"])
         if isinstance(decision, tuple):
             return decision
         decisions.append(decision)
@@ -163,7 +162,7 @@ async def _build_diff(
             "menu_choices": list(args.get("menu_choices") or []),
             "fix_effect": "decided_by_the_integration",
             "automatic_rollback": False,
-            "mesa": [_config_entry_mesa_preview(decision, admin=True) for decision in decisions],
+            "rules": [_config_entry_rule_preview(decision, admin=True) for decision in decisions],
         },
     }
 
@@ -185,8 +184,8 @@ async def _tool_fix_repair(
     for entry, decision in zip(entries, decisions):
         if decision.decision == "deny":
             if decision.blocked:
-                fire_mesa_blocked_event(hass, access_key, decision.blocked)
-            return _config_entry_mesa_error(entry.entry_id, decision)
+                fire_rule_blocked_event(hass, access_key, decision.blocked)
+            return _config_entry_rule_error(entry.entry_id, decision)
     if inspect:
         return await _inspect(hass, access_key, args["repair_ref"], issue, entries)
     approval_args = {**args, _BINDING: binding}
@@ -246,7 +245,7 @@ async def _execute_fix_repair(
             "Nothing was run; ask for a new review."
         ), "denied", _TOOL
     if any(decision.decision == "deny" for decision in decisions):
-        return _tool_error("MESA now blocks this repair's integration. Nothing was run."), "denied", _TOOL
+        return _tool_error("The owner's guardrails now refuse this repair's integration. Nothing was run."), "denied", _TOOL
     manager = repairs_flow_manager(hass)
     if manager is None:
         return _tool_error("Home Assistant's Repairs integration is not loaded."), "invalid_request", _TOOL

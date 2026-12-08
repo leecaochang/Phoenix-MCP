@@ -782,7 +782,7 @@ class PhoenixAdminAccessKeyToolsView(PhoenixView):
     """GET /api/phoenix-mcp/admin/access-keys/{access_key_id}/tools - the tools this key is offered.
 
     The same catalog MCP tools/list and Agent Chat build, so persona, capabilities, write
-    scope and MESA decide it exactly as they do for the agent. Read-only.
+    scope and the guardrails decide it exactly as they do for the agent. Read-only.
     """
 
     url = "/api/phoenix-mcp/admin/access-keys/{access_key_id}/tools"

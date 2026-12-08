@@ -13,7 +13,7 @@ import pytest
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
-from custom_components.phoenix_mcp.const import MESA_MODE_ADVISORY, MESA_MODE_OFF
+from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
@@ -28,16 +28,18 @@ async def picture_components(hass) -> None:
     assert await async_setup_component(hass, "image", {})
 
 
-def _data(*, mesa_mode: str = MESA_MODE_OFF, mesa: object | None = None) -> PhoenixData:
+def _data() -> PhoenixData:
     store = MagicMock()
-    store.get_settings.return_value = SimpleNamespace(mesa_mode=mesa_mode)
-    return PhoenixData(
-        store=store,
-        rate_limiter=MagicMock(),
-        audit=MagicMock(),
-        mesa=mesa,
-        mesa_setup_failed=False,
-    )
+    store.get_settings.return_value = SimpleNamespace()
+    return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
+
+
+async def _hidden_by_rule(hass, entity_id: str) -> PhoenixData:
+    """Runtime data in force whose guardrails hide one entity."""
+    data = _data()
+    hass.data[DOMAIN] = data
+    await data.rules.async_set(hass, "entities", entity_id, "hide")
+    return data
 
 
 def _access_key(*, camera: str = "allow", camera_scope: str = "GREEN", image_scope: str = "GREEN") -> AccessKeyRecord:
@@ -127,29 +129,6 @@ async def test_returns_standard_mcp_image_content(hass) -> None:
     assert camera.fetches == [(None, None)]
 
 
-@pytest.mark.parametrize("mesa_mode", ["advisory", "enforced", "off"])
-@pytest.mark.parametrize("setup_failed", [False, True])
-async def test_missing_mesa_runtime_refuses_camera_unless_explicitly_off(
-    hass, mesa_mode, setup_failed,
-) -> None:
-    camera = await _camera(hass)
-    data = _data(mesa_mode=mesa_mode)
-    data.mesa_setup_failed = setup_failed
-    result, outcome, resource = await _call_tool(
-        "get_entity_image", {"entity_id": "camera.front_door"},
-        _access_key(), hass, data, "missing-runtime", None,
-    )
-    assert resource == "camera.front_door"
-    if mesa_mode == "off":
-        assert outcome == "allowed"
-        assert result["content"][1]["type"] == "image"
-        assert len(camera.fetches) == 1
-    else:
-        assert outcome == "denied"
-        assert result["content"][0]["text"] == "Entity not found."
-        assert camera.fetches == []
-
-
 async def test_requires_dedicated_capability_before_entity_lookup(hass) -> None:
     result, outcome, resource = await _call_tool(
         "get_entity_image", {"entity_id": "camera.secret"},
@@ -217,17 +196,10 @@ async def test_handles_camera_timeout_without_leaking_exception(hass, monkeypatc
     assert result["content"][0]["text"] == "Unable to retrieve the image."
 
 
-async def test_mesa_deny_for_is_honored_without_control_mode_gate(hass) -> None:
+async def test_a_hide_rule_refuses_the_camera_before_fetching(hass) -> None:
+    """A camera the guardrails hide is refused as not found and never fetched."""
     camera = await _camera(hass)
-    profile = MagicMock(
-        domain="camera",
-        privacy_classification=MagicMock(),
-        person_traits=SimpleNamespace(is_minor=False),
-    )
-    runtime = MagicMock()
-    runtime.resolver.resolve.return_value = profile
-    runtime.enforcer.privacy.evaluate.return_value = SimpleNamespace(allowed=False)
-    data = _data(mesa_mode=MESA_MODE_ADVISORY, mesa=runtime)
+    data = await _hidden_by_rule(hass, "camera.front_door")
 
     result, outcome, _ = await _call_tool(
         "get_entity_image", {"entity_id": "camera.front_door"},
@@ -237,7 +209,6 @@ async def test_mesa_deny_for_is_honored_without_control_mode_gate(hass) -> None:
     assert outcome == "denied"
     assert result["content"][0]["text"] == "Entity not found."
     assert camera.fetches == []
-    runtime.enforcer.privacy.evaluate.assert_called_once()
 
 
 async def test_metadata_reports_actual_pixel_size_and_retrieval_time(hass) -> None:
@@ -341,21 +312,16 @@ async def test_an_image_entity_out_of_scope_reads_as_missing(hass) -> None:
     assert picture.fetches == 0
 
 
-async def test_a_mesa_private_image_entity_is_refused_before_fetching(hass) -> None:
+async def test_a_hidden_image_entity_is_refused_before_fetching(hass) -> None:
+    """An image entity the guardrails hide is refused as not found and never fetched."""
     picture = await _image(hass)
-    profile = MagicMock(domain="image", privacy_classification=MagicMock(),
-                        person_traits=SimpleNamespace(is_minor=False))
-    runtime = MagicMock()
-    runtime.resolver.resolve.return_value = profile
-    runtime.enforcer.privacy.evaluate.return_value = SimpleNamespace(allowed=False)
     result, outcome, _ = await _call_tool(
         "get_entity_image", {"entity_id": "image.doorbell"}, _access_key(), hass,
-        _data(mesa_mode=MESA_MODE_ADVISORY, mesa=runtime),
+        await _hidden_by_rule(hass, "image.doorbell"),
     )
     assert outcome == "denied"
     assert result["content"][0]["text"] == "Entity not found."
     assert picture.fetches == 0
-    runtime.resolver.resolve.assert_called_once_with("image.doorbell")
 
 
 async def test_an_image_entity_needs_the_camera_capability(hass) -> None:

@@ -13,7 +13,7 @@ from ..tool_common import _CAP_FORBIDDEN_MESSAGE, _tool_error
 from .discovery import _registry_relationship_preview
 from .helper import (
     _SCOPED_STORAGE_HELPER_TYPES, _bind_scoped_helper_context, _execute_delete_helper,
-    _helper_mesa_approval_gate, _helper_mesa_context, _helper_write_precheck,
+    _helper_rule_approval_gate, _helper_rule_context, _helper_write_precheck,
     _resolve_helper_entity_id, _stored_helper_item, _template_helper_entry,
 )
 from .integrations import _tool_remove_integration
@@ -51,28 +51,26 @@ async def _tool_delete_helper(
     entity_id = _resolve_helper_entity_id(hass, helper_type, helper_id)
     if entity_id is None:
         return _tool_error("Helper not found."), "not_found", f"helper:{helper_type}:{helper_id}"
-    mesa_context = _helper_mesa_context(
+    rule_context = _helper_rule_context(
         data,
         access_key,
         [entity_id],
         action="delete",
-        service_data={"helper_type": helper_type},
-        session_id=request_id or "delete_helper",
     )
-    if isinstance(mesa_context, tuple):
-        return mesa_context
+    if isinstance(rule_context, tuple):
+        return rule_context
     # The executor needs this item as its safety copy, so refuse now rather
     # than after an approval that could only fail. Scoped types read it above.
     if helper_type not in _SCOPED_STORAGE_HELPER_TYPES:
         _, missing = await _stored_helper_item(hass, access_key, helper_type, helper_id, entity_id, "delete_helper")
         if missing is not None:
             return missing
-    approval_args, blocked = await _helper_mesa_approval_gate(
+    approval_args, blocked = await _helper_rule_approval_gate(
         approval_args,
         access_key,
         hass,
         data,
-        context=mesa_context,
+        context=rule_context,
         tool_name="delete_helper",
         request_id=request_id,
         client_ip=client_ip,

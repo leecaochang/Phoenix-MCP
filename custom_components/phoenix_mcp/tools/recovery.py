@@ -34,10 +34,10 @@ from .energy import (
     validate_energy_recovery_snapshot, energy_recovery_diff,
 )
 from .helper import (
-    _HELPER_MESA_FINGERPRINT,
-    _enforce_helper_mesa_context,
-    _helper_mesa_approval_gate,
-    _helper_mesa_context,
+    _HELPER_RULE_FINGERPRINT,
+    _enforce_helper_rule_context,
+    _helper_rule_approval_gate,
+    _helper_rule_context,
     _unwritable_option_entities,
 )
 from ..ws_dispatch import (
@@ -275,10 +275,8 @@ async def _tool_restore_configuration(
     action = "settings" if current_entry is not None else "create"
     if _unwritable_option_entities(options, access_key, hass, template_type=options["template_type"]):
         return _tool_error("The Template snapshot references entities outside this access key's current write scope."), "denied", tool
-    context = _helper_mesa_context(
+    context = _helper_rule_context(
         data, access_key, [entity_id], action=action,
-        service_data={"helper_type": options["template_type"], "config": options},
-        session_id=tool,
     )
     if isinstance(context, tuple):
         return context
@@ -305,7 +303,7 @@ async def _tool_restore_configuration(
         "snapshot_digest": digest,
         "target_fingerprint": fingerprint,
     }
-    approval_args, blocked = await _helper_mesa_approval_gate(
+    approval_args, blocked = await _helper_rule_approval_gate(
         bound, access_key, hass, data, context=context,
         tool_name=tool, request_id=request_id, client_ip=client_ip,
         diff_builder=lambda: _restore_diff(record, side, target),
@@ -783,18 +781,16 @@ async def _execute_restore_configuration(
             return _tool_error("The Template target changed after approval."), "invalid_request", tool
         current_entry = hass.config_entries.async_get_entry(selected["entry_id"])
         action = "settings" if current_entry is not None else "create"
-        context = _enforce_helper_mesa_context(
+        context = _enforce_helper_rule_context(
             args, access_key, hass, data, [selected["entities"][0]["entity_id"]],
             action=action,
-            service_data={"helper_type": selected["options"]["template_type"], "config": selected["options"]},
-            session_id=tool,
         )
         if isinstance(context, tuple):
             return context
         check_request_authority()
         started = True
         return await restore_template(
-            selected, access_key, hass, data, mesa_fingerprint=args.get(_HELPER_MESA_FINGERPRINT),
+            selected, access_key, hass, data, rule_fingerprint=args.get(_HELPER_RULE_FINGERPRINT),
         )
     except PermissionError:
         return _tool_error("Forbidden."), "denied", tool

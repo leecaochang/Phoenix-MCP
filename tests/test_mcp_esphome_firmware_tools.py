@@ -72,7 +72,7 @@ class _ApprStore:
         self._p = v
 
     def get_settings(self):
-        return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+        return SimpleNamespace(notify_on_approval=True)
 
 
 def _job(**over):
@@ -116,7 +116,7 @@ class TestGating:
         Both the dispatched call and the tool handler on its own refuse.
         """
         store = _ApprStore()
-        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
         builder = FakeBuilder()
         access_key = _flash_access_key(cap_esphome_flash="confirm", cap_esphome_yaml="deny")
         content, outcome, _ = await _run("install_esphome_firmware", {"file": FILE}, access_key, hass, builder, data)
@@ -203,7 +203,7 @@ class TestCompile:
     async def test_never_approval_gated_even_when_the_cap_is_confirm(self, hass, esphome_dir):
         """Compiling writes nothing and touches no device, so it does not queue."""
         store = _ApprStore()
-        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
         builder = FakeBuilder(**{"firmware/compile": {"job_id": JOB, "status": "queued"}})
         _content, outcome, _ = await _run(
             "compile_esphome_firmware", {"file": FILE},
@@ -313,7 +313,7 @@ async def test_job_start_rechecks_scope_after_inflight_lookup(hass, esphome_dir,
 class TestInstall:
     async def test_confirm_queues_an_approval_and_flashes_nothing(self, hass, esphome_dir):
         store = _ApprStore()
-        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
         builder = FakeBuilder()
         _content, outcome, _ = await _run(
             "install_esphome_firmware", {"file": FILE, "force_local": True},
@@ -329,7 +329,7 @@ class TestInstall:
 
     async def test_approval_diff_names_the_risk(self, hass, esphome_dir):
         store = _ApprStore()
-        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
         await _run("install_esphome_firmware", {"file": FILE},
                    _flash_access_key(cap_esphome_flash="confirm"), hass, FakeBuilder(), data)
 

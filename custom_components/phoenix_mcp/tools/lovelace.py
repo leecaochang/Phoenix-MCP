@@ -348,7 +348,7 @@ def _card_row(entry: CardEntry, *, detailed: bool, access_key: AccessKeyRecord, 
     }
     if entry.documentation_url:
         row["documentation_url"] = entry.documentation_url
-    # Emitted only when true to the caller's disadvantage, the mesa_advisory
+    # Emitted only when true to the caller's disadvantage, the advisory
     # pattern: an available card is the norm and saying so on every row is noise,
     # but an unavailable one must never be silently indistinguishable.
     if not entry.available:

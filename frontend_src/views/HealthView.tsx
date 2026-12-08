@@ -215,7 +215,6 @@ const PROBLEM_KEYS: Record<string, string> = {
   phoenix_key_unused: "health.problemPhoenixKeyUnused",
   phoenix_passthrough_forever: "health.problemPhoenixPassthroughForever",
   phoenix_oauth_unused: "health.problemPhoenixOauthUnused",
-  phoenix_mesa_off: "health.problemPhoenixMesaOff",
   package_vulnerable: "health.problemPackageVulnerable",
   package_malicious: "health.problemPackageMalicious",
   app_unprotected_powers: "health.problemAppUnprotectedPowers",
@@ -491,7 +490,6 @@ const MANUAL_KEYS: Record<string, string> = {
   phoenix_key_revoke: "health.manualPhoenixKeyRevoke",
   phoenix_key_expiry: "health.manualPhoenixKeyExpiry",
   phoenix_oauth_revoke: "health.manualPhoenixOauthRevoke",
-  phoenix_mesa_on: "health.manualPhoenixMesaOn",
   update_custom_integration: "health.manualUpdateCustomIntegration",
   remove_malicious_package: "health.manualRemoveMaliciousPackage",
   remote_code_resource: "health.manualRemoteCodeResource",
@@ -1945,7 +1943,7 @@ function evidenceValue(key: string, value: unknown, finding?: HealthFinding) {
     // Any entity ID in a list item is a reference to open and copy.
     return <ul className="phx-health-entity-list">{value.map((item, i) => <li key={i}><LinkedText text={String(item)} /></li>)}</ul>;
   }
-  if (typeof value === "boolean") return t(value ? "mesa.yes" : "mesa.no");
+  if (typeof value === "boolean") return t(value ? "common.yes" : "common.no");
   if (key === "description" && typeof value === "string") return <RepairText text={value} notEntities={repairActions(finding)} />;
   if (typeof value === "string") return <LinkedText text={value} />;
   if (typeof value === "number") return localeNumber(value);
@@ -2331,7 +2329,7 @@ function UpdateNotes({ finding, stopped }: { finding: HealthFinding; stopped: bo
   return (
     <div className="approval-update-notes">
       {messages.length > 0 && (
-        <ul className="mesa-preview-warnings approval-update-messages">
+        <ul className="preview-warnings approval-update-messages">
           {messages.map((item, i) => <li key={i} style={{ whiteSpace: "pre-line" }}>{item.message}</li>)}
         </ul>
       )}
@@ -2412,7 +2410,6 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_revoke_key: { label: "health.revokeKey", help: "help.healthRevokeKey", explain: "health.revokeKeyExplain" },
   security_revoke_oauth: { label: "health.removeSignIn", help: "help.healthRemoveSignIn", explain: "health.removeSignInExplain" },
   security_delete_token: { label: "health.deleteToken", help: "help.healthDeleteToken", explain: "health.deleteTokenExplain" },
-  security_mesa_on: { label: "health.turnOnMesa", help: "help.healthTurnOnMesa", explain: "health.turnOnMesaExplain" },
   security_theme_reset: { label: "health.useDefaultTheme", help: "help.healthUseDefaultTheme", explain: "health.useDefaultThemeExplain" },
   security_app_protect: { label: "health.protectApp", help: "help.healthProtectApp", explain: "health.protectAppExplain" },
   webhook_local_only: { label: "health.makeLocalOnly", help: "help.healthMakeLocalOnly", explain: "health.makeLocalOnlyExplain" },
@@ -2621,7 +2618,7 @@ function findingReason(h: HealthState, finding: HealthFinding): string {
 /**
  * The finding's own state, said under its problem: an administrator's verdict (the rules' severity and
  * the model that judged are left out; the reader acts on the verdict), fixed, ignored or not scanned, and
- * a MESA Prohibited device. "New" is said in the top row, beside the category.
+ * a device hidden by a guardrail. "New" is said in the top row, beside the category.
  */
 function statusNotes(finding: HealthFinding): string[] {
   const notes: string[] = [];

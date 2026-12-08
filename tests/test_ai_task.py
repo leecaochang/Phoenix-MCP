@@ -74,7 +74,7 @@ def _make_data(**settings_over):
     settings = GlobalSettings(**settings_over)
     store = MagicMock()
     store.get_settings.return_value = settings
-    return SimpleNamespace(store=store, mesa=None, ready=True, shutting_down=False, agent_recovery=AgentRecovery())
+    return SimpleNamespace(store=store, ready=True, shutting_down=False, agent_recovery=AgentRecovery())
 
 
 _FULL = dict(

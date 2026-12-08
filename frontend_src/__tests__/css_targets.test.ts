@@ -78,7 +78,6 @@ describe("pointer targets", () => {
     expect(rule(panel, ".tree-expand")).toContain("width: 24px; height: 24px");
     expect(rule(panel, ".tree-spacer")).toContain("width: 24px");
     expect(rule(panel, ".phx-copy")).toContain("width: 24px; height: 24px");
-    expect(rule(panel, ".tag-chip-x")).toContain("min-width: 24px; min-height: 24px");
     expect(rule(panel, ".phx-filter-clear")).toContain("width: 24px; height: 24px");
     expect(rule(panel, ".agentcli-attachment-remove")).toContain("width: 24px; height: 24px");
     expect(rule(panel, ".agentcli-warn-close")).toContain("min-width: 24px; min-height: 24px");
@@ -89,7 +88,6 @@ describe("pointer targets", () => {
   // A badge drawn smaller than the target carries it on a pseudo-element past its edges. The inset
   // counts from inside the 1 px border, so the target is the drawn size less 2, plus twice the inset.
   it.each([
-    [".mesa-link", "min-width: 18px; height: 18px"],
     [".agentcli-warn-badge", "width: 15px; height: 15px"],
   ])("%s reaches 24 by 24 past its drawn size", (selector, drawn) => {
     const base = rule(panel, selector);

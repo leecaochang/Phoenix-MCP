@@ -31,10 +31,7 @@ vi.mock("../api", () => ({
     applyPreset: vi.fn(),
     getEntityTree: vi.fn(),
     getEntityHints: vi.fn(),
-    listMesaProfiles: vi.fn(),
-    listMesaDevices: vi.fn(),
-    listMesaDomains: vi.fn(),
-    getMesaVocabulary: vi.fn(),
+    getRules: vi.fn(),
     listArchivedAccessKeys: vi.fn(),
   },
 }));
@@ -70,10 +67,7 @@ beforeEach(() => {
   vi.mocked(api.getAccessKey).mockImplementation(async (id: string) => KEYS.find((k) => k.id === id)!);
   vi.mocked(api.getEntityTree).mockResolvedValue({} as never);
   vi.mocked(api.getEntityHints).mockResolvedValue({ entity_hints: {} } as never);
-  vi.mocked(api.listMesaProfiles).mockResolvedValue({ profiles: [] } as never);
-  vi.mocked(api.listMesaDevices).mockResolvedValue({ devices: [] } as never);
-  vi.mocked(api.listMesaDomains).mockResolvedValue({ domains: [] } as never);
-  vi.mocked(api.getMesaVocabulary).mockResolvedValue({ canonical_tags: [] } as never);
+  vi.mocked(api.getRules).mockResolvedValue({ rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} }, unreadable: null, integration_names: {} });
 });
 
 /** The list and two key windows, wired the way the shell wires them. */

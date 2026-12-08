@@ -20,7 +20,6 @@ from typing import Any
 
 import yaml
 
-from .mesa_tools import mesa_tool_defs
 from .skill_view import NEEDS_MARKER, PHOENIX_SKILL_SOURCE
 from .tool_defs import _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _SYSTEM_TOOL_DEFS
 
@@ -48,8 +47,8 @@ _FRONTMATTER = MappingProxyType(_frontmatter(PHOENIX_SKILL_SOURCE))
 
 
 def known_tool_names() -> frozenset[str]:
-    """Every tool name Phoenix can announce, MESA's included, which the trim looks for."""
-    defs = [*_ENTITY_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *_SYSTEM_TOOL_DEFS, *mesa_tool_defs()]
+    """Every tool name Phoenix can announce, which the trim looks for."""
+    defs = [*_ENTITY_TOOL_DEFS, *_NATIVE_TOOL_DEFS, *_SYSTEM_TOOL_DEFS]
     return frozenset(tool["name"] for tool in defs)
 
 

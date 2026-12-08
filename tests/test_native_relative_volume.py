@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import probatio
 import pytest
@@ -15,6 +15,8 @@ from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.tool_dispatch import async_execute_approved_tool
 from custom_components.phoenix_mcp.policy_engine import Permission
+from custom_components.phoenix_mcp.rules import GlobalRules
+from custom_components.phoenix_mcp.rules_gate import GateOutcome
 from custom_components.phoenix_mcp.access_key_store import PermissionTree, AccessKeyRecord
 from custom_components.phoenix_mcp.tools.native import (
     _execute_hass_set_volume_relative,
@@ -35,12 +37,8 @@ def _access_key() -> AccessKeyRecord:
     )
 
 
-def _data(*, with_mesa: bool) -> SimpleNamespace:
-    return SimpleNamespace(
-        mesa=MagicMock() if with_mesa else None,
-        mesa_setup_failed=False,
-        store=SimpleNamespace(get_settings=lambda: SimpleNamespace(mesa_mode="advisory" if with_mesa else "off")),
-    )
+def _data() -> SimpleNamespace:
+    return SimpleNamespace(rules=GlobalRules(), store=SimpleNamespace(get_settings=lambda: SimpleNamespace()))
 
 
 # Core's own validation refuses this level, as a player's service schema would.
@@ -67,20 +65,14 @@ class _Speakers:
         hass.services.async_register("media_player", "volume_set", handler, schema=schema)
 
 
-def _mesa_outcome(
+def _gate_outcome(
     decision: str,
     *,
     entities: list[str] | None = None,
     approval: object | None = None,
     blocked: list | None = None,
-) -> SimpleNamespace:
-    return SimpleNamespace(
-        decision=decision,
-        entities=entities or [],
-        approval=approval,
-        blocked=blocked or [],
-        warnings=[],
-    )
+) -> GateOutcome:
+    return GateOutcome(decision=decision, entities=entities or [], approval=approval, blocked=blocked or [])
 
 
 def _plan() -> dict:
@@ -96,9 +88,9 @@ def _plan() -> dict:
 
 async def test_confirmation_covers_the_complete_frozen_target_mapping(hass):
     speakers = _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9})
-    data = _data(with_mesa=True)
+    data = _data()
     approval = SimpleNamespace(id="approval", expires_at=None)
-    gate_result = _mesa_outcome("pending", approval=approval)
+    gate_result = _gate_outcome("pending", approval=approval)
     pending = (
         {"content": []},
         "pending_approval",
@@ -108,9 +100,9 @@ async def test_confirmation_covers_the_complete_frozen_target_mapping(hass):
         f"{NATIVE}.resolve_intent_entities",
         return_value=["media_player.one", "media_player.two"],
     ), patch(f"{NATIVE}.resolve", return_value=Permission.WRITE), patch(
-        f"{NATIVE}.async_apply_mesa_to_call",
+        f"{NATIVE}.async_apply_rules_to_call",
         AsyncMock(return_value=gate_result),
-    ) as mesa_gate, patch(
+    ) as rule_gate, patch(
         f"{NATIVE}._pending_or_inline", AsyncMock(return_value=pending)
     ):
         result = await _tool_hass_set_volume_relative(
@@ -123,8 +115,8 @@ async def test_confirmation_covers_the_complete_frozen_target_mapping(hass):
         )
 
     assert result[1] == "pending_approval"
-    mesa_gate.assert_awaited_once()
-    kwargs = mesa_gate.await_args.kwargs
+    rule_gate.assert_awaited_once()
+    kwargs = rule_gate.await_args.kwargs
     assert kwargs["entities"] == ["media_player.one", "media_player.two"]
     assert kwargs["service_data_by_entity"] == {
         "media_player.one": {"volume_level": 0.45},
@@ -136,17 +128,17 @@ async def test_confirmation_covers_the_complete_frozen_target_mapping(hass):
     assert speakers.calls == []
 
 
-async def test_mesa_denial_refuses_the_whole_plan_before_dispatch(hass):
+async def test_a_rule_denial_refuses_the_whole_plan_before_dispatch(hass):
     speakers = _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9})
-    data = _data(with_mesa=True)
-    gate_result = _mesa_outcome(
+    data = _data()
+    gate_result = _gate_outcome(
         "deny",
-        blocked=[("media_player.two", "control_mode:read_only", "read only")],
+        blocked=[("media_player.two", "rule:read_only", "read only")],
     )
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE), patch(
-        f"{NATIVE}.async_apply_mesa_to_call",
+        f"{NATIVE}.async_apply_rules_to_call",
         AsyncMock(return_value=gate_result),
-    ), patch(f"{NATIVE}.fire_mesa_blocked_event"):
+    ), patch(f"{NATIVE}.fire_rule_blocked_event"):
         _response, outcome, _resource = await _execute_hass_set_volume_relative(
             _plan(), _access_key(), hass, data,
         )
@@ -165,20 +157,20 @@ async def test_approved_execution_reuses_levels_instead_of_recomputing_state(has
     from pytest_homeassistant.common import async_mock_service
     recorded = async_mock_service(hass, "media_player", "volume_set")
     saved_args = bind_targets(_plan(), ["media_player.one", "media_player.two"], hass)
-    data = _data(with_mesa=True)
-    gate_result = _mesa_outcome(
+    data = _data()
+    gate_result = _gate_outcome(
         "allow", entities=["media_player.one", "media_player.two"]
     )
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE), patch(
-        f"{NATIVE}.async_apply_mesa_to_call",
+        f"{NATIVE}.async_apply_rules_to_call",
         AsyncMock(return_value=gate_result),
-    ) as mesa_gate:
+    ) as rule_gate:
         _response, outcome, _resource = await async_execute_approved_tool(
             "HassSetVolumeRelative", saved_args, _access_key(), hass, data,
         )
 
     assert outcome == "allowed"
-    assert mesa_gate.await_args.kwargs["confirm_approved"] is True
+    assert rule_gate.await_args.kwargs["confirm_approved"] is True
     calls = [call.data for call in recorded]
     assert calls == [
         {"volume_level": 0.45, "entity_id": ["media_player.one"]},
@@ -203,7 +195,7 @@ async def test_partial_group_failures_are_reported(hass, failure, reason):
               answer if failure is not None else None, _BELOW_FULL if failure is None else None)
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE):
         response, outcome, _resource = await _execute_hass_set_volume_relative(
-            _plan(), _access_key(), hass, _data(with_mesa=False),
+            _plan(), _access_key(), hass, _data(),
         )
 
     assert outcome == "allowed"
@@ -228,7 +220,7 @@ async def test_distinct_volume_groups_dispatch_concurrently(hass):
     _Speakers(hass, {"media_player.one": 0.2, "media_player.two": 0.9}, answer)
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE):
         response, outcome, _resource = await _execute_hass_set_volume_relative(
-            _plan(), _access_key(), hass, _data(with_mesa=False),
+            _plan(), _access_key(), hass, _data(),
         )
 
     body = json.loads(response["content"][0]["text"])
@@ -269,7 +261,7 @@ async def test_distinct_volume_groups_have_a_fixed_concurrency_ceiling(hass):
     }
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE):
         response, outcome, _resource = await _execute_hass_set_volume_relative(
-            plan, _access_key(), hass, _data(with_mesa=False),
+            plan, _access_key(), hass, _data(),
         )
 
     body = json.loads(response["content"][0]["text"])
@@ -307,7 +299,7 @@ async def test_relative_volume_uses_one_deadline_and_reports_undispatched_groups
         f"{NATIVE}.PROXY_TIMEOUT_SECONDS", 0.02,
     ):
         response, outcome, _resource = await _execute_hass_set_volume_relative(
-            plan, _access_key(), hass, _data(with_mesa=False),
+            plan, _access_key(), hass, _data(),
         )
 
     body = json.loads(response["content"][0]["text"])
@@ -345,7 +337,7 @@ async def test_deadline_stops_queue_when_service_suppresses_cancellation(hass):
         f"{NATIVE}.PROXY_TIMEOUT_SECONDS", 0.02,
     ):
         response, outcome, _resource = await _execute_hass_set_volume_relative(
-            plan, _access_key(), hass, _data(with_mesa=False),
+            plan, _access_key(), hass, _data(),
         )
 
     body = json.loads(response["content"][0]["text"])
@@ -384,7 +376,7 @@ async def test_relative_volume_cancellation_stops_workers_and_propagates(hass):
     }
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE):
         task = asyncio.create_task(_execute_hass_set_volume_relative(
-            plan, _access_key(), hass, _data(with_mesa=False),
+            plan, _access_key(), hass, _data(),
         ))
         await started.wait()
         task.cancel()
@@ -408,7 +400,7 @@ async def test_all_failed_groups_keep_details_with_deterministic_outcome(hass, r
         plan["target_levels"].reverse()
     with patch(f"{NATIVE}.resolve", return_value=Permission.WRITE):
         response, outcome, _resource = await _execute_hass_set_volume_relative(
-            plan, _access_key(), hass, _data(with_mesa=False),
+            plan, _access_key(), hass, _data(),
         )
 
     body = json.loads(response["content"][0]["text"])
@@ -429,7 +421,7 @@ async def test_unversioned_frozen_plan_is_refused_before_dispatch(hass):
     plan.pop("_relative_volume_plan_version")
 
     response, outcome, _resource = await _execute_hass_set_volume_relative(
-        plan, _access_key(), hass, _data(with_mesa=False),
+        plan, _access_key(), hass, _data(),
     )
 
     assert outcome == "invalid_request"
@@ -437,21 +429,21 @@ async def test_unversioned_frozen_plan_is_refused_before_dispatch(hass):
     assert speakers.calls == []
 
 
-async def test_missing_current_volume_refuses_before_mesa_or_dispatch(hass):
+async def test_missing_current_volume_refuses_before_the_rules_or_dispatch(hass):
     speakers = _Speakers(hass, {"media_player.one": 0.2, "media_player.two": None})
-    mesa_gate = AsyncMock()
+    rule_gate = AsyncMock()
     with patch(
         f"{NATIVE}.resolve_intent_entities",
         return_value=["media_player.one", "media_player.two"],
-    ), patch(f"{NATIVE}.async_apply_mesa_to_call", mesa_gate):
+    ), patch(f"{NATIVE}.async_apply_rules_to_call", rule_gate):
         response, outcome, _resource = await _tool_hass_set_volume_relative(
             {"name": "Speakers", "volume_step": 25},
             _access_key(),
             hass,
-            _data(with_mesa=True),
+            _data(),
         )
 
     assert outcome == "invalid_request"
     assert "current volume is unavailable" in response["content"][0]["text"]
-    mesa_gate.assert_not_awaited()
+    rule_gate.assert_not_awaited()
     assert speakers.calls == []

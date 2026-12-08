@@ -195,23 +195,32 @@ def test_internal_failure_records_location_without_exception_values(caplog):
 
 
 @pytest.mark.parametrize("domain", ["entity_registry", "device_registry", "area_registry", "helper"])
-@pytest.mark.parametrize("failed", [False, True])
-async def test_failed_mesa_registry_runtime_refuses_identity_mutation(hass, access_key_store, domain, failed):
+async def test_an_unreadable_rules_file_refuses_identity_mutation(hass, access_key_store, domain):
+    """While the rules file is unreadable every registry identity change is refused, until it is repaired."""
+    from unittest.mock import AsyncMock, MagicMock
+
     from custom_components.phoenix_mcp.data import PhoenixData
-    from custom_components.phoenix_mcp.mesa import evaluate_registry_action
+    from custom_components.phoenix_mcp.rules import GlobalRules
+    from custom_components.phoenix_mcp.rules_gate import evaluate_registry_action
     from custom_components.phoenix_mcp.rate_limiter import RateLimiter
     from custom_components.phoenix_mcp.audit import AuditLog
-    from custom_components.phoenix_mcp.tools.helper import _helper_mesa_context
-    caller, _ = await access_key_store.async_create_access_key("mesa-failure", "admin")
-    data = PhoenixData(store=access_key_store, rate_limiter=RateLimiter(), audit=AuditLog(), mesa_setup_failed=failed)
-    access_key_store.get_settings().mesa_mode = "advisory"
+    from custom_components.phoenix_mcp.tools.helper import _helper_rule_context
+    caller, _ = await access_key_store.async_create_access_key("rules-failure", "admin")
+    rules_store = MagicMock()
+    rules_store.path = "/config/.storage/phoenix_mcp.rules"
+    rules_store.async_load = AsyncMock(return_value={"rules": "not a rule table"})
+    rules_store.async_save = AsyncMock()
+    rules = GlobalRules(rules_store)
+    await rules.async_load(hass)
+    assert rules.unreadable is not None
+    data = PhoenixData(store=access_key_store, rate_limiter=RateLimiter(), audit=AuditLog(), hass=hass, rules=rules)
     decision = evaluate_registry_action(data, caller, "light.visible", action="update", registry_domain=domain)
-    assert decision.decision == "deny" and decision.rule == "mesa:runtime_unavailable"
+    assert decision.decision == "deny" and decision.rule == "rule:hide"
     if domain == "helper":
-        result = _helper_mesa_context(data, caller, ["light.visible"], action="update", session_id="fixture")
+        result = _helper_rule_context(data, caller, ["light.visible"], action="update")
         assert result.decisions[0][1].decision == "deny"
-        assert result.decisions[0][1].rule == "mesa:runtime_unavailable"
-    access_key_store.get_settings().mesa_mode = "off"
+        assert result.decisions[0][1].rule == "rule:hide"
+    await rules.async_reset()
     assert evaluate_registry_action(data, caller, "light.visible", action="update", registry_domain=domain).decision == "allow"
 
 
@@ -240,7 +249,7 @@ async def test_analysis_omits_hidden_consumer_identity_but_reaches_visible_match
     with open(hass.config.path("automations.yaml"), "w") as file:
         file.write("- id: hidden-auto\n  alias: hidden-name\n  triggers:\n  - trigger: state\n    entity_id: light.visible\n    to: 'off'\n  actions: []\n")
     caller = access_key(cap_search="allow")
-    data = SimpleNamespace(store=SimpleNamespace(get_settings=lambda: SimpleNamespace(mesa_mode="off"), get_entity_hints=dict), mesa=None)
+    data = SimpleNamespace(store=SimpleNamespace(get_settings=lambda: SimpleNamespace(), get_entity_hints=dict))
 
     async def invoke():
         if tool == "describe":

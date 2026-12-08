@@ -28,7 +28,7 @@ from ..helpers import content_hash, parse_time_param as _parse_time_param
 from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
 from ..redaction import redact_inaccessible_entity_ids_in_text, redact_structure
-from ..mesa import async_apply_mesa_to_call
+from ..rules_gate import async_apply_rules_to_call
 from ..policy_engine import Permission, resolve, resolve_read
 from ..request_authority import AuthorityChangedError, check_request_authority, dispatch_request_id, mark_dispatch_started
 from ..access_key_store import AccessKeyRecord
@@ -380,16 +380,16 @@ async def _execute_calendar_write(args: dict, access_key: AccessKeyRecord, hass:
             raise PermissionError
     except (PermissionError, ValueError):
         return _tool_error("Calendar not found or its identity changed."), "denied", entity_id
-    mesa = await async_apply_mesa_to_call(
+    gate = await async_apply_rules_to_call(
         hass, data, access_key, domain="calendar", service=f"{operation}_event",
         service_data=plan["event"] or {}, entities=[entity_id], request_id=dispatch_request_id.get(), client_ip=None,
-        session_id=access_key.id, confirm_approved=_approved_exec_ctx.get(),
+        confirm_approved=_approved_exec_ctx.get(),
         approval_tool_name=tool_name, approval_args=args,
         approval_diff=_calendar_diff(plan, access_key, hass), require_all=True,
     )
-    if mesa.decision == "pending":
-        return await _pending_or_inline(hass, data, access_key, mesa.approval)
-    if mesa.decision != "allow":
+    if gate.decision == "pending":
+        return await _pending_or_inline(hass, data, access_key, gate.approval)
+    if gate.decision != "allow":
         return _tool_error("Forbidden."), "denied", entity_id
     async with journal.lock:
         receipt = None
@@ -429,20 +429,20 @@ async def _execute_calendar_write(args: dict, access_key: AccessKeyRecord, hass:
                 raise PermissionError
             if await _calendar_write_plan(public, access_key, hass, operation) != plan:
                 raise ValueError("Calendar event changed before dispatch. Submit a new request.")
-            mesa = await async_apply_mesa_to_call(
+            gate = await async_apply_rules_to_call(
                 hass, data, access_key, domain="calendar", service=f"{operation}_event",
                 service_data=plan["event"] or {}, entities=[entity_id], request_id=dispatch_request_id.get(), client_ip=None,
-                session_id=access_key.id, confirm_approved=_approved_exec_ctx.get(),
+                confirm_approved=_approved_exec_ctx.get(),
                 approval_tool_name=tool_name, approval_args=args,
                 approval_diff=_calendar_diff(plan, access_key, hass), require_all=True,
             )
-            if mesa.decision == "pending" and mesa.approval is not None:
+            if gate.decision == "pending" and gate.approval is not None:
                 # Waiting inline while holding the journal lock would deadlock replay.
                 return (
-                    _tool_pending(mesa.approval, notified=_approval_notifies(data)),
-                    "pending_approval", mesa.approval.id,
+                    _tool_pending(gate.approval, notified=_approval_notifies(data)),
+                    "pending_approval", gate.approval.id,
                 )
-            if mesa.decision != "allow":
+            if gate.decision != "allow":
                 raise PermissionError
             check_request_authority()
             entity = _calendar_entity(entity_id, access_key, hass, write=True)

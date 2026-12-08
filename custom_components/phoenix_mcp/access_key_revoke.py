@@ -20,7 +20,6 @@ from .approvals import (
 )
 from .data import PhoenixData
 from .helpers import cancel_expiry_timer, dismiss_rate_limit_notification
-from .mesa import release_access_key_leases
 from .oauth_flow import async_end_sign_ins
 from .voice_agent import async_remove_assist_pipeline
 
@@ -78,10 +77,6 @@ async def async_revoke_access_key(
         dismiss_approval_notification(hass, approval.id)
         fire_approval_resolved_event(hass, approval)
     audit_closed_approvals(data.audit, data.store.get_settings(), changed_approvals)
-
-    # Advisory leases the access key still held. Outside the store lock: they are
-    # in-memory and unrelated to stored state.
-    release_access_key_leases(data, access_key_id)
 
     if data.async_sync_voice_agent is not None:
         data.async_sync_voice_agent()

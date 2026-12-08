@@ -20,16 +20,17 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import (
-    AccessKeyRecord, GlobalSettings, PermissionNode, PermissionTree,
+    AccessKeyRecord, PermissionNode, PermissionTree,
 )
+from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools import service as service_tool
 from custom_components.phoenix_mcp.tools.camera import (
-    PICTURE_FILE_EXISTS_REFUSAL, PICTURE_FILE_READ_REFUSAL, PICTURE_FILE_SERVED_REFUSAL,
+    PICTURE_FILE_EXISTS_REFUSAL, PICTURE_FILE_READ_REFUSAL, PICTURE_FILE_SERVED_REFUSAL, picture_file_refusal,
 )
 from custom_components.phoenix_mcp.version_store import VersionStore
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 _JPEG = b"\xff\xd8\xff\xe0 jpeg bytes"
 _PNG = b"\x89PNG\r\n\x1a\npng"
@@ -79,9 +80,8 @@ async def home(hass: HomeAssistant, tmp_path):
     return hass, tmp_path
 
 
-def _data(mesa_mode: str = "off") -> PhoenixData:
-    store = mesa_off_store()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+def _data() -> PhoenixData:
+    store = settings_store()
     return PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
 
 
@@ -206,16 +206,22 @@ async def test_a_dangling_link_counts_as_a_file_in_use(home):
     assert not (tmp / "elsewhere.jpg").exists()
 
 
-async def test_a_target_the_picture_read_refuses_is_refused(home):
-    """MESA in force with no runtime refuses every picture read, so it refuses the snapshot too."""
+async def test_a_hidden_camera_is_refused_as_a_snapshot_target(home):
+    """A camera the guardrails hide is refused as a snapshot target, and no file is written."""
     hass, tmp = home
     target = tmp / "snaps" / "new.jpg"
+    data = _data()
+    hass.data[DOMAIN] = data
+    await data.rules.async_set(hass, "entities", "camera.porch", "hide")
     result, outcome, _ = await _call_tool("call_service", _args("camera", "snapshot", "camera.porch", str(target)),
-                                          _key(), hass, _data("advisory"))
+                                          _key(), hass, data)
     await hass.async_block_till_done()
     assert outcome == "denied", result
-    assert _text(result).startswith(PICTURE_FILE_READ_REFUSAL)
+    assert _text(result) == "Forbidden."
     assert not target.exists()
+    # The picture-file check behind scope refuses it by the picture read as well.
+    assert await picture_file_refusal("camera", "snapshot", {"filename": str(target)}, ["camera.porch"], _key(), hass) == (
+        PICTURE_FILE_READ_REFUSAL, "denied")
 
 
 async def test_the_executor_refuses_a_file_that_appeared_while_waiting(home):

@@ -3,7 +3,7 @@
 ---
 面板构建在 Phoenix 的管理 API 之上，你也可以使用它：从脚本、自动化工具或你自己的应用。面板也是通过同样的调用管理 Phoenix 的，因此你的代码同样可以做到。
 
-相关：[访问密钥端点](guide:topic.adminApiKeys)、[审批与变更端点](guide:topic.adminApiApprovals)、[MESA 端点](guide:topic.adminApiMesa)、[Agent Chat 端点](guide:topic.adminApiChat)、[设置与系统端点](guide:topic.adminApiSettings)、[健康检查端点](guide:topic.adminApiHealth)、[智能体端点](guide:topic.agentEndpoints)
+相关：[访问密钥端点](guide:topic.adminApiKeys)、[审批与变更端点](guide:topic.adminApiApprovals)、[规则端点](guide:topic.adminApiRules)、[Agent Chat 端点](guide:topic.adminApiChat)、[设置与系统端点](guide:topic.adminApiSettings)、[健康检查端点](guide:topic.adminApiHealth)、[智能体端点](guide:topic.agentEndpoints)
 
 ## 登录 {#auth}
 
@@ -27,7 +27,7 @@
 
 成功的调用会返回 `200` 或 `201` 和 JSON 正文，或返回 `204` 且没有正文。来自 Phoenix 的每个响应都带有 `X-Phoenix-Request-ID`。Home Assistant 的日志会在 info 级别记录它，更改的审计条目也会记录它。带正文的响应还会添加 `Cache-Control: no-store`，但 Agent Chat 流除外，它发送 `no-cache`。
 
-日志记录已开启且“{{label:settings.logAllowedLabel}}”开启时，Phoenix 会以发起更改的管理员身份，把你通过 API 所做的更改记录到审计日志中。除 MESA 导出外，读取不会被记录。
+日志记录已开启且“{{label:settings.logAllowedLabel}}”开启时，Phoenix 会以发起更改的管理员身份，把你通过 API 所做的更改记录到审计日志中。Phoenix 不记录读取，但即使“{{label:settings.logAllowedLabel}}”关闭，它也会记录审批决定。
 
 ## 错误 {#errors}
 
@@ -73,7 +73,7 @@
 | 不是有效 JSON | 400 | `adminError.badJson` |
 | JSON 不是对象 | 400 | `adminError.bodyNotObject` |
 
-大多数分页列表接受 `limit` 和 `offset`，两者都是大于等于 0 的整数。超过端点上限的 `limit` 会被降到该上限。如果值为负数或不是整数，Phoenix 会返回 `400` 和 `adminError.badPagination` 或 `adminError.paginationNonNegative`。[MESA 策略列表](guide:topic.adminApiMesa#list-profiles)改用游标分页。
+大多数分页列表接受 `limit` 和 `offset`，两者都是大于等于 0 的整数。如果 `limit` 超过端点上限，Phoenix 会使用该上限。如果值为负数，Phoenix 会返回 `400` 和 `adminError.paginationNonNegative`；如果值不是整数，则返回 `400` 和 `adminError.badPagination`。
 
 ## 路径中的 ID {#ids}
 

@@ -120,7 +120,7 @@ Phoenix 也有一份較長的指南，即 Phoenix MCP 技能，其中不包含�
 
 如果你把應用程式從「Home Assistant」這組 AI 工具切換到 Phoenix 的工具組，它看到的是 Phoenix 的工具名稱，而不是 Home Assistant 的。Phoenix 沒有設定整合或讀取完整日誌的工具。
 
-在 `/api/mcp` 上，Home Assistant 其他 AI 工具組中的工具不經過 Phoenix。金鑰、核准、MESA 和稽核日誌都不涵蓋它們。當兩個工具組提供同名工具時，Home Assistant 會加上前綴，例如 `phoenix-mcp__`。
+在 `/api/mcp` 上，Home Assistant 其他 AI 工具組中的工具不經過 Phoenix。金鑰、核准、護欄和稽核日誌都不涵蓋它們。當兩個工具組提供同名工具時，Home Assistant 會加上前綴，例如 `phoenix-mcp__`。
 
 ## 無法連線時 {#problems}
 

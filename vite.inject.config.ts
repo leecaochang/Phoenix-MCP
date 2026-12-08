@@ -22,7 +22,7 @@ export default defineConfig({
         entryFileNames: "phoenix-mcp-inject.js",
         // Stable files share one build-graph revision across every import and
         // the matching HA entry URL, emitted in the entry's .version asset.
-        chunkFileNames: "phoenix-mcp-inject-quickadd.js",
+        chunkFileNames: "phoenix-mcp-inject-rules.js",
         assetFileNames: "[name][extname]",
       },
     },

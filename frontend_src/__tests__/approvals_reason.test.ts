@@ -101,7 +101,7 @@ describe("friendlyReason", () => {
 describe("localizedResultErrorText", () => {
   it("localizes the stable integration revalidation error", () => {
     primeTranslations(ja.panel);
-    const error = "The integration's state, resource membership, permissions, or effective MESA profile changed after approval. Review it again.";
+    const error = "The integration's state, resource membership, permissions, or guardrails changed after approval. Review it again.";
     expect(localizedResultErrorText({
       tool_result: { content: [{ type: "text", text: error }], isError: true },
     })).toBe("承認後に統合の状態または権限が変更されました。現在のリクエストの詳細を確認して、もう一度お試しください。");

@@ -1,7 +1,7 @@
 ---
-{ "id": "window.settingsSafety", "title": "{{label:workspace.safety}}", "parent": "workspace.settings", "order": 4, "sectionKeywords": { "kill-switch": ["emergency", "stop", "disable"], "mesa-mode": ["MESA", "advisory", "enforced", "enforcement"], "data-management": ["wipe", "delete", "reset", "erase"] }, "covers": ["frontend_src/components/KillSwitch.tsx", "frontend_src/components/WipeConfirmModal.tsx"] }
+{ "id": "window.settingsSafety", "title": "{{label:workspace.safety}}", "parent": "workspace.settings", "order": 4, "sectionKeywords": { "kill-switch": ["emergency", "stop", "disable"], "data-management": ["wipe", "delete", "reset", "erase"] }, "covers": ["frontend_src/components/KillSwitch.tsx", "frontend_src/components/WipeConfirmModal.tsx"] }
 ---
-Stop Phoenix in an emergency, choose how strictly MESA protects your devices, and delete Phoenix's data.
+Stop Phoenix in an emergency and delete Phoenix's data.
 
 ## {{label:settings.killSwitchCard}} {#kill-switch}
 
@@ -10,18 +10,6 @@ Stop Phoenix in an emergency, choose how strictly MESA protects your devices, an
 While it's on, a warning button on the toolbar leads back to this switch.
 
 Related: [What the kill switch stops](guide:topic.killSwitch)
-
-## {{label:settings.mesaModeLabel}} {#mesa-mode}
-
-What MESA, Phoenix's device safety layer, does when an action breaks a profile's rules. Default: {{label:settings.mesaModeAdvisory}}.
-
-- {{label:settings.mesaModeOff}}: MESA checks nothing. Each access key's permissions and capabilities still apply.
-- {{label:settings.mesaModeAdvisory}}: most rules only warn. Privacy rules, read-only devices, and profiles set to enforce still block.
-- {{label:settings.mesaModeEnforced}}: forbidden actions are blocked, and actions that need confirmation wait for your approval.
-
-Devices with no MESA profile at any level follow a built-in baseline. Lights are allowed, locks and alarm panels are forbidden, and everything else needs approval. Imported deployment defaults replace that baseline. Add profiles before you rely on {{label:settings.mesaModeEnforced}}.
-
-Related: [MESA](guide:workspace.mesa)
 
 ## {{label:settings.dataCard}} {#data-management}
 
@@ -43,6 +31,6 @@ It keeps safety copies, the calendar change journal, dashboard resource records,
 
 Deletes every AI and decision provider account and its key. The {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and command routing lose their accounts, and {{label:settings.aiDecisionsHeading}} turns off. Phoenix also removes the voice assistant it created, unless it's Home Assistant's only assistant.
 
-### {{label:settings.wipeMesaLabel}} {#wipe-mesa}
+### {{label:settings.wipeRulesLabel}} {#wipe-rules}
 
-Deletes every MESA profile, at every level, and the suggestions you dismissed. Off by default.
+Deletes every guardrail, at every level. The starter guardrails for locks and alarm panels don't come back, so no guardrail applies afterward. It also replaces a guardrails file that Phoenix can't read. Off by default.

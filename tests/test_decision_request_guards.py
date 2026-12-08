@@ -77,7 +77,7 @@ async def home(hass, access_key_store, decision_wire):
     hass.data["_phoenix_agentcli_store"] = store
     account = await store.add("typesafe", {"api_key": "wire-secret", "model": "jev-latest"})
     await access_key_store.async_patch_settings(
-        decision_provider_id=account, command_routing_timeout_ms=5000, agentcli_routing_mode="hybrid", mesa_mode="off")
+        decision_provider_id=account, command_routing_timeout_ms=5000, agentcli_routing_mode="hybrid")
     assert await async_setup_component(hass, "homeassistant", {})
     assert await async_setup_component(hass, "conversation", {})
     registry = er.async_get(hass)

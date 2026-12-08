@@ -55,9 +55,7 @@
 
 {{label:perms.letterYellow}} 对自动化、脚本和场景是安全的：智能体可以看到它们，但无法运行它们。权限树会用“!”标记这些域。
 
-要保护触发器，请为自动化、脚本或场景设置一个设为{{label:mesa.modeConfirm}}的 MESA 策略。除非{{label:settings.mesaModeLabel}}为{{label:settings.mesaModeOff}}，否则当该模式或该策略为{{label:settings.mesaModeEnforced}}时，智能体发起的每次运行都会等待你的审批，无论其操作做什么。在{{label:settings.mesaModeAdvisory}}下，运行会直接进行。
-
-[{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions)会找出会触及风险设备的自动化、脚本和场景。
+要保护触发器，请在[{{label:workspace.guardrails}}](guide:window.guardrails)中将自动化、脚本或场景设为{{label:rules.modeConfirm}}。智能体发起的每次运行都会等待你的审批，无论其操作做什么。
 
 审批只覆盖智能体请求的实体及其组成员。如果组发生变化，智能体必须重新询问。Phoenix 不会检查场景或脚本随后做了什么。
 

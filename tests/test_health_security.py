@@ -7,7 +7,7 @@ learns), idle long-lived tokens and ones used from outside, users and administra
 the last checkup, and integrations added lately. Exposure covers trusted networks, wide proxy
 ranges, webhooks open to the internet, plain HTTP outside and no uptime monitor; Secrets finds
 credentials written into YAML by key name without ever showing them; Phoenix covers idle keys and
-OAuth sign-ins, pass-through keys that never expire, and MESA switched off. Security findings are never judged by the
+OAuth sign-ins and pass-through keys that never expire. Security findings are never judged by the
 reviewing model and reach a cloud model only with people, addresses and the names people chose
 masked, and only with evidence known to carry none of them.
 """
@@ -538,7 +538,8 @@ async def test_secrets_written_into_yaml_are_found_by_key_name_and_shown_to_the_
         assert value not in panel
 
 
-async def test_phoenix_idle_keys_open_ended_pass_through_idle_oauth_and_mesa_off(hass: HomeAssistant, tmp_path):
+async def test_phoenix_idle_keys_open_ended_pass_through_and_idle_oauth(hass: HomeAssistant, tmp_path):
+    """Phoenix findings name an idle key, a pass-through key with no end, and an idle OAuth sign-in."""
     from custom_components.phoenix_mcp.access_key_store import GlobalSettings
     from tests.runtime_fixtures import make_active_access_key, make_admin_data
 
@@ -558,16 +559,14 @@ async def test_phoenix_idle_keys_open_ended_pass_through_idle_oauth_and_mesa_off
                                          redirect_host="app.example", created_by="user1")
     grant = data.oauth_grants.list_for_key(open_ended.id)[0]
     grant.created_at = grant.last_used_at = utcnow() - timedelta(days=95)
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    data.store.get_settings.return_value = GlobalSettings()
     found = {(f.problem, f.name): f for f in await security.phoenix(_scan_ctx(hass, data))}
     assert set(found) == {("phoenix_key_unused", "Old laptop"), ("phoenix_passthrough_forever", "Pass-through"),
-                          ("phoenix_oauth_unused", "Chat app"), ("phoenix_mesa_off", "Phoenix")}
+                          ("phoenix_oauth_unused", "Chat app")}
     assert found[("phoenix_key_unused", "Old laptop")].params == {"days": 120}
     # When a pass-through key was made says nothing about its fix; when it was last used may.
     assert set(found[("phoenix_passthrough_forever", "Pass-through")].evidence) == {"last_used"}
     assert found[("phoenix_oauth_unused", "Chat app")].evidence["key"] == "Pass-through"
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="advisory")
-    assert not [f for f in await security.phoenix(_scan_ctx(hass, data)) if f.problem == "phoenix_mesa_off"]
 
 
 def test_names_people_choose_and_home_hosts_are_masked_for_a_cloud_model():

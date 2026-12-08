@@ -358,21 +358,19 @@ export function buildSkillInstall(skillUrl: string, agentKey: string): AgentBloc
 }
 
 export interface TestPrompts {
-  // A benign read that works in any MESA mode and reliably trips connection
-  // detection (any authenticated MCP call counts).
+  // A benign read that reliably trips connection detection (any authenticated MCP call counts).
   read: string;
-  // A control action, suppressed under MESA enforced mode where it may require
-  // admin confirmation and would not cleanly demonstrate the connection.
+  // A control action on the entity the wizard granted.
   action: string | null;
 }
 
-export function buildTestPrompt(friendlyName: string, mesaEnforced: boolean): TestPrompts {
+export function buildTestPrompt(friendlyName: string): TestPrompts {
   // Translated on purpose: the prompt is what the agent reads, so its language
   // is also the instruction for which language to answer in. An English prompt
   // in a Chinese panel gets an English reply.
   return {
     read: t("wizard.promptRead"),
-    action: mesaEnforced ? null : t("wizard.promptAction", { name: friendlyName }),
+    action: t("wizard.promptAction", { name: friendlyName }),
   };
 }
 

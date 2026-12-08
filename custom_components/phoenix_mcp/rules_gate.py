@@ -1,0 +1,373 @@
+"""The global rules gate on every write: Confirm queues an approval, Read-only and Hide refuse.
+
+Access keys decide who may touch what; the global rules hold every key to the owner's limits.
+Hide and Read-only already reach reads and writes through ``policy_engine.resolve``; this gate
+refuses them again for what reaches past the resolved targets (group members, every entity of a
+device) and turns Confirm into an approval. Targets are flattened and authorized before it runs.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import inspect
+import json
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from typing import TYPE_CHECKING, Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
+
+from .approval_targets import bind_targets, bound_preview, targets_bound
+from .approvals import (
+    async_create_pending_approval, create_approval_notification, fire_approval_requested_event,
+)
+from .catalog_text import diff_summary_fields
+from .const import (
+    APPROVAL_TARGETS_KEY, DOMAIN, RULE_ALLOW, RULE_APPROVED_EXECUTOR, RULE_CONFIRM, RULE_CONFIRM_CAP,
+    RULE_HIDE, RULE_READ_ONLY, RULE_STRICTNESS,
+)
+from .policy_engine import group_member_ids
+from .redaction import redact_inaccessible_entity_ids_in_text
+from .request_authority import check_request_authority
+from .rules import EffectiveRule, GlobalRules, rules_of
+from .service_targets import todo_removal_review
+
+if TYPE_CHECKING:
+    from .access_key_store import AccessKeyRecord
+    from .approvals import PendingApproval
+    from .data import PhoenixData
+
+# Executors whose saved arguments name targets an approval binds to their registry identities.
+_BOUND_EXECUTORS = frozenset({RULE_APPROVED_EXECUTOR, "HassSetVolumeRelative", "set_todo_item"})
+
+DENIED_MESSAGE = "The owner's guardrails do not allow this. No action was dispatched."
+
+
+def _rules(hass: HomeAssistant) -> GlobalRules:
+    return rules_of(hass) or GlobalRules()
+
+
+def _refusal(entity_id: str, rule: EffectiveRule) -> tuple[str, str, str]:
+    """(entity, rule, reason) for an entity its rule refuses."""
+    if rule.mode == RULE_HIDE:
+        return entity_id, f"rule:{RULE_HIDE}", f"{entity_id} is not available."
+    return entity_id, f"rule:{RULE_READ_ONLY}", f"{entity_id} is read-only: the owner's guardrails allow no changes to it."
+
+
+@dataclass
+class RuleVerdict:
+    """Per-entity outcome for one flattened write.
+
+    ``allowed`` may proceed; ``confirm`` needs an administrator's approval; ``blocked`` holds
+    (entity, rule, reason) for refusals. Text names only entities the key can read;
+    ``admin_blocked`` and ``admin_warnings`` keep it whole for an approval diff.
+    """
+
+    allowed: list[str] = field(default_factory=list)
+    confirm: list[str] = field(default_factory=list)
+    blocked: list[tuple[str, str, str]] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+    admin_blocked: list[tuple[str, str, str]] = field(default_factory=list)
+    admin_warnings: list[str] = field(default_factory=list)
+
+
+def evaluate_service_entities(
+    hass: HomeAssistant, access_key: AccessKeyRecord, entities: list[str], *, confirm_approved: bool = False,
+) -> RuleVerdict:
+    """Sort flattened entities by their rules. An approval satisfies Confirm, never a refusal."""
+    rules = _rules(hass)
+    verdict = RuleVerdict()
+    for entity_id in entities:
+        rule = rules.effective(hass, entity_id)
+        if rule.mode in (RULE_HIDE, RULE_READ_ONLY):
+            verdict.blocked.append(_refusal(entity_id, rule))
+        elif rule.mode == RULE_CONFIRM and not confirm_approved:
+            verdict.confirm.append(entity_id)
+        else:
+            verdict.allowed.append(entity_id)
+    verdict.admin_blocked = list(verdict.blocked)
+    verdict.blocked = [
+        (entity_id, name, redact_inaccessible_entity_ids_in_text(reason, access_key, hass))
+        for entity_id, name, reason in verdict.blocked
+    ]
+    return verdict
+
+
+def evaluate_service_call(
+    hass: HomeAssistant, access_key: AccessKeyRecord, entities: list[str], *, confirm_approved: bool = False,
+) -> RuleVerdict:
+    """Evaluate a write, looking through group helpers to the members it actuates.
+
+    A refused or Confirm member governs the group. The verdict names the group, never the
+    member, which the key may not be able to see.
+    """
+    verdict = evaluate_service_entities(hass, access_key, entities, confirm_approved=confirm_approved)
+    for group in [*verdict.allowed, *verdict.confirm]:
+        members = group_member_ids(group, hass)
+        if members == frozenset():
+            continue
+        member_verdict = None if members is None else evaluate_service_entities(
+            hass, access_key, sorted(members), confirm_approved=confirm_approved)
+        if member_verdict is None or member_verdict.blocked:
+            reason = (f"A member of {group} is read-only or hidden by the owner's guardrails." if member_verdict is not None
+                      else f"The members of {group} cannot be read, so it is refused.")
+            name = member_verdict.blocked[0][1] if member_verdict is not None else f"rule:{RULE_READ_ONLY}"
+            verdict.allowed = [entity_id for entity_id in verdict.allowed if entity_id != group]
+            verdict.confirm = [entity_id for entity_id in verdict.confirm if entity_id != group]
+            verdict.blocked.append((group, name, reason))
+            verdict.admin_blocked.append((group, name, reason))
+        elif member_verdict.confirm and group in verdict.allowed:
+            verdict.allowed.remove(group)
+            verdict.confirm.append(group)
+    return verdict
+
+
+def entity_rule(hass: HomeAssistant, entity_id: str) -> str:
+    """The rule an entity is held to: allow, confirm, read_only or hide. For display."""
+    return _rules(hass).effective(hass, entity_id).mode
+
+
+def confirm_preview(data: PhoenixData, access_key: AccessKeyRecord, entities: list[str]) -> list[str]:
+    """The entities a Confirm rule would hold, for a capability-approval diff whose approval covers them."""
+    if data.hass is None or not entities:
+        return []
+    return list(evaluate_service_call(data.hass, access_key, list(entities)).confirm)
+
+
+def gated_area_moves(data: PhoenixData, moves: Mapping[str, str | None]) -> list[str]:
+    """The entities whose rule an area change would loosen, which the move is then judged as.
+
+    ``moves`` maps each affected entity to its effective area after the change. The move is
+    judged under the entity's current, stricter rule; a move that tightens or keeps it is free.
+    """
+    hass = data.hass
+    if hass is None:
+        return sorted(moves)
+    rules = _rules(hass)
+    loosening = []
+    for entity_id, after in moves.items():
+        before = rules.effective(hass, entity_id)
+        moved = rules.effective(hass, entity_id, area_id=after)
+        if RULE_STRICTNESS[moved.mode] < RULE_STRICTNESS[before.mode]:
+            loosening.append(entity_id)
+    return sorted(loosening)
+
+
+def unresolved_context_refused(
+    data: PhoenixData, device_id: str | None = None, integration: str | None = None,
+) -> bool:
+    """Whether a write with no registry entity to judge is refused by the rules.
+
+    It is judged by the device's own rule, or the integration's, and any rule but Allow
+    refuses, since no entity carries a Confirm through to an approval.
+    """
+    hass = data.hass
+    if hass is None:
+        return True
+    rules = _rules(hass)
+    if rules.unreadable is not None:
+        return True
+    if device_id is not None:
+        return rules.effective_for_device(hass, device_id).mode != RULE_ALLOW
+    if integration is not None:
+        return (rules.own_rule("integrations", integration) or RULE_ALLOW) != RULE_ALLOW
+    return False
+
+
+@dataclass
+class RegistryDecision:
+    """The rules' verdict for one registry action on one entity."""
+
+    decision: str  # "allow" | "confirm" | "deny"
+    rule: str
+    reason: str
+    warnings: list[str] = field(default_factory=list)
+    effective_rule: dict[str, Any] | None = None
+    profile_fingerprint: str | None = None
+    raw_reason: str | None = None
+
+    @property
+    def admin_rule(self) -> dict[str, Any] | None:
+        """``effective_rule`` for an approval diff; rules carry no text that needs redacting."""
+        return self.effective_rule
+
+    @property
+    def admin_reason(self) -> str:
+        """``reason`` for an approval diff, naming every entity."""
+        return self.reason if self.raw_reason is None else self.raw_reason
+
+    @property
+    def admin_warnings(self) -> list[str]:
+        """``warnings`` for an approval diff."""
+        return list(self.warnings)
+
+
+def evaluate_registry_action(
+    data: PhoenixData, access_key: AccessKeyRecord, entity_id: str, *, action: str,
+    registry_domain: str = "entity_registry",
+) -> RegistryDecision:
+    """Judge a registry action (rename, delete, enable, disable, area move) on one entity.
+
+    The fingerprint covers the rule and where it is set, so an approval satisfies only the
+    rule it previewed. Reasons name only entities the key can read.
+    """
+    rules = data.rules
+    if not rules.has_rules():
+        # No rule anywhere: nothing to look up, and nothing a fingerprint must pin.
+        return RegistryDecision(decision="allow", rule=f"rule:{RULE_ALLOW}", reason=f"{registry_domain} {action} is allowed.",
+                                effective_rule={"action": f"{registry_domain}.{action}", "rule": RULE_ALLOW,
+                                                "level": None, "key": None, "fingerprint": None})
+    hass = data.hass
+    if hass is None:
+        raise RuntimeError("guardrails cannot be judged without Home Assistant")
+    rule = rules.effective(hass, entity_id)
+    fingerprint = hashlib.sha256(json.dumps(
+        {"entity": entity_id, "mode": rule.mode, "level": rule.level, "key": rule.key}, sort_keys=True,
+    ).encode()).hexdigest()
+    effective = {"action": f"{registry_domain}.{action}", "rule": rule.mode, "level": rule.level,
+                 "key": rule.key, "fingerprint": fingerprint[:16]}
+    if rule.mode in (RULE_HIDE, RULE_READ_ONLY):
+        _entity, name, reason = _refusal(entity_id, rule)
+        return RegistryDecision(
+            decision="deny", rule=name, reason=redact_inaccessible_entity_ids_in_text(reason, access_key, hass),
+            effective_rule=effective, profile_fingerprint=fingerprint, raw_reason=reason)
+    if rule.mode == RULE_CONFIRM:
+        reason = f"{registry_domain} {action} on {entity_id} needs approval under the owner's guardrails."
+        return RegistryDecision(
+            decision="confirm", rule=f"rule:{RULE_CONFIRM}",
+            reason=redact_inaccessible_entity_ids_in_text(reason, access_key, hass),
+            effective_rule=effective, profile_fingerprint=fingerprint, raw_reason=reason)
+    return RegistryDecision(decision="allow", rule=f"rule:{RULE_ALLOW}", reason=f"{registry_domain} {action} is allowed.",
+                            effective_rule=effective, profile_fingerprint=fingerprint)
+
+
+def build_rules_service_diff(
+    domain: str, service: str, service_data: dict[str, Any], verdict: RuleVerdict,
+    service_data_by_entity: dict[str, dict[str, Any]] | None = None, todo_review: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The service_preview diff of an approval a Confirm rule asked for."""
+    preview: dict[str, Any] = {
+        "domain": domain,
+        "service": service,
+        "resolved_entity_ids": list(verdict.confirm + verdict.allowed),
+        "service_data": dict(service_data),
+        "rules": {
+            "confirm_entities": list(verdict.confirm),
+            "allowed_entities": list(verdict.allowed),
+            "blocked": [{"entity_id": e, "rule": r, "reason": reason} for e, r, reason in verdict.admin_blocked],
+        },
+    }
+    if service_data_by_entity is not None:
+        preview["service_data_by_entity"] = {
+            entity_id: dict(service_data_by_entity[entity_id]) for entity_id in verdict.confirm + verdict.allowed
+        }
+    preview.update(todo_review or {})
+    return {
+        "kind": "service_preview",
+        **diff_summary_fields("rules_service", domain=domain, service=service),
+        "target": {"type": "service", "id": f"{domain}.{service}", "label": f"{domain}.{service}"},
+        "preview": preview,
+    }
+
+
+@dataclass
+class GateOutcome:
+    """Result of applying the rules to one write."""
+
+    decision: str  # "allow" | "deny" | "pending"
+    entities: list[str] = field(default_factory=list)
+    approval: PendingApproval | None = None
+    blocked: list[tuple[str, str, str]] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
+async def async_apply_rules_to_call(
+    hass: HomeAssistant,
+    data: PhoenixData,
+    access_key: AccessKeyRecord,
+    *,
+    domain: str,
+    service: str,
+    service_data: dict[str, Any],
+    entities: list[str],
+    request_id: str,
+    client_ip: str | None,
+    confirm_approved: bool = False,
+    approval_tool_name: str = RULE_APPROVED_EXECUTOR,
+    approval_args: dict[str, Any] | None = None,
+    approval_diff: dict[str, Any] | Callable[[], Any] | None = None,
+    require_all: bool = False,
+    service_data_by_entity: dict[str, dict[str, Any]] | None = None,
+) -> GateOutcome:
+    """Apply the rules to an already-flattened, Phoenix-permitted entity list.
+
+    allow: proceed with ``outcome.entities``, a subset of the input. deny: nothing may run.
+    pending: an approval was created. ``require_all`` makes it all-or-nothing, and
+    ``approval_diff`` may be a zero-argument builder, read only when an approval is created.
+    """
+    verdict = evaluate_service_call(hass, access_key, entities, confirm_approved=confirm_approved)
+    if require_all and verdict.blocked:
+        return GateOutcome(decision="deny", blocked=verdict.blocked)
+    if verdict.confirm:
+        rules_diff = build_rules_service_diff(
+            domain, service, service_data, verdict, service_data_by_entity=service_data_by_entity,
+            todo_review=todo_removal_review(hass, domain, service, service_data, verdict.confirm + verdict.allowed))
+        supplied: Any = approval_diff() if callable(approval_diff) else approval_diff
+        if inspect.isawaitable(supplied):
+            supplied = await supplied
+        if supplied is None:
+            diff = rules_diff
+        else:
+            diff = dict(supplied)
+            diff["preview"] = {**(diff.get("preview") or {}), "rules": rules_diff["preview"]["rules"]}
+        targets = verdict.confirm + verdict.allowed
+        saved_args = dict(approval_args) if approval_args is not None else {
+            "domain": domain, "service": service, "service_data": dict(service_data), "entity_id": list(targets)}
+        if approval_tool_name in _BOUND_EXECUTORS:
+            if APPROVAL_TARGETS_KEY not in saved_args:
+                saved_args = bind_targets(saved_args, targets, hass)
+                if not targets_bound(saved_args):
+                    registry = er.async_get(hass)
+                    unbound = [(entity_id, "rule:confirm_unbound",
+                                "Needs approval, but has no registry entry an approval can be bound to.")
+                               for entity_id in targets if registry.async_get(entity_id) is None]
+                    return GateOutcome(decision="deny", blocked=[*verdict.blocked, *unbound])
+            diff = bound_preview(diff, saved_args)
+        approval = await async_create_rule_approval(
+            hass, data, access_key, args=saved_args, diff=diff, request_id=request_id, client_ip=client_ip,
+            tool_name=approval_tool_name)
+        return GateOutcome(decision="pending", approval=approval, blocked=verdict.blocked)
+    if not verdict.allowed:
+        return GateOutcome(decision="deny", blocked=verdict.blocked)
+    return GateOutcome(decision="allow", entities=verdict.allowed, blocked=verdict.blocked)
+
+
+async def async_create_rule_approval(
+    hass: HomeAssistant, data: PhoenixData, access_key: AccessKeyRecord, *, args: dict[str, Any],
+    diff: dict[str, Any], request_id: str, client_ip: str | None, tool_name: str = RULE_APPROVED_EXECUTOR,
+) -> PendingApproval:
+    """Queue the approval a Confirm rule asked for; its executor re-runs the exact saved action."""
+    async with data.store.async_lock:
+        # A request whose key, runtime or policy changed while it waited queues nothing.
+        check_request_authority()
+        approval = await async_create_pending_approval(
+            data.store, access_key_id=access_key.id, access_key_name=access_key.name, tool_name=tool_name,
+            cap_name=RULE_CONFIRM_CAP, args=args, diff=diff, request_id=request_id, client_ip=client_ip,
+            access_key=access_key)
+    create_approval_notification(hass, approval)
+    fire_approval_requested_event(hass, approval)
+    return approval
+
+
+def fire_rule_blocked_event(hass: HomeAssistant, access_key: AccessKeyRecord, blocked: list[tuple[str, str, str]]) -> None:
+    """Fire phoenix_mcp_rule_blocked for each entity a rule refused, for automations to follow."""
+    for entity_id, rule, _reason in blocked:
+        hass.bus.async_fire(f"{DOMAIN}_rule_blocked", {
+            "access_key_id": access_key.id,
+            "access_key_name": access_key.name,
+            "entity_id": entity_id,
+            "rule_applied": rule,
+            "timestamp": dt_util.utcnow().isoformat(),
+        })

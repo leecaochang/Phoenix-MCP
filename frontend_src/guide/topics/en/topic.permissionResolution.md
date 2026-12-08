@@ -55,7 +55,7 @@ An automation, script, or scene runs as Home Assistant, not as the agent. So {{l
 
 {{label:perms.letterYellow}} is safe for automations, scripts, and scenes: the agent can see them but can't run them. The tree marks these domains with "!".
 
-To guard a trigger, give the automation, script, or scene a MESA profile set to {{label:mesa.modeConfirm}}. Unless {{label:settings.mesaModeLabel}} is {{label:settings.mesaModeOff}}, each run an agent starts waits for your approval when the mode or that profile is {{label:settings.mesaModeEnforced}}, whatever its actions do. Under {{label:settings.mesaModeAdvisory}}, the run goes ahead. [{{label:mesa.suggestTitle}}](guide:window.mesaSuggestions) finds the automations, scripts, and scenes that reach risky devices.
+To guard a trigger, set the automation, script, or scene to {{label:rules.modeConfirm}} in [{{label:workspace.guardrails}}](guide:window.guardrails). Each run an agent starts waits for your approval, whatever its actions do.
 
 An approval covers only the entities the agent asked for, and their group members. If the group changes, the agent must ask again. Phoenix doesn't check what a scene or script then does.
 

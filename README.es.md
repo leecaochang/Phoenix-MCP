@@ -11,7 +11,7 @@
 
 Phoenix MCP funciona de forma distinta a otros servidores MCP para Home Assistant. En lugar de empezar con acceso total, empieza sin ninguno. Creas una clave de acceso para cada tarea, y esa clave solo puede alcanzar las herramientas y entidades que elijas. Para un agente, una entidad a la que no puede acceder se ve igual que una que no existe.
 
-Una capa de seguridad adicional, [MESA](https://github.com/leecaochang/mesa-core), puede exigir confirmación para una entidad o dejarla fuera de alcance, sea lo que sea que permita una clave de acceso. Los agentes nunca necesitan un token de acceso de larga duración (LLAT), que les daría acceso completo a tu cuenta.
+Las barreras de protección pueden exigir confirmación para una entidad, un dispositivo, un área o una integración, dejarlos en solo lectura u ocultarlos a todos los agentes, sea lo que sea que permita una clave de acceso. Los agentes nunca necesitan un token de acceso de larga duración (LLAT), que les daría acceso completo a tu cuenta.
 
 - Los cambios se pueden previsualizar y aprobar antes, y la mayoría se pueden deshacer.
 - Diseñado para minimizar las llamadas a herramientas, de modo que las consultas complejas terminan más rápido.
@@ -25,7 +25,7 @@ Una capa de seguridad adicional, [MESA](https://github.com/leecaochang/mesa-core
 
 Phoenix MCP se ejecuta por completo dentro de Home Assistant, sin ningún servicio aparte que desplegar. Funciona con 27 proveedores de API, incluidos servidores locales como Ollama, llama.cpp y vLLM, y el panel está disponible en 16 idiomas.
 
-Una configuración guiada te lleva de la instalación a un agente en funcionamiento en pocos minutos. Detrás hay 184 herramientas para leer, controlar y crear tu configuración. El panel usa una interfaz de ventanas familiar. La documentación completa está integrada.
+Una configuración guiada te lleva de la instalación a un agente en funcionamiento en pocos minutos. Detrás hay 178 herramientas para leer, controlar y crear tu configuración. El panel usa una interfaz de ventanas familiar. La documentación completa está integrada.
 
 ## Capturas de pantalla
 

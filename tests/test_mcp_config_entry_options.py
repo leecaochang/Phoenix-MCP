@@ -32,6 +32,7 @@ from custom_components.phoenix_mcp.tool_catalog import _EXECUTOR_REGISTRY
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 from custom_components.phoenix_mcp.helpers import content_hash
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.tools.helper import _build_diff_set_config_entry_options
 
 def _access_key(**caps) -> AccessKeyRecord:
@@ -58,9 +59,9 @@ def _config_entry_entity(hass: HomeAssistant, entry: MockConfigEntry) -> str:
 
 
 def _flow_data() -> MagicMock:
-    """Runtime data for tests about the flow: MESA's profile holds no reason text."""
+    """Runtime data for tests about the flow, with no guardrails set."""
     data = MagicMock()
-    data.mesa.resolver.explain.return_value.effective_profile.operational_boundaries.control_reason = None
+    data.rules = GlobalRules()
     return data
 
 
@@ -612,7 +613,7 @@ class TestScope:
 
     async def test_an_entry_owning_a_hidden_entity_creates_no_approval(self, hass, helper_entry):
         key = self._key(PermissionTree(entities={"sensor.other": PermissionNode(state="GREEN")}))
-        with patch("custom_components.phoenix_mcp.tools.helper._helper_mesa_approval_gate", AsyncMock()) as gate:
+        with patch("custom_components.phoenix_mcp.tools.helper._helper_rule_approval_gate", AsyncMock()) as gate:
             _, outcome, _ = await _call(
                 "set_helper_settings", {"entry_id": "helper1", "settings": {"hysteresis": 1.0}}, key, hass)
         assert outcome == "not_found"

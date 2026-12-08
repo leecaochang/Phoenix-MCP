@@ -55,7 +55,7 @@ function structuredErrorText(value: unknown): string | null {
 /** Pull one concise tool error out of a resolved approval's saved result.
  *
  * A failure may be saved as a JSON document holding the short `error` plus
- * complete MESA explanations. Summary must extract the sentence, never render
+ * complete guardrail explanations. Summary must extract the sentence, never render
  * that diagnostic document as prose; Details retains it verbatim.
  */
 export function extractResultErrorText(result: unknown): string | null {
@@ -82,7 +82,7 @@ export function extractResultErrorText(result: unknown): string | null {
 }
 
 const LOCALIZED_EXECUTOR_ERRORS: Readonly<Record<string, string>> = {
-  "The integration's state, resource membership, permissions, or effective MESA profile changed after approval. Review it again.":
+  "The integration's state, resource membership, permissions, or guardrails changed after approval. Review it again.":
     "approvalSummary.history.error.integrationChanged",
   "The integration logger set, override, or visibility changed after approval. Review it again.":
     "approvalSummary.history.error.integrationLoggerChanged",

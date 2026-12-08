@@ -210,7 +210,7 @@ Renaming a key changes the display name of its sensors and device in Home Assist
 
 - Unlinks the key from {{label:settings.assistCard}}, {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and {{label:settings.aiDecisionsHeading}}.
 - Removes any Assist pipeline and any {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or {{label:settings.aiDecisionsHeading}} entity that Phoenix created for the key.
-- Cancels the key's queued approvals and releases its MESA leases.
+- Cancels the key's queued approvals.
 - Drops its rate-limit state and request counters, and removes its sensors.
 - Ends every OAuth sign-in of the key.
 - Fires the `phoenix_mcp_access_key_revoked` event with `access_key_id`, `access_key_name`, `revoked_by`, and `timestamp`.
@@ -326,7 +326,9 @@ Related: [OAuth sign-in for apps](guide:topic.connecting#oauth), [Agent endpoint
 | `outcome` | One of `allowed`, `denied`, `not_found`, `rate_limited`, `not_implemented`, `invalid_request`, `pending_approval`, `cancelled`, `unknown`. |
 | `ip` | Matches rows whose client IP contains this text. |
 
-Each row has `request_id`, `timestamp`, `access_key_id`, `access_key_name`, `method`, `resource`, `outcome`, `client_ip`, and `pass_through`. When set, a row also has `payload`, `mesa_advisory`, `preset`, `stale_tools_advisory`, `ha_user_id`, and `originating_access_key_id`.
+Each row has `request_id`, `timestamp`, `access_key_id`, `access_key_name`, `method`, `resource`, `outcome`, `client_ip`, and `pass_through`. A row might also have `payload`, `preset`, `stale_tools_advisory`, `ha_user_id`, and `originating_access_key_id`.
+
+A row that an earlier version of Phoenix wrote might also have `mesa_advisory`, which Phoenix no longer sets.
 
 A row for a request from an OAuth sign-in also has `oauth_app`, with that sign-in's `name` and `host`.
 

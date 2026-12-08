@@ -19,7 +19,7 @@ from homeassistant.util.dt import as_utc
 from ..access_key_store import GlobalSettings
 from ..const import ADMIN_BODY_READ_TIMEOUT_SECONDS, DOMAIN, MAX_REQUEST_BODY_BYTES, RUNTIME_READY_KEY
 from ..data import PhoenixData
-from ..durable_storage import MesaSaveError
+from ..rules import RulesSaveError
 from ..helpers import read_bounded_body
 from ..tool_input import parse_json_body
 from ..view_base import _err
@@ -75,11 +75,11 @@ def _admin_only(method: Callable, *, ready_required: bool) -> Callable:
             )
         try:
             return await method(self, request, **kwargs)
-        except MesaSaveError:
-            # One place for every profile write: the runtime has already returned
-            # to the stored policy, so the operator is told the change did not land.
-            _LOGGER.error("Admin %s %s could not save MESA profiles rid=%s", request.method, request.path, request_id)
-            return _err("service_unavailable", "The MESA change could not be saved.", 503, request_id, key="mesaSaveFailed")
+        except RulesSaveError:
+            # Memory still holds the rules on disk, so the operator is told the change did not land.
+            _LOGGER.error("Admin %s %s could not save the rules rid=%s", request.method, request.path, request_id)
+            return _err("service_unavailable", "The rule could not be saved, so the previous rules still apply.",
+                        503, request_id, key="rulesSaveFailed")
         except KeyError:
             # The entry unloaded while the handler awaited: answer as a request arriving after it.
             if DOMAIN in self.hass.data:

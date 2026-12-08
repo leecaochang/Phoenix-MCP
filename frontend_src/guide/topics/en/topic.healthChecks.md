@@ -65,7 +65,7 @@ If a device has no area, Home Assistant leaves it out of area commands, cards, a
 
 If a device has no entities, not even disabled ones, it does nothing in Home Assistant. It's usually left over from removing or re-pairing a device. Phoenix skips hubs, devices with child devices, and devices whose integration isn't running. If the device's integration can remove devices, select **{{label:health.removeOne}}** and approve the request.
 
-If MESA is {{label:settings.mesaModeEnforced}}, or the device has its own MESA profile, remove the device in Home Assistant instead. MESA blocks the removal because the device has no entity for it to check.
+If a guardrail other than {{label:rules.modeAllow}} applies to the device, remove the device in Home Assistant instead. A device with no entities can't wait for your approval, so the guardrail refuses the removal.
 
 If a sensor has a unit but no device class, Home Assistant can't show its value in another unit. The agent sets one of the device classes that unit allows, and changes nothing else.
 
@@ -161,7 +161,7 @@ If a lock, cover, valve, alarm panel, vacuum, or lawn mower takes more than an h
 
 Each finding says how long the state has lasted, based on Home Assistant's history. For an entity the Recorder leaves out, the time counts from its last change, which a Home Assistant restart resets.
 
-Phoenix also checks devices that MESA prohibits, but the agent can't see their findings.
+Phoenix also checks devices that a guardrail hides, but the agent can't see their findings.
 
 Phoenix checks these states only when you start a scan, so it isn't an alarm system. To hear about smoke or a leak as it happens, use an automation or an alert.
 

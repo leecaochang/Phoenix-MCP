@@ -43,7 +43,7 @@
 
 标题下方的行显示正在使用的访问密钥、提供商和模型。选择其三角形可更改它们。
 
-- **{{label:agentchat.accessKey}}**：智能体只能做此密钥的权限和能力允许的事，MESA 照常适用。
+- **{{label:agentchat.accessKey}}**：智能体只能做此密钥的权限和能力允许的事，护栏照常适用。
 - **{{label:agentchat.provider}}**：运行智能体的 AI 提供商账户。
 - **{{label:agentchat.model}}**：要使用的模型，来自该账户的列表。无法使用工具的模型会灰显。
 - **{{label:agentchat.thinking}}** 和 **{{label:agentchat.temperature}}**：仅在模型提供它们时显示。{{label:agentchat.thinking}}从模型自己的默认级别开始。只有模型能停止思考时才提供{{label:agentchat.levelOff}}。**{{label:agentchat.temperature}}**留空表示使用提供商的默认值。

@@ -7,7 +7,7 @@ added since the last checkup or within the Recorder's window, integrations added
 restarts. Exposure reads how Home Assistant can be reached: trusted networks, proxy ranges, webhook
 triggers open to the internet, an outside address without encryption, and whether anything outside
 watches that it is up. Secrets reads the YAML files for credentials written in place of a !secret.
-Phoenix reads its own access keys, OAuth sign-ins and MESA. Every read uses Home Assistant's
+Phoenix reads its own access keys and OAuth sign-ins. Every read uses Home Assistant's
 supported interfaces; nothing replaces its code.
 
 These findings name users, sign-in addresses and tokens, so the reviewing model never judges them,
@@ -30,7 +30,6 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
 from ..helpers import log_fail_open
-from ..const import MESA_MODE_OFF
 from ..log_read import SystemLogUnavailableError, collect_log_entries
 from ..recorder_queries import read_events, read_recorder_runs
 from ..ws_dispatch import WsDispatchError, async_ws_command
@@ -873,7 +872,7 @@ def _idle_days(ctx: ScanContext, last: datetime | None, created: datetime) -> in
 
 async def phoenix(ctx: ScanContext) -> list[Finding]:
     """Phoenix's own access: keys nobody used lately, pass-through keys that never expire, OAuth
-    sign-ins nobody used lately, and MESA switched off."""
+    sign-ins nobody used lately."""
     data = ctx.data
     findings: list[Finding] = []
     for key in data.store.list_access_keys():
@@ -905,9 +904,6 @@ async def phoenix(ctx: ScanContext) -> list[Finding]:
                     evidence={"key": key.name, "host": grant.redirect_host, "created": _iso(grant.created_at),
                               "last_used": _iso(grant.last_used_at)},
                     fix=security_fix("revoke_oauth", grant.id)))
-    if data.store.get_settings().mesa_mode == MESA_MODE_OFF:
-        findings.append(Finding(PHOENIX, "phoenix_mesa_off", "medium", "system", "mesa", "Phoenix",
-                                fix=security_fix("mesa_on", "mesa")))
     return findings
 
 

@@ -45,7 +45,7 @@
 
 工具栏显示适用于此发现的操作。对于包含多个发现的一行，其操作会一次应用于所有这些发现。
 
-- 选择 **{{label:health.toolAsk}}**，让健康检查智能体提出修复方案供你批准；如果 Phoenix 没有修复方式，则由它解释该发现。对于 MESA 禁止的设备，智能体看不到该发现，请自行修复。
+- 选择 **{{label:health.toolAsk}}**，让健康检查智能体提出修复方案供你批准；如果 Phoenix 没有修复方式，则由它解释该发现。护栏隐藏的设备，智能体看不到，请自行修复其发现。
 - 要自己修复，请选择 **{{label:health.toolOpenInHa}}**。对于 Phoenix 自己的访问密钥，**{{label:health.viewAccessKey}}** 会在{{label:shell.tabAccessKeys}}中打开该密钥。
 - 自己修复之后，选择 **{{label:health.checkAgain}}** 再次扫描此发现所在的类别。如果健康检查访问已关闭，它会先请你开启。
 - 修复加入队列后，**{{label:health.reviewApproval}}** 会在{{label:shell.tabApprovals}}中打开它的请求。

@@ -92,15 +92,13 @@ _ENGLISH_ONLY_STYLE_LABELS = {
 }
 
 KEEP_ENGLISH: dict[str, tuple[str, ...]] = {
-    # The MESA enum values and the permission states (READ/WRITE/DENY/INHERIT) are
+    # The guardrail modes and the permission states (READ/WRITE/DENY/INHERIT) are
     # translated, not kept English. Home Assistant itself translates entity states
     # for display while hass.states keeps the English slug, so "translate the
     # label, leave the raw value raw" is the HA-native pattern.
     #
     # Proper nouns with nothing to translate.
     "proper nouns": (
-        "panel.shell.tabMesa",
-        "panel.audit.rowMesa",
         "panel.workspace.homeAssistant",
         "notification.approval.title",
         "config.step.user.title",
@@ -196,7 +194,6 @@ ALLOW_IDENTICAL = frozenset({
     "panel.approvals.previewEntityNamed",  # "{name} ({id})": placeholders and brackets only
     "panel.health.askItem",           # "{name} ({ref})": placeholders and brackets only
     "panel.perms.colId",              # "ID"
-    "panel.mesa.colId",               # "ID"
     "panel.health.exportColId",       # "ID"
     "panel.accessKeys.namePlaceholder",   # "my_access_key", a literal example value
     "panel.changes.typeEsphomeYaml",  # "ESPHome YAML": a product name plus a format name
@@ -247,7 +244,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
         "panel.health.colApp",  # "App", as this language names an app
         "panel.health.colProcessor",  # "Processor (%)", the same word in this language
-        "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as Danish writes it
@@ -272,8 +268,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.changes.typeLabel",  # "Label", Home Assistant's Danish term
         "panel.health.excludeKindLabel",  # "Label", Home Assistant's Danish term
         "panel.selectBy.menu",  # "Filter", the same word in this language
-        "panel.mesa.colSignal",  # "Signal"
-        "panel.mesa.colTags",  # "Tags"
         "panel.guide.title",  # "Guide", the same word in this language
         # Bare templates and shared technical fragments with no prose to translate.
         "panel.accessKeys.secondsShort",  # "{n}s", the seconds unit is "s" in Danish
@@ -297,17 +291,11 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.approvals.energyGas",  # "Gas"
         "panel.approvals.metaStatus",  # "Status"
         "panel.changes.colType",  # "Type"
-        "panel.mesa.colAppliesTo",  # "Type"
         "panel.changes.typeBlueprint",  # "Blueprint"
         "panel.changes.typeScene",  # "Scene"
         "panel.changes.typeScript",  # "Script"
         "panel.common.diff",  # "Diff"
         "panel.conversations.modelLabel",  # "Model"
-        "panel.mesa.countIntegration.one",  # "{count} integration", the singular form
-        "panel.mesa.privNormal",  # "Normal"
-        "panel.mesa.scopeLabelIntegration",  # "Integration"
-        "panel.mesaSuggestion.noun.scene",  # "scene"
-        "panel.mesaSuggestion.noun.script",  # "script"
         "panel.perms.colType",  # "Type"
         "panel.routing.accountModel",  # "Model for {name}", correct Danish with the placeholder kept
         "panel.selectBy.integration",  # "Integration"
@@ -323,7 +311,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     }),
     "de": frozenset({
         "panel.health.colApp",  # "App", as this language names an app
-        "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as German writes it
@@ -350,9 +337,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.selectBy.menu",  # "Filter", the same word in this language
         "panel.workspace.horizontal",  # "Horizontal"
         "panel.changes.typeLabel",  # "Label"
-        "panel.mesa.colName",  # "Name"
-        "panel.mesa.colSignal",  # "Signal"
-        "panel.mesa.colTags",  # "Tags"
         # Product names kept in English, as the localized READMEs do.
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
         "panel.conversations.source.home_companion",  # "Home Companion", a Phoenix product name
@@ -378,9 +362,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.changes.typeBlueprint",         # "Blueprint"
         "panel.changes.typeDashboard",         # "Dashboard"
         "panel.common.diff",                   # "Diff"
-        "panel.mesa.costTrivial",              # "Trivial"
-        "panel.mesa.privNormal",               # "Normal"
-        "panel.mesa.scopeLabelIntegration",    # "Integration"
         "panel.perms.colName",                 # "Name"
         "panel.selectBy.integration",          # "Integration"
         "panel.selectBy.label",                # "Label"
@@ -440,11 +421,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.approvals.detailTabArgs",       # "Arguments", the French word
         "panel.settings.agentcliRegionCa",  # Region name or label spelled the same as English in this language.
         "panel.agentchat.title",  # "Agent Chat", a Phoenix product name
-        "panel.mesa.roleCondition",  # "condition", Home Assistant's French term
-        "panel.mesa.roleAction",  # "action", Home Assistant's French term
+        "panel.approvals.previewRoleCondition",  # "condition", Home Assistant's French term
+        "panel.approvals.previewRoleAction",  # "action", Home Assistant's French term
         "panel.caps.cap_notify.label",  # "Notifications"
-        "panel.mesa.colSignal",  # "Signal"
-        "panel.mesa.colSource",  # "Source"
         "panel.guide.title",  # "Guide", the same word in this language
         # Product names kept in English, as the localized READMEs do.
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
@@ -459,9 +438,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.approvalSummary.named.kind.script",  # HA entity type: "script"
         "panel.changes.typeBlueprint",              # HA term: "Blueprint"
         "panel.changes.typeScript",                 # "Script"
-        "panel.mesa.privNormal",                    # privacy level, masculine
-        "panel.mesa.privPublic",                    # privacy level
-        "panel.mesaSuggestion.noun.script",         # "script"
         "panel.notifications.title",                # "Notifications"
         "panel.accessKeys.expiryMinutes",               # "Minutes"
         "panel.version.loc.section",                # "section {index}"
@@ -469,7 +445,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.expiryMinutes",               # "Minutes"
     }),
     "es": frozenset({
-        "panel.mesa.groupControl",  # "Control", the same word in this language
         "panel.health.colApp",  # "App", as this language names an app
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -503,12 +478,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.approvals.energyGas",
         "panel.approvals.energySolar",
         "panel.changes.typeScript",
-        "panel.mesa.archiveNone",
-        "panel.mesa.costTrivial",
-        "panel.mesa.fieldReversible",
-        "panel.mesa.no",
-        "panel.mesa.privNormal",
-        "panel.mesaSuggestion.noun.script",
+        "panel.common.no",
         "panel.settings.providerOllamaLocal",
         "panel.accessKeys.cardPersona",
         "panel.wizard.stepPersona",
@@ -543,7 +513,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         # Italian shares these with English as loanwords, HA terms, product
         # names, and bare separator/template fragments. Each is a genuine
         # cognate or machine value, not an untranslated sentence.
-        "panel.mesa.countArea.one",         # "{count} area" is a genuine cognate
         "panel.agentchat.approvalReason",      # " - {reason}", a bare separator fragment
         "panel.agentchat.levelMax",            # "Max", the standard Italian abbreviation
         "panel.agentchat.title",               # "Agent Chat", a product name
@@ -553,9 +522,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.caps.cap_backup.label",         # "Backup"
         "panel.changes.typeFile",              # "File", the same word in Italian
         "panel.changes.typeScript",            # "Script"
-        "panel.mesa.no",                       # "No", the boolean answer
-        "panel.mesa.scopeLabelArea",           # "Area"
-        "panel.mesaSuggestion.noun.script",    # "script"
+        "panel.common.no",                       # "No", the boolean answer
+        "panel.rules.levelArea",           # "Area"
         "panel.selectBy.area",                 # "Area"
         "panel.settings.agentcliCard",         # "Agent Chat", a product name
         "panel.settings.languageAuto",         # "Auto", HA Italian's own label
@@ -591,7 +559,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     }),
     "nb": frozenset({
         "panel.health.colApp",  # "App", as this language names an app
-        "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.replacementFor",  # the same word in this language
@@ -608,7 +575,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.settings.agentcliRegionIn",  # Region name or label spelled the same as English in this language.
         "panel.settings.agentcliRegionJp",  # Region name or label spelled the same as English in this language.
         "panel.selectBy.menu",  # "Filter", the same word in this language
-        "panel.mesa.colSignal",  # "Signal"
         # Bare templates and shared technical fragments with no prose to translate.
         "panel.accessKeys.secondsShort",  # "{n}s", the seconds unit is "s" in Norwegian
         "panel.agentchat.approvalReason",  # " - {reason}", a bare separator fragment
@@ -628,11 +594,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.approvalSummary.named.kind.scene",  # "scene", the HA entity type
         "panel.approvals.metaStatus",  # "Status"
         "panel.changes.colType",  # "Type"
-        "panel.mesa.colAppliesTo",  # "Type"
         "panel.changes.typeScene",  # "Scene"
         "panel.common.diff",  # "Diff"
-        "panel.mesa.privNormal",  # "Normal"
-        "panel.mesaSuggestion.noun.scene",  # "scene"
         "panel.perms.colType",  # "Type"
         "panel.settings.agentcliRegion",  # "Region"
         "panel.settings.agentcliRegionGlobal",  # "Global"
@@ -643,7 +606,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
-        "panel.mesa.groupEffect",  # "Effect", the same word in this language
         "panel.health.colApp",  # "App", as this language names an app
         "panel.health.colProcessor",  # "Processor (%)", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
@@ -666,10 +628,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.settings.colorTheme.aubergine",  # "Aubergine", the color's own name in this language
         "entity.sensor.status.name",  # "Status", the same word in this language
         "panel.settings.agentcliRegionCa",  # Region name or label spelled the same as English in this language.
-        "panel.mesa.colAppliesTo",  # "Type", the same word in this language
         "panel.settings.agentcliRegionIn",  # Region name or label spelled the same as English in this language.
         "panel.settings.agentcliRegionJp",  # Region name or label spelled the same as English in this language.
-        "panel.mesa.roleTrigger",  # "trigger", Home Assistant's Dutch term
+        "panel.approvals.previewRoleTrigger",  # "trigger", Home Assistant's Dutch term
         "panel.selectBy.menu",  # "Filter", the same word in this language
         "panel.changes.colName",               # "Item", the Dutch loanword
         "panel.settings.colAccount",  # "Account"
@@ -677,7 +638,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.health.placesColProvider",  # "Provider"
         "panel.settings.privacySection",  # "Privacy"
         "panel.changes.typeLabel",  # "Label"
-        "panel.mesa.colTags",  # "Tags"
         "panel.shell.help",  # "Help", the usual Dutch interface term
         "panel.logs.filters",  # "Filters", also Dutch
         "panel.logs.filtersCount",  # "Filters ({count})", also Dutch
@@ -715,7 +675,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.changes.typeHelper",            # "Helper"
         "panel.changes.typeScript",            # "Script"
         "panel.common.diff",                   # "Diff"
-        "panel.mesaSuggestion.noun.script",    # "script"
         "panel.perms.colType",                 # "Type"
         "panel.selectBy.label",                # "Label"
         "panel.settings.agentcliCard",         # "Agent Chat", a product name
@@ -787,7 +746,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "sv": frozenset({
         "panel.health.colApp",  # "App", as this language names an app
         "panel.health.colProcessor",  # "Processor (%)", the same word in this language
-        "panel.mesa.originHybrid",  # "Hybrid", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceIntegrationEntry",  # "Integration", as Swedish writes it
@@ -801,7 +759,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "entity.sensor.status.name",  # "Status", the same word in this language
         "panel.settings.agentcliRegionJp",  # Region name or label spelled the same as English in this language.
         "panel.selectBy.menu",  # "Filter", the same word in this language
-        "panel.mesa.colSignal",  # "Signal"
         "panel.guide.title",  # "Guide", the same word in this language
         # Bare templates and shared technical fragments with no prose to translate.
         "panel.accessKeys.secondsShort",  # "{n}s", the seconds unit is "s" in Swedish
@@ -822,10 +779,6 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.approvals.metaStatus",  # "Status"
         "panel.changes.typeBlueprint",  # "Blueprint", Home Assistant's own Swedish term
         "panel.common.diff",  # "Diff"
-        "panel.mesa.costTrivial",  # "Trivial"
-        "panel.mesa.countIntegration.one",  # "{count} integration", the singular form
-        "panel.mesa.privNormal",  # "Normal"
-        "panel.mesa.scopeLabelIntegration",  # "Integration"
         "panel.selectBy.integration",  # "Integration"
         "panel.settings.agentcliRegion",  # "Region"
         "panel.settings.agentcliRegionGlobal",  # "Global"
@@ -870,7 +823,6 @@ WHITESPACE_EXEMPT = frozenset({
     "panel.agentchat.approvalReason",  # leading " - " becomes a full-width comma
     # Appended after a sentence: English needs the separating space, Chinese
     # does not, because the preceding full stop is already full-width.
-    "panel.mesaSuggestion.baseline_note",
 })
 
 # The house style forbids these everywhere, catalog values included. The

@@ -41,7 +41,6 @@ async def companion(hass, access_key_store):
         hass.states.async_set(entity,state,attrs)
     data = PhoenixData(store=access_key_store,rate_limiter=MagicMock(),audit=MagicMock(),hass=hass)
     hass.data[DOMAIN] = data
-    await access_key_store.async_patch_settings(mesa_mode='off')
     store = llm_accounts.AgentCliStore(AsyncMock())
     account = await store.add('chatgpt',{'api_key':'synthetic-key','model':'test-model'})
     hass.data['_phoenix_agentcli_store'] = store
@@ -310,19 +309,15 @@ async def test_invalid_input_sends_no_provider_request(hass,companion,monkeypatc
 
 
 @pytest.mark.parametrize('mode',['confirm','read_only'])
-async def test_mesa_gate_remains_effective_and_approval_ends_batch(hass,companion,monkeypatch,mode, service_calls):
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
+async def test_rule_gate_remains_effective_and_approval_ends_batch(hass,companion,monkeypatch,mode, service_calls):
+    """A Confirm rule queues one approval and ends the batch; a Read-only rule refuses."""
     from homeassistant.helpers import entity_registry as er
     data,access_key,_,_=companion
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass,'enforced')
-    data.mesa.store.set('light.selected',SemanticProfile.from_dict('light.selected',
-        {'semantic_profile':{'operational_boundaries':{'control_mode':mode}}},default_origin=MetadataOrigin.USER))
     attributes=hass.states.get('light.selected').attributes
     hass.states.async_remove('light.selected')
     er.async_get(hass).async_get_or_create('light','test','selected',suggested_object_id='selected')
     hass.states.async_set('light.selected','off',attributes)
+    await data.rules.async_set(hass,'entities','light.selected',mode)
     rounds=[[('light__HassLightSet',{'name':'light.selected','brightness':40}),
              ('fan__HassFanSetSpeed',{'name':'fan.selected','percentage':50})]]
     if mode == 'read_only':
@@ -340,18 +335,13 @@ async def test_mesa_gate_remains_effective_and_approval_ends_batch(hass,companio
 
 
 async def test_a_confirm_refusal_with_no_registry_entry_reads_as_refused_when_the_turn_then_fails(hass,companion,monkeypatch, service_calls):
-    """MESA refuses before dispatch, so a provider failure afterwards is not an unknown outcome."""
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
+    """The guardrails refuse before dispatch, so a provider failure afterwards is not an unknown outcome."""
     from homeassistant.helpers import entity_registry as er
     data,access_key,_,_=companion
     assert er.async_get(hass).async_get('light.selected') is None
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass,'enforced')
-    data.mesa.store.set('light.selected',SemanticProfile.from_dict('light.selected',
-        {'semantic_profile':{'operational_boundaries':{'control_mode':'confirm'}}},default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass,'entities','light.selected','confirm')
     blocked=[]
-    hass.bus.async_listen('phoenix_mcp_mesa_blocked', callback(lambda event: blocked.append(event)))
+    hass.bus.async_listen('phoenix_mcp_rule_blocked', callback(lambda event: blocked.append(event)))
     # One control round and no answer: the next provider round fails.
     scripted(monkeypatch,[[('light__HassLightSet',{'name':'light.selected','brightness':40})]])
     result=payload(await rpc(hass,companion))
@@ -359,7 +349,7 @@ async def test_a_confirm_refusal_with_no_registry_entry_reads_as_refused_when_th
     assert service_calls == []
     assert result['status']=='refused', result
     assert not data.agent_recovery.blocks(access_key.id)
-    assert [event.data['rule_applied'] for event in blocked]==['mesa:confirm_unbound']
+    assert [event.data['rule_applied'] for event in blocked]==['rule:confirm_unbound']
 
 
 async def test_uncertain_prior_write_blocks_new_provider_turn(hass,companion,monkeypatch):

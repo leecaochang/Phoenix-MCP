@@ -32,7 +32,7 @@ from ..agent_turn import UNTRUSTED_TOOL_DATA, _headless_call_seconds, _run_headl
 from ..const import HEALTH_CLIENT_IP
 from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
-from ..mesa import build_expand_target
+from ..automation_refs import build_expand_target
 from ..policy_engine import device_registry_entries
 from ..tools.discovery import _domain_entries
 from .context import ScanContext

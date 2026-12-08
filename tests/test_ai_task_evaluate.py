@@ -497,7 +497,7 @@ async def test_no_access_key_reaches_the_entity_through_call_service(hass, pass_
     hass.services.async_register("ai_task", "evaluate", handler)
     key = AccessKeyRecord(id=str(uuid.uuid4()), name="t", access_key_hash="x", created_at=utcnow(), created_by="u",
                           permissions=PermissionTree(), pass_through=pass_through, cap_service_response="allow")
-    data = MagicMock(mesa=None, mesa_setup_failed=False)
+    data = MagicMock(mesa_setup_failed=False)
     data.store.get_settings.return_value.mesa_mode = "off"
     data.store.get_settings.return_value.ai_task_decisions_access_key_id = key.id
     content, outcome, _ = await _call_tool(

@@ -17,11 +17,10 @@ from custom_components.phoenix_mcp.routing.decision_budget import DecisionBudget
 from custom_components.phoenix_mcp.durable_storage import DurableStorageError, DurableStore, ReportingStore
 from custom_components.phoenix_mcp import _async_durable_state
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
-from custom_components.phoenix_mcp.const import MESA_STORAGE_KEY, STORAGE_KEY
+from custom_components.phoenix_mcp.const import RULES_STORAGE_KEY, RULES_STORAGE_VERSION, STORAGE_KEY
 from custom_components.phoenix_mcp.llm.accounts import AgentCliStore
 from custom_components.phoenix_mcp.logger_control import LOGGER_CONTROL_STORAGE_KEY, LoggerOverrideManager
 from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_SECRETS_STORAGE_KEY
-from custom_components.phoenix_mcp.mesa import _async_load_mesa_storage
 from custom_components.phoenix_mcp.recovery_storage import RecoveryStorage
 from custom_components.phoenix_mcp.tools.calendar import CalendarWriteJournal
 from tests.ha_storage import WRITE, WRITER, real_storage as real_ha_storage, real_writer
@@ -87,8 +86,8 @@ async def test_phoenix_store_files_are_readable_by_their_owner_only(hass):
     """HA writes a store 0644 unless it is private; Phoenix's hold key hashes and policy."""
     access_keys = await AccessKeyStore.async_create(hass)
     await access_keys.async_create_access_key(name="secret", created_by="admin")
-    store = DurableStore(hass, 1, "phoenix_mcp_mesa", atomic_writes=True)
-    await store.async_save({"profiles": {"light.bed": {"notes": "private"}}})
+    store = DurableStore(hass, RULES_STORAGE_VERSION, RULES_STORAGE_KEY, atomic_writes=True)
+    await store.async_save({"rules": {"entities": {"light.bed": "hide"}}})
     for path in (Path(store.path), Path(store.path).with_name(STORAGE_KEY)):
         assert stat.S_IMODE(path.stat().st_mode) == 0o600, path.name
 
@@ -104,11 +103,10 @@ async def test_every_phoenix_store_is_created_private(hass):
 
     with patch.object(Store, "__init__", recording):  # Core cannot: it keeps no record of the stores built; the wrapper notes each one and runs the real constructor
         await _async_durable_state(hass)
-        await _async_load_mesa_storage(hass)
         await AgentCliStore.async_create(hass)
         LoggerOverrideManager(hass)
         await RecoveryStorage(hass).async_save({"records": {}})
-    assert {STORAGE_KEY, MESA_STORAGE_KEY, AGENT_CHAT_SECRETS_STORAGE_KEY, LOGGER_CONTROL_STORAGE_KEY} <= set(created)
+    assert {STORAGE_KEY, RULES_STORAGE_KEY, AGENT_CHAT_SECRETS_STORAGE_KEY, LOGGER_CONTROL_STORAGE_KEY} <= set(created)
     assert len(created) > 15
     assert {key: private for key, private in created.items() if not private} == {}
 

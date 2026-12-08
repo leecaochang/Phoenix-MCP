@@ -64,7 +64,7 @@ class Finding:
     evidence: dict[str, Any] = field(default_factory=dict)
     fix: dict[str, Any] | None = None
     manual: str | None = None
-    # Never handed to the agent or the model: MESA Prohibited objects.
+    # Never handed to the agent or the model: objects hidden by a guardrail.
     agent_hidden: bool = False
     affects: list[str] = field(default_factory=list)
     # The device id of each name in ``affects``, in the same order, so the panel can link each one.

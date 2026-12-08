@@ -63,7 +63,7 @@ const noVersion = () => 0;
 
 /**
  * A toolbar toggle that opens a closed window or closes an open one, for the
- * window it belongs to. A window the workspace floats (MESA's findings) opens
+ * window it belongs to. A window the workspace floats opens
  * over the workspace rather than in the grid.
  */
 export function useWindowToggle(windowId: string, floating = false): { open: boolean; toggle: () => void; autoOpen: () => void } | null {

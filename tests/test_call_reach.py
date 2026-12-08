@@ -1,7 +1,7 @@
 """A gate judges what a call reaches, not only what it names.
 
 Covers the capabilities of a call, entities a caller chooses through a script's inputs, whole
-device services under MESA, scene members on the physical gate, and approvals for targets that
+device services under the guardrails, scene members on the physical gate, and approvals for targets that
 cannot be bound. Scripts, scenes, cover groups and the registries are Home Assistant's own; the
 services a script calls are recorded stubs.
 """
@@ -40,8 +40,7 @@ from custom_components.phoenix_mcp.const import (
     PHYSICAL_COMMAND_SERVICES,
 )
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
+from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.service_targets import (
     named_script_refusal,
     script_input_entities,
@@ -53,25 +52,16 @@ from custom_components.phoenix_mcp.tools.service import _execute_call_service
 from tests.runtime_fixtures import esphome_device_info, esphome_entry, esphome_runtime, with_expected_hash
 
 
-def _profile(key: str, mode: str) -> SemanticProfile:
-    return SemanticProfile.from_dict(
-        key,
-        {"semantic_profile": {"operational_boundaries": {"control_mode": mode, "control_reason": "fixture"}}},
-        default_origin=MetadataOrigin.USER,
-    )
-
-
-async def _data(hass, mode: str = "off") -> tuple[PhoenixData, list]:
+async def _data(hass) -> tuple[PhoenixData, list]:
     pending: list = []
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
     store.get_pending_approvals.side_effect = lambda: pending
     store.set_pending_approvals.side_effect = lambda rows: pending.__setitem__(slice(None), rows)
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mode)
+    store.get_settings.return_value = GlobalSettings()
     store.get_entity_hints.return_value = {}
-    mesa = await async_setup_mesa(hass, mode) if mode != "off" else None
-    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), mesa=mesa)
+    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), hass=hass)
     hass.data[DOMAIN] = data
     return data, pending
 
@@ -397,15 +387,16 @@ async def test_a_notify_entity_in_a_variable_needs_the_notify_capability(hass):
     assert (await _call_tool("call_service", args, key, hass, data))[1] == "denied"
 
 
-async def test_mesa_judges_an_entity_named_in_a_variable_and_a_blocked_one_stops_the_call(hass):
+async def test_rules_judge_an_entity_named_in_a_variable_and_a_blocked_one_stops_the_call(hass):
+    """A Read-only entity passed in a script variable refuses the call; a Confirm one queues it."""
     assert await async_setup_component(hass, "homeassistant", {})
     lock_calls = _record(hass, ("lock", "unlock"))
     lock = _entity(hass, "lock", "x", "front", "locked")
     assert await async_setup_component(hass, "script", _SCRIPT)
     await hass.async_block_till_done()
-    data, pending = await _data(hass, "enforced")
-    data.mesa.store.set("script.door", _profile("script.door", "autonomous"))
-    data.mesa.store.set(lock, _profile(lock, "prohibited"))
+    data, pending = await _data(hass)
+    await data.rules.async_set(hass, "entities", "script.door", "allow")
+    await data.rules.async_set(hass, "entities", lock, "read_only")
     key = _key({"script.door": "GREEN", lock: "GREEN"}, cap_physical_control="allow")
     args = _call("script", "turn_on", "script.door", {"variables": {"which_lock": lock}})
     assert _body(await _call_tool("dry_run_service", args, key, hass, data))["predicted_outcome"] == "denied"
@@ -413,9 +404,9 @@ async def test_mesa_judges_an_entity_named_in_a_variable_and_a_blocked_one_stops
     assert result[1] == "denied", result
     await hass.async_block_till_done()
     assert lock_calls == []
-    data.mesa.store.set(lock, _profile(lock, "confirm"))
+    await data.rules.async_set(hass, "entities", lock, "confirm")
     assert (await _call_tool("call_service", args, key, hass, data))[1] == "pending_approval"
-    assert pending[0]["tool_name"] == "call_service_mesa_approved"
+    assert pending[0]["tool_name"] == "call_service_rule_approved"
     assert pending[0]["args"]["entity_id"] in ("script.door", ["script.door"])
     done = await async_execute_approved_tool(pending[0]["tool_name"], pending[0]["args"], key, hass, data)
     assert done[1] == "allowed", done
@@ -710,17 +701,18 @@ async def test_a_raw_command_on_a_sensor_needs_write_on_the_lock_of_its_device(h
 
 
 @pytest.mark.parametrize(("sensor_mode", "outcome"), [
-    ("autonomous", "denied"),
+    ("allow", "denied"),
     (None, "denied"),
 ])
-async def test_mesa_judges_every_entity_of_the_device_on_a_raw_command(hass, sensor_mode, outcome):
+async def test_rules_judge_every_entity_of_the_device_on_a_raw_command(hass, sensor_mode, outcome):
+    """A raw device command is refused when any entity of its device is Read-only."""
     assert await async_setup_component(hass, "homeassistant", {})
     ran = await _raw_service(hass)
-    data, _ = await _data(hass, "enforced")
+    data, _ = await _data(hass)
     _, _, lock, battery, _ = _zwave(hass)
-    data.mesa.store.set(lock, _profile(lock, "prohibited"))
+    await data.rules.async_set(hass, "entities", lock, "read_only")
     if sensor_mode:
-        data.mesa.store.set(battery, _profile(battery, sensor_mode))
+        await data.rules.async_set(hass, "entities", battery, sensor_mode)
     key = _key({battery: "GREEN", lock: "GREEN"}, cap_physical_control="allow")
     args = _call("zwave_js", "set_value", battery, _SET_VALUE)
     assert _body(await _call_tool("dry_run_service", args, key, hass, data))["predicted_outcome"] == outcome
@@ -732,10 +724,10 @@ async def test_mesa_judges_every_entity_of_the_device_on_a_raw_command(hass, sen
 async def test_a_blocked_target_is_not_dropped_for_the_rest_of_the_same_device(hass):
     assert await async_setup_component(hass, "homeassistant", {})
     ran = await _raw_service(hass)
-    data, _ = await _data(hass, "enforced")
+    data, _ = await _data(hass)
     _, _, lock, battery, _ = _zwave(hass)
-    data.mesa.store.set(lock, _profile(lock, "prohibited"))
-    data.mesa.store.set(battery, _profile(battery, "autonomous"))
+    await data.rules.async_set(hass, "entities", lock, "read_only")
+    await data.rules.async_set(hass, "entities", battery, "allow")
     key = _key({battery: "GREEN", lock: "GREEN"}, cap_physical_control="allow")
     result = await _call_tool("call_service", _call("zwave_js", "set_value", [lock, battery], _SET_VALUE), key, hass, data, request_id="rid")
     assert result[1] == "denied", result
@@ -745,10 +737,10 @@ async def test_a_blocked_target_is_not_dropped_for_the_rest_of_the_same_device(h
 async def test_a_raw_command_under_confirm_names_the_device_and_runs_only_on_its_target(hass):
     assert await async_setup_component(hass, "homeassistant", {})
     ran = await _raw_service(hass)
-    data, pending = await _data(hass, "enforced")
+    data, pending = await _data(hass)
     _, _, lock, battery, _ = _zwave(hass)
-    data.mesa.store.set(lock, _profile(lock, "confirm"))
-    data.mesa.store.set(battery, _profile(battery, "autonomous"))
+    await data.rules.async_set(hass, "entities", lock, "confirm")
+    await data.rules.async_set(hass, "entities", battery, "allow")
     key = _key({battery: "GREEN", lock: "GREEN"}, cap_physical_control="allow")
     args = _call("zwave_js", "set_value", battery, _SET_VALUE)
     result = await _call_tool("call_service", args, key, hass, data, request_id="rid")
@@ -756,7 +748,7 @@ async def test_a_raw_command_under_confirm_names_the_device_and_runs_only_on_its
     preview = pending[0]["diff"]["preview"]
     assert preview["also_reaches"] == [lock]
     assert set(preview["resolved_entity_ids"]) == {lock, battery}
-    assert preview["mesa"]["confirm_entities"] == [lock]
+    assert preview["rules"]["confirm_entities"] == [lock]
     assert pending[0]["args"][APPROVAL_TARGETS_KEY]["entity_ids"] == sorted([lock, battery])
     done = await async_execute_approved_tool(pending[0]["tool_name"], pending[0]["args"], key, hass, data)
     assert done[1] == "allowed", done
@@ -782,23 +774,25 @@ async def test_a_capability_approval_of_a_raw_command_binds_the_whole_device(has
 
 
 async def test_a_hidden_entity_of_the_device_stays_out_of_what_the_key_reads(hass):
+    """A device entity the key cannot read refuses the raw command without being named."""
     assert await async_setup_component(hass, "homeassistant", {})
-    await _raw_service(hass)
-    data, _ = await _data(hass, "advisory")
+    ran = await _raw_service(hass)
+    data, pending = await _data(hass)
     entry, device, lock, battery, _ = _zwave(hass)
     hidden = _entity(hass, "sensor", "zwave_js", "front_hidden", device_id=device, config_entry=hass.config_entries.async_get_entry(entry))
     second = _entity(hass, "sensor", "zwave_js", "front_second", device_id=device, config_entry=hass.config_entries.async_get_entry(entry))
-    data.mesa.store.set(hidden, _profile(hidden, "prohibited"))
-    data.mesa.store.set(second, _profile(second, "confirm"))
+    await data.rules.async_set(hass, "entities", hidden, "read_only")
+    await data.rules.async_set(hass, "entities", second, "confirm")
     key = _key({battery: "GREEN", lock: "GREEN"}, cap_physical_control="allow")
     args = _call("zwave_js", "set_value", battery, _SET_VALUE)
     preview = await _call_tool("dry_run_service", args, key, hass, data)
     result = await _call_tool("call_service", args, key, hass, data, request_id="rid")
-    assert result[1] == "allowed", result
+    assert result[1] == "denied", result
+    assert _body(preview)["predicted_outcome"] == "denied"
     for text in (_text(preview), _text(result)):
         assert hidden not in text
         assert second not in text
-        assert "fixture" not in text
+    assert ran == [] and pending == []
 
 
 @pytest.mark.parametrize("flag", [True, "yes", "on", 1, "true"])
@@ -855,10 +849,10 @@ def _firmware(hass, platform: str) -> tuple[str, str, str]:
 async def test_update_install_judges_every_entity_of_the_device(hass, platform):
     assert await async_setup_component(hass, "homeassistant", {})
     ran = _record(hass, ("update", "install"))
-    data, pending = await _data(hass, "enforced")
+    data, pending = await _data(hass)
     _, light, update = _firmware(hass, platform)
-    data.mesa.store.set(light, _profile(light, "prohibited"))
-    data.mesa.store.set(update, _profile(update, "autonomous"))
+    await data.rules.async_set(hass, "entities", light, "read_only")
+    await data.rules.async_set(hass, "entities", update, "allow")
     key = _key({update: "GREEN"}, cap_esphome_flash="allow", cap_restart="allow")
     args = _call("update", "install", update)
     result = await _call_tool("call_service", args, key, hass, data, request_id="rid")
@@ -871,10 +865,10 @@ async def test_update_install_judges_every_entity_of_the_device(hass, platform):
 async def test_update_install_runs_once_the_whole_device_passes(hass):
     assert await async_setup_component(hass, "homeassistant", {})
     ran = _record(hass, ("update", "install"))
-    data, pending = await _data(hass, "enforced")
+    data, pending = await _data(hass)
     _, light, update = _firmware(hass, "zha")
-    data.mesa.store.set(light, _profile(light, "autonomous"))
-    data.mesa.store.set(update, _profile(update, "autonomous"))
+    await data.rules.async_set(hass, "entities", light, "allow")
+    await data.rules.async_set(hass, "entities", update, "allow")
     key = _key({update: "GREEN"}, cap_restart="allow")
     assert (await _call_tool("call_service", _call("update", "install", update), key, hass, data, request_id="rid"))[1] == "pending_approval"
     result = await async_execute_approved_tool("call_service", pending[0]["args"], key, hass, data)
@@ -1119,14 +1113,15 @@ async def test_a_native_tool_queues_no_approval_that_cannot_run(hass):
     assert pending == []
 
 
-async def test_mesa_confirm_queues_no_approval_that_cannot_run(hass):
+async def test_rule_confirm_queues_no_approval_that_cannot_run(hass):
+    """A Confirm group whose members cannot be bound queues no approval and runs nothing."""
     assert await async_setup_component(hass, "homeassistant", {})
     ran = _record(hass, ("cover", "open_cover"))
-    data, pending = await _data(hass, "enforced")
+    data, pending = await _data(hass)
     group = _entity(hass, "cover", "group", "yaml_blinds", "open")
     hass.states.async_set("cover.yaml_member", "open")
     hass.states.async_set(group, "open", {"entity_id": ["cover.yaml_member"]})
-    data.mesa.store.set(group, _profile(group, "confirm"))
+    await data.rules.async_set(hass, "entities", group, "confirm")
     key = _key({group: "GREEN", "cover.yaml_member": "GREEN"}, cap_physical_control="allow")
     result = await _call_tool("call_service", _call("cover", "open_cover", group), key, hass, data, request_id="rid")
     assert result[1] == "denied", result
@@ -1141,10 +1136,10 @@ _SENSOR, _RELAY, _PULSE = "sensor.gate_state", "switch.gate_relay", "button.gate
 _ACTION = {"service": {"domain": "esphome", "name": "gate_open"}}
 
 
-async def _gate_device(hass, entries, mode: str = "off") -> tuple[PhoenixData, list, list]:
+async def _gate_device(hass, entries) -> tuple[PhoenixData, list, list]:
     assert await async_setup_component(hass, "homeassistant", {})
     ran = _record(hass, ("esphome", "gate_open"))
-    data, pending = await _data(hass, mode)
+    data, pending = await _data(hass)
     esphome_entry(hass, entries, entity_ids=(_SENSOR, _RELAY, _PULSE), runtime=esphome_runtime(
         esphome_device_info(name="gate"), services={1: UserService(name="open", key=1, args=[])},
     ))
@@ -1183,10 +1178,11 @@ async def test_a_device_action_runs_once_everything_it_can_operate_is_writable(h
     assert len(ran) == 1
 
 
-@pytest.mark.parametrize(("profiled", "mode"), [(_RELAY, "prohibited"), (_SENSOR, "prohibited"), (_PULSE, "read_only")])
-async def test_mesa_judges_every_entity_of_the_device_on_a_device_action(hass, esphome_entries, profiled, mode):
-    data, pending, ran = await _gate_device(hass, esphome_entries, "enforced")
-    data.mesa.store.set(profiled, _profile(profiled, mode))
+@pytest.mark.parametrize(("profiled", "mode"), [(_RELAY, "read_only"), (_SENSOR, "read_only"), (_PULSE, "hide")])
+async def test_rules_judge_every_entity_of_the_device_on_a_device_action(hass, esphome_entries, profiled, mode):
+    """A device action is refused when any entity of its device is Read-only or hidden."""
+    data, pending, ran = await _gate_device(hass, esphome_entries)
+    await data.rules.async_set(hass, "entities", profiled, mode)
     key = _key({_SENSOR: "GREEN", _RELAY: "GREEN", _PULSE: "GREEN"}, cap_physical_control="allow")
     assert _body(await _call_tool("dry_run_service", _ACTION, key, hass, data))["predicted_outcome"] == "denied"
     result = await _call_tool("call_service", _ACTION, key, hass, data, request_id="rid")
@@ -1194,19 +1190,20 @@ async def test_mesa_judges_every_entity_of_the_device_on_a_device_action(hass, e
     assert ran == [] and pending == []
 
 
-async def test_a_device_action_under_mesa_confirm_binds_the_device_and_runs_once_approved(hass, esphome_entries):
-    data, pending, ran = await _gate_device(hass, esphome_entries, "enforced")
-    data.mesa.store.set(_RELAY, _profile(_RELAY, "confirm"))
+async def test_a_device_action_under_rule_confirm_binds_the_device_and_runs_once_approved(hass, esphome_entries):
+    """A Confirm entity queues a device action bound to every entity, which refuses once the device changes."""
+    data, pending, ran = await _gate_device(hass, esphome_entries)
+    await data.rules.async_set(hass, "entities", _RELAY, "confirm")
     for entity_id in (_SENSOR, _PULSE):
-        data.mesa.store.set(entity_id, _profile(entity_id, "autonomous"))
+        await data.rules.async_set(hass, "entities", entity_id, "allow")
     key = _key({_SENSOR: "GREEN", _RELAY: "GREEN", _PULSE: "GREEN"}, cap_physical_control="allow")
     preview = _body(await _call_tool("dry_run_service", _ACTION, key, hass, data))
     assert preview["predicted_outcome"] == "pending_approval"
-    assert preview["mesa"]["confirm"] == [_RELAY]
+    assert preview["rules"]["confirm"] == [_RELAY]
     result = await _call_tool("call_service", _ACTION, key, hass, data, request_id="rid")
     assert result[1] == "pending_approval", result
     assert ran == []
-    assert pending[0]["tool_name"] == "call_service_mesa_approved"
+    assert pending[0]["tool_name"] == "call_service_rule_approved"
     assert pending[0]["args"][APPROVAL_TARGETS_KEY]["entity_ids"] == sorted([_SENSOR, _RELAY, _PULSE])
     done = await async_execute_approved_tool(pending[0]["tool_name"], pending[0]["args"], key, hass, data)
     assert done[1] == "allowed", done
@@ -1219,7 +1216,7 @@ async def test_a_device_action_under_mesa_confirm_binds_the_device_and_runs_once
     ).entity_id
     hass.states.async_set(extra, "off")
     key.permissions.entities[extra] = PermissionNode(state="GREEN")
-    data.mesa.store.set(extra, _profile(extra, "autonomous"))
+    await data.rules.async_set(hass, "entities", extra, "allow")
     stale = await async_execute_approved_tool(pending[0]["tool_name"], pending[0]["args"], key, hass, data)
     assert stale[1] == "denied", stale
     assert "changed" in _text(stale)
@@ -1243,14 +1240,14 @@ async def test_a_disabled_actuator_still_counts_and_a_domain_grant_covers_it(has
 
 
 @pytest.mark.parametrize(("device_mode", "outcome"), [
-    ("autonomous", "allowed"), ("prohibited", "denied"), (None, "pending_approval")])
-async def test_a_device_profile_covers_an_entity_disabled_in_home_assistant(
+    ("allow", "allowed"), ("read_only", "denied"), ("confirm", "pending_approval")])
+async def test_a_device_rule_covers_an_entity_disabled_in_home_assistant(
         hass, esphome_entries, device_mode, outcome):
-    """A device action reaches a disabled entity; the device's MESA profile judges it like the others.
+    """A device action reaches a disabled entity; the device's rule judges it like the others.
 
-    The enabled entities carry their own autonomous profiles, so the disabled one alone decides.
+    The enabled entities carry their own Allow rules, so the disabled one alone decides.
     """
-    data, pending, ran = await _gate_device(hass, esphome_entries, "enforced")
+    data, pending, ran = await _gate_device(hass, esphome_entries)
     registry = er.async_get(hass)
     # The registries look the fixture's stand-in entry up by id; it is enabled, like the real one.
     esphome_entries[0].disabled_by = None
@@ -1261,9 +1258,9 @@ async def test_a_device_profile_covers_an_entity_disabled_in_home_assistant(
     registry.async_update_entity(_PULSE, disabled_by=er.RegistryEntryDisabler.USER)
     hass.states.async_remove(_PULSE)
     for entity_id in (_SENSOR, _RELAY):
-        data.mesa.store.set(entity_id, _profile(entity_id, "autonomous"))
+        await data.rules.async_set(hass, "entities", entity_id, "allow")
     if device_mode is not None:
-        data.mesa.store.set_device_profile(device.id, _profile(device.id, device_mode))
+        await data.rules.async_set(hass, "devices", device.id, device_mode)
     key = _key({_SENSOR: "GREEN", _RELAY: "GREEN"}, cap_physical_control="allow")
     key.permissions.domains["button"] = PermissionNode(state="GREEN")
     preview = _body(await _call_tool("dry_run_service", _ACTION, key, hass, data))
@@ -1272,7 +1269,7 @@ async def test_a_device_profile_covers_an_entity_disabled_in_home_assistant(
     assert result[1] == outcome, result
     assert len(ran) == (outcome == "allowed")
     if outcome == "pending_approval":
-        assert preview["mesa"]["confirm"] == [_PULSE]
+        assert preview["rules"]["confirm"] == [_PULSE]
         assert _PULSE in pending[0]["args"][APPROVAL_TARGETS_KEY]["entity_ids"]
 
 
@@ -1286,18 +1283,18 @@ async def test_a_device_refusal_names_no_reason_to_a_key_without_any_of_it(hass,
 
 
 async def test_a_physical_confirm_approval_binds_and_shows_the_device(hass, esphome_entries):
-    """The capability approval comes first; it carries the device's entities and MESA's confirm, like MESA's own."""
+    """The capability approval comes first; it carries the device's entities and the guardrails' Confirm."""
     lock = "lock.gate_lock"
-    data, pending, ran = await _gate_device(hass, esphome_entries, "enforced")
+    data, pending, ran = await _gate_device(hass, esphome_entries)
     extra_lock = er.async_get(hass).async_get_or_create(
         "lock", "esphome", "unique-gate_lock", suggested_object_id="gate_lock",
         config_entry=hass.config_entries._entries[esphome_entries[0].entry_id],
     ).entity_id
     assert extra_lock == lock
     hass.states.async_set(lock, "locked")
-    data.mesa.store.set(lock, _profile(lock, "confirm"))
+    await data.rules.async_set(hass, "entities", lock, "confirm")
     for entity_id in (_SENSOR, _RELAY, _PULSE):
-        data.mesa.store.set(entity_id, _profile(entity_id, "autonomous"))
+        await data.rules.async_set(hass, "entities", entity_id, "allow")
     key = _key({_SENSOR: "GREEN", _RELAY: "GREEN", _PULSE: "GREEN", lock: "GREEN"}, cap_physical_control="confirm")
     result = await _call_tool("call_service", _ACTION, key, hass, data, request_id="rid")
     assert result[1] == "pending_approval", result
@@ -1305,7 +1302,7 @@ async def test_a_physical_confirm_approval_binds_and_shows_the_device(hass, esph
     assert row["tool_name"] == "call_service"
     assert row["args"][APPROVAL_TARGETS_KEY]["entity_ids"] == sorted([_SENSOR, _RELAY, _PULSE, lock])
     preview = row["diff"]["preview"]
-    assert preview["mesa"]["confirm_entities"] == [lock]
+    assert preview["rules"]["confirm_entities"] == [lock]
     # A new entity on the device while the approval waits changes what it would reach.
     other = er.async_get(hass).async_get_or_create(
         "lock", "esphome", "unique-gate_extra", suggested_object_id="gate_extra",
@@ -1313,7 +1310,7 @@ async def test_a_physical_confirm_approval_binds_and_shows_the_device(hass, esph
     ).entity_id
     hass.states.async_set(other, "locked")
     key.permissions.entities[other] = PermissionNode(state="GREEN")
-    data.mesa.store.set(other, _profile(other, "confirm"))
+    await data.rules.async_set(hass, "entities", other, "confirm")
     stale = await async_execute_approved_tool(row["tool_name"], row["args"], key, hass, data)
     assert stale[1] == "denied" and "changed" in _text(stale), stale
     assert ran == []
@@ -1327,9 +1324,15 @@ async def test_a_physical_confirm_approval_binds_and_shows_the_device(hass, esph
     assert len(ran) == 1
 
 
-async def test_a_device_action_is_refused_when_mesa_is_configured_but_missing(hass, esphome_entries):
+async def test_a_device_action_is_refused_while_the_rules_file_is_unreadable(hass, esphome_entries):
+    """An unreadable rules file makes every entity Read-only, so a device action is refused."""
     data, _, ran = await _gate_device(hass, esphome_entries)
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="enforced")
+    rules_store = MagicMock()
+    rules_store.path = "/config/.storage/phoenix_mcp.rules"
+    rules_store.async_load = AsyncMock(return_value={"rules": "not a rule table"})
+    data.rules = GlobalRules(rules_store)
+    await data.rules.async_load(hass)
+    assert data.rules.unreadable is not None
     key = _key({_SENSOR: "GREEN", _RELAY: "GREEN", _PULSE: "GREEN"}, cap_physical_control="allow")
     result = await _call_tool("call_service", _ACTION, key, hass, data)
     assert result[1] == "denied", result

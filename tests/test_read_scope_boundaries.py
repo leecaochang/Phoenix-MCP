@@ -35,10 +35,10 @@ def _data(hass, others=()) -> PhoenixData:
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
     store.get_pending_approvals.return_value = []
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.get_entity_hints.return_value = {}
     store.list_access_keys.return_value = list(others)
-    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), mesa=None)
+    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock())
     hass.data[DOMAIN] = data
     return data
 

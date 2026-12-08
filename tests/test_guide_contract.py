@@ -26,7 +26,6 @@ from custom_components.phoenix_mcp.tool_defs import (
     _NATIVE_TOOL_DEFS,
     _SYSTEM_TOOL_DEFS,
 )
-from custom_components.phoenix_mcp.mesa_tools import mesa_tool_defs
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "frontend_src" / "guide" / "topics" / "en"
@@ -51,7 +50,7 @@ def test_every_tool_is_named_on_the_tools_page() -> None:
     Native tools are announced as `<domain>__<intent>`; the page names the intent.
     """
     names = {d["name"].split("__")[-1] for d in (
-        list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS) + list(mesa_tool_defs()))}
+        list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS))}
     assert len(names) >= 100, f"tool extraction broke: {len(names)}"
     page = _page("topic.tools")
     missing = sorted(name for name in names if not re.search(rf"\b{name}\b", page))
@@ -148,29 +147,18 @@ def test_guide_footprint_names_every_manifest_requirement() -> None:
         assert package in footprint, package
 
 
-def test_documented_mesa_baseline_and_default_match_runtime() -> None:
-    from custom_components.phoenix_mcp.mesa_core import DOMAIN_SAFETY_BASELINE
-    from custom_components.phoenix_mcp.access_key_store import GlobalSettings
+def test_documented_starter_guardrails_match_runtime() -> None:
+    """The workspace page names the guardrails every new rules file starts with."""
+    from custom_components.phoenix_mcp.const import RULE_CONFIRM, RULE_STARTER
 
-    assert GlobalSettings().mesa_mode == "advisory"
-    assert DOMAIN_SAFETY_BASELINE["light"] == "autonomous"
-    assert DOMAIN_SAFETY_BASELINE["lock"] == DOMAIN_SAFETY_BASELINE["alarm_control_panel"] == "prohibited"
-    assert all(mode == "confirm" for domain, mode in DOMAIN_SAFETY_BASELINE.items()
-               if domain not in ("light", "lock", "alarm_control_panel"))
-    rules = _page("topic.mesaRules")
-    assert (
-        "lights are {{label:mesa.modeAutonomous}}, locks and alarm panels are {{label:mesa.modeProhibited}}, "
-        "and everything else is {{label:mesa.modeConfirm}}"
-    ) in rules
-    assert "**{{label:settings.mesaModeAdvisory}}** (default)" in rules
+    assert dict(RULE_STARTER) == {"domains": {"lock": RULE_CONFIRM, "alarm_control_panel": RULE_CONFIRM}}
+    assert "locks and alarm panels are set to {{label:rules.modeConfirm}}" in _page("workspace.guardrails")
 
 
 def test_event_reference_covers_runtime_events_and_rate_limit_coalescing() -> None:
     source = _page("topic.running")
     events = set()
     for path in PKG.rglob("*.py"):
-        if "mesa_core" in path.parts:
-            continue
         for node in ast.walk(ast.parse(path.read_text())):
             if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute) or not node.args:
                 continue

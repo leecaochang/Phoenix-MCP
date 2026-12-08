@@ -45,12 +45,12 @@
 
 - 設定和 YAML：{{label:common.before}} 和 {{label:common.after}} 並排顯示。在 **{{label:changes.lineViewShort}}** 和 **{{label:changes.codeEditorShort}}** 之間切換，或把兩側上下堆疊。
 - 儀表板、卡片和能源儀表板：**{{label:common.diff}}** 或 **{{label:common.preview}}**。**{{label:common.preview}}** 會以你的權限執行卡片，但你無法點選卡片。請求會開啟你上次選擇的那個，首次為 **{{label:common.preview}}**。
-- 對裝置的操作：操作、其目標，以及 MESA 允許、暫緩或阻止的內容。
+- 對裝置的操作：操作、其目標，以及護欄允許、暫緩或拒絕的內容。
 - 刪除、重新命名、輔助項目、整合等系統操作：請求為何需要核准、將發生什麼、誰在使用它、哪些 Phoenix 設定提及它。展開 **{{label:approvals.previewAllDetails}}** 查看全部。
-- 對多個實體做同一項登錄檔變更：每個實體的變更前後，以及 MESA 對它的判斷。核准時，Phoenix 會再次檢查每個實體，跳過不再通過的實體。
+- 對多個實體做同一項登錄檔變更：每個實體的變更前後，以及暫緩它的任何護欄的判斷。核准時，Phoenix 會再次檢查每個實體，跳過不再通過的實體。
 - 刪除待辦事項：每個事項及其狀態，並提示刪除後無法復原。
 
-MESA 檢查過的請求會把判斷摺疊成一列，例如 **{{label:audit.rowMesa}}: {{label:approvals.mesaAllowed}}**。展開即可查看原因。
+護欄檢查過的請求會把判斷摺疊成一列，例如 **{{label:approvals.rulesFold}}: {{label:approvals.rulesAllowed}}**。展開即可查看原因。
 
 Phoenix 會先試執行儀表板變更中的所有新範本。如果某個範本當機、執行太久或超出限制，該變更就不會送到你這裡。預覽從不繪製含 Jinja 範本的卡片，而是以文字顯示其設定。
 

@@ -1,22 +1,22 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * In-context MESA profile injector.
+ * In-context guardrail buttons.
  *
  * Loaded on every HA page via the frontend extra-module mechanism, only when
- * the admin enabled `mesa_inject_enabled` (the Python side registers it
+ * the admin enabled `rule_buttons_enabled` (the Python side registers it
  * conditionally). It scans HA's native config pages (MutationObservers on the
  * body and on each table's open shadow root, plus a poll) and adds a compact
- * "+" / check control (create / already profiled) for authoring a MESA profile:
+ * Phoenix button that opens the target's guardrail:
  *  - Entity scope: one control per ROW of the data tables on the pages in
  *    `ENTITY_PAGE_PREFIXES` (./dom), plus People list items.
  *  - Device, area and integration scope: one control in a detail page's HEADER,
  *    keyed from the URL, not a DOM id. Navigating between two pages of the same
  *    kind reuses the DOM, so these share a stale-key check.
- * Domain scope has no surface (HA has no per-domain page); it is authored in the
- * panel's MESA tab. Rules: admin only; sandboxed (a caught error disables this
+ * Domain scope has no surface (HA has no per-domain page); it is set in the
+ * panel's Guardrails workspace. Rules: admin only; sandboxed (a caught error disables this
  * session's injector, never HA); feature-detected (an unrecognised DOM injects
- * nothing, the intended behaviour on older or changed HA frontends); the heavy
- * modal (React + ProfileEditor) is lazy-imported on first click.
+ * nothing, the intended behaviour on older or changed HA frontends); the
+ * guardrail window (React) is lazy-imported on first click.
  */
 
 import { api, setHass } from "../api";
@@ -25,30 +25,21 @@ import { purgeAgentCliStorage } from "../utils/agentcli_state";
 import { syncCardCatalog } from "../utils/card_harvest";
 import { onDashboardPage } from "../utils/dashboard_page";
 import { loadTranslations, resolveLanguage, syncTranslations, t } from "../i18n";
-import { applyProfileButton, BTN_CLASS, deepQueryAll, extractEntityId, isSelfMutation, nameInsertionPoint, onEntityPage, pageRoot, personEntityId, SUBPAGE_SURFACES, WIDEN_STYLE_ID } from "./dom";
+import { applyRuleButton, BTN_CLASS, type InjectScope, SCOPE_LEVELS as LEVELS, deepQueryAll, extractEntityId, isSelfMutation, nameInsertionPoint, onEntityPage, pageRoot, personEntityId, SUBPAGE_SURFACES, WIDEN_STYLE_ID } from "./dom";
 import { claimInjectController, type InjectController } from "./ownership";
 import { blockInjectSession, injectSessionBlocked, startInjectSession } from "./compatibility";
-import type { QuickAddScope } from "./QuickAdd";
+import type { RuleMode, RuleTable } from "../types";
 
 const LOG = "[Phoenix MCP inject]";
 const POLL_MS = 2000;
 const DEBOUNCE_MS = 150;
 const SCOPE_RETRY_MS = 30_000;
 
-// The scopes this injector decorates, taken from the modal it opens rather
-// than restated, so a level the modal accepts can never be unreachable here.
-type Scope = QuickAddScope;
+type Scope = InjectScope;
 
-// One set per scope, keyed by the union: a scope added without its set is a
-// build error rather than a button that never lights up. Each holds the keys
-// that already have a stored profile, which is what picks the glyph.
-const profiled: Record<Scope, Set<string>> = {
-  entity: new Set(),
-  device: new Set(),
-  area: new Set(),
-  integration: new Set(),
-};
-/** How far each scope's list has come; a scope not here has not been asked for. */
+// The rules as last read, which pick each button's look; null before the first read.
+let rules: RuleTable | null = null;
+/** How far each scope's read has come; a scope not here has not been asked for. */
 const scopeReads = new Map<Scope, "reading" | "done">();
 let opening = false;
 /** The observer on each shadow root still in the page. */
@@ -117,7 +108,7 @@ function buildButton(scope: Scope, key: string, placement: Placement = "cell"): 
   const toolbar = placement === "toolbar";
   // Fixed compact size: in a cell it shares the narrow icon column (often with
   // the name too), so a variable-width label would overlap the name. Margin on
-  // both sides keeps it off the icon. The MESA/create meaning is in the tooltip.
+  // both sides keeps it off the icon. What it sets is in the tooltip.
   Object.assign(btn.style, {
     cursor: "pointer",
     boxSizing: "border-box",
@@ -165,15 +156,16 @@ function tellOperator(message: string): void {
 
 /** What to call this target in the button's tooltip.
  *
- *  A device id is an opaque 32-character registry value, so the raw key says
- *  nothing and the tooltip has to ask Home Assistant what the device is called,
- *  preferring the operator's own rename the way HA's own UI does. Every other
- *  scope's key is already the readable thing an admin recognises, and falling
+ *  A device id is an opaque 32-character registry value and an area id is a
+ *  slug, so the tooltip asks Home Assistant what the device or area is called,
+ *  preferring the operator's own rename the way HA's own UI does. An entity id
+ *  and an integration domain are already what an admin recognises, and falling
  *  back to the key keeps the label useful when the lookup finds nothing.
  */
 function displayKey(scope: Scope, key: string): string {
-  if (scope !== "device") return key;
+  if (scope !== "device" && scope !== "area") return key;
   try {
+    if (scope === "area") return getHass()?.areas?.[key]?.name || key;
     const device = getHass()?.devices?.[key];
     return device?.name_by_user || device?.name || key;
   } catch {
@@ -181,17 +173,20 @@ function displayKey(scope: Scope, key: string): string {
   }
 }
 
-/** Set the +/MESA appearance and label for the target's current profiled state. */
+/** The target's own guardrail, if it has one. */
+function ownRule(scope: Scope, key: string): RuleMode | null {
+  return rules?.[LEVELS[scope]][key] ?? null;
+}
+
+/** Set the button's look and label for the target's own guardrail. */
 function applyButtonState(btn: HTMLButtonElement, scope: Scope, key: string): void {
-  const has = profiled[scope].has(key);
+  const mode = ownRule(scope, key);
   const shown = displayKey(scope, key);
-  const label = has
-    ? t("inject.profileSet", { key: shown })
-    : t("inject.profileCreate", { key: shown });
+  const label = mode
+    ? t("inject.ruleSet", { key: shown, mode: t(`rules.${{ allow: "modeAllow", confirm: "modeConfirm", read_only: "modeReadOnly", hide: "modeHide" }[mode]}`) })
+    : t("inject.ruleNone", { key: shown });
   const before = btn.dataset.phxState;
-  if (applyProfileButton(btn, has, label)) {
-    dbg("glyph flip", key, `${before ?? "(new)"} -> ${has ? "has" : "new"}`, "has=", has);
-  }
+  if (applyRuleButton(btn, mode, label)) dbg("glyph flip", key, `${before ?? "(new)"} -> ${mode ?? "none"}`);
 }
 
 function decorateRow(row: HTMLElement): void {
@@ -210,7 +205,7 @@ function decorateRow(row: HTMLElement): void {
   }
   const point = nameInsertionPoint(row);
   if (!point) return; // icon not rendered yet; a later scan will retry
-  dbg("insert button", entityId, "has=", profiled.entity.has(entityId));
+  dbg("insert button", entityId, "rule=", ownRule("entity", entityId));
   // Mark this cell so only decorated (entity) cells get the wider column, never
   // the full-width group-header rows.
   point.parent.setAttribute("data-phx-widen", "1");
@@ -241,7 +236,7 @@ function ensureColumnWidth(sr: ShadowRoot): void {
 function scan(): void {
   releaseDetachedRoots();
   // Each scope's list is read once, by the first page that can show its buttons: most pages cannot.
-  // Nothing paints until it arrives, so a profiled target does not start with the Create glyph.
+  // Nothing paints until it arrives, so a target with a guardrail does not start with the empty look.
   const scope = pageScope();
   if (!scope) return;
   if (scopeReads.get(scope) !== "done") {
@@ -451,48 +446,16 @@ function releaseDetachedRoots(): void {
   }
 }
 
-/** Resolves false when the list could not be read. */
-async function refreshProfiled(): Promise<boolean> {
+/** Read the rules again. Resolves false when they could not be read, which keeps the last read. */
+async function refreshRules(): Promise<boolean> {
   const generation = identityGeneration;
   try {
-    const response = await api.listMesaProfiles({ all: true });
-    const set = new Set(response.profiles.map((profile) => profile.entity_id));
+    const response = await api.getRules();
     if (disposed || generation !== identityGeneration) return true;
-    replaceProfiled("entity", set);
-    dbg("refreshProfiled done, entities=", set.size, [...set].slice(0, 12));
+    rules = response.rules;
     return true;
   } catch (e) {
-    log("profile list refresh failed", e);
-    return false;
-  }
-}
-
-/** Swap a scope's key set in place: the Record is const so its entries are the
- *  stable identity every button reads through. */
-function replaceProfiled(scope: Scope, keys: Iterable<string>): void {
-  const set = profiled[scope];
-  set.clear();
-  for (const key of keys) set.add(key);
-}
-
-/** The scoped levels each fetch one unpaginated list, unlike entity profiles.
- *  A failure leaves the previous set alone rather than emptying it, so a
- *  transient error does not blank every button on the page. */
-const SCOPED_REFRESH: Record<Exclude<Scope, "entity">, () => Promise<string[]>> = {
-  device: async () => (await api.listMesaDevices()).devices.map((d) => d.device_id),
-  area: async () => (await api.listMesaAreas()).areas.map((a) => a.area_id),
-  integration: async () => (await api.listMesaIntegrations()).integrations.map((i) => i.integration),
-};
-
-async function refreshScoped(scope: Exclude<Scope, "entity">): Promise<boolean> {
-  const generation = identityGeneration;
-  try {
-    const keys = await SCOPED_REFRESH[scope]();
-    if (disposed || generation !== identityGeneration) return true;
-    replaceProfiled(scope, keys);
-    return true;
-  } catch (e) {
-    log(`${scope} profile list refresh failed`, e);
+    log("rule refresh failed", e);
     return false;
   }
 }
@@ -503,16 +466,11 @@ function pageScope(): Scope | null {
   return SUBPAGE_SURFACES.find(({ keyFromPath }) => keyFromPath())?.scope ?? null;
 }
 
-/** Read one scope's profiled keys again. */
-function refreshScope(scope: Scope): Promise<boolean> {
-  return scope === "entity" ? refreshProfiled() : refreshScoped(scope);
-}
-
 /** A scope's first read, then paint. A failed one paints what is known and is tried again later,
- *  so a profiled target does not keep the Create glyph until the page is reloaded. */
+ *  so a target with a guardrail does not keep the empty look until the page is reloaded. */
 function readScope(scope: Scope): void {
   const generation = identityGeneration;
-  void refreshScope(scope).then((read) => {
+  void refreshRules().then((read) => {
     if (generation !== identityGeneration) return;
     scopeReads.set(scope, "done");
     if (!read) trackedTimeout(() => readScope(scope), SCOPE_RETRY_MS);
@@ -521,7 +479,7 @@ function readScope(scope: Scope): void {
 }
 
 async function openModal(scope: Scope, key: string): Promise<void> {
-  // The first click on a slow link waits for the editor's chunk; a second click must not stack another editor.
+  // The first click on a slow link waits for the window's chunk; a second click must not stack another one.
   if (disposed || opening) return;
   opening = true;
   try {
@@ -533,26 +491,18 @@ async function openModal(scope: Scope, key: string): Promise<void> {
 
 async function openEditor(scope: Scope, key: string): Promise<void> {
   const generation = identityGeneration;
-  // The sets are read once per page load, so a profile made since then in the
-  // panel or another tab would open here in create mode, and its Save would
-  // fail because the profile exists. Read the scope again before choosing the
-  // mode; a failed read keeps the previous set, as it does everywhere else.
-  const [{ QUICK_ADD_TAG }] = await Promise.all([import("./QuickAdd"), refreshScope(scope)]);
+  const [{ RULE_POPOVER_TAG }] = await Promise.all([import("./RulePopover"), refreshRules()]);
   if (disposed || generation !== identityGeneration || !getHass()?.user?.is_admin) return;
-  // The button that was clicked, and any other on the page, shows the fresh state.
   debouncedScan("opened");
-  const el = document.createElement(QUICK_ADD_TAG);
-  el.setAttribute("data-phx-mesa-modal", "");
-  el.setAttribute("scope", scope);
+  const el = document.createElement(RULE_POPOVER_TAG);
+  el.setAttribute("data-phx-rule-window", "");
+  el.setAttribute("level", LEVELS[scope]);
   el.setAttribute("key", key);
-  // The editor renders the locked target and its own title from this, because
-  // it has no picker source here to look a name up in. Without it a device
-  // profile opened from an HA page is titled with a 32-character hex id.
+  // A device id is a 32-character registry value, so the window is titled with its name.
   el.setAttribute("label", displayKey(scope, key));
-  if (profiled[scope].has(key)) el.setAttribute("has-profile", "1");
-  el.addEventListener("phx-mesa-saved", () => {
-    dbg("phx-mesa-saved", scope, key);
-    refreshScope(scope).then(() => debouncedScan("saved"));
+  el.addEventListener("phx-rule-saved", () => {
+    dbg("phx-rule-saved", scope, key);
+    refreshRules().then(() => debouncedScan("saved"));
   });
   document.body.appendChild(el);
 }
@@ -635,7 +585,7 @@ function start(): void {
     if (!current?.user?.is_admin || current.user.id !== ownerId) {
       controller.dispose();
       identityGeneration += 1;
-      for (const entries of Object.values(profiled)) entries.clear();
+      rules = null;
       scopeReads.clear();
       disposed = false;
       startAttempts = 0;
@@ -656,7 +606,8 @@ function start(): void {
 // HA can load a cache-busted replacement without unloading the old module. The
 // newest build takes ownership and explicitly tears down the old build's
 // observers, timers, listeners and DOM, so a live deploy does not require a full
-// browser reload and two profile snapshots cannot fight over the same button.
+// browser reload and two rule snapshots cannot fight over the same button. The flag keeps
+// its old name so a build from before the guardrails still hands over to this one.
 const ACTIVE_FLAG = "__phxMesaInjectActive";
 const controllerHost = window as unknown as Record<string, unknown>;
 let controller: InjectController;
@@ -676,7 +627,7 @@ controller = {
     observers.clear();
     listeners.length = 0;
     observedRoots.clear();
-    for (const element of deepQueryAll(`.${BTN_CLASS},#${WIDEN_STYLE_ID},[data-phx-mesa-modal]`)) element.remove();
+    for (const element of deepQueryAll(`.${BTN_CLASS},#${WIDEN_STYLE_ID},[data-phx-rule-window]`)) element.remove();
     for (const element of deepQueryAll("[data-phx-widen]")) {
       element.removeAttribute("data-phx-widen");
     }

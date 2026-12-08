@@ -2,7 +2,7 @@
 
 The model sees section, severity, problem code, grouped ages and names with email addresses
 replaced, each row under a short id of this call; never entity IDs, evidence, log text or findings
-about MESA Prohibited objects. It answers short items under High, Medium and Noteworthy, each naming
+about objects hidden by a guardrail. It answers short items under High, Medium and Noteworthy, each naming
 the row ids it is about, which become finding refs so the panel can show what each item is about.
 What was sent is kept with the summary so an administrator can read it.
 """

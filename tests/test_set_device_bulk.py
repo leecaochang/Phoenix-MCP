@@ -1,7 +1,7 @@
 """set_device with devices: one approval moves many devices, each its own way, each checked on its own.
 
 A batch carries each device's own change, such as each device into its own area. Every device meets
-a single set_device's checks (write grant on the device, values, child devices, MESA over its
+a single set_device's checks (write grant on the device, values, child devices, the guardrails over its
 entities) at the call and again when it applies; one that fails is refused on its own row and never
 joins the approval, and an approved batch never widens past what it named.
 """
@@ -26,7 +26,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 )
 from custom_components.phoenix_mcp.const import DOMAIN, SET_DEVICE_MAX_BATCH
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.version_store import VersionStore
 
@@ -49,14 +48,14 @@ async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
     history = MagicMock()
     history.async_save = AsyncMock()
     data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass,
-                       mesa=await async_setup_mesa(hass, "off"), versions=VersionStore(history))
+                       versions=VersionStore(history))
     hass.data[DOMAIN] = data
     return data
 
@@ -164,28 +163,23 @@ async def test_a_denied_key_learns_nothing_about_the_batch(hass: HomeAssistant, 
     assert outcome == "denied" and home["kitchen_plug"] not in content["content"][0]["text"]
 
 
-async def test_a_mesa_confirm_device_sends_the_batch_to_one_approval_pinned_per_device(hass: HomeAssistant, home):
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-
+async def test_a_confirm_device_sends_the_batch_to_one_approval_pinned_per_device(hass: HomeAssistant, home):
+    """A Confirm rule on one device sends the whole batch to one approval, pinned per device."""
     data = await _data(hass)
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
     kitchen = home["kitchen_plug"]
-    data.mesa.store.set_device_profile(kitchen, SemanticProfile.from_dict(kitchen, {"semantic_profile": {
-        "operational_boundaries": {"control_mode": "confirm", "control_reason": "Confirm renames"}}},
-        default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, "devices", kitchen, "confirm")
     create = AsyncMock(return_value=({"content": [{"type": "text", "text": "{}"}]}, "pending_approval", "approval:2"))
     key = _key([kitchen, home["hall_plug"]])
     args = {"devices": [{"device_id": kitchen, "changes": {"name": "Kettle plug"}},
                         {"device_id": home["hall_plug"], "changes": {"area_id": home["areas"]["Hall"]}}]}
     with patch(_GATE, AsyncMock(return_value=None)), \
-         patch("custom_components.phoenix_mcp.tools.registry._create_registry_mesa_approval", create):
+         patch("custom_components.phoenix_mcp.tools.registry._create_registry_rule_approval", create):
         _content, outcome, _ = await _call_tool("set_device", args, key, hass, data)
 
     assert outcome == "pending_approval"
     saved = create.await_args.kwargs["args"]
     assert [item["device_id"] for item in saved["devices"]] == [kitchen, home["hall_plug"]]
-    assert kitchen in saved["_device_mesa_fingerprints"]
+    assert kitchen in saved["_device_rule_fingerprints"]
     registry = dr.async_get(hass)
     assert registry.async_get(kitchen).name_by_user is None and registry.async_get(home["hall_plug"]).area_id is None
 

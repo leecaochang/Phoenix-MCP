@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.running", "title": "运行 Phoenix", "parent": "topic.about", "order": 50, "keywords": ["运维", "日常", "监控", "自动化"], "sectionKeywords": { "sensors": ["传感器", "遥测", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "状态", "实体 ID", "设备", "统计"], "events": ["事件", "自动化触发器", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "事件数据"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "手机通知", "移动应用", "通知审批"], "mesa-events": ["phoenix_mcp_mesa_blocked", "phoenix_mcp_mesa_lease_expired"], "notifications": ["notification_id", "持久通知", "消除"], "storage": [".storage", "文件", "备份", "phoenix_mcp_audit", "phoenix_mcp_conversations"] } }
+{ "id": "topic.running", "title": "运行 Phoenix", "parent": "topic.about", "order": 50, "keywords": ["运维", "日常", "监控", "自动化"], "sectionKeywords": { "sensors": ["传感器", "遥测", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "状态", "实体 ID", "设备", "统计"], "events": ["事件", "自动化触发器", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "事件数据"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "手机通知", "移动应用", "通知审批"], "rule-events": ["phoenix_mcp_rule_blocked", "护栏", "rule_applied"], "notifications": ["notification_id", "持久通知", "消除"], "storage": [".storage", "文件", "备份", "phoenix_mcp_audit", "phoenix_mcp_conversations"] } }
 ---
 Phoenix 会向 Home Assistant 添加一些内容，帮助你观察它并围绕它实现自动化。每个访问密钥都会获得传感器，Phoenix 会触发事件并显示通知。
 
@@ -79,10 +79,11 @@ mode: queued
 
 相关：[审批如何运作](guide:topic.approvalLifecycle)、[安全副本](guide:topic.configurationHistory#recovery)
 
-### MESA {#mesa-events}
+### 护栏 {#rule-events}
 
-- `phoenix_mcp_mesa_blocked`：MESA 拒绝了对某个实体的操作，一次调用中每个被拒绝的实体触发一次。数据：`access_key_id`、`access_key_name`、`entity_id`、`rule_applied`、`timestamp`。
-- `phoenix_mcp_mesa_lease_expired`：MESA 租约结束。数据：`lease_id`、`entities`、`reason`、`timestamp`。原因为 `natural_expiry`、`early_release` 或 `session_terminated`。
+- `phoenix_mcp_rule_blocked`：护栏拒绝了一项操作。每个被拒绝的实体触发一次事件。数据：`access_key_id`、`access_key_name`、`entity_id`、`rule_applied`、`timestamp`。
+
+对于适用于该实体的护栏，`rule_applied` 为 `rule:hide` 或 `rule:read_only`；对于没有注册表条目的{{label:rules.modeConfirm}}实体，则为 `rule:confirm_unbound`。对于没有实体的设备或集成，它为 `rule:unresolved_device` 或 `rule:unresolved_config_entry`，`entity_id` 则为设备 ID 或集成的条目 ID。
 
 ## 通知 {#notifications}
 
@@ -93,7 +94,7 @@ Phoenix 可以显示 Home Assistant 通知，自动化也可以消除它们：
 
 ## Phoenix 把数据保存在哪里 {#storage}
 
-Phoenix 把数据保存在 Home Assistant 的 `.storage` 文件夹中，文件名以 `phoenix_mcp` 开头。它们保存访问密钥、设置、AI 提供商账户、OAuth 登录、MESA 策略、审计日志、{{label:conversations.title}}、变更历史、安全副本和路由统计。
+Phoenix 把数据保存在 Home Assistant 的 `.storage` 文件夹中，文件名以 `phoenix_mcp` 开头。它们保存访问密钥、设置、AI 提供商账户、OAuth 登录、护栏、审计日志、{{label:conversations.title}}、变更历史、安全副本和路由统计。
 
 {{label:settings.healthLabel}}也在这里保存它的结果、设置、排除项、已忽略的发现、{{label:health.placesTitle}}，以及当前有效的健康检查访问。安全检查下载的位置数据则放在配置文件夹中的 `.cache/phoenix_mcp` 里。
 

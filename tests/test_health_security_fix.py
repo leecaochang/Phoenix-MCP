@@ -1,9 +1,9 @@
 """Security Checkup repairs: what each finding offers, who may call the repair tool, and what it does.
 
-The Health-only fix_security_finding revokes an idle Phoenix key or OAuth sign-in, deletes an idle
-Home Assistant long-lived token, or turns MESA on, each bound to its open finding and waiting for an
-administrator. Other keys never see or reach it, and every action checks again when it runs, so an
-approval given after the key was used or MESA was turned on changes nothing. An open webhook is fixed
+The Health-only fix_security_finding revokes an idle Phoenix key or OAuth sign-in, or deletes an idle
+Home Assistant long-lived token, each bound to its open finding and waiting for an administrator.
+Other keys never see or reach it, and every action checks again when it runs, so an approval given
+after the key was used changes nothing. An open webhook is fixed
 through edit_automation, with a call built from the stored automation that keeps its webhook ID and
 changes only local_only.
 """
@@ -64,13 +64,12 @@ def _idle_key(name: str, days: int = 120):
 async def test_phoenix_findings_offer_their_repair_and_a_surface_key_stays_manual(hass: HomeAssistant):
     idle, voice = _idle_key("Old laptop"), _idle_key("Voice")
     data = make_admin_data([idle, voice])
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="off", voice_agent_access_key_id=voice.id)
+    data.store.get_settings.return_value = GlobalSettings(voice_agent_access_key_id=voice.id)
     data.health_store = HealthStore()
     found = {(f.problem, f.name): f for f in await security.phoenix(_ctx(hass, data))}
     assert found[("phoenix_key_unused", "Old laptop")].fix == fix_record("revoke_key", idle.id)
     assert found[("phoenix_key_unused", "Voice")].fix is None
     assert found[("phoenix_key_unused", "Voice")].manual == "phoenix_key_revoke"
-    assert found[("phoenix_mesa_off", "Phoenix")].fix == fix_record("mesa_on", "mesa")
 
 
 async def test_an_idle_long_lived_token_offers_its_deletion(hass: HomeAssistant):
@@ -113,13 +112,18 @@ def test_only_a_health_grant_sees_the_repair_tool_and_has_its_capability():
 
 
 async def test_another_key_reaching_the_handler_is_denied(hass: HomeAssistant):
+    """A key that is not a Health grant is refused before any repair runs."""
     other = make_active_access_key("Agent", pass_through=True)
-    data = make_admin_data([other])
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="off")
-    _result, outcome, _tool = await security_fix.run_security_fix(
-        {"action": "mesa_on", "target": "mesa"}, other, hass, data)
+    idle = _idle_key("Old laptop")
+    data = make_admin_data([other, idle])
+    data.store.get_access_key_by_id.side_effect = {key.id: key for key in (other, idle)}.get
+    data.store.get_settings.return_value = GlobalSettings()
+    revoke = AsyncMock()
+    with patch.object(security_fix, "async_revoke_access_key", revoke):
+        _result, outcome, _tool = await security_fix.run_security_fix(
+            {"action": "revoke_key", "target": idle.id}, other, hass, data)
     assert outcome == "denied"
-    data.store.async_patch_settings.assert_not_called()
+    revoke.assert_not_awaited()
 
 
 @pytest.mark.parametrize(("arguments", "allowed"), [
@@ -136,38 +140,24 @@ def test_a_call_must_name_its_finding_s_own_action_and_object(arguments, allowed
 
 
 def test_every_action_has_a_direct_fix_kind_that_runs_alone():
-    for action in ("revoke_key", "revoke_oauth", "delete_token", "mesa_on", "app_protect", "theme_reset"):
+    for action in ("revoke_key", "revoke_oauth", "delete_token", "app_protect", "theme_reset"):
         kind = FIX_KINDS[f"security_{action}"]
         assert kind.tool == HEALTH_SECURITY_FIX_TOOL and kind.plan is False
         assert kind.direct is not None and kind.direct(fix_record(action, "x")) == {"action": action, "target": "x"}
 
 
 async def test_the_agent_reads_the_call_to_make():
-    finding = {"ref": "hf_s", "section": "phoenix", "problem": "phoenix_mesa_off", "object_kind": "system",
-               "object_id": "mesa", "name": "Phoenix", "fix": fix_record("mesa_on", "mesa")}
+    finding = {"ref": "hf_s", "section": "phoenix", "problem": "phoenix_key_unused", "object_kind": "access_key",
+               "object_id": "k1", "name": "Old laptop", "fix": fix_record("revoke_key", "k1")}
     data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [finding]}))
-    content, outcome, _ = await run_get_finding({"ref": "hf_s"}, _grant(_bound("security_mesa_on", "mesa_on:mesa")),
+    content, outcome, _ = await run_get_finding({"ref": "hf_s"}, _grant(_bound("security_revoke_key", "revoke_key:k1")),
                                                 object(), data)
     body = json.loads(content["content"][0]["text"])
     assert outcome == "allowed" and body["fix"]["open"] is True
-    assert body["fix"]["arguments"] == {"action": "mesa_on", "target": "mesa"}
+    assert body["fix"]["arguments"] == {"action": "revoke_key", "target": "k1"}
 
 
 # What each repair does when approved -------------------------------------------------------------
-
-async def test_an_approved_mesa_repair_turns_mesa_on_in_advisory_and_only_while_off(hass: HomeAssistant):
-    data = make_admin_data([])
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="off")
-    data.store.async_patch_settings = AsyncMock(return_value=GlobalSettings(mesa_mode="advisory"))
-    _result, outcome, _ = await security_fix.execute_security_fix({"action": "mesa_on", "target": "mesa"}, _grant(), hass, data)
-    assert outcome == "allowed"
-    data.store.async_patch_settings.assert_awaited_once_with(mesa_mode="advisory")
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="enforced")
-    data.store.async_patch_settings.reset_mock()
-    _result, outcome, _ = await security_fix.execute_security_fix({"action": "mesa_on", "target": "mesa"}, _grant(), hass, data)
-    assert outcome == "denied"
-    data.store.async_patch_settings.assert_not_called()
-
 
 async def test_an_approved_token_deletion_removes_only_an_idle_long_lived_token(hass: HomeAssistant):
     user = await hass.auth.async_create_user("Ann", group_ids=[GROUP_ID_ADMIN])
@@ -223,12 +213,12 @@ async def test_an_approved_sign_in_removal_removes_only_an_idle_sign_in(hass: Ho
 
 
 @pytest.mark.parametrize("arguments", [
-    {"action": "wipe", "target": "x"}, {"action": "mesa_on"}, {"action": "mesa_on", "target": "mesa", "extra": 1},
-    {"action": "mesa_on", "target": ""},
+    {"action": "wipe", "target": "x"}, {"action": "revoke_key"}, {"action": "revoke_key", "target": "k1", "extra": 1},
+    {"action": "revoke_key", "target": ""},
 ])
 async def test_malformed_calls_change_nothing(hass: HomeAssistant, arguments):
     data = make_admin_data([])
-    data.store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    data.store.get_settings.return_value = GlobalSettings()
     _result, outcome, _ = await security_fix.execute_security_fix(arguments, _grant(), hass, data)
     assert outcome == "invalid_request"
     data.store.async_patch_settings.assert_not_called()

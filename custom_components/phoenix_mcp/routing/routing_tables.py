@@ -665,7 +665,7 @@ DECISION_EXECUTION_CATEGORIES = frozenset({"light_on", "light_off", "state_query
 # decision: each touches one device, is easy to undo, or carries a value the sentence itself supplies
 # (a quoted text, or a select option named in it, see DECISION_OPTION_EVIDENCE_CATEGORIES). Every other
 # category, a new one included, goes to the conversation model as a low-confidence decision does, where
-# the key's scope, physical control and MESA gates apply. Numeric and temporal
+# the key's scope, physical control and guardrail gates apply. Numeric and temporal
 # categories carry independent evidence and are judged apart.
 DECISION_PROVIDER_ACTION_CATEGORIES = frozenset({
     "state_query", "attribute_read",

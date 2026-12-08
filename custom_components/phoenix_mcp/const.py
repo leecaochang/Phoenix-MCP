@@ -491,20 +491,6 @@ VOICE_AGENT_CLIENT_IP = "voice"
 # from the voice/assist sentinels for audit clarity; suppresses the stale-tools
 # advisory like the others (it rebuilds its tool list every task).
 AI_TASK_CLIENT_IP = "ai_task"
-# MESA (semantic safety layer) integration. Profiles persist in a separate
-# Store from access keys so the two storage versions evolve independently.
-# The inheritance levels a profile can be authored AT, most specific first.
-# Deployment defaults are deliberately absent: they are a single fallback record
-# rather than a keyed level, and every surface treats them separately.
-#
-# Hand-mirrored into the panel (the scope union, the label maps, the editor's
-# API dispatch, the list table, and the in-context injector), where a missing
-# entry is mostly SILENT rather than a type error.
-MESA_SCOPES: tuple[str, ...] = ("entity", "device", "area", "integration", "domain")
-
-MESA_STORAGE_KEY = "phoenix_mcp_mesa"
-MESA_STORAGE_VERSION = 1
-
 # Global rules (rules.py): one rule per domain, integration, area, device or entity, for every
 # access key. No rule anywhere on an entity's chain reads as Allow.
 RULES_STORAGE_KEY = "phoenix_mcp_rules"
@@ -523,72 +509,20 @@ RULE_MODES = frozenset(RULE_STRICTNESS)
 RULE_LEVELS: tuple[str, ...] = ("entities", "devices", "areas", "integrations", "domains")
 # Where an unreadable rules file puts every entity: nothing changes until it is repaired.
 RULE_LEVEL_UNREADABLE = "unreadable"
+# Sentinel cap_name on an approval a Confirm rule asked for. It is not a capability, so approval
+# re-validation skips effective_cap() for it, which would refuse an unknown name.
+RULE_CONFIRM_CAP = "rule_confirm"
+# Executor that re-runs a service call a Confirm rule held, once approved. Registered beside the
+# tool executors but never dispatchable from the tool router.
+RULE_APPROVED_EXECUTOR = "call_service_rule_approved"
 # The rules a new rules file starts with.
 RULE_STARTER: Mapping[str, Mapping[str, str]] = MappingProxyType({
     "domains": MappingProxyType({"lock": RULE_CONFIRM, "alarm_control_panel": RULE_CONFIRM}),
 })
-# How long a mesa-core worker waits for a registry lookup handed to the event
-# loop. One lookup takes milliseconds; the bound only stops a worker from
-# waiting forever on a loop that has stopped.
-MESA_HOST_CALLBACK_TIMEOUT_SECONDS = 30
-# How often Phoenix asks mesa-core to drop advisory leases that have run out,
-# which is what fires their natural-expiry event. Leases last at most 30
-# seconds, so an expiry is reported at most this late.
-MESA_LEASE_SWEEP_INTERVAL = datetime.timedelta(seconds=2)
-# Global enforcement mode for the vendored MesaEnforcer. "off" disables MESA
-# entirely; "advisory" warns but never blocks (except read_only, which is
-# entity-nature, not policy); "enforced" blocks and routes confirm through the
-# admin approval gate. Default advisory: the zero-profile domain baseline is
-# aggressive (lock/alarm prohibited), so enforced is opt-in.
-MESA_MODE_OFF = "off"
-MESA_MODE_ADVISORY = "advisory"
-MESA_MODE_ENFORCED = "enforced"
-MESA_MODES = frozenset({MESA_MODE_OFF, MESA_MODE_ADVISORY, MESA_MODE_ENFORCED})
-# Sentinel cap_name on a PendingApproval created by a MESA control_mode:confirm
-# block. It is not a real capability; the approval re-validation path special-
-# cases it so effective_cap() (which would auto-deny an unknown cap) is skipped.
-MESA_CONFIRM_CAP = "mesa_control_mode"
-# Executor key for re-running a MESA-gated service call after admin approval.
-# Registered in tool_catalog._EXECUTOR_REGISTRY but never dispatchable from the
-# tool router, so an access key cannot invoke the approved-bypass path directly.
-MESA_APPROVED_EXECUTOR = "call_service_mesa_approved"
 
-# The optional injector is qualified at the supported base release. Its separate
-# gate also retains frontend availability checks because it depends on DOM shape.
-MESA_INJECT_MIN_HA = MIN_HA_VERSION
-
-# MESA profile suggestions (mesa_suggestions.py). Two signals; suggestions are
-# computed admin-side and NEVER auto-applied.
-MESA_SUGGEST_SIGNAL_BLAST_RADIUS = "blast_radius"
-MESA_SUGGEST_SIGNAL_NAKED_RISKY = "naked_risky"
-
-# Curated risky domains for the naked-risky signal: each domain maps to its
-# (suggested control_mode, concern text surfaced verbatim in the suggestion reason).
-# lock/alarm suggest "prohibited" to MATCH mesa-core's zero-profile baseline,
-# so applying a suggestion is never a relaxation under enforced mode; the
-# rest suggest "confirm".
-MESA_SUGGEST_RISKY_DOMAINS: Mapping[str, tuple[str, str]] = MappingProxyType({
-    "lock": ("prohibited", "controls a physical security boundary, and locking again might not undo the harm of a mistaken unlock"),
-    "alarm_control_panel": ("prohibited", "arms and disarms the home security system, and a silent disarm defeats it"),
-    "cover": ("confirm", "opens a physical entry point"),
-    "valve": ("confirm", "controls water or gas flow, and a wrong state can flood or vent unattended"),
-    "siren": ("confirm", "sounds a loud alarm, and false activation disturbs occupants and neighbors"),
-    "water_heater": ("confirm", "reaches scald temperatures, burns energy, and is slow to recover"),
-    "update": (
-        "confirm",
-        "receives firmware updates that are effectively irreversible and can brick the device",
-    ),
-})
-# cover is risky only for these device classes (blinds and shades are noise).
-MESA_SUGGEST_COVER_DEVICE_CLASSES = frozenset({"garage", "door", "gate"})
-# The blast-radius signal fires on fan-out alone at this many referenced entities.
-MESA_SUGGEST_FANOUT_THRESHOLD = 8
-# The naked-risky signal consolidates to ONE domain-level suggestion at this many
-# uncovered entities in one domain (cover exempt: a domain profile would catch
-# blinds too).
-MESA_SUGGEST_CONSOLIDATE_THRESHOLD = 5
-# Cap on entity ids carried in a suggestion's evidence payload.
-MESA_SUGGEST_MAX_EVIDENCE_IDS = 10
+# The optional guardrail buttons are qualified at the supported base release. Their separate
+# gate also retains frontend availability checks because they depend on DOM shape.
+RULE_BUTTONS_MIN_HA = MIN_HA_VERSION
 
 SENSITIVE_ATTRIBUTES = frozenset({
     "entity_picture",
@@ -730,7 +664,7 @@ ANNOUNCEMENT_SERVICES = frozenset({
 })
 # tts.speak targets a tts entity and names its speakers in a data field, the one secondary
 # target field Phoenix models: each named player joins the resolved target list, so WRITE,
-# group, MESA and approval binding all judge it, and dispatch hands it back to this field.
+# group, guardrails and approval binding all judge it, and dispatch hands it back to this field.
 TTS_SPEAK_SERVICE = "tts/speak"
 TTS_SPEAK_ENGINE_DOMAIN = "tts"
 TTS_SPEAK_PLAYER_DOMAIN = "media_player"
@@ -1105,9 +1039,9 @@ PHYSICAL_COMMAND_SERVICES = frozenset({
     "zwave_js/set_value",
 })
 # The installer of an update entity: firmware reaches every entity of the device, whichever
-# integration owns it, so MESA judges them all. An ESPHome one also needs cap_esphome_flash.
+# integration owns it, so the guardrails judge them all. An ESPHome one also needs cap_esphome_flash.
 UPDATE_INSTALL_SERVICE = "update/install"
-# Services whose effect belongs to the device, not the entity they name. MESA judges every
+# Services whose effect belongs to the device, not the entity they name. The guardrails judge every
 # entity of the device and its children, and the call runs on all of them or not at all.
 WHOLE_DEVICE_SERVICES = PHYSICAL_COMMAND_SERVICES | {UPDATE_INSTALL_SERVICE}
 # Services that save a camera or image picture to a file the call names. Home Assistant writes
@@ -1174,12 +1108,12 @@ NON_ACTUATING_SERVICES = frozenset({
 
 # The keys HA's TargetSelection reads out of a service call's data. Each must be stripped
 # from caller data, as HA unions a leftover selector with Phoenix's explicit entity list,
-# reaching entities the permission tree, the gates and MESA never saw.
+# reaching entities the permission tree, the gates and the guardrails never saw.
 #
 # Not in this set:
 #  - "target": a target block only at HA's WS/REST boundary, and a real data field for
 #    notify. unsupported_secondary_targets refuses the mapping form.
-#  - "config_entry_id": TargetSelection does not read it. MESA refuses it on an entity call.
+#  - "config_entry_id": TargetSelection does not read it.
 #
 # "exclude" only narrows, but after Phoenix resolved targets, so a call would reach fewer
 # entities than were reviewed; list the wanted entities instead.
@@ -1245,7 +1179,7 @@ SECONDARY_TARGET_SELECTOR_KEYS = frozenset({
 # invalid_request naming these rather than the generic "Forbidden.".
 #
 # Leak safety: read only inside that post-authorization catch, after the cap gate, WRITE
-# scope and MESA. The values are hardcoded public core names, never a live lookup, so a hint
+# scope and the guardrails. The values are hardcoded public core names, never a live lookup, so a hint
 # reveals nothing about custom services or unreachable domains. Absent domains keep
 # "Forbidden.". Re-verify names on HA upgrades; obvious turn_on/turn_off domains are
 # omitted.
@@ -1379,7 +1313,7 @@ SET_ENTITY_MAX_BATCH = MAX_PREVIEW_ENTITY_IDS
 # How many registry entries one delete_entity call with entity_ids may remove, for the same reasons.
 DELETE_ENTITY_MAX_BATCH = MAX_PREVIEW_ENTITY_IDS
 # How many devices one set_device call with devices may change, each with its own change. Every device
-# meets a MESA decision over all its entities at the call and again when it applies, so the bound is lower.
+# meets a guardrail decision over all its entities at the call and again when it applies, so the bound is lower.
 SET_DEVICE_MAX_BATCH = 100
 
 # get_relationships: how many source paths one holder of a dangling reference
@@ -1721,7 +1655,7 @@ DASHBOARD_RESOURCE_BINDING = "_dashboard_resource_binding"
 # Statistics repairs. The binding is the reviewed statistic's state; Core runs each repair on its
 # Recorder queue, so the executor waits this long for it before reading the result back.
 STATISTIC_REPAIR_BINDING = "_statistic_repair_binding"
-STATISTIC_REPAIR_MESA_FINGERPRINT = "_statistic_repair_mesa_fingerprint"
+STATISTIC_REPAIR_RULE_FINGERPRINT = "_statistic_repair_rule_fingerprint"
 STATISTIC_REPAIR_WAIT_SECONDS = 30
 # The Recorder may still be running the repair when its queue looks empty: read back this long, this often.
 STATISTIC_REPAIR_CONFIRM_SECONDS = 5.0

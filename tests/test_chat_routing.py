@@ -112,7 +112,7 @@ async def test_chat_executes_qualified_source_checked_percentages(hass, chat_hom
     data, access_key = chat_home
     store = hass.data['_phoenix_agentcli_store']
     await store.set_model(data.store.get_settings().decision_provider_id, 'jev-latest')
-    await data.store.async_patch_settings(agentcli_routing_mode='hybrid', mesa_mode='off')
+    await data.store.async_patch_settings(agentcli_routing_mode='hybrid')
     access_key.cap_physical_control = 'allow'
     access_key.permissions.domains[domain] = PermissionNode(state='GREEN')
     entry = er.async_get(hass).async_get_or_create(domain, 'test', 'numeric_device', original_name='Test device')
@@ -267,7 +267,7 @@ async def test_no_account_keeps_local_only(hass, chat_home):
 async def executing_chat(chat_home, hass):
     data, access_key = chat_home
     access_key.cap_physical_control = 'allow'
-    await data.store.async_patch_settings(agentcli_routing_mode='local', mesa_mode='off')
+    await data.store.async_patch_settings(agentcli_routing_mode='local')
     hass.states.async_set('light.test_desk', 'off', {
         'friendly_name': 'Desk lamp', 'supported_color_modes': ['brightness']})
     return data, access_key
@@ -479,23 +479,30 @@ async def test_execution_misses_do_not_spend_background_decisions(hass, executin
     assert data.store.get_settings().agentcli_routing_shadow_enabled
 
 
-@pytest.mark.parametrize('barrier', ['prohibited', 'read_only', 'confirm'])
+@pytest.mark.parametrize('barrier', ['hide', 'read_only', 'confirm', 'gate_deny'])
 @pytest.mark.parametrize('pass_through', [False, True])
 async def test_execution_policy_refusal_never_replays(hass, executing_chat, barrier, pass_through, service_calls):
+    """A guardrail on the target never runs the command, and a gate refusal is never replayed to the model.
+
+    Confirm queues an approval. Read-only and Hide take the write out of the key's reach, so the
+    local path finds no target and the model gets the turn. A refusal at the gate ends the turn.
+    """
+    from custom_components.phoenix_mcp.rules_gate import GateOutcome
     from custom_components.phoenix_mcp.tools import service as service_tools
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
     data, access_key = executing_chat
     access_key.pass_through = pass_through
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
-        {'semantic_profile': {'operational_boundaries': {'control_mode': barrier}}},
-        default_origin=MetadataOrigin.USER))
-    with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
+    gate = AsyncMock(return_value=GateOutcome(decision='deny')) if barrier == 'gate_deny' else service_tools.async_apply_rules_to_call
+    if barrier != 'gate_deny':
+        await data.rules.async_set(hass, 'entities', 'light.test_desk', barrier)
+    with (patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])),
+          patch.object(service_tools, 'async_apply_rules_to_call', gate)):
         provider, events, _ = await chat_turn(hass, executing_chat, [{'role': 'user', 'content': 'turn on the desk lamp'}])
-    provider.stream_turn.assert_not_called()
     assert service_calls == []
+    if barrier in ('hide', 'read_only'):
+        provider.stream_turn.assert_called_once()
+        assert not data.store.get_pending_approvals()
+        return
+    provider.stream_turn.assert_not_called()
     if barrier == 'confirm':
         assert any(name == 'approval_required' for name, _ in events)
     else:
@@ -513,13 +520,7 @@ async def test_chat_approval_binds_ingress_and_revalidates_before_execution(hass
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
     from custom_components.phoenix_mcp.routing.plan_currency import plan_is_current
     data, access_key = executing_chat
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
-        {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}},
-        default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, 'entities', 'light.test_desk', 'confirm')
     history = []
     if followup:
         _, _, history = await chat_turn(hass, executing_chat,
@@ -793,13 +794,8 @@ async def test_chat_hybrid_saved_approval_revalidates_decision_constraints(hass,
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
     data, access_key = hybrid_chat
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
-        {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}}, default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, 'entities', 'light.test_desk', 'confirm')
     with patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[])):
         provider, events, _, _ = await decision_chat_turn(hass, hybrid_chat, category='light_off')
     provider.stream_turn.assert_not_called()
@@ -892,14 +888,10 @@ async def test_selected_language_local_chat_executes_without_a_model(hass, execu
 async def test_multilingual_hybrid_chat_approval_and_language_revalidation(hass, hybrid_chat, language, sentence, pending_text, remove_language, service_calls):
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
     data, access_key = hybrid_chat
     er.async_get(hass).async_update_entity('light.test_desk', aliases={'台灯', 'lámpara'})
-    await data.store.async_patch_settings(command_routing_languages=[language], mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
-        {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}}, default_origin=MetadataOrigin.USER))
+    await data.store.async_patch_settings(command_routing_languages=[language])
+    await data.rules.async_set(hass, 'entities', 'light.test_desk', 'confirm')
     local = {'reason': 'no_match', 'proposal': None, 'elapsed_ms': 1, 'route': 'provider'}
     with (patch.object(chat_routing, 'async_evaluate_command', AsyncMock(return_value=local)),
           patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
@@ -1144,25 +1136,29 @@ async def test_context_chat_cancellation_closes_its_request(hass, context_chat, 
     dispatch.assert_not_called()
 
 
-@pytest.mark.parametrize('barrier', ['prohibited', 'read_only', 'confirm'])
+@pytest.mark.parametrize('barrier', ['hide', 'read_only', 'confirm'])
 @pytest.mark.parametrize('pass_through', [False, True])
-async def test_context_chat_keeps_mesa_and_pass_through_gates(hass, context_chat, barrier, pass_through, service_calls):
+async def test_context_chat_keeps_rule_and_pass_through_gates(hass, context_chat, barrier, pass_through, service_calls):
+    """A context-reviewed chat command never runs on a guarded target; only Confirm queues an approval.
+
+    Read-only and Hide take the write out of the key's reach, so the routed path finds no target
+    and the model gets the turn.
+    """
     from custom_components.phoenix_mcp.tools import service as service_tools
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
     data, access_key = context_chat
     access_key.pass_through = pass_through
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
-        {'semantic_profile': {'operational_boundaries': {'control_mode': barrier}}}, default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, 'entities', 'light.test_desk', barrier)
     with (patch.object(DecisionProvider, '_request', AsyncMock(return_value=context_response())),
           patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, events, _ = await chat_turn(hass, context_chat, context_messages())
-    provider.stream_turn.assert_not_called()
     assert service_calls == []
     assert any(name == 'approval_required' for name, _ in events) == (barrier == 'confirm')
-    assert not data.command_routing.chat_history._entries
+    if barrier == 'confirm':
+        provider.stream_turn.assert_not_called()
+        assert not data.command_routing.chat_history._entries
+    else:
+        provider.stream_turn.assert_called_once()
+        assert not data.store.get_pending_approvals()
 
 
 @pytest.mark.parametrize('change', ['none', 'account', 'account_back', 'deleted', 'mode', 'target', 'scope',
@@ -1171,13 +1167,8 @@ async def test_context_saved_approval_rechecks_provider_and_exact_action(hass, c
     from custom_components.phoenix_mcp import tool_dispatch
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
     data, access_key = context_chat
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
-        {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}}, default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, 'entities', 'light.test_desk', 'confirm')
     with (patch.object(DecisionProvider, '_request', AsyncMock(return_value=context_response())),
           patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
         provider, events, _ = await chat_turn(hass, context_chat, [*deepcopy(provider_context_history), {'role': 'user', 'content': 'set the desk lamp brightness to 37 percent'}])
@@ -1499,12 +1490,7 @@ async def test_decision_followup_approval_revalidates_combined_plan(hass, contex
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
     data, access_key = context_chat
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
-        {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}}, default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, 'entities', 'light.test_desk', 'confirm')
     async def response(*args): return followup_response(args[4])
     with (patch.object(DecisionProvider, '_request', side_effect=response),
           patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
@@ -1725,13 +1711,8 @@ async def test_reference_approval_rechecks_bound_plan(hass, context_chat, change
     from custom_components.phoenix_mcp.tools import service as service_tools
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
     from custom_components.phoenix_mcp.routing.plan_currency import plan_is_current
-    from custom_components.phoenix_mcp.mesa import async_setup_mesa
-    from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
     data, access_key = context_chat
-    await data.store.async_patch_settings(mesa_mode='enforced')
-    data.mesa = await async_setup_mesa(hass, 'enforced')
-    data.mesa.store.set('light.test_desk', SemanticProfile.from_dict('light.test_desk',
-        {'semantic_profile': {'operational_boundaries': {'control_mode': 'confirm'}}}, default_origin=MetadataOrigin.USER))
+    await data.rules.async_set(hass, 'entities', 'light.test_desk', 'confirm')
     messages = [{'role': 'user', 'content': 'what is the state of Desk lamp'}, {'role': 'assistant', 'content': 'The state is Off.'},
                 {'role': 'user', 'content': 'turn it on'}]
     async def response(*args): return reference_chat_wire(args[4], 'light_on')

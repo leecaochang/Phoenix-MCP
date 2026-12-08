@@ -33,7 +33,7 @@ async def routed_home(hass: HomeAssistant, access_key_store, immediate_command_o
     hass.data[DOMAIN] = data
     await access_key_store.async_patch_settings(voice_agent_enabled=True, voice_agent_access_key_id=access_key.id,
         voice_agent_provider_id='p', voice_agent_model='m', voice_agent_routing_mode='local',
-        agentcli_routing_mode='local', mesa_mode='off')
+        agentcli_routing_mode='local')
     assert await async_setup_component(hass, 'homeassistant', {})
     ids = []
     for name in ('desk', 'shelf'):

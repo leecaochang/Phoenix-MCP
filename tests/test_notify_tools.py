@@ -22,7 +22,7 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def _key(**caps) -> AccessKeyRecord:
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
 
 
 async def _call(hass, tool, args, key=None):
@@ -130,7 +130,7 @@ class _ApprovalStore:
         self.pending = approvals
 
     def get_settings(self):
-        return SimpleNamespace(mesa_mode="off", notify_on_approval=True)
+        return SimpleNamespace(notify_on_approval=True)
 
 
 @pytest.fixture
@@ -158,7 +158,7 @@ async def test_call_service_on_a_writable_notify_entity_follows_the_notify_capab
 ):
     """A notify service through call_service gates on cap_notify even when the entity is writable."""
     store = _ApprovalStore()
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), mesa=None)
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
     content, outcome, _ = await _call_tool("call_service", _SEND, _key(cap_notify=mode), hass, data)
     assert outcome == expected, content["content"][0]["text"]
     assert registered_screen.await_count == (1 if mode == "allow" else 0)

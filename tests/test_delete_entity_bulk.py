@@ -1,7 +1,7 @@
 """delete_entity with entity_ids: one approval removes a batch, each entity checked on its own.
 
 A batch is the way to clear many orphaned registry entries at once. Each entity meets the same
-scope, MESA and current-authority checks a single removal meets, at the call and again when it
+scope, guardrail and current-authority checks a single removal meets, at the call and again when it
 applies; one that fails is refused on its own row and never joins the approval, and an approved
 batch never widens past what it named.
 """
@@ -24,14 +24,13 @@ from custom_components.phoenix_mcp.access_key_store import (
 )
 from custom_components.phoenix_mcp.const import DELETE_ENTITY_MAX_BATCH, DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa, evaluate_registry_action
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
+from custom_components.phoenix_mcp.rules_gate import evaluate_registry_action
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.version_store import VersionStore
 
 _GATE = "custom_components.phoenix_mcp.tools.registry._gate"
-_MESA_APPROVAL = "custom_components.phoenix_mcp.tools.registry._create_registry_mesa_approval"
-_FINGERPRINTS = "_registry_mesa_fingerprints"
+_RULE_APPROVAL = "custom_components.phoenix_mcp.tools.registry._create_registry_rule_approval"
+_FINGERPRINTS = "_registry_rule_fingerprints"
 
 
 def _key(*, cap: str = "allow") -> AccessKeyRecord:
@@ -42,29 +41,22 @@ def _key(*, cap: str = "allow") -> AccessKeyRecord:
     )
 
 
-def _profile(key: str, mode: str, reason: str = "Bulk delete test") -> SemanticProfile:
-    return SemanticProfile.from_dict(
-        key, {"semantic_profile": {"operational_boundaries": {"control_mode": mode, "control_reason": reason}}},
-        default_origin=MetadataOrigin.USER,
-    )
-
-
 def _body(content: dict) -> dict:
     return json.loads(content["content"][0]["text"])
 
 
-async def _data(hass: HomeAssistant, mesa_mode: str = "off") -> PhoenixData:
+async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
     history = MagicMock()
     history.async_save = AsyncMock()
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(),
-                       mesa=await async_setup_mesa(hass, mesa_mode), versions=VersionStore(history))
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass,
+                       versions=VersionStore(history))
     hass.data[DOMAIN] = data
     return data
 
@@ -141,13 +133,14 @@ async def test_a_confirm_key_gets_one_approval_that_lists_every_entity_it_remove
     assert er.async_get(hass).async_get(two) is None
 
 
-async def test_one_mesa_confirm_entity_sends_the_whole_batch_to_one_approval(hass: HomeAssistant, orphans):
+async def test_one_confirm_entity_sends_the_whole_batch_to_one_approval(hass: HomeAssistant, orphans):
+    """One entity under a Confirm guardrail queues the whole batch as one approval that removes all of it."""
     one, two, _three, _sensor = orphans
-    data = await _data(hass, "enforced")
-    data.mesa.store.set(one, _profile(one, "confirm"))
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", one, "confirm")
     create = AsyncMock(return_value=({"content": [{"type": "text", "text": "{}"}]}, "pending_approval", "approval:2"))
 
-    with patch(_GATE, AsyncMock(return_value=None)), patch(_MESA_APPROVAL, create):
+    with patch(_GATE, AsyncMock(return_value=None)), patch(_RULE_APPROVAL, create):
         _content, outcome, _ = await _call_tool("delete_entity", {"entity_ids": [one, two]}, _key(), hass, data)
 
     assert outcome == "pending_approval"
@@ -161,25 +154,26 @@ async def test_one_mesa_confirm_entity_sends_the_whole_batch_to_one_approval(has
     assert registry.async_get(one) is None
 
 
-async def test_a_mesa_prohibited_entity_stays_on_its_own_row(hass: HomeAssistant, orphans):
+async def test_a_read_only_entity_stays_on_its_own_row(hass: HomeAssistant, orphans):
+    """A Read-only entity is refused on its own row while the rest of the batch is removed."""
     one, two, _three, _sensor = orphans
-    data = await _data(hass, "enforced")
-    data.mesa.store.set(one, _profile(one, "prohibited"))
+    data = await _data(hass)
+    await data.rules.async_set(hass, "entities", one, "read_only")
 
     content, outcome, _ = await _call_tool("delete_entity", {"entity_ids": [one, two]}, _key(), hass, data)
 
     body = _body(content)
     assert outcome == "allowed" and body["succeeded"] == 1
-    assert body["entities"][1]["entity_id"] == one and "MESA blocked" in body["entities"][1]["refused"]
+    assert body["entities"][1]["entity_id"] == one and "Read-only" in body["entities"][1]["refused"]
     assert er.async_get(hass).async_get(one) is not None
 
 
 async def test_an_approved_batch_rechecks_each_entity_and_never_widens(hass: HomeAssistant, orphans):
     one, two, three, _sensor = orphans
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
     key = _key()
-    data.mesa.store.set(one, _profile(one, "confirm"))
-    fingerprint = evaluate_registry_action(data, key, one, action="delete", session_id="t").profile_fingerprint
+    await data.rules.async_set(hass, "entities", one, "confirm")
+    fingerprint = evaluate_registry_action(data, key, one, action="delete").profile_fingerprint
     saved = {"entity_ids": [one, two], _FINGERPRINTS: {one: fingerprint}}
     key.permissions.entities[two] = PermissionNode(state="RED")
 
@@ -195,16 +189,16 @@ async def test_an_approved_batch_rechecks_each_entity_and_never_widens(hass: Hom
 
 async def test_a_fingerprint_for_one_entity_never_confirms_another(hass: HomeAssistant, orphans):
     one, two, _three, _sensor = orphans
-    data = await _data(hass, "enforced")
+    data = await _data(hass)
     key = _key()
-    data.mesa.store.set(one, _profile(one, "confirm", "First reason"))
-    data.mesa.store.set(two, _profile(two, "confirm", "Second reason"))
-    fingerprint = evaluate_registry_action(data, key, one, action="delete", session_id="t").profile_fingerprint
+    await data.rules.async_set(hass, "entities", one, "confirm")
+    await data.rules.async_set(hass, "entities", two, "confirm")
+    fingerprint = evaluate_registry_action(data, key, one, action="delete").profile_fingerprint
 
     result, _outcome, _ = await async_execute_approved_tool(
         "delete_entity", {"entity_ids": [one, two], _FINGERPRINTS: {one: fingerprint}}, key, hass, data)
 
-    assert "MESA blocked" in _body(result)["entities"][1]["refused"]
+    assert "guardrails refused" in _body(result)["entities"][1]["refused"]
     assert er.async_get(hass).async_get(two) is not None
 
 

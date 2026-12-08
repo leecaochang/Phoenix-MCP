@@ -1,21 +1,27 @@
 /**
- * The in-context buttons read which targets have a profile once per page load.
- * A profile made since then (in the panel or another tab) must open in edit
- * mode, not in create mode whose Save fails because the profile exists, and a
- * profile deleted since then must open in create mode.
+ * The in-context buttons read the guardrails once per page load, and again before
+ * each window opens. A rule set since then (in the panel or another tab) must
+ * show on the button once its window is opened, a rule removed since then must
+ * leave it, and a rule saved in the window must repaint the button.
  */
 import { afterEach, expect, it, vi } from "vitest";
 import { BTN_CLASS } from "../inject/dom";
+import type { RuleMode, RuleTable } from "../types";
 
-const stored = vi.hoisted(() => ({ entities: [] as string[], integrations: [] as string[], reads: [] as string[], failures: 0 }));
+const stored = vi.hoisted(() => ({
+  rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} } as RuleTable,
+  reads: 0,
+  failures: 0,
+}));
 
 vi.mock("../api", () => ({
   setHass: vi.fn(),
   api: {
-    listMesaProfiles: async () => { stored.reads.push("entities"); if (stored.failures > 0) { stored.failures -= 1; throw new Error("unavailable"); } return { profiles: stored.entities.map((entity_id) => ({ entity_id })), has_more: false }; },
-    listMesaDevices: async () => { stored.reads.push("devices"); return { devices: [] }; },
-    listMesaAreas: async () => { stored.reads.push("areas"); return { areas: [] }; },
-    listMesaIntegrations: async () => { stored.reads.push("integrations"); return { integrations: stored.integrations.map((integration) => ({ integration })) }; },
+    getRules: async () => {
+      stored.reads += 1;
+      if (stored.failures > 0) { stored.failures -= 1; throw new Error("unavailable"); }
+      return { rules: structuredClone(stored.rules), unreadable: null, integration_names: {} };
+    },
   },
 }));
 vi.mock("../utils/card_harvest", () => ({ syncCardCatalog: vi.fn() }));
@@ -25,16 +31,20 @@ vi.mock("../i18n", () => ({
   resolveLanguage: () => "en",
   t: (key: string) => key,
 }));
-vi.mock("../inject/QuickAdd", () => ({ QUICK_ADD_TAG: "phx-mesa-quick-add-test-build" }));
+vi.mock("../inject/RulePopover", () => ({ RULE_POPOVER_TAG: "phx-rule-popover-test-build" }));
+
+const EMPTY = (): RuleTable => ({ entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} });
+const setRule = (level: keyof RuleTable, key: string, mode: RuleMode | null) => {
+  if (mode) stored.rules[level][key] = mode; else delete stored.rules[level][key];
+};
 
 afterEach(() => {
   const host = window as unknown as { __phxMesaInjectActive?: { dispose: () => void } };
   host.__phxMesaInjectActive?.dispose();
   delete (window as unknown as Record<string, unknown>).__phxMesaInjectCompatibility;
   document.body.innerHTML = "";
-  stored.entities = [];
-  stored.integrations = [];
-  stored.reads = [];
+  stored.rules = EMPTY();
+  stored.reads = 0;
   stored.failures = 0;
   vi.useRealTimers();
   vi.resetModules();
@@ -65,66 +75,87 @@ function entityRow(entityId: string) {
   return row;
 }
 
-const modal = () => document.querySelector("phx-mesa-quick-add-test-build");
+const modal = () => document.querySelector("phx-rule-popover-test-build");
+const state = (row: ParentNode) => row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.dataset.phxState;
 
-it("opens a profile made elsewhere in edit mode and shows it as profiled", async () => {
+it("shows a rule set elsewhere once its window is opened", async () => {
   const row = entityRow("light.made_elsewhere");
   await boot();
-  const button = row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!;
-  expect(button.dataset.phxState).toBe("new");
+  expect(state(row)).toBe("none");
 
-  stored.entities = ["light.made_elsewhere"];
-  button.click();
+  setRule("entities", "light.made_elsewhere", "confirm");
+  row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.click();
   await vi.advanceTimersByTimeAsync(200);
-  expect(modal()?.getAttribute("has-profile")).toBe("1");
-  expect(row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.dataset.phxState).toBe("has");
+  expect(modal()?.getAttribute("level")).toBe("entities");
+  expect(modal()?.getAttribute("key")).toBe("light.made_elsewhere");
+  expect(state(row)).toBe("confirm");
 });
 
-it("opens a profile deleted elsewhere in create mode", async () => {
-  stored.entities = ["light.deleted_elsewhere"];
-  const row = entityRow("light.deleted_elsewhere");
+it("drops a rule removed elsewhere once its window is opened", async () => {
+  setRule("entities", "light.removed_elsewhere", "hide");
+  const row = entityRow("light.removed_elsewhere");
   await boot();
-  expect(row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.dataset.phxState).toBe("has");
+  expect(state(row)).toBe("hide");
 
-  stored.entities = [];
+  setRule("entities", "light.removed_elsewhere", null);
   row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.click();
   await vi.advanceTimersByTimeAsync(200);
   expect(modal()).not.toBeNull();
-  expect(modal()!.hasAttribute("has-profile")).toBe(false);
-  expect(row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.dataset.phxState).toBe("new");
+  expect(state(row)).toBe("none");
 });
 
-it("reads a detail page's own scope again before opening", async () => {
+it("repaints the button when its window saves a rule", async () => {
+  const row = entityRow("light.saved");
+  await boot();
+  row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.click();
+  await vi.advanceTimersByTimeAsync(200);
+  setRule("entities", "light.saved", "read_only");
+  modal()!.dispatchEvent(new CustomEvent("phx-rule-saved", { bubbles: true, composed: true }));
+  await vi.advanceTimersByTimeAsync(200);
+  expect(state(row)).toBe("read_only");
+});
+
+it("opens a detail page's window on its own level and key, read again before opening", async () => {
   start("/config/integrations/integration/hue");
   const page = document.createElement("hass-subpage");
   document.body.appendChild(page);
   page.attachShadow({ mode: "open" }).innerHTML = '<div class="main-title"></div>';
   page.innerHTML = '<ha-icon-button slot="toolbar-icon"></ha-icon-button>';
   await boot();
-  stored.integrations = ["hue"];
+  expect(state(page)).toBe("none");
+  setRule("integrations", "hue", "confirm");
   page.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.click();
   await vi.advanceTimersByTimeAsync(200);
-  expect(modal()?.getAttribute("scope")).toBe("integration");
-  expect(modal()?.getAttribute("has-profile")).toBe("1");
+  expect(modal()?.getAttribute("level")).toBe("integrations");
+  expect(modal()?.getAttribute("key")).toBe("hue");
+  expect(state(page)).toBe("confirm");
 });
 
-it("reads no profile list on a page that can show no button", async () => {
+it("shows only the target's own rule, never one it inherits", async () => {
+  setRule("domains", "light", "hide");
+  setRule("integrations", "hue", "confirm");
+  const row = entityRow("light.inherits");
+  await boot();
+  expect(state(row)).toBe("none");
+});
+
+it("reads no rules on a page that can show no button", async () => {
   start("/lovelace/0");
   await boot();
   await vi.advanceTimersByTimeAsync(5000);
-  expect(stored.reads).toEqual([]);
+  expect(stored.reads).toBe(0);
 });
 
-it("reads a scope's list once, on the first page that can show its buttons", async () => {
+it("reads the rules once, on the first page that can show its buttons", async () => {
   start("/lovelace/0");
   await boot();
   window.history.replaceState({}, "", "/config/integrations/integration/hue");
   window.dispatchEvent(new Event("location-changed"));
   await vi.advanceTimersByTimeAsync(5000);
-  expect(stored.reads).toEqual(["integrations"]);
+  expect(stored.reads).toBe(1);
 });
 
-it("opens one editor for two quick clicks, and a failed open tells the operator", async () => {
+it("opens one window for two quick clicks, and a failed open tells the operator", async () => {
   const row = entityRow("light.made_elsewhere");
   await boot();
   const button = row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!;
@@ -133,7 +164,7 @@ it("opens one editor for two quick clicks, and a failed open tells the operator"
   await vi.advanceTimersByTimeAsync(200);
   await vi.dynamicImportSettled();
   await vi.advanceTimersByTimeAsync(200);
-  expect(document.querySelectorAll("phx-mesa-quick-add-test-build")).toHaveLength(1);
+  expect(document.querySelectorAll("phx-rule-popover-test-build")).toHaveLength(1);
 
   modal()!.remove();
   const toasts: string[] = [];
@@ -170,18 +201,17 @@ it("replaces the button when Home Assistant reuses a detail page for another tar
   expect((window as unknown as { __phxMesaInjectCompatibility?: { blocked: boolean } }).__phxMesaInjectCompatibility?.blocked).toBe(false);
 });
 
-it("reads a list again after a failed first read, so a profiled target does not keep the Create glyph", async () => {
-  const row = entityRow("light.profiled");
-  stored.entities = ["light.profiled"];
+it("reads the rules again after a failed first read, so a target with a rule does not keep the empty look", async () => {
+  const row = entityRow("light.held");
+  setRule("entities", "light.held", "confirm");
   stored.failures = 1;
   await boot();
-  const button = () => row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!;
-  expect(button().dataset.phxState).toBe("new");
+  expect(state(row)).toBe("none");
   await vi.advanceTimersByTimeAsync(10_000);
-  expect(stored.reads).toEqual(["entities"]);
+  expect(stored.reads).toBe(1);
   await vi.advanceTimersByTimeAsync(25_000);
-  expect(stored.reads).toEqual(["entities", "entities"]);
-  expect(button().dataset.phxState).toBe("has");
+  expect(stored.reads).toBe(2);
+  expect(state(row)).toBe("confirm");
 });
 
 it("stops watching a table Home Assistant removed, and watches it again when it returns", async () => {

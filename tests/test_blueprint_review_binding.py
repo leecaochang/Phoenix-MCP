@@ -65,7 +65,7 @@ class ApprovalStore:
         self.pending = approvals
 
     def get_settings(self):
-        return SimpleNamespace(mesa_mode="off", notify_on_approval=False)
+        return SimpleNamespace(notify_on_approval=False)
 
 
 def _key() -> AccessKeyRecord:
@@ -116,7 +116,7 @@ def _read(target: str) -> str | None:
 
 async def _queue(hass, tool: str) -> tuple[dict, AccessKeyRecord, PhoenixData]:
     store = ApprovalStore()
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore(), mesa=None)
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
     key = _key()
     args = {"domain": "automation", "path": REL}
     if tool == "edit_blueprint":
@@ -175,7 +175,7 @@ async def test_an_approval_without_the_binding_asks_again(hass, blueprint_file, 
 
 async def test_a_caller_supplied_binding_is_replaced(hass, blueprint_file):
     store = ApprovalStore()
-    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore(), mesa=None)
+    data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
     args = await with_expected_hash(hass, "edit_blueprint", {
         "domain": "automation", "path": REL, "content": AGENT, APPROVAL_REVIEWED_HASH_KEY: reviewed_hash(PERSON)})
     with patch.object(blueprint_tools, "_blueprint_consumers", return_value=[]):

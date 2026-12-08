@@ -1,13 +1,13 @@
 import { describe, it, expect } from "vitest";
-import type { AgentCliProviderKind, MesaProfileScope, AccessKeyRecord, VersionResourceType } from "../types";
-import { CASCADING_SCOPES, EDITOR_SCOPES } from "../views/MesaView";
-import { QUICK_ADD_SCOPES } from "../inject/QuickAdd";
-import { SUBPAGE_SURFACES } from "../inject/dom";
+import type { AgentCliProviderKind, AccessKeyRecord, RuleLevel, RuleMode, VersionResourceType } from "../types";
+import { EMPTY_RULES, RULE_LABEL_KEYS, RULE_MODES, RULE_SOURCE_KEYS } from "../utils/guardrails";
+import { BUTTON_LEVELS } from "../inject/RulePopover";
+import { SCOPE_LEVELS, SUBPAGE_SURFACES } from "../inject/dom";
 import { RESOURCE_TYPE_LABEL_KEYS } from "../views/ChangesView";
 import contract from "../../tests/contract/access_key_record_keys.json";
 import versionContract from "../../tests/contract/version_resource_types.json";
 import providerContract from "../../tests/contract/agentcli_provider_kinds.json";
-import mesaContract from "../../tests/contract/mesa_scopes.json";
+import ruleContract from "../../tests/contract/rule_levels.json";
 
 // Contract drift guard between the frontend AccessKeyRecord type and the Python
 // serializer. The shared fixture is generated from AccessKeyRecord.to_dict by a
@@ -173,48 +173,59 @@ describe("frontend/backend agentCLI provider contract", () => {
   });
 });
 
-// Contract drift guard for the MESA inheritance levels, which are hand-mirrored
-// into the backend const, the editor's endpoint dispatch, several label maps, the
-// list table and the in-context injector. Most of those are SILENT when one is
-// missing: a scope absent from the dispatch must not fall through to the area
-// endpoint, and the injector must not coerce an unknown scope to entity. tsc
-// covers the Records keyed by the union; this pins the
-// union itself, the runtime tables derived from it, and the injector's subset.
-const MESA_SCOPES = {
-  entity: true,
-  device: true,
-  area: true,
-  integration: true,
-  domain: true,
-} satisfies Record<MesaProfileScope, true>;
+// Contract drift guard for the guardrail levels and modes, which are hand-mirrored
+// into the backend const (RULE_LEVELS, RULE_MODES), the panel's label maps, the
+// empty rule table, and the in-context injector. Most of those are SILENT when one
+// is missing: a level absent from EMPTY_RULES reads as undefined in every lookup,
+// and a mode without a label key renders a raw catalog key. tsc covers the Records
+// keyed by the unions; this pins the unions themselves and the runtime tables built
+// from them against the list the Python side generates.
+const RULE_LEVELS = {
+  entities: true,
+  devices: true,
+  areas: true,
+  integrations: true,
+  domains: true,
+} satisfies Record<RuleLevel, true>;
 
-describe("frontend/backend MESA scope contract", () => {
-  it("the TS union covers exactly the backend scope list", () => {
-    expect(Object.keys(MESA_SCOPES).sort()).toEqual([...mesaContract.mesa_scopes].sort());
+const RULE_MODE_SET = {
+  allow: true,
+  confirm: true,
+  read_only: true,
+  hide: true,
+} satisfies Record<RuleMode, true>;
+
+describe("frontend/backend guardrail level and mode contract", () => {
+  it("the TS unions cover exactly the backend levels and modes", () => {
+    expect(Object.keys(RULE_LEVELS).sort()).toEqual([...ruleContract.rule_levels].sort());
+    expect(Object.keys(RULE_MODE_SET).sort()).toEqual([...ruleContract.rule_modes].sort());
   });
 
-  it("every scope has an endpoint trio in the editor's dispatch table", () => {
-    expect([...EDITOR_SCOPES].sort()).toEqual([...mesaContract.mesa_scopes].sort());
+  it("the selector offers the modes in the backend's order", () => {
+    expect([...RULE_MODES]).toEqual(ruleContract.rule_modes);
   });
 
-  it("the list table renders every cascading scope", () => {
-    const cascading = mesaContract.mesa_scopes.filter((s) => s !== "entity");
-    expect([...CASCADING_SCOPES].sort()).toEqual([...cascading].sort());
+  it("every mode has a label key and every level a source key", () => {
+    expect(Object.keys(RULE_LABEL_KEYS).sort()).toEqual([...ruleContract.rule_modes].sort());
+    expect(Object.keys(RULE_SOURCE_KEYS).sort()).toEqual([...ruleContract.rule_levels].sort());
   });
 
-  it("the injector opens the modal for exactly its declared scopes", () => {
-    expect([...QUICK_ADD_SCOPES].sort()).toEqual([...mesaContract.mesa_injector_scopes].sort());
+  it("the empty rule table has every level, so no lookup reads undefined", () => {
+    expect(Object.keys(EMPTY_RULES).sort()).toEqual([...ruleContract.rule_levels].sort());
+    for (const level of ruleContract.rule_levels) expect(EMPTY_RULES[level as RuleLevel]).toEqual({});
   });
 
-  it("every injector scope is a real scope", () => {
-    for (const scope of mesaContract.mesa_injector_scopes) {
-      expect(mesaContract.mesa_scopes).toContain(scope);
-    }
+  it("the injector sets a real level for every scope, and every level but domains has a button", () => {
+    // Home Assistant has no page for a domain, so that level is set in the panel only.
+    const levels = Object.values(SCOPE_LEVELS);
+    for (const level of levels) expect(ruleContract.rule_levels).toContain(level);
+    expect([...levels].sort()).toEqual(ruleContract.rule_levels.filter((l) => l !== "domains").sort());
+    expect([...BUTTON_LEVELS].sort()).toEqual([...levels].sort());
   });
 
-  it("the injector's subpage surfaces cover every non-entity scope it declares", () => {
+  it("the injector's subpage surfaces cover every scope but entity", () => {
     // Entity scope rides the data tables instead, so it has no subpage surface.
-    const expected = mesaContract.mesa_injector_scopes.filter((s) => s !== "entity");
-    expect(SUBPAGE_SURFACES.map((s) => s.scope).sort()).toEqual([...expected].sort());
+    const expected = Object.keys(SCOPE_LEVELS).filter((s) => s !== "entity");
+    expect(SUBPAGE_SURFACES.map((s) => s.scope).sort()).toEqual(expected.sort());
   });
 });

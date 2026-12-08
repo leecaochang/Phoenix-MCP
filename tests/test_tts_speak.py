@@ -30,8 +30,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 )
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
-from custom_components.phoenix_mcp.mesa_core import MetadataOrigin, SemanticProfile
 from custom_components.phoenix_mcp.service_targets import merge_speech_players
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 
@@ -57,16 +55,16 @@ async def _speech(hass) -> list:
     return async_mock_service(hass, "media_player", "play_media")
 
 
-def _data(hass, mesa_mode: str = "off") -> tuple[PhoenixData, list]:
+def _data(hass) -> tuple[PhoenixData, list]:
     pending: list = []
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
     store.get_pending_approvals.side_effect = lambda: pending
     store.set_pending_approvals.side_effect = lambda rows: pending.__setitem__(slice(None), rows)
-    store.get_settings.return_value = GlobalSettings(mesa_mode=mesa_mode)
+    store.get_settings.return_value = GlobalSettings()
     store.get_entity_hints.return_value = {}
-    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), mesa=None)
+    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock())
     hass.data[DOMAIN] = data
     return data, pending
 
@@ -93,11 +91,8 @@ def _speak(players: object = "media_player.kitchen", engine: str | None = ENGINE
     }
 
 
-def _set_profile(data: PhoenixData, entity_id: str, mode: str) -> None:
-    data.mesa.store.set(entity_id, SemanticProfile.from_dict(
-        entity_id, {"semantic_profile": {"operational_boundaries": {"control_mode": mode}}},
-        default_origin=MetadataOrigin.USER,
-    ))
+async def _set_rule(hass, data: PhoenixData, entity_id: str, mode: str) -> None:
+    await data.rules.async_set(hass, "entities", entity_id, mode)
 
 
 async def test_a_key_with_every_grant_speaks_on_the_named_players(hass):
@@ -191,21 +186,21 @@ async def test_a_group_with_a_red_member_cannot_be_a_speaker(hass):
     assert plays == []
 
 
-async def test_a_prohibited_player_refuses_the_whole_call(hass):
+async def test_a_read_only_player_refuses_the_whole_call(hass):
+    """One read-only player among the named ones refuses the whole speech call."""
     plays = await _speech(hass)
-    data, _ = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "media_player.hall", "prohibited")
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "media_player.hall", "read_only")
     result, outcome, _ = await _call_tool("call_service", _speak(["media_player.kitchen", "media_player.hall"]), _key(), hass, data)
     assert outcome == "denied", result
     assert plays == []
 
 
 async def test_a_player_needing_confirmation_queues_the_exact_call(hass):
+    """A Confirm player queues the exact call, which runs on every named player once approved."""
     plays = await _speech(hass)
-    data, pending = _data(hass, "enforced")
-    data.mesa = await async_setup_mesa(hass, "enforced")
-    _set_profile(data, "media_player.hall", "confirm")
+    data, pending = _data(hass)
+    await _set_rule(hass, data, "media_player.hall", "confirm")
     key = _key()
     result, outcome, _ = await _call_tool("call_service", _speak(["media_player.kitchen", "media_player.hall"]), key, hass, data)
     assert outcome == "pending_approval", result

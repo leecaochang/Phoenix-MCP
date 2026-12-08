@@ -3,7 +3,6 @@ import { createContext, Fragment, memo, useCallback, useContext, useEffect, useI
 import type { AccessKeyRecord, EntityTree as EntityTreeData, PatchAccessKeyBody, PermissionTree } from "../types";
 import { api } from "../api";
 import { Loading, ErrorMsg, StatusRegion } from "../components/common";
-import type { LinkScope } from "../components/MesaProfileLink";
 import { Modal, ModalHeader } from "../components/Modal";
 import { RawAccessKeyDisplay } from "../components/AccessKeyCreate";
 import { ConnectInstructions } from "../components/ConnectInstructions";
@@ -17,7 +16,6 @@ import { PassThroughNotice } from "../components/PassThroughNotice";
 import { useCompanionDomains } from "../utils/companion_reach";
 import { EntityTree, rememberEntityTree } from "../components/EntityTree";
 import { PermissionSummary } from "../components/PermissionSummary";
-import { ProfileEditor } from "./MesaView";
 import { t, tn } from "../i18n";
 import { tPlain, tRich } from "../i18n/rich";
 import { useToolbarTools, type ToolGroup } from "../shell/tools";
@@ -623,10 +621,6 @@ export interface AccessKeyDetail {
   renaming: boolean;
   setRenaming: (on: boolean) => void;
   entityTree: EntityTreeData | null;
-  mesaProfileEntities: Set<string>;
-  mesaProfileDevices: Set<string>;
-  mesaProfileDomains: Set<string>;
-  openMesa: (key: string, scope?: LinkScope, label?: string) => void;
   selectedEntityId: string;
   selectedDepth: Depth;
   revealNonce: number;
@@ -684,18 +678,11 @@ const SelectedAccessKey = memo(function SelectedAccessKey({
   accessKeyId, onDeselect, onRefresh, onReveal, presetsEnabled = false, esphomeIntegration = null, esphomeBuilder = null, seed, publish,
 }: Omit<ProviderProps, "accessKeyId"> & {
   accessKeyId: string;
-  /** The key shown before, whose entity tree and MESA profiles this one starts from until its own arrive. */
+  /** The key shown before, whose entity tree this one starts from until its own arrives. */
   seed: AccessKeyDetail | null;
   publish: (value: AccessKeyDetail | null) => void;
 }) {
   const [accessKey, setAccessKey] = useState<AccessKeyRecord | null>(null);
-  const [mesaProfileEntities, setMesaProfileEntities] = useState<Set<string>>(() => seed?.mesaProfileEntities ?? new Set());
-  const [mesaProfileDevices, setMesaProfileDevices] = useState<Set<string>>(() => seed?.mesaProfileDevices ?? new Set());
-  const [mesaProfileDomains, setMesaProfileDomains] = useState<Set<string>>(() => seed?.mesaProfileDomains ?? new Set());
-  // The entity whose MESA profile is being edited inline, and the canonical tag
-  // vocabulary the editor needs.
-  const [mesaEdit, setMesaEdit] = useState<{ scope: LinkScope; key: string; label?: string; isNew: boolean } | null>(null);
-  const [canonicalTags, setCanonicalTags] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // One destructive action at a time, by construction: a single state makes
@@ -766,38 +753,6 @@ const SelectedAccessKey = memo(function SelectedAccessKey({
     api.getEntityTree().then((tree) => { rememberEntityTree(tree); setEntityTree(tree); }).catch(() => null);
   }, []);
 
-  // Which entities already have a MESA profile, so the windows can show
-  // "view" (MESA) vs "create" (+). Reloaded after the inline editor saves so a
-  // newly created profile flips its "+" to "MESA" in place.
-  const loadMesaProfiles = useCallback(() => {
-    api.listMesaProfiles({ all: true })
-      .then((r) => setMesaProfileEntities(new Set(r.profiles.map((p) => p.entity_id))))
-      .catch(() => null);
-    // The tree offers device and domain profiles too, so it needs to know which
-    // of those already exist to show "MESA" rather than "+". Separate reads
-    // because each scope is its own endpoint; a failure just leaves that scope
-    // showing "+", which opens the editor and loads the real profile anyway.
-    api.listMesaDevices()
-      .then((r) => setMesaProfileDevices(new Set(r.devices.map((d) => d.device_id))))
-      .catch(() => null);
-    api.listMesaDomains()
-      .then((r) => setMesaProfileDomains(new Set(r.domains.map((d) => d.domain))))
-      .catch(() => null);
-  }, []);
-  useEffect(() => { loadMesaProfiles(); }, [loadMesaProfiles]);
-
-  // The canonical MESA tag vocabulary powers the inline editor's tag autocomplete.
-  useEffect(() => { api.getMesaVocabulary().then((v) => setCanonicalTags(v.canonical_tags)).catch(() => null); }, []);
-
-  // Open the MESA profile editor over the workspace. isNew mirrors the +/MESA
-  // affordance that was clicked, which is driven by the same set, so the editor
-  // opens in the mode the operator just saw.
-  const openMesa = useCallback((key: string, scope: LinkScope = "entity", label?: string) => {
-    const known = scope === "device" ? mesaProfileDevices
-      : scope === "domain" ? mesaProfileDomains
-      : mesaProfileEntities;
-    setMesaEdit({ scope, key, label, isNew: !known.has(key) });
-  }, [mesaProfileEntities, mesaProfileDevices, mesaProfileDomains]);
 
   async function revoke() {
     try {
@@ -898,10 +853,6 @@ const SelectedAccessKey = memo(function SelectedAccessKey({
     renaming,
     setRenaming,
     entityTree,
-    mesaProfileEntities,
-    mesaProfileDevices,
-    mesaProfileDomains,
-    openMesa,
     selectedEntityId,
     selectedDepth,
     revealNonce,
@@ -909,7 +860,7 @@ const SelectedAccessKey = memo(function SelectedAccessKey({
     collapseTreeKey,
     onPermissionsChange,
   }), [accessKeyId, accessKey, loading, error, presetsEnabled, esphomeIntegration, esphomeBuilder, applyUpdate, reconnectNeeded, action, openAction,
-    runAction, cancelAction, renaming, entityTree, mesaProfileEntities, mesaProfileDevices, mesaProfileDomains, openMesa, selectedEntityId, selectedDepth, revealNonce,
+    runAction, cancelAction, renaming, entityTree, selectedEntityId, selectedDepth, revealNonce,
     revealNode, collapseTreeKey, onPermissionsChange]);
 
   useLayoutEffect(() => { publish(value); }, [publish, value]);
@@ -921,25 +872,6 @@ const SelectedAccessKey = memo(function SelectedAccessKey({
         <RotatedAccessKeyModal rawAccessKey={rotatedRawAccessKey} accessKeyName={accessKey.name} accessKeyId={accessKey.id} oauthEnabled={!!accessKey.oauth_enabled} onClose={() => setRotatedRawAccessKey(null)} />
       )}
 
-      {mesaEdit && (
-        <ProfileEditor
-          scope={mesaEdit.scope}
-          profileKey={mesaEdit.key}
-          keyLabel={mesaEdit.label}
-          isNew={mesaEdit.isNew}
-          entityTree={entityTree}
-          canonicalTags={canonicalTags}
-          onClose={() => setMesaEdit(null)}
-          onSaved={loadMesaProfiles}
-          // The target is whichever row was clicked, so it is fixed rather than
-          // picked. Without this the editor shows its combobox and validates the
-          // pre-filled key against a picker source this view does not supply,
-          // which rejects every device id as "no matching device". The in-context
-          // injector locks for the same reason: the caller already knows the
-          // target, so re-deriving it can only go wrong.
-          lockedKey
-        />
-      )}
     </>
   );
 });
@@ -1226,10 +1158,6 @@ export function PermissionsWindow() {
         revealEntity={k.detail.selectedEntityId || undefined}
         revealDepth={k.detail.selectedDepth}
         revealNonce={k.detail.revealNonce}
-        mesaProfileEntities={k.detail.mesaProfileEntities}
-        mesaProfileDevices={k.detail.mesaProfileDevices}
-        mesaProfileDomains={k.detail.mesaProfileDomains}
-        onOpenMesa={k.detail.openMesa}
         companion={companion}
       />
     </KeyPad>
@@ -1248,8 +1176,6 @@ export function PermissionSummaryWindow() {
         permissions={k.accessKey.permissions}
         entityTree={k.detail.entityTree}
         onEntityClick={k.detail.revealNode}
-        mesaProfileEntities={k.detail.mesaProfileEntities}
-        onOpenMesa={k.detail.openMesa}
         companion={companion}
       />
       </div>

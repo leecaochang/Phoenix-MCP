@@ -2,7 +2,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import { PermissionSelector } from "../components/PermissionSelector";
-import { TagInput } from "../components/TagInput";
+import { RuleSelector } from "../components/RuleSelector";
 import { AuditView } from "../views/AuditView";
 import { LogDetailsContent, LogSelection, LogSelectionContext } from "../shell/logDetails";
 import { api } from "../api";
@@ -44,22 +44,13 @@ describe("accessibility regressions", () => {
     expect(screen.getByRole("button", { name: /^Permission for light\.kitchen: Read and write/ })).toBeInTheDocument();
   });
 
-  it("connects the tag combobox to its active suggestion", () => {
-    render(
-      <TagInput
-        value={[]}
-        onChange={() => undefined}
-        canonicalTags={["lighting.ambient", "lighting.task"]}
-      />,
-    );
+  it("names guardrail selectors and each guardrail button", () => {
+    render(<RuleSelector value="confirm" onChange={() => undefined} label="Guardrail for Front door" />);
 
-    const combo = screen.getByRole("combobox", { name: "Semantic tags" });
-    fireEvent.change(combo, { target: { value: "light" } });
-    fireEvent.keyDown(combo, { key: "ArrowDown" });
-
-    expect(combo).toHaveAttribute("aria-controls");
-    expect(combo).toHaveAttribute("aria-activedescendant");
-    expect(screen.getByRole("listbox")).toHaveAttribute("id", combo.getAttribute("aria-controls"));
+    expect(screen.getByRole("group", { name: "Guardrail for Front door" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { pressed: true }).getAttribute("aria-label")).toMatch(/^Guardrail for Front door: /);
+    // Each button names the row, not just its own letter.
+    for (const button of screen.getAllByRole("button")) expect(button.getAttribute("aria-label")).toMatch(/^Guardrail for Front door: \S/);
   });
 
   it("opens audit entry details from a named row", async () => {
@@ -198,14 +189,6 @@ describe("accessibility regressions", () => {
     expect(status.textContent).toContain("Loading...");
     expect(container.querySelector(".spinner")).toHaveAttribute("aria-hidden", "true");
   });
-});
-
-it("lets Tab leave a tag query without committing or trapping focus", () => {
-  const changed = () => { throw new Error("Tab must not commit a tag"); };
-  const { getByRole } = render(<TagInput value={[]} onChange={changed} canonicalTags={["lighting.task"]} />);
-  const combo = getByRole("combobox");
-  fireEvent.change(combo, { target: { value: "no-match" } });
-  expect(fireEvent.keyDown(combo, { key: "Tab" })).toBe(true);
 });
 
 it("labels raw diff additions and removals without relying on color", async () => {

@@ -49,7 +49,7 @@ from custom_components.phoenix_mcp.const import (
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.durable_storage import DurableStorageError, DurableStore
 from custom_components.phoenix_mcp.mcp_transport import ALL_MCP_VIEWS
-from custom_components.phoenix_mcp.mesa import async_create_mesa_approval
+from custom_components.phoenix_mcp.rules_gate import async_create_rule_approval
 from custom_components.phoenix_mcp.oauth_client_metadata import check_document
 from custom_components.phoenix_mcp.oauth_flow import ClientVerdict, pkce_matches, redirect_matches
 from custom_components.phoenix_mcp.oauth_grants import GrantLimitError, OAuthGrantStore, _HashUntil, secret_hash
@@ -60,7 +60,7 @@ from custom_components.phoenix_mcp.request_authority import (
     AuthorityChangedError, RequestAuthority, check_request_authority, household_authority, request_authority,
     write_boundary,
 )
-from custom_components.phoenix_mcp.tool_common import _create_registry_mesa_approval
+from custom_components.phoenix_mcp.tool_common import _create_registry_rule_approval
 from custom_components.phoenix_mcp.tools import system as system_tools
 
 ORIGIN = "https://phx.example"
@@ -757,7 +757,6 @@ async def _call_restart(app, token, accept: str = "application/json, text/event-
 async def queued(hass, oauth):
     """A key with restart on Confirm, signed in once."""
     app, admin, data, _fetch = oauth
-    data.store.get_settings().mesa_mode = "off"
     access_key, _raw = await _key(data, "household-claude")
     await _key(data, "other-key")  # keeps sign-in offered after a switch-off
     await data.store.async_patch_access_key(access_key.id, cap_restart="confirm", rate_limit_requests=0)
@@ -794,15 +793,15 @@ async def test_an_approval_records_the_sign_in_that_queued_it(queued):
     assert "sign_in_id" not in listed and "credential_generation" not in listed
 
 
-async def test_a_mesa_confirm_records_the_sign_in_and_the_secret_that_queued_it(hass, queued):
-    """The MESA confirm path binds its approval to the credential, as the capability path does."""
+async def test_a_rule_confirm_records_the_sign_in_and_the_secret_that_queued_it(hass, queued):
+    """The Confirm guardrail path binds its approval to the credential, as the capability path does."""
     _app, _admin, data, access_key, _tokens, sign_in = queued
     token = request_authority.set(
         RequestAuthority(hass, data, access_key.id, access_key.access_key_hash, sign_in.id))
     try:
-        approval = await async_create_mesa_approval(
+        approval = await async_create_rule_approval(
             hass, data, access_key, args={"domain": "light", "service": "turn_on"}, diff={},
-            request_id="mesa", client_ip=None)
+            request_id="rule", client_ip=None)
     finally:
         request_authority.reset(token)
     stored = next(row for row in data.store.get_pending_approvals() if row["id"] == approval.id)
@@ -810,15 +809,15 @@ async def test_a_mesa_confirm_records_the_sign_in_and_the_secret_that_queued_it(
     assert stored["credential_generation"] == credential_generation(access_key)
 
 
-async def test_a_registry_mesa_confirm_records_the_sign_in_and_the_secret_that_queued_it(hass, queued):
-    """A registry write held only by MESA binds its approval to the credential too."""
+async def test_a_registry_rule_confirm_records_the_sign_in_and_the_secret_that_queued_it(hass, queued):
+    """A registry write held only by a Confirm guardrail binds its approval to the credential too."""
     _app, admin, data, access_key, _tokens, sign_in = queued
     token = request_authority.set(
         RequestAuthority(hass, data, access_key.id, access_key.access_key_hash, sign_in.id))
     try:
-        _content, outcome, _resource = await _create_registry_mesa_approval(
+        _content, outcome, _resource = await _create_registry_rule_approval(
             hass, data, access_key, tool_name="set_entity", args={"entity_id": "light.kitchen"}, diff={},
-            request_id="registry-mesa", client_ip=None)
+            request_id="registry-rule", client_ip=None)
     finally:
         request_authority.reset(token)
     assert outcome == "pending_approval"

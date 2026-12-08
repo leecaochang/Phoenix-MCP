@@ -1,5 +1,5 @@
 ---
-{"id": "topic.tools", "title": "智慧體可以做什麼", "parent": "topic.about", "order": 30, "keywords": ["工具", "工具清單", "MCP 工具", "智慧體可以做什麼", "tools/list"], "sectionKeywords": {"rules": ["拒絕存取", "隱藏工具", "宣告全部工具", "結果大小"], "reading": ["get_state", "get_history", "get_statistics", "search_statistics", "get_entity_image", "get_calendar_events", "get_todo_items", "GetLiveContext", "GetDateTime", "歷史", "統計", "攝影機"], "controlling": ["HassTurnOn", "HassTurnOff", "HassLightSet", "HassFanSetSpeed", "HassClimateSetTemperature", "HassSetPosition", "HassStopMoving", "HassMediaPause", "HassMediaSearchAndPlay", "HassSetVolume", "HassVacuumStart", "HassCancelAllTimers", "HassBroadcast", "原生工具", "門鎖", "捲簾", "HassMediaNext", "HassMediaPrevious", "HassMediaUnpause", "HassMediaPlayerMute", "HassMediaPlayerUnmute", "HassSetVolumeRelative", "HassVacuumCleanArea", "HassVacuumReturnToBase"], "actions": ["call_service", "dry_run_service", "服務", "操作", "重新載入", "重新啟動", "回應資料", "附件", "media-source"], "lists": ["set_todo_item", "create_calendar_event", "update_calendar_event", "delete_calendar_event", "get_calendar_write", "待辦", "行事曆"], "waiting": ["watch_entity", "等待狀態"], "testing": ["test_trigger", "test_condition", "測試自動化", "觸發條件", "條件"], "home-companion": ["home_request", "家庭請求"], "automations": ["list_automations", "get_automation", "create_automation", "edit_automation", "delete_automation", "list_scripts", "get_script", "create_script", "edit_script", "delete_script", "create_blueprint", "edit_blueprint", "delete_blueprint", "藍圖", "間接控制", "套件", "packages"], "scenes": ["list_scenes", "get_scene", "create_scene", "edit_scene", "delete_scene"], "helpers": ["list_helpers", "create_helper", "edit_helper", "delete_helper", "get_helper_settings", "set_helper_settings", "input_boolean", "計數器", "計時器", "區域", "模板輔助項目"], "dashboards": ["list_dashboards", "create_dashboard", "edit_dashboard", "delete_dashboard", "get_dashboard_config", "set_dashboard_config", "卡片", "儀表板"], "restore": ["還原", "回執", "回滾"], "mesa": ["MESA 策略", "租約"], "configuration": ["設定", "模板", "日誌", "能源"], "diagnostics": ["搜尋", "登錄檔", "追蹤", "診斷"], "files": ["write_file", "set_yaml_config", "patch_yaml_config", "檔案", "YAML", "www", "themes"], "esphome": ["ESPHome", "韌體"], "system": ["整合", "登錄檔", "無線電", "備份", "重新啟動", "通知", "fix_repair", "set_integration_subentry", "repair_statistic", "統計資料", "子項目", "修復", "Matter", "set_core_config", "時區", "住家位置", "單位系統"], "introspection": ["自己的請求", "稽核條目"], "household": ["語音", "Assist", "AI 任務", "資料生成", "非管理員"]}}
+{"id": "topic.tools", "title": "智慧體可以做什麼", "parent": "topic.about", "order": 30, "keywords": ["工具", "工具清單", "MCP 工具", "智慧體可以做什麼", "tools/list"], "sectionKeywords": {"rules": ["拒絕存取", "隱藏工具", "宣告全部工具", "結果大小"], "reading": ["get_state", "get_history", "get_statistics", "search_statistics", "get_entity_image", "get_calendar_events", "get_todo_items", "GetLiveContext", "GetDateTime", "歷史", "統計", "攝影機"], "controlling": ["HassTurnOn", "HassTurnOff", "HassLightSet", "HassFanSetSpeed", "HassClimateSetTemperature", "HassSetPosition", "HassStopMoving", "HassMediaPause", "HassMediaSearchAndPlay", "HassSetVolume", "HassVacuumStart", "HassCancelAllTimers", "HassBroadcast", "原生工具", "門鎖", "捲簾", "HassMediaNext", "HassMediaPrevious", "HassMediaUnpause", "HassMediaPlayerMute", "HassMediaPlayerUnmute", "HassSetVolumeRelative", "HassVacuumCleanArea", "HassVacuumReturnToBase"], "actions": ["call_service", "dry_run_service", "服務", "操作", "重新載入", "重新啟動", "回應資料", "附件", "media-source"], "lists": ["set_todo_item", "create_calendar_event", "update_calendar_event", "delete_calendar_event", "get_calendar_write", "待辦", "行事曆"], "waiting": ["watch_entity", "等待狀態"], "testing": ["test_trigger", "test_condition", "測試自動化", "觸發條件", "條件"], "home-companion": ["home_request", "家庭請求"], "automations": ["list_automations", "get_automation", "create_automation", "edit_automation", "delete_automation", "list_scripts", "get_script", "create_script", "edit_script", "delete_script", "create_blueprint", "edit_blueprint", "delete_blueprint", "藍圖", "間接控制", "套件", "packages"], "scenes": ["list_scenes", "get_scene", "create_scene", "edit_scene", "delete_scene"], "helpers": ["list_helpers", "create_helper", "edit_helper", "delete_helper", "get_helper_settings", "set_helper_settings", "input_boolean", "計數器", "計時器", "區域", "模板輔助項目"], "dashboards": ["list_dashboards", "create_dashboard", "edit_dashboard", "delete_dashboard", "get_dashboard_config", "set_dashboard_config", "卡片", "儀表板"], "restore": ["還原", "回執", "回滾"], "guardrails": ["護欄", "規則", "rule_note", "確認", "唯讀", "隱藏"], "configuration": ["設定", "模板", "日誌", "能源"], "diagnostics": ["搜尋", "登錄檔", "追蹤", "診斷"], "files": ["write_file", "set_yaml_config", "patch_yaml_config", "檔案", "YAML", "www", "themes"], "esphome": ["ESPHome", "韌體"], "system": ["整合", "登錄檔", "無線電", "備份", "重新啟動", "通知", "fix_repair", "set_integration_subentry", "repair_statistic", "統計資料", "子項目", "修復", "Matter", "set_core_config", "時區", "住家位置", "單位系統"], "introspection": ["自己的請求", "稽核條目"], "household": ["語音", "Assist", "AI 任務", "資料生成", "非管理員"]}}
 ---
 智慧體透過工具工作。[工具參考](guide:topic.toolReference)列出每個工具的參數和呼叫範例。
 
@@ -47,15 +47,15 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 設為{{label:caps.modeConfirm}}時，包含其中一項的命令會等待你的核准。設為{{label:caps.modeDeny}}時，智慧體無法控制它們。
 
-原始 Z-Wave 或 ISY 命令作用於整個裝置。智慧體需要對裝置能操作的一切（例如門鎖、燈和開關）有{{label:perms.levelWrite}}權限，MESA 也會檢查裝置的每個實體。
+原始 Z-Wave 或 ISY 命令作用於整個裝置。智慧體需要對裝置能操作的一切（例如門鎖、燈和開關）有{{label:perms.levelWrite}}權限，護欄也會檢查裝置的每個實體。
 
 開啟 `broadcast` 的 Z-Wave 多點傳送會被拒絕，因為它會到達網路中的每個裝置。
 
-透過 Assist 衛星裝置廣播訊息或在其上發起對話需要{{label:caps.cap_broadcast.label}}。MESA 也會檢查每個命令。
+透過 Assist 衛星裝置廣播訊息或在其上發起對話需要{{label:caps.cap_broadcast.label}}。護欄也會檢查每個命令。
 
 允許它的能力：[{{label:caps.cap_physical_control.label}}](guide:window.capabilities#physical-control)、[{{label:caps.cap_broadcast.label}}](guide:window.capabilities#broadcast)
 
-相關：[MESA 如何決定](guide:topic.mesaRules)
+相關：[適用哪條護欄](guide:window.guardrails#which-rule)
 
 本群組每個工具及其參數：[工具參考](guide:topic.tools-controlling)
 
@@ -64,7 +64,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 智慧體還可以在它們可以寫入的目標上執行 Home Assistant 操作，並先預覽結果。目標必須是該操作適用的對象，因此對開關執行 `light.turn_on` 會被拒絕。`homeassistant.turn_on`、`turn_off`、`toggle` 和 `update_entity` 適用於任何網域的實體。少數操作需要更多條件：
 
 - 重新啟動或停止 Home Assistant 需要{{label:caps.cap_restart.label}}。安裝 ESPHome 以外的任何更新也需要它。每次安裝更新都需要您核准。
-- 重新載入自動化、腳本、場景、輔助項目或核心設定需要{{label:caps.cap_yaml_edit.label}}。MESA 不檢查重新載入或重新啟動。
+- 重新載入自動化、腳本、場景、輔助項目或核心設定需要{{label:caps.cap_yaml_edit.label}}。護欄不檢查重新載入或重新啟動。
 - 操作傳回的資料需要{{label:caps.cap_service_response.label}}。沒有它，大多數操作仍會執行，但不傳回資料。只傳回資料的操作（例如 `weather.get_forecasts`）會被拒絕。
 - 傳送訊息的通知操作需要{{label:caps.cap_notify.label}}。整合自帶的、透過通知實體傳送訊息的操作也需要。手機以外的舊版通知操作一律需要您核准。
 - 公告播放需要{{label:caps.cap_broadcast.label}}：`assist_satellite.announce`、`start_conversation`、`ask_question`、`music_assistant.play_announcement`、帶 `announce` 的 `media_player.play_media` 和 `tts.speak`。
@@ -75,11 +75,11 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 - Google Photos、Immich、iCloud、Synology Photos、System Bridge、Xbox、上傳的影像以及此處未列出的任何媒體來源（例如 Frigate 的）需要 {{label:caps.cap_camera_read.label}}，直通模式下也是如此。它涵蓋所有項目，因此只在你願意全部分享時授予。
 - 金鑰自己用 {{label:settings.aiTaskCard}}產生的影像、本機媒體、電台、語音朗讀、Jellyfin 和 DLNA 伺服器不需要額外權限。
 - {{label:settings.aiTaskCard}}的附件只能是攝影機、影像實體，或同一金鑰自上次重新啟動以來用 `ai_task.generate_image` 產生的圖片。
-- ESPHome 裝置操作需要對裝置能操作的一切擁有{{label:perms.levelWrite}}權限，例如它的開關、按鈕和門鎖。它們必須在裝置的每個實體上通過 MESA。
+- ESPHome 裝置操作需要對裝置能操作的一切擁有{{label:perms.levelWrite}}權限，例如它的開關、按鈕和門鎖。護欄必須在裝置的每個實體上允許它們。
 - 當目標是腳本時，`homeassistant.turn_on`、`turn_off` 和 `toggle` 不接受資料。請使用 `script.turn_on` 傳遞腳本的輸入。
-- 搜尋或列出 Music Assistant 音樂庫需要{{label:caps.cap_service_response.label}}，以及某個 Music Assistant 實體（例如喇叭）上的{{label:perms.levelRead}}權限。這些操作不會播放任何內容，所以 MESA 也不檢查它們。
-- `update.install` 必須在裝置的每個實體上通過 MESA。在 ESPHome 裝置上，它需要的是{{label:caps.cap_esphome_flash.label}}，而不是{{label:caps.cap_restart.label}}。
-- 在腳本或自動化的輸入中指定的實體需要與目標相同的存取權限，MESA 也會檢查它。只要有一個不符合，就不會執行。
+- 搜尋或列出 Music Assistant 音樂庫需要{{label:caps.cap_service_response.label}}，以及某個 Music Assistant 實體（例如喇叭）上的{{label:perms.levelRead}}權限。這些操作不會播放任何內容，所以護欄也不檢查它們。
+- 護欄必須在裝置的每個實體上允許 `update.install`。在 ESPHome 裝置上，`update.install` 需要的是{{label:caps.cap_esphome_flash.label}}，而不是{{label:caps.cap_restart.label}}。
+- 在腳本或自動化的輸入中指定的實體需要與目標相同的存取權限，護欄也會檢查它。只要金鑰或護欄拒絕其中任何一個，就不會執行。
 - 任何形如實體 ID 或 32 字元登錄 ID 的輸入都算作指定了實體。
 - 選擇裝置、分區、樓層或標籤的輸入會被拒絕。`all` 也會被拒絕，除非腳本把該輸入宣告為一般資料。請逐一指定實體。
 
@@ -107,7 +107,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 如果你核准透過 Phoenix 待辦工具請求的移除，Phoenix 會先重新讀取清單。在請求等待期間發生變化的事項會保留，結果會說明是哪些。如果原始 `todo.remove_item` 操作指定的任一事項在等待期間發生變化，該操作會被拒絕。
 
-建立、變更或刪除行事曆事件還需要{{label:caps.cap_calendar_write.label}}。MESA 會檢查待辦和行事曆變更。每次行事曆變更都會留下回執，智慧體之後可以查看。
+建立、變更或刪除行事曆事件還需要{{label:caps.cap_calendar_write.label}}。護欄會檢查待辦和行事曆變更。每次行事曆變更都會留下回執，智慧體之後可以查看。
 
 允許它的能力：[{{label:caps.cap_calendar_write.label}}](guide:window.capabilities#calendar-write)
 
@@ -157,7 +157,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 智慧體可以讀取、建立、編輯和刪除 Home Assistant 自帶編輯器管理的自動化和腳本。設為{{label:caps.modeConfirm}}時，核准會顯示新設定，或編輯前後的內容。每次變更都記錄在[{{label:shell.tabChanges}}](guide:topic.configurationHistory)中。
 
-自動化以 Home Assistant 身分執行，而不是智慧體。其操作不受金鑰權限樹或 MESA 的限制。因此，能編寫自動化或腳本的智慧體可以間接控制裝置。請使用{{label:caps.modeConfirm}}來逐項審核。
+自動化以 Home Assistant 身分執行，而不是智慧體。其操作不受金鑰權限樹或護欄的限制。因此，能編寫自動化或腳本的智慧體可以間接控制裝置。請使用{{label:caps.modeConfirm}}來逐項審核。
 
 - Phoenix 只變更 Home Assistant 編輯器管理的自動化和腳本，在 YAML 中其他地方手動撰寫的會被拒絕。
 - 在 [Phoenix MCP Pro](guide:topic.pro) 中，擁有{{label:caps.cap_yaml_write.label}}的金鑰還可以變更 `configuration.yaml` 所包含檔案中的自動化、腳本和場景。套件中或直接寫在 `configuration.yaml` 中的自動化、腳本和場景仍然唯讀。
@@ -173,7 +173,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 ## 場景 {#scenes}
 
-智慧體可以讀取、建立、編輯和刪除 Home Assistant 場景編輯器中的場景。場景中的每個實體都需要權限樹中的{{label:perms.levelWrite}}權限，即使只是讀取場景。MESA 不檢查場景變更。
+智慧體可以讀取、建立、編輯和刪除 Home Assistant 場景編輯器中的場景。場景中的每個實體都需要權限樹中的{{label:perms.levelWrite}}權限，即使只是讀取場景。任何實體上的{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}護欄也會阻止該場景，但{{label:rules.modeConfirm}}不會暫緩場景變更。
 
 場景中的群組也需要{{label:perms.levelWrite}}權限。如果金鑰被拒絕存取群組的某個成員，或 Phoenix 無法讀取成員，群組就不符合要求。
 
@@ -189,8 +189,8 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 智慧體可以查詢 Phoenix 能在你的 Home Assistant 上建立哪些輔助項目類型。該清單沿用 Home Assistant 中「建立輔助項目」對話框的清單，但不包括 Phoenix 無法設定的類型，例如 One-Time Password (OTP)。
 
-- MESA 會檢查輔助項目變更。當 MESA 對該輔助項目強制執行{{label:mesa.modeConfirm}}時，即使{{label:caps.cap_helper_write.label}}為{{label:caps.modeAllow}}，變更也需要核准。
-- 只有對區域、標籤和人員的變更遵循權限樹。對其他輔助項目的變更僅受能力和 MESA 限制，但透過整合設定的輔助項目的設定除外。
+- 護欄會檢查輔助項目變更。如果該輔助項目的護欄為{{label:rules.modeConfirm}}，即使{{label:caps.cap_helper_write.label}}為{{label:caps.modeAllow}}，變更也需要核准。
+- 只有對區域、標籤和人員的變更遵循權限樹。對其他輔助項目的變更僅受能力和護欄限制，但透過整合設定的輔助項目的設定除外。
 - 刪除模板輔助項目還需要{{label:caps.cap_integration_write.label}}。
 - 在 YAML 中定義的輔助項目無法變更。
 
@@ -206,7 +206,7 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 智慧體可以列出、建立、編輯和刪除儀表板，讀取和搜尋其佈局，變更卡片並列出已安裝的自訂卡片。所有這些都需要{{label:caps.cap_lovelace_write.label}}，包括讀取。
 
-- 權限樹和 MESA 不限制儀表板變更。金鑰無法讀取的實體會顯示為 `<redacted>`，仍包含此類實體的變更會被拒絕。
+- 權限樹和護欄不限制儀表板變更。金鑰無法讀取的實體會顯示為 `<redacted>`，Phoenix 會拒絕仍包含此類實體的變更。
 - 無法顯示的佈局會被拒絕，對 YAML 模式儀表板的變更也會被拒絕。
 - 刪除儀表板前會先儲存其佈局，以便還原。
 - 自訂卡片清單來自開啟過面板的瀏覽器，最多每 10 分鐘重新整理一次。
@@ -227,17 +227,11 @@ Assist 和{{label:settings.voiceCard}}會告訴 Phoenix 是哪個裝置聽到了
 
 本群組每個工具及其參數：[工具參考](guide:topic.tools-restore)
 
-## MESA 策略 {#mesa}
+## 護欄 {#guardrails}
 
-智慧體可以讀取它們能讀取的實體的 MESA 策略，並查看策略為何如此解析。它們還可以在可寫入的實體上取得短期租約，最長 30 秒。租約會告訴其他人智慧體正在那裡工作；它不授予任何權限。
+[護欄](guide:workspace.guardrails)適用於每個智慧體，無論其金鑰允許什麼。`search_entities`、`describe_entity` 和 `find_available_actions` 結果中的 `rule` 欄位寫出實體的護欄：`confirm` 或 `read_only`。設為{{label:rules.modeAllow}}的實體沒有 `rule`，被護欄隱藏的實體永遠不會出現。
 
-策略的原因或限制提到金鑰無法讀取的實體時，智慧體看到的是 `<redacted-entity>`，也看不到該限制關注的狀態。
-
-允許它的能力：[{{label:caps.cap_config_read.label}}](guide:window.capabilities#config-read)
-
-相關：[MESA 如何決定](guide:topic.mesaRules)
-
-本群組每個工具及其參數：[工具參考](guide:topic.tools-mesa)
+相關：[適用哪條護欄](guide:window.guardrails#which-rule)
 
 ## 設定、模板和日誌 {#configuration}
 
@@ -334,7 +328,7 @@ Phoenix 依檔名、檔案宣告的裝置名稱，以及任何 `use_address` 或
 
 `set_esphome_secret` 在 ESPHome 的 `secrets.yaml` 中新增一個值，或取代一個值。智慧體只提供名稱，值由你在核准時輸入。因此即使該能力設為{{label:caps.modeAllow}}，請求也總是等待你處理。
 
-編譯、清理和記憶體分析需要裝置上的{{label:perms.levelWrite}}權限。安裝韌體需要{{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}}和裝置上的{{label:perms.levelWrite}}權限，並且 MESA 會檢查它。
+編譯、清理和記憶體分析需要裝置上的{{label:perms.levelWrite}}權限。安裝韌體需要{{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}}和裝置上的{{label:perms.levelWrite}}權限，並且護欄也會檢查它。
 
 允許它的能力：[{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml)、[{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)
 
@@ -355,11 +349,11 @@ Phoenix 依檔名、檔案宣告的裝置名稱，以及任何 `use_address` 或
 - {{label:caps.cap_registry_write.label}}會重新命名實體和裝置，並變更實體 ID、分區、樓層、分類、類別，以及感測器顯示的單位和小數位數。`recorder.purge_entities` 也需要它，因為該操作會刪除歷史記錄。
 - {{label:caps.cap_statistics_write.label}}會調整統計資料的總和，去除更換或歸零的電錶留下的尖峰。如果 Home Assistant 回報某個統計資料有問題，它也會刪除該統計資料，或為它改用實體的新單位。
 - 有了{{label:caps.cap_registry_write.label}}，一個請求最多可隱藏、顯示、啟用、停用 500 個實體或變更其分類和類別。需要核准時一次核准即涵蓋全部。Phoenix 逐一檢查實體，無法變更其中之一不影響其餘。
-- {{label:caps.cap_radio_write.label}}會變更 Zigbee 網路，開啟 Zigbee2MQTT 的離線回報，以及變更哪個 Thread 網路是偏好網路。變更群組、綁定和裝置屬性還需要{{label:caps.cap_physical_control.label}}。MESA 會檢查對 Zigbee 裝置的變更。
+- {{label:caps.cap_radio_write.label}}會變更 Zigbee 網路，開啟 Zigbee2MQTT 的離線回報，以及變更哪個 Thread 網路是偏好網路。變更群組、綁定和裝置屬性還需要{{label:caps.cap_physical_control.label}}。護欄會檢查對 Zigbee 裝置的變更。
 - 掃描 Zigbee、Matter 或 Z-Wave 網路以更新網路圖，需要同時具備{{label:caps.cap_radio_write.label}}和{{label:caps.cap_diagnostics.label}}。
-- {{label:caps.cap_radio_write.label}}還會重新訪談 Matter 或 Z-Wave 裝置，重建 Z-Wave 裝置的路由，以及移除失效的 Z-Wave 裝置。MESA 也會檢查這些變更，就像檢查 Zigbee 裝置一樣。
+- {{label:caps.cap_radio_write.label}}還會重新訪談 Matter 或 Z-Wave 裝置，重建 Z-Wave 裝置的路由，以及移除失效的 Z-Wave 裝置。護欄也會檢查這些變更。
 - 變更無線電裝置的選項、綁定或群組，重新訪談或移除該裝置，都需要對裝置能操作的一切擁有{{label:perms.levelWrite}}權限。這包括它的設定實體，以及在 Home Assistant 中被停用的任何實體。
-- 沒有實體的 Zigbee 裝置無從檢查，因此{{label:settings.mesaModeAdvisory}}模式會發出警告並繼續。MESA 處於{{label:settings.mesaModeEnforced}}模式、啟動失敗，或你為該裝置儲存了策略時，則會拒絕。
+- 沒有實體的 Zigbee 裝置遵循該裝置、其主裝置、其分區或其整合的護欄。除{{label:rules.modeAllow}}之外的任何護欄都會拒絕該變更，因為沒有實體，變更就無法等待你的核准。
 - {{label:caps.cap_backup.label}}會建立和列出備份，但無法還原備份。
 - {{label:caps.cap_restart.label}}會重新啟動或停止 Home Assistant，並安裝 ESPHome 以外的更新。每次更新都會等待你的核准。Phoenix 會告知智慧體不要自行重試重新啟動。
 - {{label:caps.cap_notify.label}}會傳送通知，無論是透過自己的工具還是執行通知操作。

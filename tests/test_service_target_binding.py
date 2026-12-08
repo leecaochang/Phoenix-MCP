@@ -53,9 +53,9 @@ def _environment(hass) -> tuple[PhoenixData, list]:
     store.async_save = AsyncMock()
     store.get_pending_approvals.side_effect = lambda: pending
     store.set_pending_approvals.side_effect = lambda rows: pending.__setitem__(slice(None), rows)
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.get_entity_hints.return_value = {}
-    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock(), mesa=None)
+    data = PhoenixData(store=store, audit=MagicMock(), rate_limiter=MagicMock())
     hass.data[DOMAIN] = data
     return data, pending
 
@@ -689,13 +689,13 @@ async def test_notify_queues_nothing_for_a_target_the_key_cannot_write(hass):
     assert pending == []
 
 
-async def test_denied_notify_stops_a_saved_mesa_approval(hass):
+async def test_denied_notify_stops_a_saved_rule_approval(hass):
     calls = async_mock_service(hass, "notify", "send_message")
     entity_id = _entity(hass, "notify")
     data, _ = _environment(hass)
     key = _key({entity_id: "GREEN"}, cap_notify="deny")
     result, outcome, _ = await async_execute_approved_tool(
-        "call_service_mesa_approved",
+        "call_service_rule_approved",
         {"domain": "notify", "service": "send_message", "service_data": {"message": "hi"}, "entity_id": [entity_id]},
         key, hass, data)
     assert outcome == "denied", result

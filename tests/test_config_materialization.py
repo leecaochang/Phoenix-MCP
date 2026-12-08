@@ -19,7 +19,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
-from tests.runtime_fixtures import mesa_off_store, with_expected_hash
+from tests.runtime_fixtures import settings_store, with_expected_hash
 
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
@@ -55,7 +55,7 @@ async def admin_user(hass: HomeAssistant):
 
 def _data() -> PhoenixData:
     return PhoenixData(
-        store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore(),
+        store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore(),
     )
 
 

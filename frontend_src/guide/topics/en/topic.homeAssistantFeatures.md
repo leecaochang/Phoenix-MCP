@@ -41,7 +41,7 @@ To let a conversation agent you already use reach your home through Phoenix's co
 
 In that agent's **AI tools** setting, select **Phoenix MCP (scoped)** and nothing else.
 
-Home Assistant's own **Device control** and **Home Assistant** options don't pass through Phoenix. If you select them as well, they give the model tools that bypass the key, approvals, MESA, and the audit log. The **Home Assistant** option reaches the most: every entity and action, templates, logs, and configuration.
+Home Assistant's own **Device control** and **Home Assistant** options don't pass through Phoenix. If you select them as well, they give the model tools that bypass the key, approvals, guardrails, and the audit log. The **Home Assistant** option reaches the most: every entity and action, templates, logs, and configuration.
 
 Home Assistant can't pass a picture from a camera or image entity to the agent's model. Phoenix tells the model that the picture never reached it.
 

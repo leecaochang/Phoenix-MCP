@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.about", "title": "关于 Phoenix MCP", "order": 1, "keywords": ["介绍", "概览", "是什么", "入门", "MCP"], "sectionKeywords": { "ways": ["Agent Chat", "外部应用", "Claude", "ChatGPT", "客户端"], "checks": ["能力", "权限", "MESA", "审批", "层"], "token": ["长期访问令牌", "LLAT", "令牌"], "start": ["向导", "设置智能体", "第一步"] } }
+{ "id": "topic.about", "title": "关于 Phoenix MCP", "order": 1, "keywords": ["介绍", "概览", "是什么", "入门", "MCP"], "sectionKeywords": { "ways": ["Agent Chat", "外部应用", "Claude", "ChatGPT", "客户端"], "checks": ["能力", "权限", "护栏", "审批", "层"], "token": ["长期访问令牌", "LLAT", "令牌"], "start": ["向导", "设置智能体", "第一步"] } }
 ---
 Phoenix MCP 让 AI 智能体安全地在你的 Home Assistant 中工作。每个智能体都有自己的访问密钥，由你决定该密钥能查看和执行什么。
 
@@ -17,10 +17,10 @@ Phoenix MCP 让 AI 智能体安全地在你的 Home Assistant 中工作。每个
 
 1. 能力：密钥整体上可以做哪类事情，例如控制设备或编辑自动化。每项能力可设为{{label:caps.modeDeny}}、{{label:caps.modeAllow}}或{{label:caps.modeConfirm}}。
 2. 权限：密钥可以查看和更改哪些区域、设备和实体。
-3. MESA：对每个设备要多谨慎：让智能体操作、先询问你，还是不让它碰。默认它大多只发警告。[{{label:settings.mesaModeEnforced}}](guide:window.settingsSafety#mesa-mode) 会阻止禁止的操作，部分操作需你批准，但它[并未涵盖所有操作](guide:topic.mesaCoverage#coverage)。
-4. 审批：设为{{label:caps.modeConfirm}}的能力所做的更改，或 MESA 扣下交给你决定的更改，会等待你批准。
+3. [护栏](guide:workspace.guardrails)：针对任何域、区域、集成、设备或实体的规则。每条规则规定智能体可以更改该项、必须先询问你、只能读取它，还是看不到它。护栏适用于每个密钥。
+4. 审批：设为{{label:caps.modeConfirm}}的能力所做的更改，或护栏扣下交给你决定的更改，会等待你批准。
 
-相关：[智能体能做什么](guide:topic.tools)、[安全](guide:topic.security)、[运行 Phoenix](guide:topic.running)、[管理 API](guide:topic.adminApi)、[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)、[权限如何判定](guide:topic.permissionResolution)、[MESA 如何决定](guide:topic.mesaRules)、[审批如何运作](guide:topic.approvalLifecycle)
+相关：[智能体能做什么](guide:topic.tools)、[安全](guide:topic.security)、[运行 Phoenix](guide:topic.running)、[管理 API](guide:topic.adminApi)、[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)、[权限如何判定](guide:topic.permissionResolution)、[适用哪条护栏](guide:window.guardrails#which-rule)、[审批如何运作](guide:topic.approvalLifecycle)
 
 ## 为什么不用长期访问令牌 {#token}
 

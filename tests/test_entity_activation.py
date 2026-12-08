@@ -25,7 +25,6 @@ from custom_components.phoenix_mcp.access_key_store import (
 )
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.mesa import async_setup_mesa
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.tools.registry import _build_diff_set_device, _build_diff_set_entity
 from custom_components.phoenix_mcp.version_store import VersionStore
@@ -44,14 +43,14 @@ async def _data(hass: HomeAssistant) -> PhoenixData:
     store = MagicMock(spec=AccessKeyStore)
     store.async_lock = asyncio.Lock()
     store.async_save = AsyncMock()
-    store.get_settings.return_value = GlobalSettings(mesa_mode="off")
+    store.get_settings.return_value = GlobalSettings()
     store.list_access_keys.return_value = []
     store.get_entity_hints.return_value = {}
     store.get_pending_approvals.return_value = []
     history = MagicMock()
     history.async_save = AsyncMock()
     data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(),
-                       mesa=await async_setup_mesa(hass, "off"), versions=VersionStore(history))
+                       hass=hass, versions=VersionStore(history))
     hass.data[DOMAIN] = data
     return data
 

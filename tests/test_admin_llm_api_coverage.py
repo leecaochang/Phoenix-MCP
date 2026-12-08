@@ -21,7 +21,7 @@ from homeassistant.helpers import llm as ha_llm
 from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp.tool_defs import (
-    _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _SYSTEM_TOOL_DEFS, MESA_TOOL_NAMES,
+    _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS, _SYSTEM_TOOL_DEFS,
 )
 
 # The Phoenix tools that reach what each admin tool reaches, within an access key's scope.
@@ -124,7 +124,7 @@ SINCE_2026_12 = frozenset({
 
 def _phoenix_tools() -> set[str]:
     """Every tool name Phoenix MCP publishes."""
-    names = set(MESA_TOOL_NAMES)
+    names: set[str] = set()
     for definitions in (_SYSTEM_TOOL_DEFS, _ENTITY_TOOL_DEFS, _NATIVE_TOOL_DEFS):
         for definition in (definitions.values() if isinstance(definitions, dict) else definitions):
             names.add(definition["name"] if isinstance(definition, dict) else definition)

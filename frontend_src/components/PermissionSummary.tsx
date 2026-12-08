@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import type { PermissionTree, NodeState, EntityTree } from "../types";
-import { MesaProfileLink } from "./MesaProfileLink";
 import { t } from "../i18n";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { companionCap, companionDomainCap, type CompanionCap, type CompanionDomains } from "../utils/companion_reach";
@@ -9,8 +8,6 @@ interface Props {
   permissions: PermissionTree;
   entityTree?: EntityTree | null;
   onEntityClick?: (entityId: string, depth?: "entity" | "device" | "domain") => void;
-  mesaProfileEntities?: Set<string>;
-  onOpenMesa?: (entityId: string) => void;
   /** A Home Companion key's reach: rules it can never use read No Access, and Write in a read domain reads Read. */
   companion?: CompanionDomains | null;
 }
@@ -117,7 +114,7 @@ function resolvedState(
 const BY_TYPE = { column: "type", dir: "asc" } as const;
 const keyOf = (item: SummaryItem) => `${item.type}:${item.id}`;
 
-export function PermissionSummary({ permissions, entityTree, onEntityClick, mesaProfileEntities, onOpenMesa, companion = null }: Props) {
+export function PermissionSummary({ permissions, entityTree, onEntityClick, companion = null }: Props) {
   const [chosen, setChosen] = useState<string | null>(null);
 
   const { entityNames, deviceNames, domainFirstEntity, deviceFirstEntity, entityToDevice, deviceDomain, deviceParent } = useMemo(
@@ -191,9 +188,6 @@ export function PermissionSummary({ permissions, entityTree, onEntityClick, mesa
     { id: "name", label: t("perms.colName"), width: 180, maxWidth: 180, sortValue: nameOf, title: (item) => nameOf(item) || undefined,
       cell: (item) => (
         <span className="perm-summary-name-wrap">
-          {item.type === "entity" && onOpenMesa && (
-            <MesaProfileLink targetKey={item.id} exists={!!mesaProfileEntities?.has(item.id)} onOpen={onOpenMesa} />
-          )}
           {nameOf(item)}
         </span>
       ) },

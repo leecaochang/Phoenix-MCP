@@ -187,7 +187,7 @@ async def test_saved_permission_previews_convert_only_owned_paths(hass, hass_sto
     assert reloaded.get_pending_approvals()[0] == row
 
 
-@pytest.mark.parametrize('tool', ['call_service', 'call_service_mesa_approved'])
+@pytest.mark.parametrize('tool', ['call_service', 'call_service_rule_approved'])
 async def test_saved_command_proof_conversion_keeps_original_authority(hass, hass_storage, tool):
     from custom_components.phoenix_mcp.routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
 
@@ -215,3 +215,16 @@ async def test_saved_command_proof_conversion_keeps_original_authority(hass, has
     saved['args'][COMMAND_ROUTING_PLAN_KEY].update(token_version=17, access_key_version=None)
     await store.async_load()
     assert store.get_pending_approvals()[0]['args'][COMMAND_ROUTING_PLAN_KEY]['access_key_version'] is None
+
+
+def test_an_approval_saved_under_the_old_safety_layer_runs_as_a_guardrail_approval():
+    """A pending approval from before the upgrade keeps an executor, which checks the guardrails again."""
+    from custom_components.phoenix_mcp.access_key_schema import normalize_access_key_root
+    from custom_components.phoenix_mcp.const import RULE_APPROVED_EXECUTOR
+
+    raw = {"pending_approvals": [{"id": "a1", "tool_name": "call_service_mesa_approved",
+                                  "args": {"domain": "light", "service": "turn_on"}}]}
+    result, changed = normalize_access_key_root(raw)
+    assert changed
+    assert result["pending_approvals"][0]["tool_name"] == RULE_APPROVED_EXECUTOR
+    assert raw["pending_approvals"][0]["tool_name"] == "call_service_mesa_approved"

@@ -199,13 +199,6 @@ TOOL_EXAMPLES: dict[str, dict] = {
     },
     # Restoring a change
     "restore_configuration": {"recovery_id": "rcv_01JD4M2N3B4V5C6X7Z8A9S0D1F", "side": "before"},
-    # MESA profiles
-    "mesa_query_profiles": {"domains": ["lock"], "limit": 20},
-    "mesa_get_profile": {"entity_id": "lock.front_door"},
-    "mesa_explain_profile": {"entity_id": "lock.front_door"},
-    "mesa_get_caller_context": {},
-    "mesa_request_lease": {"entities": ["climate.living_room"], "duration_seconds": 20, "intent": "Adjust the evening setpoint"},
-    "mesa_release_lease": {"lease_id": "lease_01JD4N5M6K7J8H9G0F1D2S3A4P"},
     # Dashboards
     "list_dashboards": {},
     "list_dashboard_cards": {"type": "custom:mushroom-light-card"},

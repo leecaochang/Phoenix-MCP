@@ -25,7 +25,7 @@ from ..catalog_text import diff_summary_fields as _summary
 from ..catalog_text import version_summary_fields as _version_summary
 from ..const import CAP_DENY, DOMAIN
 from ..data import PhoenixData
-from ..mesa import fire_mesa_blocked_event
+from ..rules_gate import fire_rule_blocked_event
 from ..redaction import redact_diagnostics, redact_structure
 from ..request_authority import _approved_exec_ctx, write_boundary
 from ..tool_common import _CAP_FORBIDDEN_MESSAGE, _gate, _record_version, _tool_error, _tool_success
@@ -35,8 +35,8 @@ from .flow_driver import (
 )
 from .integration_reconfigure import MENU_CHOICE_BUDGET, RECONFIGURE_SUCCESS_REASON, _result_type
 from .integrations import (
-    _ConfigEntryActionDecision, _config_entry_action_decision, _config_entry_mesa_error,
-    _config_entry_mesa_preview, _config_entry_private_identity, _config_entry_write_error,
+    _ConfigEntryActionDecision, _config_entry_action_decision, _config_entry_rule_error,
+    _config_entry_rule_preview, _config_entry_private_identity, _config_entry_write_error,
     _reconfigure_identity_error, _reconfigure_shared_owner_error, supported_subentry_types,
 )
 
@@ -96,9 +96,7 @@ async def _resolve(
                 "invalid_request", entry_id
     action = "config_subentry.reconfigure" if subentry is not None else "config_subentry.create"
     decision = _config_entry_action_decision(
-        data, access_key, hass, entry, actions=[action],
-        service_data={"subentry_type": kind, "submitted_fields": sorted(args.get("config") or {})},
-        session_id=session_id)
+        data, access_key, hass, entry, actions=[action])
     if isinstance(decision, tuple):
         return decision
     pinned = {
@@ -123,7 +121,7 @@ async def _build_diff(
         "menu_choices": list(args.get("menu_choices") or []),
         "validation_state": "not_yet_validated_by_integration",
         "automatic_rollback": False,
-        "mesa": _config_entry_mesa_preview(decision, admin=True),
+        "rules": _config_entry_rule_preview(decision, admin=True),
     }
     if "llm_hass_api" in config:
         preview["agent_tools"] = config["llm_hass_api"]
@@ -156,8 +154,8 @@ async def _tool_set_integration_subentry(
     entry, subentry, kind, decision, binding = resolved
     if decision.decision == "deny":
         if decision.blocked:
-            fire_mesa_blocked_event(hass, access_key, decision.blocked)
-        return _config_entry_mesa_error(entry.entry_id, decision)
+            fire_rule_blocked_event(hass, access_key, decision.blocked)
+        return _config_entry_rule_error(entry.entry_id, decision)
     if inspect:
         return await _inspect(hass, access_key, entry, subentry, kind)
     approval_args = {**args, _BINDING: binding}
@@ -219,7 +217,7 @@ async def _execute_set_integration_subentry(
             "Nothing was run; ask for a new review."
         ), "denied", _TOOL
     if decision.decision == "deny":
-        return _tool_error("MESA now blocks this integration. Nothing was run."), "denied", _TOOL
+        return _tool_error("The owner's guardrails now refuse this integration. Nothing was run."), "denied", _TOOL
     manager = hass.config_entries.subentries
     before = set(entry.subentries)
     if subentry is None:

@@ -23,7 +23,7 @@ from .const import (
     AI_TASK_CLIENT_IP, ASSIST_CLIENT_IP, BLOCKED_DOMAINS, CAP_CONFIRM, CAP_DENY, DOMAIN,
     HOME_COMPANION_CLIENT_IP, MAX_PENDING_APPROVALS_PER_ACCESS_KEY, MAX_TOOL_NAME_LENGTH,
     MCP_DISCOVER_TTL_MS, MCP_SKILL_TTL_MS, MCP_LEGACY_PROTOCOL_VERSION_PREFERRED, MCP_LEGACY_PROTOCOL_VERSIONS,
-    FRONTEND_URL_PATH, HEALTH_CLIENT_IP, HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL, MCP_PROTOCOL_VERSIONS, MCP_SERVER_ICONS, MESA_MODE_OFF,
+    FRONTEND_URL_PATH, HEALTH_CLIENT_IP, HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL, MCP_PROTOCOL_VERSIONS, MCP_SERVER_ICONS,
     ORIENTATION_GUIDANCE, PHOENIX_VERSION,
     UNKNOWN_ARGUMENT_PROTECTED_FIELDS, VOICE_AGENT_CLIENT_IP, APPROVAL_TARGETS_KEY, INTENT_PREFERENCE_KEY,
 )
@@ -41,8 +41,6 @@ from .template_sandbox import build_permitted_states as _build_permitted_states
 from .redaction import access_key_notes_block, access_key_notes_for_agent, entity_hint_for_agent
 from .home_companion import is_companion, wrapper_tool, authorize_call, record_outcome
 from .household_authority import household_tool_access
-from .mesa_audit import mesa_advisory_ctx
-from .mesa_tools import mesa_tool_defs
 from .skills import (
     PHOENIX_SKILL_URI, SKILLS_EXTENSION, phoenix_skill_contents, phoenix_skill_entry, phoenix_skill_resource,
 )
@@ -214,7 +212,7 @@ async def async_execute_approved_tool(
 ) -> tuple[dict, str, str]:
     """Run the executor for a tool call that was gated and then approved.
     Refuses invalid stored arguments, a declared capability now at Deny and changed bound
-    targets (TARGETS_CHANGED), then runs under confirm-approved MESA semantics. ExecutorNotRegistered is the only proof nothing
+    targets (TARGETS_CHANGED), then runs with its Confirm guardrails satisfied. ExecutorNotRegistered is the only proof nothing
     dispatched.
     """
     # The refusals below precede the executor, so nothing can have been written.
@@ -239,7 +237,7 @@ async def async_execute_approved_tool(
         args = {key: value for key, value in args.items() if key != HEALTH_FINDING_ARG}
         if refusal := health_call_refusal(access_key.health_scope, tool_name, args):
             return _tool_refused_before_write(refusal), "denied", tool_name
-    # The admin's approval covers the whole action, so the MESA gate inside the
+    # The admin's approval covers the whole action, so the guardrail gate inside the
     # executor runs under confirm-approved semantics (see _approved_exec_ctx).
     ctx = _approved_exec_ctx.set(True)
     unsaved: list[str] = []
@@ -655,14 +653,14 @@ def _build_instructions(access_key: AccessKeyRecord, data: PhoenixData, base_url
         lines.append(
             "- Admin approval per call as of this connection: "
             + ", ".join(confirm_gated)
-            + ". Tools of every other capability run without approval unless MESA asks for it, "
+            + ". Tools of every other capability run without approval unless a guardrail asks for it, "
             "so do not tell the user they need one. Permissions can change mid-session; check "
             "get_capability_summary."
         )
-    if data.store.get_settings().mesa_mode != MESA_MODE_OFF:
+    if data.rules.has_rules():
         lines.append(
-            "- MESA per-entity safety is active: nature can require read-only access or confirmation "
-            "regardless of capabilities. Read control_mode in describe_entity/find_available_actions."
+            "- The owner's guardrails can make an entity read-only or require approval to change it, "
+            "whatever this key's capabilities. Read rule in describe_entity and find_available_actions."
         )
     if (
         caps.get("cap_automation_write") != CAP_DENY
@@ -701,10 +699,9 @@ def _announced_tools(access_key: AccessKeyRecord, hass: HomeAssistant, data: Pho
         return []  # a Health grant never speaks MCP over HTTP
     announce_all = getattr(access_key, "announce_all_tools", False)
     has_write = access_key_has_write_scope(access_key)
-    mesa_defs = mesa_tool_defs() if data.mesa is not None else []
     return [
         {k: v for k, v in tool_def.items() if k not in ("cap", "caps", "caps_any", "requires")}
-        for tool_def in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS) + mesa_defs
+        for tool_def in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS)
         if household_tool_access(tool_def["name"])
         and (announce_all or _tool_is_announced(tool_def, access_key, has_write, hass))
     ]
@@ -787,7 +784,6 @@ async def _dispatch_tools_call(
         # Omitted or null is a no-argument call. Any other non-object, falsy or
         # not, is refused by the argument check rather than read as {}.
         arguments = {}
-    mesa_advisory_ctx.set(False)
     try:
         tool_result, outcome, resource = await _call_tool(
             tool_name, arguments, access_key, hass, data,
@@ -839,7 +835,6 @@ async def _dispatch_tools_call(
     _log(data, access_key, request_id=request_id, method=tool_name or "tools/call",
          resource=resource, outcome=outcome, client_ip=client_ip,
          payload={"name": tool_name, "arguments": arguments},
-         mesa_advisory=mesa_advisory_ctx.get(),
          stale_tools_advisory=stale, uncertain=isinstance(tool_result, UncertainOutcome))
     return _jsonrpc_result(msg_id, tool_result), tool_name or "tools/call", resource, outcome
 

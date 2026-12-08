@@ -9,7 +9,6 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { Modal } from "../components/Modal";
-import { TagInput } from "../components/TagInput";
 import { InlineConfirm } from "../ui/InlineConfirm";
 import { isImeKey } from "../utils/ime";
 import { renderApprovals } from "./approvals_harness";
@@ -54,17 +53,6 @@ describe.each(COMPOSING)("a key press during composition, flagged by %s", (_name
     expect(onCancel).not.toHaveBeenCalled();
     fireEvent.keyDown(box, { key: "Escape" });
     expect(onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it("commits no tag, and plain Enter still does", () => {
-    const onChange = vi.fn();
-    render(<TagInput value={[]} onChange={onChange} canonicalTags={["lighting.task"]} />);
-    const combo = screen.getByRole("combobox");
-    fireEvent.change(combo, { target: { value: "light" } });
-    fireEvent.keyDown(combo, { key: "Enter", ...flag });
-    expect(onChange).not.toHaveBeenCalled();
-    fireEvent.keyDown(combo, { key: "Enter" });
-    expect(onChange).toHaveBeenCalledWith(["lighting.task"]);
   });
 
   it("does not reject a request, and plain Enter still does", async () => {

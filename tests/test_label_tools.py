@@ -22,7 +22,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools.restore import async_restore_version
 from custom_components.phoenix_mcp.version_store import VersionStore
-from tests.runtime_fixtures import mesa_off_store
+from tests.runtime_fixtures import settings_store
 
 
 @pytest.fixture
@@ -50,7 +50,7 @@ def _key(*, pass_through: bool = False) -> AccessKeyRecord:
 
 
 def _data() -> PhoenixData:
-    return PhoenixData(store=mesa_off_store(), rate_limiter=MagicMock(), audit=MagicMock(), mesa=None,
+    return PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(),
                        versions=VersionStore())
 
 

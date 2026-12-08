@@ -145,8 +145,6 @@ async def _dispatch_command(hass: HomeAssistant, data: Any, access_key: Any, pla
         return LocalCommandReply(voice_text(language, "local_read_failed"), "failed")
     if payload.get("partial") or payload.get("success") is not True:
         return LocalCommandReply(voice_text(language, "outcome_unknown"), "outcome_unknown")
-    warnings = payload.get("mesa_advisory", [])
-    advisory = " ".join(warning for warning in warnings if isinstance(warning, str)) if isinstance(warnings, list) else ""
     matched = payload.get("state_verification") == "matched"
     # Name the operation that ran, whether local recognition or a decision provider chose it.
     operation = await async_service_label(hass, arguments["service"]["domain"], arguments["service"]["name"], language,
@@ -155,8 +153,7 @@ async def _dispatch_command(hass: HomeAssistant, data: Any, access_key: Any, pla
         text = voice_text(language, "local_operation_matched" if matched else "local_operation_unconfirmed", operation=operation)
     else:
         text = voice_text(language, "local_state_matched" if matched else "local_state_unconfirmed")
-    return LocalCommandReply(text + (f" {advisory}" if advisory else ""),
-                             allows_local_followup=matched and not warnings, statistics_completed=True)
+    return LocalCommandReply(text, allows_local_followup=matched, statistics_completed=True)
 
 
 @recovery_turn

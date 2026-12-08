@@ -11,6 +11,7 @@ import type { EntityTree as EntityTreeData, IntegrationPermissionOption, Permiss
 
 const mocks = vi.hoisted(() => ({
   getEntityTree: vi.fn(),
+  getRules: async () => ({ rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} }, unreadable: null, integration_names: {} }),
   getEntityHints: vi.fn(),
   getPermissionIntegrationOptions: vi.fn(),
   patchDomainPermission: vi.fn(),

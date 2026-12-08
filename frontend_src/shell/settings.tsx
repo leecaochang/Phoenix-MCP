@@ -187,7 +187,7 @@ export function SettingsProvider({ settings, onSettingsChange, theme, onThemeCha
   const save = useCallback(async (requested: Partial<GlobalSettings>): Promise<{ error: string | null; saved: GlobalSettings | null }> => {
     const body = { ...requested };
     // In-context profile buttons stay off for this session once the injector proved incompatible.
-    if ("mesa_inject_enabled" in body && injectSessionBlocked()) delete body.mesa_inject_enabled;
+    if ("rule_buttons_enabled" in body && injectSessionBlocked()) delete body.rule_buttons_enabled;
     if (!Object.keys(body).length) return { error: null, saved: null };
     const isLatest = beginMutation();
     // A refresh that began before this change can no longer be authoritative.

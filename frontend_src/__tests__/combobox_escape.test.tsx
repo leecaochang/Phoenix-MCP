@@ -1,57 +1,53 @@
-/** Escape in an open suggestion list closes the list; only the next Escape reaches the dialog around it. */
+/** Escape in an open list closes the list; only the next Escape reaches the dialog around it. */
+import { useState } from "react";
 import { expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Modal } from "../components/Modal";
-import { TagInput } from "../components/TagInput";
-import { Combo } from "../views/MesaView";
+import { SelectPopupHost } from "../ui/SelectPopup";
 
-it("closes the tag list and keeps the dialog and the typed text", () => {
-  const onClose = vi.fn();
-  render(<Modal titleId="t" onClose={onClose}><TagInput value={[]} onChange={() => {}} canonicalTags={["lighting.task"]} /></Modal>);
-  const field = screen.getByRole("combobox") as HTMLInputElement;
-  fireEvent.focus(field);
-  fireEvent.change(field, { target: { value: "light" } });
-  expect(screen.getByRole("listbox")).toBeInTheDocument();
-
-  fireEvent.keyDown(field, { key: "Escape" });
-  expect(screen.queryByRole("listbox")).toBeNull();
-  expect(onClose).not.toHaveBeenCalled();
-  expect(field.value).toBe("light");
-
-  fireEvent.keyDown(field, { key: "Escape" });
-  expect(onClose).toHaveBeenCalledTimes(1);
-});
-
-it("names the tag list from the field only while the list is on the page", () => {
-  render(<TagInput value={[]} onChange={() => {}} canonicalTags={["lighting.task"]} />);
-  const field = screen.getByRole("combobox");
-  fireEvent.focus(field);
-  fireEvent.change(field, { target: { value: "light" } });
-  expect(field.getAttribute("aria-controls")).toBe(screen.getByRole("listbox").id);
-
-  // Closed with a match still typed: the list is gone, and so is the reference to it.
-  fireEvent.keyDown(field, { key: "Escape" });
-  expect(screen.queryByRole("listbox")).toBeNull();
-  expect(field.getAttribute("aria-expanded")).toBe("false");
-  expect(field.hasAttribute("aria-controls")).toBe(false);
-});
-
-it("closes the MESA picker's list and keeps the dialog", () => {
-  const onClose = vi.fn();
-  render(
+/** A dropdown inside a dialog, with Phoenix's list in the dialog's own root. */
+function DialogDropdown({ onClose }: { onClose: () => void }) {
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const [value, setValue] = useState("b");
+  return (
     <Modal titleId="t" onClose={onClose}>
-      <Combo id="target" value="" options={[{ value: "light.desk", label: "Desk" }]} onChange={() => {}} />
-    </Modal>,
+      <h3 id="t">Title</h3>
+      <div ref={setRoot}>
+        <SelectPopupHost root={root} />
+        <select className="input" aria-label="Letter" value={value} onChange={(e) => setValue(e.target.value)}>
+          <option value="a">Alpha</option>
+          <option value="b">Bravo</option>
+        </select>
+      </div>
+    </Modal>
   );
-  const field = screen.getByRole("combobox");
-  fireEvent.focus(field);
-  fireEvent.change(field, { target: { value: "desk" } });
-  expect(screen.getByRole("listbox")).toBeInTheDocument();
+}
 
-  fireEvent.keyDown(field, { key: "Escape" });
-  expect(screen.queryByRole("listbox")).toBeNull();
+it("closes the dropdown's list and keeps the dialog and the choice", async () => {
+  const onClose = vi.fn();
+  render(<DialogDropdown onClose={onClose} />);
+  const select = screen.getByRole("combobox", { name: "Letter" }) as HTMLSelectElement;
+  fireEvent.pointerDown(select, { button: 0, pointerType: "mouse" });
+  const list = screen.getByRole("listbox");
+
+  fireEvent.keyDown(list, { key: "Escape" });
+  // The list fades out before it leaves the page.
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   expect(onClose).not.toHaveBeenCalled();
+  expect(select.value).toBe("b");
 
-  fireEvent.keyDown(field, { key: "Escape" });
+  fireEvent.keyDown(document, { key: "Escape" });
   expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+it("names the list from the dropdown only while the list is on the page", async () => {
+  render(<DialogDropdown onClose={() => {}} />);
+  const select = screen.getByRole("combobox", { name: "Letter" });
+  fireEvent.pointerDown(select, { button: 0, pointerType: "mouse" });
+  expect(select.getAttribute("aria-controls")).toBe(screen.getByRole("listbox").id);
+
+  fireEvent.keyDown(screen.getByRole("listbox"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+  expect(select.hasAttribute("aria-expanded")).toBe(false);
+  expect(select.hasAttribute("aria-controls")).toBe(false);
 });

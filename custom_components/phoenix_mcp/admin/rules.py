@@ -4,10 +4,13 @@ from __future__ import annotations
 
 from aiohttp import web
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from homeassistant.loader import async_get_integrations
 
 from ..const import DOMAIN, RULE_LEVELS, RULE_MODES
 from ..data import PhoenixData
-from ..rules import RulesSaveError, RulesUnreadableError
+from ..rules import EffectiveRule, RulesSaveError, RulesUnreadableError
 from ..view_base import PhoenixView, _err
 from .audit_payload import changes, deleted
 from .common import _DOMAIN_RE, _ENTITY_RE, _audit_admin, _ok, _read_body, _validate_node_id, require_admin
@@ -22,6 +25,13 @@ def _rules_body(hass: HomeAssistant) -> dict:
     return {"rules": rules.admin_table(hass), "unreadable": rules.unreadable}
 
 
+async def _integration_names(hass: HomeAssistant) -> dict[str, str]:
+    """The display name of every integration an entity belongs to, for the rule list."""
+    domains = {entry.platform for entry in er.async_get(hass).entities.values() if entry.platform != DOMAIN}
+    found = await async_get_integrations(hass, domains)
+    return {domain: getattr(found.get(domain), "name", None) or domain for domain in sorted(domains)}
+
+
 def _key_error(level: str, key: str, rid: str) -> web.Response | None:
     """Refuse an unknown level or a malformed id for it."""
     if level not in RULE_LEVELS:
@@ -31,6 +41,10 @@ def _key_error(level: str, key: str, rid: str) -> web.Response | None:
     if level == "entities" and not _ENTITY_RE.match(key.lower()):
         return _err("invalid_request", "Invalid entity ID format.", 400, rid, key="badEntityId")
     return _validate_node_id(_LEVEL_ID_CHECK[level], key if level != "entities" else key.lower(), rid)
+
+
+def _rule_fields(rule: EffectiveRule) -> dict:
+    return {"mode": rule.mode, "level": rule.level, "key": rule.key}
 
 
 def _change_refused(err: Exception, rid: str) -> web.Response:
@@ -49,7 +63,8 @@ class PhoenixAdminRulesView(PhoenixView):
 
     @require_admin
     async def get(self, request: web.Request) -> web.Response:
-        return _ok(_rules_body(self.hass), request_id=request["phoenix_mcp_rid"])
+        body = {**_rules_body(self.hass), "integration_names": await _integration_names(self.hass)}
+        return _ok(body, request_id=request["phoenix_mcp_rid"])
 
     @require_admin
     async def delete(self, request: web.Request) -> web.Response:
@@ -103,7 +118,7 @@ class PhoenixAdminRuleView(PhoenixView):
 
 
 class PhoenixAdminRuleEffectiveView(PhoenixView):
-    """GET /api/phoenix-mcp/admin/rules-effective?entity_id=... - the rule that governs one entity."""
+    """GET /api/phoenix-mcp/admin/rules-effective?entity_id=...|device_id=... - the rule that governs one."""
 
     url = "/api/phoenix-mcp/admin/rules-effective"
     name = "api:phoenix-mcp:admin:rules-effective"
@@ -112,10 +127,21 @@ class PhoenixAdminRuleEffectiveView(PhoenixView):
     @require_admin
     async def get(self, request: web.Request) -> web.Response:
         rid = request["phoenix_mcp_rid"]
+        data: PhoenixData = self.hass.data[DOMAIN]
+        if "device_id" in request.query:
+            device_id = request.query["device_id"]
+            if (refused := _validate_node_id("devices", device_id, rid)) is not None:
+                return refused
+            if dr.async_get(self.hass).async_get(device_id) is None:
+                return _err("not_found", "Device not found.", 404, rid, key="deviceNotFound")
+            rule = data.rules.effective_for_device(self.hass, device_id)
+            above = data.rules.effective_for_device(self.hass, device_id, inherited=True)
+            return _ok({"device_id": device_id, **_rule_fields(rule), "inherited": _rule_fields(above)},
+                       request_id=rid)
         entity_id = request.query.get("entity_id", "").lower()
         if not _ENTITY_RE.match(entity_id):
             return _err("invalid_request", "Invalid entity ID format.", 400, rid, key="badEntityId")
-        data: PhoenixData = self.hass.data[DOMAIN]
         rule = data.rules.effective(self.hass, entity_id)
-        return _ok({"entity_id": entity_id, "mode": rule.mode, "level": rule.level, "key": rule.key},
+        above = data.rules.effective(self.hass, entity_id, inherited=True)
+        return _ok({"entity_id": entity_id, **_rule_fields(rule), "inherited": _rule_fields(above)},
                    request_id=rid)

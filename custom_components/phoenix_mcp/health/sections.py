@@ -31,13 +31,13 @@ from homeassistant.util import dt as dt_util
 from ..const import (
     DOMAIN, HEALTH_DATABASE_USAGE_SECONDS, HEALTH_HEAVY_ENTITY_MAX, HEALTH_HEAVY_ENTITY_MEDIUM_PERCENT,
     HEALTH_HEAVY_ENTITY_MEGABYTES, HEALTH_HEAVY_ENTITY_PERCENT, HEALTH_SLOW_START_MAX,
-    HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS, MESA_MODE_OFF,
+    HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS,
 )
 from ..fault_log import read_fault_snapshot
 from ..helpers import log_fail_open
 from ..log_read import raw_log_messages
 from ..device_semantics import device_entry_value
-from ..mesa import unresolved_context_refused
+from ..rules_gate import unresolved_context_refused
 from ..policy_engine import device_config_entry_ids
 from ..recorder_queries import (
     count_state_rows, oldest_stored_state, read_all_statistic_issues, read_statistic_metadata,
@@ -752,7 +752,7 @@ def _reported(state: State) -> tuple[str, str, str] | None:
 async def problems(ctx: ScanContext) -> list[Finding]:
     """What devices report about themselves: faults, alarms, jams, errors and changes stuck partway.
 
-    MESA Prohibited devices are read too, so the administrator hears of a jammed lock or a smoke alarm
+    Devices hidden by a guardrail are read too, so the administrator hears of a jammed lock or a smoke alarm
     the agent may not see; their findings are kept from the agent.
     """
     reporting: list[tuple[State, tuple[str, str, str], bool]] = []
@@ -1572,13 +1572,11 @@ async def tidy(ctx: ScanContext) -> list[Finding]:
 
 
 def _runnable_removals(ctx: ScanContext, findings: list[Finding]) -> list[Finding]:
-    """Leave a device removal to Home Assistant where MESA refuses it: a device with no entity gives
-    MESA nothing to resolve policy through, and remove_device applies the same test."""
+    """Leave a device removal to Home Assistant where the guardrails refuse it: a device with no
+    entity is judged by its own guardrail, and remove_device applies the same test."""
     data = ctx.data
-    active = ((data.mesa is not None or data.mesa_setup_failed is True)
-              and data.store.get_settings().mesa_mode != MESA_MODE_OFF)
     for finding in findings:
-        if (active and finding.fix and finding.fix.get("kind") == "device_remove"
+        if (finding.fix and finding.fix.get("kind") == "device_remove"
                 and unresolved_context_refused(data, finding.object_id)):
             finding.fix, finding.manual = None, "remove_in_ha"
     return findings
@@ -1635,7 +1633,7 @@ async def core_changes(ctx: ScanContext) -> list[Finding]:
 
 
 async def phoenix(ctx: ScanContext) -> list[Finding]:
-    """Idle Phoenix keys and OAuth sign-ins, pass-through keys that never expire, MESA off."""
+    """Idle Phoenix keys and OAuth sign-ins, and pass-through keys that never expire."""
     return await security.phoenix(ctx)
 
 
@@ -1916,7 +1914,7 @@ async def _database_megabytes(ctx: ScanContext) -> float | None:
     return size / 1024**2
 
 
-# MESA Prohibited ----------------------------------------------------------------------------
+# Hidden by a guardrail ----------------------------------------------------------------------
 
 async def prohibited(ctx: ScanContext) -> list[Finding]:
     """Offline and battery problems of Prohibited entities, never handed to the agent."""

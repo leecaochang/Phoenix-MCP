@@ -50,7 +50,7 @@ def _encoded(fmt: str, size: tuple[int, int] = (40, 20)) -> bytes:
 def _data(**settings_over):
     store = MagicMock()
     store.get_settings.return_value = GlobalSettings(**settings_over)
-    return SimpleNamespace(store=store, mesa=None, ready=True, shutting_down=False, agent_recovery=AgentRecovery(),
+    return SimpleNamespace(store=store, ready=True, shutting_down=False, agent_recovery=AgentRecovery(),
                            audit=MagicMock(), generated_images={})
 
 

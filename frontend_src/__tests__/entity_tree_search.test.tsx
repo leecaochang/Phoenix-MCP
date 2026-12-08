@@ -15,6 +15,8 @@ vi.mock("../api", () => ({
   api: {
     getEntityTree: mocks.getEntityTree,
     getEntityHints: mocks.getEntityHints,
+    // No guardrails: the tree shows no guardrail badge.
+    getRules: async () => ({ rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} }, unreadable: null, integration_names: {} }),
     patchDevicePermission: mocks.patchDevicePermission,
   },
 }));

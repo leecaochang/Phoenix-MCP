@@ -30,6 +30,7 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.config_entries import ConfigEntryState
 
 from ..const import (
+    RULE_ALLOW,
     CAPABILITY_DENIED_REASONS,
     AI_TASK_CLIENT_IP, ASSIST_CLIENT_IP, CAP_DENY, MAX_FILE_BYTES, VOICE_AGENT_CLIENT_IP,
 )
@@ -57,14 +58,7 @@ from ..esphome_constants import (
 )
 from ..data import PhoenixData
 from ..tool_contracts import normalize_tool_args
-from ..mesa import (
-    UNRESOLVED_CONTEXT_WARNING,
-    async_apply_mesa_to_call,
-    entity_control_mode,
-    fire_mesa_blocked_event,
-    unresolved_context_refused,
-)
-from ..mesa_audit import note_mesa_advisory
+from ..rules_gate import async_apply_rules_to_call, entity_rule, fire_rule_blocked_event, unresolved_context_refused
 from ..helpers import log_fail_open
 from ..helpers import content_hash
 from ..catalog_text import diff_summary_fields as _summary
@@ -110,7 +104,7 @@ from ..esphome_yaml import (
 from .. import yaml_includes
 
 from ..tool_common import (
-    MESA_DENIED_MESSAGE, _CAP_FORBIDDEN_MESSAGE, _gate, _pending_or_inline, _read_text_capped, _set_progress_status, _tool_error, _tool_refused_before_write, _tool_success, _usable_path_arg, _with_mesa_advisory,
+    RULE_DENIED_MESSAGE, _CAP_FORBIDDEN_MESSAGE, _gate, _pending_or_inline, _read_text_capped, _set_progress_status, _tool_error, _tool_refused_before_write, _tool_success, _usable_path_arg,
 )
 from ..request_authority import _approved_exec_ctx
 from ..component_guard import require_component
@@ -2445,7 +2439,7 @@ async def _install_esphome_precheck(
     return None, url, rel
 
 
-async def _install_esphome_mesa_gate(
+async def _install_esphome_rule_gate(
     hass: HomeAssistant,
     data: PhoenixData,
     access_key: AccessKeyRecord,
@@ -2454,18 +2448,17 @@ async def _install_esphome_mesa_gate(
     diff: Any,
     request_id: str,
     client_ip: str | None,
-) -> tuple[dict, str, str] | list[str]:
-    """Apply MESA to a firmware install on every adopted owner of a file.
+) -> tuple[dict, str, str] | None:
+    """Apply the guardrails to a firmware install on every adopted owner of a file.
 
-    Returns the refusal or pending approval, else advisory warnings. Every registry entity of every
-    owner is evaluated, and one refusal stops the install.
+    Returns the refusal or pending approval, else None. Every registry entity of every owner is
+    evaluated, and one refusal stops the install.
     """
     # Flashing replaces what the whole device runs, so owners are matched on the name and address
     # the file states too, which also binds the key's scope to them. An orphan file has no device
-    # in Home Assistant yet, so no profile can cover it and a new device's install proceeds. That
-    # needs proof (_esphome_file_is_orphan). Otherwise the owner is unknown, which warns in advisory
-    # mode and is refused where policy must be met, a failed runtime included. An approval satisfies
-    # Confirm for this exact action only.
+    # in Home Assistant yet, so no guardrail can cover it and a new device's install proceeds. That
+    # needs proof (_esphome_file_is_orphan). Owners with no entities are judged by their devices'
+    # guardrails and ESPHome's. An approval satisfies Confirm for this exact action only.
     declared = (await _esphome_scope_declared(hass, access_key, [rel], write=True, reaches_device=True)).get(rel)
     owners = _esphome_entries_for_file(hass, rel, declared)
     if not _esphome_file_in_scope(hass, access_key, rel, write=True, declared=declared):
@@ -2476,17 +2469,17 @@ async def _install_esphome_mesa_gate(
         for entry in owners
         for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id)
     })
-    if not entities and data.mesa is not None:
+    if not entities:
         if not owners and _esphome_file_is_orphan(hass, rel, declared):
-            return []
+            return None
         devices = dr.async_get(hass)
         device_ids = [
             device.id for entry in owners for device in dr.async_entries_for_config_entry(devices, entry.entry_id)
         ]
-        if not any(unresolved_context_refused(data, device_id) for device_id in (None, *device_ids)):
-            note_mesa_advisory([UNRESOLVED_CONTEXT_WARNING])
-            return [UNRESOLVED_CONTEXT_WARNING]
-    outcome = await async_apply_mesa_to_call(
+        if not (unresolved_context_refused(data, integration="esphome")
+                or any(unresolved_context_refused(data, device_id) for device_id in device_ids)):
+            return None
+    outcome = await async_apply_rules_to_call(
         hass,
         data,
         access_key,
@@ -2496,7 +2489,6 @@ async def _install_esphome_mesa_gate(
         entities=entities,
         request_id=request_id or "install_esphome_firmware",
         client_ip=client_ip,
-        session_id=request_id or "install_esphome_firmware",
         confirm_approved=_approved_exec_ctx.get(),
         approval_tool_name="install_esphome_firmware",
         approval_args=args,
@@ -2504,12 +2496,12 @@ async def _install_esphome_mesa_gate(
         require_all=True,
     )
     if outcome.blocked:
-        fire_mesa_blocked_event(hass, access_key, outcome.blocked)
+        fire_rule_blocked_event(hass, access_key, outcome.blocked)
     if outcome.decision == "pending":
         return await _pending_or_inline(hass, data, access_key, outcome.approval)
     if outcome.decision == "deny":
-        return _tool_refused_before_write(MESA_DENIED_MESSAGE), "denied", f"esphome:{rel}"
-    return outcome.warnings
+        return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", f"esphome:{rel}"
+    return None
 
 
 async def _tool_install_esphome_firmware(
@@ -2533,10 +2525,10 @@ async def _tool_install_esphome_firmware(
         return pre
 
     diff = lambda: _build_diff_install_esphome_firmware(args, access_key, hass, data)
-    refused = await _install_esphome_mesa_gate(
+    refused = await _install_esphome_rule_gate(
         hass, data, access_key, args, rel, diff, request_id, client_ip
     )
-    if isinstance(refused, tuple):
+    if refused is not None:
         return refused
     blocked = await _gate(
         "cap_esphome_flash", access_key, hass, data,
@@ -2556,7 +2548,7 @@ async def _execute_install_esphome_firmware(
     request_id: str = "", client_ip: str | None = None,
 ) -> tuple[dict, str, str]:
     """Side-effect path for install_esphome_firmware."""
-    # A capability approval checks cap_esphome_flash again, but a MESA approval
+    # A capability approval checks cap_esphome_flash again, but a guardrail approval
     # carries no capability of its own, so both are read here.
     if (effective_cap(access_key, "cap_esphome_flash") == CAP_DENY
             or effective_cap(access_key, "cap_esphome_yaml") == CAP_DENY):
@@ -2564,14 +2556,14 @@ async def _execute_install_esphome_firmware(
     pre, url, rel = await _install_esphome_precheck(hass, access_key, args)
     if pre is not None:
         return pre
-    advisory = await _install_esphome_mesa_gate(
+    refused = await _install_esphome_rule_gate(
         hass, data, access_key, args, rel,
         lambda: _build_diff_install_esphome_firmware(args, access_key, hass, data),
         request_id, client_ip,
     )
-    if isinstance(advisory, tuple):
-        return advisory
-    return _with_mesa_advisory(await _install_esphome_firmware(hass, args, url, rel), advisory)
+    if refused is not None:
+        return refused
+    return await _install_esphome_firmware(hass, args, url, rel)
 
 
 async def _install_esphome_firmware(
@@ -2659,13 +2651,9 @@ def _build_diff_install_esphome_firmware(
         # the entities this access key can see.
         entries = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
         preview["entities"] = sorted(e.entity_id for e in entries)
-        mesa_modes = {}
-        for reg_entry in entries:
-            mode = entity_control_mode(data.mesa, access_key, reg_entry.entity_id)
-            if mode is not None:
-                mesa_modes[reg_entry.entity_id] = mode
-        if mesa_modes:
-            preview["mesa_control_modes"] = mesa_modes
+        rules = {e.entity_id: mode for e in entries if (mode := entity_rule(hass, e.entity_id)) != RULE_ALLOW}
+        if rules:
+            preview["rules"] = rules
     else:
         preview["device"] = "No live device maps to this file yet."
 
@@ -2676,7 +2664,7 @@ def _build_diff_install_esphome_firmware(
 
     # The version jump rides in the SUMMARY as well as the preview, because the
     # summary is the bold line and the History-visible marker (the same reasoning
-    # as the MESA involvement note), while the preview renders as a YAML dump an
+    # as the guardrail note), while the preview renders as a YAML dump an
     # approver can skim past.
     jump = _esphome_version_jump(
         preview.get("installed_version"), preview.get("version_to_install")

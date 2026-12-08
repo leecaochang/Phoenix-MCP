@@ -284,7 +284,7 @@ async def test_a_local_followup_family_plans_and_runs_its_reference_follow_up(ha
     data, access_key, store, _account, entity_id = reference_home
     hass.states.async_set(entity_id, 'on', {'friendly_name': 'Desk lamp'})
     local = await store.add('local_decision', {'base_url': 'http://192.168.1.5:11434/v1', 'model': 'clef'})
-    await data.store.async_patch_settings(decision_provider_id=local, agentcli_routing_mode='hybrid', mesa_mode='off')
+    await data.store.async_patch_settings(decision_provider_id=local, agentcli_routing_mode='hybrid')
     answer = {**wire(), 'model': 'clef'}
     with patch.object(DecisionProvider, '_request', AsyncMock(return_value=answer)):
         result = await prepare(hass, reference_home)
