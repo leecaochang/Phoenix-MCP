@@ -31,7 +31,7 @@ _ALLOWED = {"device_semantics.py"}
 def test_no_module_reads_via_device_id_as_an_attribute():
     found = []
     for path in PACKAGE.rglob("*.py"):
-        if "mesa_core" in path.parts or path.name in _ALLOWED:
+        if path.name in _ALLOWED:
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Attribute) and node.attr == "via_device_id":

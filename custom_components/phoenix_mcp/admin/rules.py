@@ -10,7 +10,7 @@ from homeassistant.loader import async_get_integrations
 
 from ..const import DOMAIN, RULE_LEVELS, RULE_MODES
 from ..data import PhoenixData
-from ..rules import EffectiveRule, RulesSaveError, RulesUnreadableError
+from ..rules import EffectiveRule, GlobalRules, RulesSaveError, RulesUnreadableError
 from ..view_base import PhoenixView, _err
 from .audit_payload import changes, deleted
 from .common import _DOMAIN_RE, _ENTITY_RE, _audit_admin, _ok, _read_body, _validate_node_id, require_admin
@@ -32,10 +32,16 @@ async def _integration_names(hass: HomeAssistant) -> dict[str, str]:
     return {domain: getattr(found.get(domain), "name", None) or domain for domain in sorted(domains)}
 
 
-def _key_error(level: str, key: str, rid: str) -> web.Response | None:
-    """Refuse an unknown level or a malformed id for it."""
+def _key_error(level: str, key: str, rid: str, rules: GlobalRules) -> web.Response | None:
+    """Refuse an unknown level or a malformed id for it.
+
+    A rule kept for an entity that has left the registry is listed under its stored key, the
+    entry id, which is no entity id; that key stays valid so the rule can still be changed or removed.
+    """
     if level not in RULE_LEVELS:
         return _err("invalid_request", "Unknown rule level.", 400, rid, key="ruleLevelInvalid")
+    if level == "entities" and rules.own_rule(level, key.lower()) is not None:
+        return None
     if level == "integrations" and not _DOMAIN_RE.match(key):
         return _err("invalid_request", "Invalid integration name.", 400, rid, key="integrationNameInvalid")
     if level == "entities" and not _ENTITY_RE.match(key.lower()):
@@ -89,7 +95,7 @@ class PhoenixAdminRuleView(PhoenixView):
     @require_admin
     async def put(self, request: web.Request, level: str, key: str) -> web.Response:
         rid = request["phoenix_mcp_rid"]
-        if (refused := _key_error(level, key, rid)) is not None:
+        if (refused := _key_error(level, key, rid, self.hass.data[DOMAIN].rules)) is not None:
             return refused
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
@@ -102,7 +108,7 @@ class PhoenixAdminRuleView(PhoenixView):
     @require_admin
     async def delete(self, request: web.Request, level: str, key: str) -> web.Response:
         rid = request["phoenix_mcp_rid"]
-        if (refused := _key_error(level, key, rid)) is not None:
+        if (refused := _key_error(level, key, rid, self.hass.data[DOMAIN].rules)) is not None:
             return refused
         return await self._change(request, rid, level, key, None)
 

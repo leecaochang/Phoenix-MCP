@@ -60,7 +60,7 @@ def test_every_placeholder_a_reader_spells_is_one_writes_refuse() -> None:
     from custom_components.phoenix_mcp.const import REDACTION_PLACEHOLDER_RE
 
     package = Path(__file__).resolve().parent.parent / "custom_components" / "phoenix_mcp"
-    spelled = {match for path in package.rglob("*.py") if "mesa_core" not in path.parts
+    spelled = {match for path in package.rglob("*.py")
                for match in re.findall(r"<redacted[-a-z_0-9]*>", path.read_text(encoding="utf-8"))}
     assert {"<redacted>", "<redacted-entity>", "<redacted-host>"} <= spelled
     assert {text for text in spelled if not REDACTION_PLACEHOLDER_RE.fullmatch(text)} == set()

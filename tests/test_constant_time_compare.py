@@ -31,7 +31,7 @@ SECRET_NAMES = {"access_key_hash", "presented_hash", "stored_hash", "presented_a
 
 def _package_files() -> list[pathlib.Path]:
     return [p for p in sorted(PKG.rglob("*.py"))
-            if "mesa_core" not in p.parts and "fastmcp" not in p.parts]
+            if "fastmcp" not in p.parts]
 
 
 def test_hmac_compare_actually_uses_compare_digest():

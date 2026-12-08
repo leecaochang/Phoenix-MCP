@@ -28,6 +28,8 @@ GET    /api/phoenix-mcp/admin/rules
 
 The response is `{ rules, unreadable, integration_names }`. `rules` holds one object per level, each mapping an ID to its rule. Entities are listed by entity ID. `integration_names` maps the domain of each integration that provides an entity to the integration's name, such as `hue` to `Philips Hue`.
 
+If Home Assistant no longer lists an entity, its rule appears under the stored key, which you can use to change or remove it.
+
 `unreadable` is `null`, or a message if Phoenix can't read the rules file. Until you repair the file, every entity is hidden from agents, as if its mode were `hide`, and you can't change any rule.
 
 ## Set or remove a rule {#set-rule}

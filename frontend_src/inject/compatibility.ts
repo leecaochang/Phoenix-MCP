@@ -1,6 +1,8 @@
 /** Session-local compatibility state shared by independently loaded bundles. */
 import { compareBuilds } from "./ownership";
 
+// The names are older than the guardrails; they stay so bundles from either side of the change
+// still read one shared state on a page that loads both.
 const STATE_KEY = "__phxMesaInjectCompatibility";
 const CHANGE_EVENT = "phx-mesa-inject-compatibility-changed";
 type SessionState = { build: string; blocked: boolean };

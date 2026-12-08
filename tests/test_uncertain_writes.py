@@ -60,7 +60,7 @@ def _body_names(tree: ast.AST) -> dict[str, ast.Dict]:
 
 
 def _sources() -> list[pathlib.Path]:
-    return [path for path in ROOT.rglob("*.py") if "mesa_core" not in path.parts]
+    return list(ROOT.rglob("*.py"))
 
 
 @pytest.mark.parametrize("path", _sources(), ids=lambda path: str(path.relative_to(ROOT)))

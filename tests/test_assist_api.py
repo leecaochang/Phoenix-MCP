@@ -147,7 +147,6 @@ async def test_assist_provider_schemas_preserve_complete_catalog(hass, hass_admi
 
     access_key = _make_access_key(announce_all=True)
     data = _make_data(access_key, bound_id=access_key.id)
-    data.mesa = MagicMock()
     definitions = {d["name"]: deepcopy(d["inputSchema"]) for d in build_mcp_tool_list(access_key, data)}
     context = _ctx()
     context.context.user_id = hass_admin_user.id
@@ -258,7 +257,6 @@ async def test_assist_safely_omits_schemas_incompatible_with_installed_gemini_fo
 
     access_key = _make_access_key(announce_all=True)
     data = _make_data(access_key, bound_id=access_key.id)
-    data.mesa = MagicMock()
     definitions = {d["name"]: deepcopy(d["inputSchema"]) for d in build_mcp_tool_list(access_key, data)}
     context = _ctx()
     context.platform = "google_generative_ai_conversation"
@@ -634,7 +632,6 @@ async def test_assist_tools_carry_phoenix_hints_as_ha_annotations(hass, hass_adm
 
     access_key = _make_access_key(announce_all=True)
     data = _make_data(access_key, bound_id=access_key.id)
-    data.mesa = MagicMock()
     hints = {d["name"]: d["annotations"] for d in build_mcp_tool_list(access_key, data)}
     context = _ctx()
     context.context.user_id = hass_admin_user.id

@@ -21,7 +21,7 @@ _PACKAGE = pathlib.Path(__file__).resolve().parent.parent / "custom_components" 
 
 
 def _phoenix_sources() -> list[pathlib.Path]:
-    return sorted(p for p in _PACKAGE.rglob("*.py") if "mesa_core" not in p.parts)
+    return sorted(_PACKAGE.rglob("*.py"))
 
 
 def test_there_are_sources_to_check():

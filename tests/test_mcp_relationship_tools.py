@@ -1,6 +1,6 @@
 """Tests for get_relationships and describe_entity (reverse/forward references).
 
-Automation references go through mesa-core's public entities_by_role; script and
+Automation references go through automation_refs.entities_by_role; script and
 scene references are extracted by Phoenix MCP. Forward references are scoped to entities
 the access key can access; reverse references describe the accessible entity itself.
 """
@@ -75,7 +75,6 @@ async def _call(name, args, access_key, hass):
             entry = registry.async_get_or_create(domain, "test_integration", str(identity), suggested_object_id=str(identity))
             hass.states.async_set(entry.entity_id, "on")
     data = MagicMock()
-    data.mesa = None  # deterministic: describe_entity skips the MESA block
     return await _call_tool(name, args, access_key, hass, data)
 
 
@@ -255,8 +254,8 @@ class TestGetRelationships:
 
     async def test_reverse_references_follow_device_triggers(self, hass, rel_env):
         """An automation referencing this entity only through a device trigger
-        (no entity_id anywhere in its config) still shows up, via mesa-core's
-        expand_target host callback."""
+        (no entity_id anywhere in its config) still shows up, via
+        automation_refs' expand_target callback."""
         from homeassistant.helpers import device_registry as dr
         from homeassistant.helpers import entity_registry as er_mod
 
@@ -320,7 +319,6 @@ class TestUnreferencedEntities:
 
     async def _ask(self, hass, scope):
         data = MagicMock()
-        data.mesa = None
         return await _call_tool("get_relationships", {"scope": scope}, self._key(), hass, data)
 
     async def test_every_helper_type_in_one_call_names_the_unused_ones(self, hass, helper_env):

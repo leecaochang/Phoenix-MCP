@@ -109,7 +109,6 @@ async def _search(hass: HomeAssistant, key: AccessKeyRecord, args: dict) -> tupl
         return real(state, access_key, hass_)
 
     data = MagicMock()
-    data.mesa = None
     data.store.get_entity_hints.return_value = {}
     with patch.object(discovery, "scrub_sensitive_attributes", side_effect=recording):
         content, outcome, _ = await _call_tool("search_entities", {"limit": 500, **args}, key, hass, data)

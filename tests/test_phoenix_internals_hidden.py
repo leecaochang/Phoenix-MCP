@@ -196,7 +196,7 @@ def test_every_blocked_domains_filter_also_checks_the_platform():
     """
     offenders: list[str] = []
     for path in sorted(PKG.rglob("*.py")):
-        if "mesa_core" in path.parts or path.name == "const.py":
+        if path.name == "const.py":
             continue
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):

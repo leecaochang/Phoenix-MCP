@@ -54,7 +54,7 @@ def _private(name: str) -> bool:
 
 
 def _phoenix_files() -> list[pathlib.Path]:
-    return [path for path in PACKAGE.rglob("*.py") if "mesa_core" not in path.parts]
+    return list(PACKAGE.rglob("*.py"))
 
 
 def _coupling_points() -> dict[str, set[str]]:

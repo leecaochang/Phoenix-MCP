@@ -65,7 +65,6 @@ ORDERED_ITEM = re.compile(r"^\d+\. ")
 PROTECTED = (
     "Phoenix MCP",
     "Home Assistant",
-    "MESA",
     "HACS",
     "Ollama",
     "Claude Code",

@@ -52,7 +52,6 @@ def _key(**caps) -> AccessKeyRecord:
 
 async def _read(hass, tool, args, key=None):
     data = MagicMock()
-    data.mesa = None
     content, outcome, _ = await _call_tool(tool, args, key or _key(), hass, data, "r", None)
     assert outcome == "allowed", content
     return content["content"][0]["text"]

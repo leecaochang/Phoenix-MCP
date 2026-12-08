@@ -20,7 +20,6 @@ from custom_components.phoenix_mcp.tool_catalog import _COMPANION_TURN, _EXECUTO
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "phoenix_mcp"
 # The package entry keeps its imports inside setup so that a Home Assistant release
 # too old for them still reaches the version refusal.
-LOCAL_IMPORT_EXEMPT_DIRS = {"mesa_core"}
 LOCAL_REASON = "# Local:"
 ABOVE_TOOLS = {"tool_dispatch", "tool_registration", "mcp_transport", "agent_turn", "agent_chat",
                "agent_chat_views", "home_companion_turn"}
@@ -31,7 +30,7 @@ ABOVE_PROVIDERS = {"tool_dispatch", "tool_registration", "mcp_transport", "agent
 def _modules() -> dict[str, Path]:
     return {
         ".".join(path.relative_to(PACKAGE).with_suffix("").parts).removesuffix(".__init__"): path
-        for path in sorted(PACKAGE.rglob("*.py")) if "mesa_core" not in path.parts
+        for path in sorted(PACKAGE.rglob("*.py"))
     }
 
 
@@ -73,8 +72,7 @@ def _local_imports(path: Path):
 
 
 def _local_import_rule_applies(module: str, path: Path) -> bool:
-    return module != "__init__" and path.parent.name != "custom_components" and not (
-        set(path.relative_to(PACKAGE).parts) & LOCAL_IMPORT_EXEMPT_DIRS)
+    return module != "__init__" and path.parent.name != "custom_components"
 
 
 @pytest.mark.parametrize("module", [name for name in _modules() if name.startswith("tools.")])

@@ -28,8 +28,6 @@ from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_
 
 PACKAGE = pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "phoenix_mcp"
 
-_SKIP_DIRS = {"mesa_core"}
-
 # Any of these satisfies the contract: a boolean the caller reports directly, a
 # pre-slice count a caller can compare against what it returned, or the cursor
 # pair. collect_log_entries reports the cursor pair (has_more, next_cursor), which
@@ -206,8 +204,6 @@ class TestLimitSlicesReportTruncation:
     def _findings(cls) -> list[str]:
         findings = []
         for path in sorted(PACKAGE.rglob("*.py")):
-            if any(part in _SKIP_DIRS for part in path.relative_to(PACKAGE).parts):
-                continue
             tree = ast.parse(path.read_text(encoding="utf-8"))
             for func in ast.walk(tree):
                 if not isinstance(func, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -290,6 +286,5 @@ class TestLimitSlicesReportTruncation:
         """
         scanned = {
             str(p.relative_to(PACKAGE)) for p in PACKAGE.rglob("*.py")
-            if not any(part in _SKIP_DIRS for part in p.relative_to(PACKAGE).parts)
         }
         assert {"log_read.py", "mcp_transport.py", "tool_dispatch.py", "tools/history.py", "tools/logs.py"} <= scanned

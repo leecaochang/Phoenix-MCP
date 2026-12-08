@@ -39,7 +39,7 @@ def _persona_tools(hass: HomeAssistant, persona: str) -> frozenset[str]:
         persona=persona, pass_through=persona != PERSONA_READ_ONLY, **PERSONA_DEFINITIONS[persona],
     )
     with patch.object(tool_catalog, "_requires_satisfied", return_value=True):
-        return tool_dispatch._skill_tools(key, hass, SimpleNamespace(mesa=object()))
+        return tool_dispatch._skill_tools(key, hass, SimpleNamespace())
 
 
 def test_the_whole_guide_is_the_skill_pages_text():

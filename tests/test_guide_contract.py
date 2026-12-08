@@ -209,8 +209,7 @@ def _source_files() -> list[str]:
     def is_source(path: str) -> bool:
         return ((path.startswith("frontend_src/") and path.endswith((".ts", ".tsx"))
                  and "/__tests__/" not in path and not path.startswith("frontend_src/guide/topics/"))
-                or (path.startswith("custom_components/phoenix_mcp/") and path.endswith(".py")
-                    and "/mesa_core/" not in path))
+                or (path.startswith("custom_components/phoenix_mcp/") and path.endswith(".py")))
 
     return sorted(path for path in set(listed) if is_source(path) and (ROOT / path).is_file())
 

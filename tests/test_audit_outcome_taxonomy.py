@@ -25,9 +25,6 @@ import pathlib
 
 PACKAGE = pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "phoenix_mcp"
 
-# Vendored, regenerated from a read-only source and never edited here.
-_SKIP_DIRS = {"mesa_core"}
-
 _IO_ERRORS = {"OSError", "IOError"}
 
 
@@ -60,10 +57,7 @@ def _denied_returns(handler: ast.ExceptHandler) -> list[int]:
 
 
 def _source_files() -> list[pathlib.Path]:
-    return [
-        path for path in sorted(PACKAGE.rglob("*.py"))
-        if not any(part in _SKIP_DIRS for part in path.relative_to(PACKAGE).parts)
-    ]
+    return sorted(PACKAGE.rglob("*.py"))
 
 
 def test_no_io_error_is_audited_as_denied():
@@ -105,11 +99,10 @@ def test_the_walk_actually_finds_denied_returns():
 
 
 def test_the_walk_covers_the_modules_that_regressed():
-    """The config-file and ESPHome tool modules are scanned; mesa_core is not.
+    """The config-file and ESPHome tool modules are scanned.
 
     A path-filter change must not quietly drop the modules whose OSError branches
     handle disk failures.
     """
     scanned = {str(p.relative_to(PACKAGE)) for p in _source_files()}
     assert {"tools/config_files.py", "tools/esphome.py"} <= scanned
-    assert not any(s.startswith("mesa_core/") for s in scanned)

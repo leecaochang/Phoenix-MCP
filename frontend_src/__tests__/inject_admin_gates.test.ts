@@ -23,7 +23,7 @@ vi.mock("../i18n", () => ({
   resolveLanguage: () => "en",
   t: (key: string) => key,
 }));
-vi.mock("../inject/QuickAdd", () => ({ QUICK_ADD_TAG: "phx-mesa-quick-add-gate-test" }));
+vi.mock("../inject/RulePopover", () => ({ RULE_POPOVER_TAG: "phx-rule-popover-gate-test" }));
 
 afterEach(() => {
   (window as unknown as { __phxMesaInjectActive?: { dispose: () => void } }).__phxMesaInjectActive?.dispose();
@@ -73,7 +73,7 @@ it("opens no editor when the user stopped being an admin after the click", async
   ha.hass = { ...ha.hass, user: { id: "admin", is_admin: false } };
   button.click();
   await vi.advanceTimersByTimeAsync(200);
-  expect(document.querySelector("phx-mesa-quick-add-gate-test")).toBeNull();
+  expect(document.querySelector("phx-rule-popover-gate-test")).toBeNull();
 });
 
 it("harvests cards on a dashboard page", async () => {

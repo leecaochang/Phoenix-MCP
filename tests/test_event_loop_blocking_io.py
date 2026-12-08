@@ -7,7 +7,7 @@ coroutine, every @callback function and every lambda they run in place (a lazy
 approval diff is one), follows calls into the package's own sync helpers, and
 reports any path that reaches a filesystem primitive without an executor hop.
 A function handed to async_add_executor_job is a reference, not a call, so the
-executor hop is what clears it. The vendored mesa-core package is excluded.
+executor hop is what clears it.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ import pathlib
 import sys
 
 PACKAGE = pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "phoenix_mcp"
-EXCLUDED_DIRS = {"mesa_core", "__pycache__"}
+EXCLUDED_DIRS = {"__pycache__"}
 
 # Dotted prefixes of blocking calls. A match on the prefix covers the whole family.
 BLOCKING_PREFIXES = (

@@ -9,8 +9,7 @@ deleted with it when Phoenix is removed. This
 static guard finds every call to a file-writing primitive in the package,
 including one passed by reference to an executor job or imported under another
 name, and fails on any site outside that list, so a new writer cannot appear
-without this file being edited on purpose. The vendored mesa-core package is
-excluded.
+without this file being edited on purpose.
 """
 
 from __future__ import annotations
@@ -22,7 +21,7 @@ import sys
 from custom_components.phoenix_mcp.edition import EDITION
 
 PACKAGE = pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "phoenix_mcp"
-EXCLUDED_DIRS = {"mesa_core", "__pycache__"}
+EXCLUDED_DIRS = {"__pycache__"}
 
 # (module, function) -> why it may write. Each writes one editor file.
 WRITERS = {

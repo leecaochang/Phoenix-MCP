@@ -243,7 +243,7 @@ def _direct_parser_use(path: Path) -> list[str]:
 def test_the_package_parses_time_only_through_the_helper():
     checked = 0
     for path in PACKAGE.rglob("*.py"):
-        if "mesa_core" in path.parts or path.name in TEMPLATE_WORKER | {"time_text.py"}:
+        if path.name in TEMPLATE_WORKER | {"time_text.py"}:
             continue
         checked += 1
         assert not _direct_parser_use(path)

@@ -259,8 +259,6 @@ def _phoenix_core_imports() -> dict[str, dict[str, bool]]:
     whether it is a whole Core module."""
     found = {}
     for path in PACKAGE.rglob("*.py"):
-        if "mesa_core" in path.parts:
-            continue
         dotted = ".".join(path.relative_to(TESTS.parent).with_suffix("").parts).removesuffix(".__init__")
         tree = ast.parse(path.read_text(encoding="utf-8"))
         modules = _core_module_names(tree)
@@ -291,8 +289,6 @@ def _phoenix_hass_positions() -> dict[str, set[int]]:
     (a method's index leaves out self)."""
     found: dict[str, set[int]] = {}
     for path in PACKAGE.rglob("*.py"):
-        if "mesa_core" in path.parts:
-            continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
         methods = {id(fn) for cls in ast.walk(tree) if isinstance(cls, ast.ClassDef)
                    for fn in cls.body if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))}
@@ -522,7 +518,7 @@ def test_no_test_module_imports_another():
 def test_every_hass_parameter_is_typed():
     offenders = {
         str(path.relative_to(PACKAGE)): lines for path in PACKAGE.rglob("*.py")
-        if "mesa_core" not in path.parts and (lines := _untyped_hass(ast.parse(path.read_text(encoding="utf-8"))))
+        if (lines := _untyped_hass(ast.parse(path.read_text(encoding="utf-8"))))
     }
     assert not offenders
 

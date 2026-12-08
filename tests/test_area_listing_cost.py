@@ -91,7 +91,6 @@ def _home(hass: HomeAssistant, extra_lights: int) -> str:
 
 async def _tool(hass: HomeAssistant, name: str, args: dict, key: AccessKeyRecord) -> dict:
     data = MagicMock()
-    data.mesa = None
     content, outcome, _ = await _call_tool(name, args, key, hass, data)
     assert outcome == "allowed", content
     return json.loads(content["content"][0]["text"])

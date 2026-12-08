@@ -409,3 +409,23 @@ async def test_retrying_an_unreadable_file_keeps_everything_hidden_until_the_rep
     assert rules.unreadable is None
     assert rules.effective(hass, "light.any").mode == "allow"
     assert rules.effective(hass, "lock.door").mode == "confirm"
+
+
+async def test_admin_changes_and_removes_a_rule_whose_entity_left_the_registry(hass: HomeAssistant) -> None:
+    """The list names such a rule by its stored entry id; that key is accepted, a malformed one is not."""
+    home = _home(hass)
+    data = await _admin(hass)
+    await data.rules.async_set(hass, "entities", home.lamp, "hide")
+    entry_id = er.async_get(hass).async_get(home.lamp).id
+    er.async_get(hass).async_remove(home.lamp)
+    listed = json.loads((await _view(PhoenixAdminRulesView, hass).get(_admin_request())).text)
+    assert listed["rules"]["entities"] == {entry_id: "hide"}
+    rule = _view(PhoenixAdminRuleView, hass)
+    resp = await rule.put(_admin_request(json.dumps({"mode": "read_only"}).encode()), level="entities", key=entry_id)
+    assert resp.status == 200
+    assert data.rules.own_rule("entities", entry_id) == "read_only"
+    resp = await rule.delete(_admin_request(), level="entities", key=entry_id)
+    assert resp.status == 200
+    assert data.rules.own_rule("entities", entry_id) is None
+    resp = await rule.delete(_admin_request(), level="entities", key="0123456789abcdef0123456789abcdef")
+    assert json.loads(resp.text)["message_key"] == "adminError.badEntityId"

@@ -69,8 +69,6 @@ def _backend_version_resource_types() -> set[str]:
     package = pathlib.Path(const.__file__).parent
     found: set[str] = set()
     for path in package.rglob("*.py"):
-        if "mesa_core" in path.parts:
-            continue
         source = path.read_text(encoding="utf-8")
         found |= set(_VERSION_TYPE_RE.findall(source))
         for node in ast.walk(ast.parse(source)):

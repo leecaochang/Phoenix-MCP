@@ -160,7 +160,7 @@ def _module_name(path: pathlib.Path) -> str:
 
 
 def _first_party_modules() -> dict[str, ast.Module]:
-    return {_module_name(p): ast.parse(p.read_text()) for p in sorted(PKG.rglob("*.py")) if "mesa_core" not in p.parts}
+    return {_module_name(p): ast.parse(p.read_text()) for p in sorted(PKG.rglob("*.py"))}
 
 
 def _importers(modules: dict[str, ast.Module]) -> tuple[dict[tuple[str, str], set[tuple[str, str]]], set[tuple[str, str]]]:

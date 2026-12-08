@@ -247,7 +247,7 @@ _GENERIC = {"get", "read", "record", "result", "done", "event", "text", "start",
 def test_no_worker_thread_takes_a_scope_decision():
     """Executor jobs must not reach a scope decision; the exposure lookup is loop-only."""
     root = pathlib.Path(__file__).resolve().parent.parent / "custom_components" / "phoenix_mcp"
-    trees = [ast.parse(path.read_text()) for path in root.rglob("*.py") if "mesa_core" not in path.parts]
+    trees = [ast.parse(path.read_text()) for path in root.rglob("*.py")]
     defined = collections.Counter(node.name for tree in trees for node in ast.walk(tree)
                                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)))
 

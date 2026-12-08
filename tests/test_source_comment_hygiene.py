@@ -158,7 +158,7 @@ def _python_files() -> list[pathlib.Path]:
     paths = (ROOT / name for name in listed if name.endswith(".py"))
     return sorted(
         path for path in paths
-        if path.is_file() and "mesa_core" not in path.parts and path.name != pathlib.Path(__file__).name
+        if path.is_file() and path.name != pathlib.Path(__file__).name
     )
 
 

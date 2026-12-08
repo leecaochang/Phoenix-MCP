@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import copy
-from unittest.mock import MagicMock
 
 import pytest
 
@@ -51,7 +50,6 @@ def test_open_object_is_shown_as_json_text_and_unwrapped():
 async def _gemini_instance(hass):
     access_key = _make_access_key(announce_all=True)
     data = _make_data(access_key, bound_id=access_key.id)
-    data.mesa = MagicMock()
     hass.data[DOMAIN] = data
     context = _ctx()
     context.platform = "google_generative_ai_conversation"

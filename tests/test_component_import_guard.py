@@ -71,7 +71,7 @@ def _always_loaded() -> set[str]:
 
 def _sources() -> list[tuple[str, ast.Module, str]]:
     return [(path.relative_to(PACKAGE).as_posix(), ast.parse(text := path.read_text()), text)
-            for path in sorted(PACKAGE.rglob("*.py")) if "mesa_core" not in path.parts]
+            for path in sorted(PACKAGE.rglob("*.py"))]
 
 
 def _component_imports(node: ast.AST) -> list[tuple[int, str]]:
