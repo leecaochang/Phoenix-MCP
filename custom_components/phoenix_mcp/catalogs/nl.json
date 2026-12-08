@@ -474,7 +474,7 @@
         "label": "Helpers beheren"
       },
       "cap_integration_reconfigure": {
-        "description": "Integraties herconfigureren, subitems zoals AI-agents wijzigen en oplossingen voor reparaties toepassen. Wijzigingen worden niet automatisch teruggedraaid.",
+        "description": "Integraties herconfigureren, subitems zoals de gespreksagents van een AI-integratie wijzigen en oplossingen voor reparaties toepassen. Wijzigingen worden niet automatisch teruggedraaid.",
         "label": "Integratie herconfigureren"
       },
       "cap_integration_write": {

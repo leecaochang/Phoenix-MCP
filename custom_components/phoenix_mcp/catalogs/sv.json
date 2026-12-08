@@ -1404,7 +1404,7 @@
         "label": "Hantera hjälpare"
       },
       "cap_integration_reconfigure": {
-        "description": "Omkonfigurera integrationer, ändra underposter som AI-agenter och tillämpa reparationer. Ändringar återställs inte automatiskt.",
+        "description": "Omkonfigurera integrationer, ändra underposter som en AI-integrations konversationsagenter och tillämpa reparationer. Ändringar återställs inte automatiskt.",
         "label": "Omkonfigurering av integration"
       },
       "cap_integration_write": {

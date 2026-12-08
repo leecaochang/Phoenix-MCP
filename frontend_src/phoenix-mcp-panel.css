@@ -3658,8 +3658,7 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .conversation-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
 /* A conversation in Log Details: facts, then Prompt, Activity and Response under the details windows' headings. */
 .conversation-detail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.conversation-evidence { display: flex; align-items: flex-start; gap: 4px 8px; }
-.conversation-evidence.is-code { display: block; }
+.conversation-evidence { display: block; }
 .conversation-evidence pre { white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--phx-mono); font-size: 13px; }
 /* A long text folded inside a step: a quiet line like a fold's heading, with the browser's own marker. */
 .conversation-detail details:not(.phx-detail-fold) > summary { color: var(--phx-text-2); font-weight: 600; padding: 2px 0; width: fit-content; }
@@ -3695,8 +3694,6 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .conversation-saved-picture { margin-top: 6px; }
 .conversation-saved-picture img { display: block; max-width: min(240px, 100%); max-height: 240px; border-radius: 6px; border: 1px solid var(--phx-divider); }
 .conversation-saved-picture p { margin: 4px 0 0; }
-.conversation-evidence-content { flex: 1; min-width: 0; }
-.conversation-evidence > span { font-size: 12px; color: var(--phx-text-2); }
 .conversation-icon { width: 20px; height: 20px; flex: 0 0 20px; }
 .conversation-signal-neutral { color: var(--phx-text-2); }
 .conversation-signal-success { color: var(--phx-success); }

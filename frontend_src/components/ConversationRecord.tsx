@@ -14,7 +14,7 @@ import { hasMessage, t, tn } from "../i18n";
 import { localeDateTime, localeNumber } from "../i18n/format";
 import { chatNoticeText } from "../utils/chat_notice";
 import { Icon, type IconName } from "../ui/Icon";
-import { CopyButton, CopyBox } from "../ui/CopyButton";
+import { CopyBox } from "../ui/CopyButton";
 import { ActionButton } from "../ui/ActionButton";
 import { DetailFacts, DetailFold, DetailNote, DetailSection } from "./DetailParts";
 
@@ -144,8 +144,9 @@ export function readableData(value: unknown, recorded: string = raw(value)): str
 }
 
 /**
- * Recorded text with its copy button: inside the box's top corner for code, beside the text for prose.
+ * Recorded text in a box with its copy button inside the box's top corner, for code and prose alike.
  * Long text folds under its length, except inside a fold of its own (inFold): opening that one already asked for it.
+ * The fold holds the whole box, so the copy button is never on the fold's own row.
  */
 export function TextEvidence({ value, code = false, inFold = false }: { value: unknown; code?: boolean; inFold?: boolean }) {
   // Laid out once per recorded value, not on every render of the row that holds it.
@@ -153,11 +154,10 @@ export function TextEvidence({ value, code = false, inFold = false }: { value: u
   // Recorded data reads as YAML; a line of text, such as a tool call, is shown as written.
   const shown = useMemo(() => (code && typeof value !== "string" ? readableData(value, text) : text), [code, value, text]);
   const fold = (body: ReactNode) => (!inFold && shown.length > 1200 ? <details className="phx-fold"><summary data-help="help.fullText">{tn("conversations.fullText", shown.length, { count: localeNumber(shown.length) })}</summary>{body}</details> : body);
-  if (code) return <div className="conversation-evidence is-code">{fold(<CopyBox text={text} label={t("conversations.copy")} help="help.copyText"><pre>{shown}</pre></CopyBox>)}</div>;
-  return <div className="conversation-evidence">
-    <div className="conversation-evidence-content">{fold(<div className="conversation-prose">{text}</div>)}</div>
-    <CopyButton text={text} label={t("conversations.copy")} help="help.copyText" />
-  </div>;
+  return <div className={`conversation-evidence${code ? " is-code" : ""}`}>{fold(
+    <CopyBox text={text} label={t("conversations.copy")} help="help.copyText">
+      {code ? <pre>{shown}</pre> : <div className="conversation-prose">{text}</div>}
+    </CopyBox>)}</div>;
 }
 
 const OPERATION_KEYS: Record<string, string> = {

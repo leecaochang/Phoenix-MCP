@@ -295,7 +295,7 @@
       },
       "cap_integration_reconfigure": {
         "label": "Reconfiguration d'intégration",
-        "description": "Reconfigurer des intégrations, modifier des sous-entrées comme les agents d’IA et appliquer des correctifs de réparation. Les modifications ne sont pas annulées automatiquement."
+        "description": "Reconfigurer des intégrations, modifier des sous-entrées comme les agents de conversation d’une intégration d’IA et appliquer des correctifs de réparation. Les modifications ne sont pas annulées automatiquement."
       },
       "cap_lovelace_write": {
         "label": "Gérer les tableaux de bord",

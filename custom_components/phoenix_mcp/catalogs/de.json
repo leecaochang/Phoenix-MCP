@@ -468,7 +468,7 @@
       },
       "cap_integration_reconfigure": {
         "label": "Integration neu konfigurieren",
-        "description": "Integrationen neu konfigurieren, Untereinträge wie KI-Agenten ändern und Reparaturen anwenden. Änderungen werden nicht automatisch zurückgesetzt."
+        "description": "Integrationen neu konfigurieren, Untereinträge wie die Gesprächsagenten einer KI-Integration ändern und Reparaturen anwenden. Änderungen werden nicht automatisch zurückgesetzt."
       },
       "cap_lovelace_write": {
         "label": "Dashboards verwalten",

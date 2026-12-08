@@ -1404,7 +1404,7 @@
         "label": "Hallitse apureita"
       },
       "cap_integration_reconfigure": {
-        "description": "Määritä integraatioita uudelleen, muuta aliyhteyksiä kuten tekoälyagentteja ja toteuta korjaukset. Muutoksia ei peruta automaattisesti.",
+        "description": "Määritä integraatioita uudelleen, muuta aliyhteyksiä kuten tekoälyintegraation keskusteluagentteja ja toteuta korjaukset. Muutoksia ei peruta automaattisesti.",
         "label": "Integraation uudelleenmääritys"
       },
       "cap_integration_write": {

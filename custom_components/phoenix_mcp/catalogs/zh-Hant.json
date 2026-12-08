@@ -1183,7 +1183,7 @@
         "label": "管理輔助項目"
       },
       "cap_integration_reconfigure": {
-        "description": "重新設定整合、變更 AI 代理等子項目，並套用修復項。變更不會自動回滾。",
+        "description": "重新設定整合、變更 AI 整合的對話代理等子項目，並套用修復項。變更不會自動回滾。",
         "label": "重新設定整合"
       },
       "cap_integration_write": {

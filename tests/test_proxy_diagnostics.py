@@ -12,6 +12,7 @@ nothing returns advertisement payload bytes.
 
 from __future__ import annotations
 
+import base64
 import json
 import uuid
 from typing import Any
@@ -34,6 +35,9 @@ PROXY_SOURCE = "AA:BB:CC:DD:EE:01"
 PEER_VISIBLE = "11:22:33:44:55:01"
 PEER_HIDDEN = "11:22:33:44:55:02"
 STRANGER = "11:22:33:44:55:03"
+# Advertisement payloads the stranger sends; no reply may carry them.
+SERVICE_BYTES = b"\xde\xad\xbe\xef\x5a"
+MANUFACTURER_BYTES = b"\xca\xfe\xf0\x0d\x42"
 
 
 def _data() -> PhoenixData:
@@ -134,8 +138,8 @@ async def proxy(hass: HomeAssistant, enable_bluetooth: None) -> dict[str, Any]:
     get_manager().async_on_allocation_changed(
         Allocations(adapter=PROXY_SOURCE, slots=3, free=1, allocated=[PEER_VISIBLE, PEER_HIDDEN]))
     scanner._async_on_advertisement(
-        STRANGER, -61, "Neighbour Speaker", ["0000fe2c-0000-1000-8000-00805f9b34fb"], {"fe2c": b"\x01\x02"},
-        {76: b"\x10\x05"}, -12, {}, bluetooth.MONOTONIC_TIME())
+        STRANGER, -61, "Neighbour Speaker", ["0000fe2c-0000-1000-8000-00805f9b34fb"], {"fe2c": SERVICE_BYTES},
+        {76: MANUFACTURER_BYTES}, -12, {}, bluetooth.MONOTONIC_TIME())
     await hass.async_block_till_done()
     yield {"device": proxy_device, "visible": visible, "hidden": hidden, "scanner": scanner}
     unregister()
@@ -181,7 +185,10 @@ async def test_pass_through_radio_network_has_scanners_and_nearby_without_payloa
     stranger = next(row for row in network["nearby"]["devices"] if row["address"] == STRANGER)
     assert stranger["name"] == "Neighbour Speaker" and stranger["rssi"] == -61
     assert stranger["manufacturer_ids"] == [76] and stranger["scanner_device_id"] == scanner["device_id"]
-    assert "0102" not in json.dumps(body) and "1005" not in json.dumps(body)
+    # Bytes no timestamp, age or count can spell, so their absence in any form is meaningful.
+    text = json.dumps(body).lower()
+    for payload in (SERVICE_BYTES, MANUFACTURER_BYTES):
+        assert payload.hex() not in text and base64.b64encode(payload).decode().lower() not in text
     assert not {"raw", "manufacturer_data", "service_data"} & set(stranger)
 
 

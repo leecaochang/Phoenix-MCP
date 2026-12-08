@@ -482,7 +482,7 @@
         "label": "Zarządzaj pomocnikami"
       },
       "cap_integration_reconfigure": {
-        "description": "Rekonfiguruj integracje, zmieniaj podwpisy takie jak agenci AI i stosuj naprawy. Zmiany nie są cofane automatycznie.",
+        "description": "Rekonfiguruj integracje, zmieniaj podwpisy takie jak agenci konwersacji integracji AI i stosuj naprawy. Zmiany nie są cofane automatycznie.",
         "label": "Rekonfiguracja integracji"
       },
       "cap_integration_write": {

@@ -1177,7 +1177,7 @@
         "label": "Gestisci aiutanti"
       },
       "cap_integration_reconfigure": {
-        "description": "Riconfigura le integrazioni, modifica sotto-voci come agenti IA e applica le correzioni delle riparazioni. Le modifiche non vengono annullate automaticamente.",
+        "description": "Riconfigura le integrazioni, modifica sotto-voci come gli agenti di conversazione di un’integrazione IA e applica le correzioni delle riparazioni. Le modifiche non vengono annullate automaticamente.",
         "label": "Riconfigurazione dell'integrazione"
       },
       "cap_integration_write": {

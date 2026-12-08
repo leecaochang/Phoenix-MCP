@@ -11,7 +11,9 @@
 
 ## 审计条目 {#audit-entry}
 
-你会看到条目的各项字段，包括其{{label:audit.rowRequestId}}。工具调用还会显示其{{label:audit.rowPayload}}：工具的名称和参数，其中密码、令牌、密钥以及警报或门锁代码会被隐藏。过长的负载会被截断。对于你在面板中的更改，{{label:audit.rowPayload}}显示[你更改了什么](guide:topic.logRecords#admin-entries)。
+你会看到条目的各项字段，包括其{{label:audit.rowRequestId}}。工具调用还会显示其{{label:audit.rowPayload}}：工具的名称和参数，其中密码、令牌、密钥以及警报或门锁代码会被隐藏。过长的负载会被截断。选择{{label:audit.rowPayload}}框中的 **{{label:conversations.copy}}**，可复制保存时的负载。
+
+对于你在面板中的更改，{{label:audit.rowPayload}}显示[你更改了什么](guide:topic.logRecords#admin-entries)。
 
 如果访问密钥此后被重命名，它的旧名称会显示在当前名称后的括号中。
 

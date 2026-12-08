@@ -116,7 +116,7 @@
       },
       "cap_integration_reconfigure": {
         "label": "重新配置集成",
-        "description": "重新配置集成，更改 AI 代理等子条目，并应用修复项。更改不会自动回滚。"
+        "description": "重新配置集成，更改 AI 集成的对话代理等子条目，并应用修复项。更改不会自动回滚。"
       },
       "cap_log_read": {
         "label": "读取系统日志",

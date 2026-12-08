@@ -1404,7 +1404,7 @@
         "label": "Administrer hjelpere"
       },
       "cap_integration_reconfigure": {
-        "description": "Konfigurer integrasjoner på nytt, endre underoppføringer som KI-agenter, og bruk reparasjoner. Endringer rulles ikke tilbake automatisk.",
+        "description": "Konfigurer integrasjoner på nytt, endre underoppføringer som en KI-integrasjons samtaleagenter, og bruk reparasjoner. Endringer rulles ikke tilbake automatisk.",
         "label": "Ny konfigurering av integrasjon"
       },
       "cap_integration_write": {

@@ -83,7 +83,7 @@
       },
       "cap_integration_reconfigure": {
         "label": "Reconfiguración de integraciones",
-        "description": "Reconfigura integraciones, cambia subentradas como agentes de IA y aplica reparaciones. Los cambios no se revierten automáticamente."
+        "description": "Reconfigura integraciones, cambia subentradas como los agentes de conversación de una integración de IA y aplica reparaciones. Los cambios no se revierten automáticamente."
       },
       "cap_lovelace_write": {
         "label": "Gestionar paneles de control",

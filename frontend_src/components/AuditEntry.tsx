@@ -6,11 +6,10 @@
  */
 
 import type { AuditEntry, Outcome } from "../types";
-import { YamlView, toYaml } from "./YamlView";
 import { friendlyResource } from "../utils";
 import { localeDateTime, t } from "../i18n";
 import { auditSourceLabel, isNamedAuditSource } from "../utils/audit_source";
-import { SignalIcon, outcomeIcon, outcomeSignal } from "./ConversationRecord";
+import { SignalIcon, TextEvidence, outcomeIcon, outcomeSignal } from "./ConversationRecord";
 import { DetailFacts, DetailSection, StatusBlock, type DetailFact } from "./DetailParts";
 
 export function auditEntryKey(entry: AuditEntry): string {
@@ -74,10 +73,10 @@ export function AuditOutcome({ entry }: { entry: AuditEntry }) {
 
 /** One audit entry as Log Details shows it: the resource, the outcome and when, the recorded fields and the payload. */
 export function AuditEntryDetail({ entry, accessKeyName }: { entry: AuditEntry; accessKeyName: string }) {
-  // Render the recorded payload as YAML in HA's code editor (via YamlView);
-  // if it is not valid JSON, show the raw string verbatim.
-  const prettyPayload = entry.payload
-    ? (() => { try { return toYaml(JSON.parse(entry.payload) as Record<string, unknown>); } catch { return entry.payload; } })()
+  // The recorded payload reads as YAML in the same copy box as a conversation's recorded data;
+  // if it is not valid JSON, the raw string shows verbatim.
+  const payload: unknown = entry.payload
+    ? (() => { try { return JSON.parse(entry.payload) as unknown; } catch { return entry.payload; } })()
     : null;
   const facts: DetailFact[] = [
     { key: "key", label: t("audit.rowAccessKey"), value: accessKeyName !== entry.access_key_name
@@ -99,9 +98,9 @@ export function AuditEntryDetail({ entry, accessKeyName }: { entry: AuditEntry; 
       <StatusBlock tone={outcomeSignal(entry.outcome)} icon={outcomeIcon(entry.outcome)}
         words={[outcomeLabel(entry), localeDateTime(entry.timestamp)]} />
       <DetailFacts facts={facts} label={t("audit.detailTitle")} />
-      {prettyPayload && (
+      {payload !== null && (
         <DetailSection icon="code" label={t("audit.rowPayload")}>
-          <YamlView value={prettyPayload} label={t("audit.rowPayload")} />
+          <TextEvidence value={payload} code />
         </DetailSection>
       )}
     </>

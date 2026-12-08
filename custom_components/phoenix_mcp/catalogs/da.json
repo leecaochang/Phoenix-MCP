@@ -1404,7 +1404,7 @@
         "label": "Administrér hjælpere"
       },
       "cap_integration_reconfigure": {
-        "description": "Genkonfigurér integrationer, ændr underposter som AI-agenter, og anvend reparationer. Ændringer rulles ikke tilbage automatisk.",
+        "description": "Genkonfigurér integrationer, ændr underposter som en AI-integrations samtaleagenter, og anvend reparationer. Ændringer rulles ikke tilbage automatisk.",
         "label": "Genkonfiguration af integration"
       },
       "cap_integration_write": {

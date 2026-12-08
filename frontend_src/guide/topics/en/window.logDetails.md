@@ -11,7 +11,9 @@ When an audit entry's request is part of a conversation, **{{label:audit.viewCon
 
 ## An audit entry {#audit-entry}
 
-You see the entry's fields, including its {{label:audit.rowRequestId}}. A tool call also shows its {{label:audit.rowPayload}}: the tool's name and arguments, with passwords, tokens, keys, and alarm or lock codes hidden. Long payloads are cut short. For your own changes in the panel, the {{label:audit.rowPayload}} shows [what you changed](guide:topic.logRecords#admin-entries).
+You see the entry's fields, including its {{label:audit.rowRequestId}}. A tool call also shows its {{label:audit.rowPayload}}: the tool's name and arguments, with passwords, tokens, keys, and alarm or lock codes hidden. Long payloads are cut short. Select **{{label:conversations.copy}}** in the {{label:audit.rowPayload}} box to copy the payload as it was saved.
+
+For your own changes in the panel, the {{label:audit.rowPayload}} shows [what you changed](guide:topic.logRecords#admin-entries).
 
 If you renamed the access key after the entry was recorded, its earlier name shows in parentheses after the current one.
 

@@ -295,7 +295,7 @@
       },
       "cap_integration_reconfigure": {
         "label": "Integration reconfiguration",
-        "description": "Reconfigure integrations, change subentries such as AI agents, and apply repair fixes. Changes aren't rolled back automatically."
+        "description": "Reconfigure integrations, change subentries such as an AI integration's conversation agents, and apply repair fixes. Changes aren't rolled back automatically."
       },
       "cap_lovelace_write": {
         "label": "Manage dashboards",
