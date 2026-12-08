@@ -145,8 +145,8 @@ def authored_guardrails(
     A saved script or automation runs as Home Assistant, past every check a call_service makes, so what
     it may call is judged when it is written: a hidden or Read-only entity refuses the save, and one on
     Confirm sends it to a person. So does a call whose target a template or ``all`` decides while it
-    runs, since no check can see it then, once any guardrail exists. What ``current`` already calls
-    gives no new reach. ``config`` and ``current`` may be one config or a list of them.
+    runs, since no check can see it then, whether or not any guardrail exists. What ``current`` already
+    calls gives no new reach. ``config`` and ``current`` may be one config or a list of them.
     """
     expand = build_expand_target(hass)
     try:
@@ -161,9 +161,23 @@ def authored_guardrails(
             reasons = " ".join(dict.fromkeys(reason for _entity, _rule, reason in verdict.blocked))
             return f"This change calls entities the owner's guardrails do not allow. {reasons}", []
         held.extend(verdict.confirm)
-    if dynamic and _guardrails_active(_rules(hass)):
+    if dynamic:
         held.append(DYNAMIC_CALL_REVIEW)
     return None, held
+
+
+def item_guardrail(hass: HomeAssistant, access_key: AccessKeyRecord, entity_id: str | None) -> tuple[str | None, list[str]]:
+    """(refusal, entities on Confirm) for changing the stored configuration of a script, automation or scene.
+
+    The item's own guardrail governs its configuration as it governs running it: Hide and Read-only refuse
+    the change, Confirm sends it to a person. An item with no entity yet, such as one being created, has none.
+    """
+    if entity_id is None:
+        return None, []
+    verdict = evaluate_service_entities(hass, access_key, [entity_id])
+    if verdict.blocked:
+        return f"The owner's guardrails do not allow changes to this item. {verdict.blocked[0][2]}", []
+    return None, list(verdict.confirm)
 
 
 _RUN_SERVICES = {

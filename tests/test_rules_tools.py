@@ -7,6 +7,7 @@ Hide leave the entity untouched, Confirm queues one approval that runs once appr
 from __future__ import annotations
 
 import asyncio
+import json
 import uuid
 from unittest.mock import AsyncMock, MagicMock
 
@@ -339,17 +340,46 @@ async def test_starting_a_stored_script_that_calls_a_confirm_entity_waits_for_a_
     assert [entity for call in stored_script for entity in ([call.data["entity_id"]] if isinstance(call.data["entity_id"], str) else call.data["entity_id"])] == ["script.open_up"]
 
 
-async def test_a_script_whose_target_is_decided_while_it_runs_needs_a_person_once_any_guardrail_exists(
+async def test_a_script_whose_target_is_decided_while_it_runs_needs_a_person_even_with_no_guardrail(
         hass: HomeAssistant, authoring_home):
     data = _data(hass)
     key = _key(cap_script_write="allow")
     dynamic = {"alias": "Any", "sequence": [{"action": "light.turn_on", "target": {"entity_id": "{{ target }}"}}]}
     content, outcome, _ = await _call_tool("create_script", {"script_id": "any_light", "config": dynamic}, key, hass, data)
-    assert outcome == "allowed", content  # no guardrail exists, so nothing could hold it back
-    await data.rules.async_set(hass, "entities", "lock.front", "confirm")
-    content, outcome, _ = await _call_tool("create_script", {"script_id": "any_light_2", "config": dynamic}, key, hass, data)
+    assert outcome == "pending_approval", content
+    # "all" is decided at run time as well, and a call whose target is written out is not.
+    every = {"alias": "Every", "sequence": [{"action": "light.turn_off", "target": {"entity_id": "all"}}]}
+    content, outcome, _ = await _call_tool("create_script", {"script_id": "every_light", "config": every}, key, hass, data)
     assert outcome == "pending_approval", content
     # Editing around a call the script already holds asks for nothing new.
     from custom_components.phoenix_mcp.rules_gate import authored_guardrails
 
     assert authored_guardrails(hass, key, {**dynamic, "alias": "Renamed"}, dynamic) == (None, [])
+    literal = {"alias": "Hall", "sequence": [{"action": "light.turn_on", "target": {"entity_id": "light.hall"}}]}
+    content, outcome, _ = await _call_tool("create_script", {"script_id": "hall_light", "config": literal}, key, hass, data)
+    assert outcome == "allowed", content
+
+
+@pytest.mark.parametrize("tool", ["edit_script", "delete_script"])
+@pytest.mark.parametrize("mode", ["read_only", "hide"])
+async def test_a_guardrail_on_a_script_stops_an_agent_changing_or_deleting_it(
+        hass: HomeAssistant, stored_script, tool, mode):
+    """Read-only means the agent cannot change it, which includes the script's own stored steps."""
+    data = _data(hass)
+    key = _key(cap_script_write="allow")
+    read = await _call_tool("get_script", {"script_id": "open_up"}, key, hass, data)
+    args = {"script_id": "open_up", "expected_hash": json.loads(read[0]["content"][0]["text"])["content_hash"],
+            "config": {**_WATCHING_SCRIPT}} if tool == "edit_script" else {"script_id": "open_up"}
+    await data.rules.async_set(hass, "entities", "script.open_up", mode)
+    content, outcome, _ = await _call_tool(tool, args, key, hass, data)
+    assert outcome == "denied", content
+    assert "guardrails" in content["content"][0]["text"].lower()
+    assert data.store.get_pending_approvals() == []
+
+
+async def test_a_confirm_guardrail_on_a_script_has_a_person_approve_deleting_it(hass: HomeAssistant, stored_script):
+    data = _data(hass)
+    key = _key(cap_script_write="allow")
+    await data.rules.async_set(hass, "entities", "script.open_up", "confirm")
+    content, outcome, _ = await _call_tool("delete_script", {"script_id": "open_up"}, key, hass, data)
+    assert outcome == "pending_approval", content

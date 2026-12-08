@@ -29,9 +29,9 @@
 
 任何层级都没有护栏的实体是允许的。
 
-智能体启动场景、脚本或自动化时，Phoenix 会检查该项自己的护栏，以及它的步骤所调用实体的护栏。其中任何一个设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒绝启动；任何一个设为{{label:rules.modeConfirm}}，Phoenix 就等你批准。
+智能体启动场景、脚本或自动化时，Phoenix 会检查该项自己的护栏，以及它的步骤所调用实体的护栏。其中任何一个设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒绝启动；任何一个设为{{label:rules.modeConfirm}}，Phoenix 就等你批准。智能体更改或删除该项时，它自己的护栏同样适用。
 
-智能体保存脚本或自动化时，Phoenix 以同样的方式检查护栏。运行时才决定目标的调用，Phoenix 无法检查。只要存在任何护栏，保存含有这类调用的脚本或自动化就需要你的批准。
+智能体保存脚本或自动化时，Phoenix 以同样的方式检查护栏。运行时才决定目标的调用，Phoenix 无法检查。保存含有这类调用的脚本或自动化，总是需要你的批准。
 
 例如，把“车库”区域设为{{label:rules.modeConfirm}}，把车库灯设为{{label:rules.modeAllow}}。这样，除这盏灯外，车库里的一切都需要你的批准。
 

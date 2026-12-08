@@ -29,9 +29,9 @@ An entity follows the most specific guardrail set for it. Phoenix looks in this 
 
 An entity with no guardrail at any level is allowed.
 
-When an agent starts a scene, script, or automation, Phoenix checks the item's own guardrail and the guardrails of the entities its steps call. If any of them is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses to start it. If any is {{label:rules.modeConfirm}}, Phoenix holds it for your approval.
+When an agent starts a scene, script, or automation, Phoenix checks its guardrail and the guardrails of the entities it acts on. If any of those guardrails is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses to start it. If any is {{label:rules.modeConfirm}}, the start waits for your approval. Changing or deleting the item follows its own guardrail.
 
-Phoenix checks guardrails the same way when an agent saves a script or automation. It can't check a call whose target is decided while the script runs. If any guardrail exists, saving a script or automation with such a call needs your approval.
+When an agent saves a script or automation, Phoenix checks the entities it acts on in the same way. Phoenix can't check an action whose target is a template or all, because the target is only worked out when it runs. Saving a script or automation with such an action always needs your approval.
 
 For example, set the Garage area to {{label:rules.modeConfirm}} and the garage light to {{label:rules.modeAllow}}. Agents then need your approval for everything in the garage except that light.
 

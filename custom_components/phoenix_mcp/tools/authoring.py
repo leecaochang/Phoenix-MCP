@@ -47,7 +47,7 @@ from ..tool_input import dict_arg, str_arg, str_list_arg
 from ..catalog_text import diff_summary_fields as _summary
 from ..conversation_log import offer_operator_copy, operator_copy_wanted
 from ..capability import effective_cap, reviewed_actions, strictest_capability
-from ..rules_gate import authored_guardrails
+from ..rules_gate import authored_guardrails, item_guardrail
 from ..log_read import _strict_phoenix_log_text
 from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text, service_not_entity
 from ..tool_common import (
@@ -269,6 +269,18 @@ async def _authored_guardrails(
             except Exception:  # noqa: BLE001 - an unreadable entry only means every call is judged
                 _LOGGER.debug("Could not read %s %s", domain, entry_id, exc_info=True)
     return authored_guardrails(hass, access_key, config, current)
+
+
+def _own_guardrail(
+    hass: HomeAssistant, access_key: AccessKeyRecord, domain: str, item_id: str,
+) -> tuple[str | None, list[str]]:
+    """(refusal, entities on Confirm) from the guardrail on the script, automation or scene itself.
+
+    Changing or deleting the stored item follows the item's own guardrail, as running it does.
+    """
+    registry = er.async_get(hass)
+    entity_id = registry.async_get_entity_id(domain, "homeassistant" if domain == "scene" else domain, item_id)
+    return item_guardrail(hass, access_key, entity_id)
 
 
 async def _stored_entry(hass: HomeAssistant, domain: str, entry_id: Any, config: Any) -> Any:
@@ -808,7 +820,10 @@ async def _tool_edit_automation(
     refusal, held = await _authored_guardrails(hass, access_key, "automation", None, args["config"], current=current)
     if refusal:
         return _tool_error(refusal), "denied", "edit_automation"
-    actions = sorted({*actions, *held})
+    refusal, own_held = _own_guardrail(hass, access_key, "automation", str(args.get("automation_id") or "").strip())
+    if refusal:
+        return _tool_error(refusal), "denied", "edit_automation"
+    actions = sorted({*actions, *held, *own_held})
     blocked = await _gate(
         "cap_automation_write", access_key, hass, data,
         tool_name="edit_automation", args=args, request_id=request_id, client_ip=client_ip,
@@ -836,7 +851,8 @@ async def _execute_edit_automation(
     config = args.get("config")
     if not isinstance(config, dict):
         return _tool_error("config must be an object."), "invalid_request", "edit_automation"
-    if refusal := (await _authored_guardrails(hass, access_key, "automation", automation_id, config))[0]:
+    if refusal := (await _authored_guardrails(hass, access_key, "automation", automation_id, config))[0] \
+            or _own_guardrail(hass, access_key, "automation", automation_id)[0]:
         return _tool_error(refusal), "denied", "edit_automation"
 
     config = {k: v for k, v in config.items() if k != "id"}
@@ -906,10 +922,13 @@ async def _tool_delete_automation(
     refused = await _editor_file_refusal(hass, "automation", automation_id, "delete_automation", create=False)
     if refused is not None:
         return refused
+    refusal, own_held = _own_guardrail(hass, access_key, "automation", automation_id)
+    if refusal:
+        return _tool_error(refusal), "denied", "delete_automation"
     blocked = await _gate(
         "cap_automation_write", access_key, hass, data,
         tool_name="delete_automation", args=args, request_id=request_id,
-        client_ip=client_ip,
+        client_ip=client_ip, review=bool(own_held),
         diff=lambda: _build_diff_delete_automation(
             args, access_key, hass, reviewed=current
         ),
@@ -1016,6 +1035,8 @@ async def _execute_delete_automation(
     automation_id = args.get("automation_id", "").strip()
     if not automation_id:
         return _tool_error("automation_id is required."), "invalid_request", "delete_automation"
+    if refusal := _own_guardrail(hass, access_key, "automation", automation_id)[0]:
+        return _tool_error(refusal), "denied", "delete_automation"
 
     refused = await _locked_delete(args, access_key, hass, data, domain="automation", item_id=automation_id,
                                    tool_name="delete_automation", label_key="alias")
@@ -1208,7 +1229,10 @@ async def _tool_edit_script(
     refusal, held = await _authored_guardrails(hass, access_key, "script", None, args["config"], current=current)
     if refusal:
         return _tool_error(refusal), "denied", "edit_script"
-    actions = sorted({*actions, *held})
+    refusal, own_held = _own_guardrail(hass, access_key, "script", str(args.get("script_id") or "").strip())
+    if refusal:
+        return _tool_error(refusal), "denied", "edit_script"
+    actions = sorted({*actions, *held, *own_held})
     blocked = await _gate(
         "cap_script_write", access_key, hass, data,
         tool_name="edit_script", args=args, request_id=request_id, client_ip=client_ip,
@@ -1228,7 +1252,8 @@ async def _execute_edit_script(
         return _tool_error(error), "invalid_request", "edit_script"
     script_id = args["script_id"].strip()
     config = args["config"]
-    if refusal := (await _authored_guardrails(hass, access_key, "script", script_id, config))[0]:
+    if refusal := (await _authored_guardrails(hass, access_key, "script", script_id, config))[0] \
+            or _own_guardrail(hass, access_key, "script", script_id)[0]:
         return _tool_error(refusal), "denied", "edit_script"
     # Both hashes are compared in the job that writes, so a change made during the approval
     # window or by a concurrent writer is caught before the write lands.
@@ -1295,10 +1320,13 @@ async def _tool_delete_script(
     refused = await _editor_file_refusal(hass, "script", script_id, "delete_script", create=False)
     if refused is not None:
         return refused
+    refusal, own_held = _own_guardrail(hass, access_key, "script", script_id)
+    if refusal:
+        return _tool_error(refusal), "denied", "delete_script"
     blocked = await _gate(
         "cap_script_write", access_key, hass, data,
         tool_name="delete_script", args=args, request_id=request_id,
-        client_ip=client_ip,
+        client_ip=client_ip, review=bool(own_held),
         diff=lambda: _build_diff_delete_script(args, access_key, hass, reviewed=current),
     )
     if blocked is not None:
@@ -1313,6 +1341,8 @@ async def _execute_delete_script(
     script_id = args.get("script_id", "").strip()
     if not script_id:
         return _tool_error("script_id is required."), "invalid_request", "delete_script"
+    if refusal := _own_guardrail(hass, access_key, "script", script_id)[0]:
+        return _tool_error(refusal), "denied", "delete_script"
     if not _SCRIPT_ID_RE.match(script_id):
         return _tool_error("Invalid script ID format."), "invalid_request", "delete_script"
 
@@ -2107,9 +2137,12 @@ async def _tool_edit_scene(
     if stale is not None:
         return stale
     args = _bind_reviewed(args, current)
+    refusal, own_held = _own_guardrail(hass, access_key, "scene", scene_id)
+    if refusal:
+        return _tool_error(refusal), "denied", "edit_scene"
     blocked = await _gate(
         gate_cap, access_key, hass, data,
-        tool_name="edit_scene", args=args, request_id=request_id,
+        tool_name="edit_scene", args=args, request_id=request_id, review=bool(own_held),
         client_ip=client_ip, diff=lambda: _build_diff_edit_scene(args, access_key, hass, reviewed=current),
     )
     if blocked is not None:
@@ -2127,6 +2160,8 @@ async def _execute_edit_scene(
         return _tool_error("scene_id is required."), "invalid_request", "edit_scene"
     if not isinstance(config, dict):
         return _tool_error("config must be an object."), "invalid_request", "edit_scene"
+    if refusal := _own_guardrail(hass, access_key, "scene", scene_id)[0]:
+        return _tool_error(refusal), "denied", "edit_scene"
     # Compared in the job that writes, so a change made during the approval window or by a
     # concurrent writer is caught before the write lands.
     checks, unbound = _review_checks(args, "edit_scene")
@@ -2152,10 +2187,13 @@ async def _tool_delete_scene(
     refused = await _editor_file_refusal(hass, "scene", scene_id, "delete_scene", create=False)
     if refused is not None:
         return refused
+    refusal, own_held = _own_guardrail(hass, access_key, "scene", scene_id)
+    if refusal:
+        return _tool_error(refusal), "denied", "delete_scene"
     blocked = await _gate(
         "cap_scene_write", access_key, hass, data,
         tool_name="delete_scene", args=args, request_id=request_id,
-        client_ip=client_ip,
+        client_ip=client_ip, review=bool(own_held),
         diff=lambda: _build_diff_delete_scene(args, access_key, hass, reviewed=current),
     )
     if blocked is not None:
@@ -2170,6 +2208,8 @@ async def _execute_delete_scene(
     scene_id = str(args.get("scene_id") or "").strip()
     if not scene_id:
         return _tool_error("scene_id is required."), "invalid_request", "delete_scene"
+    if refusal := _own_guardrail(hass, access_key, "scene", scene_id)[0]:
+        return _tool_error(refusal), "denied", "delete_scene"
     # The access key may only delete a scene whose current members are all WRITE-accessible.
     # Missing and out-of-scope return the same error.
     refused = await _locked_delete(

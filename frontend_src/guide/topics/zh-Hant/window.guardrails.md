@@ -29,9 +29,9 @@
 
 每一層都沒有護欄的實體，一律允許。
 
-智慧體啟動場景、腳本或自動化時，Phoenix 會檢查該項目本身的護欄，以及它的步驟所呼叫實體的護欄。其中任何一個設為{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒絕啟動；任何一個設為{{label:rules.modeConfirm}}，Phoenix 就等你核准。
+智慧體啟動場景、腳本或自動化時，Phoenix 會檢查該項目本身的護欄，以及它的步驟所呼叫實體的護欄。其中任何一個設為{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒絕啟動；任何一個設為{{label:rules.modeConfirm}}，Phoenix 就等你核准。智慧體變更或刪除該項時，它本身的護欄同樣適用。
 
-智慧體儲存腳本或自動化時，Phoenix 會以同樣的方式檢查護欄。執行時才決定目標的呼叫，Phoenix 無法檢查。只要存在任何護欄，儲存含有這類呼叫的腳本或自動化就需要你的核准。
+智慧體儲存腳本或自動化時，Phoenix 會以同樣的方式檢查護欄。執行時才決定目標的呼叫，Phoenix 無法檢查。儲存含有這類呼叫的腳本或自動化，一律需要你的核准。
 
 例如，把「車庫」分區設為{{label:rules.modeConfirm}}，把車庫燈設為{{label:rules.modeAllow}}。這樣智慧體對車庫裡除了那盞燈以外的所有東西，都需要你的核准。
 
