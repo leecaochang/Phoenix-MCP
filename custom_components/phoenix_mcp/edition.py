@@ -45,6 +45,8 @@ def _validated(spec: EditionSpec) -> EditionSpec:
         raise ValueError("edition resource types reuse core ones")
     if any(builder_command_never_allowed(command) for command in spec.builder_commands):
         raise ValueError("an edition may not enable a Device Builder command the core forbids")
+    if any(not re.fullmatch(r"[a-z_]+(/[a-z_]+)+", command) for command in spec.ws_commands):
+        raise ValueError("edition WebSocket commands must be plain Home Assistant command names")
     if not set(spec.recovery_caps) <= seen:
         raise ValueError("edition recovery capabilities must be the edition's own")
     actions = spec.health_repair_actions

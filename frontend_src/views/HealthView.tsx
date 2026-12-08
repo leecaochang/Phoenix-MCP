@@ -2427,6 +2427,7 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_core_country: { label: "health.setCountry", help: "help.healthSetCountry", explain: "health.setCountryExplain" },
   security_core_currency: { label: "health.setCurrency", help: "help.healthSetCurrency", explain: "health.setCurrencyExplain" },
   security_core_unit_system: { label: "health.useUsCustomary", help: "help.healthUseUsCustomary", explain: "health.useUsCustomaryExplain" },
+  security_reinstall_integration: { label: "health.reinstallIntegration", help: "help.healthReinstallIntegration", explain: "health.reinstallIntegrationExplain" },
 };
 
 /** A fix the panel queues itself: one with nothing to choose, such as a single stored Thread network. */

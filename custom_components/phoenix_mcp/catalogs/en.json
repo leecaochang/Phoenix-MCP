@@ -1090,6 +1090,7 @@
       "healthSetCountry": "Queue an approval that sets Home Assistant's country from its time zone.",
       "healthSetCurrency": "Queue an approval that sets Home Assistant's currency to match its country.",
       "healthUseUsCustomary": "Queue an approval that switches Home Assistant's unit system to US customary.",
+      "healthReinstallIntegration": "Queue an approval to download the integration again from the Marketplace, at its installed version.",
       "ruleInherit": "Remove this row's own guardrail and use what it inherits.",
       "ruleAllow": "Let agents change this, overriding less specific guardrails.",
       "ruleConfirm": "Make agents wait for your approval to control this.",
@@ -2237,6 +2238,7 @@
       "health_repair.group_prune": "Remove missing members from group {group} in {file} (members: {count})",
       "health_repair.recorder_exclude": "Stop recording {entity_id} in {file}",
       "health_repair.recorder_keep_days": "Keep {days} days of history instead of {previous_days} in {file}",
+      "health_repair.reinstall_integration": "Reinstall integration {label} at version {version}",
       "health_repair.remote_code_remove": "Stop loading code from {url} in {file}",
       "health_repair.secret_move": "Move values in {file} to secrets.yaml (values: {count})",
       "health_repair.trusted_networks_remove": "Remove the trusted networks sign-in from {file}",
@@ -2246,6 +2248,7 @@
       "integration.enable": "Enable integration {label}",
       "integration.log_level": "Change integration log level for {label}",
       "integration.reconfigure": "Reconfigure integration {label}",
+      "integration.reinstall": "Reinstall integration {label} at version {version}",
       "integration.reload": "Reload integration {label}",
       "integration.remove": "Remove integration {label}",
       "integration.subentry.create": "Add {subject} to integration {label}",
@@ -2811,6 +2814,8 @@
       "health_repair.recorder_exclude.title": "Stop recording {entity_id} in {file}",
       "health_repair.recorder_keep_days.body": "This will shorten how long the Recorder keeps state history. After Home Assistant restarts, its nightly purge removes the older rows. Long-term statistics stay.",
       "health_repair.recorder_keep_days.title": "Keep {days} days of history instead of {previous_days} in {file}",
+      "health_repair.reinstall_integration.body": "The Marketplace downloads version {version} of {label} again and replaces its files. Home Assistant loads them at its next restart.",
+      "health_repair.reinstall_integration.title": "Reinstall integration {label} at version {version}",
       "health_repair.remote_code_remove.body": "This will remove the address from the YAML that loads it. Home Assistant stops loading code from it after it restarts.",
       "health_repair.remote_code_remove.title": "Stop loading code from {url} in {file}",
       "health_repair.secret_move.body": "This will move each value to secrets.yaml and refer to it with !secret. Review masks values that sign someone in, such as API keys and tokens, and shows the other values as written. This change cannot be restored from Changes.",
@@ -2846,6 +2851,8 @@
       "integration.log_level.title": "Change integration log level for {label}",
       "integration.reconfigure.body": "Phoenix will submit agent-provided values to {label}'s Home Assistant reconfigure flow. The integration has not validated them yet. Phoenix does not support browser, OAuth, or asynchronous progress steps. Phoenix cannot roll this change back automatically.",
       "integration.reconfigure.title": "Reconfigure integration {label}",
+      "integration.reinstall.body": "The Marketplace downloads version {version} of {label} again and replaces its files. Home Assistant loads them at its next restart.",
+      "integration.reinstall.title": "Reinstall integration {label} at version {version}",
       "integration.reload.body": "This will temporarily unload the {label} integration and set it up again.",
       "integration.reload.title": "Reload integration {label}",
       "integration.remove.body": "This will remove the {label} integration and its configuration from Home Assistant.",
@@ -4429,7 +4436,9 @@
       "setCurrency": "Set Currency",
       "setCurrencyExplain": "Sets your country's current currency. This fix runs only after you approve it.",
       "useUsCustomary": "Use US Customary Units",
-      "useUsCustomaryExplain": "Writes US customary units into configuration.yaml. This fix runs only after you approve it."
+      "useUsCustomaryExplain": "Writes US customary units into configuration.yaml. This fix runs only after you approve it.",
+      "reinstallIntegration": "Reinstall",
+      "reinstallIntegrationExplain": "The Marketplace downloads the installed version again. Home Assistant loads it after it restarts. This fix runs only after you approve it."
     },
     "rules": {
       "levelArea": "Area",
@@ -4857,7 +4866,8 @@
       "create_esphome_device": "Creates a new ESPHome device file with the Device Builder.",
       "restore_esphome_version": "Puts back an earlier version of an ESPHome device file from the Device Builder's history.",
       "set_esphome_secret": "Stores a value, which you enter when you approve, in ESPHome's `secrets.yaml`.",
-      "set_core_config": "Changes the home location, time zone, country, currency, language, or unit system, after you approve."
+      "set_core_config": "Changes the home location, time zone, country, currency, language, or unit system, after you approve.",
+      "reinstall_integration": "Has the Marketplace download an integration's installed version again, after you approve."
     },
     "description": {
       "get_history": "Reads the recorded history of an entity a page at a time, oldest first. With `order` set to `newest_first`, it starts with the latest changes, for example to learn when something last happened. The result says when more pages follow.\n\n`mode` sets what comes back:\n\n- `state_changes`, the default: each change of state, as a table with times in your home's time zone. A list of entities returns a page for each.\n- `significant_states`: the full state records Home Assistant considers significant, with sensitive attributes removed. It covers at most 7 days.\n- `summary`: how long each state lasted and how often it began, instead of rows. With `attribute`, it totals that attribute's values instead, such as how long a thermostat was heating.\n\nOne summary can cover many entities, which `select` picks with the same filters as `search_entities`. With `in_state`, it lists only those in that state, such as sensors that went unavailable today. With `not_in_state`, it lists those never in that state, such as motion sensors that never turned on.\n\nA summary's totals are final only when the result says it's complete. Zone states count people, so a zone was occupied whenever its count was above 0. `state_changes` also lists the row Home Assistant records at every restart, even when the state didn't change. A summary shows whether something really entered a state.",

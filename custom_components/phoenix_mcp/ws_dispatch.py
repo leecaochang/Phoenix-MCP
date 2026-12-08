@@ -22,6 +22,7 @@ from typing import Any
 from .request_authority import check_request_authority
 from .const import STORAGE_HELPER_TYPES, WS_REQUEST_CONTROL_FIELDS
 from .component_guard import require_component
+from .edition import EDITION
 
 import voluptuous as vol
 from homeassistant.components.websocket_api import const as ws_const
@@ -139,7 +140,8 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
         # returns {} when no solar source names an entry.
         "energy/get_prefs", "energy/save_prefs", "energy/validate", "energy/solar_forecast",
     ]
-)
+    # The active edition's own commands (edition.EDITION.ws_commands); none in the Marketplace edition.
+) | EDITION.ws_commands
 
 
 class WsDispatchError(Exception):

@@ -62,6 +62,7 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "health_repair.secret_move": "Move values in {file} to secrets.yaml (values: {count})",
     "health_repair.remote_code_remove": "Stop loading code from {url} in {file}",
     "health_repair.core_country": "Set Home Assistant's country to {value}",
+    "health_repair.reinstall_integration": "Reinstall integration {label} at version {version}",
     "health_repair.core_currency": "Set Home Assistant's currency to {value}",
     "health_repair.core_unit_system": "Use US customary units instead of imperial",
     "restore.dashboard_layout": "Restore the layout of dashboard '{label}'",
@@ -156,6 +157,7 @@ DIFF_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "repair.fix": "Fix repair: {label}",
     "integration.log_level": "Change integration log level for {label}",
     "integration.reload": "Reload integration {label}",
+    "integration.reinstall": "Reinstall integration {label} at version {version}",
     "integration.remove": "Remove integration {label}",
     "create_backup": "Create backup",
     "create_backup.named": 'Create backup "{name}"',
@@ -270,6 +272,7 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "health_repair.secret_move": "This will move each value to secrets.yaml and refer to it with !secret. Review masks values that sign someone in, such as API keys and tokens, and shows the other values as written. This change cannot be restored from Changes.",
     "health_repair.remote_code_remove": "This will remove the address from the YAML that loads it. Home Assistant stops loading code from it after it restarts.",
     "health_repair.core_country": "Home Assistant's time zone points to {value}. Integrations that depend on the country use it straight away.",
+    "health_repair.reinstall_integration": "The Marketplace downloads version {version} of {label} again and replaces its files. Home Assistant loads them at its next restart.",
     "health_repair.core_currency": "{value} is the current currency of Home Assistant's country. Energy costs use it straight away. Costs already recorded keep their old values.",
     "health_repair.core_unit_system": "Home Assistant already uses US customary units. This writes them into configuration.yaml and reloads the core configuration.",
     "file.create": "This will create the file shown below. Anyone who can reach Home Assistant can open a file under www/.",
@@ -320,6 +323,7 @@ _APPROVAL_SUMMARY_BODIES = MappingProxyType({
     "zigbee_topology": "This actively queries Zigbee routers. The mesh might be less responsive while the scan runs.",
     "zigbee_topology.backend": "This actively queries Zigbee routers on {backend}. The mesh might be less responsive while the scan runs.",
     "integration.reload": "This will temporarily unload the {label} integration and set it up again.",
+    "integration.reinstall": "The Marketplace downloads version {version} of {label} again and replaces its files. Home Assistant loads them at its next restart.",
     "integration.reconfigure": (
         "Phoenix will submit agent-provided values to {label}'s Home Assistant reconfigure flow. "
         "The integration has not validated them yet. Phoenix does not support browser, OAuth, or "

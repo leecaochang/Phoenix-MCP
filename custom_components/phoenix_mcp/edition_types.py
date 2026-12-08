@@ -25,7 +25,7 @@ PRO_TOOLS: frozenset[str] = frozenset({
     "write_file", "set_yaml_config", "patch_yaml_config",
     "set_esphome_yaml", "delete_esphome_yaml", "rename_esphome_device", "set_esphome_secret",
     "add_esphome_component", "set_esphome_automation", "delete_esphome_automation", "create_esphome_device",
-    "restore_esphome_version", "set_core_config",
+    "restore_esphome_version", "set_core_config", "reinstall_integration",
 })
 # Approval and history summary templates only Pro's tools use (catalog_templates.py).
 PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
@@ -40,6 +40,7 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
     "health_repair.recorder_exclude", "health_repair.recorder_keep_days", "health_repair.group_prune", "health_repair.trusted_networks_remove",
     "health_repair.secret_move", "health_repair.remote_code_remove",
     "health_repair.core_country", "health_repair.core_currency", "health_repair.core_unit_system",
+    "integration.reinstall", "health_repair.reinstall_integration",
 })
 
 
@@ -125,6 +126,8 @@ class EditionSpec:
     versioned_resource_types: frozenset[str] = frozenset()
     # Device Builder commands the edition sends besides the core's; never one the core forbids.
     builder_commands: frozenset[str] = frozenset()
+    # Home Assistant WebSocket commands the edition sends through ws_dispatch besides the core's.
+    ws_commands: frozenset[str] = frozenset()
     # Capabilities that let a key restore the edition's recovery records with restore_configuration.
     recovery_caps: tuple[str, ...] = ()
     file_writers: Mapping[tuple[str, str], str] = field(default_factory=lambda: MappingProxyType({}))
