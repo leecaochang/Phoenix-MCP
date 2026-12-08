@@ -71,6 +71,33 @@ describe("Review and Request Details", () => {
     expect(view.getByRole("searchbox")).toBe(search);
   });
 
+  it("empties Review and Request Details when the search leaves no request in the list", async () => {
+    const view = await open();
+    expect(details().getByText("restart_ha")).toBeTruthy();
+    fireEvent.change(view.getByRole("searchbox"), { target: { value: "xpsjfkjdoiwer3rdfk" } });
+    expect(view.getByText("No approvals match your search.")).toBeVisible();
+    await waitFor(() => expect(view.container.querySelector(".phx-review")).toBeNull());
+    expect(details().queryByText("restart_ha")).toBeNull();
+  });
+
+  it("keeps a request the search hides on screen, with nowhere to step until it shows again", async () => {
+    const other = record({ id: "appr_other", tool_name: "reload_core", diff: { kind: "system_action", summary: "Reload the core", summary_key: "", summary_params: {} } });
+    vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [record(), other], total: 2, limit: 50, offset: 0 });
+    const view = renderApprovals();
+    fireEvent.click((await view.findAllByText("Restart Home Assistant"))[0]);
+    await waitFor(() => expect(view.container.querySelector(".phx-review")).toBeTruthy());
+    const review = within(reviewWindow());
+    const stepButtons = () => [review.getByRole("button", { name: "Previous Entry" }), review.getByRole("button", { name: "Next Entry" })];
+    expect(stepButtons().some((b) => b.getAttribute("aria-disabled") !== "true")).toBe(true);
+    fireEvent.change(view.getByRole("searchbox"), { target: { value: "reload core" } });
+    await waitFor(() => expect(listRows()).toHaveLength(1));
+    // Still shown, as the search left another request in the list, but neither button steps to a hidden row.
+    expect(view.container.querySelector(".phx-review")).toBeTruthy();
+    await waitFor(() => expect(stepButtons().every((b) => b.getAttribute("aria-disabled") === "true")).toBe(true));
+    fireEvent.change(view.getByRole("searchbox"), { target: { value: "" } });
+    await waitFor(() => expect(stepButtons().some((b) => b.getAttribute("aria-disabled") !== "true")).toBe(true));
+  });
+
   it("empties Review and Request Details when the list is told to show other requests", async () => {
     const view = await open();
     expect(reviewWindow().querySelector(".phx-review")).toBeTruthy();

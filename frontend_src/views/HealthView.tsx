@@ -1545,7 +1545,11 @@ export function HealthFindingsWindow() {
           rowKey={(r) => r.key}
           selectedKey={h.selectedRef}
           onSelect={(r) => { h.select(r.key); ensureOpen("healthDetails"); }}
-          onOrder={(shown) => h.setOrder(shown.map((r) => r.key))}
+          onOrder={(shown) => {
+            h.setOrder(shown.map((r) => r.key));
+            // A read report the filters leave no row of has nothing chosen, so Finding Details clears.
+            if (!shown.length && h.report && !h.loading && h.selectedRef) h.select(null);
+          }}
           rowLabel={(r) => (r.key === FINE_KEY ? [t("health.verdictExpected"), r.name]
             : [r.fine ? t("health.verdictExpected") : t(SEVERITY_KEYS[r.severity]), sectionLabel(r.section), r.name, rowProblem(r)]).join(t("common.listSeparator"))}
           rowHelp="help.healthRow"

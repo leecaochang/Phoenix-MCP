@@ -207,6 +207,10 @@ export function ApprovalsListWindow() {
     ],
   }] : [];
   const onToolbar = useToolbarTools(groups);
+  // A search that leaves no request in the list, once read, leaves nothing chosen: Review and Request
+  // Details clear. (A request opened from a link may be shown with no list row; that one stays.)
+  const clearChosen = !!a && !!a.search.trim() && !a.loading && !(a.hasMore && !a.error) && a.shown.length === 0 && !!a.current;
+  useEffect(() => { if (clearChosen) a?.select(null); }, [clearChosen, a]);
   if (!a) return null;
 
   const reading = !!a.search.trim() && a.hasMore && !a.error;

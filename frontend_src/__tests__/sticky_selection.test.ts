@@ -30,6 +30,35 @@ describe("remembered choices", () => {
   });
 });
 
+describe("a log's filter and its chosen record", () => {
+  const rows = [{ id: "c1" }, { id: "c2" }, { id: "c3" }] as unknown as ConversationSummary[];
+  const chosen = (selection: LogSelection) => (selection.get()?.entry as ConversationSummary | undefined)?.id;
+
+  it("clears the record once the log has read and shows no row, but not while it reads", () => {
+    const selection = new LogSelection();
+    selection.set({ kind: "conversation", entry: rows[1], ordered: rows, accessKeyNames: {} } as never);
+    selection.reorder("conversation", [] as never, undefined, false);
+    expect(chosen(selection)).toBe("c2");
+    selection.reorder("audit", [] as never);
+    expect(chosen(selection)).toBe("c2");
+    selection.reorder("conversation", [] as never);
+    expect(selection.get()).toBeNull();
+  });
+
+  it("does not step from a record the filter hides to the first row it shows", () => {
+    const selection = new LogSelection();
+    selection.set({ kind: "conversation", entry: rows[1], ordered: rows, accessKeyNames: {} } as never);
+    selection.reorder("conversation", [rows[0], rows[2]] as never);
+    selection.step(1);
+    expect(chosen(selection)).toBe("c2");
+    selection.step(-1);
+    expect(chosen(selection)).toBe("c2");
+    selection.reorder("conversation", rows as never);
+    selection.step(1);
+    expect(chosen(selection)).toBe("c3");
+  });
+});
+
 describe("filters kept across a reload", () => {
   it("brings back an open Filters and its values when the window mounts again", () => {
     const first = renderHook(() => [useStickyState("audit:filtersOpen", false), useStickyState("audit:method", "")] as const);

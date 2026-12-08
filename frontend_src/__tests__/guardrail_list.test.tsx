@@ -162,8 +162,9 @@ describe("Your Guardrails", () => {
 
   it("says so when no guardrail is set", async () => {
     await openBoth(rules());
-    expect(screen.getByText("No guardrails are set, so each access key alone decides what agents can do.")).toBeTruthy();
-    expect(screen.queryByRole("grid", { name: "Your Guardrails" })).toBeNull();
+    // In the table's own empty row, as the other lists show theirs.
+    expect(screen.getByText("No guardrails are set, so each access key alone decides what agents can do.")).toHaveClass("phx-table-empty");
+    expect(bodyRows()).toEqual([]);
   });
 
   it("reports an unreadable file above the table", async () => {

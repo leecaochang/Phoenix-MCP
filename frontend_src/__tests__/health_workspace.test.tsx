@@ -1196,6 +1196,18 @@ describe("Health workspace", () => {
     expect(within(details).queryByRole("button", { name: "Details" })).toBeNull();
   });
 
+  it("empties Finding Details when the search leaves no finding in the list", async () => {
+    getHealthReport.mockResolvedValue(report([finding("a1", { name: "Alpha" }), finding("b2", { name: "Beta" })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    await waitFor(() => expect(within(details).getByRole("heading", { name: /Alpha|Beta/ })).toBeInTheDocument());
+    fireEvent.change(within(area("Findings")).getByRole("searchbox"), { target: { value: "xpsjfkjdoiwer3rdfk" } });
+    await waitFor(() => expect(rows()).toHaveLength(0));
+    await waitFor(() => expect(within(details).queryByRole("heading", { name: /Alpha|Beta/ })).toBeNull());
+  });
+
   it("moves the divider between text and evidence, keeps it for the next finding, and puts it back at half on reset", async () => {
     getHealthReport.mockResolvedValue(report([
       finding("a1", { name: "Alpha", evidence: { reason: "Lost the hub" } }),

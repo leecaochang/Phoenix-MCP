@@ -332,9 +332,10 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   }, []);
   const chosen = useRef<string | null>(null);
   chosen.current = selected?.id ?? null;
-  // Only while the chosen request is still in the list: a filter that hides it keeps the order it was chosen from.
+  // Previous and Next walk the rows the list shows now: a filter that hides the chosen request leaves
+  // it on screen with nowhere to step, and a list the filter empties clears it (in the list window).
   const follow = useCallback((next: readonly string[]) => {
-    if (!chosen.current || !next.includes(chosen.current)) return;
+    if (!chosen.current) return;
     setOrder((prev) => (prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next));
   }, []);
   /**

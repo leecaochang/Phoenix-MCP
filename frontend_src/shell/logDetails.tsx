@@ -120,11 +120,16 @@ export class LogSelection {
   /**
    * The log's rows in their current shown order, so Previous and Next reach new rows and follow a re-sort.
    * With nothing chosen yet, the record this tab had chosen before is chosen again once its row is shown;
-   * `make` builds the record as the log's own choice would.
+   * `make` builds the record as the log's own choice would. A log that has finished reading (`settled`)
+   * and shows no row at all has nothing chosen, so Log Details clears.
    */
-  reorder(kind: LogRecord["kind"], ordered: LogRecord["entry"][], make?: (entry: LogRecord["entry"]) => LogRecord): void {
+  reorder(kind: LogRecord["kind"], ordered: LogRecord["entry"][], make?: (entry: LogRecord["entry"]) => LogRecord, settled = true): void {
     this.shown.set(kind, ordered);
     const v = this.value;
+    if (v?.kind === kind && settled && ordered.length === 0) {
+      this.set(null, false);
+      return;
+    }
     if (!v && make) {
       const remembered = readSticky("log");
       const prefix = `${kind}:`;
@@ -153,6 +158,8 @@ export class LogSelection {
     const v = this.value;
     if (!v) return;
     const at = v.ordered.findIndex((e) => keyOf(v, e) === keyOf(v));
+    // A record the log's filter now hides has no neighbours to step to.
+    if (at < 0) return;
     const next = v.ordered[at + offset];
     if (!next) return;
     this.set({ ...v, entry: next } as LogRecord, false);

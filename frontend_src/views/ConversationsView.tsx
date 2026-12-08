@@ -214,7 +214,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
         rowKey={(e) => e.id}
         defaultSort={SERVER_SORT}
         selectedKey={logSelection?.selectedKey("conversation")}
-        onOrder={(ordered) => logSelection?.reorder("conversation", ordered, (entry) => ({ kind: "conversation", entry: entry as typeof ordered[number], ordered, accessKeyNames }))}
+        onOrder={(ordered) => logSelection?.reorder("conversation", ordered, (entry) => ({ kind: "conversation", entry: entry as typeof ordered[number], ordered, accessKeyNames }), !loading)}
         onSelect={(entry, ordered) => logSelection?.set({ kind: "conversation", entry, ordered, accessKeyNames })}
         rowLabel={(e) => [conversationTitle(e), label("outcome", rowStatus(e))].join(t("common.listSeparator"))}
         rowHelp="help.conversationRow"

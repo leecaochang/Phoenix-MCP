@@ -94,25 +94,23 @@ function GuardrailList({ data }: { data: GuardrailsData }) {
     <div className="guardrail-list" data-guide="window.guardrailList">
       {unreadable && <div className="banner banner-error" role="alert">{t("rules.unreadableBanner")}</div>}
       {saveError && <ErrorMsg msg={saveError} />}
-      {rows.length === 0 ? (
-        <p className="perm-summary-empty">{t("rules.listEmpty")}</p>
-      ) : (
-        <ConfigTable
-          id="guardrailList"
-          label={t("workspace.guardrailList")}
-          defaultSort={BY_TYPE}
-          columns={columns}
-          rows={rows}
-          rowKey={keyOf}
-          selectedKey={chosen}
-          rowHelp="help.ruleListRow"
-          onSelect={(row) => {
-            setChosen(keyOf(row));
-            reveal(row.level, row.key);
-            ensureOpen("guardrails");
-          }}
-        />
-      )}
+      {/* Empty, the table says so in its own row, as the other lists do. */}
+      <ConfigTable
+        id="guardrailList"
+        label={t("workspace.guardrailList")}
+        defaultSort={BY_TYPE}
+        columns={columns}
+        rows={rows}
+        rowKey={keyOf}
+        selectedKey={chosen}
+        empty={t("rules.listEmpty")}
+        rowHelp="help.ruleListRow"
+        onSelect={(row) => {
+          setChosen(keyOf(row));
+          reveal(row.level, row.key);
+          ensureOpen("guardrails");
+        }}
+      />
     </div>
   );
 }
