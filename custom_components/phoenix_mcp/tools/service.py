@@ -38,7 +38,7 @@ from ..household_authority import household_service_kwargs
 from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
 from ..policy_engine import (
     call_needs_physical_gate, esphome_entry_entities, esphome_entry_refusal, filter_service_response, group_member_ids,
-    music_assistant_readable_entries, Permission, required_service_cap, resolve,
+    music_assistant_readable_entries, Permission, required_service_cap, resolve, resolve_read,
     resolve_esphome_user_service, resolve_service_targets, service_target_binding_valid,
     unreadable_group_targets, unregistered_targets,
 )
@@ -196,7 +196,7 @@ async def _tool_call_service(
         # queues nothing. A denied capability refuses without resolving.
         bind_targets = (not targetless or esphome_device is not None) and not denied
         if bind_targets and not (targets or esphome_device is not None):
-            return _tool_error("Forbidden."), "denied", "call_service"
+            return _tool_error(_no_target_refusal(args, access_key, hass)), "denied", "call_service"
         # An update replaces running code, so a person reviews it whatever the mode.
         review = service_key == UPDATE_INSTALL_SERVICE
         # An approval that cannot verify its targets at execution could never run.
@@ -218,6 +218,23 @@ async def _tool_call_service(
     return await _execute_call_service(
         args, access_key, hass, data, request_id=request_id, client_ip=client_ip, approve_as=approve_as,
     )
+
+
+def _no_target_refusal(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> str:
+    """The refusal of a call left with no writable target.
+
+    When it named entities alone and this key can read none of them, it answers as describe_entity
+    does, so a hidden entity reads as one that does not exist; an entity the key can read but not
+    change, or a device or area target, stays Forbidden.
+    """
+    named = args.get("entity_id")
+    ids = [named] if isinstance(named, str) else named if isinstance(named, list) else []
+    if (args.get("device_id") or args.get("area_id") or not ids
+            or not all(isinstance(item, str) and item and item != "all" for item in ids)):
+        return "Forbidden."
+    readable = (resolve_read(item, access_key, hass, registry=True) in (Permission.READ, Permission.WRITE)
+                for item in ids)
+    return "Forbidden." if any(readable) else "Entity not found."
 
 
 def _play_by_name_hint(domain: str, service: str, call_data: Any) -> str | None:
@@ -537,7 +554,9 @@ async def _execute_call_service(
 
     if not permitted_entities and (unreadable := unreadable_group_targets(entity_id, access_key, hass)):
         return _tool_refused_before_write(unreadable_group_error(unreadable)), "denied", resource
-    if not permitted_entities or not service_target_binding_valid(domain, service, permitted_entities, hass):
+    if not permitted_entities:
+        return _tool_error(_no_target_refusal(args, access_key, hass)), "denied", resource
+    if not service_target_binding_valid(domain, service, permitted_entities, hass):
         return _tool_error("Forbidden."), "denied", resource
 
     # Re-run here for the same reason as the secondary-target check: a service's

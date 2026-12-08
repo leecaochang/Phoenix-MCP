@@ -217,7 +217,8 @@ async def test_a_hidden_camera_is_refused_as_a_snapshot_target(home):
                                           _key(), hass, data)
     await hass.async_block_till_done()
     assert outcome == "denied", result
-    assert _text(result) == "Forbidden."
+    # A hidden camera reads as one that does not exist.
+    assert _text(result) == "Entity not found."
     assert not target.exists()
     # The picture-file check behind scope refuses it by the picture read as well.
     assert await picture_file_refusal("camera", "snapshot", {"filename": str(target)}, ["camera.porch"], _key(), hass) == (

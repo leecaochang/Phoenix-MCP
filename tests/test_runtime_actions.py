@@ -96,11 +96,12 @@ async def test_named_script_matches_storage_id_after_entity_rename(hass, runtime
     assert actions["script.reload"]["available"] is False
 
 
-@pytest.mark.parametrize("target", ["script.hidden", "script.visible"])
-async def test_unknown_script_service_is_opaque(hass, runtime, target):
+@pytest.mark.parametrize(("target", "answer"), [("script.hidden", "Entity not found."), ("script.visible", "Forbidden.")])
+async def test_unknown_script_service_is_opaque(hass, runtime, target, answer):
+    """A missing service is never named; a hidden target reads as missing, whatever the service."""
     access_key, data = runtime
     result, outcome, _ = await _call_tool("call_service", _args("script", "missing", target), access_key, hass, data)
-    assert outcome == "denied" and result["content"][0]["text"] == "Forbidden."
+    assert outcome == "denied" and result["content"][0]["text"] == answer
 
 
 async def test_script_start_and_stop_are_runtime_controls(hass, runtime):

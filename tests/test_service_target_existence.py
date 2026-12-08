@@ -152,7 +152,11 @@ async def test_an_unregistered_entity_the_key_cannot_write_answers_like_a_missin
     hidden = await _call_light(home, [YAML_ONLY], _key({home.allowed: "GREEN"}))
     readable = await _call_light(home, [YAML_ONLY], _key({YAML_ONLY: "YELLOW"}))
     denied = await _call_light(home, [YAML_ONLY], _key({YAML_ONLY: "RED"}))
-    assert hidden[:2] == missing[:2] == readable[:2] == denied[:2]
+    # One the key cannot see reads as missing; one it can read but not change is Forbidden, as a
+    # registered one is, which reveals nothing describe_entity does not.
+    assert hidden[:2] == missing[:2] == denied[:2]
+    assert missing[0]["content"][0]["text"] == "Entity not found."
+    assert readable[0]["content"][0]["text"] == "Forbidden." and readable[1] == "denied"
     assert missing[1] == "denied" and YAML_ONLY not in str(hidden[0])
 
 
