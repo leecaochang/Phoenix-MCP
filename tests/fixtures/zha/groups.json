@@ -1,6 +1,6 @@
 [
   {
-    "group_id": 43450,
+    "group_id": 16433,
     "members": [
       {
         "device": {
@@ -46,7 +46,7 @@
           ],
           "exposes_features": [],
           "ieee": "00:0d:6f:00:0a:90:00:12",
-          "last_seen": "2026-12-06T09:01:18",
+          "last_seen": "2026-12-08T09:38:36",
           "lqi": 175,
           "manufacturer": "Garden Works",
           "manufacturer_code": 4660,
@@ -172,7 +172,7 @@
           ],
           "exposes_features": [],
           "ieee": "00:0d:6f:00:0a:90:00:14",
-          "last_seen": "2026-12-06T09:01:18",
+          "last_seen": "2026-12-08T09:38:36",
           "lqi": 190,
           "manufacturer": "Garden Works",
           "manufacturer_code": 4660,

@@ -6,7 +6,7 @@
 # pins the primary test stack; deeper transitive packages can still float within
 # the ranges their dependents allow.
 #
-#   pytest-homeassistant 2026.12.0 pins homeassistant==2026.12.0.
+#   pytest-homeassistant 2026.12.1 pins homeassistant==2026.12.1.
 #   Python: 3.14.2 or newer
 #
 # This is a TEST pin only. hacs.json and const.MIN_HA_VERSION declare the
@@ -20,7 +20,7 @@
 #   # to bump: edit the pins below, using the matching HA component manifests
 #   venv/bin/python -m pytest
 
-pytest-homeassistant[bluetooth,radio-frequency]==2026.12.0
+pytest-homeassistant[bluetooth,radio-frequency]==2026.12.1
 
 # Dependencies of HA's `conversation` component, needed by the Phoenix MCP voice-agent
 # tests (voice_agent.py imports homeassistant.components.conversation). The test
@@ -50,7 +50,7 @@ pymicro-vad==1.0.1
 pyspeex-noise==1.0.2
 
 # Real integration setup/reload tests; matches the pinned HA frontend manifest.
-home-assistant-frontend==20261125.4
+home-assistant-frontend==20261125.5
 
 # Native Local Calendar update and recurrence regression tests; matches pinned HA.
 ical==14.3.1
