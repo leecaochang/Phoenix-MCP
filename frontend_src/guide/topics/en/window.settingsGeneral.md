@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["translation", "locale"], "theme": ["dark mode", "light mode"], "color-theme": ["colors", "palette", "appearance", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["presets"], "inject": ["guardrail buttons", "diamond"], "about": ["version", "edition", "Pro"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/i18n/index.ts", "frontend_src/inject/index.ts", "frontend_src/inject/RulePopover.tsx", "frontend_src/ui/theme.ts", "frontend_src/themes.css", "custom_components/phoenix_mcp/edition.py", "custom_components/phoenix_mcp/edition_active.py", "frontend_src/edition/active.ts"] }
+{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "hide-empty-my": ["toolbar", "My Workspace", "empty"], "language": ["translation", "locale"], "theme": ["dark mode", "light mode"], "color-theme": ["colors", "palette", "appearance", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["presets"], "inject": ["guardrail buttons", "diamond"], "about": ["version", "edition", "Pro"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/i18n/index.ts", "frontend_src/inject/index.ts", "frontend_src/inject/RulePopover.tsx", "frontend_src/ui/theme.ts", "frontend_src/themes.css", "custom_components/phoenix_mcp/edition.py", "custom_components/phoenix_mcp/edition_active.py", "frontend_src/edition/active.ts"] }
 ---
 Choose the panel's language and theme, turn optional features on or off, and see which version you have.
 
@@ -47,8 +47,12 @@ A change takes effect the next time the page fully loads. If the buttons fail on
 
 Related: [{{label:workspace.guardrails}}](guide:window.guardrails)
 
+## {{label:settings.hideEmptyMyLabel}} {#hide-empty-my}
+
+Takes the **{{label:workspace.myWorkspace}}** button off the toolbar until you add a window to it. Add one with **{{label:workspace.addToMy}}** in a window's menu to bring it back. The button stays while {{label:workspace.myWorkspace}} is on screen. Each person who uses the panel has their own {{label:workspace.myWorkspace}}. Off by default.
+
 ## {{label:settings.about}} {#about}
 
-Shows your edition, the Phoenix version, the panel's build, and the oldest Home Assistant version Phoenix supports. It also links to this edition's repository and to the other edition.
+Shows your edition, the Phoenix version, the panel's build, and the oldest Home Assistant version Phoenix supports. Select the edition's name to open its repository. The Marketplace edition also links to Phoenix MCP Pro.
 
 Phoenix MCP comes in two editions: the Marketplace edition and [Phoenix MCP Pro](guide:topic.pro). Pro adds tools the Marketplace edition doesn't allow, such as writing files and changing YAML configuration. To install Pro, use **Add from link** in the Marketplace and enter Pro's GitHub link. [Switching to Pro](guide:topic.pro#switch) has the steps.

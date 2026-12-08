@@ -1828,9 +1828,7 @@
       "dataCard": "データ管理",
       "flushIntervalHelp": "Phoenix MCP が監査ログを保存する間隔を設定します。",
       "flushIntervalLabel": "監査ログの保存間隔",
-      "infoGithubLink": "GitHub リポジトリ",
       "infoEditionLabel": "エディション:",
-      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace エディション",
       "infoJsBuildLabel": "JS ビルド:",
       "infoMinHaLabel": "最小 Home Assistant バージョン:",
       "infoStorageNote": "Home Assistant のバックアップには、プロバイダーの API キーを含む Phoenix MCP のデータが含まれます。",
@@ -1838,6 +1836,8 @@
       "injectHelp": "Home Assistant 自身のページにガードレールボタンを追加します。既定ではオフです。",
       "injectLabel": "コンテキスト内のガードレールボタン",
       "injectUnavailable": "Home Assistant のページでガードレールボタンにエラーが発生したため、ページを再読み込みするまでオフになっています。繰り返し発生する場合は、Phoenix MCP の更新が必要な可能性があります。",
+      "hideEmptyMyLabel": "マイワークスペースが空なら隠す",
+      "hideEmptyMyHelp": "ウィンドウを追加するまで、マイワークスペースをツールバーに表示しません。既定ではオフです。",
       "killSwitchActiveAria": "キルスイッチ作動中。エージェントのリクエストは拒否されます",
       "killSwitchActiveHelp": "オフにすると、エージェントは再び接続できます。",
       "killSwitchActiveLabel": "キルスイッチ作動中。エージェントのリクエストは拒否されます",
@@ -2044,7 +2044,6 @@
       "privacySectionHelp": "ログがエンティティとクライアントについて記録する内容の設定を表示または非表示にします。",
       "haNotificationsHelp": "Phoenix MCP が Home Assistant 通知を送る条件の設定を表示または非表示にします。",
       "aboutHelp": "Phoenix MCP の詳細を表示または非表示にします。",
-      "githubHelp": "GitHub 上の Phoenix MCP のソースコードと課題トラッカーを新しいタブで開きます。",
       "proEditionHelp": "GitHub 上の Phoenix MCP Pro を新しいタブで開きます。",
       "marketplaceEditionHelp": "GitHub 上の Phoenix MCP の Marketplace エディションを新しいタブで開きます。",
       "colorThemeLabel": "カラーテーマ",
@@ -2125,7 +2124,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation は既定ではなくなりました",
       "aiDecisionsNeedsProvider": "先に「{window}」で判断プロバイダーを選択してください。",
       "wipeRulesLabel": "ガードレールを削除",
-      "wipeRulesHelp": "すべてのガードレールを削除します。元に戻せません。"
+      "wipeRulesHelp": "すべてのガードレールを削除します。元に戻せません。",
+      "infoAlsoAvailable": "こちらもあります:"
     },
     "approvalSummary": {
       "action.optionalReason": "任意の理由",

@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.my", "title": "My Workspace", "order": 70, "keywords": ["favorites", "personal", "custom layout"], "sectionKeywords": { "adding": ["add to my workspace", "copy"], "removing": ["close", "remove"], "scrolling": ["vertical scrolling", "taller"], "chat": ["agent chat", "dock", "float agent chat"], "phones": ["mobile"] }, "covers": ["frontend_src/shell/Shell.tsx", "frontend_src/shell/workspaces.tsx", "frontend_src/shell/chatDock.tsx"] }
 ---
-{{label:workspace.myWorkspace}} gathers the windows you use most from the other workspaces. It starts empty.
+{{label:workspace.myWorkspace}} gathers the windows you use most from the other workspaces. It starts empty. To keep its button off the toolbar until you add a window, turn on [{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my).
 
 Related: [Working with Windows](guide:topic.windows)
 

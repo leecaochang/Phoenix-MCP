@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.my", "title": "我的工作區", "order": 70, "keywords": ["收藏", "個人", "自訂佈局"], "sectionKeywords": { "adding": ["新增到我的工作區", "複製"], "removing": ["關閉", "移除"], "scrolling": ["縱向捲動", "更高"], "chat": ["agent chat", "停駐", "浮動 agent chat"], "phones": ["手機"] } }
 ---
-{{label:workspace.myWorkspace}}會彙整你在其他工作區中最常用的視窗。它一開始是空的。
+{{label:workspace.myWorkspace}}會彙整你在其他工作區中最常用的視窗。它一開始是空的。要在你新增視窗之前不在工具列上顯示它的按鈕，請開啟[{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my)。
 
 相關：[使用視窗](guide:topic.windows)
 

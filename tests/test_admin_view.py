@@ -1519,6 +1519,34 @@ async def test_settings_patch_conversation_behavior_validates_closed_enums(hass)
 
 
 @pytest.mark.asyncio
+async def test_settings_patch_hide_empty_my_workspace(hass):
+    """The Hide empty My Workspace switch saves a boolean, is off by default, and survives storage."""
+    assert GlobalSettings().hide_empty_my_workspace is False
+    assert GlobalSettings.from_dict({}).hide_empty_my_workspace is False
+    stored = GlobalSettings(hide_empty_my_workspace=True).to_dict()
+    assert stored["hide_empty_my_workspace"] is True
+    assert GlobalSettings.from_dict(stored).hide_empty_my_workspace is True
+
+    data = _make_data()
+    data.store.async_patch_settings = AsyncMock(
+        return_value=GlobalSettings(hide_empty_my_workspace=True)
+    )
+    hass = prepare_admin_hass(hass, data)
+    view = PhoenixAdminSettingsView()
+    view.hass = hass
+
+    resp = await view.patch(_make_admin_request(body=json.dumps({"hide_empty_my_workspace": True}).encode()))
+    assert resp.status == 200
+    assert data.store.async_patch_settings.call_args.kwargs == {"hide_empty_my_workspace": True}
+    assert json.loads(resp.body)["hide_empty_my_workspace"] is True
+
+    data.store.async_patch_settings.reset_mock()
+    resp = await view.patch(_make_admin_request(body=json.dumps({"hide_empty_my_workspace": "yes"}).encode()))
+    assert resp.status == 400
+    data.store.async_patch_settings.assert_not_awaited()
+
+
+@pytest.mark.asyncio
 async def test_settings_patch_rule_buttons_enables_and_syncs(hass):
     """Turning the guardrail buttons on saves the setting and syncs the page module."""
     data = _make_data()

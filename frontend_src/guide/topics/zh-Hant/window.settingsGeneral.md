@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "language": ["翻譯", "地區設定"], "theme": ["深色模式", "淺色模式"], "color-theme": ["色彩", "調色盤", "外觀", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["預設"], "inject": ["護欄按鈕", "菱形"], "about": ["版本"] } }
+{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "hide-empty-my": ["工具列", "我的工作區", "空"], "language": ["翻譯", "地區設定"], "theme": ["深色模式", "淺色模式"], "color-theme": ["色彩", "調色盤", "外觀", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["預設"], "inject": ["護欄按鈕", "菱形"], "about": ["版本"] } }
 ---
 選擇面板的語言和主題，開啟或關閉選用功能，並查看你的版本。
 
@@ -47,8 +47,12 @@
 
 相關：[{{label:workspace.guardrails}}](guide:window.guardrails)
 
+## {{label:settings.hideEmptyMyLabel}} {#hide-empty-my}
+
+在你向 **{{label:workspace.myWorkspace}}** 新增視窗之前，工具列上不顯示它的按鈕。在視窗選單中使用 **{{label:workspace.addToMy}}** 新增一個視窗，按鈕就會回來。{{label:workspace.myWorkspace}}顯示在螢幕上時，按鈕會保留。每個使用面板的人都有自己的{{label:workspace.myWorkspace}}。預設關閉。
+
 ## {{label:settings.about}} {#about}
 
-顯示你的發行版、Phoenix 版本、面板建置版本，以及 Phoenix 支援的最舊 Home Assistant 版本。它也會連結到本發行版的儲存庫和另一發行版。
+顯示你的發行版、Phoenix 版本、面板建置版本，以及 Phoenix 支援的最舊 Home Assistant 版本。選擇發行版名稱可開啟它的儲存庫。Marketplace 發行版還會連結到 Phoenix MCP Pro。
 
 Phoenix MCP 有兩個發行版：Marketplace 發行版和 [Phoenix MCP Pro](guide:topic.pro)。Pro 增加了 Marketplace 發行版不允許的工具，例如寫入檔案和變更 YAML 設定。要安裝 Pro，請在 Marketplace 中使用 **從連結新增** 並輸入 Pro 的 GitHub 連結。[切換到 Pro](guide:topic.pro#switch)中有詳細步驟。

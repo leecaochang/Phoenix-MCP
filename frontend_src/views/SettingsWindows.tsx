@@ -416,22 +416,32 @@ export function GeneralSettingsWindow() {
             <span className="toggle-switch-track" />
           </label>
         </div>
+        <div className="toggle-row" {...helpRow(t("settings.hideEmptyMyHelp"))}>
+          <SettingLabel help={t("settings.hideEmptyMyHelp")}><span>{t("settings.hideEmptyMyLabel")}</span></SettingLabel>
+          <label className={`toggle-switch${saving ? " disabled" : ""}`}>
+            <BusyInput type="checkbox" aria-label={t("settings.hideEmptyMyLabel")} checked={settings.hide_empty_my_workspace === true} busy={saving}
+              onChange={(e) => change("hide_empty_my_workspace", e.target.checked)} />
+            <span className="toggle-switch-track" />
+          </label>
+        </div>
       </div>
       <details className="phx-fold phx-disclosure">
         <summary data-settings-anchor="about" data-help="settings.aboutHelp">{t("settings.about")}</summary>
         <div className="phx-disclosure-body settings-info-list" data-help-text={tPlain("settings.infoStorageNote")}>
-          <div><strong>{t("settings.infoEditionLabel")}</strong> {info ? t(info.edition === "pro" ? "settings.editionPro" : "settings.editionMarketplace") : "..."}</div>
+          {/* The edition's name opens its own repository. */}
+          <div><strong>{t("settings.infoEditionLabel")}</strong> {info
+            ? <a href={info.githubUrl} target="_blank" rel="noopener noreferrer" className="settings-info-link"
+                data-help={info.edition === "pro" ? "settings.proEditionHelp" : "settings.marketplaceEditionHelp"}>
+                {t(info.edition === "pro" ? "settings.editionPro" : "settings.editionMarketplace")}</a>
+            : "..."}</div>
           <div><strong>{t("settings.infoVersionLabel")}</strong> {info?.version ?? "..."}</div>
           <div><strong>{t("settings.infoJsBuildLabel")}</strong> {JS_BUILD}</div>
           <div><strong>{t("settings.infoMinHaLabel")}</strong> {info?.minHaVersion ?? "..."}</div>
-          <div>
-            <a href={info?.githubUrl ?? "#"} target="_blank" rel="noopener noreferrer" className="settings-info-link" data-help="settings.githubHelp">{t("settings.infoGithubLink")}</a>
-          </div>
-          {info && (
+          {/* Only the Marketplace edition points on to the other one. */}
+          {info?.edition === "marketplace" && (
             <div>
-              {info.edition === "pro"
-                ? <a href={info.otherEditionUrl} target="_blank" rel="noopener noreferrer" className="settings-info-link" data-help="settings.marketplaceEditionHelp">{t("settings.infoMarketplaceEditionLink")}</a>
-                : <a href={info.otherEditionUrl} target="_blank" rel="noopener noreferrer" className="settings-info-link" data-help="settings.proEditionHelp">{t("settings.infoProEditionLink")}</a>}
+              <strong>{t("settings.infoAlsoAvailable")}</strong>{" "}
+              <a href={info.otherEditionUrl} target="_blank" rel="noopener noreferrer" className="settings-info-link" data-help="settings.proEditionHelp">{t("settings.infoProEditionLink")}</a>
             </div>
           )}
         </div>

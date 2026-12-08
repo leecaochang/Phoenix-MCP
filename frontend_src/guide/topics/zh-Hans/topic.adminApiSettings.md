@@ -83,6 +83,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | `conversation_log_max_days` | integer，1 到 365 | 7 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-days)。 |
 | `conversation_log_max_mb` | integer，1 到 250（十进制 MB） | 25 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size)。 |
 | `rule_buttons_enabled` | boolean | `false` | 在页面下次完整加载时生效。参见[{{label:workspace.general}}](guide:window.settingsGeneral#inject)。 |
+| `hide_empty_my_workspace` | boolean | `false` | 参见[{{label:workspace.general}}](guide:window.settingsGeneral#hide-empty-my)。 |
 | `access_key_presets_enabled` | boolean | `false` | 开启会给每个没有预设的密钥一个“默认”预设。参见[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
 | `agentcli_global` | boolean | `true` | 在页面下次完整加载时生效。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global)。 |
 | `health_enabled` | boolean | `true` | 关闭它会结束每位管理员的健康检查访问，并停止正在运行的扫描。参见[健康检查端点](guide:topic.adminApiHealth)。 |

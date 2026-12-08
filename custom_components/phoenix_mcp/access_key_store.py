@@ -774,6 +774,8 @@ class GlobalSettings:
     # and integration pages. Default off because it patches the HA frontend's pages, which
     # can change across HA updates.
     rule_buttons_enabled: bool = False
+    # Panel only: leave My Workspace off the toolbar while the viewer has added no window to it.
+    hide_empty_my_workspace: bool = False
     # Access key settings presets: default off. Enabling seeds every access key
     # with a "Default preset" from its current state.
     access_key_presets_enabled: bool = False
@@ -870,6 +872,7 @@ class GlobalSettings:
             "conversation_log_max_mb": self.conversation_log_max_mb,
             "audit_log_maxlen": self.audit_log_maxlen,
             "rule_buttons_enabled": self.rule_buttons_enabled,
+            "hide_empty_my_workspace": self.hide_empty_my_workspace,
             "access_key_presets_enabled": self.access_key_presets_enabled,
             "agentcli_memory_chars": self.agentcli_memory_chars,
             "agentcli_max_iterations": self.agentcli_max_iterations,
@@ -939,6 +942,7 @@ class GlobalSettings:
             conversation_log_max_mb=_clamp_range(data.get("conversation_log_max_mb"), *CONVERSATION_LOG_LIMITS["conversation_log_max_mb"], CONVERSATION_LOG_DEFAULTS["conversation_log_max_mb"]),
             audit_log_maxlen=_clamp_int(data.get("audit_log_maxlen"), AUDIT_LOG_MAXLENS, 10000),
             rule_buttons_enabled=bool(data.get("rule_buttons_enabled", False)),
+            hide_empty_my_workspace=bool(data.get("hide_empty_my_workspace", False)),
             access_key_presets_enabled=bool(data.get("access_key_presets_enabled", False)),
             agentcli_memory_chars=_clamp_range(
                 data.get("agentcli_memory_chars", AGENT_CHAT_MEMORY_CHARS_DEFAULT),

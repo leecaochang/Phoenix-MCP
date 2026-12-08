@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.my", "title": "我的工作区", "order": 70, "keywords": ["收藏", "个人", "自定义布局"], "sectionKeywords": { "adding": ["添加到我的工作区", "复制"], "removing": ["关闭", "移除"], "scrolling": ["纵向滚动", "更高"], "chat": ["Agent Chat", "停靠", "浮动 agent chat"], "phones": ["手机"] } }
 ---
-{{label:workspace.myWorkspace}}汇集了你在其他工作区中最常用的窗口。它一开始是空的。
+{{label:workspace.myWorkspace}}汇集了你在其他工作区中最常用的窗口。它一开始是空的。要在你添加窗口之前不在工具栏上显示它的按钮，请打开[{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my)。
 
 相关：[使用窗口](guide:topic.windows)
 

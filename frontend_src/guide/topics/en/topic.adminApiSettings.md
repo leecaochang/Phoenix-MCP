@@ -85,6 +85,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | `conversation_log_max_days` | integer, 1 to 365 | 7 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-days). |
 | `conversation_log_max_mb` | integer, 1 to 250 (decimal MB) | 25 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size). |
 | `rule_buttons_enabled` | boolean | `false` | Takes effect on the next full page load. See [{{label:workspace.general}}](guide:window.settingsGeneral#inject). |
+| `hide_empty_my_workspace` | boolean | `false` | See [{{label:workspace.general}}](guide:window.settingsGeneral#hide-empty-my). |
 | `access_key_presets_enabled` | boolean | `false` | Turning it on gives each key without presets a Default preset. See [{{label:workspace.general}}](guide:window.settingsGeneral#presets). |
 | `agentcli_global` | boolean | `true` | Takes effect on the next full page load. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global). |
 | `health_enabled` | boolean | `true` | Turning it off ends every administrator's Health access and stops a running scan. See [Health Checkup Endpoints](guide:topic.adminApiHealth). |

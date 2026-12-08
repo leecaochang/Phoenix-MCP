@@ -1858,9 +1858,7 @@
       "dataCard": "資料管理",
       "flushIntervalHelp": "設定 Phoenix MCP 多久儲存一次稽核日誌。",
       "flushIntervalLabel": "稽核日誌寫入間隔",
-      "infoGithubLink": "GitHub 倉庫",
       "infoEditionLabel": "發行版：",
-      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace 發行版",
       "infoJsBuildLabel": "JS 構建：",
       "infoMinHaLabel": "最低 Home Assistant 版本：",
       "infoStorageNote": "Home Assistant 備份包含 Phoenix MCP 的資料，包括提供者 API 金鑰。",
@@ -1868,6 +1866,8 @@
       "injectHelp": "在 Home Assistant 自己的頁面上新增護欄按鈕。預設關閉。",
       "injectLabel": "頁面內護欄按鈕",
       "injectUnavailable": "由於護欄按鈕在某個 Home Assistant 頁面上出錯，此功能已關閉，直到重新載入頁面。如果反覆出現，可能需要更新 Phoenix MCP。",
+      "hideEmptyMyLabel": "我的工作區為空時隱藏",
+      "hideEmptyMyHelp": "在你向我的工作區新增視窗之前，不在工具列上顯示它。預設關閉。",
       "killSwitchActiveAria": "緊急停止開關已啟用。智慧體請求會被拒絕",
       "killSwitchActiveHelp": "關閉後，智慧體即可重新連線。",
       "killSwitchActiveLabel": "緊急停止開關已啟用。智慧體請求會被拒絕",
@@ -2074,7 +2074,6 @@
       "privacySectionHelp": "顯示或隱藏日誌記錄實體和用戶端資訊的設定。",
       "haNotificationsHelp": "顯示或隱藏 Phoenix MCP 何時向您傳送 Home Assistant 通知的設定。",
       "aboutHelp": "顯示或隱藏關於 Phoenix MCP 的詳細資訊。",
-      "githubHelp": "在新分頁中開啟 GitHub 上的 Phoenix MCP 原始碼和問題追蹤器。",
       "proEditionHelp": "在新分頁中開啟 GitHub 上的 Phoenix MCP Pro。",
       "marketplaceEditionHelp": "在新分頁中開啟 GitHub 上的 Phoenix MCP Marketplace 發行版。",
       "colorThemeLabel": "配色主題",
@@ -2155,7 +2154,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation 不再是預設",
       "aiDecisionsNeedsProvider": "請先在「{window}」中選擇決策提供者。",
       "wipeRulesLabel": "刪除護欄",
-      "wipeRulesHelp": "刪除所有護欄。此操作無法撤銷。"
+      "wipeRulesHelp": "刪除所有護欄。此操作無法撤銷。",
+      "infoAlsoAvailable": "另有："
     },
     "shell": {
       "agentChat": "Agent Chat",

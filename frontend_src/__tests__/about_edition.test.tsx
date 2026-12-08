@@ -41,22 +41,26 @@ function renderGeneral() {
 describe("About edition", () => {
   beforeEach(() => { info.edition = "marketplace"; });
 
-  it("names the Marketplace edition and links to Pro", async () => {
+  it("links the Marketplace edition name to its repository and offers Pro", async () => {
     renderGeneral();
-    expect(await screen.findByText("Marketplace")).toBeInTheDocument();
+    const name = await screen.findByRole("link", { name: "Marketplace" });
+    expect(name).toHaveAttribute("href", "https://example.invalid/marketplace");
+    expect(name).toHaveAttribute("target", "_blank");
+    expect(screen.getByText("Also available:")).toBeInTheDocument();
     const pro = screen.getByRole("link", { name: "Phoenix MCP Pro" });
     expect(pro).toHaveAttribute("href", "https://example.invalid/pro");
     expect(pro).toHaveAttribute("target", "_blank");
-    expect(screen.getByRole("link", { name: "GitHub Repository" })).toHaveAttribute("href", "https://example.invalid/marketplace");
+    expect(screen.queryByRole("link", { name: "GitHub Repository" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Phoenix MCP Marketplace Edition" })).toBeNull();
   });
 
-  it("names Pro and links back to the Marketplace edition", async () => {
+  it("links the Pro edition name to its repository and offers nothing else", async () => {
     info.edition = "pro";
     renderGeneral();
-    expect(await screen.findByText("Pro")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Phoenix MCP Marketplace Edition" })).toHaveAttribute("href", "https://example.invalid/marketplace");
-    expect(screen.getByRole("link", { name: "GitHub Repository" })).toHaveAttribute("href", "https://example.invalid/pro");
+    expect(await screen.findByRole("link", { name: "Pro" })).toHaveAttribute("href", "https://example.invalid/pro");
+    expect(screen.queryByText("Also available:")).toBeNull();
     expect(screen.queryByRole("link", { name: "Phoenix MCP Pro" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Phoenix MCP Marketplace Edition" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "GitHub Repository" })).toBeNull();
   });
 });

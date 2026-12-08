@@ -1536,9 +1536,7 @@
       "homeFocused": "Orientato alla casa",
       "homeFocusedAria": "Modalità orientata alla casa di {surface}",
       "homeFocusedHelp": "Chiedi al modello di rifiutare le richieste che non riguardano la tua casa. Disattivato per impostazione predefinita.",
-      "infoGithubLink": "Repository GitHub",
       "infoEditionLabel": "Edizione:",
-      "infoMarketplaceEditionLink": "Edizione Marketplace di Phoenix MCP",
       "infoJsBuildLabel": "Build JS:",
       "infoMinHaLabel": "Versione minima di Home Assistant:",
       "infoStorageNote": "I backup di Home Assistant includono i dati di Phoenix MCP, comprese le chiavi API dei provider.",
@@ -1546,6 +1544,8 @@
       "injectHelp": "Aggiungi i pulsanti dei guardrail alle pagine di Home Assistant. Disattivato per impostazione predefinita.",
       "injectLabel": "Pulsanti dei guardrail nel contesto",
       "injectUnavailable": "Disattivato finché non ricarichi la pagina, perché i pulsanti dei guardrail non hanno funzionato in una pagina di Home Assistant. Se continua a succedere, potrebbe servire un aggiornamento di Phoenix MCP.",
+      "hideEmptyMyLabel": "Nascondi Mia area di lavoro se è vuota",
+      "hideEmptyMyHelp": "Tieni Mia area di lavoro fuori dalla barra degli strumenti finché non vi aggiungi una finestra. Disattivato per impostazione predefinita.",
       "killSwitchActiveAria": "Kill switch attivo. Le richieste degli agenti vengono rifiutate",
       "killSwitchActiveHelp": "Disattivalo per consentire di nuovo agli agenti di collegarsi.",
       "killSwitchActiveLabel": "Kill switch attivo. Le richieste degli agenti vengono rifiutate",
@@ -1752,7 +1752,6 @@
       "privacySectionHelp": "Mostra o nascondi le impostazioni su ciò che i registri annotano riguardo a entità e client.",
       "haNotificationsHelp": "Mostra o nascondi le impostazioni su quando Phoenix MCP ti invia una notifica di Home Assistant.",
       "aboutHelp": "Mostra o nascondi i dettagli su Phoenix MCP.",
-      "githubHelp": "Apri il codice sorgente e il tracker dei problemi di Phoenix MCP su GitHub in una nuova scheda.",
       "proEditionHelp": "Apri Phoenix MCP Pro su GitHub in una nuova scheda.",
       "marketplaceEditionHelp": "Apri l'edizione Marketplace di Phoenix MCP su GitHub in una nuova scheda.",
       "colorThemeLabel": "Tema di colore",
@@ -1833,7 +1832,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation non è più predefinita",
       "aiDecisionsNeedsProvider": "Scegli prima un provider di decisioni in {window}.",
       "wipeRulesLabel": "Elimina guardrail",
-      "wipeRulesHelp": "Elimina tutti i guardrail. Non si può annullare."
+      "wipeRulesHelp": "Elimina tutti i guardrail. Non si può annullare.",
+      "infoAlsoAvailable": "Disponibile anche:"
     },
     "version": {
       "card.added": "aggiunto {subject} ({where})",

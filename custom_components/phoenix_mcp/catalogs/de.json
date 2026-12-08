@@ -1047,9 +1047,7 @@
       "dataCard": "Datenverwaltung",
       "flushIntervalHelp": "Legt fest, wie oft Phoenix MCP das Prüfprotokoll speichert.",
       "flushIntervalLabel": "Schreibintervall des Prüfprotokolls",
-      "infoGithubLink": "GitHub-Repository",
       "infoEditionLabel": "Ausgabe:",
-      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace-Ausgabe",
       "infoJsBuildLabel": "JS-Build:",
       "infoMinHaLabel": "Minimale Home Assistant-Version:",
       "infoStorageNote": "Die Backups von Home Assistant enthalten die Daten von Phoenix MCP, einschließlich der API-Schlüssel der Anbieter.",
@@ -1057,6 +1055,8 @@
       "injectHelp": "Leitplanken-Schaltflächen auf den eigenen Seiten von Home Assistant hinzufügen. Standardmäßig aus.",
       "injectLabel": "Kontextbezogene Leitplanken-Schaltflächen",
       "injectUnavailable": "Ausgeschaltet, bis du die Seite neu lädst, da die Leitplanken-Schaltflächen auf einer Home-Assistant-Seite fehlgeschlagen sind. Wenn das wiederholt passiert, ist möglicherweise ein Phoenix-MCP-Update nötig.",
+      "hideEmptyMyLabel": "Mein Arbeitsbereich ausblenden, wenn er leer ist",
+      "hideEmptyMyHelp": "Mein Arbeitsbereich erst in der Symbolleiste zeigen, wenn du ihm ein Fenster hinzufügst. Standardmäßig aus.",
       "killSwitchActiveAria": "Not-Aus-Schalter aktiv. Agentenanfragen werden abgelehnt",
       "killSwitchActiveHelp": "Ausschalten, damit Agenten sich wieder verbinden können.",
       "killSwitchActiveLabel": "Not-Aus-Schalter aktiv. Agentenanfragen werden abgelehnt",
@@ -1274,7 +1274,6 @@
       "privacySectionHelp": "Die Einstellungen dazu ein- oder ausblenden, was die Protokolle über Entitäten und Clients aufzeichnen.",
       "haNotificationsHelp": "Die Einstellungen dazu ein- oder ausblenden, wann Phoenix MCP dir eine Home Assistant-Benachrichtigung sendet.",
       "aboutHelp": "Details zu Phoenix MCP ein- oder ausblenden.",
-      "githubHelp": "Quellcode und Issue-Tracker von Phoenix MCP auf GitHub in einem neuen Tab öffnen.",
       "proEditionHelp": "Phoenix MCP Pro auf GitHub in einem neuen Tab öffnen.",
       "marketplaceEditionHelp": "Die Marketplace-Ausgabe von Phoenix MCP auf GitHub in einem neuen Tab öffnen.",
       "showSecret": "Schlüssel anzeigen",
@@ -1344,7 +1343,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation ist nicht mehr der Standard",
       "aiDecisionsNeedsProvider": "Wähle zuerst unter {window} einen Entscheidungsanbieter.",
       "wipeRulesLabel": "Leitplanken löschen",
-      "wipeRulesHelp": "Alle Leitplanken löschen. Dies lässt sich nicht rückgängig machen."
+      "wipeRulesHelp": "Alle Leitplanken löschen. Dies lässt sich nicht rückgängig machen.",
+      "infoAlsoAvailable": "Ebenfalls verfügbar:"
     },
     "diff": {
       "blueprint.create": "{domain}-Blueprint '{rel}' erstellen",

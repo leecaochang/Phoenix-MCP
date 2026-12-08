@@ -2404,9 +2404,7 @@
       "homeFocused": "Hemfokuserad",
       "homeFocusedAria": "Hemfokuserat läge för {surface}",
       "homeFocusedHelp": "Be modellen avvisa begäranden som inte handlar om ditt hem. Av som standard.",
-      "infoGithubLink": "GitHub-repositorium",
       "infoEditionLabel": "Utgåva:",
-      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace-utgåva",
       "infoJsBuildLabel": "JS-bygge:",
       "infoMinHaLabel": "Lägsta Home Assistant-version:",
       "infoStorageNote": "Home Assistants säkerhetskopior innehåller Phoenix MCP:s data, inklusive leverantörernas API-nycklar.",
@@ -2414,6 +2412,8 @@
       "injectHelp": "Lägg till skyddsräckesknappar på Home Assistants egna sidor. Av som standard.",
       "injectLabel": "Skyddsräckesknappar i kontexten",
       "injectUnavailable": "Avstängd tills du läser in sidan igen, eftersom skyddsräckesknapparna misslyckades på en Home Assistant-sida. Om det fortsätter att hända kan en Phoenix MCP-uppdatering behövas.",
+      "hideEmptyMyLabel": "Dölj Min arbetsyta när den är tom",
+      "hideEmptyMyHelp": "Håll Min arbetsyta borta från verktygsfältet tills du lägger till ett fönster i den. Av som standard.",
       "killSwitchActiveAria": "Nödstoppet är aktivt. Agentbegäranden avvisas",
       "killSwitchActiveHelp": "Stäng av för att låta agenter ansluta igen.",
       "killSwitchActiveLabel": "Nödstoppet är aktivt. Agentbegäranden avvisas",
@@ -2611,7 +2611,6 @@
       "privacySectionHelp": "Visa eller dölj inställningarna för vad loggarna registrerar om entiteter och klienter.",
       "haNotificationsHelp": "Visa eller dölj inställningarna för när Phoenix MCP skickar en Home Assistant-avisering till dig.",
       "aboutHelp": "Visa eller dölj detaljer om Phoenix MCP.",
-      "githubHelp": "Öppna källkoden och ärendehanteringen för Phoenix MCP på GitHub i en ny flik.",
       "proEditionHelp": "Öppna Phoenix MCP Pro på GitHub i en ny flik.",
       "marketplaceEditionHelp": "Öppna Marketplace-utgåvan av Phoenix MCP på GitHub i en ny flik.",
       "showSecret": "Visa nyckel",
@@ -2681,7 +2680,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation är inte längre standard",
       "aiDecisionsNeedsProvider": "Välj först en beslutsleverantör i {window}.",
       "wipeRulesLabel": "Radera skyddsräcken",
-      "wipeRulesHelp": "Radera alla skyddsräcken. Detta kan inte ångras."
+      "wipeRulesHelp": "Radera alla skyddsräcken. Detta kan inte ångras.",
+      "infoAlsoAvailable": "Finns även:"
     },
     "shell": {
       "agentChat": "Agent Chat",

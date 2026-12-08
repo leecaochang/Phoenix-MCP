@@ -163,7 +163,7 @@ def _settings_response(settings, hass: HomeAssistant) -> dict:
 _BOOL_SETTINGS = frozenset({
     "kill_switch", "disable_all_logging", "log_allowed", "log_denied",
     "log_rate_limited", "log_entity_names", "log_client_ip", "notify_on_rate_limit",
-    "notify_on_approval", "rule_buttons_enabled", "access_key_presets_enabled",
+    "notify_on_approval", "rule_buttons_enabled", "hide_empty_my_workspace", "access_key_presets_enabled",
     "agentcli_global", "agentcli_home_focused", "voice_agent_enabled",
     "voice_agent_home_focused", "ai_task_enabled", "ai_task_decisions_enabled", "decision_shadow_enabled",
     "ai_image_enabled",

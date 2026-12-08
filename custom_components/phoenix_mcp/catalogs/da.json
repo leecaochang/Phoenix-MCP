@@ -2404,9 +2404,7 @@
       "homeFocused": "Hjemmefokuseret",
       "homeFocusedAria": "{surface} hjemmefokuseret tilstand",
       "homeFocusedHelp": "Bed modellen om at afvise anmodninger, der ikke handler om dit hjem. Slået fra som standard.",
-      "infoGithubLink": "GitHub-repository",
       "infoEditionLabel": "Udgave:",
-      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace-udgave",
       "infoJsBuildLabel": "JS-build:",
       "infoMinHaLabel": "Minimum Home Assistant-version:",
       "infoStorageNote": "Home Assistants sikkerhedskopier indeholder Phoenix MCP's data, inklusive udbydernes API-nøgler.",
@@ -2414,6 +2412,8 @@
       "injectHelp": "Tilføj rækværksknapper til Home Assistants egne sider. Slået fra som standard.",
       "injectLabel": "Rækværksknapper i kontekst",
       "injectUnavailable": "Slået fra, indtil du genindlæser siden, fordi rækværksknapperne fejlede på en Home Assistant-side. Hvis det bliver ved med at ske, kan der være brug for en Phoenix MCP-opdatering.",
+      "hideEmptyMyLabel": "Skjul Mit arbejdsområde, når det er tomt",
+      "hideEmptyMyHelp": "Hold Mit arbejdsområde væk fra værktøjslinjen, indtil du tilføjer et vindue til det. Slået fra som standard.",
       "killSwitchActiveAria": "Nødstop aktiv. Agentanmodninger afvises",
       "killSwitchActiveHelp": "Slå fra for at lade agenter forbinde igen.",
       "killSwitchActiveLabel": "Nødstop aktiv. Agentanmodninger afvises",
@@ -2611,7 +2611,6 @@
       "privacySectionHelp": "Vis eller skjul indstillingerne for, hvad loggene registrerer om entiteter og klienter.",
       "haNotificationsHelp": "Vis eller skjul indstillingerne for, hvornår Phoenix MCP sender dig en Home Assistant-notifikation.",
       "aboutHelp": "Vis eller skjul oplysninger om Phoenix MCP.",
-      "githubHelp": "Åbn Phoenix MCP's kildekode og fejlsporing på GitHub i en ny fane.",
       "proEditionHelp": "Åbn Phoenix MCP Pro på GitHub i en ny fane.",
       "marketplaceEditionHelp": "Åbn Marketplace-udgaven af Phoenix MCP på GitHub i en ny fane.",
       "showSecret": "Vis nøgle",
@@ -2681,7 +2680,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation er ikke længere standard",
       "aiDecisionsNeedsProvider": "Vælg først en beslutningsudbyder under {window}.",
       "wipeRulesLabel": "Slet rækværker",
-      "wipeRulesHelp": "Slet alle rækværker. Det kan ikke fortrydes."
+      "wipeRulesHelp": "Slet alle rækværker. Det kan ikke fortrydes.",
+      "infoAlsoAvailable": "Også tilgængelig:"
     },
     "shell": {
       "agentChat": "Agent Chat",

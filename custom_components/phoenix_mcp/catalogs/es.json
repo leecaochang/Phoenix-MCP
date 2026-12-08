@@ -1719,9 +1719,7 @@
       "dataCard": "Gestión de datos",
       "flushIntervalHelp": "Fija con qué frecuencia guarda Phoenix MCP el registro de auditoría.",
       "flushIntervalLabel": "Intervalo de volcado del registro de auditoría",
-      "infoGithubLink": "Repositorio de GitHub",
       "infoEditionLabel": "Edición:",
-      "infoMarketplaceEditionLink": "Edición Marketplace de Phoenix MCP",
       "infoJsBuildLabel": "Compilación JS:",
       "infoMinHaLabel": "Versión mínima de Home Assistant:",
       "infoStorageNote": "Las copias de seguridad de Home Assistant incluyen los datos de Phoenix MCP, incluidas las claves de API de los proveedores.",
@@ -1729,6 +1727,8 @@
       "injectHelp": "Añade botones de barrera de protección a las páginas propias de Home Assistant. Desactivado por defecto.",
       "injectLabel": "Botones de barrera de protección en contexto",
       "injectUnavailable": "Desactivado hasta que vuelvas a cargar la página, porque los botones de barrera de protección fallaron en una página de Home Assistant. Si sigue ocurriendo, puede que se necesite una actualización de Phoenix MCP.",
+      "hideEmptyMyLabel": "Ocultar Mi espacio de trabajo si está vacío",
+      "hideEmptyMyHelp": "Deja Mi espacio de trabajo fuera de la barra de herramientas hasta que le añadas una ventana. Desactivado por defecto.",
       "killSwitchActiveAria": "Interruptor de emergencia activo. Se rechazan las solicitudes de agentes",
       "killSwitchActiveHelp": "Desactívalo para que los agentes puedan volver a conectarse.",
       "killSwitchActiveLabel": "Interruptor de emergencia activo. Se rechazan las solicitudes de agentes",
@@ -1935,7 +1935,6 @@
       "privacySectionHelp": "Muestra u oculta los ajustes de lo que los registros guardan sobre entidades y clientes.",
       "haNotificationsHelp": "Muestra u oculta los ajustes de cuándo te envía Phoenix MCP una notificación de Home Assistant.",
       "aboutHelp": "Muestra u oculta detalles sobre Phoenix MCP.",
-      "githubHelp": "Abre el código fuente y el gestor de incidencias de Phoenix MCP en GitHub en una nueva pestaña.",
       "proEditionHelp": "Abre Phoenix MCP Pro en GitHub en una nueva pestaña.",
       "marketplaceEditionHelp": "Abre la edición Marketplace de Phoenix MCP en GitHub en una nueva pestaña.",
       "colorThemeLabel": "Tema de color",
@@ -2016,7 +2015,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation ya no es la predeterminada",
       "aiDecisionsNeedsProvider": "Elige primero un proveedor de decisiones en {window}.",
       "wipeRulesLabel": "Eliminar barreras de protección",
-      "wipeRulesHelp": "Elimina todas las barreras de protección. No se puede deshacer."
+      "wipeRulesHelp": "Elimina todas las barreras de protección. No se puede deshacer.",
+      "infoAlsoAvailable": "También disponible:"
     },
     "approvalSummary": {
       "action.optionalReason": "Motivo opcional",

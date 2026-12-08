@@ -104,6 +104,49 @@ afterEach(() => {
   delete (window as unknown as Record<string, unknown>).__phxAgentChat;
 });
 
+describe("Hide empty My Workspace", () => {
+  const myButton = (el: Panel) => [...sr(el).querySelectorAll<HTMLButtonElement>(".phx-toolbar-button")].find((b) => b.getAttribute("title") === "My Workspace");
+  async function withHide<T>(on: boolean, run: () => Promise<T>): Promise<T> {
+    const settings = await apiMock.getSettings() as Record<string, unknown>;
+    settings.hide_empty_my_workspace = on;
+    try { return await run(); } finally { delete settings.hide_empty_my_workspace; }
+  }
+
+  it("keeps the button for an empty My Workspace while the setting is off", async () => {
+    await withHide(false, async () => {
+      const el = mountPanel();
+      await waitFor(() => expect(visible(el, "accessKeys")?.textContent).toContain("shell-access-key"));
+      expect(myButton(el)).toBeTruthy();
+    });
+  });
+
+  it("hides the button while My Workspace is empty and the setting is on", async () => {
+    await withHide(true, async () => {
+      const el = mountPanel();
+      await waitFor(() => expect(visible(el, "accessKeys")?.textContent).toContain("shell-access-key"));
+      expect(myButton(el)).toBeUndefined();
+    });
+  });
+
+  it("shows the button once My Workspace holds a window", async () => {
+    await withHide(true, async () => {
+      seed({ myWindows: ["accessKeys"] });
+      const el = mountPanel();
+      await waitFor(() => expect(visible(el, "accessKeys")?.textContent).toContain("shell-access-key"));
+      expect(myButton(el)).toBeTruthy();
+    });
+  });
+
+  it("keeps the button while an empty My Workspace is the one on screen", async () => {
+    await withHide(true, async () => {
+      seed({ lastWorkspace: "my" });
+      const el = mountPanel();
+      await waitFor(() => expect(frame(el)).toHaveAttribute("data-workspace", "my"));
+      await waitFor(() => expect(myButton(el)).toHaveAttribute("aria-current", "page"));
+    });
+  });
+});
+
 describe("My Workspace", () => {
   it("starts empty with a hint on how to add windows", async () => {
     seed({ lastWorkspace: "my" });

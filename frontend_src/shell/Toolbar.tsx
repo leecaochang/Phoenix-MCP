@@ -165,11 +165,13 @@ function ToolRow({ registry, workspace, order, groups }: { registry: ToolRegistr
   );
 }
 
-export function Toolbar({ controller, shellRoot, env, state, onChange, documentation, onAgentChat, options }: {
+export function Toolbar({ controller, shellRoot, env, state, onChange, documentation, onAgentChat, options, myEmpty = false }: {
   /** The visible workspace's controller; absent in the phone stack. */
   controller: WorkspaceController | null;
   /** Workspace Options for the phone stack, which has no controller. */
   options?: () => MenuEntry[];
+  /** Whether the viewer has added no window to My Workspace. */
+  myEmpty?: boolean;
   shellRoot: RefObject<HTMLElement | null>;
   env: Env;
   state: ToolbarState;
@@ -355,7 +357,9 @@ export function Toolbar({ controller, shellRoot, env, state, onChange, documenta
             {d.narrow && <ha-menu-button ref={menuRef as RefObject<HTMLElement>} />}
             {!collapsed && (
               <nav className="phx-toolbar-nav" aria-label={t("shell.sectionsAria")}>
-                {WORKSPACE_IDS.filter((id) => workspaceEnabled(id, d.settings)).map((id) => {
+                {WORKSPACE_IDS.filter((id) => workspaceEnabled(id, d.settings)
+                  // An empty My Workspace can leave the toolbar, though never while it is the one shown.
+                  && !(id === "my" && myEmpty && d.settings?.hide_empty_my_workspace && d.workspace !== "my")).map((id) => {
                   const def = WORKSPACES[id];
                   const active = d.workspace === id;
                   const count = id === "approvals" ? d.pendingCount : id === "health" ? health?.highCount ?? 0 : 0;

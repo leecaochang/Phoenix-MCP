@@ -165,6 +165,8 @@ export interface GlobalSettings {
   audit_flush_interval: number;
   audit_log_maxlen: number;
   rule_buttons_enabled: boolean;
+  /** Leave My Workspace off the toolbar while the viewer has added no window to it. */
+  hide_empty_my_workspace?: boolean;
   access_key_presets_enabled: boolean;
   agentcli_memory_chars: number;
   agentcli_max_iterations: number;

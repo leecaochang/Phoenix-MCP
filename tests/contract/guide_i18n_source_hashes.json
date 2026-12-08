@@ -48,7 +48,7 @@
       "topic.adminApiHealth": "9da7fb2f65f8/d6d543e54df0",
       "topic.adminApiKeys": "380cc03fbad9/6f16a114a90c",
       "topic.adminApiProviders": "4d02814a3ca3/5116144e8ec2",
-      "topic.adminApiSettings": "ad805e3120e0/a9cfb8435fc1",
+      "topic.adminApiSettings": "1808f85e8449/30dc2e4777df",
       "topic.agentChatStorage": "b4c919448156/919a9b4c9e27",
       "topic.agentEndpoints": "65058af69c30/92876fd13b1a",
       "topic.aiProviders": "9bf3eee0c4c4/ce0bea8fa860",
@@ -112,7 +112,7 @@
       "window.requestDetails": "760c83133857/89e8bb5d8d9e",
       "window.review": "b5e6ff88f3b6/d82201a43baf",
       "window.settingsChat": "b7a66efb9f5a/4b2bdf0b9b20",
-      "window.settingsGeneral": "52b99aa3bb72/233625ef5b6a",
+      "window.settingsGeneral": "73975cac6e5e/02a1feead330",
       "window.settingsHealth": "32439d30ab78/49e6d45418c3",
       "window.settingsHome": "45e4408feab7/fc1f4117542f",
       "window.settingsLogs": "0105483b4e70/d70b6d8d1f7c",
@@ -133,7 +133,7 @@
       "workspace.changes": "dc52f19d06c1/a7493ea9c6ae",
       "workspace.health": "9e5d1063797d/426e6c0298fb",
       "workspace.logs": "38d75825bea1/cda327f5fa45",
-      "workspace.my": "ef2b67808703/70789be44aa4",
+      "workspace.my": "b1f57034bec8/62b9972fac07",
       "workspace.settings": "3e1ea7a394d6/1da78eb68f02"
     },
     "zh-Hant": {
@@ -144,7 +144,7 @@
       "topic.adminApiHealth": "9da7fb2f65f8/de628567efbf",
       "topic.adminApiKeys": "380cc03fbad9/c899edf1b491",
       "topic.adminApiProviders": "4d02814a3ca3/1d531fb35e43",
-      "topic.adminApiSettings": "ad805e3120e0/4c04b6e9064d",
+      "topic.adminApiSettings": "1808f85e8449/39204ce11e28",
       "topic.agentChatStorage": "b4c919448156/c37c0cfcc402",
       "topic.agentEndpoints": "65058af69c30/a3ae5383146a",
       "topic.aiProviders": "9bf3eee0c4c4/71f3adf4b5cd",
@@ -208,7 +208,7 @@
       "window.requestDetails": "760c83133857/aa626fafb13a",
       "window.review": "b5e6ff88f3b6/9ab56a4d2baf",
       "window.settingsChat": "b7a66efb9f5a/4eaab5659e03",
-      "window.settingsGeneral": "52b99aa3bb72/1c95341971b9",
+      "window.settingsGeneral": "73975cac6e5e/211c87e7afe1",
       "window.settingsHealth": "32439d30ab78/2be1422f03a7",
       "window.settingsHome": "45e4408feab7/0bd3e47538da",
       "window.settingsLogs": "0105483b4e70/14a4bbd318d0",
@@ -229,7 +229,7 @@
       "workspace.changes": "dc52f19d06c1/6bbbfe6ddb23",
       "workspace.health": "9e5d1063797d/43ac2db5da71",
       "workspace.logs": "38d75825bea1/6dc20f54fe6b",
-      "workspace.my": "ef2b67808703/658f63889042",
+      "workspace.my": "b1f57034bec8/4aa41d61d6a5",
       "workspace.settings": "3e1ea7a394d6/bc64015918e0"
     }
   }

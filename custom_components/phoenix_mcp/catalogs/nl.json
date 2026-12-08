@@ -1915,9 +1915,7 @@
       "dataCard": "Gegevensbeheer",
       "flushIntervalHelp": "Bepaalt hoe vaak Phoenix MCP het auditlogboek opslaat.",
       "flushIntervalLabel": "Interval voor wegschrijven auditlogboek",
-      "infoGithubLink": "GitHub-repository",
       "infoEditionLabel": "Editie:",
-      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace-editie",
       "infoJsBuildLabel": "JS-build:",
       "infoMinHaLabel": "Minimale Home Assistant-versie:",
       "infoStorageNote": "Back-ups van Home Assistant bevatten de gegevens van Phoenix MCP, inclusief API-sleutels van providers.",
@@ -1925,6 +1923,8 @@
       "injectHelp": "Voeg vangrailknoppen toe aan de eigen pagina's van Home Assistant. Standaard uit.",
       "injectLabel": "Vangrailknoppen in context",
       "injectUnavailable": "Uitgeschakeld tot je de pagina opnieuw laadt, omdat de vangrailknoppen op een Home Assistant-pagina zijn mislukt. Als dit blijft gebeuren, is mogelijk een update van Phoenix MCP nodig.",
+      "hideEmptyMyLabel": "Mijn werkruimte verbergen als die leeg is",
+      "hideEmptyMyHelp": "Houd Mijn werkruimte van de werkbalk tot je er een venster aan toevoegt. Standaard uit.",
       "killSwitchActiveAria": "Noodstop actief. Agentverzoeken worden geweigerd",
       "killSwitchActiveHelp": "Schakel uit om agents weer te laten verbinden.",
       "killSwitchActiveLabel": "Noodstop actief. Agentverzoeken worden geweigerd",
@@ -2142,7 +2142,6 @@
       "privacySectionHelp": "Toon of verberg de instellingen voor wat de logboeken vastleggen over entiteiten en clients.",
       "haNotificationsHelp": "Toon of verberg de instellingen voor wanneer Phoenix MCP je een Home Assistant-melding stuurt.",
       "aboutHelp": "Toon of verberg details over Phoenix MCP.",
-      "githubHelp": "Open de broncode en issuetracker van Phoenix MCP op GitHub in een nieuw tabblad.",
       "proEditionHelp": "Open Phoenix MCP Pro op GitHub in een nieuw tabblad.",
       "marketplaceEditionHelp": "Open de Marketplace-editie van Phoenix MCP op GitHub in een nieuw tabblad.",
       "showSecret": "Sleutel tonen",
@@ -2212,7 +2211,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation is niet langer de standaard",
       "aiDecisionsNeedsProvider": "Kies eerst een beslissingsprovider in {window}.",
       "wipeRulesLabel": "Vangrails verwijderen",
-      "wipeRulesHelp": "Verwijder alle vangrails. Dit kan niet ongedaan worden gemaakt."
+      "wipeRulesHelp": "Verwijder alle vangrails. Dit kan niet ongedaan worden gemaakt.",
+      "infoAlsoAvailable": "Ook beschikbaar:"
     },
     "approvalSummary": {
       "action.optionalReason": "Optionele reden",

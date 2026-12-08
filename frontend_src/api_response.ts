@@ -47,7 +47,7 @@ export function validApiResponse(path: string, method: string, value: unknown): 
       && records(value.events) && value.events.every(row => typeof row.kind === "string" && typeof row.timestamp === "string");
   }
   if (route === "/settings") {
-    for (const key of ["kill_switch", "disable_all_logging", "log_allowed", "log_denied", "access_key_presets_enabled", "rule_buttons_enabled", "agentcli_global", "conversation_log_enabled"]) {
+    for (const key of ["kill_switch", "disable_all_logging", "log_allowed", "log_denied", "access_key_presets_enabled", "rule_buttons_enabled", "hide_empty_my_workspace", "agentcli_global", "conversation_log_enabled"]) {
       if (key in value && typeof value[key] !== "boolean") return false;
     }
   }

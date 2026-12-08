@@ -2404,9 +2404,7 @@
       "homeFocused": "Kotiin keskittyvä",
       "homeFocusedAria": "{surface} kotiin keskittyvä tila",
       "homeFocusedHelp": "Pyydä mallia torjumaan pyynnöt, jotka eivät koske kotiasi. Oletuksena pois päältä.",
-      "infoGithubLink": "GitHub-varasto",
       "infoEditionLabel": "Painos:",
-      "infoMarketplaceEditionLink": "Phoenix MCP:n Marketplace-painos",
       "infoJsBuildLabel": "JS-koontiversio:",
       "infoMinHaLabel": "Home Assistantin vähimmäisversio:",
       "infoStorageNote": "Home Assistantin varmuuskopiot sisältävät Phoenix MCP:n tiedot, myös palveluntarjoajien API-avaimet.",
@@ -2414,6 +2412,8 @@
       "injectHelp": "Lisää suojakaidepainikkeet Home Assistantin omille sivuille. Oletuksena pois päältä.",
       "injectLabel": "Suojakaidepainikkeet kontekstissa",
       "injectUnavailable": "Poissa käytöstä, kunnes lataat sivun uudelleen, koska suojakaidepainikkeet epäonnistuivat Home Assistant -sivulla. Jos tämä toistuu, Phoenix MCP -päivitys voi olla tarpeen.",
+      "hideEmptyMyLabel": "Piilota Oma työtila, kun se on tyhjä",
+      "hideEmptyMyHelp": "Pidä Oma työtila poissa työkalupalkista, kunnes lisäät siihen ikkunan. Oletuksena pois päältä.",
       "killSwitchActiveAria": "Hätäkatkaisu on aktiivinen. Agenttipyynnöt torjutaan",
       "killSwitchActiveHelp": "Poista käytöstä, jotta agentit voivat taas yhdistää.",
       "killSwitchActiveLabel": "Hätäkatkaisu on aktiivinen. Agenttipyynnöt torjutaan",
@@ -2600,7 +2600,6 @@
       "privacySectionHelp": "Näytä tai piilota asetukset, jotka määrittävät, mitä lokit kirjaavat entiteeteistä ja asiakasohjelmista.",
       "haNotificationsHelp": "Näytä tai piilota asetukset, jotka määrittävät, milloin Phoenix MCP lähettää sinulle Home Assistant -ilmoituksen.",
       "aboutHelp": "Näytä tai piilota Phoenix MCP:n tiedot.",
-      "githubHelp": "Avaa Phoenix MCP:n lähdekoodi ja vikaseuranta GitHubissa uudessa välilehdessä.",
       "proEditionHelp": "Avaa Phoenix MCP Pro GitHubissa uudessa välilehdessä.",
       "marketplaceEditionHelp": "Avaa Phoenix MCP:n Marketplace-painos GitHubissa uudessa välilehdessä.",
       "colorThemeLabel": "Väriteema",
@@ -2681,7 +2680,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation ei ole enää oletus",
       "aiDecisionsNeedsProvider": "Valitse ensin päätöstarjoaja kohdassa {window}.",
       "wipeRulesLabel": "Poista suojakaiteet",
-      "wipeRulesHelp": "Poista kaikki suojakaiteet. Tätä ei voi kumota."
+      "wipeRulesHelp": "Poista kaikki suojakaiteet. Tätä ei voi kumota.",
+      "infoAlsoAvailable": "Saatavilla myös:"
     },
     "shell": {
       "agentChat": "Agent Chat",

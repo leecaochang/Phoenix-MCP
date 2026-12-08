@@ -2404,9 +2404,7 @@
       "homeFocused": "Hjemmefokusert",
       "homeFocusedAria": "Hjemmefokusert modus for {surface}",
       "homeFocusedHelp": "Be modellen avslå forespørsler som ikke handler om hjemmet ditt. Av som standard.",
-      "infoGithubLink": "GitHub-repositorium",
       "infoEditionLabel": "Utgave:",
-      "infoMarketplaceEditionLink": "Phoenix MCP Marketplace-utgave",
       "infoJsBuildLabel": "JS-bygg:",
       "infoMinHaLabel": "Minimum Home Assistant-versjon:",
       "infoStorageNote": "Sikkerhetskopier av Home Assistant inkluderer dataene til Phoenix MCP, også API-nøkler for leverandører.",
@@ -2414,6 +2412,8 @@
       "injectHelp": "Legg til rekkverksknapper på Home Assistants egne sider. Av som standard.",
       "injectLabel": "Kontekstuelle rekkverksknapper",
       "injectUnavailable": "Slått av til du laster inn siden på nytt, fordi rekkverksknappene feilet på en Home Assistant-side. Hvis dette fortsetter å skje, kan det trengs en Phoenix MCP-oppdatering.",
+      "hideEmptyMyLabel": "Skjul Mitt arbeidsområde når det er tomt",
+      "hideEmptyMyHelp": "Hold Mitt arbeidsområde borte fra verktøylinjen til du legger til et vindu i det. Av som standard.",
       "killSwitchActiveAria": "Nødstoppen er aktiv. Agentforespørsler avslås",
       "killSwitchActiveHelp": "Slå av for å la agenter koble til igjen.",
       "killSwitchActiveLabel": "Nødstoppen er aktiv. Agentforespørsler avslås",
@@ -2611,7 +2611,6 @@
       "privacySectionHelp": "Vis eller skjul innstillingene for hva loggene registrerer om entiteter og klienter.",
       "haNotificationsHelp": "Vis eller skjul innstillingene for når Phoenix MCP sender deg et Home Assistant-varsel.",
       "aboutHelp": "Vis eller skjul detaljer om Phoenix MCP.",
-      "githubHelp": "Åpne kildekoden og saksoversikten for Phoenix MCP på GitHub i en ny fane.",
       "proEditionHelp": "Åpne Phoenix MCP Pro på GitHub i en ny fane.",
       "marketplaceEditionHelp": "Åpne Marketplace-utgaven av Phoenix MCP på GitHub i en ny fane.",
       "showSecret": "Vis nøkkel",
@@ -2681,7 +2680,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation er ikke lenger standard",
       "aiDecisionsNeedsProvider": "Velg en beslutningsleverandør i {window} først.",
       "wipeRulesLabel": "Slett rekkverk",
-      "wipeRulesHelp": "Slett alle rekkverk. Dette kan ikke angres."
+      "wipeRulesHelp": "Slett alle rekkverk. Dette kan ikke angres.",
+      "infoAlsoAvailable": "Også tilgjengelig:"
     },
     "shell": {
       "agentChat": "Agent Chat",

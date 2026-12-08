@@ -1945,9 +1945,7 @@
       "dataCard": "Zarządzanie danymi",
       "flushIntervalHelp": "Określa, jak często Phoenix MCP zapisuje dziennik audytu.",
       "flushIntervalLabel": "Interwał zapisu dziennika audytu",
-      "infoGithubLink": "Repozytorium GitHub",
       "infoEditionLabel": "Wydanie:",
-      "infoMarketplaceEditionLink": "Wydanie Marketplace Phoenix MCP",
       "infoJsBuildLabel": "Kompilacja JS:",
       "infoMinHaLabel": "Minimalna wersja Home Assistant:",
       "infoStorageNote": "Kopie zapasowe Home Assistant zawierają dane Phoenix MCP, w tym klucze API dostawców.",
@@ -1955,6 +1953,8 @@
       "injectHelp": "Dodaj przyciski barier ochronnych do stron Home Assistant. Domyślnie wyłączone.",
       "injectLabel": "Przyciski barier ochronnych w kontekście",
       "injectUnavailable": "Wyłączono do czasu ponownego wczytania strony, ponieważ przyciski barier ochronnych zawiodły na stronie Home Assistant. Jeśli to się powtarza, może być potrzebna aktualizacja Phoenix MCP.",
+      "hideEmptyMyLabel": "Ukryj Mój obszar roboczy, gdy jest pusty",
+      "hideEmptyMyHelp": "Nie pokazuj Mojego obszaru roboczego na pasku narzędzi, dopóki nie dodasz do niego okna. Domyślnie wyłączone.",
       "killSwitchActiveAria": "Wyłącznik awaryjny aktywny. Żądania agentów są odrzucane",
       "killSwitchActiveHelp": "Wyłącz, aby agenci mogli znowu się łączyć.",
       "killSwitchActiveLabel": "Wyłącznik awaryjny aktywny. Żądania agentów są odrzucane",
@@ -2163,7 +2163,6 @@
       "privacySectionHelp": "Pokaż lub ukryj ustawienia tego, co dzienniki zapisują o encjach i klientach.",
       "haNotificationsHelp": "Pokaż lub ukryj ustawienia tego, kiedy Phoenix MCP wysyła Ci powiadomienie Home Assistant.",
       "aboutHelp": "Pokaż lub ukryj szczegóły o Phoenix MCP.",
-      "githubHelp": "Otwórz kod źródłowy i system zgłoszeń Phoenix MCP na GitHub w nowej karcie.",
       "proEditionHelp": "Otwórz Phoenix MCP Pro na GitHub w nowej karcie.",
       "marketplaceEditionHelp": "Otwórz wydanie Marketplace Phoenix MCP na GitHub w nowej karcie.",
       "colorThemeLabel": "Motyw kolorów",
@@ -2244,7 +2243,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation nie jest już domyślną encją",
       "aiDecisionsNeedsProvider": "Najpierw wybierz dostawcę decyzji w {window}.",
       "wipeRulesLabel": "Usuń bariery ochronne",
-      "wipeRulesHelp": "Usuń wszystkie bariery ochronne. Tego nie można cofnąć."
+      "wipeRulesHelp": "Usuń wszystkie bariery ochronne. Tego nie można cofnąć.",
+      "infoAlsoAvailable": "Dostępne również:"
     },
     "approvalSummary": {
       "action.optionalReason": "Opcjonalny powód",

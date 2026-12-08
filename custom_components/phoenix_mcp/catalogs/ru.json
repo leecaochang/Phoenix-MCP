@@ -1963,9 +1963,7 @@
       "dataCard": "Управление данными",
       "flushIntervalHelp": "Задаёт, как часто Phoenix MCP сохраняет журнал аудита.",
       "flushIntervalLabel": "Интервал сброса журнала аудита",
-      "infoGithubLink": "Репозиторий GitHub",
       "infoEditionLabel": "Редакция:",
-      "infoMarketplaceEditionLink": "Редакция Phoenix MCP для Marketplace",
       "infoJsBuildLabel": "Сборка JS:",
       "infoMinHaLabel": "Минимальная версия Home Assistant:",
       "infoStorageNote": "Резервные копии Home Assistant включают данные Phoenix MCP, в том числе ключи API провайдеров.",
@@ -1973,6 +1971,8 @@
       "injectHelp": "Добавить кнопки защитных барьеров на собственные страницы Home Assistant. По умолчанию выключено.",
       "injectLabel": "Контекстные кнопки защитных барьеров",
       "injectUnavailable": "Отключено до перезагрузки страницы, поскольку кнопки защитных барьеров дали сбой на странице Home Assistant. Если это повторяется, может потребоваться обновление Phoenix MCP.",
+      "hideEmptyMyLabel": "Скрывать «Моя рабочая область», если она пуста",
+      "hideEmptyMyHelp": "Не показывать «Моя рабочая область» на панели инструментов, пока вы не добавите в неё окно. По умолчанию выключено.",
       "killSwitchActiveAria": "Аварийный выключатель активен. Запросы агентов отклоняются",
       "killSwitchActiveHelp": "Выключите, чтобы агенты снова могли подключаться.",
       "killSwitchActiveLabel": "Аварийный выключатель активен. Запросы агентов отклоняются",
@@ -2181,7 +2181,6 @@
       "privacySectionHelp": "Показать или скрыть настройки того, что журналы записывают об объектах и клиентах.",
       "haNotificationsHelp": "Показать или скрыть настройки того, когда Phoenix MCP отправляет вам уведомление Home Assistant.",
       "aboutHelp": "Показать или скрыть сведения о Phoenix MCP.",
-      "githubHelp": "Открыть исходный код и трекер задач Phoenix MCP на GitHub в новой вкладке.",
       "proEditionHelp": "Открыть Phoenix MCP Pro на GitHub в новой вкладке.",
       "marketplaceEditionHelp": "Открыть редакцию Phoenix MCP для Marketplace на GitHub в новой вкладке.",
       "colorThemeLabel": "Цветовая тема",
@@ -2262,7 +2261,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation больше не используется по умолчанию",
       "aiDecisionsNeedsProvider": "Сначала выберите провайдера решений в разделе «{window}».",
       "wipeRulesLabel": "Удалить защитные барьеры",
-      "wipeRulesHelp": "Удалить все защитные барьеры. Это нельзя отменить."
+      "wipeRulesHelp": "Удалить все защитные барьеры. Это нельзя отменить.",
+      "infoAlsoAvailable": "Также доступно:"
     },
     "shell": {
       "agentChat": "Agent Chat",

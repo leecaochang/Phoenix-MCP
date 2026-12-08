@@ -1142,9 +1142,7 @@
       "dataCard": "Gestion des données",
       "flushIntervalHelp": "Définit la fréquence à laquelle Phoenix MCP enregistre le journal d’audit.",
       "flushIntervalLabel": "Intervalle de vidage du journal d'audit",
-      "infoGithubLink": "Dépôt GitHub",
       "infoEditionLabel": "Édition :",
-      "infoMarketplaceEditionLink": "Édition Marketplace de Phoenix MCP",
       "infoJsBuildLabel": "Build JS :",
       "infoMinHaLabel": "Version minimale de Home Assistant :",
       "infoStorageNote": "Les données de Phoenix MCP, clés d’API des fournisseurs comprises, figurent dans les sauvegardes de Home Assistant.",
@@ -1152,6 +1150,8 @@
       "injectHelp": "Ajoutez des boutons de garde-fou aux pages de Home Assistant. Désactivé par défaut.",
       "injectLabel": "Boutons de garde-fou contextuels",
       "injectUnavailable": "Désactivé jusqu'au rechargement de la page, car les boutons de garde-fou ont échoué sur une page Home Assistant. Si cela se reproduit, une mise à jour de Phoenix MCP peut être nécessaire.",
+      "hideEmptyMyLabel": "Masquer Mon espace de travail s’il est vide",
+      "hideEmptyMyHelp": "Masquez Mon espace de travail dans la barre d’outils tant que vous n’y avez ajouté aucune fenêtre. Désactivé par défaut.",
       "killSwitchActiveAria": "Coupe-circuit actif. Les demandes des agents sont refusées",
       "killSwitchActiveHelp": "Désactivez-le pour permettre de nouveau aux agents de se connecter.",
       "killSwitchActiveLabel": "Coupe-circuit actif. Les demandes des agents sont refusées",
@@ -1369,7 +1369,6 @@
       "privacySectionHelp": "Affichez ou masquez les réglages de ce que les journaux enregistrent sur les entités et les appelants.",
       "haNotificationsHelp": "Affichez ou masquez les réglages qui déterminent quand Phoenix MCP vous envoie une notification Home Assistant.",
       "aboutHelp": "Affichez ou masquez les détails sur Phoenix MCP.",
-      "githubHelp": "Ouvrez le code source et le suivi des problèmes de Phoenix MCP sur GitHub dans un nouvel onglet.",
       "proEditionHelp": "Ouvrez Phoenix MCP Pro sur GitHub dans un nouvel onglet.",
       "marketplaceEditionHelp": "Ouvrez l’édition Marketplace de Phoenix MCP sur GitHub dans un nouvel onglet.",
       "showSecret": "Afficher la clé",
@@ -1439,7 +1438,8 @@
       "aiImageDefaultClearedToast": "Phoenix MCP Image Generation n’est plus l’entité par défaut",
       "aiDecisionsNeedsProvider": "Choisissez d’abord un fournisseur de décisions dans {window}.",
       "wipeRulesLabel": "Supprimer les garde-fous",
-      "wipeRulesHelp": "Supprimez tous les garde-fous. Action irréversible."
+      "wipeRulesHelp": "Supprimez tous les garde-fous. Action irréversible.",
+      "infoAlsoAvailable": "Également disponible :"
     },
     "agentchat": {
       "accessKey": "Clé d’accès",
