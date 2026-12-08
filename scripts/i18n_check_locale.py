@@ -299,6 +299,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.perms.colType",  # "Type"
         "panel.routing.accountModel",  # "Model for {name}", correct Danish with the placeholder kept
         "panel.selectBy.integration",  # "Integration"
+        "panel.rules.levelIntegration",  # "Integration"
         "panel.selectBy.label",  # "Label"
         "panel.settings.model",  # "Model"
         "panel.wizard.agentTablist",  # "Agent"
@@ -364,6 +365,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.common.diff",                   # "Diff"
         "panel.perms.colName",                 # "Name"
         "panel.selectBy.integration",          # "Integration"
+        "panel.rules.levelIntegration",          # "Integration"
         "panel.selectBy.label",                # "Label"
         "panel.accessKeys.cardPersona",            # "Persona"
         "panel.accessKeys.colName",                # "Name"
@@ -780,6 +782,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.changes.typeBlueprint",  # "Blueprint", Home Assistant's own Swedish term
         "panel.common.diff",  # "Diff"
         "panel.selectBy.integration",  # "Integration"
+        "panel.rules.levelIntegration",  # "Integration"
         "panel.settings.agentcliRegion",  # "Region"
         "panel.settings.agentcliRegionGlobal",  # "Global"
         "panel.wizard.agentTablist",  # "Agent"

@@ -2975,7 +2975,8 @@
       "windowMenu": "Fönstermeny",
       "singleColumn": "En kolumn",
       "textOnly": "Endast text",
-      "guardrails": "Skyddsräcken"
+      "guardrails": "Skyddsräcken",
+      "guardrailList": "Dina skyddsräcken"
     },
     "notifications": {
       "title": "Aviseringar",
@@ -3324,6 +3325,7 @@
       "ruleReadOnly": "Låt agenter läsa detta men inte ändra det.",
       "ruleHide": "Dölj detta för agenter så att de inte kan läsa eller ändra det.",
       "ruleFilter": "Visa bara de skyddsräckesrader som matchar namnet eller ID:t du skriver.",
+      "ruleListRow": "Hitta det här objektet i fönstret Skyddsräcken.",
       "ruleGroupBy": "Välj hur listan över skyddsräcken grupperas.",
       "rulesVerdict": "Visa varför skyddsräckena fattade sitt beslut om den här begäran.",
       "wsGuardrails": "Ange de skyddsräcken som varje agent följer, oavsett vad dess åtkomstnyckel tillåter."
@@ -4447,7 +4449,10 @@
       "noIntegration": "Ingen integration",
       "loadFailed": "Skyddsräckena kunde inte läsas in.",
       "saveFailed": "Skyddsräcket kunde inte sparas.",
-      "unreadableBanner": "Phoenix MCP kan inte läsa skyddsräckesfilen, så alla entiteter är dolda för agenter tills den har reparerats. Kontrollera Home Assistant-loggen."
+      "unreadableBanner": "Phoenix MCP kan inte läsa skyddsräckesfilen, så alla entiteter är dolda för agenter tills den har reparerats. Kontrollera Home Assistant-loggen.",
+      "levelIntegration": "Integration",
+      "colGuardrail": "Skyddsräcke",
+      "listEmpty": "Inga skyddsräcken är satta, så varje åtkomstnyckel avgör ensam vad agenter kan göra."
     }
   },
   "voice": {

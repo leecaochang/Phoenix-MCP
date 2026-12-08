@@ -746,7 +746,8 @@
       "vertical": "Vertical",
       "verticalScrolling": "Vertical Scrolling",
       "windowMenu": "Window Menu",
-      "guardrails": "Guardrails"
+      "guardrails": "Guardrails",
+      "guardrailList": "Your Guardrails"
     },
     "notifications": {
       "title": "Notifications",
@@ -1095,6 +1096,7 @@
       "ruleReadOnly": "Let agents read this but not change it.",
       "ruleHide": "Hide this from agents so they can't read or change it.",
       "ruleFilter": "Show only the guardrail rows that match the name or ID you enter.",
+      "ruleListRow": "Find this item in the Guardrails window.",
       "ruleGroupBy": "Choose how the guardrail list is grouped.",
       "rulesVerdict": "Show why the guardrails reached their decision on this request.",
       "wsGuardrails": "Set the guardrails every agent follows, whatever its access key allows."
@@ -4427,6 +4429,7 @@
     },
     "rules": {
       "levelArea": "Area",
+      "levelIntegration": "Integration",
       "modeConfirm": "Confirm",
       "modeReadOnly": "Read-Only",
       "windowTitle": "Guardrail for {name}",
@@ -4460,7 +4463,9 @@
       "noIntegration": "No Integration",
       "loadFailed": "The guardrails could not be loaded.",
       "saveFailed": "The guardrail could not be saved.",
-      "unreadableBanner": "Phoenix MCP can't read the guardrails file, so every entity is hidden from agents until it's repaired. Check the Home Assistant log."
+      "unreadableBanner": "Phoenix MCP can't read the guardrails file, so every entity is hidden from agents until it's repaired. Check the Home Assistant log.",
+      "colGuardrail": "Guardrail",
+      "listEmpty": "No guardrails are set, so each access key alone decides what agents can do."
     }
   },
   "notification": {

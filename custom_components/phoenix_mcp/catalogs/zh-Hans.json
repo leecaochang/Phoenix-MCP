@@ -2969,7 +2969,8 @@
       "windowMenu": "窗口菜单",
       "singleColumn": "单列",
       "textOnly": "仅文字",
-      "guardrails": "护栏"
+      "guardrails": "护栏",
+      "guardrailList": "你的护栏"
     },
     "notifications": {
       "title": "通知",
@@ -3318,6 +3319,7 @@
       "ruleReadOnly": "让智能体可以读取此项，但不能更改。",
       "ruleHide": "对智能体隐藏此项，使其无法读取或更改。",
       "ruleFilter": "只显示与你输入的名称或 ID 匹配的护栏行。",
+      "ruleListRow": "在护栏窗口中找到此项。",
       "ruleGroupBy": "选择护栏列表的分组方式。",
       "rulesVerdict": "显示护栏对此请求作出该决定的原因。",
       "wsGuardrails": "设置每个智能体都要遵守的护栏，无论其访问密钥允许什么。"
@@ -4441,7 +4443,10 @@
       "noIntegration": "无集成",
       "loadFailed": "无法加载护栏。",
       "saveFailed": "无法保存护栏。",
-      "unreadableBanner": "Phoenix MCP 无法读取护栏文件，因此在修复之前，所有实体对智能体都是隐藏的。请查看 Home Assistant 日志。"
+      "unreadableBanner": "Phoenix MCP 无法读取护栏文件，因此在修复之前，所有实体对智能体都是隐藏的。请查看 Home Assistant 日志。",
+      "levelIntegration": "集成",
+      "colGuardrail": "护栏设置",
+      "listEmpty": "尚未设置护栏，因此智能体能做什么只由各个访问密钥决定。"
     }
   },
   "notification": {

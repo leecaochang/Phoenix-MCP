@@ -2969,7 +2969,8 @@
       "windowMenu": "Menú de la ventana",
       "singleColumn": "Una sola columna",
       "textOnly": "Solo texto",
-      "guardrails": "Barreras de protección"
+      "guardrails": "Barreras de protección",
+      "guardrailList": "Tus barreras de protección"
     },
     "notifications": {
       "title": "Notificaciones",
@@ -3318,6 +3319,7 @@
       "ruleReadOnly": "Permite que los agentes lean esto, pero no que lo cambien.",
       "ruleHide": "Oculta esto a los agentes para que no puedan leerlo ni cambiarlo.",
       "ruleFilter": "Muestra solo las filas de barreras de protección que coinciden con el nombre o ID que escribes.",
+      "ruleListRow": "Busca este elemento en la ventana Barreras de protección.",
       "ruleGroupBy": "Elige cómo se agrupa la lista de barreras de protección.",
       "rulesVerdict": "Muestra por qué las barreras de protección tomaron su decisión sobre esta solicitud.",
       "wsGuardrails": "Define las barreras de protección que sigue cada agente, permita lo que permita su clave de acceso."
@@ -4441,7 +4443,10 @@
       "noIntegration": "Sin integración",
       "loadFailed": "No se pudieron cargar las barreras de protección.",
       "saveFailed": "No se pudo guardar la barrera de protección.",
-      "unreadableBanner": "Phoenix MCP no puede leer el archivo de barreras de protección, así que todas las entidades están ocultas para los agentes hasta que se repare. Revisa el registro de Home Assistant."
+      "unreadableBanner": "Phoenix MCP no puede leer el archivo de barreras de protección, así que todas las entidades están ocultas para los agentes hasta que se repare. Revisa el registro de Home Assistant.",
+      "levelIntegration": "Integración",
+      "colGuardrail": "Barrera de protección",
+      "listEmpty": "No hay barreras de protección, así que cada clave de acceso decide por sí sola lo que pueden hacer los agentes."
     }
   },
   "notification": {

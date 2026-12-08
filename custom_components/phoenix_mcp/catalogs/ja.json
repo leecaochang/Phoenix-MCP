@@ -2969,7 +2969,8 @@
       "windowMenu": "ウィンドウメニュー",
       "singleColumn": "一列表示",
       "textOnly": "テキストのみ",
-      "guardrails": "ガードレール"
+      "guardrails": "ガードレール",
+      "guardrailList": "設定したガードレール"
     },
     "notifications": {
       "title": "通知",
@@ -3318,6 +3319,7 @@
       "ruleReadOnly": "エージェントがこれを読み取れるようにしますが、変更はできません。",
       "ruleHide": "これをエージェントから隠し、読み取りも変更もできないようにします。",
       "ruleFilter": "入力した名前または ID に一致するガードレールの行だけを表示します。",
+      "ruleListRow": "この項目をガードレールウィンドウで表示します。",
       "ruleGroupBy": "ガードレール一覧のグループ分けの方法を選びます。",
       "rulesVerdict": "このリクエストについてガードレールがその判断に至った理由を表示します。",
       "wsGuardrails": "アクセスキーが何を許可していても、すべてのエージェントが従うガードレールを設定します。"
@@ -4441,7 +4443,10 @@
       "noIntegration": "統合なし",
       "loadFailed": "ガードレールを読み込めませんでした。",
       "saveFailed": "ガードレールを保存できませんでした。",
-      "unreadableBanner": "Phoenix MCP がガードレールファイルを読み取れないため、修復されるまですべてのエンティティはエージェントから非表示になります。Home Assistant のログを確認してください。"
+      "unreadableBanner": "Phoenix MCP がガードレールファイルを読み取れないため、修復されるまですべてのエンティティはエージェントから非表示になります。Home Assistant のログを確認してください。",
+      "levelIntegration": "統合",
+      "colGuardrail": "ガードレール設定",
+      "listEmpty": "ガードレールが設定されていないため、エージェントにできることは各アクセスキーだけで決まります。"
     }
   },
   "notification": {

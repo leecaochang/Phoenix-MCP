@@ -2969,7 +2969,8 @@
       "windowMenu": "Menu de la fenêtre",
       "singleColumn": "Une seule colonne",
       "textOnly": "Texte seul",
-      "guardrails": "Garde-fous"
+      "guardrails": "Garde-fous",
+      "guardrailList": "Vos garde-fous"
     },
     "notifications": {
       "title": "Notifications",
@@ -3318,6 +3319,7 @@
       "ruleReadOnly": "Laissez les agents lire ceci, sans le modifier.",
       "ruleHide": "Masquez ceci aux agents pour qu’ils ne puissent ni le lire ni le modifier.",
       "ruleFilter": "Affichez seulement les lignes de garde-fous qui correspondent au nom ou à l’ID saisi.",
+      "ruleListRow": "Trouvez cet élément dans la fenêtre Garde-fous.",
       "ruleGroupBy": "Choisissez comment regrouper la liste des garde-fous.",
       "rulesVerdict": "Affichez pourquoi les garde-fous ont pris leur décision sur cette demande.",
       "wsGuardrails": "Définissez les garde-fous que suit chaque agent, quoi que permette sa clé d’accès."
@@ -4441,7 +4443,10 @@
       "noIntegration": "Aucune intégration",
       "loadFailed": "Impossible de charger les garde-fous.",
       "saveFailed": "Impossible d’enregistrer le garde-fou.",
-      "unreadableBanner": "Phoenix MCP ne peut pas lire le fichier des garde-fous : chaque entité est donc masquée aux agents jusqu’à sa réparation. Consultez le journal de Home Assistant."
+      "unreadableBanner": "Phoenix MCP ne peut pas lire le fichier des garde-fous : chaque entité est donc masquée aux agents jusqu’à sa réparation. Consultez le journal de Home Assistant.",
+      "levelIntegration": "Intégration",
+      "colGuardrail": "Garde-fou",
+      "listEmpty": "Aucun garde-fou n’est défini : chaque clé d’accès décide seule de ce que les agents peuvent faire."
     }
   },
   "notification": {

@@ -1918,6 +1918,8 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 .rule-note-read_only { color: var(--phx-read); }
 .rule-note-hide { color: var(--phx-error); }
 .rule-note-inherited { color: var(--phx-text-2); }
+/* Your Guardrails: a target's name over its ID, as the Guardrails window shows them. */
+.rule-list-name { display: flex; flex-direction: column; min-width: 0; line-height: 1.3; }
 .rule-badge-confirm { background: var(--phx-warning-bg); color: var(--phx-warning); }
 .rule-badge-read_only { background: var(--phx-read-bg); color: var(--phx-read); }
 .rule-badge-hide { background: var(--phx-error-bg); color: var(--phx-error); }

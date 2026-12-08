@@ -2975,7 +2975,8 @@
       "windowMenu": "Ikkunan valikko",
       "singleColumn": "Yksi sarake",
       "textOnly": "Vain teksti",
-      "guardrails": "Suojakaiteet"
+      "guardrails": "Suojakaiteet",
+      "guardrailList": "Omat suojakaiteet"
     },
     "notifications": {
       "title": "Ilmoitukset",
@@ -3324,6 +3325,7 @@
       "ruleReadOnly": "Anna agenttien lukea tätä mutta ei muuttaa sitä.",
       "ruleHide": "Piilota tämä agenteilta, jotta ne eivät voi lukea tai muuttaa sitä.",
       "ruleFilter": "Näytä vain suojakaiderivit, jotka vastaavat antamaasi nimeä tai tunnusta.",
+      "ruleListRow": "Etsi tämä kohde Suojakaiteet-ikkunasta.",
       "ruleGroupBy": "Valitse, miten suojakaideluettelo ryhmitellään.",
       "rulesVerdict": "Näytä, miksi suojakaiteet päätyivät päätökseensä tässä pyynnössä.",
       "wsGuardrails": "Aseta suojakaiteet, joita jokainen agentti noudattaa, salli sen käyttöavain mitä tahansa."
@@ -4447,7 +4449,10 @@
       "noIntegration": "Ei integraatiota",
       "loadFailed": "Suojakaiteita ei voitu ladata.",
       "saveFailed": "Suojakaidetta ei voitu tallentaa.",
-      "unreadableBanner": "Phoenix MCP ei voi lukea suojakaidetiedostoa, joten jokainen entiteetti on piilotettu agenteilta, kunnes se on korjattu. Tarkista Home Assistantin loki."
+      "unreadableBanner": "Phoenix MCP ei voi lukea suojakaidetiedostoa, joten jokainen entiteetti on piilotettu agenteilta, kunnes se on korjattu. Tarkista Home Assistantin loki.",
+      "levelIntegration": "Integraatio",
+      "colGuardrail": "Suojakaide",
+      "listEmpty": "Suojakaiteita ei ole asetettu, joten kukin käyttöavain yksin ratkaisee, mitä agentit voivat tehdä."
     }
   },
   "voice": {

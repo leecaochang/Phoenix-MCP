@@ -18,6 +18,7 @@ import { ChangesListWindow, ComparisonWindow, ItemHistoryWindow } from "../views
 import { ConversationsView } from "../views/ConversationsView";
 import { HealthDetailsWindow, HealthScopeWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSummaryWindow } from "../views/HealthView";
 import { GuardrailsWindow } from "../views/GuardrailsView";
+import { GuardrailListWindow } from "../views/GuardrailListView";
 import { SETTINGS_WINDOW_TITLE_KEYS } from "./settingsIndex";
 import { OnboardingWizard } from "../views/OnboardingWizard";
 import { AgentChatSettingsWindow, AiProvidersWindow, AiTaskRoutingStatisticsWindow, ChatRoutingStatisticsWindow, GeneralSettingsWindow, HealthCheckupSettingsWindow, HomeAssistantWindow, LogsSettingsWindow, SafetyWindow, VoiceRoutingStatisticsWindow } from "../views/SettingsWindows";
@@ -57,6 +58,7 @@ export const WINDOW_TITLE_KEYS = {
   comparison: "workspace.comparison",
   itemHistory: "workspace.itemHistory",
   guardrails: "workspace.guardrails",
+  guardrailList: "workspace.guardrailList",
   auditLog: "shell.tabAudit",
   conversationLog: "conversations.title",
   logDetails: "workspace.logDetails",
@@ -233,12 +235,16 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     labelKey: "shell.tabGuardrails",
     helpKey: "help.wsGuardrails",
     icon: "guardrails",
-    windows: ["guardrails", "attention"],
-    // One window, the full workspace: the guardrail tree.
-    arrange: (_, add) => {
-      add("guardrails");
+    windows: ["guardrailList", "guardrails", "attention"],
+    // The guardrails set on the left, beside the full list on the right.
+    arrange: (api, add) => {
+      add("guardrailList");
+      add("guardrails", { referencePanel: "guardrailList", direction: "right" });
+      share(api, "guardrailList", 0.4);
     },
     fit: true,
+    // 2: Your Guardrails joined the workspace.
+    layoutVersion: 2,
   },
   logs: {
     labelKey: "workspace.logs",
@@ -611,6 +617,7 @@ export const WINDOW_CONTENT: Record<WindowId, FunctionComponent> = {
   comparison: ComparisonWindow,
   itemHistory: ItemHistoryWindow,
   guardrails: GuardrailsWindow,
+  guardrailList: GuardrailListWindow,
   auditLog: AuditLogContent,
   conversationLog: ConversationLogContent,
   settingsProviders: AiProvidersWindow,

@@ -2975,7 +2975,8 @@
       "windowMenu": "Vinduesmenu",
       "singleColumn": "Én kolonne",
       "textOnly": "Kun tekst",
-      "guardrails": "Rækværker"
+      "guardrails": "Rækværker",
+      "guardrailList": "Dine rækværker"
     },
     "notifications": {
       "title": "Notifikationer",
@@ -3324,6 +3325,7 @@
       "ruleReadOnly": "Lad agenter læse dette, men ikke ændre det.",
       "ruleHide": "Skjul dette for agenter, så de ikke kan læse eller ændre det.",
       "ruleFilter": "Vis kun de rækværksrækker, der matcher det navn eller id, du skriver.",
+      "ruleListRow": "Find dette element i vinduet Rækværker.",
       "ruleGroupBy": "Vælg, hvordan listen over rækværker grupperes.",
       "rulesVerdict": "Vis, hvorfor rækværkerne traf deres afgørelse om denne anmodning.",
       "wsGuardrails": "Angiv de rækværker, som alle agenter følger, uanset hvad deres adgangsnøgle tillader."
@@ -4447,7 +4449,10 @@
       "noIntegration": "Ingen integration",
       "loadFailed": "Rækværkerne kunne ikke indlæses.",
       "saveFailed": "Rækværket kunne ikke gemmes.",
-      "unreadableBanner": "Phoenix MCP kan ikke læse rækværksfilen, så alle entiteter er skjult for agenter, indtil den er repareret. Tjek Home Assistant-loggen."
+      "unreadableBanner": "Phoenix MCP kan ikke læse rækværksfilen, så alle entiteter er skjult for agenter, indtil den er repareret. Tjek Home Assistant-loggen.",
+      "levelIntegration": "Integration",
+      "colGuardrail": "Rækværk",
+      "listEmpty": "Ingen rækværker er sat, så hver adgangsnøgle alene bestemmer, hvad agenter kan gøre."
     }
   },
   "voice": {

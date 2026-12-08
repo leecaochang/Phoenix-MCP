@@ -2969,7 +2969,8 @@
       "windowMenu": "Menu della finestra",
       "singleColumn": "Colonna singola",
       "textOnly": "Solo testo",
-      "guardrails": "Guardrail"
+      "guardrails": "Guardrail",
+      "guardrailList": "I tuoi guardrail"
     },
     "notifications": {
       "title": "Notifiche",
@@ -3318,6 +3319,7 @@
       "ruleReadOnly": "Consenti agli agenti di leggere questo elemento, ma non di modificarlo.",
       "ruleHide": "Nascondi questo elemento agli agenti, così non possono leggerlo né modificarlo.",
       "ruleFilter": "Mostra solo le righe dei guardrail che corrispondono al nome o all'ID inserito.",
+      "ruleListRow": "Trova questo elemento nella finestra Guardrail.",
       "ruleGroupBy": "Scegli come raggruppare l'elenco dei guardrail.",
       "rulesVerdict": "Mostra perché i guardrail hanno preso la loro decisione su questa richiesta.",
       "wsGuardrails": "Imposta i guardrail che ogni agente segue, qualunque cosa consenta la sua chiave di accesso."
@@ -4441,7 +4443,10 @@
       "noIntegration": "Nessuna integrazione",
       "loadFailed": "Impossibile caricare i guardrail.",
       "saveFailed": "Impossibile salvare il guardrail.",
-      "unreadableBanner": "Phoenix MCP non riesce a leggere il file dei guardrail, quindi ogni entità è nascosta agli agenti finché non viene riparato. Controlla il registro di Home Assistant."
+      "unreadableBanner": "Phoenix MCP non riesce a leggere il file dei guardrail, quindi ogni entità è nascosta agli agenti finché non viene riparato. Controlla il registro di Home Assistant.",
+      "levelIntegration": "Integrazione",
+      "colGuardrail": "Guardrail impostato",
+      "listEmpty": "Nessun guardrail impostato, quindi solo ogni chiave di accesso decide cosa possono fare gli agenti."
     }
   },
   "notification": {

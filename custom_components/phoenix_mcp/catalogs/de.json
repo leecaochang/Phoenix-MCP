@@ -2969,7 +2969,8 @@
       "windowMenu": "Fenstermenü",
       "singleColumn": "Einspaltig",
       "textOnly": "Nur Text",
-      "guardrails": "Leitplanken"
+      "guardrails": "Leitplanken",
+      "guardrailList": "Deine Leitplanken"
     },
     "notifications": {
       "title": "Benachrichtigungen",
@@ -3318,6 +3319,7 @@
       "ruleReadOnly": "Agenten dies lesen, aber nicht ändern lassen.",
       "ruleHide": "Dies vor Agenten ausblenden, sodass sie es weder lesen noch ändern können.",
       "ruleFilter": "Nur die Leitplanken-Zeilen zeigen, die zum eingegebenen Namen oder zur ID passen.",
+      "ruleListRow": "Dieses Element im Fenster Leitplanken finden.",
       "ruleGroupBy": "Festlegen, wie die Leitplankenliste gruppiert wird.",
       "rulesVerdict": "Zeigen, warum die Leitplanken bei dieser Anfrage so entschieden haben.",
       "wsGuardrails": "Die Leitplanken festlegen, denen jeder Agent folgt, egal was sein Zugriffsschlüssel erlaubt."
@@ -4441,7 +4443,10 @@
       "noIntegration": "Keine Integration",
       "loadFailed": "Die Leitplanken konnten nicht geladen werden.",
       "saveFailed": "Die Leitplanke konnte nicht gespeichert werden.",
-      "unreadableBanner": "Phoenix MCP kann die Leitplankendatei nicht lesen, daher ist jede Entität für Agenten ausgeblendet, bis sie repariert ist. Sieh im Home Assistant-Protokoll nach."
+      "unreadableBanner": "Phoenix MCP kann die Leitplankendatei nicht lesen, daher ist jede Entität für Agenten ausgeblendet, bis sie repariert ist. Sieh im Home Assistant-Protokoll nach.",
+      "levelIntegration": "Integration",
+      "colGuardrail": "Leitplanke",
+      "listEmpty": "Es sind keine Leitplanken gesetzt, daher bestimmt jeder Zugriffsschlüssel allein, was Agenten tun können."
     }
   },
   "notification": {

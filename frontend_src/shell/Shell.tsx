@@ -30,6 +30,7 @@ import { ToolRegistry, ToolRegistryContext } from "./tools";
 import { AuditFocus, AuditFocusContext, LogSelection, LogSelectionContext } from "./logDetails";
 import { ApprovalsProvider } from "./approvals";
 import { ChangesProvider } from "./changes";
+import { GuardrailsDataProvider } from "./guardrails";
 import { HELP_WINDOW, HelpContext, HelpTracker, helpFor } from "./help";
 import { attachToggleNames } from "../ui/toggleNames";
 import { scrollMotion } from "../ui/motion";
@@ -930,6 +931,7 @@ export function Shell() {
     >
     <HealthProvider enabled={workspaceEnabled("health", d.settings)} active={shown("health")}>
     <ChangesProvider hass={d.hass} active={shown("changes")}>
+    <GuardrailsDataProvider active={shown("guardrails")}>
     <SettingsProvider settings={d.settings} onSettingsChange={d.setSettings} theme={d.theme} onThemeChange={d.onThemeChange}
       language={d.language} onLanguageChange={d.onLanguageChange} active={shown("settings")} root={rootEl}
       revealWindow={revealSettings} onNavigate={showSettings}>
@@ -1021,6 +1023,7 @@ export function Shell() {
     </WindowMenuExtrasContext.Provider>
     </WorkspaceActionsContext.Provider>
     </SettingsProvider>
+    </GuardrailsDataProvider>
     </ChangesProvider>
     </HealthProvider>
     </ApprovalsProvider>

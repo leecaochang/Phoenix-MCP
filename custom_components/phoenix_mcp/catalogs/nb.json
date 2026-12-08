@@ -2975,7 +2975,8 @@
       "windowMenu": "Vindusmeny",
       "singleColumn": "Én kolonne",
       "textOnly": "Bare tekst",
-      "guardrails": "Rekkverk"
+      "guardrails": "Rekkverk",
+      "guardrailList": "Dine rekkverk"
     },
     "notifications": {
       "title": "Varsler",
@@ -3324,6 +3325,7 @@
       "ruleReadOnly": "La agenter lese dette, men ikke endre det.",
       "ruleHide": "Skjul dette for agenter, slik at de ikke kan lese eller endre det.",
       "ruleFilter": "Vis bare rekkverksradene som samsvarer med navnet eller ID-en du skriver.",
+      "ruleListRow": "Finn dette elementet i vinduet Rekkverk.",
       "ruleGroupBy": "Velg hvordan listen over rekkverk grupperes.",
       "rulesVerdict": "Vis hvorfor rekkverkene kom til sin avgjørelse om denne forespørselen.",
       "wsGuardrails": "Angi rekkverkene alle agenter følger, uansett hva tilgangsnøkkelen deres tillater."
@@ -4447,7 +4449,10 @@
       "noIntegration": "Uten integrasjon",
       "loadFailed": "Kunne ikke laste inn rekkverkene.",
       "saveFailed": "Kunne ikke lagre rekkverket.",
-      "unreadableBanner": "Phoenix MCP kan ikke lese rekkverksfilen, så alle entiteter er skjult for agenter til den er reparert. Sjekk Home Assistant-loggen."
+      "unreadableBanner": "Phoenix MCP kan ikke lese rekkverksfilen, så alle entiteter er skjult for agenter til den er reparert. Sjekk Home Assistant-loggen.",
+      "levelIntegration": "Integrasjon",
+      "colGuardrail": "Rekkverket",
+      "listEmpty": "Ingen rekkverk er satt, så hver tilgangsnøkkel alene bestemmer hva agenter kan gjøre."
     }
   },
   "voice": {

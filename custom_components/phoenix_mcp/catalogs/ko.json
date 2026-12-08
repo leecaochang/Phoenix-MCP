@@ -2975,7 +2975,8 @@
       "windowMenu": "창 메뉴",
       "singleColumn": "한 열",
       "textOnly": "텍스트만",
-      "guardrails": "가드레일"
+      "guardrails": "가드레일",
+      "guardrailList": "내 가드레일"
     },
     "notifications": {
       "title": "알림",
@@ -3324,6 +3325,7 @@
       "ruleReadOnly": "에이전트가 이 항목을 읽을 수는 있지만 변경할 수는 없게 합니다.",
       "ruleHide": "이 항목을 에이전트에게서 숨겨 읽거나 변경할 수 없게 합니다.",
       "ruleFilter": "입력한 이름이나 ID와 일치하는 가드레일 행만 표시합니다.",
+      "ruleListRow": "가드레일 창에서 이 항목을 찾습니다.",
       "ruleGroupBy": "가드레일 목록을 그룹화하는 방법을 선택합니다.",
       "rulesVerdict": "가드레일이 이 요청에 대해 그렇게 결정한 이유를 표시합니다.",
       "wsGuardrails": "액세스 키가 무엇을 허용하든 모든 에이전트가 따르는 가드레일을 설정합니다."
@@ -4447,7 +4449,10 @@
       "noIntegration": "통합 구성 요소 없음",
       "loadFailed": "가드레일을 불러올 수 없습니다.",
       "saveFailed": "가드레일을 저장할 수 없습니다.",
-      "unreadableBanner": "Phoenix MCP가 가드레일 파일을 읽을 수 없어, 복구될 때까지 모든 엔티티가 에이전트에게 숨겨집니다. Home Assistant 로그를 확인하세요."
+      "unreadableBanner": "Phoenix MCP가 가드레일 파일을 읽을 수 없어, 복구될 때까지 모든 엔티티가 에이전트에게 숨겨집니다. Home Assistant 로그를 확인하세요.",
+      "levelIntegration": "통합 구성 요소",
+      "colGuardrail": "가드레일 설정",
+      "listEmpty": "설정된 가드레일이 없으므로 에이전트가 할 수 있는 일은 각 액세스 키만으로 결정됩니다."
     }
   },
   "voice": {

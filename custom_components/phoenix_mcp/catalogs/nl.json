@@ -3056,7 +3056,8 @@
       "windowMenu": "Venstermenu",
       "singleColumn": "Eén kolom",
       "textOnly": "Alleen tekst",
-      "guardrails": "Vangrails"
+      "guardrails": "Vangrails",
+      "guardrailList": "Jouw vangrails"
     },
     "notifications": {
       "title": "Meldingen",
@@ -3405,6 +3406,7 @@
       "ruleReadOnly": "Laat agents dit lezen, maar niet wijzigen.",
       "ruleHide": "Verberg dit voor agents, zodat ze het niet kunnen lezen of wijzigen.",
       "ruleFilter": "Toon alleen de vangrailrijen die overeenkomen met de naam of ID die je invoert.",
+      "ruleListRow": "Zoek dit item op in het venster Vangrails.",
       "ruleGroupBy": "Kies hoe de lijst met vangrails wordt gegroepeerd.",
       "rulesVerdict": "Toon waarom de vangrails tot hun beslissing over dit verzoek kwamen.",
       "wsGuardrails": "Stel de vangrails in die elke agent volgt, wat zijn toegangssleutel ook toestaat."
@@ -4528,7 +4530,10 @@
       "noIntegration": "Geen integratie",
       "loadFailed": "De vangrails konden niet worden geladen.",
       "saveFailed": "De vangrail kon niet worden opgeslagen.",
-      "unreadableBanner": "Phoenix MCP kan het vangrailbestand niet lezen, dus elke entiteit is verborgen voor agents tot het is hersteld. Bekijk het Home Assistant-logboek."
+      "unreadableBanner": "Phoenix MCP kan het vangrailbestand niet lezen, dus elke entiteit is verborgen voor agents tot het is hersteld. Bekijk het Home Assistant-logboek.",
+      "levelIntegration": "Integratie",
+      "colGuardrail": "Vangrail",
+      "listEmpty": "Er zijn geen vangrails ingesteld, dus elke toegangssleutel bepaalt zelf wat agents kunnen doen."
     }
   }
 }

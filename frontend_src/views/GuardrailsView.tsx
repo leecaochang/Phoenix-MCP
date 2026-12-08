@@ -4,31 +4,20 @@
  * where from. Rules apply to every access key; a change saves at once.
  */
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { api } from "../api";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ErrorMsg, Loading } from "../components/common";
 import { FilterInput } from "../components/FilterInput";
 import { matchesTreeSearch } from "../components/EntityTree";
 import { RuleSelector } from "../components/RuleSelector";
 import { compareStrings } from "../i18n/format";
 import { t } from "../i18n";
-import type { EffectiveRule, EntityInfo, EntityTree, RuleLevel, RuleMode, RulesResponse, RuleTable } from "../types";
+import { GuardrailsDataProvider, useGuardrailsData, type DeviceRow, type GuardrailsData, type Model } from "../shell/guardrails";
+import type { EffectiveRule, RuleLevel, RuleMode } from "../types";
 import { Segmented } from "../ui/Segmented";
 import { useStickyState } from "../utils/stickySelection";
-import {
-  EMPTY_RULES, RULE_LABEL_KEYS, deviceSteps, entitySteps, firstRule, inheritedText,
-} from "../utils/guardrails";
+import { RULE_LABEL_KEYS, deviceSteps, entitySteps, firstRule, inheritedText } from "../utils/guardrails";
 
 type GroupBy = "domains" | "areas" | "integrations";
-
-interface DeviceRow {
-  id: string;
-  name: string;
-  parentId: string | null;
-  areaId: string | null;
-  platform: string | null;
-  entities: string[];
-}
 
 interface Group {
   /** The level and id the group header sets, or null for a header with no rule of its own. */
@@ -38,32 +27,6 @@ interface Group {
   devices: DeviceRow[];
   /** Entities shown straight under the group, with no device row above them. */
   entities: string[];
-}
-
-interface Model {
-  entities: Record<string, EntityInfo>;
-  devices: Record<string, DeviceRow>;
-}
-
-/** One flat view of the tree: every entity, and every device with all of its entities across domains. */
-function flatten(tree: EntityTree): Model {
-  const entities: Record<string, EntityInfo> = {};
-  const devices: Record<string, DeviceRow> = {};
-  for (const domain of Object.values(tree)) {
-    Object.assign(entities, domain.entity_details);
-    for (const device of Object.values(domain.devices)) {
-      const row = devices[device.device_id] ??= {
-        id: device.device_id, name: device.name, parentId: device.parent_device_id ?? null,
-        areaId: device.area_id, platform: null, entities: [],
-      };
-      row.entities.push(...device.entities);
-    }
-  }
-  for (const row of Object.values(devices)) {
-    row.entities.sort((a, b) => compareStrings(entities[a]?.friendly_name ?? a, entities[b]?.friendly_name ?? b));
-    row.platform = row.entities.map((id) => entities[id]?.platform).find(Boolean) ?? null;
-  }
-  return { entities, devices };
 }
 
 /** The groups for one way of grouping, sorted by label; a group with no rule of its own comes last. */
@@ -139,7 +102,7 @@ function Row({ label, sublabel, level, ruleKey, own, inherited, describe, onChan
 }) {
   return (
     <>
-      <div className="tree-node">
+      <div className="tree-node" data-rule-row={level ? `${level}:${ruleKey}` : undefined}>
         {onToggle ? (
           <button type="button" className="tree-expand" tabIndex={-1} data-help="help.treeExpand" onClick={onToggle}
             aria-expanded={expanded} aria-label={expanded ? t("perms.treeCollapse", { name: label }) : t("perms.treeExpand", { name: label })}>
@@ -168,57 +131,51 @@ function Row({ label, sublabel, level, ruleKey, own, inherited, describe, onChan
   );
 }
 
+/** The level a revealed target is grouped under, so its own row is on screen. */
+const GROUP_FOR: Partial<Record<RuleLevel, GroupBy>> = { domains: "domains", areas: "areas", integrations: "integrations" };
+
 export function GuardrailsWindow() {
-  const [tree, setTree] = useState<EntityTree | null>(null);
-  const [rules, setRules] = useState<RulesResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const shared = useGuardrailsData();
+  if (shared) return <GuardrailsTree data={shared} />;
+  // Outside the shell, such as in a test, the window keeps its own copy.
+  return <GuardrailsDataProvider><OwnData /></GuardrailsDataProvider>;
+}
+
+function OwnData() {
+  const data = useGuardrailsData();
+  return data ? <GuardrailsTree data={data} /> : null;
+}
+
+function GuardrailsTree({ data }: { data: GuardrailsData }) {
+  const { model, rules, table, names, unreadable, error, saveError, change, describe, nameOf, revealed } = data;
   const [groupBy, setGroupBy] = useStickyState<GroupBy>("guardrails-group", "domains");
   const [filter, setFilter] = useState("");
   const [open, setOpen] = useState<Set<string>>(new Set());
-
-  const load = useCallback(async (force = false) => {
-    try {
-      const [entityTree, ruleList] = await Promise.all([api.getEntityTree(force), api.getRules()]);
-      setTree(entityTree);
-      setRules(ruleList);
-      setError(null);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("rules.loadFailed"));
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-
-  const model = useMemo(() => (tree ? flatten(tree) : null), [tree]);
-  const table: RuleTable = rules?.rules ?? EMPTY_RULES;
-  const unreadable = !!rules?.unreadable;
-  const names = useMemo(() => rules?.integration_names ?? {}, [rules]);
+  const root = useRef<HTMLDivElement>(null);
   const groups = useMemo(() => (model ? buildGroups(model, groupBy, names) : []), [model, groupBy, names]);
 
-  /** What people call the place a rule is set: a device's or area's name rather than its id. */
-  const describe = useCallback((rule: EffectiveRule): string => {
-    if (!rule.level || rule.level === "unreadable" || !rule.key) return "";
-    const name = rule.level === "devices" ? model?.devices[rule.key]?.name
-      : rule.level === "areas" ? Object.values(model?.entities ?? {}).find((e) => e.area_id === rule.key)?.area_name
-        : rule.level === "integrations" ? names[rule.key]
-          : rule.level === "entities" ? model?.entities[rule.key]?.friendly_name : rule.key;
-    return name ?? rule.key;
-  }, [model, names]);
-
-  async function change(level: RuleLevel, key: string, mode: RuleMode | null) {
-    if (!rules) return;
-    const before = rules;
-    const next = { ...rules.rules[level] };
-    if (mode) next[key] = mode; else delete next[key];
-    setRules({ ...rules, rules: { ...rules.rules, [level]: next } });
-    setSaveError(null);
-    try {
-      if (mode) await api.setRule(level, key, mode); else await api.removeRule(level, key);
-    } catch (e) {
-      setRules(before);
-      setSaveError(e instanceof Error ? e.message : t("rules.saveFailed"));
+  // A guardrail chosen in the list: group so its row exists, filter to it, then bring it into view.
+  const scrollTo = useRef<string | null>(null);
+  useEffect(() => {
+    if (!revealed) return;
+    const grouping = GROUP_FOR[revealed.level];
+    // A group is its own row: unfold it so what it covers shows too.
+    if (grouping) {
+      setGroupBy(grouping);
+      setOpen((prior) => new Set(prior).add(`${revealed.level}:${revealed.key}`));
     }
-  }
+    setFilter(revealed.level === "entities" || revealed.level === "domains" ? revealed.key : nameOf(revealed.level, revealed.key));
+    scrollTo.current = `${revealed.level}:${revealed.key}`;
+  }, [revealed, setGroupBy, nameOf]);
+  useEffect(() => {
+    const target = scrollTo.current;
+    if (!target) return;
+    const row = root.current?.querySelector<HTMLElement>(`[data-rule-row="${CSS.escape(target)}"]`);
+    if (!row) return;
+    scrollTo.current = null;
+    row.scrollIntoView?.({ block: "nearest" });
+    row.querySelector<HTMLButtonElement>("button.perm-btn[tabindex='0']")?.focus({ preventScroll: true });
+  });
 
   if (error) return <ErrorMsg msg={error} />;
   if (!model || !rules) return <Loading />;
@@ -231,9 +188,9 @@ export function GuardrailsWindow() {
     return nextOpen;
   });
 
-  const entityRow = (id: string) => {
+  const entityRow = (id: string, all = false) => {
     const entity = model.entities[id];
-    if (!entityMatches(id)) return null;
+    if (!all && !entityMatches(id)) return null;
     const device = entity?.device_id ? model.devices[entity.device_id] : undefined;
     const inherited = firstRule(table, entitySteps({
       entityId: id, deviceId: entity?.device_id, parentDeviceId: device?.parentId, areaId: entity?.area_id, platform: entity?.platform,
@@ -244,9 +201,10 @@ export function GuardrailsWindow() {
     );
   };
 
-  const deviceRow = (device: DeviceRow, groupId: string) => {
-    const shown = device.entities.filter(entityMatches);
-    const deviceHit = !!query && matchesTreeSearch(query, device.name);
+  // Within a group the filter matched, every device shows, as every entity already does.
+  const deviceRow = (device: DeviceRow, groupId: string, groupHit = false) => {
+    const shown = groupHit ? device.entities : device.entities.filter(entityMatches);
+    const deviceHit = !!query && (groupHit || matchesTreeSearch(query, device.name));
     if (query && !deviceHit && shown.length === 0) return null;
     const id = `${groupId}/${device.id}`;
     const inherited = firstRule(table, deviceSteps({ parentDeviceId: device.parentId, areaId: device.areaId, platform: device.platform }), unreadable);
@@ -254,7 +212,7 @@ export function GuardrailsWindow() {
       <Row key={id} label={device.name} level="devices" ruleKey={device.id} own={table.devices[device.id]}
         inherited={inherited} describe={describe} onChange={change}
         expanded={open.has(id) || (!!query && shown.length > 0)} onToggle={() => toggle(id)}>
-        {(deviceHit ? device.entities : shown).map(entityRow)}
+        {(deviceHit ? device.entities : shown).map((id) => entityRow(id, deviceHit))}
       </Row>
     );
   };
@@ -262,7 +220,7 @@ export function GuardrailsWindow() {
   const rendered = groups.map((g) => {
     const id = `${g.level}:${g.key}`;
     const groupHit = !!query && matchesTreeSearch(query, g.label, g.key);
-    const devices = g.devices.map((device) => deviceRow(device, id)).filter(Boolean);
+    const devices = g.devices.map((device) => deviceRow(device, id, groupHit)).filter(Boolean);
     const entities = g.entities.filter(entityMatches);
     if (query && !groupHit && devices.length === 0 && entities.length === 0) return null;
     return (
@@ -271,14 +229,14 @@ export function GuardrailsWindow() {
           own={g.level ? table[g.level][g.key] : undefined} inherited={firstRule(table, [], unreadable)} describe={describe}
           onChange={change} expanded={open.has(id) || (!!query && !groupHit)} onToggle={() => toggle(id)}>
           {devices}
-          {(groupHit ? g.entities : entities).map(entityRow)}
+          {(groupHit ? g.entities : entities).map((id) => entityRow(id, groupHit))}
         </Row>
       </div>
     );
   }).filter(Boolean);
 
   return (
-    <div className="guardrails" data-guide="window.guardrails">
+    <div className="guardrails" data-guide="window.guardrails" ref={root}>
       {unreadable && <div className="banner banner-error" role="alert">{t("rules.unreadableBanner")}</div>}
       {saveError && <ErrorMsg msg={saveError} />}
       <div className="tree-filter">

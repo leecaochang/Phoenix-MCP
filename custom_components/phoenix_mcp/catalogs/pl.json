@@ -3104,7 +3104,8 @@
       "windowMenu": "Menu okna",
       "singleColumn": "Jedna kolumna",
       "textOnly": "Tylko tekst",
-      "guardrails": "Bariery ochronne"
+      "guardrails": "Bariery ochronne",
+      "guardrailList": "Twoje bariery ochronne"
     },
     "notifications": {
       "title": "Powiadomienia",
@@ -3453,6 +3454,7 @@
       "ruleReadOnly": "Pozwól agentom odczytywać ten element, ale nie zmieniać go.",
       "ruleHide": "Ukryj ten element przed agentami, aby nie mogli go odczytać ani zmienić.",
       "ruleFilter": "Pokaż tylko wiersze barier ochronnych pasujące do wpisanej nazwy lub ID.",
+      "ruleListRow": "Znajdź ten element w oknie Bariery ochronne.",
       "ruleGroupBy": "Wybierz sposób grupowania listy barier ochronnych.",
       "rulesVerdict": "Pokaż, dlaczego bariery ochronne podjęły taką decyzję w sprawie tego żądania.",
       "wsGuardrails": "Ustaw bariery ochronne, których przestrzega każdy agent, niezależnie od tego, na co pozwala jego klucz dostępu."
@@ -4620,7 +4622,10 @@
       "noIntegration": "Bez integracji",
       "loadFailed": "Nie udało się wczytać barier ochronnych.",
       "saveFailed": "Nie udało się zapisać bariery ochronnej.",
-      "unreadableBanner": "Phoenix MCP nie może odczytać pliku barier ochronnych, więc każda encja jest ukryta przed agentami, dopóki nie zostanie on naprawiony. Sprawdź dziennik Home Assistant."
+      "unreadableBanner": "Phoenix MCP nie może odczytać pliku barier ochronnych, więc każda encja jest ukryta przed agentami, dopóki nie zostanie on naprawiony. Sprawdź dziennik Home Assistant.",
+      "levelIntegration": "Integracja",
+      "colGuardrail": "Bariera ochronna",
+      "listEmpty": "Nie ustawiono żadnych barier ochronnych, więc o tym, co mogą robić agenci, decyduje wyłącznie klucz dostępu."
     }
   }
 }

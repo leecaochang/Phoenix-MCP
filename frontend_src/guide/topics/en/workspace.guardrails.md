@@ -3,6 +3,7 @@
 ---
 Guardrails apply to every agent, whatever its access key allows. Use them for the few things no agent should change without you, such as locks, alarm panels, or a camera that should stay private.
 
+- [{{label:workspace.guardrailList}}](guide:window.guardrailList): only the guardrails you've set.
 - [{{label:workspace.guardrails}}](guide:window.guardrails): every domain, area, integration, device, and entity, each with its own guardrail.
 - [{{label:attention.title}}](guide:window.attention): appears when Phoenix can't read the guardrails.
 
