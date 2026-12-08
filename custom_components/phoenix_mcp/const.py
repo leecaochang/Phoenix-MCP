@@ -1746,6 +1746,8 @@ MCP_LEGACY_SESSION_BUSY_RETRY_SECONDS = 5
 # Health checkup. A grant lasts one hour and Extend adds one more; it never outlives
 # HEALTH_GRANT_MAX_SECONDS from its consent without Start Again.
 HEALTH_STORAGE_KEY = "phoenix_mcp_health"
+# Fired with no data when a re-check changed a finding's status, so an open Health panel reads the report again.
+HEALTH_UPDATED_EVENT = "phoenix_mcp_health_updated"
 # An integration whose own setup took this long while Home Assistant started is reported (Core
 # warns about a setup past 10 s); from the second figure the finding is medium, and only the
 # slowest few are reported.

@@ -40,7 +40,7 @@ import { displayedLanguage, hasMessage, localeClock, localeCompactNumber, locale
 import { formatSignature } from "../i18n/format";
 import { tRich } from "../i18n/rich";
 import { registerAgentChatShortcut } from "../utils/agentchat_shortcut";
-import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, HEALTH_SETTINGS_EVENT, isHealthGrantId, takeHealthPrompt, type HealthGrantDetail, type HealthPromptDetail } from "../utils/health_bridge";
+import { HEALTH_GRANT_EVENT, HEALTH_PROMPT_EVENT, HEALTH_SETTINGS_EVENT, isHealthGrantId, takeHealthPrompt, type HealthFixDetail, type HealthGrantDetail, type HealthPromptDetail } from "../utils/health_bridge";
 import { openPopupWindow } from "../ui/popup";
 import { ActionButton } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
@@ -66,7 +66,9 @@ type ChatEntry =
       /** One fix of a Health plan: the turn went on without waiting, so its outcome is told to the agent afterwards. */
       plan?: boolean;
       /** Approving needs a value typed in Review, so the card offers no Approve of its own. */
-      needsValue?: boolean }
+      needsValue?: boolean;
+      /** A ready fix the Health workspace queued itself: no agent waits to hear how it was decided. */
+      ready?: boolean }
   | { kind: "notice"; code?: string; message: string; messageParams?: Record<string, string | number> }
   | { kind: "error"; code: string; message: string; messageParams?: Record<string, string | number>;
       rateLimit?: ProviderRateLimit; providerDetail?: string };
@@ -79,6 +81,10 @@ const LIVE_FRAME_MS = 50;
 // Model-facing, so English as every tool result is: the Health plan fixes the agent queued without waiting,
 // once the operator decided them.
 const PLAN_OUTCOME_INTRO = "The operator decided the Health plan fixes you queued after your turn ended. Each one's outcome, as its tool result:";
+
+// How often, and how many times, a restart approved here is read again while Home Assistant comes back.
+const RESTART_POLL_MS = 5000;
+const RESTART_POLL_ATTEMPTS = 60;
 
 // How far above the end of the transcript still counts as being at its end.
 const FOLLOW_SLOP_PX = 8;
@@ -1432,7 +1438,7 @@ export function AgentCliWindow({
   }, [announce, clearHistory, notice, setHealth, setHealthUnchecked]);
   // The fixes this conversation queued that still wait for a decision.
   const waitingFixes = useCallback(() => [...new Set([...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]
-    .flatMap((e) => (e.kind === "approval" && e.status === "pending" && !e.checking ? [e.approvalId] : [])))], []);
+    .flatMap((e) => (e.kind === "approval" && e.status === "pending" && !e.checking && !e.ready ? [e.approvalId] : [])))], []);
   // Cancelling one already decided elsewhere changes nothing, so every one is tried.
   const cancelFixes = useCallback((ids: string[]) => {
     for (const id of ids) void api.cancelApproval(id).catch(() => undefined);
@@ -2009,6 +2015,66 @@ export function AgentCliWindow({
     if (checked === "failed") healthCheckFailed();
   }, [runTurn, verifyHealth, healthCheckFailed]);
 
+  // A fix the Health workspace queued itself, shown as a Follow Up's fix would be: the request as the
+  // administrator's, the reply under it, and a card for each approval, with no model asked. Only an
+  // approval the server says this Health access queued and that still waits is shown, since any script
+  // on the page can write the hand-off. The turn's memory holds the request and the reply, so a
+  // question typed next knows what was asked.
+  const showReadyFix = useCallback(async (grantId: string, request: string, fix: HealthFixDetail) => {
+    const ids = [...new Set((Array.isArray(fix.approvals) ? fix.approvals : []).filter((id) => typeof id === "string" && id))];
+    const records = await Promise.all(ids.map((id) => api.getApproval(id).catch(() => null)));
+    if (!mounted.current) return;
+    if (!ids.length && typeof fix.error === "string" && fix.error) {
+      // Not queued: the request, and why, where its card would have been. An error line, never a reply.
+      setTurns((prev) => [...prev, {
+        entries: [{ kind: "user", text: request, ts: Date.now() }, { kind: "error", code: "health_fix_refused", message: fix.error! }],
+        messages: [],
+      }]);
+      announce(fix.error);
+      return;
+    }
+    const cards = records.flatMap((record): ChatEntry[] => (record && record.status === "pending" && record.access_key_id === grantId
+      ? [{ kind: "approval", approvalId: record.id, toolName: record.tool_name, status: "pending", ready: true,
+          ...(asksForValue(record.diff) ? { needsValue: true } : {}) }] : []));
+    if (!cards.length) return;
+    const reply = String(fix.reply ?? "");
+    const ts = Date.now();
+    setTurns((prev) => [...prev, {
+      entries: [{ kind: "user", text: request, ts }, { kind: "assistant", text: reply, thinking: "", ts }, ...cards],
+      messages: [{ role: "user", content: request }, { role: "assistant", content: reply }],
+    }]);
+    announce(t("agentchat.announceApproval", { name: (cards[0] as Extract<ChatEntry, { kind: "approval" }>).toolName }));
+  }, [announce]);
+
+  // A ready fix approved here or anywhere may leave Home Assistant to restart (a reinstalled integration).
+  // Health says so by queueing the restart, which the chat shows as one more ready card under the fix.
+  // Health answers 409 when the fix needed none, and the chat then says nothing.
+  const restartAsked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!healthRef.current) return;
+    const entries = turns.flatMap((turn) => turn.entries);
+    const approved = entries.filter((e): e is Extract<ChatEntry, { kind: "approval" }> => e.kind === "approval" && !!e.ready
+      && e.status === "approved" && e.toolName !== "restart_ha" && !restartAsked.current.has(e.approvalId));
+    if (!approved.length) return;
+    for (const card of approved) restartAsked.current.add(card.approvalId);
+    const shown = new Set(entries.flatMap((e) => (e.kind === "approval" ? [e.approvalId] : [])));
+    const grantId = healthRef.current.grantId;
+    void (async () => {
+      const queued = await Promise.resolve().then(() => api.queueHealthRestart()).catch(() => null);
+      const id = queued?.outcome === "pending_approval" ? queued.approval_id : null;
+      if (!id || shown.has(id) || !mounted.current) return;
+      const record = await api.getApproval(id).catch(() => null);
+      if (!record || record.status !== "pending" || record.access_key_id !== grantId || !mounted.current) return;
+      const text = t("agentchat.restartOffer");
+      setTurns((prev) => (prev.some((turn) => turn.entries.some((e) => e.kind === "approval" && e.approvalId === id)) ? prev : [...prev, {
+        entries: [{ kind: "assistant", text, thinking: "", ts: Date.now() },
+          { kind: "approval", approvalId: id, toolName: record.tool_name, status: "pending", ready: true }],
+        messages: [],
+      }]));
+      announce(t("agentchat.announceApproval", { name: record.tool_name }));
+    })();
+  }, [turns, announce]);
+
   // The newest prompt offered by the Health workspace; an older one still being checked is dropped.
   const offered = useRef(0);
   // Counts the times Health access was reported ended, so an answer sent before one is dropped.
@@ -2042,8 +2108,12 @@ export function AgentCliWindow({
       setTurns([{ entries: [{ kind: "notice", message: tn("agentchat.healthFollowUpCancelled", earlier.length) }], messages: [] }]);
       cancelFixes(earlier);
     }
+    if (detail.fix) {
+      await showReadyFix(found.grantId, String(detail.text), detail.fix);
+      return;
+    }
     void runTurnRef.current("user", String(detail.text), []);
-  }, [cancelFixes, clearHistory, enterHealth, healthCheckFailed, leaveHealth, setHealthUnchecked, waitingFixes]);
+  }, [cancelFixes, clearHistory, enterHealth, healthCheckFailed, leaveHealth, setHealthUnchecked, waitingFixes, showReadyFix]);
 
   // A prompt from the Health workspace switches this chat to Health access and sends it. One left
   // while a reply was running waits for that reply to finish.
@@ -2241,6 +2311,24 @@ export function AgentCliWindow({
       // handler's own marker: if the SSE event resolved the card meanwhile
       // (say, an admin approved it in the panel while this reject failed),
       // that final status wins.
+      // Approving a restart stops Home Assistant before it can answer: that is the restart, not a failure.
+      // The card says so, and reads its outcome again once Home Assistant is back.
+      const card = [...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]
+        .find((e): e is Extract<ChatEntry, { kind: "approval" }> => e.kind === "approval" && e.approvalId === approvalId);
+      if (approve && card?.toolName === "restart_ha" && (err as { code?: unknown } | null)?.code === "unreachable") {
+        const restarting = t("agentchat.restarting");
+        updateApprovalEntry(approvalId, (e) => (e.status === marker ? { ...e, status: restarting } : e));
+        void (async () => {
+          for (let attempt = 0; attempt < RESTART_POLL_ATTEMPTS && mounted.current; attempt += 1) {
+            await new Promise((resolve) => setTimeout(resolve, RESTART_POLL_MS));
+            const record = await api.getApproval(approvalId).catch(() => null);
+            if (!record) continue;
+            if (record.status !== "pending") updateApprovalEntry(approvalId, (e) => (e.status === restarting ? { ...e, status: record.status } : e));
+            return;
+          }
+        })();
+        return;
+      }
       updateApprovalEntry(approvalId, (e) => (e.status === marker ? { ...e, status: "pending" } : e));
       const message = err instanceof Error ? err.message : t("agentchat.approvalActionFailed");
       updateLive((prev) => [...prev, { kind: "error", code: "approval_action_failed", message }]);

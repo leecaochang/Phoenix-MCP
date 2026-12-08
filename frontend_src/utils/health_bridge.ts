@@ -4,9 +4,10 @@
  * for the chat to open. Health starts only in the Health workspace; Ask the Agent then takes
  * the chat over with the Health access and the Health model.
  *
- * Any script on the page can write the hand-off, so it names only the access and the text.
- * Agent Chat asks the server whether that access is this administrator's, and takes the
- * account and model from Health Settings, before it runs anything.
+ * Any script on the page can write the hand-off, so it names only the access, the text and, for a
+ * ready fix, the approvals it queued. Agent Chat asks the server whether that access is this
+ * administrator's, and takes the account and model from Health Settings, before it runs anything;
+ * it shows only an approval the server says that access queued and that still waits.
  */
 
 /** Asks Agent Chat to enter Health mode and send a prompt about these findings. */
@@ -21,9 +22,20 @@ export function isHealthGrantId(id: unknown): id is string {
   return typeof id === "string" && id.startsWith("health_");
 }
 
+/** A fix the Health workspace queued itself: what the chat says about it, and the approvals to decide. */
+export interface HealthFixDetail {
+  approvals: string[];
+  reply: string;
+  /** The fix was not queued: why, in the reader's language. The chat shows it as an error, never as a reply. */
+  error?: string;
+}
+
 export interface HealthPromptDetail {
   grantId: string;
+  /** The question for the agent, or, with a fix, the request the chat shows as yours. */
   text: string;
+  /** A ready fix: the chat shows the request, the reply and the approvals, and asks no model. */
+  fix?: HealthFixDetail;
 }
 
 export interface HealthGrantDetail {

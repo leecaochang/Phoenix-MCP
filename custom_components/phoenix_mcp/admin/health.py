@@ -25,7 +25,7 @@ from ..data import PhoenixData
 from ..health.battery import estimate_battery
 from ..health.control import judge_control
 from ..health.geo import locate
-from ..health.manager import HealthGrantError, HealthManager
+from ..health.manager import HealthGrantError, HealthManager, waiting_fix_approvals
 from ..health.model import HealthModelError, chat_accounts, first_review_seconds, health_model, serves_one_at_a_time
 from ..health.language import drop_other_language, scan_language
 from ..health.report import build_report
@@ -301,6 +301,12 @@ class PhoenixAdminHealthReportView(PhoenixView):
         for key in ("findings", "resolved"):
             if isinstance(report.get(key), list):
                 report[key] = await async_panel_repair_text(self.hass, report[key], language)
+        # Which findings' fixes wait for a decision, whichever browser queued them.
+        if isinstance(report.get("findings"), list):
+            waiting = waiting_fix_approvals(data.store, report["findings"])
+            for finding in report["findings"]:
+                if (approval_id := waiting.get(str(finding.get("ref")))) is not None:
+                    finding["queued_approval"] = approval_id
         # The model text in the reader's language, when someone had it translated.
         scan = data.health_store.last_scan or {}
         report["translation"] = (scan.get("translations") or {}).get(canonical_language(language))
@@ -382,7 +388,37 @@ class PhoenixAdminHealthFixView(PhoenixView):
         if queued is None:
             return _err("conflict", "This finding's fix needs the agent.", 409, rid, key="healthFixNeedsAgent")
         outcome, approval_id = queued
+        # Refused on the way (a guardrail, the fix's own check): said, so the button does not seem to do nothing.
+        if outcome not in ("pending_approval", "allowed"):
+            return _err("conflict", "Phoenix didn't queue this fix: a guardrail or the finding's current state refuses it. "
+                        "Nothing was changed.", 409, rid, key="healthFixRefused")
         return _ok({"ref": ref, "outcome": outcome, "approval_id": approval_id}, request_id=rid)
+
+
+class PhoenixAdminHealthRestartView(PhoenixView):
+    """POST: queue the restart an approved fix left pending (a reinstalled integration), for approval."""
+
+    url = "/api/phoenix-mcp/admin/health/restart"
+    name = "api:phoenix-mcp:admin:health:restart"
+    requires_auth = True
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        found = _manager(self, rid)
+        if isinstance(found, web.Response):
+            return found
+        try:
+            queued = await found[1].async_queue_restart(request[KEY_HASS_USER].id)
+        except HealthGrantError as error:
+            return _refused(error, rid)
+        if queued is None:
+            return _err("conflict", "No fix is waiting for a restart.", 409, rid, key="healthNoRestartPending")
+        outcome, approval_id = queued
+        if outcome not in ("pending_approval", "allowed"):
+            return _err("conflict", "Phoenix didn't queue this fix: a guardrail or the finding's current state refuses it. "
+                        "Nothing was changed.", 409, rid, key="healthFixRefused")
+        return _ok({"outcome": outcome, "approval_id": approval_id}, request_id=rid)
 
 
 class PhoenixAdminHealthGroupFixView(PhoenixView):
@@ -766,7 +802,7 @@ class PhoenixAdminHealthTranslateView(PhoenixView):
 
 HEALTH_VIEWS = [
     PhoenixAdminHealthGrantView, PhoenixAdminHealthScanView, PhoenixAdminHealthReportView,
-    PhoenixAdminHealthCheckView, PhoenixAdminHealthFixView, PhoenixAdminHealthGroupFixView,
+    PhoenixAdminHealthCheckView, PhoenixAdminHealthFixView, PhoenixAdminHealthGroupFixView, PhoenixAdminHealthRestartView,
     PhoenixAdminHealthSeriesView, PhoenixAdminHealthIgnoreView, PhoenixAdminHealthVerdictView,
     PhoenixAdminHealthSettingsView, PhoenixAdminHealthExclusionsView, PhoenixAdminHealthPlacesView,
     PhoenixAdminHealthNotesView, PhoenixAdminHealthTranslateView,

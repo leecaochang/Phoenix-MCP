@@ -292,6 +292,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "async_track_time_interval": "0.0.0",
     },
     "homeassistant.helpers.importlib": {"async_import_module": "2024.4.0"},
+    "homeassistant.helpers.start": {"async_at_started": "2022.6.0"},
     # The access key store hands Store pre-serialized JSON; both verified in the 2026.7.0
     # wheel, helpers/json.py, whose prepare_save_json embeds an orjson Fragment.
     "homeassistant.helpers.json": {"json_bytes": "2026.7.0", "json_fragment": "2026.7.0"},

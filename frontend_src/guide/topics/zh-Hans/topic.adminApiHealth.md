@@ -112,6 +112,7 @@ POST   /api/phoenix-mcp/admin/health/translate
 POST /api/phoenix-mcp/admin/health/findings/{ref}/check
 POST /api/phoenix-mcp/admin/health/findings/{ref}/fix
 POST /api/phoenix-mcp/admin/health/fixes
+POST /api/phoenix-mcp/admin/health/restart
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 ```
@@ -131,11 +132,17 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 
 `fix` 以你的健康检查访问，把无需选择的修复加入队列。例如绘制 Zigbee 网状网络地图、开启 Zigbee2MQTT 的离线报告、删除遗留实体，以及把唯一保存的 Thread 网络设为首选。保存了多个 Thread 网络时，由智能体选择。
 
-`fix` 返回 `outcome` 以及已排队请求的 `approval_id`。修复等待批准时，`outcome` 为 `pending_approval`。修复需要选择的发现返回 `conflict` 和 `adminError.healthFixNeedsAgent`。
+`fix` 返回 `outcome` 以及已排队审批的 `approval_id`。修复等待批准时，`outcome` 为 `pending_approval`。如果修复已在等待，`fix` 会再次返回该审批的 `approval_id`，而不会排入第二个。报告会把该审批作为该发现的 `queued_approval` 列出。
+
+如果修复需要选择，`fix` 返回 `conflict` 和 `adminError.healthFixNeedsAgent`。如果护栏或发现的当前状态拒绝该修复，`fix` 返回 `conflict` 和 `adminError.healthFixRefused`。
 
 `fixes` 接收 `refs`，即同一类、共享同一修复的发现，例如遗留实体或只有一个建议区域的设备。它按批量上限用尽量少的审批把该修复加入队列。它返回 `queued`，其中列出每个审批及其 `outcome`、`approval_id` 和 `count`。
 
 如果 `refs` 不是包含一个或多个 ref 的列表，`fixes` 返回 `invalid_request` 和 `adminError.healthRefsInvalid`。如果这些发现没有共享的修复，它返回 `conflict` 和 `adminError.healthGroupNoFix`。如果任一 ref 不在当前报告中，它不会排队任何修复，并返回 `not_found` 和 `adminError.healthFindingNotFound`。
+
+`restart` 把已批准的修复留下的待重启排入队列，例如重新安装集成之后。它需要你的健康检查访问。它返回 `outcome` 和 `approval_id`。
+
+如果重启已在等待，`restart` 会再次返回该重启的 `approval_id`，而不会排入第二个。如果没有待重启，`restart` 返回 `conflict` 和 `adminError.healthNoRestartPending`。
 
 ## 忽略 {#ignores}
 

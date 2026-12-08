@@ -96,7 +96,7 @@ If a trigger sensor is unavailable, the automation can't run, and the finding na
 
 Phoenix reports an integration that can't set up. Most get a fix that reloads the integration after you approve. For one that needs you to sign in again, the finding asks you to do that in Home Assistant.
 
-If Home Assistant can't find or read an integration's files, reloading can't help. In [Phoenix MCP Pro](guide:topic.pro), select **{{label:health.reinstallIntegration}}** and approve it, then restart Home Assistant to load the reinstalled files. It works only for an integration the Marketplace installed.
+If Home Assistant can't find or read an integration's files, reloading can't help. In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.reinstallIntegration}}** downloads the installed version again, but only for an integration the Marketplace installed. Select it and approve the fix. {{label:agentchat.title}} then offers a restart. Home Assistant loads the reinstalled files when it restarts.
 
 ## Slow starts {#slow-start}
 

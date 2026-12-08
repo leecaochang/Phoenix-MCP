@@ -2379,7 +2379,11 @@ function groupFix(h: HealthState, members: HealthFinding[]): { tool: Tool; waiti
     tool: { id: "groupFix", label: t(config.label, { count: localeNumber(open.length) }), icon: config.icon,
       help: h.stopped ? "adminError.serviceDisabled" : config.help,
       busy: h.busy === `group:${open[0].ref}`, disabled: h.scanning || h.stopped || waiting.length === open.length,
-      onSelect: () => void h.queueGroupFix(open.map((f) => f.ref)) },
+      onSelect: () => void h.queueGroupFix(open.map((f) => f.ref), {
+        request: t("common.labelValue", { label: t(config.label, { count: localeNumber(open.length) }),
+          value: counted("health.groupName", open.length) }),
+        reply: t("health.fixChatDecide"),
+      }) },
     waiting: waiting.length,
     approvals: [...new Set(waiting.map((f) => h.queued[f.ref]).filter(Boolean))],
   };
@@ -2470,13 +2474,28 @@ function useForgetPlace(finding: HealthFinding): { tools: Tool[]; status: ReactN
   return { tools, status };
 }
 
-/** The tools for one finding, left to right as they apply: ask, check, open, fix, ignore, forget, and the verdict. */
+/**
+ * The tools for one finding, left to right as they apply: the main action (Follow Up, or the ready fix that
+ * takes its place), check, open, ignore, forget, and the verdict.
+ */
 function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], openKey: (() => void) | null = null): Tool[] {
   const path = haPath(finding);
   const direct = directFix(finding);
   const verdictBusy = h.busy === `verdict:${finding.ref}`;
   const tools: Tool[] = [];
-  if (!finding.agent_hidden && !direct) {
+  // The main action sits first: a ready fix takes Follow Up's place, as the agent would only propose it.
+  // A finding its fix already fixed offers neither: there is nothing left to fix.
+  if (direct && finding.status === "fixed") {
+    // Nothing: Check Again below still reads it again.
+  } else if (direct) {
+    tools.push({ id: "fix", label: t(direct.label), icon: direct.icon ?? "scan", help: h.stopped ? "adminError.serviceDisabled" : direct.help,
+      busy: h.busy === `fix:${finding.ref}`, disabled: h.scanning || h.stopped || finding.ref in h.queued,
+      // Agent Chat opens on the request and the approval, as a Follow Up's fix would.
+      onSelect: () => void h.queueFix(finding.ref, {
+        request: t("common.labelValue", { label: t(direct.label), value: finding.name }),
+        reply: `${t(direct.explain)} ${t("health.fixChatDecide")}`,
+      }) });
+  } else if (!finding.agent_hidden) {
     tools.push({ id: "ask", label: t("health.toolAsk"), icon: "followUp",
       help: h.stopped ? "adminError.serviceDisabled" : finding.fixable ? "help.healthAskAgent" : "help.healthAskExplain",
       disabled: h.scanning || h.stopped, onSelect: () => void h.askAgent([finding]) });
@@ -2490,10 +2509,6 @@ function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], op
   }
   // A Phoenix key lives in this panel, not in Home Assistant: its finding opens it in Access Keys.
   if (openKey) tools.push({ id: "openKey", label: t("health.viewAccessKey"), icon: "key", help: "help.healthViewAccessKey", onSelect: openKey });
-  if (direct) {
-    tools.push({ id: "fix", label: t(direct.label), icon: direct.icon ?? "scan", help: h.stopped ? "adminError.serviceDisabled" : direct.help,
-      busy: h.busy === `fix:${finding.ref}`, disabled: h.scanning || h.stopped || finding.ref in h.queued, onSelect: () => void h.queueFix(finding.ref) });
-  }
   tools.push(ignoreTool(h, finding), ...forget);
   if (!finding.agent_hidden) {
     tools.push(finding.verdict === "expected"
@@ -2645,7 +2660,10 @@ function todoParts(h: HealthState, finding: HealthFinding, forgetStatus: ReactNo
     ? finding.triage!.step! : finding.manual;
   const direct = directFix(finding);
   const parts: ReactNode[] = [];
-  if (finding.fix) {
+  // The last check found it gone: no fix or step is left to describe.
+  if (finding.status === "fixed") {
+    parts.push(<p key="fixed">{t("health.fixedNothingToDo")}</p>);
+  } else if (finding.fix) {
     if (direct) parts.push(<p key="fix">{t(direct.explain)}</p>);
   } else if (manual && manual !== "open_in_ha") {
     const step = manual !== "no_fix" && MANUAL_KEYS[manual] ? t(MANUAL_KEYS[manual], { ask: t("health.toolAsk") }) : "";
@@ -2703,6 +2721,7 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
           {finding.new && !finding.ignored && !finding.status && <span className="phx-health-tag">{t("health.newFinding")}</span>}</p>
         <RecordNav h={h} />
       </div>
+      {h.findingError?.refs.includes(finding.ref) && <ErrorMsg msg={h.findingError.message} />}
       {/* The text and the evidence take half each, top aligned, so a chart is in view without
           scrolling; a narrow window stacks them, and a widened chart takes the whole window. */}
       <div ref={split.boxRef} style={split.style} className={`phx-health-finding has-evidence${chart && chartWide ? " is-chart-wide" : ""}`}>
@@ -2755,6 +2774,7 @@ function GroupDetails({ h, members }: { h: HealthState; members: HealthFinding[]
         <p className="phx-detail-head">{sectionLabel(members[0].section)}{shared?.verdict === "real" && <AttentionTag />}</p>
         <RecordNav h={h} />
       </div>
+      {h.findingError && members.some((f) => h.findingError!.refs.includes(f.ref)) && <ErrorMsg msg={h.findingError.message} />}
       <div ref={split.boxRef} style={split.style} className="phx-health-finding has-evidence">
         <div className="phx-health-finding-text">
           <h3 className="phx-health-finding-name">{counted("health.groupName", members.length)}</h3>

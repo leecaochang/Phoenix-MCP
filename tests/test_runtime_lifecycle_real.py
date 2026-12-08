@@ -489,7 +489,7 @@ async def test_a_restart_names_each_approval_it_closes_with_entity_names_hidden(
     async with data.store.async_lock:
         queued, started = [await async_create_pending_approval(
             data.store, access_key_id=access_key.id, access_key_name=access_key.name,
-            tool_name="restart_ha", cap_name="cap_restart", args={"n": index}, diff={}, request_id=f"rid-{index}",
+            tool_name="call_service", cap_name="cap_restart", args={"n": index}, diff={}, request_id=f"rid-{index}",
         ) for index in range(2)]
         rows = data.store.get_pending_approvals()
         for row in rows:

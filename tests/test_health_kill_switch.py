@@ -174,6 +174,7 @@ async def test_a_check_under_way_when_it_is_turned_on_marks_nothing_fixed(hass, 
     (admin_health.PhoenixAdminHealthCheckView, "post", None, {"ref": "hf_a"}),
     (admin_health.PhoenixAdminHealthFixView, "post", None, {"ref": "hf_a"}),
     (admin_health.PhoenixAdminHealthGroupFixView, "post", {"refs": ["hf_a"]}, {}),
+    (admin_health.PhoenixAdminHealthRestartView, "post", None, {}),
     (admin_health.PhoenixAdminHealthNotesView, "get", None, {"ref": "hf_a"}),
 ])
 async def test_what_starts_work_answers_service_disabled(hass, health, view, method, body, extra):
@@ -325,3 +326,15 @@ async def test_the_decision_account_is_not_asked_once_it_is_turned_on_mid_review
                  "object_id": ref, "name": ref, "params": {}, "evidence": {}} for ref in ("hf_a", "hf_b", "hf_c")]
     await triage.triage_with_decision(hass, health, {"findings": findings})
     assert len(decision_wire.posts) == 1
+
+
+@pytest.mark.parametrize(("outcome", "status"), [("denied", 409), ("invalid_request", 409), ("pending_approval", 200)])
+async def test_a_refused_fix_is_said_not_answered_as_queued(hass, health, outcome, status):
+    """A fix refused on the way (a guardrail, its own check) answers with a reason, so the button seems to do something."""
+    health.health_store.add_scan(dict(REPORT))
+    queued = (outcome, "appr_1" if outcome == "pending_approval" else None)
+    with patch.object(health.health, "async_queue_fix", AsyncMock(return_value=queued)):
+        response = await _view(admin_health.PhoenixAdminHealthFixView, hass).post(_request(None), ref="hf_a")
+    assert response.status == status
+    if status == 409:
+        assert json.loads(response.text)["message_key"] == "adminError.healthFixRefused"

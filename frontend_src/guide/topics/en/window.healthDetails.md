@@ -46,6 +46,9 @@ Related: [Verdicts on a finding](guide:topic.healthVerdicts)
 The toolbar shows the actions that apply to this finding. For a row of several findings, its actions apply to all of them at once.
 
 - Select **{{label:health.toolAsk}}** to have the Health agent propose a fix for your approval. If Phoenix has no fix, the agent explains the finding instead. If a guardrail hides a device, the agent can't see it, so fix that finding yourself.
+- When Phoenix knows the fix for a single finding, the toolbar shows the fix's own button, such as **{{label:health.rebuildRoutes}}**, in place of **{{label:health.toolAsk}}**. Select it to queue the fix.
+- {{label:agentchat.title}} then opens on the fix, where you approve or reject it, as you would a fix from **{{label:health.toolAsk}}**. Phoenix asks no model. If you leave the chat, the fix keeps waiting.
+- If a guardrail or the finding's current state refuses the fix, {{label:agentchat.title}} tells you so instead.
 - To fix it yourself, select **{{label:health.toolOpenInHa}}**. For a finding about one of Phoenix's own access keys, select **{{label:health.viewAccessKey}}** instead and fix the key in {{label:shell.tabAccessKeys}}.
 - After you fix something yourself, select **{{label:health.checkAgain}}** to scan this finding's category again. If Health access is off, Phoenix asks you to start it first.
 - After you queue a fix, **{{label:health.reviewApproval}}** opens its request in {{label:shell.tabApprovals}}.

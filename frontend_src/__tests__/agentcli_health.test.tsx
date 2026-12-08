@@ -19,6 +19,8 @@ const getHealthSettings = vi.fn();
 const putHealthSettings = vi.fn();
 // A decided request, read back for its title: the friendly title Review shows for a set_entity call.
 const getApproval = vi.fn();
+const approveApproval = vi.fn();
+const queueHealthRestart = vi.fn();
 const cancelApproval = vi.fn();
 
 vi.mock("../api", () => ({
@@ -30,6 +32,8 @@ vi.mock("../api", () => ({
     getHealthSettings: (...args: unknown[]) => getHealthSettings(...args),
     putHealthSettings: (...args: unknown[]) => putHealthSettings(...args),
     getApproval: (...args: unknown[]) => getApproval(...args),
+    approveApproval: (...args: unknown[]) => approveApproval(...args),
+    queueHealthRestart: (...args: unknown[]) => queueHealthRestart(...args),
     cancelApproval: (...args: unknown[]) => cancelApproval(...args),
   },
 }));
@@ -92,6 +96,8 @@ beforeEach(() => {
   });
   getAgentCliModels.mockReset();
   cancelApproval.mockReset();
+  queueHealthRestart.mockReset();
+  queueHealthRestart.mockRejectedValue(Object.assign(new Error("No fix is waiting for a restart."), { status: 409 }));
   getAgentCliModels.mockResolvedValue({ models: ["slow-model"] });
   putHealthSettings.mockReset();
   getHealthGrant.mockReset();
@@ -121,6 +127,112 @@ describe("Agent Chat Health mode", () => {
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
     expect(body(1)).toMatchObject({ access_key_id: "t1", instance_id: "i-azure" });
     expect(body(1)).not.toHaveProperty("health_mode");
+  });
+
+  it("shows a ready fix from Health as a Follow Up's would be, without asking a model", async () => {
+    getApproval.mockImplementation(async (id: string) => ({
+      appr_fix: { id, access_key_id: "health_abc", tool_name: "fix_security_finding", status: "pending", diff: { kind: "config_diff" } },
+      appr_other: { id, access_key_id: "t1", tool_name: "restart_ha", status: "pending", diff: { kind: "system_action" } },
+      appr_done: { id, access_key_id: "health_abc", tool_name: "fix_security_finding", status: "approved", diff: { kind: "config_diff" } },
+    } as Record<string, unknown>)[id]);
+    approveApproval.mockResolvedValue({ id: "appr_fix", status: "approved" });
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Reinstall: UI eXtension",
+      fix: { approvals: ["appr_fix", "appr_other", "appr_done"], reply: "The Marketplace downloads it again." } }));
+    await waitFor(() => expect(screen.getByText("The Marketplace downloads it again.")).toBeInTheDocument());
+    expect(screen.getByText("Reinstall: UI eXtension")).toBeInTheDocument();
+    // Only the pending approval this Health access queued gets a card; nothing went to a model.
+    expect(document.querySelectorAll(".agentcli-approval")).toHaveLength(1);
+    expect(document.querySelector(".agentcli-approval")).toHaveTextContent("fix_security_finding");
+    expect(agentCliChat).not.toHaveBeenCalled();
+    expect(document.querySelector(".agentcli-health-summary")).toHaveTextContent(/^Health Checkup/);
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(approveApproval).toHaveBeenCalledWith("appr_fix"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Approve" })).toBeNull());
+  });
+
+  it("offers the restart a ready fix left pending, as one more card, once the fix is approved", async () => {
+    const records: Record<string, unknown> = {
+      appr_fix: { id: "appr_fix", access_key_id: "health_abc", tool_name: "fix_security_finding", status: "pending", diff: { kind: "config_diff" } },
+      appr_restart: { id: "appr_restart", access_key_id: "health_abc", tool_name: "restart_ha", status: "pending", diff: { kind: "system_action" } },
+    };
+    getApproval.mockImplementation(async (id: string) => records[id]);
+    approveApproval.mockResolvedValue({ id: "appr_fix", status: "approved" });
+    queueHealthRestart.mockReset();
+    queueHealthRestart.mockResolvedValue({ outcome: "pending_approval", approval_id: "appr_restart" });
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Reinstall: UI eXtension", fix: { approvals: ["appr_fix"], reply: "Decide below." } }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument());
+    expect(queueHealthRestart).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(screen.getByText(/The fix takes effect after Home Assistant restarts/)).toBeInTheDocument());
+    expect(queueHealthRestart).toHaveBeenCalledTimes(1);
+    const cards = document.querySelectorAll(".agentcli-approval");
+    expect(cards).toHaveLength(2);
+    expect(cards[1]).toHaveTextContent("restart_ha");
+    expect(agentCliChat).not.toHaveBeenCalled();
+  });
+
+  it("says nothing more when an approved ready fix needs no restart", async () => {
+    getApproval.mockResolvedValue({ id: "appr_fix", access_key_id: "health_abc", tool_name: "rebuild_zwave_routes", status: "pending",
+      diff: { kind: "config_diff" } });
+    approveApproval.mockResolvedValue({ id: "appr_fix", status: "approved" });
+    queueHealthRestart.mockReset();
+    queueHealthRestart.mockRejectedValue(Object.assign(new Error("No fix is waiting for a restart."), { status: 409 }));
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Rebuild Routes: Pump", fix: { approvals: ["appr_fix"], reply: "Decide below." } }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(queueHealthRestart).toHaveBeenCalledTimes(1));
+    await act(async () => { await Promise.resolve(); });
+    expect(document.querySelectorAll(".agentcli-approval")).toHaveLength(1);
+    expect(screen.queryByText(/The fix takes effect after Home Assistant restarts/)).toBeNull();
+  });
+
+  it("shows a ready fix Health could not queue as the request and an error, with no card and no model", async () => {
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Reinstall: UI eXtension",
+      fix: { approvals: [], reply: "", error: "Phoenix didn't queue this fix." } }));
+    // The error line itself: the screen-reader announcer says the same words, sooner or later.
+    await waitFor(() => expect(document.querySelector(".agentcli-error")).toHaveTextContent("Phoenix didn't queue this fix."));
+    expect(screen.getByText("Reinstall: UI eXtension")).toBeInTheDocument();
+    expect(document.querySelectorAll(".agentcli-approval")).toHaveLength(0);
+    expect(agentCliChat).not.toHaveBeenCalled();
+  });
+
+  it("reads a restart that drops the connection as restarting, not as an error, then shows its outcome", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let restarted = false;
+    getApproval.mockImplementation(async (id: string) => ({ id, access_key_id: "health_abc", tool_name: "restart_ha",
+      status: restarted ? "approved" : "pending", diff: { kind: "system_action" } }));
+    approveApproval.mockRejectedValue(Object.assign(new Error("Home Assistant could not be reached."), { code: "unreachable", status: 0 }));
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Restart", fix: { approvals: ["appr_restart"], reply: "Decide below." } }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(document.querySelector(".agentcli-approval")).toHaveTextContent("Restarting Home Assistant"));
+    expect(document.querySelector(".agentcli-error")).toBeNull();
+    restarted = true;
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+    await waitFor(() => expect(document.querySelector(".agentcli-approval")).not.toHaveTextContent("Restarting Home Assistant"));
+    vi.useRealTimers();
+  });
+
+  it("leaves a waiting ready fix alone when the Health conversation ends", async () => {
+    getApproval.mockResolvedValue({ id: "appr_fix", access_key_id: "health_abc", tool_name: "fix_security_finding", status: "pending",
+      diff: { kind: "config_diff" } });
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Reinstall: UI eXtension", fix: { approvals: ["appr_fix"], reply: "Decide below." } }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    await act(async () => { await Promise.resolve(); });
+    expect(cancelApproval).not.toHaveBeenCalled();
   });
 
   it("keeps the Health conversation when the chat's own key is Home Companion, which keeps none", async () => {

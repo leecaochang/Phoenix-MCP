@@ -41,6 +41,7 @@ _UNAUDITED_WRITES = {
     ("health.py", "PhoenixAdminHealthCheckView", "post"),
     ("health.py", "PhoenixAdminHealthFixView", "post"),
     ("health.py", "PhoenixAdminHealthGroupFixView", "post"),
+    ("health.py", "PhoenixAdminHealthRestartView", "post"),
     # Reads that use POST for their body: nothing changes.
     ("settings.py", "PhoenixAdminCommandPreviewView", "post"),
     ("agent_chat_views.py", "PhoenixAgentCliProbeView", "post"),

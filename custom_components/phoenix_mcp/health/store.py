@@ -199,6 +199,9 @@ class HealthStore:
         self.signin_learned = False
         # The users and administrators the last Security Checkup saw, to tell what changed since.
         self.security_users: dict[str, dict[str, Any]] = {}
+        # Findings an approved fix changed in a way only a restart loads (a reinstalled integration), and the
+        # administrator whose access re-checks them once Home Assistant has started again: {user_id, refs}.
+        self.recheck_after_restart: dict[str, Any] = {}
 
     async def async_load(self) -> None:
         if self._store is None:
@@ -234,6 +237,10 @@ class HealthStore:
         self.signin_learned = data.get("signin_learned") is True
         self.security_users = {key: value for key, value in _mapping(data.get("security_users"), _MAX_USERS).items()
                                if isinstance(value, dict)}
+        recheck = data.get("recheck_after_restart")
+        refs = recheck.get("refs") if isinstance(recheck, Mapping) else None
+        self.recheck_after_restart = ({"user_id": recheck["user_id"], "refs": [ref for ref in refs if isinstance(ref, str)][:_MAX_REVIEWS]}
+                                      if isinstance(refs, list) and isinstance(recheck.get("user_id"), str) else {})
 
     def _payload(self) -> dict[str, Any]:
         """The saved record; trims ``first_seen`` to the newest entries, as loading does, so it stays bounded between restarts."""
@@ -256,6 +263,7 @@ class HealthStore:
             "signin_places": self.signin_places,
             "signin_learned": self.signin_learned,
             "security_users": self.security_users,
+            "recheck_after_restart": self.recheck_after_restart,
         }
 
     async def async_save(self) -> None:
@@ -324,4 +332,5 @@ class HealthStore:
             self.release_changes, self.geo = {}, {}
             self.mesh_maps, self.signin_places, self.security_users = {}, {}, {}
             self.signin_learned = False
+            self.recheck_after_restart = {}
             await self.async_save()

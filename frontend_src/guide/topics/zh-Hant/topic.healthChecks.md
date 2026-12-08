@@ -96,7 +96,7 @@ Home Assistant 只有在條件符合時才會把自動化標記為已觸發。�
 
 Phoenix 會回報無法完成設定的整合。大多數會提供一個修復，在你核准後重新載入該整合。對於需要你重新登入的整合，發現會請你在 Home Assistant 中重新登入。
 
-如果 Home Assistant 找不到或無法讀取整合的檔案，重新載入無濟於事。在 [Phoenix MCP Pro](guide:topic.pro) 中，選擇 **{{label:health.reinstallIntegration}}** 並核准，然後重新啟動 Home Assistant 以載入重新安裝的檔案。它只適用於由 Marketplace 安裝的整合。
+如果 Home Assistant 找不到或無法讀取整合的檔案，重新載入無濟於事。在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.reinstallIntegration}}** 會重新下載已安裝的版本，但只適用於由 Marketplace 安裝的整合。選擇它並核准該修復。隨後{{label:agentchat.title}}會提供一次重新啟動。Home Assistant 重新啟動時會載入重新安裝的檔案。
 
 ## 啟動緩慢 {#slow-start}
 

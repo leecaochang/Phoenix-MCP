@@ -20,6 +20,7 @@ import uuid
 
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.start import async_at_started
 from homeassistant.util.dt import utcnow
 
 from ..access_key_store import HealthGrantKey
@@ -27,12 +28,12 @@ from ..edition import EDITION
 from ..approvals import (
     REASON_HEALTH_DISABLED, REASON_HEALTH_FINDING_CLOSED, REASON_HEALTH_GRANT_ENDED,
     async_cancel_approvals_for_access_key, audit_closed_approvals, dismiss_approval_notification,
-    fire_approval_resolved_event, get_approval,
+    fire_approval_resolved_event, get_approval, list_approvals,
 )
 from ..audit import generate_request_id
 from ..const import (
     HEALTH_CLIENT_IP, HEALTH_GRANT_EXTEND_SECONDS, HEALTH_GRANT_MAX_SECONDS, HEALTH_GRANT_SECONDS, HEALTH_KEY_NAME,
-    HEALTH_KEY_PREFIX,
+    HEALTH_KEY_PREFIX, HEALTH_UPDATED_EVENT,
 )
 from ..time_text import parse_datetime
 from ..tool_dispatch import _dispatch_mcp
@@ -73,6 +74,33 @@ def _apply_caps(key: HealthGrantKey) -> None:
         setattr(key, name, mode)
     # The edition's capabilities its Health fixes need, each at Confirm; the rest stay Deny.
     key.edition_caps = dict(EDITION.health_caps)
+
+
+def waiting_fix_approvals(store: Any, findings: list[dict[str, Any]]) -> dict[str, str]:
+    """The approval a Health access queued for each finding's fix that still waits, by finding ref.
+
+    One fix waits at most once: queueing it again reuses this approval, and every administrator's panel
+    reads from here which fixes wait, whichever browser queued them.
+    """
+    pending = [item for item in list_approvals(store, status="pending") if item.access_key_id.startswith(HEALTH_KEY_PREFIX)]
+    if not pending:
+        return {}
+    waiting: dict[str, str] = {}
+    for finding in findings:
+        fix = finding.get("fix") or {}
+        kind = FIX_KINDS.get(str(fix.get("kind")))
+        if kind is None or not fix.get("target"):
+            continue
+        call = kind.direct(fix) if kind.direct is not None else None
+        target = kind.target(call) if call is not None else fix.get("target")
+        if not target:
+            continue
+        # Oldest first, so the approval queued first is the one kept.
+        found = next((item.id for item in reversed(pending)
+                      if item.tool_name == kind.tool and kind.target(item.args or {}) == target), None)
+        if found is not None:
+            waiting[str(finding.get("ref"))] = found
+    return waiting
 
 
 def grant_id(user_id: str) -> str:
@@ -279,6 +307,58 @@ class HealthManager:
                                 scope.orphan_statistics, (*scope.bindings, restart), True)
         return scope
 
+    async def async_restart_needed(self, key: Any, refs: list[str] | None = None) -> None:
+        """An approved fix left changes Home Assistant loads only at a restart: the grant may now restart it.
+
+        Set inside the fix's own approved run, so the panel can queue the restart as soon as the approval
+        answers. A finished restart clears it (``_after_fix``). ``refs`` are the findings the fix answers:
+        re-checked once Home Assistant has started again, since checking them now would find them unchanged.
+        """
+        self.restart_pending = True
+        if isinstance(key, HealthGrantKey):
+            if refs:
+                async with self.store.lock:
+                    earlier = self.store.recheck_after_restart
+                    kept = earlier.get("refs", []) if earlier.get("user_id") == key.created_by else []
+                    self.store.recheck_after_restart = {"user_id": key.created_by, "refs": list(dict.fromkeys([*kept, *refs]))}
+                    await self.store.async_save()
+            await self.async_set_scope(key, self._scope_from_last_scan(key))
+
+    async def _recheck_after_restart(self) -> None:
+        """Re-check the findings a fix left for a restart, once Home Assistant has started and settled."""
+        pending = self.store.recheck_after_restart
+        if not pending:
+            return
+        await asyncio.sleep(_SETTLE_SECONDS)
+        try:
+            await self.async_check_many(list(pending.get("refs") or []), str(pending.get("user_id") or ""))
+        finally:
+            async with self.store.lock:
+                self.store.recheck_after_restart = {}
+                await self.store.async_save()
+
+    async def async_queue_restart(self, user_id: str) -> tuple[str, str | None] | None:
+        """Queue the restart a fix left pending, as the caller's grant, for approval; None when none is pending.
+
+        A restart already waiting for a decision is reused, so a second request never queues a second one.
+        """
+        self._refuse_when_stopped()
+        key = self.grant_for(user_id)
+        if key is None:
+            raise HealthGrantError("Start Health access first.", "healthNoGrant")
+        if not self.restart_pending:
+            return None
+        waiting = next((item.id for item in reversed(list_approvals(self.data.store, status="pending"))
+                        if item.tool_name == "restart_ha" and item.access_key_id.startswith(HEALTH_KEY_PREFIX)), None)
+        if waiting is not None:
+            return "pending_approval", waiting
+        request_id = generate_request_id()
+        _response, _method, resource, outcome = await _dispatch_mcp(
+            "tools/call", request_id, {"name": "restart_ha", "arguments": {}},
+            key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
+        approval_id = str(resource).rpartition(":")[2] if str(resource).startswith("approval:") else None
+        return str(outcome), approval_id or None
+
     # Checks after a fix -----------------------------------------------------------------
 
     def after_fix(self, record: Any) -> None:
@@ -414,6 +494,8 @@ class HealthManager:
             await self.store.async_save()
         if "fixed" in statuses.values():
             await self._rescope()
+        # A panel left open (on another page, or across a restart) shows the new status without a reload.
+        self.hass.bus.async_fire(HEALTH_UPDATED_EVENT)
         return statuses
 
     async def async_queue_group_fix(self, user_id: str, refs: list[str]) -> list[dict[str, Any]] | None:
@@ -465,6 +547,9 @@ class HealthManager:
         if finding is None or finding.get("agent_hidden") or kind is None or not fix.get("target") or (
                 kind.direct is None and builder is None):
             return None
+        # A fix already waiting for a decision is not queued twice, whoever queued it.
+        if (waiting := waiting_fix_approvals(self.data.store, [finding]).get(ref)) is not None:
+            return "pending_approval", waiting
         arguments = await builder(self.hass, fix) if builder is not None else kind.direct(fix) if kind.direct else None
         if arguments is None:
             return None
@@ -688,6 +773,14 @@ class HealthManager:
 
         A grant a previous load left in memory (a reload) and not brought back is ended.
         """
+        # The findings a fix left for this restart are re-checked once Home Assistant has started.
+        if self.store.recheck_after_restart:
+            @callback
+            def _started(_hass: HomeAssistant) -> None:
+                task = self.hass.async_create_background_task(self._recheck_after_restart(), "phoenix_mcp_health_recheck")
+                self._tasks.add(task)
+                task.add_done_callback(self._tasks.discard)
+            self._unsubscribe.append(async_at_started(self.hass, _started))
         # Listening either way: a grant started once the switches allow it is watched too.
         self._unsubscribe.append(self.hass.bus.async_listen("user_updated", self._user_changed))
         self._unsubscribe.append(self.hass.bus.async_listen("user_removed", self._user_changed))

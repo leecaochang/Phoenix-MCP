@@ -371,6 +371,10 @@ async def test_a_map_is_kept_only_from_an_approved_scan_that_returned_one():
     assert store.mesh_maps == {}
 
 
+# An approval store with nothing waiting, so every fix is queued afresh.
+_NO_APPROVALS = SimpleNamespace(get_pending_approvals=lambda: [])
+
+
 async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
     store = HealthStore()
     store.scans = [{"findings": [
@@ -379,7 +383,7 @@ async def test_the_panel_queues_only_a_fix_with_nothing_to_choose():
         {"ref": "hf_hidden", "agent_hidden": True, "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}},
     ]}]
     grant = object()
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), _refuse_when_stopped=lambda: None,
+    owner = SimpleNamespace(store=store, hass=object(), data=SimpleNamespace(store=_NO_APPROVALS), _refuse_when_stopped=lambda: None,
                             grant_for=lambda user: grant if user == "admin" else None)
     dispatch = AsyncMock(return_value=({}, "tools/call", "approval:scan_radio_network:appr_1", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
@@ -398,7 +402,7 @@ async def test_offline_reporting_is_turned_on_from_the_panel_and_only_for_its_fi
     off = {"ref": "hf_off", "fix": {"kind": "zigbee_availability", "tool": "enable_zigbee_availability", "target": "z2m"}}
     store = HealthStore()
     store.scans = [{"findings": [off]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object(),
+    owner = SimpleNamespace(store=store, hass=object(), data=SimpleNamespace(store=_NO_APPROVALS), grant_for=lambda user: object(),
                             _refuse_when_stopped=lambda: None)
     dispatch = AsyncMock(return_value=({}, "tools/call", "approval:enable_zigbee_availability:appr_2", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):

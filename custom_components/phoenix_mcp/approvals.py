@@ -549,15 +549,23 @@ async def async_clear_execution_marker(
             return
 
 
+# A restart's own approval: the process it runs in stops before the outcome can be saved.
+RESTART_TOOL = "restart_ha"
+
+
 async def async_reconcile_interrupted_approvals(
     store: AccessKeyStore,
     *,
     skip_ids: set[str] | frozenset[str] | None = None,
+    restarted: bool = False,
 ) -> list[PendingApproval]:
     """Resolve to FAILED approvals whose execution claim has no recorded outcome.
 
     Skips active executions by ID. Staying pending would offer a second apply. Returns the
     changed records for the caller to announce. Caller holds store.async_lock.
+
+    With ``restarted`` (the first setup after Home Assistant started), an interrupted restart is
+    approved: the restart it asked for is what stopped the process, so its outcome is known.
     """
     skip_ids = skip_ids or frozenset()
     raw = store.get_pending_approvals()
@@ -569,9 +577,13 @@ async def async_reconcile_interrupted_approvals(
             continue
         if not entry.get("execution_started_at"):
             continue
-        entry["status"] = STATUS_FAILED
         entry["resolved_at"] = utcnow().isoformat()
-        entry["closure_reason"] = REASON_EXECUTION_INTERRUPTED
+        if restarted and entry.get("tool_name") == RESTART_TOOL:
+            entry["status"] = STATUS_APPROVED
+            entry["result"] = {"restarted": True}
+        else:
+            entry["status"] = STATUS_FAILED
+            entry["closure_reason"] = REASON_EXECUTION_INTERRUPTED
         entry.pop("execution_started_at", None)
         try:
             changed.append(PendingApproval.from_dict(entry))

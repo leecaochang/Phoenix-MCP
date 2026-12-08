@@ -112,6 +112,7 @@ POST   /api/phoenix-mcp/admin/health/translate
 POST /api/phoenix-mcp/admin/health/findings/{ref}/check
 POST /api/phoenix-mcp/admin/health/findings/{ref}/fix
 POST /api/phoenix-mcp/admin/health/fixes
+POST /api/phoenix-mcp/admin/health/restart
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 ```
@@ -131,11 +132,17 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 
 `fix` 在你的健康檢查存取下，把無需選擇的修復加入佇列。例如繪製 Zigbee 網狀網路地圖、開啟 Zigbee2MQTT 的離線回報、移除遺留實體，以及把唯一保存的 Thread 網路設為偏好。保存了多個 Thread 網路時，由代理選擇。
 
-`fix` 傳回 `outcome` 以及已排入佇列請求的 `approval_id`。修復等待核准時，`outcome` 為 `pending_approval`。修復需要選擇的發現傳回 `conflict` 和 `adminError.healthFixNeedsAgent`。
+`fix` 傳回 `outcome` 以及已排入佇列核准的 `approval_id`。修復等待核准時，`outcome` 為 `pending_approval`。如果修復已在等待，`fix` 會再次傳回該核准的 `approval_id`，而不會排入第二個。報告會把該核准作為該發現的 `queued_approval` 列出。
+
+如果修復需要選擇，`fix` 傳回 `conflict` 和 `adminError.healthFixNeedsAgent`。如果護欄或發現的目前狀態拒絕該修復，`fix` 傳回 `conflict` 和 `adminError.healthFixRefused`。
 
 `fixes` 接收 `refs`，即同一類、共享同一修復的發現，例如遺留實體或只有一個建議區域的裝置。它依批次上限以盡量少的核准把該修復加入佇列。它傳回 `queued`，列出每個核准及其 `outcome`、`approval_id` 和 `count`。
 
 如果 `refs` 不是含有一個或多個 ref 的清單，`fixes` 傳回 `invalid_request` 和 `adminError.healthRefsInvalid`。如果這些發現沒有共享的修復，它傳回 `conflict` 和 `adminError.healthGroupNoFix`。如果任一 ref 不在目前的報告中，它不會排入任何修復，並傳回 `not_found` 和 `adminError.healthFindingNotFound`。
+
+`restart` 把已核准的修復留下的待重新啟動排入佇列，例如重新安裝整合之後。它需要你的健康檢查存取權。它傳回 `outcome` 和 `approval_id`。
+
+如果重新啟動已在等待，`restart` 會再次傳回該重新啟動的 `approval_id`，而不會排入第二個。如果沒有待重新啟動，`restart` 傳回 `conflict` 和 `adminError.healthNoRestartPending`。
 
 ## 忽略 {#ignores}
 

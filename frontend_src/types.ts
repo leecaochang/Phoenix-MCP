@@ -944,6 +944,8 @@ export interface HealthFinding {
   name: string;
   /** The stored name, when the panel shows Home Assistant's fuller one; what Ask the Agent sends. */
   agent_name?: string;
+  /** The approval a Health access queued for this finding's fix that still waits for a decision. Panel only. */
+  queued_approval?: string;
   /** The actions a repair's description names, which look like entity IDs but are not. Panel only. */
   repair_actions?: string[];
   params: Record<string, unknown>;

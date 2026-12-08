@@ -1077,6 +1077,116 @@ describe("Health workspace", () => {
     expect(area("Details").querySelector(".phx-health-finding .phx-health-actions")).toBeNull();
   });
 
+  it("puts a ready fix first, where Follow Up would be", async () => {
+    getHealthReport.mockResolvedValue(report([finding("ib", { section: "integrations", problem: "integration_broken", severity: "high",
+      object_kind: "entry", object_id: "entry_uix", name: "UI eXtension", params: { state: "not_set_up", domain: "uix", hours: 70 },
+      fixable: true, fix: { kind: "security_reinstall_integration", tool: "fix_security_finding", target: "reinstall_integration:uix" } })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const toolbar = await within(area("Details")).findByRole("group", { name: "Finding actions" });
+    const names = within(toolbar).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names[0]).toBe("Reinstall");
+    expect(names).not.toContain("Follow Up");
+    expect(names.filter((name) => name === "Reinstall")).toHaveLength(1);
+  });
+
+  it("opens Agent Chat on a ready fix's approval once it is queued", async () => {
+    getHealthReport.mockResolvedValue(report([finding("ib", { section: "integrations", problem: "integration_broken", severity: "high",
+      object_kind: "entry", object_id: "entry_uix", name: "UI eXtension", params: { state: "not_set_up", domain: "uix", hours: 70 },
+      fixable: true, fix: { kind: "security_reinstall_integration", tool: "fix_security_finding", target: "reinstall_integration:uix" } })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "ib", outcome: "pending_approval", approval_id: "appr_fix" });
+    const opened = vi.fn();
+    window.addEventListener("phx-open-agentcli", opened);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(await within(area("Details")).findByRole("button", { name: "Reinstall" }));
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("ib"));
+    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    window.removeEventListener("phx-open-agentcli", opened);
+    const prompt = takeHealthPrompt();
+    expect(prompt).toMatchObject({ grantId: "health_abc", text: "Reinstall: UI eXtension", fix: { approvals: ["appr_fix"] } });
+    // The reply is the fix's own explanation, then how to decide.
+    expect(prompt!.fix!.reply).toMatch(/^The Marketplace downloads the installed version again\..*Decide below/);
+  });
+
+  it("knows a fix waits from the report, and frees it once a later report no longer says so", async () => {
+    const broken = { section: "integrations", problem: "integration_broken", severity: "high" as const,
+      object_kind: "entry", object_id: "entry_uix", name: "UI eXtension", fixable: true,
+      fix: { kind: "security_reinstall_integration", tool: "fix_security_finding", target: "reinstall_integration:uix" } };
+    // Queued in another browser: this panel learns it only from the report.
+    getHealthReport.mockResolvedValueOnce(report([finding("ib", { ...broken, queued_approval: "appr_elsewhere" })]))
+      .mockResolvedValue(report([finding("ib", broken)]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    checkHealthFinding.mockResolvedValue({ ref: "ib", status: "open" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const reinstall = await within(area("Details")).findByRole("button", { name: "Reinstall" });
+    expect(reinstall).toBeDisabled();
+    expect(area("Details")).toHaveTextContent("Waiting for your approval in Approvals.");
+    // Decided elsewhere: the next report reads it as free again.
+    fireEvent.click(within(area("Details")).getByRole("button", { name: "Check Again" }));
+    await waitFor(() => expect(within(area("Details")).getByRole("button", { name: "Reinstall" })).not.toBeDisabled());
+  });
+
+  it("says why a ready fix was refused in Agent Chat, where it would have been decided, not in Health Summary", async () => {
+    getHealthReport.mockResolvedValue(report([finding("ib", { section: "integrations", problem: "integration_broken", severity: "high",
+      object_kind: "entry", object_id: "entry_uix", name: "UI eXtension", fixable: true,
+      fix: { kind: "security_reinstall_integration", tool: "fix_security_finding", target: "reinstall_integration:uix" } })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    const { ApiError } = await import("../api");
+    queueHealthFix.mockRejectedValue(new ApiError(409, "conflict", "Phoenix didn't queue this fix.", "adminError.healthFixRefused"));
+    const opened = vi.fn();
+    window.addEventListener("phx-open-agentcli", opened);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(await within(area("Details")).findByRole("button", { name: "Reinstall" }));
+    await waitFor(() => expect(opened).toHaveBeenCalledTimes(1));
+    window.removeEventListener("phx-open-agentcli", opened);
+    expect(takeHealthPrompt()).toEqual({ grantId: "health_abc", text: "Reinstall: UI eXtension",
+      fix: { approvals: [], reply: "", error: "Phoenix didn't queue this fix." } });
+    expect(screen.queryByText("Phoenix didn't queue this fix.")).toBeNull();
+  });
+
+  it("offers no ready fix, nor Follow Up, on a finding its fix already fixed", async () => {
+    getHealthReport.mockResolvedValue(report([finding("ib", { section: "integrations", problem: "integration_broken", severity: "high",
+      object_kind: "entry", object_id: "entry_uix", name: "UI eXtension", fixable: true, status: "fixed",
+      fix: { kind: "security_reinstall_integration", tool: "fix_security_finding", target: "reinstall_integration:uix" } })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const toolbar = await within(area("Details")).findByRole("group", { name: "Finding actions" });
+    const names = within(toolbar).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+    expect(names).not.toContain("Reinstall");
+    expect(names).not.toContain("Follow Up");
+    expect(names).toContain("Check Again");
+    // What to Do says it is done, not how the fix would run.
+    expect(area("Details")).toHaveTextContent("The last check found this fixed, so there's nothing to do.");
+    expect(area("Details")).not.toHaveTextContent("This fix runs only after you approve it");
+  });
+
+  it("leaves Agent Chat closed when a ready fix is not queued", async () => {
+    getHealthReport.mockResolvedValue(report([finding("ib", { section: "integrations", problem: "integration_broken", severity: "high",
+      object_kind: "entry", object_id: "entry_uix", name: "UI eXtension", fixable: true,
+      fix: { kind: "security_reinstall_integration", tool: "fix_security_finding", target: "reinstall_integration:uix" } })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "ib", outcome: "invalid_request", approval_id: null });
+    const opened = vi.fn();
+    window.addEventListener("phx-open-agentcli", opened);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(await within(area("Details")).findByRole("button", { name: "Reinstall" }));
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("ib"));
+    window.removeEventListener("phx-open-agentcli", opened);
+    expect(opened).not.toHaveBeenCalled();
+    expect(takeHealthPrompt()).toBeNull();
+  });
+
   it("clears the scan results only after you confirm", async () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
     renderHealth();

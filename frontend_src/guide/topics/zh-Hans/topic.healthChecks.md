@@ -96,7 +96,7 @@ Home Assistant 只有在条件满足时才会把自动化标记为已触发。�
 
 Phoenix 会报告无法完成设置的集成。大多数会提供一个修复，在你批准后重新加载该集成。对于需要你重新登录的集成，发现会请你在 Home Assistant 中重新登录。
 
-如果 Home Assistant 找不到或无法读取集成的文件，重新加载无济于事。在 [Phoenix MCP Pro](guide:topic.pro) 中，选择 **{{label:health.reinstallIntegration}}** 并批准，然后重启 Home Assistant 以加载重新安装的文件。它只适用于由 Marketplace 安装的集成。
+如果 Home Assistant 找不到或无法读取集成的文件，重新加载无济于事。在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.reinstallIntegration}}** 会重新下载已安装的版本，但只适用于由 Marketplace 安装的集成。选择它并批准该修复。随后{{label:agentchat.title}}会提供一次重启。Home Assistant 重启时会加载重新安装的文件。
 
 ## 启动缓慢 {#slow-start}
 

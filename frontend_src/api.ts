@@ -382,6 +382,8 @@ export const api = {
   // Repair findings come back in the reader's language, from Home Assistant's own translations.
   getHealthReport: () => req<HealthReport>("GET", `/health/report?language=${encodeURIComponent(displayedLanguage())}`),
   checkHealthFinding: (ref: string) => req<{ ref: string; status: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/check`, {}),
+  /** Queue the restart an approved Health fix left pending (a reinstalled integration), for approval. */
+  queueHealthRestart: () => req<{ outcome: string; approval_id?: string | null }>("POST", "/health/restart", {}),
   queueHealthFix: (ref: string) => req<{ ref: string; outcome: string; approval_id?: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/fix`, {}),
   queueHealthGroupFix: (refs: string[]) =>
     req<{ queued: Array<{ outcome: string; approval_id: string | null; count: number }> }>("POST", "/health/fixes", { refs }),

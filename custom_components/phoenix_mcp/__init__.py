@@ -859,17 +859,20 @@ async def _async_recover_approvals(
             interrupted = await async_reconcile_interrupted_approvals(
                 store,
                 skip_ids=skip_ids,
+                restarted=at_startup,
             )
         for approval in interrupted:
             dismiss_approval_notification(hass, approval.id)
             fire_approval_resolved_event(hass, approval)
+            # A restart that stopped its own run is recorded as the restart it was.
+            restarted = approval.status == "approved"
             audit.record(
                 request_id=approval.request_id,
                 access_key_id="admin",
                 access_key_name=f"admin:{approval.approved_by_user_id or 'unknown'}",
-                method="approval/failed",
+                method="approval/restarted" if restarted else "approval/failed",
                 resource=f"approval:{approval.tool_name}:{approval.id}",
-                outcome="denied",
+                outcome="allowed" if restarted else "denied",
                 client_ip="",
                 settings=store.get_settings(),
                 payload={

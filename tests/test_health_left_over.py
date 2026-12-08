@@ -67,11 +67,13 @@ async def test_the_panel_queues_a_group_in_as_few_approvals_as_the_limit_allows(
             await HealthManager.async_queue_group_fix(owner, "someone", refs)
 
 
-async def test_a_batch_is_checked_again_once_per_section():
+async def test_a_batch_is_checked_again_once_per_section(hass):
     store = HealthStore()
     store.scans = [{"findings": [_left_over("hf_a", "sensor.old_a"), _left_over("hf_b", "sensor.old_b"),
                                  {"ref": "hf_room", "section": "tidy"}]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda _user: object(),
+    updated = []
+    hass.bus.async_listen("phoenix_mcp_health_updated", updated.append)
+    owner = SimpleNamespace(store=store, hass=hass, data=object(), grant_for=lambda _user: object(),
                             killed=False, _still_live=lambda _grant: True, _rescope=AsyncMock())
     sections = AsyncMock(side_effect=lambda _hass, _data, _grant, section: SectionCheck(
         frozenset({"hf_b"} if section == "devices" else ()), True))
@@ -80,6 +82,9 @@ async def test_a_batch_is_checked_again_once_per_section():
     assert statuses == {"hf_a": "fixed", "hf_b": "remains", "hf_room": "fixed"}
     assert sorted(call.args[3] for call in sections.await_args_list) == ["devices", "tidy"]
     assert [f.get("status") for f in store.scans[0]["findings"]] == ["fixed", "remains", "fixed"]
+    # An open Health panel reads the report again.
+    await hass.async_block_till_done()
+    assert len(updated) == 1
 
 
 def test_a_device_batch_is_a_fix_only_when_each_device_only_moves_into_an_area():

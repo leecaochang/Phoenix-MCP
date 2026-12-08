@@ -51,7 +51,8 @@ async def _approval(data, access_key, request_id):
     async with data.store.async_lock:
         return await async_create_pending_approval(
             data.store, access_key_id=access_key.id, access_key_name=access_key.name,
-            tool_name="restart_ha", cap_name="cap_restart", args={},
+            # Any tool but restart_ha, whose interruption by a restart is the restart it asked for.
+            tool_name="call_service", cap_name="cap_restart", args={},
             diff={"kind": "system_action", "summary": "x"}, request_id=request_id,
         )
 

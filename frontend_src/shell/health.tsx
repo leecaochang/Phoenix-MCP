@@ -19,12 +19,16 @@ import { ActionButton } from "../ui/ActionButton";
 import { getDurable } from "../utils/agentcli_state";
 import { HEALTH_GRANT_EVENT, offerHealthPrompt } from "../utils/health_bridge";
 import { hasWrittenText, translatedReport } from "../utils/health_translation";
+import { subscribeApprovalEvents } from "../utils/approval_events";
+import { onConnectionChange } from "../utils/connection";
 import { useLatestRequest, useNewestAnswer } from "../utils/latest_request";
 import { usePanelDataOrNull } from "./PanelData";
 
 
 const SCAN_POLL_MS = 2_000;
 const GRANT_POLL_MS = 30_000;
+/** The server's event when a re-check changed a finding's status (health/manager.py, HEALTH_UPDATED_EVENT). */
+const HEALTH_UPDATED_EVENT = "phoenix_mcp_health_updated";
 export const SEVERITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
 
 export interface HealthState {
@@ -64,10 +68,13 @@ export interface HealthState {
   /** Overrule the reviewing model's verdict, or with null give the finding back to it. */
   setVerdict: (ref: string, verdict: "expected" | "real" | null) => Promise<void>;
   check: (ref: string) => Promise<void>;
-  /** Queue a fix with nothing to choose (mapping the Zigbee mesh) for approval, without the agent. */
-  queueFix: (ref: string) => Promise<void>;
+  /**
+   * Queue a fix with nothing to choose (mapping the Zigbee mesh) for approval, without the agent. With `chat`,
+   * Agent Chat then opens on the request, its reply and the approval to decide, as a Follow Up's fix would.
+   */
+  queueFix: (ref: string, chat?: FixChat) => Promise<void>;
   /** Queue one fix for a whole group of findings (removing left-over entities), in as few approvals as it takes. */
-  queueGroupFix: (refs: string[]) => Promise<void>;
+  queueGroupFix: (refs: string[], chat?: FixChat) => Promise<void>;
   /** Approvals this administrator queued from findings, by finding ref, that wait for a decision. */
   queued: Record<string, string>;
   /** The severity Findings shows ("fine" for Probably fine, "" for all), shared with Health Summary's tiles. */
@@ -94,6 +101,14 @@ export interface HealthState {
   setShowingOriginal: (original: boolean) => void;
   busy: string | null;
   actionError: string | null;
+  /** Why the last action on findings (a fix, Check Again) failed, and the findings it was on: shown in Finding Details. */
+  findingError: { refs: string[]; message: string } | null;
+}
+
+/** What Agent Chat says about a ready fix: the request as the administrator's, and the reply under it. */
+export interface FixChat {
+  request: string;
+  reply: string;
 }
 
 const HealthContext = createContext<HealthState | null>(null);
@@ -154,15 +169,32 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   // What the consent dialog goes on to do once you agree, when access was off: a scan, a Follow Up, or the check,
   // translation or fix that was asked for. Under running access each of them goes on at once.
   const [consent, setConsent] = useState<null | { then?: "scan"; ask?: HealthFinding[]; check?: string; translate?: boolean;
-    fix?: string; groupFix?: string[] }>(null);
+    fix?: string; groupFix?: string[]; chat?: FixChat }>(null);
   const [showingOriginal, setShowingOriginal] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [queued, setQueued] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
+  const [findingError, setFindingError] = useState<{ refs: string[]; message: string } | null>(null);
   const latest = useLatestRequest();
   const stopped = !!usePanelDataOrNull()?.settings?.kill_switch;
   const grantRef = useRef<HealthGrant | null>(null);
   grantRef.current = grant;
+
+  // This panel's own marks of fixes it queued, kept until their approval is decided.
+  const queuedRef = useRef(queued);
+  queuedRef.current = queued;
+  const forget = useCallback((approvalId: string) => {
+    setQueued((now) => Object.fromEntries(Object.entries(now).filter(([, id]) => id !== approvalId)));
+  }, []);
+  /** A mark the new report does not confirm is checked with the server, and dropped once its approval no longer waits. */
+  const dropDecided = useCallback((next: HealthReport) => {
+    const confirmed = new Set((next.findings ?? []).flatMap((f) => (f.queued_approval ? [f.queued_approval] : [])));
+    for (const id of new Set(Object.values(queuedRef.current))) {
+      if (!id || confirmed.has(id)) continue;
+      api.getApproval(id).then((record) => { if (record.status !== "pending") forget(id); })
+        .catch((e) => { if (statusOf(e) === 404) forget(id); });
+    }
+  }, [forget]);
 
   const refresh = useCallback((): Promise<void> => {
     const isLatest = latest();
@@ -170,11 +202,12 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     return api.getHealthReport().then((next) => {
       if (!isLatest()) return;
       setReport(next);
+      dropDecided(next);
       setError(null);
     }).catch((e) => {
       if (isLatest()) setError(message(e, t("health.loadFailed")));
     }).finally(() => { if (isLatest()) setLoading(false); });
-  }, [latest]);
+  }, [latest, dropDecided]);
 
   const applyGrant = useCallback((next: HealthGrant | null) => {
     setGrant(next);
@@ -291,15 +324,35 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     await refresh();
   }, [refresh]);
 
+  /**
+   * A ready fix that could not be queued: Agent Chat opens on the request and says why there, where the fix
+   * would have been decided. Without the chat text (a fix not pressed as a ready fix), the failure is left to `run`.
+   */
+  const refusedInChat = useCallback((grantId: string | null | undefined, chat: FixChat | undefined, e: unknown) => {
+    if (!chat || !grantId) throw e;
+    window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
+    offerHealthPrompt({ grantId, text: chat.request, fix: { approvals: [], reply: "", error: message(e, t("health.actionFailed")) } });
+  }, []);
+
+  /** Open Agent Chat on a ready fix's approvals, under the access that queued them. */
+  const showInChat = useCallback((grantId: string | null | undefined, approvals: string[], chat?: FixChat) => {
+    if (!chat || !grantId || !approvals.length) return;
+    window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
+    offerHealthPrompt({ grantId, text: chat.request, fix: { approvals, reply: chat.reply } });
+  }, []);
+
   /** Queue one finding's fix for approval, under live access. */
-  const sendFix = useCallback(async (ref: string) => {
+  const sendFix = useCallback(async (ref: string, chat?: FixChat, grantId?: string | null) => {
     const { outcome, approval_id: approvalId } = await api.queueHealthFix(ref);
-    if (outcome === "pending_approval") setQueued((now) => ({ ...now, [ref]: approvalId ?? "" }));
+    if (outcome === "pending_approval") {
+      setQueued((now) => ({ ...now, [ref]: approvalId ?? "" }));
+      showInChat(grantId, approvalId ? [approvalId] : [], chat);
+    }
     refresh();
-  }, [refresh]);
+  }, [refresh, showInChat]);
 
   /** Queue a group's shared fix, in as few approvals as it takes, under live access. */
-  const sendGroupFix = useCallback(async (refs: string[]) => {
+  const sendGroupFix = useCallback(async (refs: string[], chat?: FixChat, grantId?: string | null) => {
     const { queued: calls } = await api.queueHealthGroupFix(refs);
     const next: Record<string, string> = {};
     let at = 0;
@@ -309,8 +362,9 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       at += call.count;
     }
     setQueued((now) => ({ ...now, ...next }));
+    showInChat(grantId, [...new Set(Object.values(next).filter(Boolean))], chat);
     refresh();
-  }, [refresh]);
+  }, [refresh, showInChat]);
 
   const confirmConsent = useCallback(async () => {
     const then = consent?.then;
@@ -337,22 +391,63 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       if (ask && granted?.active && granted.id) offerHealthPrompt({ grantId: granted.id, text: askAgentText(ask) });
       if (check && granted?.active) { await api.checkHealthFinding(check); refresh(); }
       if (translateNext && granted?.active) { setBusy("translate"); await sendTranslate(); }
-      if (fix && granted?.active) await sendFix(fix);
-      if (groupFix && granted?.active) await sendGroupFix(groupFix);
+      if (fix && granted?.active) await sendFix(fix, consent?.chat, granted.id).catch((e) => refusedInChat(granted.id, consent?.chat, e));
+      if (groupFix && granted?.active) {
+        await sendGroupFix(groupFix, consent?.chat, granted.id).catch((e) => refusedInChat(granted.id, consent?.chat, e));
+      }
     } catch (e) {
       setActionError(message(e, t("health.grantFailed")));
     } finally {
       setBusy(null);
     }
-  }, [consent, changeGrant, startScan, refresh, sendTranslate, sendFix, sendGroupFix]);
+  }, [consent, changeGrant, startScan, refresh, sendTranslate, sendFix, sendGroupFix, refusedInChat]);
 
-  const run = useCallback(async (name: string, work: () => Promise<unknown>) => {
+  // The fixes waiting for a decision: those the report names, and any this panel queued since it was read.
+  const allQueued = useMemo(() => {
+    const fromReport: Record<string, string> = {};
+    for (const finding of report?.findings ?? []) if (finding.queued_approval) fromReport[finding.ref] = finding.queued_approval;
+    return { ...fromReport, ...queued };
+  }, [report, queued]);
+  const allQueuedRef = useRef(allQueued);
+  allQueuedRef.current = allQueued;
+  // The report changes without this panel asking: a re-check on the server (one after a restart, say) marks a finding
+  // fixed, and a restart reloads every finding. Both read it again: the server's event, and the connection coming back.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const stopConnection = onConnectionChange((up) => { if (up) void refresh(); });
+    let stopEvent: (() => void) | null = null;
+    let cancelled = false;
+    const connection = (document.querySelector("home-assistant") as { hass?: { connection?: {
+      subscribeEvents?: (cb: () => void, event: string) => Promise<() => void> } } } | null)?.hass?.connection;
+    connection?.subscribeEvents?.(() => { void refresh(); }, HEALTH_UPDATED_EVENT)
+      .then((stop) => { if (cancelled) stop(); else stopEvent = stop; })
+      .catch(() => undefined);
+    return () => { cancelled = true; stopConnection(); stopEvent?.(); };
+  }, [enabled, refresh]);
+
+  // A waiting fix decided anywhere (Agent Chat, Approvals, another browser) frees its finding: read the report again.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    return subscribeApprovalEvents(null, {
+      onResolved: (approvalId) => {
+        if (!Object.values(allQueuedRef.current).includes(approvalId)) return;
+        forget(approvalId);
+        void refresh();
+      },
+    });
+  }, [enabled, refresh, forget]);
+
+  // An action on findings reports its failure beside them in Finding Details; any other, in Health Summary.
+  const run = useCallback(async (name: string, work: () => Promise<unknown>, refs?: string[]) => {
     setBusy(name);
     setActionError(null);
+    setFindingError(null);
     try {
       await work();
     } catch (e) {
-      setActionError(message(e, t("health.actionFailed")));
+      const text = message(e, t("health.actionFailed"));
+      if (refs?.length) setFindingError({ refs, message: text });
+      else setActionError(text);
     } finally {
       setBusy(null);
     }
@@ -435,14 +530,16 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     }),
     // Without access, the consent dialog asks first and then checks this finding itself.
     check: (ref) => (grant?.active
-      ? run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); })
+      ? run(`check:${ref}`, async () => { await api.checkHealthFinding(ref); refresh(); }, [ref])
       : Promise.resolve(setConsent({ check: ref }))),
     // Without access, the consent dialog asks first and then queues the fix itself.
-    queueFix: (ref) => (grant?.active ? run(`fix:${ref}`, () => sendFix(ref)) : Promise.resolve(setConsent({ fix: ref }))),
-    queueGroupFix: (refs) => (grant?.active
-      ? run(`group:${refs[0] ?? ""}`, () => sendGroupFix(refs))
-      : Promise.resolve(setConsent({ groupFix: refs }))),
-    queued,
+    queueFix: (ref, chat) => (grant?.active
+      ? run(`fix:${ref}`, () => sendFix(ref, chat, grant.id).catch((e) => refusedInChat(grant.id, chat, e)), [ref])
+      : Promise.resolve(setConsent({ fix: ref, chat }))),
+    queueGroupFix: (refs, chat) => (grant?.active
+      ? run(`group:${refs[0] ?? ""}`, () => sendGroupFix(refs, chat, grant.id).catch((e) => refusedInChat(grant.id, chat, e)), refs)
+      : Promise.resolve(setConsent({ groupFix: refs, chat }))),
+    queued: allQueued,
     findingsSeverity,
     setFindingsSeverity,
     findingsFiltersOpen,
@@ -456,6 +553,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     },
     busy,
     actionError,
+    findingError,
   };
 
   return (

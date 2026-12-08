@@ -293,9 +293,10 @@ async def test_setup_reconciles_approvals_interrupted_by_the_last_shutdown(hass:
         await _run_setup(hass, kill_switch=False)
 
     data = hass.data[DOMAIN]
+    # Only the first reconcile follows a restart: there, an interrupted restart is the restart it asked for.
     assert reconcile.await_args_list == [
-        call(data.store, skip_ids=None),
-        call(data.store, skip_ids=data.approvals_in_progress),
+        call(data.store, skip_ids=None, restarted=True),
+        call(data.store, skip_ids=data.approvals_in_progress, restarted=False),
     ]
     assert reconcile.await_args_list[1].kwargs["skip_ids"] is data.approvals_in_progress
 

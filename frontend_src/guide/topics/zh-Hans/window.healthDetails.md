@@ -46,6 +46,9 @@
 工具栏显示适用于此发现的操作。对于包含多个发现的一行，其操作会一次应用于所有这些发现。
 
 - 选择 **{{label:health.toolAsk}}**，让健康检查智能体提出修复方案供你批准；如果 Phoenix 没有修复方式，则由它解释该发现。护栏隐藏的设备，智能体看不到，请自行修复其发现。
+- 当 Phoenix 知道单个发现的修复方式时，工具栏会在 **{{label:health.toolAsk}}** 的位置显示该修复自己的按钮，例如 **{{label:health.rebuildRoutes}}**。选择它即可把修复加入队列。
+- 随后{{label:agentchat.title}}会打开该修复，你可以在那里批准或拒绝它，就像处理 **{{label:health.toolAsk}}** 得到的修复一样。Phoenix 不会询问任何模型。如果你离开聊天，该修复仍会等待。
+- 如果护栏或发现的当前状态拒绝该修复，{{label:agentchat.title}}会改为告诉你这一点。
 - 要自己修复，请选择 **{{label:health.toolOpenInHa}}**。对于 Phoenix 自己的访问密钥，**{{label:health.viewAccessKey}}** 会在{{label:shell.tabAccessKeys}}中打开该密钥。
 - 自己修复之后，选择 **{{label:health.checkAgain}}** 再次扫描此发现所在的类别。如果健康检查访问已关闭，它会先请你开启。
 - 修复加入队列后，**{{label:health.reviewApproval}}** 会在{{label:shell.tabApprovals}}中打开它的请求。

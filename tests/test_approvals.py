@@ -368,6 +368,24 @@ class TestCancelQueuedAtStartup:
         assert record.closure_reason == REASON_EXECUTION_INTERRUPTED
 
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("tool", "restarted", "status"), [
+        ("restart_ha", True, STATUS_APPROVED), ("restart_ha", False, STATUS_FAILED), ("reload_integration", True, STATUS_FAILED),
+    ], ids=["restart-at-startup", "restart-in-a-sweep", "other-tool-at-startup"])
+    async def test_a_restart_that_stopped_its_own_run_is_approved_at_startup(self, store, tool, restarted, status):
+        """The restart is why the process stopped, so its outcome is known; nothing else's is."""
+        running = await async_create_pending_approval(
+            store, access_key_id="t1", access_key_name="a", tool_name=tool,
+            cap_name="cap_restart", args={}, diff={}, request_id="r1",
+        )
+        async with store.async_lock:
+            await async_mark_execution_started(store, running.id, approved_by_user_id="admin-1")
+            changed = await async_reconcile_interrupted_approvals(store, restarted=restarted)
+        record = get_approval(store, running.id)
+        assert [item.id for item in changed] == [running.id] and record.status == status
+        assert record.closure_reason == (None if status == STATUS_APPROVED else REASON_EXECUTION_INTERRUPTED)
+
+
 # --- async_cancel_approvals_for_access_key ----------------------------------------------
 
 
