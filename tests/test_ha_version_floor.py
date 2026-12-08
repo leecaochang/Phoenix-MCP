@@ -181,6 +181,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "ATTR_SUPPORTED_FEATURES": "0.0.0",
         "EntityCategory": "0.0.0",
         "EVENT_HOMEASSISTANT_FINAL_WRITE": "0.0.0",
+        "EVENT_HOMEASSISTANT_STARTED": "0.0.0",
         "EVENT_HOMEASSISTANT_STOP": "0.0.0",
         "MATCH_ALL": "0.0.0",
         "STATE_UNAVAILABLE": "0.0.0",
@@ -467,6 +468,7 @@ EDITION_ONLY_IMPORTS = frozenset({
     ("homeassistant.helpers.entityfilter", "INCLUDE_EXCLUDE_BASE_FILTER_SCHEMA"),
     ("homeassistant.helpers.entityfilter", "convert_include_exclude_filter"),
     ("homeassistant.util", "unit_system"),
+    ("homeassistant.const", "EVENT_HOMEASSISTANT_STARTED"),
 })
 
 
