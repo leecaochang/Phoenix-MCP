@@ -3069,10 +3069,10 @@ async def test_gate_routes_to_inline_wait_only_when_opted_in(hass: HomeAssistant
 
 
 @pytest.mark.asyncio
-async def test_a_mesa_confirm_honours_the_inline_wait_like_a_capability_confirm(hass: HomeAssistant):
+async def test_a_guardrail_confirm_honours_the_inline_wait_like_a_capability_confirm(hass: HomeAssistant):
     """The two kinds of confirm gate must hold the request the same way.
 
-    A MESA confirm honours `confirm_inline_wait_seconds` exactly like a capability
+    A guardrail confirm honours `confirm_inline_wait_seconds` exactly like a capability
     confirm, because both go through the single `_pending_or_inline` definition.
     """
     from types import SimpleNamespace
@@ -3891,6 +3891,42 @@ async def test_prompts_list_returns_the_assist_prompt_for_a_pass_through_access_
     prompts = res["result"]["prompts"]
     assert prompts, "pass-through prompts/list returned nothing; the Assist lookup is failing again"
     assert prompts[0]["name"] == f"Default prompt for Home Assistant {api_name}"
+
+
+@pytest.mark.asyncio
+async def test_a_hidden_entity_is_not_named_in_the_prompt_a_pass_through_key_gets(hass: HomeAssistant):
+    """Home Assistant's Assist prompt names every exposed entity, so guardrails switch it for Phoenix's own."""
+    from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+    from homeassistant.helpers import area_registry as ar, entity_registry as er
+    from pytest_homeassistant.common import MockConfigEntry
+
+    secret = "Zebra Vault Light"
+    access_key, _ = _make_access_key()
+    access_key.pass_through = True
+    data = _make_data(access_key)
+    hass = await prepare_mcp_hass(hass, data)
+    await _assist_api_set_up(hass)
+    entry = MockConfigEntry(domain="demo")
+    entry.add_to_hass(hass)
+    area = ar.async_get(hass).async_create("Hidden Cellar")
+    registry = er.async_get(hass)
+    ent = registry.async_get_or_create("light", "demo", "vault", config_entry=entry,
+                                       suggested_object_id="zebra_vault", original_name=secret)
+    registry.async_update_entity(ent.entity_id, area_id=area.id, name=secret)
+    hass.states.async_set(ent.entity_id, "off", {"friendly_name": secret})
+    async_expose_entity(hass, "conversation", ent.entity_id, True)
+
+    async def prompt_text() -> str:
+        res, *_ = await _dispatch_mcp("prompts/list", 1, {}, access_key, hass, data, "127.0.0.1",
+                                      base_url="http://homeassistant.local")
+        name = res["result"]["prompts"][0]["name"]
+        res, *_ = await _dispatch_mcp("prompts/get", 2, {"name": name}, access_key, hass, data, "127.0.0.1",
+                                      base_url="http://homeassistant.local")
+        return res["result"]["messages"][0]["content"]["text"]
+
+    assert secret in await prompt_text()
+    await data.rules.async_set(hass, "entities", ent.entity_id, "hide")
+    assert secret not in await prompt_text()
 
 
 # --- the inline wait steps aside once a backlog exists (batch approval) --------

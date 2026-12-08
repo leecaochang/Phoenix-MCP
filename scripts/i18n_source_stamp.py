@@ -94,7 +94,9 @@ def unchanged_translations(
 def load_baseline() -> dict[str, dict[str, str]]:
     if not BASELINE.exists():
         return {}
-    return json.loads(BASELINE.read_text(encoding="utf-8")).get("locales", {})
+    stamped = json.loads(BASELINE.read_text(encoding="utf-8")).get("locales", {})
+    # English is the source the others are stamped against, never a stamped locale.
+    return {language: stamps for language, stamps in stamped.items() if language != "en"}
 
 
 def audit(
@@ -145,6 +147,9 @@ def stamp(language: str, allow_unchanged: bool = False, keys: set[str] | None = 
     Refuses, writing nothing, when the English of a chosen key moved but its
     translation did not, unless `allow_unchanged`.
     """
+    if language == "en":
+        print("REFUSED en: English is the source the locales are stamped against, not a locale.")
+        return 1
     english, locale = catalog("en"), catalog(language)
     baseline = load_baseline()
     old = baseline.get(language, {})

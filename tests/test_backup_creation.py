@@ -104,7 +104,6 @@ async def backup_env(hass, hass_admin_user):
     manager = async_get_manager(hass)
     assert {"backup.local", "test.remote", "test.failing", "cloud.cloud"} <= set(manager.backup_agents)
     store = AccessKeyStore(hass, AsyncMock())
-    store.get_settings().mesa_mode = "off"
     store.get_settings().conversation_log_enabled = True
     access_key, _ = await store.async_create_access_key("backup-tests", "admin", rate_limit_requests=0)
     access_key.cap_backup = "allow"

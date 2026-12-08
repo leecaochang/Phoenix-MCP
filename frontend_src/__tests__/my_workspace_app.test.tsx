@@ -43,7 +43,7 @@ const { apiMock } = vi.hoisted(() => {
     kill_switch: false, disable_all_logging: false, log_allowed: true,
     log_denied: true, log_rate_limited: true, log_entity_names: true,
     log_client_ip: true, notify_on_rate_limit: false, notify_on_approval: true,
-    audit_flush_interval: 15, audit_log_maxlen: 10000, mesa_mode: "advisory",
+    audit_flush_interval: 15, audit_log_maxlen: 10000,
     agentcli_global: true,
   };
   const apiMock = {
@@ -122,6 +122,15 @@ describe("Hide empty My Workspace", () => {
 
   it("hides the button while My Workspace is empty and the setting is on", async () => {
     await withHide(true, async () => {
+      const el = mountPanel();
+      await waitFor(() => expect(visible(el, "accessKeys")?.textContent).toContain("shell-access-key"));
+      expect(myButton(el)).toBeUndefined();
+    });
+  });
+
+  it("counts only windows that still exist, so a removed one leaves My Workspace empty", async () => {
+    await withHide(true, async () => {
+      seed({ myWindows: ["mesaProfiles"] });
       const el = mountPanel();
       await waitFor(() => expect(visible(el, "accessKeys")?.textContent).toContain("shell-access-key"));
       expect(myButton(el)).toBeUndefined();

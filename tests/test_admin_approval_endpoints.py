@@ -859,6 +859,29 @@ class TestApprovalApprove:
         assert out["status"] == STATUS_APPROVED
 
     @pytest.mark.asyncio
+    async def test_an_approval_queued_before_the_upgrade_can_be_approved_and_runs_as_a_guardrail_approval(self):
+        from custom_components.phoenix_mcp.access_key_schema import normalize_access_key_root
+        from custom_components.phoenix_mcp.const import RULE_APPROVED_EXECUTOR
+
+        access_key = _make_access_key("tok-1")
+        legacy = _make_pending(
+            "appr_old", access_key_id="tok-1", cap_name="mesa_control_mode", tool_name="call_service_mesa_approved",
+            args={"domain": "light", "service": "turn_on", "entity_id": ["light.a"]},
+        )
+        migrated = normalize_access_key_root({"pending_approvals": [legacy]})[0]["pending_approvals"][0]
+        _make_store(pending=[migrated], access_keys=[access_key])
+        view = _Route(APPROVE)
+
+        async def _fake_executor(name, args, tok, hass, data):
+            assert name == RULE_APPROVED_EXECUTOR
+            return ({"content": [{"type": "text", "text": '{"success": true}'}]}, "allowed", "svc")
+
+        with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_fake_executor):
+            resp = await view.post(_make_admin_request(body=b"{}"), approval_id="appr_old")
+
+        assert json.loads(resp.text)["status"] == STATUS_APPROVED
+
+    @pytest.mark.asyncio
     async def test_approve_cancels_when_kill_switch_engaged(self):
         access_key = _make_access_key("tok-1", cap_restart="confirm")
         store = _make_store(

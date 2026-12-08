@@ -16,6 +16,7 @@ export interface DeviceRow {
   name: string;
   parentId: string | null;
   areaId: string | null;
+  areaName: string | null;
   platform: string | null;
   entities: string[];
 }
@@ -34,7 +35,7 @@ export function flatten(tree: EntityTree): Model {
     for (const device of Object.values(domain.devices)) {
       const row = devices[device.device_id] ??= {
         id: device.device_id, name: device.name, parentId: device.parent_device_id ?? null,
-        areaId: device.area_id, platform: null, entities: [],
+        areaId: device.area_id, areaName: device.area_name ?? null, platform: null, entities: [],
       };
       row.entities.push(...device.entities);
     }
@@ -110,14 +111,21 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
   const change = useCallback(async (level: RuleLevel, key: string, mode: RuleMode | null) => {
     const before = current.current;
     if (!before) return;
-    const next = { ...before.rules[level] };
-    if (mode) next[key] = mode; else delete next[key];
-    setRules({ ...before, rules: { ...before.rules, [level]: next } });
+    const had = before.rules[level][key];
+    // One rule at a time: another save may be in flight, so only this key is set and, on a
+    // failure, put back. The whole table is never replaced by an older copy.
+    const put = (value: RuleMode | undefined) => setRules((now) => {
+      if (!now) return now;
+      const table = { ...now.rules[level] };
+      if (value) table[key] = value; else delete table[key];
+      return { ...now, rules: { ...now.rules, [level]: table } };
+    });
+    put(mode ?? undefined);
     setSaveError(null);
     try {
       if (mode) await api.setRule(level, key, mode); else await api.removeRule(level, key);
     } catch (e) {
-      setRules(before);
+      put(had);
       setSaveError(e instanceof Error ? e.message : t("rules.saveFailed"));
     }
   }, []);
@@ -125,6 +133,7 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
   const nameOf = useCallback((level: RuleLevel, key: string): string => {
     const name = level === "devices" ? model?.devices[key]?.name
       : level === "areas" ? Object.values(model?.entities ?? {}).find((e) => e.area_id === key)?.area_name
+          ?? Object.values(model?.devices ?? {}).find((d) => d.areaId === key)?.areaName
         : level === "integrations" ? names[key]
           : level === "entities" ? model?.entities[key]?.friendly_name : key;
     return name || key;

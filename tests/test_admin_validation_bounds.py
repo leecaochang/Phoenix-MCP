@@ -287,7 +287,7 @@ async def test_an_unhashable_menu_value_on_a_key_is_a_400(hass, field, value):
     assert (await _patch_key(hass, json.dumps({field: value}).encode())).status == 400
 
 
-@pytest.mark.parametrize("body", [{"mesa_mode": ["advisory"]}, {"audit_log_maxlen": 10 ** 400}, {"audit_log_maxlen": [1]}])
+@pytest.mark.parametrize("body", [{"agentcli_routing_mode": ["hybrid"]}, {"audit_log_maxlen": 10 ** 400}, {"audit_log_maxlen": [1]}])
 async def test_an_unusable_setting_is_a_400(hass, body):
     assert (await _patch_settings(hass, json.dumps(body).encode())).status == 400
 

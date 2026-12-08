@@ -67,6 +67,8 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
   const [enabled, setEnabled] = useState<boolean | null>(null);
   const [available, setAvailable] = useState(true);
   const [loading, setLoading] = useState(false);
+  // Whether the log has been read once: before that, an empty list means nothing yet.
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -100,7 +102,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
       }
       if (own !== generation.current) return;
       const unique = [...new Map(result.entries.map(entry => [entry.id, entry])).values()];
-      setEntries(unique); setTotal(result.total); setEnabled(result.enabled); setAvailable(result.available); setError("");
+      setEntries(unique); setLoaded(true); setTotal(result.total); setEnabled(result.enabled); setAvailable(result.available); setError("");
       // The conversation shown in Log Details follows its newer copy.
       selectionRef.current?.follow(unique);
     } catch {
@@ -214,7 +216,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
         rowKey={(e) => e.id}
         defaultSort={SERVER_SORT}
         selectedKey={logSelection?.selectedKey("conversation")}
-        onOrder={(ordered) => logSelection?.reorder("conversation", ordered, (entry) => ({ kind: "conversation", entry: entry as typeof ordered[number], ordered, accessKeyNames }), !loading)}
+        onOrder={(ordered) => logSelection?.reorder("conversation", ordered, (entry) => ({ kind: "conversation", entry: entry as typeof ordered[number], ordered, accessKeyNames }), loaded && !loading)}
         onSelect={(entry, ordered) => logSelection?.set({ kind: "conversation", entry, ordered, accessKeyNames })}
         rowLabel={(e) => [conversationTitle(e), label("outcome", rowStatus(e))].join(t("common.listSeparator"))}
         rowHelp="help.conversationRow"

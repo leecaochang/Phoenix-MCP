@@ -55,6 +55,7 @@ INTERNAL_CONTEXT = re.compile(
     r"\b[A-Z](?:\d{1,2}[A-Z]?)?-(?=[A-Z0-9]*[A-Z][A-Z0-9]*[A-Z])[A-Z][A-Z0-9]+(?:-[A-Z0-9]+)*-\d+\b"
     r"|\bM-[A-Z][A-Z0-9]{2,}(?:-[A-Z0-9]+)*\b|\b[A-Z]\d[A-Z]*-\d{2}\b"
     r"|docs-internal/|\b(?:BACKLOG|AGENTS|SPEC|WORKFLOW|CLAUDE)\.md\b|\.claude/worktrees/|\bcodegraph\b|\bdocaudit\b"
+    r"|\bimpeccable\b|\bhand-?off (?:note|file|zip|document)\b"
     r"|\bUI2\b|\btest server\b|测试服务器|\b(?:on|against) (?:the )?production\b|生产环境"
     r"|/(?:Users|home)/[a-z][a-z0-9_.-]*/"
 )
@@ -204,6 +205,14 @@ def test_no_tracked_file_carries_internal_context() -> None:
     assert problems == {}
 
 
+def test_no_generated_bundle_carries_internal_context() -> None:
+    """A bundle built from a working tree can carry text no scanned source holds."""
+    bundles = {name: text for name, text in _tracked_text_files(generated=True).items() if name.startswith(GENERATED)}
+    assert bundles, "the bundle listing broke"
+    problems = {name: found for name, text in bundles.items() if (found := _internal_context(text))}
+    assert problems == {}
+
+
 def test_no_tracked_file_carries_a_private_literal() -> None:
     literals = _private_literals()
     if not literals:
@@ -235,6 +244,8 @@ def test_no_tracked_file_carries_a_private_literal() -> None:
     "// verified on production, see the test server\n",
     "# verified live against production\n",
     "# 已在测试服务器上验证，生产环境同样\n",
+    "// the impeccable audit flagged this colour\n",
+    "# see the handoff note\n",
 ])
 def test_the_tracked_scan_finds_internal_context(text: str) -> None:
     assert _internal_context(text)

@@ -56,7 +56,6 @@ PING = {"jsonrpc": "2.0", "id": 1, "method": "ping"}
 async def env(hass, socket_enabled):
     assert await async_setup_component(hass, "http", {})
     store = await AccessKeyStore.async_create(hass)
-    store.get_settings().mesa_mode = "off"
     audit_store: Store[dict] = Store(hass, AUDIT_STORAGE_VERSION, AUDIT_STORAGE_KEY)
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog(store=audit_store))
     data.versions = VersionStore()

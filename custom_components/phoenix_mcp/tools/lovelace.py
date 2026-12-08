@@ -1620,8 +1620,7 @@ async def _execute_dashboard_card(
     }
     if args.get("section_index") is not None:
         body["section_index"] = args.get("section_index")
-    # Emitted only when non-empty, the mesa_advisory convention. A delete names
-    # no new card, so only add/edit can warn.
+    # Emitted only when non-empty. A delete names no new card, so only add/edit can warn.
     warnings = await _card_warnings(args.get("card"), data, hass) if op in ("add", "edit") else []
     if warnings:
         body["warnings"] = warnings

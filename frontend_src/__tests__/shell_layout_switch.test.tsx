@@ -42,7 +42,7 @@ const { apiMock } = vi.hoisted(() => {
     kill_switch: false, disable_all_logging: false, log_allowed: true,
     log_denied: true, log_rate_limited: true, log_entity_names: true,
     log_client_ip: true, notify_on_rate_limit: false, notify_on_approval: true,
-    audit_flush_interval: 15, audit_log_maxlen: 10000, mesa_mode: "advisory",
+    audit_flush_interval: 15, audit_log_maxlen: 10000,
     agentcli_global: true,
   };
   const apiMock = {

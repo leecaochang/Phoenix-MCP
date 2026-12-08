@@ -25,7 +25,6 @@ from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 
 async def _home(hass: HomeAssistant):
     store = AccessKeyStore(hass, AsyncMock())
-    await store.async_patch_settings(mesa_mode="off")
     key, _ = await store.async_create_access_key("shared", "admin", rate_limit_requests=0)
     key.pass_through = True
     key.cap_physical_control = "confirm"

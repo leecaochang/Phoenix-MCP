@@ -45,6 +45,7 @@ from .skills import (
     PHOENIX_SKILL_URI, SKILLS_EXTENSION, phoenix_skill_contents, phoenix_skill_entry, phoenix_skill_resource,
 )
 from .policy_engine import filter_entities_for_access_key, Permission, resolve
+from .rules import rules_of
 from .provider_constants import AGENT_CHAT_CLIENT_IP
 from .request_authority import (
     AuthorityChangedError, check_request_authority, dispatch_progress, DispatchProgress,
@@ -543,6 +544,16 @@ def _build_context_plain(access_key: AccessKeyRecord, hass: HomeAssistant) -> st
     return "\n".join(lines)
 
 
+def _serves_assist_prompt(access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
+    """Whether the key is given Home Assistant's own Assist prompt, which names every exposed entity.
+
+    Only a pass-through key, and only while no guardrail hides or limits an entity: that prompt
+    cannot leave a hidden entity out, so a key under guardrails gets the Phoenix context prompt.
+    """
+    rules = rules_of(hass)
+    return bool(access_key.pass_through) and (rules is None or not rules.restricts())
+
+
 def _build_context_json(access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
     """Build the structured JSON context document for the ?format=json context endpoint."""
     if is_companion(access_key):
@@ -574,8 +585,13 @@ def _build_context_json(access_key: AccessKeyRecord, hass: HomeAssistant) -> dic
                 continue
             if _expose_check is not None and not _expose_check(eid):
                 continue
+            # Guardrails apply to every key: Hide drops the entity, Read-only says READ.
+            perm = resolve(eid, access_key, hass)
+            if perm not in (Permission.READ, Permission.WRITE):
+                continue
             area_id = _resolve_area_id(entry, devices)
-            row: dict = {"entity_id": eid, "permission": "READ/WRITE", "area_id": area_id}
+            row: dict = {"entity_id": eid, "permission": "READ/WRITE" if perm == Permission.WRITE else "READ",
+                         "area_id": area_id}
             if hint := entity_hint_for_agent(access_key, eid, hass, entity_hints):
                 row["hint"] = hint
             entities.append(row)
@@ -1255,7 +1271,7 @@ async def _dispatch_mcp_authorized(
         return resp, "resources/read", "phx://server-info", "allowed"
 
     if method == "prompts/list":
-        if access_key.pass_through:
+        if _serves_assist_prompt(access_key, hass):
             try:
                 api_inst = await _get_ha_assist_api(hass)
                 prompt_name = f"Default prompt for Home Assistant {api_inst.api.name}"
@@ -1280,7 +1296,7 @@ async def _dispatch_mcp_authorized(
 
     if method == "prompts/get":
         name = params.get("name", "")
-        if access_key.pass_through:
+        if _serves_assist_prompt(access_key, hass):
             try:
                 api_inst = await _get_ha_assist_api(hass, readable_device_id(hass, access_key, requested_device.get()))
                 expected_name = f"Default prompt for Home Assistant {api_inst.api.name}"

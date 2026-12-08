@@ -45,6 +45,7 @@ from ..provider_constants import (
 from ..routing.command_routing import RoutingAuthority, async_evaluate_command, routing_language
 from ..routing.decision_batch import async_preview_batch
 from ..routing.decision_context import async_preview_context
+from ..rules import RulesSaveError
 from ..routing.decision_history import context_history
 from ..routing.decision_reference import async_preview_reference
 from ..routing.decision_shadow import async_preview_decision
@@ -1172,12 +1173,21 @@ class PhoenixAdminWipeView(PhoenixView):
                         and data.async_sync_ai_task is not None:
                     data.async_sync_ai_task()
 
+        rules_unsaved: RulesSaveError | None = None
         if wipe_rules:
             # Also the way back from an unreadable rules file.
-            await data.rules.async_reset()
+            try:
+                await data.rules.async_reset()
+            except RulesSaveError as err:
+                rules_unsaved = err
 
-        _audit_admin(hass, request, rid, request.path,
-                     action("wipe", core=wipe_core, providers=wipe_providers, rules=wipe_rules))
+        # What was wiped is logged even when the rules could not be, which the answer then says.
+        if wipe_core or wipe_providers or rules_unsaved is None:
+            _audit_admin(hass, request, rid, request.path,
+                         action("wipe", core=wipe_core, providers=wipe_providers,
+                                rules=wipe_rules and rules_unsaved is None))
+        if rules_unsaved is not None:
+            raise rules_unsaved
 
         return web.Response(status=204, headers={"X-Phoenix-Request-ID": rid})
 

@@ -46,7 +46,6 @@ def _read_key() -> AccessKeyRecord:
 
 async def _batch_environment(hass):
     store = AccessKeyStore(hass, AsyncMock())
-    store.get_settings().mesa_mode = "off"
     access_key, _ = await store.async_create_access_key("turn", "admin", rate_limit_requests=0)
     entry = er.async_get(hass).async_get_or_create("switch", "test", "lamp", suggested_object_id="lamp")
     hass.states.async_set(entry.entity_id, "off")

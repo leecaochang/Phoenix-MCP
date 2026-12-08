@@ -35,7 +35,6 @@ const ALLOWED = new Set([
   "OpenAI", "OpenRouter",
   "Ollama (cloud)", "Ollama (local)",   // resolved through kindLabel(); these are the fallbacks
   "Claude Code", "Gemini CLI", "Antigravity CLI", "Codex", "Cursor",   // agent product names (wizard_helpers AGENTS)
-  "MESA",
 ]);
 
 function sourceFiles(dir: string): string[] {

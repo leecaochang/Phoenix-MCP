@@ -15,20 +15,20 @@ import { helpFor } from "../shell/help";
 describe("InlineConfirm", () => {
   it("heads itself with the label, with no icon", () => {
     const { container } = render(
-      <InlineConfirm label="Export MESA Profiles" confirmLabel="Export" cancelLabel="Cancel" onConfirm={vi.fn()} onCancel={vi.fn()}>
+      <InlineConfirm label="Export Guardrails" confirmLabel="Export" cancelLabel="Cancel" onConfirm={vi.fn()} onCancel={vi.fn()}>
         <p>Writes every profile to a file.</p>
       </InlineConfirm>,
     );
-    const group = screen.getByRole("group", { name: "Export MESA Profiles" });
+    const group = screen.getByRole("group", { name: "Export Guardrails" });
     expect(group).toHaveClass("is-warning");
-    expect(container.querySelector(".phx-inline-confirm-title")?.textContent).toBe("Export MESA Profiles");
+    expect(container.querySelector(".phx-inline-confirm-title")?.textContent).toBe("Export Guardrails");
     expect(container.querySelector(".phx-inline-confirm-title svg")).toBeNull();
     expect(container.querySelector(".phx-inline-confirm-body")?.textContent).toBe("Writes every profile to a file.");
   });
 
   it("puts Cancel first, then the action, each with an icon and its label, as Home Assistant's dialogs do", () => {
     render(
-      <InlineConfirm label="Export MESA Profiles" confirmLabel="Export" cancelLabel="Cancel" onConfirm={vi.fn()} onCancel={vi.fn()}>
+      <InlineConfirm label="Export Guardrails" confirmLabel="Export" cancelLabel="Cancel" onConfirm={vi.fn()} onCancel={vi.fn()}>
         <p>Writes every profile to a file.</p>
       </InlineConfirm>,
     );

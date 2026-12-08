@@ -142,7 +142,7 @@ def test_installed_assist_converter_preserves_json_schema_validation(schema, acc
 
 @pytest.mark.asyncio
 async def test_assist_provider_schemas_preserve_complete_catalog(hass, hass_admin_user, to_openapi):
-    """Exercise HA's serializer hook for the whole native, Phoenix and MESA catalog."""
+    """Exercise HA's serializer hook for the whole native and Phoenix catalog."""
     from custom_components.phoenix_mcp.tool_catalog import build_mcp_tool_list
 
     access_key = _make_access_key(announce_all=True)

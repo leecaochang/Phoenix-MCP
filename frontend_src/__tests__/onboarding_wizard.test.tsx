@@ -46,7 +46,7 @@ beforeEach(() => {
   mocks.getEntityTree.mockResolvedValue({
     light: { devices: {}, deviceless_entities: ["light.desk"], entity_details: { "light.desk": { entity_id: "light.desk", friendly_name: "Desk", device_id: null, area_id: null, area_name: null, labels: [] } } },
   });
-  mocks.getSettings.mockResolvedValue({ mesa_mode: "advisory" });
+  mocks.getSettings.mockResolvedValue({});
   mocks.createAccessKey.mockResolvedValue({ access_key: "phx_" + "a".repeat(64), ...RECORD });
   mocks.patchAccessKey.mockResolvedValue(RECORD);
   mocks.getAccessKeyConnection.mockResolvedValue({ request_count: 0 });

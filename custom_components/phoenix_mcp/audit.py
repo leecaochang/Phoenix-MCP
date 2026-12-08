@@ -20,7 +20,7 @@ from .access_key_schema import normalize_access_key_fields
 from .const import (
     AI_TASK_CLIENT_IP, ASSIST_CLIENT_IP, AUDIT_LOG_MAXLEN, AUDIT_STORAGE_VERSION,
     CONVERSATION_LOG_MAX_DEPTH, CONVERSATION_LOG_SCAN_BYTES, HEALTH_CLIENT_IP, HOME_COMPANION_CLIENT_IP,
-    VOICE_AGENT_CLIENT_IP,
+    RULE_APPROVED_EXECUTOR, VOICE_AGENT_CLIENT_IP,
 )
 from .conversation_log import sanitized
 from .helpers import log_internal_failure
@@ -33,6 +33,9 @@ if TYPE_CHECKING:
     from homeassistant.helpers.storage import Store
 
 _LOGGER = logging.getLogger(__name__)
+
+# The executor name a Confirm approval was stored under before the guardrails replaced MESA.
+_EARLIER_APPROVED_EXECUTOR = "call_service_mesa_approved"
 
 # Outcome values:
 #   allowed        - request completed successfully
@@ -242,8 +245,8 @@ class AuditEntry:
     client_ip: str
     pass_through: bool = False
     payload: str | None = None
-    # Rows written before the guardrails replaced MESA: True when MESA's advisory mode let a confirm/
-    # read_only-by-nature entity proceeded with a warning instead of being gated).
+    # Rows written before the guardrails replaced MESA carry True when its advisory mode let a confirm entity
+    # proceed with a warning instead of being gated.
     mesa_advisory: bool = False
     # Name of the access key's active settings preset at request time.
     preset: str | None = None
@@ -475,7 +478,9 @@ class AuditLog:
         if method is not None:
             entries = [e for e in entries if method.lower() in str(e.method).lower()]
         if resource is not None:
-            entries = [e for e in entries if resource.lower() in str(e.resource).lower()]
+            # Rows from before the guardrails name the earlier gated-action executor, which reads the same.
+            needles = {resource.lower(), resource.lower().replace(RULE_APPROVED_EXECUTOR, _EARLIER_APPROVED_EXECUTOR)}
+            entries = [e for e in entries if any(needle in str(e.resource).lower() for needle in needles)]
         # Exact, not a substring: a request id identifies one request, and Needs
         # Attention links to it to show what became of an uncertain write.
         if request_id is not None:

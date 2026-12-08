@@ -81,7 +81,7 @@ Phoenix 會隱藏金鑰無法讀取的實體 ID。訊息仍可能用文字提到
 
 ### {{label:caps.cap_filesystem.label}} {#filesystem}
 
-讀取 www、themes 和 custom_templates 資料夾中的文字檔案，例如自訂卡片的程式碼或主題。對於處理儀表板或範本的智慧體，請設為{{label:caps.modeAllow}}。直通模式不允許它。
+讀取 www、themes 和 custom_templates 資料夾中的文字檔案，例如自訂卡片的程式碼或主題。對於處理儀表板或範本的智慧體，請設為{{label:caps.modeAllow}}。讀取回傳的是檔案原文，因此它可以寫出金鑰看不到的實體。直通模式不允許它。
 
 {{tools:cap_filesystem}}
 
@@ -113,13 +113,15 @@ Phoenix 會隱藏金鑰無法讀取的實體 ID。訊息仍可能用文字提到
 
 讀取、建立、編輯和刪除自動化。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)不限制它們，因此自動化可以操作金鑰無法存取的實體。
 
+智慧體儲存自動化時，[護欄](guide:window.guardrails#which-rule)仍然適用：對設為{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}的實體的呼叫會被拒絕，對設為{{label:rules.modeConfirm}}的實體的呼叫要等你核准。讀取回傳的是自動化原文，因此它可以寫出金鑰看不到的實體。
+
 即使設為{{label:caps.modeAllow}}，[有些新增項目也需要你的核准](guide:topic.approvalOnAllow#automations)，例如藍圖，或在主機上執行程式碼的呼叫。
 
 {{tools:cap_automation_write}}
 
 ### {{label:caps.cap_script_write.label}} {#script-write}
 
-讀取、建立、編輯和刪除腳本。和自動化一樣，腳本可以操作金鑰無法存取的實體。即使設為{{label:caps.modeAllow}}，[有些新增項目也需要你的核准](guide:topic.approvalOnAllow#automations)。
+讀取、建立、編輯和刪除腳本。和自動化一樣，腳本可以操作金鑰無法存取的實體。智慧體儲存腳本時同樣適用這些護欄，讀取回傳的是腳本原文。即使設為{{label:caps.modeAllow}}，[有些新增項目也需要你的核准](guide:topic.approvalOnAllow#automations)。
 
 {{tools:cap_script_write}}
 
@@ -174,6 +176,8 @@ Phoenix 會隱藏金鑰無法讀取的實體 ID。訊息仍可能用文字提到
 ### {{label:caps.cap_restart.label}} {#restart}
 
 重新啟動或停止 Home Assistant 並安裝更新，但 ESPHome 韌體更新除外，它需要[{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash)。[每次更新都需要你的核准](guide:topic.approvalOnAllow#updates)，即使設為{{label:caps.modeAllow}}也一樣。
+
+有了 Pro，它還允許重新安裝由 Marketplace 安裝的整合。每次重新安裝都需要你的核准，即使設為{{label:caps.modeAllow}}也一樣。
 
 {{tools:cap_restart}}
 
@@ -245,7 +249,7 @@ Phoenix 會先測試儀表板變更中的新範本。如果某個範本耗時過
 
 ### {{label:caps.cap_yaml_edit.label}} {#yaml-edit}
 
-讀取 Home Assistant 的 YAML 設定檔並執行其重新載入操作。它還會為設定檢查新增檔案和行號。
+讀取 Home Assistant 的 YAML 設定檔並執行其重新載入操作。它還會為設定檢查新增檔案和行號。讀取回傳的是檔案原文（憑證已隱藏），因此它可以寫出金鑰看不到的實體。
 
 {{tools:cap_yaml_edit}}
 
@@ -263,7 +267,7 @@ Phoenix 會先測試儀表板變更中的新範本。如果某個範本耗時過
 
 Phoenix 拒絕變更登入和多重要素驗證設定、packages、額外的前端模組，以及 YAML 儀表板資源。在 `http:` 下，它拒絕變更代理、跨來源和 IP 封鎖設定。
 
-對自動化、腳本或場景的變更還需要相應的能力：{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}。它會接受與自動化、腳本和場景工具相同的檢查。只要{{label:caps.cap_yaml_write.label}}或該能力為{{label:caps.modeConfirm}}，變更就會等待你的核准。
+對自動化、腳本或場景的變更還需要相應的能力：{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}。意圖腳本需要{{label:caps.cap_script_write.label}}，會執行動作的範本需要{{label:caps.cap_automation_write.label}}。它會接受與自動化、腳本和場景工具相同的檢查。只要{{label:caps.cap_yaml_write.label}}或該能力為{{label:caps.modeConfirm}}，變更就會等待你的核准。
 
 即使設為{{label:caps.modeAllow}}，[有些 YAML 變更也需要你的核准](guide:topic.approvalOnAllow#yaml)，例如新增 shell 命令。
 

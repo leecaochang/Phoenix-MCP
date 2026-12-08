@@ -2425,6 +2425,27 @@ async def test_wipe_rules_reports_a_failed_write(hass):
     assert data.rules.own_rule("domains", "light") == "read_only"
 
 
+@pytest.mark.asyncio
+async def test_wipe_whose_rules_cannot_be_saved_still_logs_what_it_wiped(hass):
+    """A wipe of core data and rules whose rules write fails keeps its audit row and says the rules stay."""
+    data = _make_wipe_data()
+    rules_store = MagicMock()
+    rules_store.async_save = AsyncMock()
+    data.rules = GlobalRules(rules_store)
+    await data.rules.async_set(hass, "domains", "light", "read_only")
+    rules_store.async_save.side_effect = DurableStorageError("full")
+    view = PhoenixAdminWipeView()
+    view.hass = prepare_admin_hass(hass, data)
+    rows = []
+    with patch("custom_components.phoenix_mcp.admin.settings._audit_admin",
+               side_effect=lambda *args, **kwargs: rows.append(args[-1])):
+        resp = await view.delete(
+            _make_admin_request(body=_wipe_body(wipe_core=True, wipe_providers=False, wipe_rules=True)))
+    assert resp.status == 503
+    assert len(rows) == 1
+    assert data.rules.own_rule("domains", "light") == "read_only"
+
+
 # ---------------------------------------------------------------------------
 # Assist bridge: binding via settings PATCH + teardown on revoke
 # ---------------------------------------------------------------------------

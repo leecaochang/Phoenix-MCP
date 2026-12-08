@@ -51,7 +51,7 @@ from .device_semantics import (
 )
 from .rules_gate import confirm_preview
 from .redaction import _scrub_log_text, redact_diagnostics, redact_inaccessible_entity_ids_in_text
-from .helpers import content_hash, log_internal_failure
+from .helpers import content_hash, log_fail_open, log_internal_failure
 from .catalog_text import version_summary_fields as _version_summary
 from .approvals import DiffSource, _resolve_diff, async_evaluate_capability
 from .access_key_store import AccessKeyRecord
@@ -1068,27 +1068,31 @@ def _rule_confirm_annotation(
     Approving the gated call also satisfies the Confirm guardrails, so the record says so,
     shaped like build_rules_service_diff's block.
     """
-    data = hass.data.get(DOMAIN)
-    if data is None:
+    try:
+        data = hass.data.get(DOMAIN)
+        if data is None:
+            return None
+        confirm: list[str] = []
+        rest: list[str] = []
+        for _domain, _service, ents in groups:
+            if not ents:
+                continue
+            gated = confirm_preview(data, access_key, list(ents))
+            confirm.extend(gated)
+            rest.extend(e for e in ents if e not in gated)
+        if not confirm:
+            return None
+        return {
+            "confirm_entities": confirm,
+            "allowed_entities": rest,
+            "warnings": [
+                "Approving also satisfies the Confirm guardrail of the entities listed under Confirm; "
+                "no separate approval will be queued."
+            ],
+        }
+    except Exception as exc:  # annotation only; never block the gate diff
+        log_fail_open(_LOGGER, "the approval diff does not name the entities a Confirm guardrail would hold", exc)
         return None
-    confirm: list[str] = []
-    rest: list[str] = []
-    for _domain, _service, ents in groups:
-        if not ents:
-            continue
-        gated = confirm_preview(data, access_key, list(ents))
-        confirm.extend(gated)
-        rest.extend(e for e in ents if e not in gated)
-    if not confirm:
-        return None
-    return {
-        "confirm_entities": confirm,
-        "allowed_entities": rest,
-        "warnings": [
-            "Approving also satisfies the Confirm guardrail of the entities listed under Confirm; "
-            "no separate approval will be queued."
-        ],
-    }
 
 
 def _resolve_area_id(entry: Any, devices: DeviceRegistrySnapshot) -> str | None:

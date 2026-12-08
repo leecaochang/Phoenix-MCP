@@ -81,7 +81,7 @@ Like [log messages](guide:#log-read), repairs and the fault log can name a devic
 
 ### {{label:caps.cap_filesystem.label}} {#filesystem}
 
-Reads text files in the www, themes, and custom_templates folders, such as a custom card's code or a theme. Allow it for an agent that works on dashboards or templates. Pass-through doesn't allow it.
+Reads text files in the www, themes, and custom_templates folders, such as a custom card's code or a theme. Allow it for an agent that works on dashboards or templates. A read returns a file as written, so it can name an entity the key can't see. Pass-through doesn't allow it.
 
 {{tools:cap_filesystem}}
 
@@ -113,13 +113,15 @@ Pass-through doesn't allow any of these, so each keeps the mode you set.
 
 Reads, creates, edits, and deletes automations. The [{{label:accessKeys.permissionsTree}}](guide:window.permissions) doesn't limit them, so an automation can act on entities the key can't reach.
 
+[Guardrails](guide:window.guardrails#which-rule) still apply when an agent saves an automation. Phoenix refuses a call to an entity set to {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, and holds a call to an entity set to {{label:rules.modeConfirm}} for your approval. A read returns the automation as written, so it can name an entity the key can't see.
+
 Even on {{label:caps.modeAllow}}, [some additions need your approval](guide:topic.approvalOnAllow#automations), such as a blueprint or a call that runs code on the host.
 
 {{tools:cap_automation_write}}
 
 ### {{label:caps.cap_script_write.label}} {#script-write}
 
-Reads, creates, edits, and deletes scripts. As with automations, a script can act on entities the key can't reach. Even on {{label:caps.modeAllow}}, [some additions need your approval](guide:topic.approvalOnAllow#automations).
+Reads, creates, edits, and deletes scripts. As with automations, a script can act on entities the key can't reach. The same guardrails apply when an agent saves a script. A read returns a script as written. Even on {{label:caps.modeAllow}}, [some additions need your approval](guide:topic.approvalOnAllow#automations).
 
 {{tools:cap_script_write}}
 
@@ -174,6 +176,8 @@ Sends notifications through its own tool, a notify action, or any other action t
 ### {{label:caps.cap_restart.label}} {#restart}
 
 Restarts or stops Home Assistant and installs updates, except ESPHome firmware updates, which need [{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash). [Every update needs your approval](guide:topic.approvalOnAllow#updates), even on {{label:caps.modeAllow}}.
+
+With Pro, this capability also covers reinstalling an integration that the Marketplace installed. Every reinstall needs your approval, even on {{label:caps.modeAllow}}.
 
 {{tools:cap_restart}}
 
@@ -247,7 +251,7 @@ Installs firmware on ESPHome devices, through the ESPHome Device Builder. It als
 
 ### {{label:caps.cap_yaml_edit.label}} {#yaml-edit}
 
-Reads Home Assistant's YAML configuration files and runs its reload actions. It also adds file and line numbers to configuration checks.
+Reads Home Assistant's YAML configuration files and runs its reload actions. It also adds file and line numbers to configuration checks. A read returns a file as written, with credentials hidden, so it can name an entity the key can't see.
 
 {{tools:cap_yaml_edit}}
 
@@ -265,7 +269,7 @@ Rewrites a YAML file, or changes one key in it. The agent also needs {{label:cap
 
 Phoenix refuses changes to the sign-in and multi-factor settings, packages, extra frontend modules, and YAML dashboard resources. Under `http:`, it refuses changes to the proxy, cross-origin, and IP ban settings.
 
-A change to an automation, script, or scene also needs the matching capability: {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}}. Phoenix applies the same checks as the automation, script, and scene tools. If {{label:caps.cap_yaml_write.label}} or that capability is {{label:caps.modeConfirm}}, the change waits for your approval.
+A change to an automation, script, or scene also needs the matching capability: {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}}. An intent script needs {{label:caps.cap_script_write.label}}, and a template that runs an action needs {{label:caps.cap_automation_write.label}}. Phoenix applies the same checks as the automation, script, and scene tools. If {{label:caps.cap_yaml_write.label}} or that capability is {{label:caps.modeConfirm}}, the change waits for your approval.
 
 Even on {{label:caps.modeAllow}}, [some YAML changes need your approval](guide:topic.approvalOnAllow#yaml), such as a new shell command.
 

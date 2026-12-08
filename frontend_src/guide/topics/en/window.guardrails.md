@@ -27,13 +27,21 @@ An entity follows the most specific guardrail set for it. Phoenix looks in this 
 4. The integration that provides it.
 5. Its domain, such as light or lock.
 
-An entity with no guardrail at any level is allowed. Running a scene, script, or automation follows its own guardrail, not the guardrails of the entities it changes.
+An entity with no guardrail at any level is allowed.
+
+When an agent starts a scene, script, or automation, Phoenix checks the item's own guardrail and the guardrails of the entities its steps call. If any of them is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses to start it. If any is {{label:rules.modeConfirm}}, Phoenix holds it for your approval.
+
+Phoenix checks guardrails the same way when an agent saves a script or automation. It can't check a call whose target is decided while the script runs. If any guardrail exists, saving a script or automation with such a call needs your approval.
 
 For example, set the Garage area to {{label:rules.modeConfirm}} and the garage light to {{label:rules.modeAllow}}. Agents then need your approval for everything in the garage except that light.
 
 Moving an entity or device to another area can change its guardrail. If a move would give the entity a looser guardrail, Phoenix applies the entity's current guardrail to the move. An agent can't move a light out of a {{label:rules.modeReadOnly}} area, and moving it out of a {{label:rules.modeConfirm}} area needs your approval.
 
-If you rename an entity, its guardrail stays with it.
+If you rename an entity, its guardrail stays with it. If you delete an entity and add it again with the same entity ID, its guardrail applies to the new one.
+
+When an agent sends a notification through an action with no entity, such as a phone's notify action, the guardrail on the notify domain applies.
+
+If any guardrail is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, a pass-through key can't change anything that has no entity, such as an integration with no entities.
 
 Phoenix checks a change to a device as a whole, such as renaming it or changing a Zigbee setting, against every entity of the device. If a device has no entities, a change to it can't wait for approval, so Phoenix refuses it under any guardrail other than {{label:rules.modeAllow}}.
 

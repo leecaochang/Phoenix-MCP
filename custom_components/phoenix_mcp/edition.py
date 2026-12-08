@@ -21,6 +21,19 @@ from .edition_active import EDITION_SPEC
 from .esphome_constants import builder_command_never_allowed
 from .edition_types import EDITION_NAMES, EditionSpec, HealthRepair, RecoveryAdapter
 
+# Home Assistant command families that run with its full authority or manage who may sign in. The
+# WebSocket dispatcher runs a handler as an administrator, so no edition may ask for one of these.
+_WS_NEVER_ALLOWED = frozenset({
+    "auth", "config", "config_entries", "person", "hassio", "supervisor", "cloud", "onboarding",
+    "call_service", "execute_script", "render_template", "subscribe_events", "subscribe_trigger",
+})
+
+
+def ws_command_never_allowed(command: str) -> bool:
+    """Whether a Home Assistant command name belongs to a family no edition may add to the dispatcher."""
+    return command.split("/", 1)[0] in _WS_NEVER_ALLOWED
+
+
 # Tiers where Confirm is meaningful; an edition capability always offers it.
 _EDITION_TIERS = frozenset({"config_write", "system", "irreversible"})
 
@@ -47,6 +60,8 @@ def _validated(spec: EditionSpec) -> EditionSpec:
         raise ValueError("an edition may not enable a Device Builder command the core forbids")
     if any(not re.fullmatch(r"[a-z_]+(/[a-z_]+)+", command) for command in spec.ws_commands):
         raise ValueError("edition WebSocket commands must be plain Home Assistant command names")
+    if any(ws_command_never_allowed(command) for command in spec.ws_commands):
+        raise ValueError("an edition may not enable a Home Assistant command family the core forbids")
     if not set(spec.recovery_caps) <= seen:
         raise ValueError("edition recovery capabilities must be the edition's own")
     actions = spec.health_repair_actions

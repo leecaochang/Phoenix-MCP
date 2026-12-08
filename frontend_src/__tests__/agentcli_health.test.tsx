@@ -223,6 +223,26 @@ describe("Agent Chat Health mode", () => {
     vi.useRealTimers();
   });
 
+  it("keeps reading a restart's outcome while Home Assistant still answers it as pending", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let answers = 0;
+    getApproval.mockImplementation(async (id: string) => ({ id, access_key_id: "health_abc", tool_name: "restart_ha",
+      status: ++answers < 3 ? "pending" : "approved", diff: { kind: "system_action" } }));
+    approveApproval.mockRejectedValue(Object.assign(new Error("Home Assistant could not be reached."), { code: "unreachable", status: 0 }));
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Restart", fix: { approvals: ["appr_restart"], reply: "Decide below." } }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(document.querySelector(".agentcli-approval")).toHaveTextContent("Restarting Home Assistant"));
+    answers = 0;
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+    expect(document.querySelector(".agentcli-approval")).toHaveTextContent("Restarting Home Assistant");
+    await act(async () => { await vi.advanceTimersByTimeAsync(12000); });
+    await waitFor(() => expect(document.querySelector(".agentcli-approval")).not.toHaveTextContent("Restarting Home Assistant"));
+    vi.useRealTimers();
+  });
+
   it("leaves a waiting ready fix alone when the Health conversation ends", async () => {
     getApproval.mockResolvedValue({ id: "appr_fix", access_key_id: "health_abc", tool_name: "fix_security_finding", status: "pending",
       diff: { kind: "config_diff" } });

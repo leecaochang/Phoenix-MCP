@@ -348,7 +348,10 @@ def _config_entry_action_decision(
     if context is None:
         return _tool_error("Integration not found."), "not_found", entry.entry_id
     entity_ids = sorted(context.entity_ids)
-    if actions and not entity_ids and unresolved_context_refused(data, integration=entry.domain):
+    # With no entity to carry a rule, the entry's own guardrail and those of its devices decide.
+    if actions and not entity_ids and (
+            unresolved_context_refused(data, integration=entry.domain)
+            or any(unresolved_context_refused(data, device_id=device_id) for device_id in context.device_ids)):
         reason = "This integration has no registry entity, and its guardrail allows no change without one."
         blocked = [(entry.entry_id, "rule:unresolved_config_entry", reason)]
         entities: list[dict[str, Any]] = []

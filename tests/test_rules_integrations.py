@@ -173,6 +173,21 @@ async def test_an_entry_with_no_entity_answers_to_its_integration_rule(hass: Hom
     assert result.decision == decision
 
 
+@pytest.mark.parametrize("mode", ["confirm", "read_only", "hide"])
+async def test_a_device_guardrail_holds_for_an_entry_whose_devices_have_no_entity(hass: HomeAssistant, mode):
+    """The rule on a device decides for an entry that owns devices and no entity."""
+    entry = MockConfigEntry(domain="bare_integration", entry_id="bare-entry")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(entry.domain, "bare-device")}, name="Bare device")
+    data = _data(hass)
+    key = AccessKeyRecord(id="k", name="k", access_key_hash="x", created_at=utcnow(), created_by="t",
+                          cap_integration_write="allow", pass_through=True)
+    assert _config_entry_action_decision(data, key, hass, entry, actions=["reload"]).decision == "allow"
+    await data.rules.async_set(hass, "devices", device.id, mode)
+    assert _config_entry_action_decision(data, key, hass, entry, actions=["reload"]).decision == "deny"
+
+
 @pytest.mark.parametrize("race", ("permission", "membership", "entry_state", "rules"))
 async def test_an_approved_reload_revalidates_every_race(hass: HomeAssistant, env, race, monkeypatch):
     """A change to the key, the entry's entities, its state or a rule after approval refuses the replay."""

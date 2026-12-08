@@ -77,7 +77,7 @@ UNPUBLISHED_ARGS = {
         "harder value to convert, and both resolve to the same automation."
     ),
     ("native.py", "target_levels"): (
-        "INTERNAL exact-action payload stored only in a MESA approval for numeric "
+        "INTERNAL exact-action payload stored only in a guardrail approval for numeric "
         "HassSetVolumeRelative. The public tool accepts selectors plus volume_step; "
         "its registered executor replays this frozen entity-to-level map so approval "
         "cannot actuate a later, recomputed target state."

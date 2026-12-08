@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import hashlib
 from datetime import timedelta
 from unittest.mock import AsyncMock, patch
 
+import orjson
 import pytest
 
 from homeassistant.util.dt import utcnow
@@ -619,6 +621,28 @@ class TestAccessKeyStoreLoad:
             await AccessKeyStore.async_create(hass)
         mock_store.async_save.assert_awaited()
         assert "cap_from_another_edition" not in str(mock_store.async_save.await_args)
+
+    async def test_a_build_without_wide_debug_capture_drops_the_stored_setting_from_the_file(self, hass):
+        """A Pro-written debug_capture_all=true must not wait in the file for a switch back to Pro."""
+        import dataclasses
+
+        from custom_components.phoenix_mcp.access_key_store import EDITION
+
+        existing = {
+            "version": STORAGE_VERSION, "access_keys": [], "archived_access_keys": [], "pending_approvals": [],
+            "settings": {**GlobalSettings().to_dict(), "debug_capture_all": True}, "entity_hints": {},
+        }
+        mock_store = AsyncMock()
+        mock_store.async_load = AsyncMock(return_value=existing)
+        mock_store.async_save = AsyncMock()
+        marketplace = dataclasses.replace(EDITION, debug_wide_read_cap=None)
+        with (patch("custom_components.phoenix_mcp.access_key_store._PhoenixStore", return_value=mock_store),
+              patch("custom_components.phoenix_mcp.access_key_store.EDITION", marketplace)):
+            store = await AccessKeyStore.async_create(hass)
+        assert store.get_settings().debug_capture_all is False
+        mock_store.async_save.assert_awaited()
+        saved = [json.loads(orjson.dumps(call.args[0])) for call in mock_store.async_save.await_args_list]
+        assert saved and all("debug_capture_all" not in payload["settings"] for payload in saved)
 
     async def test_load_falsy_root_healed_but_fresh_install_not(self, hass):
         # `[]`, `""`, and `0` are corrupt roots and should heal to disk; None

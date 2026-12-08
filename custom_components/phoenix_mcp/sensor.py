@@ -58,7 +58,7 @@ def _deleted_entity_store(entity_reg: er.EntityRegistry) -> Any | None:
 
 def _deleted_device_store(device_reg: dr.DeviceRegistry) -> Any | None:
     """Core's store of deleted devices, or None when this release keeps it elsewhere."""
-    # No public API drops a deleted record; tests/test_core_behavior_copies.py checks the name.
+    # No public API drops a deleted record, and the name is private to Core, so every use checks it is there.
     store = getattr(device_reg, "_deleted_devices", None)
     if store is not None and callable(getattr(store, "pop", None)) and callable(getattr(store, "values", None)):
         return store

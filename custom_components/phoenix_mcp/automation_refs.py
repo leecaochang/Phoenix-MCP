@@ -1,14 +1,12 @@
-"""What an automation refers to: entities by role, the entities a target selector covers, and an
-entity's purpose-specific triggers and conditions.
-
-The reference walk is adapted from mesa-core's trigger validator (Apache License 2.0), which
-Phoenix vendored until its global rules replaced MESA.
+"""What an automation refers to: entities by role, the entities a target selector covers, the
+entities its service calls act on, and an entity's purpose-specific triggers and conditions.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 import logging
+import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -125,6 +123,78 @@ def entities_by_role(
                 entities.update(item.strip().lower() for item in expand_target(kind, ref))
         result[role] = entities
     return result
+
+
+_ENTITY_ID = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+")
+_SELECTOR_KEYS = frozenset({"entity_id", "device_id", "area_id", "floor_id", "label_id"})
+
+
+def _calls(config: Any) -> list[dict[str, Any]]:
+    """Every service call in an automation or script: a mapping with an ``action`` or ``service`` name.
+
+    Triggers and conditions are not calls. Raises AutomationConfigError for a config that is cyclic or
+    too large.
+    """
+    if not isinstance(config, dict | list):
+        return []
+    _check_structure(config if isinstance(config, dict) else {"actions": config})
+    found: list[dict[str, Any]] = []
+    pending = [config]
+    visited: set[int] = set()
+    while pending:
+        current = pending.pop()
+        if not isinstance(current, dict | list) or id(current) in visited:
+            continue
+        visited.add(id(current))
+        if isinstance(current, list):
+            pending.extend(current)
+        elif isinstance(current.get("action"), str) or isinstance(current.get("service"), str):
+            found.append(current)
+        else:
+            pending.extend(current.values())
+    return found
+
+
+def called_entities(
+    config: Any, expand_target: Callable[[str, str], list[str]] | None = None,
+) -> set[str]:
+    """The entity IDs the service calls of an automation or script act on, never its triggers or conditions.
+
+    The entities are the ones a call's target and data name, and with ``expand_target`` the ones its
+    area, device, floor and label selectors cover. Raises AutomationConfigError for a config that is
+    cyclic or too large.
+    """
+    entities: set[str] = set()
+    targets: set[tuple[str, str]] = set()
+    for call in _calls(config):
+        _collect_references(call, entities, targets)
+    if expand_target is not None:
+        for kind, ref in targets:
+            entities.update(item.strip().lower() for item in expand_target(kind, ref))
+    # A template or "all" names no entity; dynamic_call_count counts those.
+    return {item for item in entities if _ENTITY_ID.fullmatch(item)}
+
+
+def _selector_values(node: Any, under_selector: bool = False) -> list[str]:
+    """Every text a call's entity, device, area, floor and label selectors hold, nested ones included."""
+    if isinstance(node, str):
+        return [node] if under_selector else []
+    if isinstance(node, list):
+        return [text for item in node for text in _selector_values(item, under_selector)]
+    if isinstance(node, dict):
+        return [text for key, value in node.items() for text in _selector_values(value, under_selector or key in _SELECTOR_KEYS)]
+    return []
+
+
+def dynamic_call_count(config: Any) -> int:
+    """How many service calls act on a target no entity ID names: a template, or ``all``.
+
+    What such a call reaches is decided when it runs, so it cannot be judged when it is saved.
+    """
+    return sum(
+        1 for call in _calls(config)
+        if any("{{" in text or "{%" in text or text.strip().lower() == "all" for text in _selector_values(call))
+    )
 
 
 def build_expand_target(hass: HomeAssistant) -> Callable[[str, str], list[str]]:

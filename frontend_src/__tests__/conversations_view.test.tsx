@@ -431,3 +431,11 @@ it("folds long text once: under its length on its own, under the fold that holds
   const lengthFolds = [...view.container.querySelectorAll("summary[data-help='help.fullText']")];
   expect(lengthFolds.filter(summary => summary.parentElement!.parentElement!.closest("details"))).toHaveLength(0);
 });
+
+it("keeps the conversation chosen in Log Details while the reopened log is still reading", () => {
+  vi.mocked(api.getConversations).mockImplementation(() => new Promise(() => {}));
+  const selection = new LogSelection();
+  selection.set({ kind: "conversation", entry: summary, ordered: [summary], accessKeyNames: {} }, false);
+  render(<LogSelectionContext.Provider value={selection}><ConversationsView accessKeys={[]} /></LogSelectionContext.Provider>);
+  expect(selection.get()).not.toBeNull();
+});

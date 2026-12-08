@@ -2322,8 +2322,9 @@ export function AgentCliWindow({
           for (let attempt = 0; attempt < RESTART_POLL_ATTEMPTS && mounted.current; attempt += 1) {
             await new Promise((resolve) => setTimeout(resolve, RESTART_POLL_MS));
             const record = await api.getApproval(approvalId).catch(() => null);
-            if (!record) continue;
-            if (record.status !== "pending") updateApprovalEntry(approvalId, (e) => (e.status === restarting ? { ...e, status: record.status } : e));
+            // Home Assistant may answer before it has settled the approval it was restarting for.
+            if (!record || record.status === "pending") continue;
+            updateApprovalEntry(approvalId, (e) => (e.status === restarting ? { ...e, status: record.status } : e));
             return;
           }
         })();

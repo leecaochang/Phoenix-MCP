@@ -543,21 +543,12 @@ def resolve_config_entry_registry_access(
         # are what a checkup looks for.
         return Permission.WRITE if entry_id in access_key.health_scope.write_entries else Permission.READ
     if access_key.pass_through:
-        expose = assist_expose_check(access_key, hass)
-        if expose is None or (not context.entity_ids and not context.device_ids):
+        rules = rules_of(hass)
+        if not context.entity_ids and not context.device_ids:
+            # No entity to judge: the integration's own guardrail is all there is.
+            return _apply_rules(Permission.WRITE, rules, lambda r: r.effective_for_integration(context.entry.domain).mode)
+        if assist_expose_check(access_key, hass) is None and (rules is None or not rules.restricts()):
             return Permission.WRITE
-        if any(
-            expose(entity_id)
-            and resolve_registry_access(entity_id, access_key, hass)
-            in (Permission.READ, Permission.WRITE)
-            for entity_id in context.entity_ids
-        ) or any(
-            resolve_device_registry_access(device_id, access_key, hass, snapshot=snapshot)
-            in (Permission.READ, Permission.WRITE)
-            for device_id in context.device_ids
-        ):
-            return Permission.WRITE
-        return Permission.NO_ACCESS
 
     expose = assist_expose_check(access_key, hass)
     entity_results = [

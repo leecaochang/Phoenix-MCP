@@ -1139,8 +1139,11 @@ class AccessKeyStore:
         self._durable = json_bytes(self._payload())
         self._durable_records = dict(self._access_keys)
         # Another edition's capabilities are dropped from the file now, not at some later save.
+        stored_settings = raw.get("settings")
         foreign = _holds_unknown_capability(raw.get("access_keys")) or _holds_unknown_capability(
-            raw.get("archived_access_keys"))
+            raw.get("archived_access_keys")) or (
+            # A setting only the other edition offers: kept, it would come back on at the switch.
+            EDITION.debug_wide_read_cap is None and isinstance(stored_settings, dict) and "debug_capture_all" in stored_settings)
         if normalized or approvals_cleaned or adopted or foreign:
             # Persist the cleaned form so a one-time corruption does not have to
             # be re-normalized on every load, and a persona adoption happens once.

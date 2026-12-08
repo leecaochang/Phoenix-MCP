@@ -1,19 +1,20 @@
 /**
- * The MESA injector loads on every Home Assistant page. For a non-admin it purges what an
+ * The guardrail injector loads on every Home Assistant page. For a non-admin it purges what an
  * admin's chat left and opens nothing; for an admin it harvests cards only on a dashboard.
  */
 import { afterEach, expect, it, vi } from "vitest";
 import { BTN_CLASS } from "../inject/dom";
 
 const harvest = vi.hoisted(() => ({ calls: 0 }));
+const rulesCalls = vi.hoisted(() => ({ calls: 0 }));
 
 vi.mock("../api", () => ({
   setHass: vi.fn(),
   api: {
-    listMesaProfiles: async () => ({ profiles: [], has_more: false }),
-    listMesaDevices: async () => ({ devices: [] }),
-    listMesaAreas: async () => ({ areas: [] }),
-    listMesaIntegrations: async () => ({ integrations: [] }),
+    getRules: async () => {
+      rulesCalls.calls += 1;
+      return { rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} }, unreadable: null, integration_names: {} };
+    },
   },
 }));
 vi.mock("../utils/card_harvest", () => ({ syncCardCatalog: vi.fn(async () => { harvest.calls += 1; }) }));
@@ -31,6 +32,7 @@ afterEach(() => {
   document.body.innerHTML = "";
   localStorage.clear();
   harvest.calls = 0;
+  rulesCalls.calls = 0;
   vi.useRealTimers();
   vi.resetModules();
 });
@@ -56,6 +58,18 @@ it("removes an admin's saved chat when a non-admin's page loads it", async () =>
   page("/config/entities", { id: "member", is_admin: false });
   await boot();
   expect(Object.keys(localStorage).filter((key) => key.startsWith("phx-agentcli"))).toEqual([]);
+});
+
+it("offers a non-admin no button and asks the server for nothing", async () => {
+  const ha = page("/config/entities", { id: "member", is_admin: false });
+  const table = document.createElement("ha-data-table");
+  ha.attachShadow({ mode: "open" }).appendChild(table);
+  const root = table.attachShadow({ mode: "open" });
+  root.innerHTML = '<div role="row"><div role="cell"><ha-entity-id-icon></ha-entity-id-icon></div></div>';
+  Object.assign(root.querySelector<HTMLElement>('[role="row"]')!, { rowId: "light.desk" });
+  await boot();
+  expect(root.querySelector(`.${BTN_CLASS}`)).toBeNull();
+  expect(rulesCalls.calls).toBe(0);
 });
 
 it("opens no editor when the user stopped being an admin after the click", async () => {

@@ -210,7 +210,7 @@ def test_every_blocked_domains_filter_also_checks_the_platform():
             # a function that never touches entities (PhoenixServicesView
             # filters service domains) and a predicate answering a question
             # about one entity rather than returning a list of them
-            # (mesa_suggestions._is_risky_ref returns bool).
+            # (a helper that checks one reference returns bool).
             if "entity_id" not in body and ".states" not in body:
                 continue
             returns_bool = (isinstance(node.returns, ast.Name)

@@ -5,7 +5,7 @@ Phoenix MCP Pro 是 Phoenix MCP 的一个发行版，通过 GitHub 链接添加�
 
 ## Pro 增加了什么 {#adds}
 
-每个 Pro 工具都需要一项 Pro 能力，直通模式从不允许 Pro 能力。切换并重启 Home Assistant 后，使用[带有 Pro 能力的角色](guide:window.persona#pro)的密钥会获得这些能力，每项都设为{{label:caps.modeConfirm}}。其他每项 Pro 能力都保持{{label:caps.modeDeny}}，直到你在[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)中更改它。
+每个 Pro 工具都需要一项 Pro 能力，但 `reinstall_integration` 例外，它需要[{{label:caps.cap_restart.label}}](guide:window.capabilities#restart)。直通模式从不允许 Pro 工具。切换并重启 Home Assistant 后，使用[带有 Pro 能力的角色](guide:window.persona#pro)的密钥会获得这些能力，每项都设为{{label:caps.modeConfirm}}。其他每项 Pro 能力都保持{{label:caps.modeDeny}}，直到你在[{{label:accessKeys.cardCapabilities}}](guide:window.capabilities)中更改它。
 
 以下每项 Pro 能力各涵盖一类更改：
 

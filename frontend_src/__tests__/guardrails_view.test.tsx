@@ -242,6 +242,10 @@ describe("Guardrails window", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(t("rules.unreadableBanner"));
     expand("light");
     expect(within(tree()).getAllByText(t("rules.unreadableShort")).length).toBeGreaterThan(1);
+    // Nothing can be changed until the file is repaired, so the controls say so.
+    expect(control("light", "Hide")).toBeDisabled();
+    fireEvent.click(control("light", "Hide"));
+    expect(mocks.setRule).not.toHaveBeenCalled();
   });
 
   it("says when the guardrails cannot be loaded", async () => {
@@ -292,5 +296,34 @@ describe("Guardrails window", () => {
     mocks.setRule.mockClear();
     fireEvent.pointerEnter(control("light", "Hide").closest("[role='group']")!, { pointerId: 7, buttons: 0 });
     expect(mocks.setRule).not.toHaveBeenCalled();
+  });
+
+  it("keeps a later accepted save when an earlier overlapping save is rejected", async () => {
+    mocks.setRule.mockReset();
+    let failFirst!: (e: Error) => void;
+    mocks.setRule.mockImplementationOnce(() => new Promise((_, rej) => { failFirst = rej; }));
+    mocks.setRule.mockImplementation(async (level, key, mode) => ({ level, key, mode }));
+    await open();
+    fireEvent.click(control("light", "Hide"));
+    fireEvent.click(control("sensor", "Confirm"));
+    await waitFor(() => expect(mocks.setRule).toHaveBeenCalledTimes(2));
+    failFirst(new Error("save failed"));
+    await screen.findByRole("alert");
+    expect(control("sensor", "Confirm").getAttribute("aria-pressed")).toBe("true");
+    expect(control("light", "Hide").getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("names an area group for the area, even when its device's entity has no area of its own", async () => {
+    mocks.getEntityTree.mockResolvedValue({
+      sensor: {
+        devices: { dev_fan: { device_id: "dev_fan", parent_device_id: null, name: "Fan", area_id: "attic_1", area_name: "Attic", entities: ["sensor.fan_speed"] } },
+        deviceless_entities: [],
+        entity_details: { "sensor.fan_speed": detail("sensor.fan_speed", "Fan speed", "dev_fan", null, null, "hue") },
+      },
+    });
+    await open();
+    groupBy("Areas");
+    expect(groupHeaders()).toContain("Attic");
+    expect(groupHeaders()).not.toContain("attic_1");
   });
 });

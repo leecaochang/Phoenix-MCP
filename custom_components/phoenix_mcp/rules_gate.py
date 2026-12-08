@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import inspect
 import json
+import logging
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
@@ -20,13 +21,15 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .approval_targets import bind_targets, bound_preview, targets_bound
+from . import yaml_includes
+from .automation_refs import AutomationConfigError, build_expand_target, called_entities, dynamic_call_count
 from .approvals import (
     async_create_pending_approval, create_approval_notification, fire_approval_requested_event,
 )
 from .catalog_text import diff_summary_fields
 from .const import (
     APPROVAL_TARGETS_KEY, DOMAIN, RULE_ALLOW, RULE_APPROVED_EXECUTOR, RULE_CONFIRM, RULE_CONFIRM_CAP,
-    RULE_HIDE, RULE_READ_ONLY, RULE_STRICTNESS,
+    RULE_HIDE, RULE_READ_ONLY, RULE_STRICTNESS, SCRIPT_ENTITY_SERVICES,
 )
 from .policy_engine import group_member_ids
 from .redaction import redact_inaccessible_entity_ids_in_text
@@ -41,6 +44,8 @@ if TYPE_CHECKING:
 
 # Executors whose saved arguments name targets an approval binds to their registry identities.
 _BOUND_EXECUTORS = frozenset({RULE_APPROVED_EXECUTOR, "HassSetVolumeRelative", "set_todo_item"})
+
+_LOGGER = logging.getLogger(__name__)
 
 DENIED_MESSAGE = "The owner's guardrails do not allow this. No action was dispatched."
 
@@ -122,6 +127,110 @@ def evaluate_service_call(
             verdict.allowed.remove(group)
             verdict.confirm.append(group)
     return verdict
+
+
+def _guardrails_active(rules: GlobalRules) -> bool:
+    """Whether any guardrail could hold a call back: a Hide, Read-only or Confirm rule, or an unreadable file."""
+    return rules.unreadable is not None or rules.restricts() or rules.has_rules(RULE_CONFIRM)
+
+
+DYNAMIC_CALL_REVIEW = "a call whose target is decided when it runs"
+
+
+def authored_guardrails(
+    hass: HomeAssistant, access_key: AccessKeyRecord, config: Any, current: Any = None,
+) -> tuple[str | None, list[str]]:
+    """(refusal, what needs a person's review) for the calls a saved script or automation adds.
+
+    A saved script or automation runs as Home Assistant, past every check a call_service makes, so what
+    it may call is judged when it is written: a hidden or Read-only entity refuses the save, and one on
+    Confirm sends it to a person. So does a call whose target a template or ``all`` decides while it
+    runs, since no check can see it then, once any guardrail exists. What ``current`` already calls
+    gives no new reach. ``config`` and ``current`` may be one config or a list of them.
+    """
+    expand = build_expand_target(hass)
+    try:
+        added = sorted(called_entities(config, expand) - called_entities(current, expand))
+        dynamic = dynamic_call_count(config) > dynamic_call_count(current)
+    except AutomationConfigError:
+        return None, []  # the validation of the config answers for it
+    held: list[str] = []
+    if added:
+        verdict = evaluate_service_call(hass, access_key, added)
+        if verdict.blocked:
+            reasons = " ".join(dict.fromkeys(reason for _entity, _rule, reason in verdict.blocked))
+            return f"This change calls entities the owner's guardrails do not allow. {reasons}", []
+        held.extend(verdict.confirm)
+    if dynamic and _guardrails_active(_rules(hass)):
+        held.append(DYNAMIC_CALL_REVIEW)
+    return None, held
+
+
+_RUN_SERVICES = {
+    "script": lambda service: service not in ("turn_off", "reload"),
+    "automation": lambda service: service == "trigger",
+    "scene": lambda service: service in ("turn_on", "apply"),
+}
+_BODY_DEPTH = 3
+
+
+async def stored_body_entities(
+    hass: HomeAssistant, domain: str, service: str, targets: list[str],
+) -> tuple[list[str], str | None]:
+    """(entities, refusal) for the stored script, automation or scene a call runs, as written now.
+
+    Home Assistant runs the stored steps itself, past every check a call_service makes, so the guardrails
+    judge the entities the steps call when an agent starts them, whatever the rules were when they were
+    saved. A script, automation or scene those steps start is followed. Nothing is read while no guardrail
+    exists. Steps Phoenix cannot read, such as those of a script defined in a package, are not judged.
+    """
+    if domain not in _RUN_SERVICES or not _RUN_SERVICES[domain](service) or not _guardrails_active(_rules(hass)):
+        return [], None
+    expand = build_expand_target(hass)
+    registry = er.async_get(hass)
+    found: dict[str, None] = {}
+    pending: list[tuple[str, str, int]] = []
+    if domain == "script" and service not in SCRIPT_ENTITY_SERVICES:
+        pending.append(("script", service, 0))
+    for entity_id in targets:
+        item_domain = entity_id.split(".", 1)[0]
+        if item_domain == domain and domain in _RUN_SERVICES:
+            entry = registry.async_get(entity_id)
+            state = hass.states.get(entity_id)
+            if item_domain == "script":
+                pending.append(("script", entry.unique_id if entry is not None and entry.platform == "script"
+                                else entity_id.split(".", 1)[1], 0))
+            elif item_domain == "automation" and state is not None and isinstance(state.attributes.get("id"), str):
+                pending.append(("automation", state.attributes["id"], 0))
+            elif item_domain == "scene" and state is not None:
+                found.update(dict.fromkeys(str(member).lower() for member in state.attributes.get("entity_id") or ()))
+    seen: set[tuple[str, str]] = set()
+    while pending:
+        kind, entry_id, depth = pending.pop()
+        if (kind, entry_id) in seen:
+            continue
+        seen.add((kind, entry_id))
+        config = await hass.async_add_executor_job(yaml_includes.read_entry, hass.config.config_dir, kind, entry_id)
+        try:
+            called = called_entities(config, expand) if config is not None else None
+        except AutomationConfigError:
+            called = None
+        if called is None:
+            # Defined in a package or by an integration: Phoenix cannot read its steps, so none are judged.
+            _LOGGER.debug("The steps of %s %s cannot be read, so the guardrails do not judge them", kind, entry_id)
+            continue
+        for entity_id in sorted(called):
+            found[entity_id] = None
+            nested = entity_id.split(".", 1)[0]
+            if depth < _BODY_DEPTH and nested in ("script", "automation") and "." in entity_id:
+                entry = registry.async_get(entity_id)
+                state = hass.states.get(entity_id)
+                if nested == "script":
+                    pending.append(("script", entry.unique_id if entry is not None and entry.platform == "script"
+                                    else entity_id.split(".", 1)[1], depth + 1))
+                elif state is not None and isinstance(state.attributes.get("id"), str):
+                    pending.append(("automation", state.attributes["id"], depth + 1))
+    return list(found), None
 
 
 def entity_rule(hass: HomeAssistant, entity_id: str) -> str:

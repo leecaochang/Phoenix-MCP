@@ -35,7 +35,7 @@ from ..web_links import web_link
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..household_authority import household_service_kwargs
-from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, stored_body_entities
 from ..policy_engine import (
     call_needs_physical_gate, esphome_entry_entities, esphome_entry_refusal, filter_service_response, group_member_ids,
     music_assistant_readable_entries, Permission, required_service_cap, resolve, resolve_read,
@@ -575,10 +575,18 @@ async def _execute_call_service(
                                              access_key, hass):
         return _tool_refused_before_write(picture[0]), picture[1], resource
 
+    # A stored script, automation or scene runs as Home Assistant, so the guardrails judge what its
+    # steps call now, beside the targets: all or nothing, and an approval binds both.
+    stored_steps, body_refusal = await stored_body_entities(hass, domain, service, permitted_entities)
+    if body_refusal:
+        return _tool_refused_before_write(body_refusal), "denied", resource
+    body_only = [entity_id for entity_id in stored_steps if entity_id not in reach.entities]
+    judged = [*reach.entities, *body_only]
+
     if not service_plan_is_current(args, hass, data, access_key, permitted_entities):
         return _tool_error("Command targets or configuration changed."), "denied", resource
 
-    if not targets_current(args, reach.entities, hass):
+    if not targets_current(args, judged, hass):
         return _tool_error(TARGETS_CHANGED), "denied", resource
 
     # The guardrails run last, on the flattened entity list Phoenix MCP already
@@ -587,19 +595,20 @@ async def _execute_call_service(
     # denied; it can drop entities, gate the whole call for confirmation, or
     # block outright.
     exact_approval = APPROVAL_TARGETS_KEY in args or _approved_exec_ctx.get()
-    every_target = local_plan or exact_approval or service_key == TTS_SPEAK_SERVICE or reach.every_target
+    every_target = (local_plan or exact_approval or service_key == TTS_SPEAK_SERVICE or reach.every_target
+                    or bool(body_only))
     local_constraints: dict[str, Any] = {"require_all": True} if every_target else {}
-    if local_plan or reach.every_target:
+    if local_plan or reach.every_target or body_only:
         # The approval runs this call; what it reaches beyond its targets is not dispatched to.
         local_constraints["approval_args"] = args
-    if reach.every_target:
+    if reach.every_target or body_only:
         local_constraints["approval_diff"] = lambda: _build_diff_call_service(args, access_key, hass)
     if approve_as is not None:
         local_constraints.update(approval_tool_name=approve_as[0], approval_args=approve_as[1])
     rule_outcome = await async_apply_rules_to_call(
         hass, data, access_key,
         domain=domain, service=service, service_data=service_data,
-        entities=reach.entities,
+        entities=judged,
         request_id=request_id, client_ip=client_ip,
         confirm_approved=rule_approved or _approved_exec_ctx.get(),
         **local_constraints,
@@ -614,13 +623,13 @@ async def _execute_call_service(
         return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", resource
     check_request_authority()
     if not reach.every_target:
-        permitted_entities = rule_outcome.entities
+        permitted_entities = [entity_id for entity_id in rule_outcome.entities if entity_id not in body_only]
     if not service_target_binding_valid(domain, service, permitted_entities, hass):
         return _tool_error("Forbidden."), "denied", resource
     if not service_plan_is_current(args, hass, data, access_key, permitted_entities):
         return _tool_error("Command targets or configuration changed."), "denied", resource
 
-    if not targets_current(args, reach.entities if reach.every_target else permitted_entities, hass):
+    if not targets_current(args, judged if (reach.every_target or body_only) else permitted_entities, hass):
         return _tool_error(TARGETS_CHANGED), "denied", resource
 
     if domain in HIGH_RISK_DOMAINS:

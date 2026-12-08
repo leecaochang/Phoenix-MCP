@@ -215,7 +215,6 @@ def test_rejected_arguments_that_are_not_text_are_bounded_too():
 
 async def _access_key_and_data(hass):
     store = AccessKeyStore(hass, AsyncMock())
-    store.get_settings().mesa_mode = "off"
     access_key, _raw = await store.async_create_access_key("cost", "admin", rate_limit_requests=0)
     access_key.pass_through = True
     access_key.cap_physical_control = "confirm"

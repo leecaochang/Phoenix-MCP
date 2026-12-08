@@ -54,7 +54,6 @@ class _Hold:
 @pytest.fixture
 async def phoenix(hass):
     store = await AccessKeyStore.async_create(hass)
-    store.get_settings().mesa_mode = "off"
     data = PhoenixData(store=store, rate_limiter=RateLimiter(),
                        audit=AuditLog(store=Store(hass, AUDIT_STORAGE_VERSION, AUDIT_STORAGE_KEY)))
     hass.data[DOMAIN] = data

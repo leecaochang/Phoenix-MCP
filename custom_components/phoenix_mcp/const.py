@@ -494,6 +494,8 @@ AI_TASK_CLIENT_IP = "ai_task"
 # Global rules (rules.py): one rule per domain, integration, area, device or entity, for every
 # access key. No rule anywhere on an entity's chain reads as Allow.
 RULES_STORAGE_KEY = "phoenix_mcp_rules"
+# hass.data key of the process-wide DurableState; it outlives an unload of the config entry.
+DURABLE_STATE_KEY = "phoenix_mcp_durable_state"
 RULES_STORAGE_VERSION = 1
 RULE_ALLOW = "allow"
 RULE_CONFIRM = "confirm"

@@ -2,7 +2,8 @@
 
 Sending needs cap_notify, which Confirm can gate. A notify entity also needs write and passes the guardrails;
 a legacy notify service has no entity and may pipe the message to a command or a URL, so a person
-reviews each one, even on Allow, except the mobile app's. Mobile app command messages act on the
+reviews each one, even on Allow, except the mobile app's. The guardrail on the notify domain governs
+those services: Hide removes them, Read-only refuses them and Confirm has a person review each one. Mobile app command messages act on the
 phone rather than inform anyone and are refused. Reading needs cap_log_read. Phoenix's
 own operator notifications are never shown, and text is scrubbed of addresses and of entity IDs the
 key cannot read.
@@ -18,11 +19,12 @@ from typing import Any
 from homeassistant.core import HomeAssistant
 
 from ..access_key_store import AccessKeyRecord
-from ..const import DOMAIN
+from ..const import DOMAIN, RULE_ALLOW, RULE_CONFIRM, RULE_HIDE, RULE_READ_ONLY
 from ..data import PhoenixData
 from ..catalog_text import diff_summary_fields
 from ..redaction import redact_diagnostics, redact_inaccessible_entity_ids_in_text
 from ..household_authority import household_service_kwargs
+from ..rules import rules_of
 from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
 from ..policy_engine import Permission, resolve
 from ..request_authority import check_request_authority, mark_dispatch_started, write_boundary
@@ -44,8 +46,19 @@ def _writable_notify_entity(entity_id: str, access_key: AccessKeyRecord, hass: H
             and resolve(entity_id, access_key, hass) is Permission.WRITE)
 
 
+def _domain_rule(hass: HomeAssistant) -> str:
+    """The guardrail on the notify domain, which also governs the services that carry no entity."""
+    rules = rules_of(hass)
+    return RULE_ALLOW if rules is None else rules.effective_for_domain("notify").mode
+
+
 def _legacy_services(hass: HomeAssistant) -> list[str]:
-    """Home Assistant's per-target notify services, without the entity service and the UI channel."""
+    """Home Assistant's per-target notify services, without the entity service and the UI channel.
+
+    A Hide guardrail on the notify domain leaves none.
+    """
+    if _domain_rule(hass) == RULE_HIDE:
+        return []
     return sorted(name for name in hass.services.async_services_for_domain("notify")
                   if name not in ("send_message", _PERSISTENT))
 
@@ -105,10 +118,12 @@ async def _tool_send_notification(
     if error := _message_error(resolved[0], args.get("message"), args.get("title")):
         return _tool_error(error), "invalid_request", tool
     kind, name = resolved
+    if kind == "service" and _domain_rule(hass) == RULE_READ_ONLY:
+        return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", name
     blocked = await _gate(
         "cap_notify", access_key, hass, data, tool_name=tool, args=args, request_id=request_id,
         client_ip=client_ip, diff=lambda: _build_diff_send_notification(args, access_key, hass),
-        review=kind == "service" and not name.startswith("mobile_app_"),
+        review=kind == "service" and (not name.startswith("mobile_app_") or _domain_rule(hass) == RULE_CONFIRM),
     )
     if blocked is not None:
         return blocked
@@ -148,6 +163,8 @@ async def _execute_send_notification(
         notification_id = uuid.uuid4().hex
         domain, service, service_data = _PERSISTENT, "create", {**fields, "notification_id": notification_id}
     else:
+        if _domain_rule(hass) == RULE_READ_ONLY:
+            return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", name
         domain, service, service_data = "notify", name, fields
     check_request_authority()
     mark_dispatch_started()

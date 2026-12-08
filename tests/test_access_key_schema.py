@@ -222,9 +222,13 @@ def test_an_approval_saved_under_the_old_safety_layer_runs_as_a_guardrail_approv
     from custom_components.phoenix_mcp.access_key_schema import normalize_access_key_root
     from custom_components.phoenix_mcp.const import RULE_APPROVED_EXECUTOR
 
-    raw = {"pending_approvals": [{"id": "a1", "tool_name": "call_service_mesa_approved",
+    from custom_components.phoenix_mcp.const import RULE_CONFIRM_CAP
+
+    raw = {"pending_approvals": [{"id": "a1", "tool_name": "call_service_mesa_approved", "cap_name": "mesa_control_mode",
                                   "args": {"domain": "light", "service": "turn_on"}}]}
     result, changed = normalize_access_key_root(raw)
     assert changed
     assert result["pending_approvals"][0]["tool_name"] == RULE_APPROVED_EXECUTOR
+    # The approve path skips the capability recheck only for the guardrail sentinel.
+    assert result["pending_approvals"][0]["cap_name"] == RULE_CONFIRM_CAP
     assert raw["pending_approvals"][0]["tool_name"] == "call_service_mesa_approved"

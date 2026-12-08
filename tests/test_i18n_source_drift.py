@@ -136,3 +136,18 @@ def test_a_stamp_without_a_translation_half_never_refuses(monkeypatch, tmp_path)
     stamp = _stamper()
     stamp = _stamp_fixture(monkeypatch, tmp_path, {"a": "Pending"}, {"a": "待处理"}, {"a": stamp.digest("Waiting")})
     assert stamp.stamp("xx") == 0
+
+
+def test_the_baseline_stamps_the_shipped_locales_and_never_english() -> None:
+    """English is the source the others are stamped against, so it holds no block of its own."""
+    import json
+
+    stamp = _stamper()
+    stored = json.loads(stamp.BASELINE.read_text(encoding="utf-8"))["locales"]
+    assert sorted(stored) == sorted(_locales())
+
+
+def test_stamping_english_is_refused(monkeypatch, tmp_path, capsys) -> None:
+    stamp = _stamp_fixture(monkeypatch, tmp_path, {"a": "Pending"}, {"a": "Pending"}, {})
+    assert stamp.stamp("en") == 1
+    assert "xx" in stamp.load_baseline() and "en" not in stamp.load_baseline()

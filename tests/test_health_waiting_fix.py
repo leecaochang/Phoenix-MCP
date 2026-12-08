@@ -9,7 +9,9 @@ from __future__ import annotations
 
 from datetime import timedelta
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from homeassistant.util.dt import utcnow
 
@@ -22,6 +24,11 @@ from custom_components.phoenix_mcp.health.store import HealthStore
 REINSTALL = {"ref": "hf_uix", "fix": {"kind": "security_theme_reset", "tool": HEALTH_SECURITY_FIX_TOOL,
                                       "target": "theme_reset:frontend"}}
 MAP = {"ref": "hf_map", "fix": {"kind": "zigbee_map", "tool": "scan_radio_network", "target": "z2m"}}
+
+
+@pytest.fixture(autouse=True)
+def _fresh_process(monkeypatch):
+    monkeypatch.setattr(manager_module, "_rechecks_queued_here", False)
 
 
 def _approval(approval_id: str, *, key: str = "health_abc", tool: str = HEALTH_SECURITY_FIX_TOOL,
@@ -60,7 +67,7 @@ async def test_queueing_a_fix_that_waits_reuses_its_approval():
     store = HealthStore()
     store.scans = [{"findings": [REINSTALL]}]
     owner = SimpleNamespace(store=store, hass=object(), data=SimpleNamespace(store=_store(_approval("appr_old"))),
-                            _refuse_when_stopped=lambda: None, grant_for=lambda user: object())
+                            _refuse_when_stopped=lambda: None, _queue_locks={}, grant_for=lambda user: object())
     dispatch = AsyncMock(return_value=({}, "tools/call", f"approval:{HEALTH_SECURITY_FIX_TOOL}:appr_new", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_uix") == ("pending_approval", "appr_old")
@@ -72,7 +79,7 @@ async def test_a_decided_fix_can_be_queued_again():
     store.scans = [{"findings": [REINSTALL]}]
     owner = SimpleNamespace(store=store, hass=object(),
                             data=SimpleNamespace(store=_store(_approval("appr_old", status="rejected"))),
-                            _refuse_when_stopped=lambda: None, grant_for=lambda user: object())
+                            _refuse_when_stopped=lambda: None, _queue_locks={}, grant_for=lambda user: object())
     dispatch = AsyncMock(return_value=({}, "tools/call", f"approval:{HEALTH_SECURITY_FIX_TOOL}:appr_new", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):
         assert await HealthManager.async_queue_fix(owner, "admin", "hf_uix") == ("pending_approval", "appr_new")
@@ -81,7 +88,7 @@ async def test_a_decided_fix_can_be_queued_again():
 
 def _restart_owner(*records: dict, pending: bool = True) -> SimpleNamespace:
     return SimpleNamespace(restart_pending=pending, hass=object(), data=SimpleNamespace(store=_store(*records)),
-                           _refuse_when_stopped=lambda: None, grant_for=lambda user: object() if user == "admin" else None)
+                           _refuse_when_stopped=lambda: None, _queue_locks={}, grant_for=lambda user: object() if user == "admin" else None)
 
 
 async def test_a_restart_is_queued_only_while_a_fix_left_one_pending():
@@ -143,3 +150,41 @@ async def test_the_findings_are_rechecked_once_started_and_then_forgotten():
         await HealthManager._recheck_after_restart(owner)
     owner.async_check_many.assert_awaited_once_with(["hf_uix"], "admin")
     assert store.recheck_after_restart == {}
+
+
+async def test_two_requests_for_one_fix_at_once_queue_it_once():
+    """The check for a waiting approval and the queueing are one step, so a second tap meets the first."""
+    import asyncio
+
+    store = HealthStore()
+    store.scans = [{"findings": [REINSTALL]}]
+    queued: list[dict] = []
+    owner = SimpleNamespace(store=store, hass=object(), data=SimpleNamespace(store=SimpleNamespace(
+        get_pending_approvals=lambda: list(queued))), _refuse_when_stopped=lambda: None, _queue_locks={},
+        grant_for=lambda user: object())
+
+    async def dispatch(*_args, **_kwargs):
+        await asyncio.sleep(0)
+        queued.append(_approval("appr_new"))
+        return {}, "tools/call", f"approval:{HEALTH_SECURITY_FIX_TOOL}:appr_new", "pending_approval"
+
+    with patch.object(manager_module, "_dispatch_mcp", AsyncMock(side_effect=dispatch)) as mocked:
+        first, second = await asyncio.gather(HealthManager.async_queue_fix(owner, "admin", "hf_uix"),
+                                             HealthManager.async_queue_fix(owner, "admin", "hf_uix"))
+    assert first == second == ("pending_approval", "appr_new")
+    assert mocked.await_count == 1
+
+
+@pytest.mark.parametrize(("queued_here", "registered"), [(False, 1), (True, 0)])
+async def test_findings_queued_in_this_process_wait_for_the_restart_not_for_a_reload(hass, monkeypatch, queued_here, registered):
+    """After a restart the findings are re-checked once started; a reload before it must not use them up."""
+    monkeypatch.setattr(manager_module, "_rechecks_queued_here", queued_here)
+    store = HealthStore()
+    store.recheck_after_restart = {"user_id": "admin", "refs": ["hf_uix"]}
+    owner = SimpleNamespace(store=store, hass=hass, _tasks=set(), _unsubscribe=[], enabled=False, killed=False,
+                            _forget_all_records=AsyncMock(), _end_left=AsyncMock(),
+                            data=SimpleNamespace(store=SimpleNamespace(list_internal_keys=lambda: [])),
+                            _user_changed=lambda event: None)
+    with patch.object(manager_module, "async_at_started", MagicMock()) as at_started:
+        await HealthManager.async_restore(owner)
+    assert at_started.call_count == registered

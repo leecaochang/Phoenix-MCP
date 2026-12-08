@@ -45,6 +45,21 @@ def test_an_edition_can_only_add_well_formed_entries(spec):
         edition._validated(spec)
 
 
+@pytest.mark.parametrize("command", [
+    "Marketplace/Install", "marketplace", "marketplace/", "a b/c", "x/y; z", "../esc",
+    "auth/delete", "config/auth/create", "config_entries/flow/init", "hassio/api", "call_service", "person/create",
+])
+def test_an_edition_websocket_command_must_be_a_plain_command_name_outside_the_forbidden_families(command):
+    """The dispatcher runs a handler as an administrator, so the names an edition adds are checked."""
+    with pytest.raises(ValueError):
+        edition._validated(EditionSpec(name=EDITION_PRO, ws_commands=frozenset({command})))
+
+
+def test_an_edition_may_add_a_plain_websocket_command():
+    spec = EditionSpec(name=EDITION_PRO, ws_commands=frozenset({"marketplace/repositories/list"}))
+    assert edition._validated(spec) is spec
+
+
 def test_a_well_formed_edition_is_accepted():
     spec = EditionSpec(
         name=EDITION_PRO, capabilities=(EditionCapability("cap_x", "system", confirm_only=True),),

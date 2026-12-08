@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
@@ -21,13 +22,18 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.audit import AuditLog
-from custom_components.phoenix_mcp.const import DOMAIN
+from custom_components.phoenix_mcp.const import DOMAIN, DURABLE_STATE_KEY
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.health.manager import HealthManager
 from custom_components.phoenix_mcp.health.scope import HealthScope
 from custom_components.phoenix_mcp.health.store import HealthStore
-from custom_components.phoenix_mcp.policy_engine import Permission, resolve, resolve_config_entry_registry_write
+from custom_components.phoenix_mcp.policy_engine import (
+    Permission, resolve, resolve_config_entry_registry_access, resolve_config_entry_registry_write,
+    resolve_statistic_read,
+)
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
+from custom_components.phoenix_mcp.rules import GlobalRules
+from custom_components.phoenix_mcp.rules_gate import evaluate_service_entities
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from tests.runtime_fixtures import settings_store
 
@@ -240,3 +246,120 @@ async def test_a_read_only_entity_caps_a_health_repair_of_its_config_entry(hass:
     assert resolve_config_entry_registry_write(entry.entry_id, key, hass) == Permission.READ
     await health.rules.async_set(hass, "domains", "switch", "hide")
     assert resolve_config_entry_registry_write(entry.entry_id, key, hass) == Permission.DENY
+
+
+async def test_a_running_request_keeps_its_guardrails_when_the_entry_unloads(hass: HomeAssistant):
+    """Unload pops the runtime, but the process-wide state keeps the rules a running request is judged by."""
+    lamp = er.async_get(hass).async_get_or_create("light", "hub", "lamp").entity_id
+    hass.states.async_set(lamp, "on")
+    rules = GlobalRules()
+    rules._rules["entities"][lamp] = "hide"
+    rules._restricts = True
+    data = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock(), hass=hass, rules=rules)
+    hass.data[DOMAIN] = data
+    hass.data[DURABLE_STATE_KEY] = SimpleNamespace(rules=rules)
+    key = _key(pass_through=True)
+    assert resolve(lamp, key, hass) == Permission.NO_ACCESS
+    hass.data.pop(DOMAIN)
+    assert resolve(lamp, key, hass) == Permission.NO_ACCESS
+    assert evaluate_service_entities(hass, key, [lamp]).blocked
+
+
+def _passthrough() -> AccessKeyRecord:
+    return AccessKeyRecord(id=str(uuid.uuid4()), name="reader", access_key_hash="x", created_at=utcnow(),
+                           created_by="t", pass_through=True, cap_search="allow", cap_registry_read="allow",
+                           cap_integration_write="allow")
+
+
+async def test_the_json_context_of_a_pass_through_key_follows_the_guardrails(hass: HomeAssistant):
+    """Hide drops the entity from the document and Read-only stops it claiming READ/WRITE."""
+    from custom_components.phoenix_mcp.tool_dispatch import _build_context_json
+
+    for name in ("secret", "open", "front"):
+        domain = "lock" if name == "front" else "light"
+        er.async_get(hass).async_get_or_create(domain, "demo", name, suggested_object_id=name)
+        hass.states.async_set(f"{domain}.{name}", "on")
+    data = _data(hass)
+    await data.rules.async_set(hass, "entities", "light.secret", "hide")
+    await data.rules.async_set(hass, "entities", "lock.front", "read_only")
+    rows = {row["entity_id"]: row["permission"] for row in _build_context_json(_passthrough(), hass)["entities"]}
+    assert rows == {"light.open": "READ/WRITE", "lock.front": "READ"}
+
+
+async def test_an_unreadable_rules_file_empties_the_json_context_of_a_pass_through_key(hass: HomeAssistant):
+    from custom_components.phoenix_mcp.tool_dispatch import _build_context_json
+
+    er.async_get(hass).async_get_or_create("light", "demo", "open", suggested_object_id="open")
+    hass.states.async_set("light.open", "on")
+    data = _data(hass)
+    data.rules.unreadable = "unreadable"
+    data.rules._restricts = True
+    assert _build_context_json(_passthrough(), hass)["entities"] == []
+
+
+async def test_a_pass_through_key_does_not_see_an_integration_a_guardrail_hides(hass: HomeAssistant):
+    """The config entry list, external statistics and integration logs judge the entry like a scoped key."""
+    from custom_components.phoenix_mcp.tools.logs import _visible_logger_domains
+
+    entry = MockConfigEntry(domain="canint", title="Canint Hub")
+    entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create("sensor", "canint", "one", suggested_object_id="one", config_entry=entry)
+    hass.states.async_set("sensor.one", "1")
+    data = _data(hass)
+    key = _passthrough()
+    shown = await _call_tool("list_integrations", {}, key, hass, data, request_id="rid")
+    assert "Canint Hub" in _text(shown)
+    assert resolve_statistic_read("canint:total", key, hass) == Permission.READ
+    assert "canint" in _visible_logger_domains(key, hass)
+
+    await data.rules.async_set(hass, "integrations", "canint", "hide")
+    hidden = await _call_tool("list_integrations", {}, key, hass, data, request_id="rid")
+    assert "Canint Hub" not in _text(hidden)
+    assert resolve_statistic_read("canint:total", key, hass) == Permission.NOT_FOUND
+    assert "canint" not in _visible_logger_domains(key, hass)
+
+
+async def test_a_hidden_integration_hides_an_entry_that_owns_nothing_from_a_pass_through_key(hass: HomeAssistant):
+    entry = MockConfigEntry(domain="bare", title="Bare Hub")
+    entry.add_to_hass(hass)
+    data = _data(hass)
+    key = _passthrough()
+    assert resolve_config_entry_registry_access(entry.entry_id, key, hass) == Permission.WRITE
+    await data.rules.async_set(hass, "integrations", "bare", "hide")
+    assert resolve_config_entry_registry_access(entry.entry_id, key, hass) == Permission.NO_ACCESS
+    await data.rules.async_set(hass, "integrations", "bare", "read_only")
+    assert resolve_config_entry_registry_access(entry.entry_id, key, hass) == Permission.READ
+    await data.rules.async_set(hass, "integrations", "bare", None)
+    data.rules.unreadable = "unreadable"
+    data.rules._restricts = True
+    assert resolve_config_entry_registry_access(entry.entry_id, key, hass) == Permission.NO_ACCESS
+
+
+_STORED_AUTOMATION = (
+    "- id: aut1\n  alias: Night\n  triggers:\n  - trigger: state\n    entity_id: light.secret\n"
+    "  actions:\n  - action: light.turn_off\n    target:\n      entity_id: light.secret\n"
+)
+_STORED_SCRIPT = "night:\n  alias: Night\n  sequence:\n  - action: light.turn_off\n    target:\n      entity_id: light.secret\n"
+
+
+@pytest.mark.parametrize("pass_through", [False, True], ids=["scoped", "pass-through"])
+async def test_a_stored_script_or_automation_is_read_as_written_even_when_it_names_a_hidden_entity(
+        hass: HomeAssistant, tmp_path, pass_through):
+    """Reading a stored config needs its own authoring capability and returns it as written.
+
+    The exemption is deliberate: the key can write that config, so it is not hidden from it. What
+    keeps a guardrail from being undone is the check on what a saved config may call, when it is saved.
+    """
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "configuration.yaml").write_text("script: !include scripts.yaml\nautomation: !include automations.yaml\n")
+    (tmp_path / "automations.yaml").write_text(_STORED_AUTOMATION)
+    (tmp_path / "scripts.yaml").write_text(_STORED_SCRIPT)
+    er.async_get(hass).async_get_or_create("light", "demo", "secret", suggested_object_id="secret")
+    hass.states.async_set("light.secret", "on")
+    data = _data(hass)
+    await data.rules.async_set(hass, "entities", "light.secret", "hide")
+    key = _passthrough() if pass_through else _key()
+    key.cap_automation_write = key.cap_script_write = "allow"
+    automation = _text(await _call_tool("get_automation", {"automation_id": "aut1"}, key, hass, data, request_id="rid"))
+    script = _text(await _call_tool("get_script", {"script_id": "night"}, key, hass, data, request_id="rid"))
+    assert automation.count("light.secret") == 2 and script.count("light.secret") == 1

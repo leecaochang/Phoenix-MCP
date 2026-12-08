@@ -27,7 +27,6 @@ DISPATCH = "custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp"
 
 async def _environment(hass):
     store = AccessKeyStore(hass, AsyncMock())
-    store.get_settings().mesa_mode = "off"
     access_key, _raw = await store.async_create_access_key("parallel", "admin", rate_limit_requests=0)
     access_key.pass_through = True
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog())
@@ -170,7 +169,7 @@ def test_only_two_or_more_reads_run_at_once():
     assert not agent_turn._parallel_reads([_read("a")])
     assert not agent_turn._parallel_reads([_read("a"), _write("b")])
     assert not agent_turn._parallel_reads([_read("a"), {"id": "b", "input": {}}])
-    assert not agent_turn._parallel_reads([_read("a"), {"id": "b", "name": "mesa_request_lease", "input": {}}])
+    assert not agent_turn._parallel_reads([_read("a"), {"id": "b", "name": "unlisted_tool", "input": {}}])
 
 
 async def test_a_refused_call_keeps_its_place_among_reads_that_ran(hass):

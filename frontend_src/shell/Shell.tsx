@@ -953,7 +953,7 @@ export function Shell() {
       <div ref={attachRoot} className={`phx-shell phx-env-${env}`} data-toolbar={dock}>
         <Toolbar controller={env === "desktop" && visited.has(active) ? controllerFor(active) : null} shellRoot={root} env={env}
           state={toolbar} onChange={setToolbar} documentation={documentationMenu} onAgentChat={openChat}
-          options={env === "mobile" ? phoneOptions : undefined} myEmpty={myWindows.length === 0} />
+          options={env === "mobile" ? phoneOptions : undefined} myEmpty={!myWindows.some((id) => canAddToMy(id) || id === CHAT_WINDOW)} />
         <WorkspaceArea menu={env === "desktop" ? () => workspaceMenu(controllerFor(active), actions) : null}>
           <h1 className="sr-only">{t("shell.srTitle")}</h1>
           {env === "desktop"

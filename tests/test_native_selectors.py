@@ -342,7 +342,7 @@ async def test_numeric_relative_volume_preserves_magnitude_and_clamps(hass, step
         calls.append(dict(event.data))
 
     hass.bus.async_listen(EVENT_CALL_SERVICE, _record)
-    data = SimpleNamespace(mesa_setup_failed=False,
+    data = SimpleNamespace(
         store=SimpleNamespace(get_settings=lambda: SimpleNamespace()))
     with patch(f"{NATIVE}.resolve_intent_entities", return_value=entities), \
             patch(f"{NATIVE}.resolve", return_value=Permission.WRITE):
@@ -391,8 +391,8 @@ async def test_a_dropped_physical_target_is_named_with_its_reason(hass):
 
 
 async def test_nothing_is_added_when_the_capability_permits(hass):
-    # The field is conditional, the mesa_advisory convention: a caller must not
-    # have to distinguish an empty list from an absent one.
+    # The field is conditional: a caller must not have to distinguish an empty
+    # list from an absent one.
     payload = await _turn_off_mixed(hass, _access_key(cap_physical_control=CAP_ALLOW))
     assert "not_permitted" not in payload
 

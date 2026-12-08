@@ -5,7 +5,7 @@ Phoenix MCP Pro is the edition of Phoenix MCP you add to the Marketplace from it
 
 ## What Pro adds {#adds}
 
-Each Pro tool needs a Pro capability, and pass-through never allows one. After you switch and Home Assistant restarts, keys that use [a persona with Pro capabilities](guide:window.persona#pro) get them, each set to {{label:caps.modeConfirm}}. Every other Pro capability stays at {{label:caps.modeDeny}} until you change it in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities).
+Each Pro tool needs a Pro capability, except `reinstall_integration`, which needs [{{label:caps.cap_restart.label}}](guide:window.capabilities#restart). Pass-through never allows a Pro tool. After you switch and Home Assistant restarts, keys that use [a persona with Pro capabilities](guide:window.persona#pro) get them, each set to {{label:caps.modeConfirm}}. Every other Pro capability stays at {{label:caps.modeDeny}} until you change it in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities).
 
 Each of these Pro capabilities covers one kind of change:
 

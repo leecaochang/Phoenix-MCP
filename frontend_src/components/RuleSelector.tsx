@@ -6,10 +6,13 @@
  * in-context popover, so they all read the same.
  */
 
-import React from "react";
+import React, { createContext, useContext } from "react";
 import type { RuleMode } from "../types";
 import { t } from "../i18n";
 import { lockScroll } from "./PermissionSelector";
+
+/** True while the rules cannot be changed, such as an unreadable rules file: every control under it is off. */
+export const RulesLockedContext = createContext(false);
 
 const BUTTONS: { mode: RuleMode | null; letterKey: string; titleKey: string; helpKey: string }[] = [
   { mode: null, letterKey: "rules.letterInherit", titleKey: "rules.modeInherit", helpKey: "help.ruleInherit" },
@@ -43,7 +46,7 @@ if (typeof document !== "undefined") {
   window.addEventListener("pagehide", () => { _drag = null; });
 }
 
-export const RuleSelector = React.memo(function RuleSelector({ value, onChange, disabled, label }: {
+export const RuleSelector = React.memo(function RuleSelector({ value, onChange, disabled: disabledByCaller, label }: {
   /** The row's own rule; null when it inherits. */
   value: RuleMode | null;
   onChange: (mode: RuleMode | null) => void;
@@ -51,6 +54,7 @@ export const RuleSelector = React.memo(function RuleSelector({ value, onChange, 
   /** Names the row it sets, such as "Guardrail for Kitchen light". */
   label: string;
 }) {
+  const disabled = disabledByCaller || useContext(RulesLockedContext);
   return (
     <div className="perm-selector rule-selector" role="group" aria-label={label} onKeyDown={arrowKeys}
       data-guide="window.guardrails#rules" style={{ touchAction: "none" }}

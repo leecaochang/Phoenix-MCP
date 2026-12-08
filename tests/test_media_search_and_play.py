@@ -61,8 +61,7 @@ async def player(hass):
     """Stand-in services over real states on a set-up media_player, with MESA switched off."""
     assert await async_setup_component(hass, "media_player", {})
     stub = Player(hass)
-    data = MagicMock(mesa_setup_failed=False)
-    data.store.get_settings.return_value.mesa_mode = "off"
+    data = MagicMock()
     hass.data[DOMAIN] = data
     hass.services.async_register("media_player", "search_media", stub.search, supports_response=SupportsResponse.ONLY)
     hass.services.async_register("media_player", "play_media", stub.play)
@@ -337,3 +336,20 @@ class TestMediaSources:
             TOOL, {"name": "Daemon", "search_query": "106 Family News Radio"}, _access_key("YELLOW"), hass, MagicMock())
         assert outcome == "denied"
         assert sources.queries == [] and player.plays == []
+
+
+async def test_a_camera_stream_is_not_played_without_camera_access_as_call_service_refuses_it(hass, player):
+    """The native tool judges the media ID like call_service does: a camera stream needs the camera capability."""
+    entity_id = player.add("den", PLAIN)
+    key = _access_key()
+    assert key.cap_camera_read != "allow"
+    query = "media-source://camera/camera.front_door"
+    content, outcome, _ = await _call_tool(TOOL, {"name": "Den", "search_query": query}, key, hass, MagicMock())
+    assert outcome == "denied", content
+    assert player.plays == []
+    content, outcome, _ = await _call_tool("call_service", {
+        "service": {"domain": "media_player", "name": "play_media",
+                    "data": {"media_content_id": query, "media_content_type": "video"}},
+        "targets": [{"kind": "entity", "ids": [entity_id]}]}, key, hass, MagicMock())
+    assert outcome == "denied", content
+    assert player.plays == []

@@ -80,7 +80,6 @@ def _admit(hass: HomeAssistant, key: AccessKeyRecord) -> tuple[PhoenixData, list
     store = MagicMock()
     store.get_access_key_by_hash.side_effect = lambda key_hash, **_: key if key_hash == key.access_key_hash else None
     store.get_settings.return_value.kill_switch = False
-    store.get_settings.return_value.mesa_mode = "off"
     store.get_settings.return_value.notify_on_approval = False
     store.get_pending_approvals.side_effect = lambda: pending
     store.set_pending_approvals.side_effect = lambda approvals: pending.__setitem__(slice(None), approvals)

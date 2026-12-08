@@ -29,7 +29,6 @@ from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
 
 async def _environment(hass):
     store = AccessKeyStore(hass, AsyncMock())
-    store.get_settings().mesa_mode = "off"
     access_key, raw = await store.async_create_access_key("lifecycle", "admin", rate_limit_requests=0)
     access_key.pass_through = True
     access_key.cap_restart = "confirm"

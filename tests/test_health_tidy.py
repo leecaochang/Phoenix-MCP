@@ -136,7 +136,7 @@ def test_registry_writes_wait_for_an_administrator_and_reach_only_the_bound_obje
 
 
 def test_an_approved_fix_still_matches_with_the_keys_its_approval_added():
-    """The approved executor rechecks with target bindings and MESA fingerprints attached."""
+    """The approved executor rechecks with target bindings and reviewed-state fingerprints attached."""
     scope = HealthScope(bindings=(
         FixBinding("hf_u", "update_install", "call_service", "update.hub"),
         FixBinding("hf_room", "device_area", "set_device", "dev1"),
@@ -145,7 +145,7 @@ def test_an_approved_fix_still_matches_with_the_keys_its_approval_added():
         "domain": "update", "service": "install", "entity_id": ["update.hub"],
         "_phoenix_approval_targets": {"entity_ids": ["update.hub"]}}) is None
     assert health_call_refusal(scope, "set_device", {
-        "device_id": "dev1", "area_id": "kitchen", "_device_mesa_fingerprint": "f"}) is None
+        "device_id": "dev1", "area_id": "kitchen", "_phoenix_reviewed_hash": "f"}) is None
     assert health_call_refusal(scope, "set_device", {"device_id": "dev1", "area_id": "kitchen", "_health_findings": ["hf_room"]})
 
 

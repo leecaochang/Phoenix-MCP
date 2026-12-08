@@ -445,7 +445,7 @@ class TestRedactionSettings:
         assert [e.client_ip for e in log._log] == ["agentcli", "voice", "assist", "ai_task", "home_companion"]
 
     def test_log_entity_names_false_hides_entity_ids_in_the_payload(self):
-        """Tool arguments keep only their names, and MESA rows carry entity IDs too."""
+        """Tool arguments keep only their names, and rows of the guardrails carry entity IDs too."""
         log = AuditLog()
         payload = {"arguments": {"entity_id": "lock.front_door", "target": {"entity_id": ["light.a"]},
                                  "query": "person.alice", "template": "{{ states('sensor.door') }}",
@@ -1228,3 +1228,14 @@ async def test_the_saved_log_keeps_the_trail_past_a_flood(hass):
     assert [e.method for e in loaded.query(resource="approval-1")] == [
         "approval/executed", "approval/approved"]
     assert len(loaded) == 102
+
+
+def test_a_resource_filter_for_the_gated_action_also_finds_rows_written_before_the_guardrails():
+    """The panel searches by the stored executor name; rows from the earlier layer name the old one."""
+    log = AuditLog()
+    _record(log, resource="approval:call_service_mesa_approved:a1")
+    _record(log, resource="approval:call_service_rule_approved:a2")
+    _record(log, resource="light.kitchen")
+    found = log.query(resource="call_service_rule_approved", limit=10)
+    assert sorted(entry.resource for entry in found) == [
+        "approval:call_service_mesa_approved:a1", "approval:call_service_rule_approved:a2"]

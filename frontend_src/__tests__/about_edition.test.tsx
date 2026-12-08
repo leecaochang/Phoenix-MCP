@@ -46,10 +46,12 @@ describe("About edition", () => {
     const name = await screen.findByRole("link", { name: "Marketplace" });
     expect(name).toHaveAttribute("href", "https://example.invalid/marketplace");
     expect(name).toHaveAttribute("target", "_blank");
+    expect(name.getAttribute("rel")).toContain("noopener");
     expect(screen.getByText("Also available:")).toBeInTheDocument();
     const pro = screen.getByRole("link", { name: "Phoenix MCP Pro" });
     expect(pro).toHaveAttribute("href", "https://example.invalid/pro");
     expect(pro).toHaveAttribute("target", "_blank");
+    expect(pro.getAttribute("rel")).toContain("noopener");
     expect(screen.queryByRole("link", { name: "GitHub Repository" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Phoenix MCP Marketplace Edition" })).toBeNull();
   });

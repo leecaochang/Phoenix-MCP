@@ -20,8 +20,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
 
 from .const import (
-    DOMAIN, RULE_ALLOW, RULE_HIDE, RULE_LEVEL_UNREADABLE, RULE_LEVELS, RULE_MODES, RULE_READ_ONLY,
-    RULE_STARTER, RULES_STORAGE_KEY, RULES_STORAGE_VERSION,
+    DOMAIN, DURABLE_STATE_KEY, RULE_ALLOW, RULE_HIDE, RULE_LEVEL_UNREADABLE, RULE_LEVELS, RULE_MODES, RULE_READ_ONLY,
+    RULE_STARTER, RULE_STRICTNESS, RULES_STORAGE_KEY, RULES_STORAGE_VERSION,
 )
 from .device_semantics import device_authority_chain, device_config_entry_ids, device_effective_area_id
 from .durable_storage import DurableStorageError, DurableStore
@@ -104,8 +104,17 @@ class GlobalRules:
         """Read the file; a missing file starts the starter rules and writes them."""
         if self._store is None:
             return
-        raw = await self._store.async_load()
         path = self._store.path
+        try:
+            raw = await self._store.async_load()
+        except Exception as err:
+            # A wrong envelope (a list, a missing version or data key, a newer version) is raised
+            # by Home Assistant before Phoenix sees the document; setup must still finish.
+            self.unreadable = (f"The rules file at {path} cannot be read ({type(err).__name__}). Restore it from a backup, "
+                               "or delete it to start again with the starter rules, then reload Phoenix MCP.")
+            self._restricts = True
+            _LOGGER.error("%s Until then every entity is hidden from agents.", self.unreadable)
+            return
         if raw is None:
             if corrupt := await hass.async_add_executor_job(_corrupt_copies, path):
                 self.unreadable = (f"The rules file is corrupt. Copy {sorted(corrupt)[-1]} back to {path}, "
@@ -240,6 +249,22 @@ class GlobalRules:
                 return EffectiveRule(mode, "integrations", config_entry.domain)
         return _NO_RULE
 
+    def effective_for_domain(self, domain: str) -> EffectiveRule:
+        """The rule set on a whole domain, for an action that carries no entity (a legacy notify service)."""
+        if self.unreadable is not None:
+            return _UNREADABLE
+        if (mode := self._rules["domains"].get(domain)) is not None:
+            return EffectiveRule(mode, "domains", domain)
+        return _NO_RULE
+
+    def effective_for_integration(self, domain: str) -> EffectiveRule:
+        """The rule for a config entry that owns no entity or device: its integration's, else none."""
+        if self.unreadable is not None:
+            return _UNREADABLE
+        if (mode := self._rules["integrations"].get(domain)) is not None:
+            return EffectiveRule(mode, "integrations", domain)
+        return _NO_RULE
+
     # -- changing -------------------------------------------------------------
 
     def storage_key(self, hass: HomeAssistant, level: str, key: str) -> str:
@@ -275,6 +300,47 @@ class GlobalRules:
                 await self._async_commit(table)
             return prior
 
+    def rebinds(self, hass: HomeAssistant) -> dict[str, str]:
+        """Entity rules stored under a key that no longer names their entity, mapped to the key that does.
+
+        A rule is kept under the entity's registry id so a rename keeps it. Two cases leave it
+        under the wrong key: a rule set on an entity ID before the entity was registered, which
+        belongs under the registry id once there is one, and a rule whose entity was removed,
+        which follows the entity ID so that an entity created again under that ID is still ruled.
+        """
+        registry = er.async_get(hass)
+        removed = {item.id: item.entity_id for item in registry.deleted_entities.values()}
+        moves: dict[str, str] = {}
+        for key in self._rules["entities"]:
+            if "." in key:
+                entry = registry.async_get(key)
+                if entry is not None:
+                    moves[key] = entry.id
+            elif registry.async_get(key) is None and key in removed:
+                moves[key] = removed[key]
+        return moves
+
+    async def async_rebind(self, hass: HomeAssistant) -> None:
+        """Move entity rules to the key that names their entity now. Event loop only."""
+        if self.unreadable is not None or not self.rebinds(hass):
+            return
+        async with self.lock:
+            if self.unreadable is not None or not (moves := self.rebinds(hass)):
+                return
+            table = copy.deepcopy(self._rules)
+            for old, new in moves.items():
+                mode = table["entities"].pop(old)
+                kept = table["entities"].get(new)
+                # Both keys held a rule: the stricter stays, so a move never loosens anything.
+                if kept is None or RULE_STRICTNESS[mode] > RULE_STRICTNESS[kept]:
+                    table["entities"][new] = mode
+            try:
+                await self._async_commit(table)
+            except RulesSaveError:
+                # Still in force under the old keys, which every lookup also reads; the next
+                # registry change tries again.
+                _LOGGER.warning("Entity rules could not be moved to their entity's current key")
+
     async def async_reset(self) -> None:
         """Write a file with no rules, which also repairs an unreadable one. Raises RulesSaveError."""
         async with self.lock:
@@ -292,9 +358,14 @@ class GlobalRules:
 
 
 def rules_of(hass: HomeAssistant) -> GlobalRules | None:
-    """The rules in force, or None before Phoenix's runtime exists."""
-    data = hass.data.get(DOMAIN)
-    return getattr(data, "rules", None)
+    """The rules in force, or None before Phoenix's runtime exists.
+
+    The process-wide state outlives an unload of the config entry, so a request still running
+    then is judged by the same rules instead of by none.
+    """
+    if (rules := getattr(hass.data.get(DOMAIN), "rules", None)) is not None:
+        return rules
+    return getattr(hass.data.get(DURABLE_STATE_KEY), "rules", None)
 
 
 async def async_load_rules(hass: HomeAssistant) -> GlobalRules:

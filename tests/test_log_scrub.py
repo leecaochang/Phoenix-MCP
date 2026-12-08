@@ -262,6 +262,8 @@ async def test_the_cloud_remote_host_is_scrubbed(hass, monkeypatch):
     cloud.async_remote_ui_url = lambda hass: "https://abcdefgh.ui.nabu.casa"
     cloud.async_remote_ui_urls = lambda hass: ["https://abcdefgh.ui.nabu.casa"]
     monkeypatch.setitem(sys.modules, "homeassistant.components.cloud", cloud)  # Core cannot: the installed cloud component does not import here
+    # Once another test imported the real component, the package holds it as an attribute and that wins.
+    monkeypatch.setattr(homeassistant.components, "cloud", cloud, raising=False)  # Core cannot: the installed cloud component does not import here
     hass.config.components.add("cloud")
     assert redact_diagnostics("remote abcdefgh.ui.nabu.casa") == "remote <redacted-host>"
 

@@ -131,6 +131,30 @@ async def test_a_file_phoenix_did_not_write_hides_every_entity(hass: HomeAssista
         await rules.async_clear()
 
 
+@pytest.mark.parametrize("text", [
+    "[]",
+    '"text"',
+    json.dumps({"key": RULES_STORAGE_KEY, "data": {"rules": {}}}),
+    json.dumps({"version": 1, "minor_version": 1, "key": RULES_STORAGE_KEY}),
+    json.dumps({"version": 99, "minor_version": 1, "key": RULES_STORAGE_KEY, "data": {"rules": {}}}),
+], ids=["list root", "string root", "no version", "no data", "newer version"])
+async def test_a_file_the_storage_layer_rejects_hides_every_entity_and_setup_goes_on(
+        hass: HomeAssistant, tmp_path: Any, text: str) -> None:
+    """Home Assistant checks the storage envelope before Phoenix sees the rules, and raises for these."""
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / ".storage").mkdir()
+    (tmp_path / ".storage" / RULES_STORAGE_KEY).write_text(text)
+    rules = await async_load_rules(hass)
+    assert rules.unreadable
+    assert rules.restricts()
+    effective = rules.effective(hass, "light.anything")
+    assert (effective.mode, effective.level) == ("hide", "unreadable")
+    with pytest.raises(RulesUnreadableError):
+        await rules.async_set(hass, "domains", "light", "allow")
+    await rules.async_reset()
+    assert rules.unreadable is None
+
+
 async def test_a_corrupt_copy_without_a_file_is_unreadable_not_empty(hass: HomeAssistant) -> None:
     """Home Assistant moved a corrupt file aside: the copy must be dealt with before rules start over."""
     rules, store = await _rules(None)
@@ -387,6 +411,70 @@ async def test_changing_that_rule_moves_it_under_the_registry_entry(hass: HomeAs
     assert store.saves[-1]["rules"]["entities"] == {registered.id: "confirm"}
     assert await rules.async_set(hass, "entities", "light.late", None) == "confirm"
     assert rules.effective(hass, "light.late").mode == "allow"
+
+
+async def test_a_rule_set_before_the_entity_existed_survives_its_rename(hass: HomeAssistant) -> None:
+    """Rebinding moves a bare entity ID rule under the registry id, which then follows a rename."""
+    rules, store = await _rules({"rules": {"entities": {"light.late": "hide"}}})
+    await rules.async_load(hass)
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    late = registry.async_get_or_create("light", "hub", "late", suggested_object_id="late", config_entry=entry)
+    await rules.async_rebind(hass)
+    assert store.saves[-1]["rules"]["entities"] == {late.id: "hide"}
+    registry.async_update_entity(late.entity_id, new_entity_id="light.renamed")
+    assert rules.effective(hass, "light.renamed").mode == "hide"
+
+
+async def test_a_rule_follows_the_entity_id_when_the_entity_is_removed_and_made_again(hass: HomeAssistant) -> None:
+    """A helper deleted and created again with the same name gets a new registry id but keeps its Hide."""
+    rules, store = await _rules({"rules": {}})
+    await rules.async_load(hass)
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    first = registry.async_get_or_create("input_boolean", "hub", "first", suggested_object_id="probe", config_entry=entry)
+    await rules.async_set(hass, "entities", first.entity_id, "hide")
+    registry.async_remove(first.entity_id)
+    await rules.async_rebind(hass)
+    assert store.saves[-1]["rules"]["entities"] == {"input_boolean.probe": "hide"}
+    assert rules.effective(hass, "input_boolean.probe").mode == "hide"
+    second = registry.async_get_or_create("input_boolean", "hub", "second", suggested_object_id="probe",
+                                          config_entry=entry)
+    assert second.id != first.id
+    await rules.async_rebind(hass)
+    assert store.saves[-1]["rules"]["entities"] == {second.id: "hide"}
+    assert rules.effective(hass, "input_boolean.probe").mode == "hide"
+    assert rules.rebinds(hass) == {}
+
+
+async def test_a_move_between_keys_keeps_the_stricter_rule(hass: HomeAssistant) -> None:
+    rules, store = await _rules({"rules": {"entities": {"light.late": "hide"}}})
+    await rules.async_load(hass)
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    late = er.async_get(hass).async_get_or_create("light", "hub", "late", suggested_object_id="late", config_entry=entry)
+    rules._rules["entities"][late.id] = "confirm"
+    await rules.async_rebind(hass)
+    assert store.saves[-1]["rules"]["entities"] == {late.id: "hide"}
+
+
+async def test_registry_events_move_the_rules_of_entities_created_or_removed(hass: HomeAssistant) -> None:
+    """The listener Phoenix keeps on the entity registry rebinds without anyone asking."""
+    from custom_components.phoenix_mcp import _listen_for_registry_changes
+
+    rules, store = await _rules({"rules": {"entities": {"light.late": "hide"}}})
+    await rules.async_load(hass)
+    data = SimpleNamespace(rules=rules, entity_tree_cache_valid=True, store=MagicMock(), versions=MagicMock())
+    config_entry = MockConfigEntry(domain=DOMAIN)
+    config_entry.add_to_hass(hass)
+    _listen_for_registry_changes(hass, config_entry, data)
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    late = er.async_get(hass).async_get_or_create("light", "hub", "late", suggested_object_id="late", config_entry=entry)
+    await hass.async_block_till_done()
+    assert store.saves[-1]["rules"]["entities"] == {late.id: "hide"}
 
 
 async def test_retrying_an_unreadable_file_keeps_everything_hidden_until_the_repaired_file_is_in(

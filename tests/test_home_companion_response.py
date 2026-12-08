@@ -212,13 +212,13 @@ def test_count_kind_comes_from_the_selected_admitted_search(domain,kind):
 def test_concise_success_omits_advisory_without_omitting_required_next_steps():
     evidence = ResponseEvidence()
     evidence.observe('intent__HassTurnOn','allowed',receipt(),{})
-    evidence.warnings = ['MESA advisory: this would need approval in enforced mode.']
+    evidence.warnings = ['Advisory: this would need approval in enforced mode.']
     concise = build_report('completed','',evidence,'en',detail='concise')
-    assert 'MESA advisory' not in concise['message']
+    assert 'Advisory:' not in concise['message']
     assert concise['next_step']=='check_state'
     assert 'accepted' in concise['message']
     for detail in ['balanced','detailed']:
-        assert 'MESA advisory' in build_report('completed','',evidence,'en',detail=detail)['message']
+        assert 'Advisory:' in build_report('completed','',evidence,'en',detail=detail)['message']
     evidence.pending = 1
     pending = build_report('pending_approval','',evidence,'en',detail='concise')
     assert pending['next_step']=='review_approval' and 'approval' in pending['message']

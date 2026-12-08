@@ -191,13 +191,13 @@ describe("searching the Guide", () => {
   });
 
   it("counts a near miss only for a word the Guide has nowhere", () => {
-    const mesa = topicSections("workspace.mesa", "MESA", "Rules for every agent.", [], (k) => k);
+    const mesh = topicSections("workspace.mesh", "Mesh", "Radios for every agent.", [], (k) => k);
     const providers = topicSections("window.p", "AI Providers", "Accounts.\n\n## Add an account {#provider-add}\n\nChoose a provider.", [], (k) => k, { "provider-add": ["Meta", "Llama"] });
-    const found = (q: string) => searchGuide([...mesa, ...providers], q).map((h) => `${h.section.topic}#${h.section.anchor ?? ""}`);
-    // "meta" is a keyword, so MESA, one letter away, is not a match.
+    const found = (q: string) => searchGuide([...mesh, ...providers], q).map((h) => `${h.section.topic}#${h.section.anchor ?? ""}`);
+    // "meta" is a keyword, so Mesh, one letter away, is not a match.
     expect(found("meta")).toEqual(["window.p#provider-add"]);
-    // "mesaa" is written nowhere, so the near miss still finds MESA.
-    expect(found("mesaa")).toEqual(["workspace.mesa#"]);
+    // "meshh" is written nowhere, so the near miss still finds Mesh.
+    expect(found("meshh")).toEqual(["workspace.mesh#"]);
   });
 
   it("matches Chinese best on whole words, and inside a word only when nothing better exists", () => {

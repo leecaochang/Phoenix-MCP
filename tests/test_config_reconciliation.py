@@ -33,7 +33,6 @@ async def runtime(hass, hass_admin_user):
     Path(hass.config.path("configuration.yaml")).write_text("{}\n", encoding="utf-8")
     assert await async_setup_component(hass, "automation", {})
     store = AccessKeyStore(hass, MagicMock(async_save=AsyncMock()))
-    store.get_settings().mesa_mode = "off"
     value = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
     hass.data[DOMAIN] = value
     return value

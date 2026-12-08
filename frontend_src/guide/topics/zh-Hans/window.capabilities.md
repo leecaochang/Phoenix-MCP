@@ -81,7 +81,7 @@ Phoenix 会隐藏密钥无法读取的实体 ID。消息仍可能用文字提到
 
 ### {{label:caps.cap_filesystem.label}} {#filesystem}
 
-读取 www、themes 和 custom_templates 文件夹中的文本文件，例如自定义卡片的代码或主题。对于处理仪表盘或模板的智能体，请设为{{label:caps.modeAllow}}。直通模式不允许它。
+读取 www、themes 和 custom_templates 文件夹中的文本文件，例如自定义卡片的代码或主题。对于处理仪表盘或模板的智能体，请设为{{label:caps.modeAllow}}。读取返回的是文件原文，因此它可以写出密钥看不到的实体。直通模式不允许它。
 
 {{tools:cap_filesystem}}
 
@@ -113,13 +113,15 @@ Phoenix 会隐藏密钥无法读取的实体 ID。消息仍可能用文字提到
 
 读取、创建、编辑和删除自动化。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)不限制它们，因此自动化可以操作密钥无法访问的实体。
 
+智能体保存自动化时，[护栏](guide:window.guardrails#which-rule)仍然适用：对设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}的实体的调用会被拒绝，对设为{{label:rules.modeConfirm}}的实体的调用要等你批准。读取返回的是自动化原文，因此它可以写出密钥看不到的实体。
+
 即使设为{{label:caps.modeAllow}}，[有些添加也需要你的审批](guide:topic.approvalOnAllow#automations)，例如蓝图，或在主机上运行代码的调用。
 
 {{tools:cap_automation_write}}
 
 ### {{label:caps.cap_script_write.label}} {#script-write}
 
-读取、创建、编辑和删除脚本。与自动化一样，脚本可以操作密钥无法访问的实体。即使设为{{label:caps.modeAllow}}，[有些添加也需要你的审批](guide:topic.approvalOnAllow#automations)。
+读取、创建、编辑和删除脚本。与自动化一样，脚本可以操作密钥无法访问的实体。智能体保存脚本时同样适用这些护栏，读取返回的是脚本原文。即使设为{{label:caps.modeAllow}}，[有些添加也需要你的审批](guide:topic.approvalOnAllow#automations)。
 
 {{tools:cap_script_write}}
 
@@ -174,6 +176,8 @@ Phoenix 会隐藏密钥无法读取的实体 ID。消息仍可能用文字提到
 ### {{label:caps.cap_restart.label}} {#restart}
 
 重启或停止 Home Assistant 并安装更新，但 ESPHome 固件更新除外，它需要[{{label:caps.cap_esphome_flash.label}}](guide:#esphome-flash)。[每次更新都需要你的审批](guide:topic.approvalOnAllow#updates)，即使设为{{label:caps.modeAllow}}也一样。
+
+有了 Pro，它还允许重新安装由 Marketplace 安装的集成。每次重新安装都需要你的审批，即使设为{{label:caps.modeAllow}}也一样。
 
 {{tools:cap_restart}}
 
@@ -245,7 +249,7 @@ Phoenix 会先测试仪表盘更改中的新模板。如果某个模板耗时过
 
 ### {{label:caps.cap_yaml_edit.label}} {#yaml-edit}
 
-读取 Home Assistant 的 YAML 配置文件并运行其重新加载操作。它还会为配置检查添加文件和行号。
+读取 Home Assistant 的 YAML 配置文件并运行其重新加载操作。它还会为配置检查添加文件和行号。读取返回的是文件原文（凭据已隐藏），因此它可以写出密钥看不到的实体。
 
 {{tools:cap_yaml_edit}}
 
@@ -263,7 +267,7 @@ Phoenix 会先测试仪表盘更改中的新模板。如果某个模板耗时过
 
 Phoenix 拒绝更改登录和多重身份验证设置、packages、额外的前端模块，以及 YAML 仪表盘资源。在 `http:` 下，它拒绝更改代理、跨域和 IP 封禁设置。
 
-对自动化、脚本或场景的更改还需要相应的能力：{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}。它会接受与自动化、脚本和场景工具相同的检查。只要{{label:caps.cap_yaml_write.label}}或该能力为{{label:caps.modeConfirm}}，更改就会等待你的批准。
+对自动化、脚本或场景的更改还需要相应的能力：{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}。意图脚本需要{{label:caps.cap_script_write.label}}，运行操作的模板需要{{label:caps.cap_automation_write.label}}。它会接受与自动化、脚本和场景工具相同的检查。只要{{label:caps.cap_yaml_write.label}}或该能力为{{label:caps.modeConfirm}}，更改就会等待你的批准。
 
 即使设为{{label:caps.modeAllow}}，[有些 YAML 更改也需要你的批准](guide:topic.approvalOnAllow#yaml)，例如新增 shell 命令。
 

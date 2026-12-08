@@ -113,6 +113,10 @@ async def _active_admin(hass: HomeAssistant, user_id: str) -> bool:
     return user is not None and user.is_active and user.is_admin
 
 
+# Whether this process queued findings to re-check after a restart, which has not happened in it.
+_rechecks_queued_here = False
+
+
 class HealthManager:
     """Owns every live Health grant, its end timer, and the one running scan."""
 
@@ -124,6 +128,8 @@ class HealthManager:
         self._unsubscribe: list[Callable[[], None]] = []
         # Re-checks after approved fixes (and firmware watches), cancelled when the manager unloads.
         self._tasks: set[asyncio.Task] = set()
+        # One request at a time per fix, so two taps queue it once.
+        self._queue_locks: dict[str, asyncio.Lock] = {}
         # Scope swaps waiting for an approval of the grant to finish executing.
         self._deferred_scopes: dict[str, HealthScope] = {}
         # A fix that needs Home Assistant restarted has run; the grant may then propose one restart.
@@ -314,9 +320,11 @@ class HealthManager:
         answers. A finished restart clears it (``_after_fix``). ``refs`` are the findings the fix answers:
         re-checked once Home Assistant has started again, since checking them now would find them unchanged.
         """
+        global _rechecks_queued_here
         self.restart_pending = True
         if isinstance(key, HealthGrantKey):
             if refs:
+                _rechecks_queued_here = True
                 async with self.store.lock:
                     earlier = self.store.recheck_after_restart
                     kept = earlier.get("refs", []) if earlier.get("user_id") == key.created_by else []
@@ -348,14 +356,15 @@ class HealthManager:
             raise HealthGrantError("Start Health access first.", "healthNoGrant")
         if not self.restart_pending:
             return None
-        waiting = next((item.id for item in reversed(list_approvals(self.data.store, status="pending"))
-                        if item.tool_name == "restart_ha" and item.access_key_id.startswith(HEALTH_KEY_PREFIX)), None)
-        if waiting is not None:
-            return "pending_approval", waiting
-        request_id = generate_request_id()
-        _response, _method, resource, outcome = await _dispatch_mcp(
-            "tools/call", request_id, {"name": "restart_ha", "arguments": {}},
-            key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
+        async with self._queue_locks.setdefault("restart_ha", asyncio.Lock()):
+            waiting = next((item.id for item in reversed(list_approvals(self.data.store, status="pending"))
+                            if item.tool_name == "restart_ha" and item.access_key_id.startswith(HEALTH_KEY_PREFIX)), None)
+            if waiting is not None:
+                return "pending_approval", waiting
+            request_id = generate_request_id()
+            _response, _method, resource, outcome = await _dispatch_mcp(
+                "tools/call", request_id, {"name": "restart_ha", "arguments": {}},
+                key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
         approval_id = str(resource).rpartition(":")[2] if str(resource).startswith("approval:") else None
         return str(outcome), approval_id or None
 
@@ -547,16 +556,17 @@ class HealthManager:
         if finding is None or finding.get("agent_hidden") or kind is None or not fix.get("target") or (
                 kind.direct is None and builder is None):
             return None
-        # A fix already waiting for a decision is not queued twice, whoever queued it.
-        if (waiting := waiting_fix_approvals(self.data.store, [finding]).get(ref)) is not None:
-            return "pending_approval", waiting
-        arguments = await builder(self.hass, fix) if builder is not None else kind.direct(fix) if kind.direct else None
-        if arguments is None:
-            return None
-        request_id = generate_request_id()
-        _response, _method, resource, outcome = await _dispatch_mcp(
-            "tools/call", request_id, {"name": kind.tool, "arguments": arguments},
-            key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
+        async with self._queue_locks.setdefault(ref, asyncio.Lock()):
+            # A fix already waiting for a decision is not queued twice, whoever queued it.
+            if (waiting := waiting_fix_approvals(self.data.store, [finding]).get(ref)) is not None:
+                return "pending_approval", waiting
+            arguments = await builder(self.hass, fix) if builder is not None else kind.direct(fix) if kind.direct else None
+            if arguments is None:
+                return None
+            request_id = generate_request_id()
+            _response, _method, resource, outcome = await _dispatch_mcp(
+                "tools/call", request_id, {"name": kind.tool, "arguments": arguments},
+                key, self.hass, self.data, HEALTH_CLIENT_IP, "", request_id=request_id)
         # A queued call's resource is "approval:<tool>:<id>"; the panel opens that approval for review.
         approval_id = str(resource).rpartition(":")[2] if str(resource).startswith("approval:") else None
         return str(outcome), approval_id or None
@@ -774,7 +784,8 @@ class HealthManager:
         A grant a previous load left in memory (a reload) and not brought back is ended.
         """
         # The findings a fix left for this restart are re-checked once Home Assistant has started.
-        if self.store.recheck_after_restart:
+        # Not in the process that queued them: a reload of Phoenix before that restart must leave them waiting.
+        if self.store.recheck_after_restart and not _rechecks_queued_here:
             @callback
             def _started(_hass: HomeAssistant) -> None:
                 task = self.hass.async_create_background_task(self._recheck_after_restart(), "phoenix_mcp_health_recheck")

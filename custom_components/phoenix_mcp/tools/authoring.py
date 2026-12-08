@@ -47,6 +47,7 @@ from ..tool_input import dict_arg, str_arg, str_list_arg
 from ..catalog_text import diff_summary_fields as _summary
 from ..conversation_log import offer_operator_copy, operator_copy_wanted
 from ..capability import effective_cap, reviewed_actions, strictest_capability
+from ..rules_gate import authored_guardrails
 from ..log_read import _strict_phoenix_log_text
 from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text, service_not_entity
 from ..tool_common import (
@@ -248,6 +249,26 @@ async def _added_reviewed_actions(
         except Exception:  # noqa: BLE001 - an unreadable entry only costs a review
             _LOGGER.debug("Could not read %s %s", domain, entry_id, exc_info=True)
     return sorted(reviewed_actions(config) - reviewed_actions(current))
+
+
+async def _authored_guardrails(
+    hass: HomeAssistant, access_key: AccessKeyRecord, domain: str, entry_id: str | None, config: Any,
+    *, current: Any = _ENTRY_NOT_CAPTURED,
+) -> tuple[str | None, list[str]]:
+    """(refusal, entities on Confirm) for the entities the service calls this save adds act on.
+
+    A script or automation runs as Home Assistant, past every check a call_service makes, so what it
+    may call is judged when it is written: an entity that is hidden or Read-only refuses the save, and one
+    on Confirm sends it to a person. What the entry already calls gives no new reach.
+    """
+    if current is _ENTRY_NOT_CAPTURED:
+        current = None
+        if entry_id:
+            try:
+                current = await _read_config_entry(hass, domain, entry_id)
+            except Exception:  # noqa: BLE001 - an unreadable entry only means every call is judged
+                _LOGGER.debug("Could not read %s %s", domain, entry_id, exc_info=True)
+    return authored_guardrails(hass, access_key, config, current)
 
 
 async def _stored_entry(hass: HomeAssistant, domain: str, entry_id: Any, config: Any) -> Any:
@@ -689,6 +710,10 @@ async def _tool_create_automation(
     if pre is not None:
         return pre
     actions = await _added_reviewed_actions(hass, "automation", None, args["config"])
+    refusal, held = await _authored_guardrails(hass, access_key, "automation", None, args["config"], current=None)
+    if refusal:
+        return _tool_error(refusal), "denied", "create_automation"
+    actions = sorted({*actions, *held})
     blocked = await _gate(
         "cap_automation_write", access_key, hass, data,
         tool_name="create_automation", args=args, request_id=request_id, client_ip=client_ip,
@@ -710,6 +735,8 @@ async def _execute_create_automation(
     config = args.get("config")
     if not isinstance(config, dict):
         return _tool_error("config must be an object."), "invalid_request", "create_automation"
+    if refusal := (await _authored_guardrails(hass, access_key, "automation", None, config, current=None))[0]:
+        return _tool_error(refusal), "denied", "create_automation"
 
     # A restore of a deleted automation recreates it under its original id (passed
     # explicitly) so it returns in place and re-restoring is idempotent; a fresh
@@ -778,6 +805,10 @@ async def _tool_edit_automation(
         return pre
     args, current = await _bind_edit_args(args, hass, "automation", str(args.get("automation_id") or "").strip())
     actions = await _added_reviewed_actions(hass, "automation", None, args["config"], current=current)
+    refusal, held = await _authored_guardrails(hass, access_key, "automation", None, args["config"], current=current)
+    if refusal:
+        return _tool_error(refusal), "denied", "edit_automation"
+    actions = sorted({*actions, *held})
     blocked = await _gate(
         "cap_automation_write", access_key, hass, data,
         tool_name="edit_automation", args=args, request_id=request_id, client_ip=client_ip,
@@ -805,6 +836,8 @@ async def _execute_edit_automation(
     config = args.get("config")
     if not isinstance(config, dict):
         return _tool_error("config must be an object."), "invalid_request", "edit_automation"
+    if refusal := (await _authored_guardrails(hass, access_key, "automation", automation_id, config))[0]:
+        return _tool_error(refusal), "denied", "edit_automation"
 
     config = {k: v for k, v in config.items() if k != "id"}
     config["id"] = automation_id
@@ -1086,6 +1119,10 @@ async def _tool_create_script(
     if pre is not None:
         return pre
     actions = await _added_reviewed_actions(hass, "script", None, args["config"])
+    refusal, held = await _authored_guardrails(hass, access_key, "script", None, args["config"], current=None)
+    if refusal:
+        return _tool_error(refusal), "denied", "create_script"
+    actions = sorted({*actions, *held})
     blocked = await _gate(
         "cap_script_write", access_key, hass, data,
         tool_name="create_script", args=args, request_id=request_id, client_ip=client_ip,
@@ -1105,6 +1142,8 @@ async def _execute_create_script(
         return _tool_error(error), "invalid_request", "create_script"
     script_id = args["script_id"].strip()
     config = args["config"]
+    if refusal := (await _authored_guardrails(hass, access_key, "script", None, config, current=None))[0]:
+        return _tool_error(refusal), "denied", "create_script"
 
     invalid = await _config_validation_error(
         _validate_script_config, hass, script_id, config,
@@ -1166,6 +1205,10 @@ async def _tool_edit_script(
         return stale
     args, current = await _bind_edit_args(args, hass, "script", str(args.get("script_id") or "").strip())
     actions = await _added_reviewed_actions(hass, "script", None, args["config"], current=current)
+    refusal, held = await _authored_guardrails(hass, access_key, "script", None, args["config"], current=current)
+    if refusal:
+        return _tool_error(refusal), "denied", "edit_script"
+    actions = sorted({*actions, *held})
     blocked = await _gate(
         "cap_script_write", access_key, hass, data,
         tool_name="edit_script", args=args, request_id=request_id, client_ip=client_ip,
@@ -1185,6 +1228,8 @@ async def _execute_edit_script(
         return _tool_error(error), "invalid_request", "edit_script"
     script_id = args["script_id"].strip()
     config = args["config"]
+    if refusal := (await _authored_guardrails(hass, access_key, "script", script_id, config))[0]:
+        return _tool_error(refusal), "denied", "edit_script"
     # Both hashes are compared in the job that writes, so a change made during the approval
     # window or by a concurrent writer is caught before the write lands.
     checks, unbound = _review_checks(args, "edit_script")

@@ -8,7 +8,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from
 import { ErrorMsg, Loading } from "../components/common";
 import { FilterInput } from "../components/FilterInput";
 import { matchesTreeSearch } from "../components/EntityTree";
-import { RuleSelector } from "../components/RuleSelector";
+import { RuleSelector, RulesLockedContext } from "../components/RuleSelector";
 import { compareStrings } from "../i18n/format";
 import { t, tn } from "../i18n";
 import { GuardrailsDataProvider, useGuardrailsData, type DeviceRow, type GuardrailsData, type Model } from "../shell/guardrails";
@@ -39,9 +39,7 @@ function buildGroups(model: Model, groupBy: GroupBy, names: Record<string, strin
   const placed = new Set<string>();
   for (const device of Object.values(model.devices)) {
     if (groupBy === "areas" && device.areaId) {
-      const area = model.entities[device.entities[0]]?.area_id === device.areaId
-        ? model.entities[device.entities[0]]?.area_name : null;
-      group("areas", device.areaId, area ?? device.areaId).devices.push(device);
+      group("areas", device.areaId, device.areaName ?? device.areaId).devices.push(device);
       device.entities.filter((id) => model.entities[id]?.area_id === device.areaId).forEach((id) => placed.add(id));
     } else if (groupBy === "integrations" && device.platform) {
       group("integrations", device.platform, names[device.platform] ?? device.platform).devices.push(device);
@@ -314,6 +312,7 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
   }).filter(Boolean);
 
   return (
+    <RulesLockedContext.Provider value={unreadable}>
     <div className="guardrails phx-window-pad" data-guide="window.guardrails" ref={root}>
       {unreadable && <div className="banner banner-error" role="alert">{t("rules.unreadableBanner")}</div>}
       {saveError && <ErrorMsg msg={saveError} />}
@@ -326,5 +325,6 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
       <div role="group" aria-label={t("rules.treeAria")} data-guide="window.guardrails#tree">{rendered}</div>
       <p className={rendered.length ? "sr-only" : "tree-empty"} role="status">{rendered.length ? "" : t("perms.filterEmpty")}</p>
     </div>
+    </RulesLockedContext.Provider>
   );
 }

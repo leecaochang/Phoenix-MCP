@@ -1,7 +1,7 @@
 """Authority is rechecked wherever an admitted request waits; wire input stays bounded.
 
 Revocation, rotation, expiry, policy edits and the kill switch take effect between
-admission and dispatch (body read, batch items, watch and MESA waits). Non-finite
+admission and dispatch (body read, batch items, watch and guardrail waits). Non-finite
 numbers and excessive nesting never reach a handler.
 """
 
@@ -35,7 +35,6 @@ def _make_request(*args, **kwargs):
 
 async def _environment(hass):
     store = AccessKeyStore(hass, AsyncMock())
-    store.get_settings().mesa_mode = "off"
     access_key, raw = await store.async_create_access_key('audit-boundary', 'admin', rate_limit_requests=0)
     access_key.pass_through = True
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog())
@@ -266,7 +265,7 @@ async def test_later_batch_wait_cannot_disclose_earlier_buffered_read(hass, chan
     assert all('error' in row for row in json.loads(response.text))
 
 
-async def test_native_service_rechecks_authority_after_mesa_wait(hass):
+async def test_native_service_rechecks_authority_after_guardrail_wait(hass):
     from custom_components.phoenix_mcp.tools import native
     from types import SimpleNamespace
 
@@ -280,9 +279,9 @@ async def test_native_service_rechecks_authority_after_mesa_wait(hass):
         return SimpleNamespace(response=None, entities=['light.audit'], warnings=[])
     body = {'jsonrpc': '2.0', 'id': 1, 'method': 'tools/call', 'params': {
         'name': 'HassTurnOn', 'arguments': {'domain': ['light']}}}
-    with patch.object(native, '_rule_gate_native', AsyncMock(side_effect=gate)) as mesa:
+    with patch.object(native, '_rule_gate_native', AsyncMock(side_effect=gate)) as gate_mock:
         response = await _view(hass).post(_make_request(body, 'application/json', raw))
-    mesa.assert_awaited_once()
+    gate_mock.assert_awaited_once()
     # HassTurnOn marks dispatch just before the call, so the refusal is known to have run nothing.
     body = json.loads(response.text)
     assert body['result']['isError'] is True

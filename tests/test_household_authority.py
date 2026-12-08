@@ -40,9 +40,6 @@ async def _environment(hass):
     access_key.pass_through = True
     for cap in CAPABILITY_NAMES:
         setattr(access_key, cap, "allow")
-    # Exercise household authority with an explicit supported MESA mode; an
-    # unavailable advisory runtime would otherwise refuse every service call.
-    await store.async_patch_settings(mesa_mode="off")
     data = PhoenixData(store=store, rate_limiter=RateLimiter(), audit=AuditLog())
     hass.data[DOMAIN] = data
     return data, access_key

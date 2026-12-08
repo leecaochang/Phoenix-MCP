@@ -59,7 +59,7 @@ Use the ID that fits the level: an entity, device, or area ID, an integration's 
 DELETE /api/phoenix-mcp/admin/rules
 ```
 
-`DELETE` removes every rule, including the two starter rules that set locks and alarm panels to `confirm`. The response looks like the `GET` response, with no rules. If Phoenix can't read the rules file, it refuses the request with `adminError.rulesUnreadable`. Use `wipe_rules` in [Wiping data](guide:topic.adminApiSettings#wipe) instead.
+`DELETE` removes every rule, including the two starter rules that set locks and alarm panels to `confirm`. The response is `{ rules, unreadable }`, and `rules` is empty. If Phoenix can't read the rules file, it refuses the request with `adminError.rulesUnreadable`. Use `wipe_rules` in [Wiping data](guide:topic.adminApiSettings#wipe) instead.
 
 ## Find the rule for an entity {#effective-rule}
 

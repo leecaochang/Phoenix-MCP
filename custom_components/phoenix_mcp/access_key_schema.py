@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .const import RULE_APPROVED_EXECUTOR
+from .const import RULE_APPROVED_EXECUTOR, RULE_CONFIRM_CAP
 from .routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
 
 # Historical payloads and configuration snapshots are deliberately not traversed.
@@ -38,6 +38,7 @@ def normalize_access_key_fields(record: dict) -> dict:
 
 
 _MESA_APPROVED_EXECUTOR = "call_service_mesa_approved"
+_MESA_CONFIRM_CAP = "mesa_control_mode"
 
 
 def _normalize_approval(record: dict) -> dict:
@@ -47,6 +48,9 @@ def _normalize_approval(record: dict) -> dict:
         # Approved under the old safety layer: it runs now as a guardrail approval, which
         # checks the guardrails again before anything is dispatched.
         result["tool_name"] = RULE_APPROVED_EXECUTOR
+    if result.get("cap_name") == _MESA_CONFIRM_CAP:
+        # The old gate's sentinel names no capability today, which reads as denied at approval.
+        result["cap_name"] = RULE_CONFIRM_CAP
     args = result.get("args")
     if result.get("tool_name") in ("call_service", RULE_APPROVED_EXECUTOR) and isinstance(args, dict):
         plan = args.get(COMMAND_ROUTING_PLAN_KEY)

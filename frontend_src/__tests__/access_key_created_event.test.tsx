@@ -16,7 +16,7 @@ const patchAccessKey = vi.fn();
 vi.mock("../api", () => ({
   api: {
     getEntityTree: vi.fn().mockResolvedValue({}),
-    getSettings: vi.fn().mockResolvedValue({ mesa_mode: "advisory" }),
+    getSettings: vi.fn().mockResolvedValue({}),
     listAccessKeys: vi.fn().mockResolvedValue([]),
     createAccessKey: (...a: unknown[]) => createAccessKey(...a),
     patchAccessKey: (...a: unknown[]) => patchAccessKey(...a),

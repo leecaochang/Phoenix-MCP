@@ -63,7 +63,6 @@ async def _serve_calendars(hass, *entities):
 async def _calendar_base(hass):
     """Phoenix data and a pass-through access key allowed to write calendars."""
     store = AccessKeyStore(hass, AsyncMock())
-    store.get_settings().mesa_mode = "off"
     access_key, _ = await store.async_create_access_key('calendar-tests', 'admin', rate_limit_requests=0)
     access_key.pass_through = True
     access_key.cap_calendar_write = 'allow'
@@ -226,7 +225,7 @@ async def test_recurring_selector_spelling_and_forwarding(calendar_env):
     assert entity.calls[-1] == ('delete', 'series', {'recurrence_id': '20261002', 'recurrence_range': 'THISANDFUTURE'})
 
 
-async def test_mesa_denial_is_before_receipt_or_effect(calendar_env, monkeypatch):
+async def test_a_guardrail_denial_is_before_receipt_or_effect(calendar_env, monkeypatch):
     gate = AsyncMock(return_value=SimpleNamespace(decision='deny'))
     monkeypatch.setattr(tools, 'async_apply_rules_to_call', gate)
     assert (await call(calendar_env, 'create_calendar_event', CREATE))[1] == 'denied'
@@ -312,7 +311,7 @@ async def test_failed_intent_save_never_dispatches(calendar_env, monkeypatch):
     assert not calendar_env[3].calls
 
 
-async def test_late_mesa_change_stops_dispatch(calendar_env, monkeypatch):
+async def test_a_late_guardrail_change_stops_dispatch(calendar_env, monkeypatch):
     gate = AsyncMock(side_effect=[SimpleNamespace(decision='allow'), SimpleNamespace(decision='deny')])
     monkeypatch.setattr(tools, 'async_apply_rules_to_call', gate)
     assert (await call(calendar_env, 'create_calendar_event', CREATE))[1] == 'denied'
@@ -474,17 +473,17 @@ async def test_calendar_preparation_exits_retain_only_not_applied_receipts(calen
                 raise asyncio.CancelledError
         return await original(*args)
 
-    original_mesa = tools.async_apply_rules_to_call
+    original_gate = tools.async_apply_rules_to_call
 
-    async def mesa(*args, **kwargs):
+    async def gate(*args, **kwargs):
         if failure == "pending" and data.calendar_writes is not None and data.calendar_writes.records:
             approval = await async_create_pending_approval(data.store, access_key_id=access_key.id, access_key_name=access_key.name,
                 tool_name="create_calendar_event", cap_name="cap_calendar_write", args={}, diff={}, request_id="held")
             return SimpleNamespace(decision="pending", approval=approval)
-        return await original_mesa(*args, **kwargs)
+        return await original_gate(*args, **kwargs)
 
     monkeypatch.setattr(tools, "_calendar_write_plan", plan)
-    monkeypatch.setattr(tools, "async_apply_rules_to_call", mesa)
+    monkeypatch.setattr(tools, "async_apply_rules_to_call", gate)
     if failure == "cancelled":
         with pytest.raises(asyncio.CancelledError):
             await call(calendar_env, "create_calendar_event", CREATE)

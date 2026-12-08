@@ -15,6 +15,7 @@ import json
 import logging
 import math
 import re
+from types import SimpleNamespace
 from typing import Any, NamedTuple
 
 import voluptuous as vol
@@ -39,6 +40,7 @@ from ..request_authority import AuthorityChangedError, check_request_authority, 
 from ..helpers import log_fail_open
 from ..helpers import validation_error_message as _validation_error_message
 from ..tool_input import str_arg
+from .camera import media_read_refusal
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..tool_common import (
@@ -1559,6 +1561,11 @@ async def _tool_hass_media_search_and_play(
             source_found = await _first_media_source_result(hass, search_query, media_class)
         # A player that cannot search may still take the text itself, such as its own playlist name.
         service_data = source_found or {"media_content_id": search_query, "media_content_type": media_class or "music"}
+    # The same picture check call_service makes: a camera stream or a private library item is not
+    # something a key may put on a screen without the camera capability.
+    runtime: Any = hass.data.get(DOMAIN) or SimpleNamespace(generated_images={})
+    if media := media_read_refusal("media_player", service_data, access_key, hass, runtime):
+        return _tool_refused_before_write(media[0]), media[1], "HassMediaSearchAndPlay"
     return await _tool_intent_action("HassMediaSearchAndPlay", "media_player", "play_media", service_data, entities, hass, access_key, args=args)
 
 

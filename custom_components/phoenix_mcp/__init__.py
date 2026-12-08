@@ -30,7 +30,7 @@ from .card_catalog import CardCatalogStore
 from .const import (
     APPROVAL_SWEEP_INTERVAL, AUDIT_STORAGE_KEY, AUDIT_STORAGE_VERSION, CARD_CATALOG_STORAGE_KEY,
     CARD_CATALOG_STORAGE_VERSION, CONFIG_RECOVERY_SWEEP_INTERVAL, CONVERSATION_LOG_FLUSH_SECONDS,
-    CONVERSATION_LOG_STORAGE_KEY, DASHBOARD_RESOURCE_OWNERSHIP_STORAGE_KEY, DOMAIN, HEALTH_STORAGE_KEY,
+    CONVERSATION_LOG_STORAGE_KEY, DASHBOARD_RESOURCE_OWNERSHIP_STORAGE_KEY, DOMAIN, DURABLE_STATE_KEY, HEALTH_STORAGE_KEY,
     EXPIRY_CHECK_INTERVAL, FLUSH_INTERVAL, MIN_HA_VERSION, OAUTH_GRANTS_STORAGE_KEY,
     OAUTH_GRANTS_STORAGE_VERSION, RUNTIME_READY_KEY, SENSOR_PUSH_INTERVAL,
     VERSION_STORAGE_KEY, VERSION_STORAGE_VERSION,
@@ -198,7 +198,7 @@ def _audit_template_sandbox() -> None:
 
 # The single DurableState of this Home Assistant process, under its own key
 # because unload pops hass.data[DOMAIN] while handlers may still be writing.
-_DURABLE_STATE_KEY = "phoenix_mcp_durable_state"
+_DURABLE_STATE_KEY = DURABLE_STATE_KEY
 
 # Names of the view classes already registered on HA's aiohttp router, kept in
 # hass.data under its own key so it survives unload: async_unload_entry pops
@@ -998,7 +998,10 @@ def _listen_for_registry_changes(hass: HomeAssistant, entry: ConfigEntry, data: 
         _invalidate_entity_tree(event)
         _warn_on_computed_alias_loss(hass, event)
         # A renamed entity keeps its grants, hints and history. Its guardrail needs no move:
-        # rules are kept by registry entry.
+        # rules are kept by registry entry. One set before the entity existed, or whose entity was
+        # removed, moves to the key that names the entity now.
+        if event.data.get("action") in ("create", "remove") and data.rules.rebinds(hass):
+            hass.async_create_background_task(data.rules.async_rebind(hass), "phoenix_mcp_rebind_entity_rules")
         old_entity_id = event.data.get("old_entity_id")
         if event.data.get("action") == "update" and isinstance(old_entity_id, str):
             new_entity_id = event.data["entity_id"]
@@ -1044,6 +1047,8 @@ async def _async_setup_entry_impl(hass: HomeAssistant, entry: ConfigEntry) -> bo
         await data.health.async_restore()
     _listen_for_stop(hass, entry, data)
     _audit_template_sandbox()
+    # Entities may have been registered or removed while Phoenix was not running.
+    await data.rules.async_rebind(hass)
     _listen_for_registry_changes(hass, entry, data)
     from .edition import EDITION
     if EDITION.async_setup is not None:

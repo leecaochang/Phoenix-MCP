@@ -4,7 +4,7 @@ The Assist bridge validates with Home Assistant's active engine (Probatio on the
 pinned release) before Phoenix's own dispatch runs; every other route reaches
 the MCP checks directly. These cases pin where the routes agree, and name the
 known differences so an engine upgrade or a handler change cannot move one
-silently. Structural acceptance is all this covers: scope, MESA, approval and
+silently. Structural acceptance is all this covers: scope, guardrail, approval and
 authority are decided later on every route.
 """
 
