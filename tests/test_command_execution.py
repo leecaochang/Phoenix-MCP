@@ -5,6 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.exceptions import HomeAssistantError
 
 from tests.runtime_fixtures import fail_service, sent_call, decision_write_reply, patch_readers
 from homeassistant.helpers import entity_registry as er
@@ -281,15 +282,19 @@ async def test_pass_through_does_not_bypass_rules_or_allow_partial_area_actions(
     assert service_calls == []
 
 
-async def test_failed_write_blocks_second_local_attempt_without_provider_replay(hass, local_home, service_calls):
+@pytest.mark.parametrize("error", [HomeAssistantError("the bridge refused"), RuntimeError("the bridge refused")],
+                         ids=["home-assistant-error", "integration-library-error"])
+async def test_a_reported_failure_leaves_no_barrier_and_a_repeat_may_retry(hass, local_home, service_calls, error):
+    """An integration's own exception after dispatch is Home Assistant's answer, as a Home Assistant
+    error is: no recovery barrier, and the repeated command runs locally again without the model."""
     data, access_key, _ = local_home
-    fail_service(hass, "light", "turn_on", RuntimeError("uncertain"))
+    fail_service(hass, "light", "turn_on", error)
     with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
         first, _, _ = await run_voice(hass, data, "turn on the desk lamp", language="en")
         second, build, provider = await run_voice(hass, data, "turn on the desk lamp", language="en")
-    assert "This action might have run" in first and "This action might have run" in second
-    assert data.agent_recovery.blocks(access_key.id)
-    assert len(service_calls) == 1
+    assert "This action might have run" not in first and "This action might have run" not in second
+    assert not data.agent_recovery.blocks(access_key.id)
+    assert len(service_calls) == 2
     build.assert_not_called()
     provider.assert_not_called()
 

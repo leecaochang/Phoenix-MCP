@@ -99,3 +99,59 @@ async def test_a_reload_gives_its_reason(hass):
     result = await _failing_call(hass, "automation", "reload", HomeAssistantError("Config has an error"), key, target=False)
     assert result[1] == "invalid_request"
     assert "Config has an error" in _message(result)
+
+
+class _LibraryError(Exception):
+    """An integration library's own error, which Home Assistant does not wrap."""
+
+
+async def test_an_integration_library_error_is_reported_with_its_reason(hass):
+    result = await _failing_call(hass, "light", "turn_on", _LibraryError("[50@0] {add} No such directory"))
+    assert result[1] == "invalid_request"
+    assert isinstance(result[0], ReportedFailure)
+    assert "light.turn_on: [50@0] {add} No such directory. It may have applied in part" in _message(result)
+
+
+async def test_an_integration_library_error_is_scrubbed(hass):
+    secret = "abcdefghijklmnopqrstuvwxyz0123456789"
+    reason = f"Connect call failed ('192.168.1.50', 6600) for lock.front_door, password={secret}"
+    message = _message(await _failing_call(hass, "light", "turn_on", OSError(reason)))
+    assert "192.168.1.50" not in message and "lock.front_door" not in message and secret not in message
+
+
+async def test_a_dual_gate_library_error_reports_failure_without_its_reason(hass):
+    key = _key(cap_restart="allow")
+    result = await _failing_call(hass, "homeassistant", "stop", _LibraryError("Supervisor at 10.0.0.2 refused"), key, target=False)
+    assert result[1] == "invalid_request" and isinstance(result[0], ReportedFailure)
+    assert "Supervisor" not in _message(result)
+
+
+@pytest.mark.parametrize("target", [True, False])
+async def test_a_lapsed_authority_is_never_reported_as_a_failure(hass, target):
+    from custom_components.phoenix_mcp.request_authority import AuthorityChangedError
+
+    key = None if target else _key(cap_restart="allow")
+    with pytest.raises(AuthorityChangedError):
+        await _failing_call(hass, "light" if target else "homeassistant", "turn_on" if target else "stop",
+                            AuthorityChangedError("Unauthorized."), key, target=target)
+
+
+@pytest.mark.parametrize(("content_id", "hinted"), [
+    ("106 Family News Radio", True),
+    ("http://example.test/stream.mp3", False),
+    ("media-source://radio_browser/0b0b0b0b", False),
+])
+async def test_a_name_given_to_play_media_points_to_the_search_tool(hass, content_id, hinted):
+    entity_id = _entity(hass, "media_player")
+    hass.services.async_register("media_player", "play_media", AsyncMock(side_effect=_LibraryError("No such directory")))
+    result = await _call_tool("call_service", {
+        "service": {"domain": "media_player", "name": "play_media",
+                    "data": {"media_content_id": content_id, "media_content_type": "music"}},
+        "targets": [{"kind": "entity", "ids": [entity_id]}],
+    }, _key(entity_id), hass, _data())
+    assert isinstance(result[0], ReportedFailure)
+    assert ("media_player__HassMediaSearchAndPlay" in _message(result)) is hinted
+
+
+async def test_another_failed_service_gets_no_search_hint(hass):
+    assert "HassMediaSearchAndPlay" not in _message(await _failing_call(hass, "light", "turn_on", _LibraryError("down")))

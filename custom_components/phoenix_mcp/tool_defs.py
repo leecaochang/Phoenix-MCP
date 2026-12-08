@@ -584,7 +584,10 @@ _ENTITY_TOOL_DEFS: list[dict] = [
             "For runtime controls use automation.trigger (run actions, skip_condition defaults true), "
             "automation.turn_on/turn_off (enable/disable future triggers; turn_off also stops actions "
             "unless stop_actions=false), script.turn_on (start, inputs in data.variables), "
-            "script.turn_off (stop all runs), or scene.turn_on (activate). Named script services "
+            "script.turn_off (stop all runs), or scene.turn_on (activate). To list what can be played, "
+            "radio stations by country included, call media_player.browse_media on a player that browses: "
+            "without media_content_id it lists the media sources; open an item by its media_content_id and "
+            "play one with can_play by that ID. Named script services "
             "require the exact script entity target and wait for completion; their inputs go directly "
             "in data. An entity named in a script or automation input needs the same access as a target. Use create/edit tools for configuration and set_entity for registry disabling. "
             "The result's targets reports how many entities were called, each one's state right after the call, "
@@ -4349,7 +4352,7 @@ _NATIVE_TOOL_DEFS: list[dict] = [
                 "name": {"type": "string", "description": _TARGET_NAME},
                 "area": {"type": "string", "description": _TARGET_AREA},
                 "floor": {"type": "string", "description": _TARGET_FLOOR},
-                "search_query": {"type": "string", "description": "Media title, artist, channel, URL, or other search text. For one artist's work use Artist - Title, not both words run together."},
+                "search_query": {"type": "string", "description": "Media title, artist, channel, radio station, URL, or other search text. For one artist's work use Artist - Title, not both words run together. A player that cannot search plays the first match from local media or radio stations."},
                 "media_class": {"type": "string", "enum": ["album", "app", "artist", "channel", "composer", "contributing_artist", "directory", "episode", "game", "genre", "image", "movie", "music", "playlist", "podcast", "season", "track", "tv_show", "url", "video"], "description": "Kind of media to search for."},
                 "source": {"type": "string", "enum": ["library", "streaming"], "description": "Music Assistant speakers only: play from the user's own library, or from a connected streaming service such as YouTube Music. Leave out unless the user names a source."},
             },

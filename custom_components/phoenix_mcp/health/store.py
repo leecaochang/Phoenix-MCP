@@ -240,7 +240,7 @@ class HealthStore:
         recheck = data.get("recheck_after_restart")
         refs = recheck.get("refs") if isinstance(recheck, Mapping) else None
         self.recheck_after_restart = ({"user_id": recheck["user_id"], "refs": [ref for ref in refs if isinstance(ref, str)][:_MAX_REVIEWS]}
-                                      if isinstance(refs, list) and isinstance(recheck.get("user_id"), str) else {})
+                                      if isinstance(recheck, Mapping) and isinstance(refs, list) and isinstance(recheck.get("user_id"), str) else {})
 
     def _payload(self) -> dict[str, Any]:
         """The saved record; trims ``first_seen`` to the newest entries, as loading does, so it stays bounded between restarts."""

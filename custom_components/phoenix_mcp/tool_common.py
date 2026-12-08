@@ -40,6 +40,7 @@ from .const import (
     MAX_CONFIRM_INLINE_WAIT_SECONDS,
     REDACTION_PLACEHOLDER_RE,
     REGISTRY_ID_HINT_MAX,
+    SERVICE_FAILURE_TEXT_MAX,
     TOOL_RESULT_MAX_BYTES,
 )
 from .config_recovery import ConfigurationRecoveryError
@@ -49,6 +50,7 @@ from .device_semantics import (
     effective_entity_area_id,
 )
 from .rules_gate import confirm_preview
+from .redaction import _scrub_log_text, redact_diagnostics, redact_inaccessible_entity_ids_in_text
 from .helpers import content_hash, log_internal_failure
 from .catalog_text import version_summary_fields as _version_summary
 from .approvals import DiffSource, _resolve_diff, async_evaluate_capability
@@ -211,6 +213,32 @@ def _tool_uncertain(body: dict) -> dict:
 def _tool_reported_failure(message: str) -> dict:
     """Return a dispatched call that failed in Home Assistant, always as an error."""
     return ReportedFailure(_tool_uncertain({"status": "unknown", "retry_safe": False, "message": message}))
+
+
+def _failure_text(err: Exception, domain: str, service: str, access_key: AccessKeyRecord,
+                  hass: HomeAssistant, *, detail: bool = True) -> str:
+    """Name a failed call, with its reason scrubbed then bounded when `detail` is set.
+
+    The error may come from Core or from the integration's own library, whose text can hold
+    anything, so credentials, network details and entities this key cannot read are removed.
+    """
+    reason = str(err).strip() if detail else ""
+    if not reason:
+        return f"Home Assistant could not complete {domain}.{service}."
+    scrubbed = redact_diagnostics(redact_inaccessible_entity_ids_in_text(_scrub_log_text(reason), access_key, hass))
+    return f"Home Assistant could not complete {domain}.{service}: {scrubbed[:SERVICE_FAILURE_TEXT_MAX]}"
+
+
+def _service_failure(err: Exception, domain: str, service: str, access_key: AccessKeyRecord,
+                     hass: HomeAssistant, *, detail: bool = True, hint: str | None = None) -> dict:
+    """The result of a dispatched call that failed, which may have applied in part.
+
+    An integration that raises something other than a Home Assistant error has still answered
+    the call with a failure, so it is reported the same way, never as an unknown outcome.
+    """
+    text = _failure_text(err, domain, service, access_key, hass, detail=detail)
+    message = f"{text.rstrip('.')}. It may have applied in part, so check the result before repeating it."
+    return _tool_reported_failure(f"{message} {hint}" if hint else message)
 
 
 def _recovery_failure(exc: Exception, sent: str | None, *, lost: str, unsent: str) -> dict:

@@ -230,14 +230,37 @@ class TestServiceCallFailures:
         # Core's schema refuses the extra entity_id key; Phoenix words it for the agent.
         assert content["content"][0]["text"] == "Invalid request: not a valid option at 'entity_id'"
 
-    async def test_bare_home_assistant_error_stays_generic(self, hass: HomeAssistant):
-        """A Home Assistant error's own text is not passed on."""
+    @pytest.mark.parametrize("error", [
+        pytest.param("ha", id="home-assistant-error"),
+        pytest.param("library", id="integration-library-error"),
+    ])
+    async def test_a_failed_call_is_reported_without_its_text(self, hass: HomeAssistant, error):
+        """A call Home Assistant or the integration's own library failed is a reported failure, not
+        a refusal and not an unknown outcome; the native path passes no reason on."""
         from homeassistant.exceptions import HomeAssistantError
+        from custom_components.phoenix_mcp.tool_common import ReportedFailure
 
-        content, outcome, _ = await self._call(hass, self._raising(HomeAssistantError("device offline")))
+        exc = HomeAssistantError("device offline") if error == "ha" else ConnectionResetError("device offline")
+        content, outcome, _ = await self._call(hass, self._raising(exc))
+        assert outcome == "invalid_request"
+        assert isinstance(content, ReportedFailure)
+        text = content["content"][0]["text"]
+        assert "device offline" not in text and "homeassistant.turn_on" in text
+
+    async def test_a_refusal_by_home_assistant_stays_a_refusal(self, hass: HomeAssistant):
+        """Unauthorized is a refusal, not a failure."""
+        from homeassistant.exceptions import Unauthorized
+
+        content, outcome, _ = await self._call(hass, self._raising(Unauthorized()))
         assert outcome == "denied"
         assert content["content"][0]["text"] == "Service call failed."
-        assert "device offline" not in content["content"][0]["text"]
+
+    async def test_a_lapsed_authority_is_never_reported_as_a_failure(self, hass: HomeAssistant):
+        """The dispatcher's own authority error passes through the broad handler."""
+        from custom_components.phoenix_mcp.request_authority import AuthorityChangedError
+
+        with pytest.raises(AuthorityChangedError):
+            await self._call(hass, self._raising(AuthorityChangedError("Unauthorized.")))
 
 
 async def test_empty_entity_list_never_reaches_the_gate_or_home_assistant(hass: HomeAssistant):

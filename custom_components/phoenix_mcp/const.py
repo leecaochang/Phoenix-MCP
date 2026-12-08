@@ -1081,6 +1081,8 @@ MEDIA_SOURCE_RECORDING_DOMAINS = frozenset({"motioneye", "nest", "netatmo", "reo
 # one needs cap_camera_read, as a sender such as smtp or ntfy would hand the item to anyone.
 # ai_task serves generated images, which the key that generated one may still name without it.
 MEDIA_SOURCE_OPEN_DOMAINS = frozenset({"dlna_dms", "jellyfin", "media_source", "radio_browser", "tts"})
+# Items one media browse or search answer lists; Radio Browser lists a whole country at once.
+MEDIA_LISTING_ITEMS_MAX = 300
 # AI Task hands each attachment to the model, which describes it to the caller. Only an
 # entity source can be scoped, so an attachment from any other source is refused, except an
 # image the same key generated: every caller's images share one folder under guessable names.

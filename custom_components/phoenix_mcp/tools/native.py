@@ -35,15 +35,15 @@ from ..data import PhoenixData
 from ..device_semantics import device_registry_snapshot, effective_entity_area_id, readable_entity_aliases
 from ..household_authority import household_service_kwargs
 from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
-from ..request_authority import check_request_authority, dispatch_request_id, write_boundary, mark_dispatch_started
+from ..request_authority import AuthorityChangedError, check_request_authority, dispatch_request_id, write_boundary, mark_dispatch_started
 from ..helpers import log_fail_open
 from ..helpers import validation_error_message as _validation_error_message
 from ..tool_input import str_arg
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..tool_common import (
-    _gate, _rule_confirm_annotation, _pending_or_inline, _tool_error, _tool_refused_before_write, _tool_success,
-    _tool_uncertain,
+    _gate, _rule_confirm_annotation, _pending_or_inline, _service_failure, _tool_error, _tool_refused_before_write,
+    _tool_success, _tool_uncertain,
 )
 from ..request_authority import _approved_exec_ctx
 from ..policy_engine import Permission, device_read_check, group_member_denied, normalize_intent_selectors, resolve, resolve_intent_entities
@@ -426,8 +426,16 @@ async def _tool_intent_action(
         # check unwrapped, which the ServiceValidationError/HomeAssistantError
         # catches above do not see. Safe to surface for the same reason.
         return _tool_error(_validation_error_message(err)), "invalid_request", tool_name
-    except HomeAssistantError:
+    except Unauthorized:
         return _tool_error("Service call failed."), "denied", tool_name
+    except HomeAssistantError as err:
+        # A native tool passes no reason on; the call was still sent and may have applied.
+        return _service_failure(err, service_domain, service_name, access_key, hass, detail=False), "invalid_request", tool_name
+    except AuthorityChangedError:
+        raise
+    except Exception as err:  # noqa: BLE001 - the integration's own library raised
+        _LOGGER.warning("%s.%s raised %s after dispatch", service_domain, service_name, type(err).__name__)
+        return _service_failure(err, service_domain, service_name, access_key, hass, detail=False), "invalid_request", tool_name
 
     success: list[dict] = _build_target_context(args or {}, hass)
     for entity_id in entities:
@@ -1546,7 +1554,11 @@ async def _tool_hass_media_search_and_play(
             return found
         service_data = found
     else:
-        service_data = {"media_content_id": search_query, "media_content_type": media_class or "music"}
+        source_found = None
+        if len(entities) == 1 and "://" not in search_query and _can_browse_media(hass, entities[0]):
+            source_found = await _first_media_source_result(hass, search_query, media_class)
+        # A player that cannot search may still take the text itself, such as its own playlist name.
+        service_data = source_found or {"media_content_id": search_query, "media_content_type": media_class or "music"}
     return await _tool_intent_action("HassMediaSearchAndPlay", "media_player", "play_media", service_data, entities, hass, access_key, args=args)
 
 
@@ -1560,6 +1572,66 @@ def _can_search_media(hass: HomeAssistant, entity_id: str) -> bool:
     state = hass.states.get(entity_id)
     features = state.attributes.get("supported_features", 0) if state else 0
     return isinstance(features, int) and bool(features & MediaPlayerEntityFeature.SEARCH_MEDIA)
+
+
+def _can_browse_media(hass: HomeAssistant, entity_id: str) -> bool:
+    """Whether a player browses media, and so plays the media-source IDs a media source search returns."""
+    if "media_player" not in hass.config.components or "media_source" not in hass.config.components:
+        return False
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.media_player import MediaPlayerEntityFeature
+
+    state = hass.states.get(entity_id)
+    features = state.attributes.get("supported_features", 0) if state else 0
+    wanted = MediaPlayerEntityFeature.BROWSE_MEDIA | MediaPlayerEntityFeature.PLAY_MEDIA
+    return isinstance(features, int) and features & wanted == wanted
+
+
+# The media sources searched for a player that cannot search, in order, each with the classes
+# asked of it. Only sources open to every key are searched: local media and radio stations.
+_MEDIA_SOURCE_SEARCHES: dict[str | None, tuple[tuple[str, tuple[str, ...] | None], ...]] = {
+    None: (("media_source", ("music", "video")), ("radio_browser", None)),
+    "channel": (("radio_browser", None),),
+    "music": (("media_source", ("music",)), ("radio_browser", None)),
+    "video": (("media_source", ("video",)),),
+    "movie": (("media_source", ("video",)),),
+    "tv_show": (("media_source", ("video",)),),
+}
+_MEDIA_SOURCE_DEFAULT_SEARCH: tuple[tuple[str, tuple[str, ...] | None], ...] = (("media_source", ("music",)),)
+
+
+async def _first_media_source_result(
+    hass: HomeAssistant, search_query: str, media_class: object,
+) -> dict[str, Any] | None:
+    """The play_media data for the first playable media source match, or None when nothing matched.
+
+    For a player that cannot search, such as one that plays radio stations only by their stream.
+    Searching changes nothing, so a source that fails or is not set up is skipped; the guardrails
+    gate the play that follows.
+    """
+    if "media_player" not in hass.config.components or "media_source" not in hass.config.components:
+        return None
+    # Local: optional components, imported only when this path runs.
+    from homeassistant.components import media_source
+    from homeassistant.components.media_player import MediaClass, SearchMediaQuery
+
+    searches = _MEDIA_SOURCE_SEARCHES.get(
+        str(media_class) if media_class else None, _MEDIA_SOURCE_DEFAULT_SEARCH)
+    for domain, classes in searches:
+        if domain not in hass.config.components:
+            continue
+        query = SearchMediaQuery(search_query=search_query, media_filter_classes=[MediaClass(name) for name in classes] if classes else None)
+        try:
+            async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
+                check_request_authority()
+                found = await media_source.async_search_media(hass, f"{media_source.URI_SCHEME}{domain}", query)
+        except (asyncio.TimeoutError, HomeAssistantError, ValueError) as err:
+            log_fail_open(_LOGGER, f"media source search in {domain}", err)
+            continue
+        for item in found.result or ():
+            if item.can_play and isinstance(item.media_content_id, str):
+                return {"media_content_id": item.media_content_id, "media_content_type": item.media_content_type}
+    return None
 
 
 # Which part of a Music Assistant search answers each media class, best guess first.

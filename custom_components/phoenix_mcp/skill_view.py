@@ -275,7 +275,9 @@ config is good on the strength of validation alone if you can compile it.
   everyday control.
 - `call_service` covers anything the native intent tools do not.
 - Supply explicit targets for call_service and dry_run_service; targetless services are unsupported. Use kind all only for intentional domain-wide targeting. Entity, device, area, floor and label selectors in service.data are refused, and so is template syntax ({{ }}, {% %}): read the values first and send them as plain text. Phoenix resolves device/area targets to writable entities, silently dropping inaccessible members.
-- When the user names a source ("from my library", "from YouTube Music"), pass source to media_player__HassMediaSearchAndPlay.
+- To play something by name, such as a song, an album or a radio station, call media_player__HassMediaSearchAndPlay, never media_player.play_media with the name as media_content_id. When the user names a source ("from my library", "from YouTube Music"), pass source to it.
+<!-- needs: call_service -->
+- To list what can be played, such as the radio stations of a country, call media_player.browse_media on a player that browses. Without media_content_id it lists the media sources; pass a listed item's media_content_id to open it, and play an item with can_play by that ID.
 <!-- needs: call_service -->
 - For Music Assistant, call music_assistant.play_media on a speaker with media_id set to a name (plus media_type and artist) or a uri. To find what is in the library, call music_assistant.search or get_library without a target, then play a returned uri; service.data needs config_entry_id only when several Music Assistant servers are readable.
 <!-- needs: call_service -->

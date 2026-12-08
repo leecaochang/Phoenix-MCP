@@ -74,6 +74,7 @@ Assist 和{{label:settings.voiceCard}}会告诉 Phoenix 是哪个设备听到了
 - 以 `media-source://` ID 指定的 Nest、UniFi Protect、Reolink、motionEye 或 Netatmo 录像，需要 {{label:caps.cap_camera_read.label}} 和对该集成每个摄像头的{{label:perms.levelRead}}权限。如果密钥无法读取其中任何一个摄像头，Phoenix 会拒绝该集成的所有录像。
 - Google Photos、Immich、iCloud、Synology Photos、System Bridge、Xbox、上传的图像以及此处未列出的任何媒体源（例如 Frigate 的）需要 {{label:caps.cap_camera_read.label}}，直通模式下也是如此。它涵盖所有条目，因此只在你愿意全部共享时授予。
 - 密钥自己用 {{label:settings.aiTaskCard}}生成的图像、本地媒体、电台、语音朗读、Jellyfin 和 DLNA 服务器不需要额外权限。
+- 智能体通过可以浏览的播放器上的 `media_player.browse_media` 浏览媒体，例如电台。它需要对该播放器有{{label:perms.levelWrite}}权限，并需要{{label:caps.cap_service_response.label}}。列表会略去媒体来源规则不允许该密钥使用的项目。
 - {{label:settings.aiTaskCard}}的附件只能是摄像头、图像实体，或同一密钥自上次重启以来用 `ai_task.generate_image` 生成的图片。
 - ESPHome 设备操作需要对设备能操作的一切拥有{{label:perms.levelWrite}}权限，例如它的开关、按钮和锁。护栏必须在设备的每个实体上允许它们。
 - 当目标是脚本时，`homeassistant.turn_on`、`turn_off` 和 `toggle` 不接受数据。请使用 `script.turn_on` 传递脚本的输入。

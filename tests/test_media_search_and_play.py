@@ -236,3 +236,104 @@ class TestSharedName:
         assert first in text and twin in text
         assert isinstance(content, RefusedBeforeWrite)
         assert player.plays == [] and player.searches == []
+
+
+BROWSABLE = int(MediaPlayerEntityFeature.BROWSE_MEDIA | MediaPlayerEntityFeature.PLAY_MEDIA)
+STATION = "media-source://radio_browser/0b0b0b0b-1111-2222-3333-444444444444"
+
+
+class TestMediaSources:
+    """A player that cannot search plays what the open media sources find: local media, then radio stations."""
+
+    @pytest.fixture
+    async def sources(self, hass, player, tmp_path):
+        """Real local media under tmp_path, and a Radio Browser source that finds one station."""
+        hass.config.media_dirs = {"local": str(tmp_path)}
+        assert await async_setup_component(hass, "media_source", {})
+        from homeassistant.components.media_source import BrowseMediaSource, MediaSource
+        from homeassistant.components.media_source.const import DATA_MEDIA_SOURCE_PLATFORMS
+
+        class Radio(MediaSource):
+            """Stand-in for Radio Browser's source: a folder, which cannot play, then one station."""
+
+            name = "Radio Browser"
+            queries: list = []
+
+            async def async_search_media(self, item, query):
+                Radio.queries.append(query)
+                station = BrowseMediaSource(
+                    domain="radio_browser", identifier=STATION.rsplit("/", 1)[-1], media_class=MediaClass.MUSIC,
+                    media_content_type="audio/mpeg", title="106 Family News Radio", can_play=True, can_expand=False)
+                folder = BrowseMediaSource(
+                    domain="radio_browser", identifier="country/NZ", media_class=MediaClass.DIRECTORY,
+                    media_content_type="", title="106 Family News Radio stations", can_play=False, can_expand=True)
+                return SearchMedia(result=[folder, station])
+
+        # Radio Browser's library is not installed here, so its processed platform is seeded
+        # where media_source's lazy lookup keeps it.
+        hass.data[DATA_MEDIA_SOURCE_PLATFORMS]._processed["radio_browser"] = Radio("radio_browser")
+        hass.config.components.add("radio_browser")
+        return Radio
+
+    async def _play(self, hass, args):
+        return await _call_tool(TOOL, {"name": "Daemon", **args}, _access_key(), hass, MagicMock())
+
+    async def test_a_radio_station_is_found_and_played(self, hass, player, sources):
+        entity_id = player.add("daemon", BROWSABLE)
+        content, outcome, _ = await self._play(hass, {"search_query": "106 Family News Radio"})
+        assert outcome == "allowed", content
+        assert sources.queries[0].search_query == "106 Family News Radio"
+        assert player.plays[0].data["media_content_id"] == STATION
+        assert player.plays[0].data["media_content_type"] == "audio/mpeg"
+        assert player.plays[0].data["entity_id"] == [entity_id]
+        assert player.searches == []
+
+    async def test_local_media_comes_before_radio(self, hass, player, sources, tmp_path):
+        player.add("daemon", BROWSABLE)
+        (tmp_path / "Rumours.mp3").write_bytes(b"")
+        content, outcome, _ = await self._play(hass, {"search_query": "rumours"})
+        assert outcome == "allowed", content
+        assert player.plays[0].data["media_content_id"] == "media-source://media_source/local/Rumours.mp3"
+        assert sources.queries == []
+
+    async def test_a_channel_is_looked_for_among_radio_stations_only(self, hass, player, sources, tmp_path):
+        player.add("daemon", BROWSABLE)
+        (tmp_path / "106 Family News Radio.mp3").write_bytes(b"")
+        content, outcome, _ = await self._play(hass, {"search_query": "106 Family News Radio", "media_class": "channel"})
+        assert outcome == "allowed", content
+        assert player.plays[0].data["media_content_id"] == STATION
+
+    async def test_a_video_is_never_looked_for_among_radio_stations(self, hass, player, sources):
+        player.add("daemon", BROWSABLE)
+        content, outcome, _ = await self._play(hass, {"search_query": "Holiday", "media_class": "video"})
+        assert outcome == "allowed", content
+        assert sources.queries == []
+        # Nothing matched, so the player gets the text as before.
+        assert player.plays[0].data["media_content_id"] == "Holiday"
+
+    @pytest.mark.fail_open("the radio source search raises an error")
+    async def test_a_failing_source_is_skipped_and_the_text_is_played(self, hass, player, sources):
+        from homeassistant.components.media_player import BrowseError
+
+        async def _fails(self, item, query):
+            raise BrowseError("Radio Browser is down")
+
+        sources.async_search_media = _fails
+        player.add("daemon", BROWSABLE)
+        content, outcome, _ = await self._play(hass, {"search_query": "106 Family News Radio"})
+        assert outcome == "allowed", content
+        assert player.plays[0].data["media_content_id"] == "106 Family News Radio"
+
+    async def test_a_player_that_cannot_browse_is_given_the_text(self, hass, player, sources):
+        player.add("daemon", PLAIN)
+        content, outcome, _ = await self._play(hass, {"search_query": "106 Family News Radio"})
+        assert outcome == "allowed", content
+        assert sources.queries == []
+        assert player.plays[0].data["media_content_id"] == "106 Family News Radio"
+
+    async def test_a_read_only_player_searches_nothing(self, hass, player, sources):
+        player.add("daemon", BROWSABLE)
+        _, outcome, _ = await _call_tool(
+            TOOL, {"name": "Daemon", "search_query": "106 Family News Radio"}, _access_key("YELLOW"), hass, MagicMock())
+        assert outcome == "denied"
+        assert sources.queries == [] and player.plays == []

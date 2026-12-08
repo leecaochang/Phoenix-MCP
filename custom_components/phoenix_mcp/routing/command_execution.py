@@ -39,6 +39,7 @@ class LocalCommandReply:
     pending: dict | None = None
     allows_local_followup: bool = False
     statistics_completed: bool = False
+    recovery_turn_id: str = ""
 
 
 async def _dispatch_command(hass: HomeAssistant, data: Any, access_key: Any, plan: dict,
@@ -212,6 +213,10 @@ async def async_execute_command_plan(hass: HomeAssistant, data: Any, access_key:
     """Consume the exact frozen plan; never replan or fall back after this boundary."""
     try:
         reply = await _run_local_command(hass, data, access_key, plan, authority, base_url, include_review_links, language=language)
+        if reply.outcome == "failed":
+            # The reply reports Home Assistant's own answer, so that receipt needs no review, as a
+            # Home Companion receipt does not; a dispatch with no answer keeps its barrier.
+            await data.agent_recovery.complete_received_turn(hass, reply.recovery_turn_id)
         local_result(reply, "decision" if plan.get("decision_category") else "local")
         return reply.text
     except Exception as exc:
