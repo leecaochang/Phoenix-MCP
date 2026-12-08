@@ -457,7 +457,11 @@
       "approvalSecretValueMissing": "Angiv den værdi, anmodningen beder om, og godkend den derefter.",
       "approvalSecretValueTooLong": "Værdien er for lang.",
       "approvalSecretValueControl": "Værdien må ikke indeholde linjeskift eller andre kontroltegn.",
-      "approvalTakesNoSecretValue": "Denne anmodning tager ikke en værdi."
+      "approvalTakesNoSecretValue": "Denne anmodning tager ikke en værdi.",
+      "ruleLevelInvalid": "Regler sættes på et domæne, en integration, et område, en enhed eller en entitet.",
+      "ruleModeInvalid": "Vælg Tillad, Bekræft, Skrivebeskyttet eller Skjul.",
+      "rulesSaveFailed": "Reglen kunne ikke gemmes, så de tidligere regler gælder stadig.",
+      "rulesUnreadable": "Regelfilen kan ikke læses, så reglerne kan ikke ændres. Tjek Home Assistant-loggen."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",

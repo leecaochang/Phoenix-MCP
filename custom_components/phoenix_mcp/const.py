@@ -504,6 +504,29 @@ MESA_SCOPES: tuple[str, ...] = ("entity", "device", "area", "integration", "doma
 
 MESA_STORAGE_KEY = "phoenix_mcp_mesa"
 MESA_STORAGE_VERSION = 1
+
+# Global rules (rules.py): one rule per domain, integration, area, device or entity, for every
+# access key. No rule anywhere on an entity's chain reads as Allow.
+RULES_STORAGE_KEY = "phoenix_mcp_rules"
+RULES_STORAGE_VERSION = 1
+RULE_ALLOW = "allow"
+RULE_CONFIRM = "confirm"
+RULE_READ_ONLY = "read_only"
+RULE_HIDE = "hide"
+# Higher is stricter. A rule never loosens an access key: it is combined with the key's grant.
+RULE_STRICTNESS: Mapping[str, int] = MappingProxyType({
+    RULE_ALLOW: 0, RULE_CONFIRM: 1, RULE_READ_ONLY: 2, RULE_HIDE: 3,
+})
+RULE_MODES = frozenset(RULE_STRICTNESS)
+# The levels a rule is set at, most specific first; the first one with a rule decides.
+# A device level covers the device and then, for a child device, its main parent.
+RULE_LEVELS: tuple[str, ...] = ("entities", "devices", "areas", "integrations", "domains")
+# Where an unreadable rules file puts every entity: nothing changes until it is repaired.
+RULE_LEVEL_UNREADABLE = "unreadable"
+# The rules a new rules file starts with.
+RULE_STARTER: Mapping[str, Mapping[str, str]] = MappingProxyType({
+    "domains": MappingProxyType({"lock": RULE_CONFIRM, "alarm_control_panel": RULE_CONFIRM}),
+})
 # How long a mesa-core worker waits for a registry lookup handed to the event
 # loop. One lookup takes milliseconds; the bound only stops a worker from
 # waiting forever on a loop that has stopped.

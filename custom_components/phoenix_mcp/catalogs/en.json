@@ -2962,7 +2962,11 @@
       "approvalSecretValueMissing": "Enter the value this request asks for, then approve it.",
       "approvalSecretValueTooLong": "The value is too long.",
       "approvalSecretValueControl": "The value cannot contain line breaks or other control characters.",
-      "approvalTakesNoSecretValue": "This request does not take a value."
+      "approvalTakesNoSecretValue": "This request does not take a value.",
+      "ruleLevelInvalid": "Rules are set on a domain, integration, area, device or entity.",
+      "ruleModeInvalid": "Choose Allow, Confirm, Read-Only or Hide.",
+      "rulesSaveFailed": "The rule could not be saved, so the previous rules still apply.",
+      "rulesUnreadable": "The rules file can't be read, so rules can't be changed. Check the Home Assistant log."
     },
     "mesaSuggestion": {
       "baseline_note": " Prohibited matches the built-in baseline for this domain, so the profile makes that intent explicit. To allow agent control behind admin approval instead, choose Confirm in Profile Editor before saving. Approval applies while MESA is enforced.",

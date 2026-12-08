@@ -1520,7 +1520,11 @@
       "approvalSecretValueMissing": "Wpisz wartość, o którą prosi to żądanie, a potem je zatwierdź.",
       "approvalSecretValueTooLong": "Wartość jest za długa.",
       "approvalSecretValueControl": "Wartość nie może zawierać podziałów wiersza ani innych znaków sterujących.",
-      "approvalTakesNoSecretValue": "To żądanie nie przyjmuje wartości."
+      "approvalTakesNoSecretValue": "To żądanie nie przyjmuje wartości.",
+      "ruleLevelInvalid": "Reguły ustawia się dla domeny, integracji, obszaru, urządzenia lub encji.",
+      "ruleModeInvalid": "Wybierz Zezwól, Potwierdź, Tylko do odczytu lub Ukryj.",
+      "rulesSaveFailed": "Nie udało się zapisać reguły, więc nadal obowiązują poprzednie reguły.",
+      "rulesUnreadable": "Nie można odczytać pliku reguł, więc nie można zmienić reguł. Sprawdź dziennik Home Assistant."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień dodasz później.",

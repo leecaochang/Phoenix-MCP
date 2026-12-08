@@ -256,7 +256,11 @@
       "approvalSecretValueMissing": "Inserisci il valore richiesto da questa richiesta, poi approvala.",
       "approvalSecretValueTooLong": "Il valore è troppo lungo.",
       "approvalSecretValueControl": "Il valore non può contenere interruzioni di riga o altri caratteri di controllo.",
-      "approvalTakesNoSecretValue": "Questa richiesta non accetta un valore."
+      "approvalTakesNoSecretValue": "Questa richiesta non accetta un valore.",
+      "ruleLevelInvalid": "Le regole si impostano su un dominio, un'integrazione, un'area, un dispositivo o un'entità.",
+      "ruleModeInvalid": "Scegli Consenti, Conferma, Sola lettura o Nascondi.",
+      "rulesSaveFailed": "Non è stato possibile salvare la regola, quindi restano valide le regole precedenti.",
+      "rulesUnreadable": "Il file delle regole non è leggibile, quindi le regole non si possono modificare. Controlla il registro di Home Assistant."
     },
     "agentchat": {
       "accessKey": "Chiave di accesso",

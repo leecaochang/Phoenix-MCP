@@ -901,7 +901,11 @@
       "approvalSecretValueMissing": "请输入此请求要求的值，然后再批准。",
       "approvalSecretValueTooLong": "值太长。",
       "approvalSecretValueControl": "值不能包含换行符或其他控制字符。",
-      "approvalTakesNoSecretValue": "此请求不接受值。"
+      "approvalTakesNoSecretValue": "此请求不接受值。",
+      "ruleLevelInvalid": "规则可设置在域、集成、区域、设备或实体上。",
+      "ruleModeInvalid": "请选择允许、确认、只读或隐藏。",
+      "rulesSaveFailed": "规则未能保存，因此之前的规则仍然有效。",
+      "rulesUnreadable": "无法读取规则文件，因此无法更改规则。请查看 Home Assistant 日志。"
     },
     "audit": {
       "accessPassThrough": "直通",

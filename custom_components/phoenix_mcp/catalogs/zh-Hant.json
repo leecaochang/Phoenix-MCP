@@ -262,7 +262,11 @@
       "approvalSecretValueMissing": "請輸入此請求要求的值，然後再核准。",
       "approvalSecretValueTooLong": "值太長。",
       "approvalSecretValueControl": "值不能包含換行字元或其他控制字元。",
-      "approvalTakesNoSecretValue": "此請求不接受值。"
+      "approvalTakesNoSecretValue": "此請求不接受值。",
+      "ruleLevelInvalid": "規則可設定在網域、整合、分區、裝置或實體上。",
+      "ruleModeInvalid": "請選擇允許、確認、唯讀或隱藏。",
+      "rulesSaveFailed": "規則未能儲存，因此先前的規則仍然有效。",
+      "rulesUnreadable": "無法讀取規則檔案，因此無法變更規則。請查看 Home Assistant 日誌。"
     },
     "agentchat": {
       "accessKey": "存取金鑰",

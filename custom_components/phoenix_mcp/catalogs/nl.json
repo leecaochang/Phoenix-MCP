@@ -1494,7 +1494,11 @@
       "approvalSecretValueMissing": "Voer de waarde in waar dit verzoek om vraagt en keur het daarna goed.",
       "approvalSecretValueTooLong": "De waarde is te lang.",
       "approvalSecretValueControl": "De waarde mag geen regeleinden of andere stuurtekens bevatten.",
-      "approvalTakesNoSecretValue": "Dit verzoek neemt geen waarde aan."
+      "approvalTakesNoSecretValue": "Dit verzoek neemt geen waarde aan.",
+      "ruleLevelInvalid": "Regels gelden voor een domein, integratie, ruimte, apparaat of entiteit.",
+      "ruleModeInvalid": "Kies Toestaan, Bevestigen, Alleen-lezen of Verbergen.",
+      "rulesSaveFailed": "De regel kon niet worden opgeslagen, dus de vorige regels blijven gelden.",
+      "rulesUnreadable": "Het regelbestand kan niet worden gelezen, dus de regels kunnen niet worden gewijzigd. Bekijk het Home Assistant-logboek."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Voeg later meer machtigingen toe.",

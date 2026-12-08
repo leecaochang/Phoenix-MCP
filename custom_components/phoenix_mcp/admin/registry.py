@@ -40,6 +40,7 @@ from .oauth import (
     PhoenixAdminAccessKeyOAuthWindowView, PhoenixAdminOAuthRequestApproveView,
     PhoenixAdminOAuthRequestDenyView, PhoenixAdminOAuthRequestView, PhoenixAdminOAuthSummaryView,
 )
+from .rules import PhoenixAdminRuleEffectiveView, PhoenixAdminRulesView, PhoenixAdminRuleView
 from .permissions import (
     PhoenixAdminEntityHintView, PhoenixAdminEntityHintsView, PhoenixAdminEntityTreeView,
     PhoenixAdminPermissionBulkSelectView, PhoenixAdminPermissionDeviceView,
@@ -133,6 +134,9 @@ ALL_ADMIN_VIEWS: list[type[PhoenixView]] = [
     PhoenixAdminMesaImportView,
     PhoenixAdminMesaSuggestionDismissView,
     PhoenixAdminMesaSuggestionRestoreView,
+    PhoenixAdminRulesView,
+    PhoenixAdminRuleView,
+    PhoenixAdminRuleEffectiveView,
     PhoenixAdminCardCatalogView,
     *HEALTH_VIEWS,
 ]

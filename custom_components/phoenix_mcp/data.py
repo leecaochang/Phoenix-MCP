@@ -22,6 +22,7 @@ from .rate_limiter import RateLimiter
 from .access_key_store import AccessKeyStore
 from .oauth_flow import OAuthRuntime
 from .oauth_grants import OAuthGrantStore
+from .rules import GlobalRules
 from .version_store import VersionStore
 
 if TYPE_CHECKING:
@@ -54,6 +55,7 @@ class DurableState:
     calendar_writes: CalendarWriteJournal
     oauth_grants: OAuthGrantStore = field(default_factory=OAuthGrantStore)
     health: HealthStore = field(default_factory=HealthStore)
+    rules: GlobalRules = field(default_factory=GlobalRules)
     # Set by the first load that succeeds. A load that failed leaves nothing here, so the
     # next reload reads the file again, which is how a repaired store comes back.
     mesa: MesaStorage | None = None
@@ -106,6 +108,9 @@ class PhoenixData:
     oauth: OAuthRuntime = field(default_factory=OAuthRuntime)
     # Media-source IDs of the images each access key generated, by key id: memory only.
     generated_images: dict[str, list[str]] = field(default_factory=dict)
+    # The global rules every access key is held to. __init__ supplies the persistent
+    # rules; direct constructions start with none, in memory.
+    rules: GlobalRules = field(default_factory=GlobalRules)
     # MESA semantic-safety runtime (store, resolver, enforcer, validator).
     # None only if MESA setup failed; views guard accordingly.
     mesa: MesaRuntime | None = None

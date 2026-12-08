@@ -1,0 +1,354 @@
+"""Global rules: the file, the order levels are read in, and the admin views that change them.
+
+Lookups run against Home Assistant's real entity, device and area registries, so the chain
+(entity, device, main parent, area, integration, domain) is the one Core reports.
+"""
+
+from __future__ import annotations
+
+import json
+from types import SimpleNamespace
+from typing import Any
+from unittest.mock import MagicMock, patch
+
+import pytest
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+from pytest_homeassistant.common import MockConfigEntry
+
+from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
+from custom_components.phoenix_mcp.admin.rules import (
+    PhoenixAdminRuleEffectiveView, PhoenixAdminRulesView, PhoenixAdminRuleView,
+)
+from custom_components.phoenix_mcp.audit import AuditLog
+from custom_components.phoenix_mcp.const import DOMAIN, RULES_STORAGE_KEY
+from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.durable_storage import DurableStorageError
+from custom_components.phoenix_mcp.rate_limiter import RateLimiter
+from custom_components.phoenix_mcp.rules import (
+    GlobalRules, RulesSaveError, RulesUnreadableError, async_load_rules,
+)
+from tests.runtime_fixtures import mesa_admin_request as _admin_request
+
+
+class _FakeStore:
+    """A rules file in memory whose next save can be made to fail."""
+
+    path = "/config/.storage/phoenix_mcp_rules"
+
+    def __init__(self, raw: Any = None) -> None:
+        self.raw = raw
+        self.fail = False
+        self.saves: list[dict] = []
+
+    async def async_load(self) -> Any:
+        return self.raw
+
+    async def async_save(self, data: dict) -> None:
+        if self.fail:
+            raise DurableStorageError("disk full")
+        self.saves.append(data)
+        self.raw = data
+
+
+def _home(hass: HomeAssistant) -> SimpleNamespace:
+    """A hub with a main device and a child part, a living room, and four entities."""
+    entry = MockConfigEntry(domain="hub", entry_id="hub-entry")
+    entry.add_to_hass(hass)
+    living = ar.async_get(hass).async_create("Living Room")
+    devices = dr.async_get(hass)
+    main = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("hub", "main")}, name="Main")
+    devices.async_update_device(main.id, area_id=living.id)
+    part = devices.async_get_or_create_child(
+        config_entry_id=entry.entry_id, identifiers={("hub", "part")}, parent_device_id=main.id, name="Part")
+    entities = er.async_get(hass)
+    lamp = entities.async_get_or_create("light", "hub", "lamp", device_id=part.id, config_entry=entry)
+    fan = entities.async_get_or_create("fan", "hub", "fan", config_entry=entry)
+    lock = entities.async_get_or_create("lock", "other", "door")
+    return SimpleNamespace(entry=entry, area=living.id, main=main.id, part=part.id,
+                           lamp=lamp.entity_id, fan=fan.entity_id, lock=lock.entity_id)
+
+
+async def _rules(raw: Any = None) -> tuple[GlobalRules, _FakeStore]:
+    store = _FakeStore(raw)
+    return GlobalRules(store), store  # type: ignore[arg-type]
+
+
+# -- the file -----------------------------------------------------------------
+
+
+async def test_a_missing_file_starts_the_starter_rules_and_writes_them(hass: HomeAssistant) -> None:
+    """Locks and alarm panels start on Confirm, and the file is written at once."""
+    rules, store = await _rules()
+    await rules.async_load(hass)
+    assert rules.own_rule("domains", "lock") == "confirm"
+    assert rules.own_rule("domains", "alarm_control_panel") == "confirm"
+    assert store.saves == [{"rules": {"entities": {}, "devices": {}, "areas": {}, "integrations": {},
+                                      "domains": {"lock": "confirm", "alarm_control_panel": "confirm"}}}]
+
+
+async def test_starter_rules_apply_even_when_their_first_save_fails(hass: HomeAssistant) -> None:
+    """A disk that refuses the first write still leaves the starter rules in force."""
+    rules, store = await _rules()
+    store.fail = True
+    await rules.async_load(hass)
+    assert rules.unreadable is None
+    assert rules.own_rule("domains", "lock") == "confirm"
+
+
+async def test_a_saved_file_loads_as_written_and_starter_rules_stay_removed(hass: HomeAssistant) -> None:
+    """An owner who removed the starter rules does not get them back."""
+    rules, store = await _rules({"rules": {"domains": {}, "areas": {"garage": "hide"}}})
+    await rules.async_load(hass)
+    assert rules.own_rule("domains", "lock") is None
+    assert rules.own_rule("areas", "garage") == "hide"
+    assert store.saves == []
+
+
+@pytest.mark.parametrize("raw", [
+    {"profiles": {}},
+    {"rules": []},
+    {"rules": {"rooms": {}}},
+    {"rules": {"domains": {"lock": "prohibited"}}},
+    {"rules": {"domains": {"": "hide"}}},
+])
+async def test_a_file_phoenix_did_not_write_makes_every_entity_read_only(hass: HomeAssistant, raw: Any) -> None:
+    """An unreadable file never falls back to no rules: everything is Read-only and changes are refused."""
+    rules, _store = await _rules(raw)
+    await rules.async_load(hass)
+    assert rules.unreadable
+    effective = rules.effective(hass, "light.anything")
+    assert (effective.mode, effective.level) == ("read_only", "unreadable")
+    assert rules.has_rules()
+    with pytest.raises(RulesUnreadableError):
+        await rules.async_set(hass, "domains", "light", "allow")
+    with pytest.raises(RulesUnreadableError):
+        await rules.async_clear()
+
+
+async def test_a_corrupt_copy_without_a_file_is_unreadable_not_empty(hass: HomeAssistant) -> None:
+    """Home Assistant moved a corrupt file aside: the copy must be dealt with before rules start over."""
+    rules, store = await _rules(None)
+    with patch("custom_components.phoenix_mcp.rules._corrupt_copies", return_value=[store.path + ".corrupt.1"]):
+        await rules.async_load(hass)
+    assert rules.unreadable and ".corrupt.1" in rules.unreadable
+    assert store.saves == []
+
+
+async def test_the_real_store_round_trips_through_home_assistant(hass: HomeAssistant, hass_storage: dict) -> None:
+    """The file Phoenix writes is the one it reads back."""
+    rules = await async_load_rules(hass)
+    await rules.async_set(hass, "areas", "garage", "hide")
+    assert hass_storage[RULES_STORAGE_KEY]["data"]["rules"]["areas"] == {"garage": "hide"}
+    again = await async_load_rules(hass)
+    assert again.own_rule("areas", "garage") == "hide"
+    assert again.own_rule("domains", "lock") == "confirm"
+
+
+async def test_a_failed_save_changes_nothing(hass: HomeAssistant) -> None:
+    """Memory keeps the rules on disk when the write fails."""
+    rules, store = await _rules({"rules": {"domains": {"light": "confirm"}}})
+    await rules.async_load(hass)
+    store.fail = True
+    with pytest.raises(RulesSaveError):
+        await rules.async_set(hass, "domains", "light", "hide")
+    with pytest.raises(RulesSaveError):
+        await rules.async_clear()
+    assert rules.own_rule("domains", "light") == "confirm"
+
+
+async def test_setting_a_rule_returns_the_one_it_replaced_and_skips_a_needless_write(hass: HomeAssistant) -> None:
+    """Setting the same rule again writes nothing."""
+    rules, store = await _rules({"rules": {}})
+    await rules.async_load(hass)
+    assert await rules.async_set(hass, "domains", "light", "confirm") is None
+    assert await rules.async_set(hass, "domains", "light", "confirm") == "confirm"
+    assert await rules.async_set(hass, "domains", "light", None) == "confirm"
+    assert len(store.saves) == 2
+    with pytest.raises(ValueError):
+        await rules.async_set(hass, "rooms", "x", "hide")
+    with pytest.raises(ValueError):
+        await rules.async_set(hass, "domains", "light", "prohibited")
+
+
+# -- which rule governs an entity --------------------------------------------
+
+
+async def test_no_rule_anywhere_reads_as_allow(hass: HomeAssistant) -> None:
+    """An entity with nothing on its chain is Allow, from no level."""
+    home = _home(hass)
+    rules, _ = await _rules({"rules": {}})
+    await rules.async_load(hass)
+    effective = rules.effective(hass, home.lamp)
+    assert (effective.mode, effective.level, effective.key) == ("allow", None, None)
+
+
+async def test_the_most_specific_level_decides_from_entity_to_domain(hass: HomeAssistant) -> None:
+    """Each level, removed in turn from the most specific, hands the decision to the next one."""
+    home = _home(hass)
+    rules, _ = await _rules({"rules": {}})
+    await rules.async_load(hass)
+    chain = [
+        ("entities", home.lamp, "hide"),
+        ("devices", home.part, "read_only"),
+        ("devices", home.main, "confirm"),
+        ("areas", home.area, "hide"),
+        ("integrations", "hub", "read_only"),
+        ("domains", "light", "confirm"),
+    ]
+    for level, key, mode in chain:
+        await rules.async_set(hass, level, key, mode)
+    for level, key, mode in chain:
+        effective = rules.effective(hass, home.lamp)
+        assert (effective.level, effective.key, effective.mode) == (level, key, mode)
+        await rules.async_set(hass, level, key, None)
+    assert rules.effective(hass, home.lamp).mode == "allow"
+
+
+async def test_allow_exempts_one_item_from_a_stricter_rule_above_it(hass: HomeAssistant) -> None:
+    """An Allow on a device lifts a Hide on its area for that device only."""
+    home = _home(hass)
+    rules, _ = await _rules({"rules": {}})
+    await rules.async_load(hass)
+    await rules.async_set(hass, "areas", home.area, "hide")
+    await rules.async_set(hass, "devices", home.main, "allow")
+    assert rules.effective(hass, home.lamp).mode == "allow"
+    assert rules.effective(hass, home.fan).mode == "allow"
+    entities = er.async_get(hass)
+    entities.async_update_entity(home.fan, area_id=home.area)
+    assert rules.effective(hass, home.fan).mode == "hide"
+
+
+async def test_an_entity_area_wins_over_its_device_area(hass: HomeAssistant) -> None:
+    """An entity placed in its own area follows that area, not the device's."""
+    home = _home(hass)
+    kitchen = ar.async_get(hass).async_create("Kitchen").id
+    rules, _ = await _rules({"rules": {}})
+    await rules.async_load(hass)
+    await rules.async_set(hass, "areas", home.area, "hide")
+    await rules.async_set(hass, "areas", kitchen, "confirm")
+    assert rules.effective(hass, home.lamp).key == home.area
+    # Core lets only an entity with a name of its own sit in its own area.
+    er.async_get(hass).async_update_entity(home.lamp, name="Lamp", area_id=kitchen)
+    assert (rules.effective(hass, home.lamp).key, rules.effective(hass, home.lamp).mode) == (kitchen, "confirm")
+
+
+async def test_an_entity_rule_follows_a_rename(hass: HomeAssistant) -> None:
+    """Entity rules are stored by registry entry, so a new entity ID keeps the rule."""
+    home = _home(hass)
+    rules, store = await _rules({"rules": {}})
+    await rules.async_load(hass)
+    await rules.async_set(hass, "entities", home.lamp, "hide")
+    entry_id = er.async_get(hass).async_get(home.lamp).id
+    assert store.saves[-1]["rules"]["entities"] == {entry_id: "hide"}
+    er.async_get(hass).async_update_entity(home.lamp, new_entity_id="light.renamed")
+    assert rules.effective(hass, "light.renamed").mode == "hide"
+    assert rules.effective(hass, "LIGHT.RENAMED").key == "light.renamed"
+    assert rules.admin_table(hass)["entities"] == {"light.renamed": "hide"}
+
+
+async def test_an_entity_without_a_registry_entry_is_ruled_by_its_entity_id(hass: HomeAssistant) -> None:
+    """A state-only entity has no device, area or integration, so only its own and its domain's rules apply."""
+    hass.states.async_set("sensor.state_only", "1")
+    rules, _ = await _rules({"rules": {"domains": {"sensor": "confirm"}}})
+    await rules.async_load(hass)
+    assert rules.effective(hass, "sensor.state_only").mode == "confirm"
+    await rules.async_set(hass, "entities", "sensor.state_only", "allow")
+    assert rules.effective(hass, "sensor.state_only").mode == "allow"
+
+
+async def test_has_rules_reports_a_mode_only_where_one_is_set(hass: HomeAssistant) -> None:
+    """The question asked before hiding anything: is there any Hide rule at all."""
+    rules, _ = await _rules({"rules": {"domains": {"lock": "confirm"}}})
+    await rules.async_load(hass)
+    assert rules.has_rules() and rules.has_rules("confirm")
+    assert not rules.has_rules("hide")
+
+
+# -- admin views --------------------------------------------------------------
+
+
+async def _admin(hass: HomeAssistant) -> PhoenixData:
+    rules, _store = await _rules({"rules": {"domains": {"lock": "confirm"}}})
+    await rules.async_load(hass)
+    audit = MagicMock(spec=AuditLog)
+    data = PhoenixData(store=MagicMock(spec=AccessKeyStore), rate_limiter=MagicMock(spec=RateLimiter),
+                       audit=audit, rules=rules, hass=hass)
+    hass.data[DOMAIN] = data
+    return data
+
+
+def _view(cls: type, hass: HomeAssistant) -> Any:
+    view = cls()
+    view.hass = hass
+    return view
+
+
+async def test_admin_sets_lists_and_removes_a_rule_with_an_audit_row_each(hass: HomeAssistant) -> None:
+    """PUT and DELETE change one rule; each records what changed."""
+    home = _home(hass)
+    data = await _admin(hass)
+    rule = _view(PhoenixAdminRuleView, hass)
+    resp = await rule.put(_admin_request(json.dumps({"mode": "hide"}).encode()), level="entities", key=home.lamp)
+    assert resp.status == 200
+    listed = json.loads((await _view(PhoenixAdminRulesView, hass).get(_admin_request())).text)
+    assert listed == {"rules": {"entities": {home.lamp: "hide"}, "devices": {}, "areas": {}, "integrations": {},
+                                "domains": {"lock": "confirm"}}, "unreadable": None}
+    resp = await rule.delete(_admin_request(), level="entities", key=home.lamp)
+    assert resp.status == 200
+    assert data.rules.effective(hass, home.lamp).mode == "allow"
+    payloads = [call.kwargs.get("payload") for call in data.audit.record.call_args_list]
+    assert payloads == [{"changed": {"rule": {"from": None, "to": "hide"}}, "level": "entities", "key": home.lamp},
+                        {"changed": {"rule": {"from": "hide", "to": None}}, "level": "entities", "key": home.lamp}]
+
+
+@pytest.mark.parametrize(("level", "key", "body", "error"), [
+    ("rooms", "kitchen", {"mode": "hide"}, "ruleLevelInvalid"),
+    ("domains", "Light", {"mode": "hide"}, "badDomain"),
+    ("integrations", "bad name", {"mode": "hide"}, "integrationNameInvalid"),
+    ("entities", "not-an-entity", {"mode": "hide"}, "badEntityId"),
+    ("domains", "light", {"mode": "prohibited"}, "ruleModeInvalid"),
+    ("domains", "light", {}, "ruleModeInvalid"),
+])
+async def test_admin_refuses_an_unknown_level_id_or_mode(hass: HomeAssistant, level: str, key: str,
+                                                         body: dict, error: str) -> None:
+    """Nothing malformed reaches the file."""
+    data = await _admin(hass)
+    resp = await _view(PhoenixAdminRuleView, hass).put(_admin_request(json.dumps(body).encode()), level=level, key=key)
+    assert resp.status == 400
+    assert json.loads(resp.text)["message_key"] == f"adminError.{error}"
+    assert data.rules.admin_table(hass)["domains"] == {"lock": "confirm"}
+
+
+async def test_admin_clear_removes_every_rule(hass: HomeAssistant) -> None:
+    """DELETE on the collection leaves no rule, starter rules included."""
+    data = await _admin(hass)
+    resp = await _view(PhoenixAdminRulesView, hass).delete(_admin_request())
+    assert resp.status == 200
+    assert not data.rules.has_rules()
+    assert data.audit.record.call_args.kwargs["payload"] == {"deleted": {"rules": 1}}
+
+
+async def test_admin_changes_are_refused_while_the_file_is_unreadable(hass: HomeAssistant) -> None:
+    """The refusal names why, and nothing is written."""
+    data = await _admin(hass)
+    data.rules.unreadable = "The rules file at x has an invalid shape."
+    resp = await _view(PhoenixAdminRuleView, hass).put(
+        _admin_request(json.dumps({"mode": "allow"}).encode()), level="domains", key="lock")
+    assert resp.status == 503
+    assert json.loads(resp.text)["message_key"] == "adminError.rulesUnreadable"
+    resp = await _view(PhoenixAdminRulesView, hass).delete(_admin_request())
+    assert json.loads(resp.text)["message_key"] == "adminError.rulesUnreadable"
+
+
+async def test_admin_reports_the_rule_that_governs_an_entity_and_where_it_comes_from(hass: HomeAssistant) -> None:
+    """The effective view names the level and key that decided."""
+    home = _home(hass)
+    await _admin(hass)
+    view = _view(PhoenixAdminRuleEffectiveView, hass)
+    body = json.loads((await view.get(_admin_request(query={"entity_id": home.lock}))).text)
+    assert body == {"entity_id": home.lock, "mode": "confirm", "level": "domains", "key": "lock"}
+    resp = await view.get(_admin_request(query={"entity_id": "nope"}))
+    assert resp.status == 400

@@ -2464,7 +2464,11 @@
       "approvalSecretValueMissing": "Saisissez la valeur demandée par cette demande, puis approuvez-la.",
       "approvalSecretValueTooLong": "La valeur est trop longue.",
       "approvalSecretValueControl": "La valeur ne peut pas contenir de sauts de ligne ni d’autres caractères de contrôle.",
-      "approvalTakesNoSecretValue": "Cette demande n’accepte pas de valeur."
+      "approvalTakesNoSecretValue": "Cette demande n’accepte pas de valeur.",
+      "ruleLevelInvalid": "Les règles s'appliquent à un domaine, une intégration, une pièce, un appareil ou une entité.",
+      "ruleModeInvalid": "Choisissez Autoriser, Confirmer, Lecture seule ou Masquer.",
+      "rulesSaveFailed": "La règle n'a pas pu être enregistrée, les règles précédentes s'appliquent donc toujours.",
+      "rulesUnreadable": "Le fichier des règles est illisible, les règles ne peuvent donc pas être modifiées. Consultez le journal de Home Assistant."
     },
     "mesaSuggestion": {
       "baseline_note": " Interdit correspond à la ligne de base intégrée pour ce domaine, le profil rend donc cette intention explicite. Pour autoriser plutôt le contrôle de l'agent soumis à l'approbation de l'administrateur, choisissez Confirmer dans l'Éditeur de profil avant d'enregistrer ; l'approbation s'applique lorsque MESA est appliqué.",

@@ -2127,7 +2127,11 @@
       "approvalSecretValueMissing": "Gib den Wert ein, den diese Anfrage verlangt, und genehmige sie dann.",
       "approvalSecretValueTooLong": "Der Wert ist zu lang.",
       "approvalSecretValueControl": "Der Wert darf keine Zeilenumbrüche oder anderen Steuerzeichen enthalten.",
-      "approvalTakesNoSecretValue": "Diese Anfrage nimmt keinen Wert an."
+      "approvalTakesNoSecretValue": "Diese Anfrage nimmt keinen Wert an.",
+      "ruleLevelInvalid": "Regeln gelten für eine Domäne, eine Integration, einen Bereich, ein Gerät oder eine Entität.",
+      "ruleModeInvalid": "Wähle Erlauben, Bestätigen, Schreibgeschützt oder Ausblenden.",
+      "rulesSaveFailed": "Die Regel konnte nicht gespeichert werden, daher gelten weiter die bisherigen Regeln.",
+      "rulesUnreadable": "Die Regeldatei kann nicht gelesen werden, daher lassen sich die Regeln nicht ändern. Sieh im Home Assistant-Protokoll nach."
     },
     "approvalSummary": {
       "action.optionalReason": "Optionaler Grund",

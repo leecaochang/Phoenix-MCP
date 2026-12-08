@@ -1354,7 +1354,11 @@
       "approvalSecretValueMissing": "このリクエストが求める値を入力してから承認してください。",
       "approvalSecretValueTooLong": "値が長すぎます。",
       "approvalSecretValueControl": "値に改行やその他の制御文字を含めることはできません。",
-      "approvalTakesNoSecretValue": "このリクエストは値を受け付けません。"
+      "approvalTakesNoSecretValue": "このリクエストは値を受け付けません。",
+      "ruleLevelInvalid": "ルールはドメイン、統合、エリア、デバイス、エンティティに設定します。",
+      "ruleModeInvalid": "許可、確認、読み取り専用、非表示のいずれかを選択してください。",
+      "rulesSaveFailed": "ルールを保存できなかったため、以前のルールが引き続き適用されます。",
+      "rulesUnreadable": "ルールファイルを読み取れないため、ルールを変更できません。Home Assistant のログを確認してください。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",

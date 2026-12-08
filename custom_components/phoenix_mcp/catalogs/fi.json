@@ -457,7 +457,11 @@
       "approvalSecretValueMissing": "Anna arvo, jota tämä pyyntö pyytää, ja hyväksy se sitten.",
       "approvalSecretValueTooLong": "Arvo on liian pitkä.",
       "approvalSecretValueControl": "Arvo ei voi sisältää rivinvaihtoja tai muita ohjausmerkkejä.",
-      "approvalTakesNoSecretValue": "Tämä pyyntö ei ota arvoa."
+      "approvalTakesNoSecretValue": "Tämä pyyntö ei ota arvoa.",
+      "ruleLevelInvalid": "Säännöt asetetaan toimialueelle, integraatiolle, alueelle, laitteelle tai kohteelle.",
+      "ruleModeInvalid": "Valitse Salli, Vahvista, Vain luku tai Piilota.",
+      "rulesSaveFailed": "Sääntöä ei voitu tallentaa, joten aiemmat säännöt ovat yhä voimassa.",
+      "rulesUnreadable": "Sääntötiedostoa ei voi lukea, joten sääntöjä ei voi muuttaa. Tarkista Home Assistantin loki."
     },
     "agentchat": {
       "accessKey": "Käyttöavain",

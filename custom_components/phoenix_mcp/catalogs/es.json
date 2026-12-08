@@ -1443,7 +1443,11 @@
       "approvalSecretValueMissing": "Introduce el valor que pide esta solicitud y luego apruébala.",
       "approvalSecretValueTooLong": "El valor es demasiado largo.",
       "approvalSecretValueControl": "El valor no puede contener saltos de línea ni otros caracteres de control.",
-      "approvalTakesNoSecretValue": "Esta solicitud no admite un valor."
+      "approvalTakesNoSecretValue": "Esta solicitud no admite un valor.",
+      "ruleLevelInvalid": "Las reglas se aplican a un dominio, una integración, un área, un dispositivo o una entidad.",
+      "ruleModeInvalid": "Elige Permitir, Confirmar, Solo lectura u Ocultar.",
+      "rulesSaveFailed": "No se pudo guardar la regla, así que siguen vigentes las reglas anteriores.",
+      "rulesUnreadable": "No se puede leer el archivo de reglas, así que las reglas no se pueden cambiar. Revisa el registro de Home Assistant."
     },
     "accessKeys": {
       "announceAllHelp": "Anuncia todas las herramientas, incluso las inutilizables, para solucionar problemas. Consume más tokens y las claves Home Companion no pueden usarlo.",

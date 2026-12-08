@@ -95,7 +95,7 @@ _SETUP_MODULES = (
     "llm.accounts",
     "log_read", "logger_control", "mcp_transport", "mesa", "mesa_audit", "mesa_core", "oauth_views",
     "mesa_suggestions", "oauth_grants", "panel", "recovery_storage", "redaction", "routing.decision_budget",
-    "routing.routing_statistics", "sensor", "skill_view", "template_sandbox", "tool_registration",
+    "routing.routing_statistics", "rules", "sensor", "skill_view", "template_sandbox", "tool_registration",
     "tools.calendar", "voice_agent", "ws_dispatch",
 )
 
@@ -435,6 +435,9 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
         hass, OAUTH_GRANTS_STORAGE_VERSION, OAUTH_GRANTS_STORAGE_KEY, private=True, atomic_writes=True))
     await oauth_grants.async_load()
 
+    from .rules import async_load_rules
+    rules = await async_load_rules(hass)
+
     from .tools.calendar import CalendarWriteJournal
     calendar_writes = CalendarWriteJournal(hass)
     try:
@@ -458,6 +461,7 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
         calendar_writes=calendar_writes,
         oauth_grants=oauth_grants,
         health=health,
+        rules=rules,
     )
     hass.data[_DURABLE_STATE_KEY] = state
 
@@ -497,6 +501,7 @@ async def _async_build_runtime(hass: HomeAssistant) -> tuple[PhoenixData, Durabl
         card_catalog=state.card_catalog,
         oauth_grants=state.oauth_grants,
         health_store=state.health,
+        rules=state.rules,
         approvals_in_progress=state.approvals_in_progress,
         ready=False,
     )

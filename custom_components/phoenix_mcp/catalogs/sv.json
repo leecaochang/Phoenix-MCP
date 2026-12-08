@@ -457,7 +457,11 @@
       "approvalSecretValueMissing": "Ange värdet som begäran ber om och godkänn den sedan.",
       "approvalSecretValueTooLong": "Värdet är för långt.",
       "approvalSecretValueControl": "Värdet får inte innehålla radbrytningar eller andra kontrolltecken.",
-      "approvalTakesNoSecretValue": "Den här begäran tar inte emot något värde."
+      "approvalTakesNoSecretValue": "Den här begäran tar inte emot något värde.",
+      "ruleLevelInvalid": "Regler anges för en domän, integration, ett område, en enhet eller en entitet.",
+      "ruleModeInvalid": "Välj Tillåt, Bekräfta, Skrivskyddad eller Dölj.",
+      "rulesSaveFailed": "Regeln kunde inte sparas, så de tidigare reglerna gäller fortfarande.",
+      "rulesUnreadable": "Regelfilen kan inte läsas, så reglerna kan inte ändras. Kontrollera Home Assistant-loggen."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
