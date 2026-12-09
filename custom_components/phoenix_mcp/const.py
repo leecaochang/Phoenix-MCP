@@ -41,6 +41,8 @@ CALENDAR_EVENT_MAX_BYTES = 32768
 CALENDAR_RESULT_MAX_BYTES = 1048576
 
 PROXY_TIMEOUT_SECONDS = 30
+# How long a player that could not start a stream is refused another one before anything is sent.
+STREAM_FAILURE_MEMORY_SECONDS = 3600
 # create_backup holds the request until Home Assistant reports the backup finished,
 # so the result can say where it landed and what failed. A configuration-only
 # backup fits; one with add-ons can run longer and is then reported as started.

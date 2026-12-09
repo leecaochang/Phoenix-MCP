@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.components.media_player import BrowseMedia, MediaClass, MediaPlayerEntityFeature, SearchMedia
@@ -353,3 +354,18 @@ async def test_a_camera_stream_is_not_played_without_camera_access_as_call_servi
         "targets": [{"kind": "entity", "ids": [entity_id]}]}, key, hass, MagicMock())
     assert outcome == "denied", content
     assert player.plays == []
+
+
+async def test_a_stream_that_never_starts_is_reported_and_remembered(hass, player):
+    player.add("kitchen", PLAIN)
+
+    async def hang(call):
+        await asyncio.sleep(30)
+
+    hass.services.async_register("media_player", "play_media", hang)
+    arguments = {"name": "Kitchen", "search_query": "https://radio.example/live"}
+    with patch("custom_components.phoenix_mcp.tools.native.PROXY_TIMEOUT_SECONDS", 0.05):
+        first = await _call_tool(TOOL, arguments, _access_key(), hass, MagicMock())
+        second = await _call_tool(TOOL, arguments, _access_key(), hass, MagicMock())
+    assert isinstance(first[0], RefusedBeforeWrite) and "nothing is playing" in first[0]["content"][0]["text"]
+    assert isinstance(second[0], RefusedBeforeWrite) and "could not start a stream" in second[0]["content"][0]["text"]

@@ -10,6 +10,7 @@ from contextvars import ContextVar
 import dataclasses
 import functools
 from datetime import datetime, tzinfo
+import itertools
 import json
 import logging
 import re
@@ -22,7 +23,7 @@ from homeassistant.util.dt import utcnow
 
 from .access_key_store import AccessKeyRecord, is_health
 from .view_base import _err
-from .agent_recovery import recovery_turn, RecoveryRequired, tool_is_read_only
+from .agent_recovery import call_is_read_only, recovery_turn, RecoveryRequired, tool_is_read_only
 from .agent_dispatch import dispatch_agent_tool
 from .approvals import (
     async_update_approval_status, audit_closed_approvals, dismiss_approval_notification,
@@ -1155,8 +1156,11 @@ async def _stream_turn_resilient(
                     if rate_wait:
                         assert remaining is not None and floor is not None
                         wait = min(max(wait, floor, rate_backoff * 2), remaining)
+                    # A response that ended with nothing in it ran no tool, so resending it is safe after
+                    # reads, never after a write.
+                    resendable = not dispatch_started or (ev.get("code") == "provider_incomplete" and not write_started)
                     if (etype == EV_ERROR and not produced and ev.get("retryable") and not cancel.is_set()
-                            and (rate_wait or (not dispatch_started and loop_time() + wait < deadline
+                            and (rate_wait or (resendable and loop_time() + wait < deadline
                                                and attempt < _CONNECT_RETRY_MAX_ATTEMPTS))):
                         retry = True
                         backoff = wait
@@ -1617,7 +1621,7 @@ async def _run_tool_batch(
         nonlocal human_resolved, stop_turn, authority_lost, write_started, write_ran
         nonlocal outcome_unknown, unknown_reason
         tc, name, args, dispatch_request_id = call.tc, call.name, call.args, call.request_id
-        write_started = write_started or not tool_is_read_only(name)
+        write_started = write_started or not call_is_read_only(name, args)
         if call.task is not None and call.task.cancelled():
             stop_turn = True
             results.append({"tool_use_id": tc.get("id"), "tool_name": name,
@@ -1714,7 +1718,7 @@ async def _run_tool_batch(
             if status in (STATUS_APPROVED, STATUS_REJECTED) or refused:
                 human_resolved = True
         else:
-            write_ran = write_ran or not tool_is_read_only(name)
+            write_ran = write_ran or not call_is_read_only(name, args)
         is_error = bool(result.get("isError"))
         content = result.get("content", [])
         text = _agentcli_add_local_time_fields(
@@ -1930,6 +1934,8 @@ class _HeadlessRun:
     write_started: bool = False
     format_corrections: int = 0
     report_only: bool = False
+    # One round past ``max_iterations``, granted when the last one answered nothing.
+    extra_rounds: int = 0
     stop_reason: str = "end_turn"
 
 
@@ -2171,6 +2177,13 @@ def _refuse_final_round_tools(run: _HeadlessRun, tool_calls: list[dict]) -> _Hea
     return _HeadlessTurnResult("", run.review_urls, outcome=TURN_EXHAUSTED)
 
 
+_FINAL_REPORT_CORRECTION = (
+    'Your final report did not pass validation. Return exactly one JSON object '
+    'with status and a nonempty message; an answer already written belongs in message. For a count, copy the unchanged server-provided read_answer reference '
+    'from the received search result. Do not invent a count or source index. '
+    'Do not repeat discovery or run a control. Keep the original task and restrictions unchanged.')
+
+
 def _retry_invalid_read_report(run: _HeadlessRun, iteration: int) -> bool:
     """Spend a correction on a read answer that failed validation; False when the answer stands."""
     if (not run.write_started and invalid_read_report(run.access_key, run.final_text)
@@ -2178,14 +2191,31 @@ def _retry_invalid_read_report(run: _HeadlessRun, iteration: int) -> bool:
             and iteration < run.max_iterations - 1):
         run.format_corrections += 1
         run.report_only = True
-        run.messages.append({'role': 'user', 'content': (
-            'Your final report did not pass validation. Return exactly one JSON object '
-            'with status and a nonempty message; an answer already written belongs in message. For a count, copy the unchanged server-provided read_answer reference '
-            'from the received search result. Do not invent a count or source index. '
-            'Do not repeat discovery or run a control. Keep the original task and restrictions unchanged.')})
+        run.messages.append({'role': 'user', 'content': _FINAL_REPORT_CORRECTION})
         run.final_text = ''
         return True
     return False
+
+
+def _retry_empty_final_report(run: _HeadlessRun, iteration: int) -> bool:
+    """Grant one tools-free round to a read-only turn whose last round answered nothing.
+
+    The reserved final round leaves no round for the format correction, so an empty reply there
+    would end the turn with nothing to report. One per turn, whatever corrections were spent before.
+    """
+    if (internal_turn(run.access_key) and not run.write_started and not run.final_text.strip()
+            and run.extra_rounds == 0 and iteration >= run.max_iterations - 1):
+        # Its own budget: a malformed call corrected earlier does not take this round away.
+        run.extra_rounds = 1
+        run.report_only = True
+        run.messages.append({'role': 'user', 'content': _FINAL_REPORT_CORRECTION})
+        return True
+    return False
+
+
+def _is_empty_assistant(message: dict) -> bool:
+    """Whether a reply held nothing a provider accepts back in history: no text and no calls."""
+    return not message.get("content") and not message.get("tool_calls")
 
 
 def _refuse_invalid_proposals(
@@ -2279,7 +2309,7 @@ async def _settle_headless_call(
     """
     tc, name, dispatch_access_key, dispatch_request_id = call.tc, call.name, call.access_key, call.request_id
     run.dispatch_started = True
-    run.write_started = run.write_started or not tool_is_read_only(name)
+    run.write_started = run.write_started or not call_is_read_only(name, call.args)
     try:
         resp_msg, _m, _r, outcome = call.task.result() if call.task is not None else await _dispatch_headless(run, call)
     except RecoveryRequired:
@@ -2496,7 +2526,9 @@ async def _run_headless_turn(
         deadline=None if turn_seconds is None else asyncio.get_running_loop().time() + turn_seconds,
     )
 
-    for iteration in range(max_iterations):
+    for iteration in itertools.count():
+        if iteration >= max_iterations + run.extra_rounds:
+            break
         final_round = response_only or run.report_only or (reserve_final_round and iteration == max_iterations - 1)
         # A provider that binds replayed reasoning to the prefix gets the closing instruction
         # after the history instead, with the same tools and tool calls switched off. Only
@@ -2543,7 +2575,8 @@ async def _run_headless_turn(
                     run.final_text, run.review_urls, outcome=TURN_OUTPUT_LIMIT,
                     focus_declined=run.focus_declined,
                 )
-            provider.append_assistant(run.messages, model.assistant_msg)
+            if model.tool_calls or not _is_empty_assistant(model.assistant_msg):
+                provider.append_assistant(run.messages, model.assistant_msg)
             run.turn_output_bytes = prospective
         if final_round and model.tool_calls:
             return _refuse_final_round_tools(run, model.tool_calls)
@@ -2551,7 +2584,7 @@ async def _run_headless_turn(
             # Anthropic paused its own tool search; sending the conversation back lets it go on.
             continue
         if run.stop_reason != "tool_use":
-            if _retry_invalid_read_report(run, iteration):
+            if _retry_invalid_read_report(run, iteration) or _retry_empty_final_report(run, iteration):
                 continue
             run.exhausted = False
             break

@@ -6,7 +6,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .agent_recovery import NotDispatched, RecoveryRequired, _journal_tool_name, tool_is_read_only
+from .agent_recovery import NotDispatched, RecoveryRequired, _journal_tool_name, call_is_read_only
 from .tool_common import RefusedBeforeWrite, ReportedFailure, _tool_error
 
 
@@ -25,7 +25,7 @@ async def dispatch_agent_tool(
     # Unknown names are refused before a handler can run. Do not turn a model
     # typo into a durable claim that an action might have reached HA.
     write = (name != "home_request" and _journal_tool_name(name) != "unknown_tool"
-             and not tool_is_read_only(name))
+             and not call_is_read_only(name, arguments))
     try:
         if write:
             await recovery.reconcile(data.store, access_key.id)

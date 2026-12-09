@@ -12,7 +12,7 @@ import voluptuous as vol
 
 from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.exceptions import (
-    HomeAssistantError, ServiceNotFound, ServiceValidationError, Unauthorized,
+    HomeAssistantError, ServiceNotFound, ServiceNotSupported, ServiceValidationError, Unauthorized,
 )
 
 from ..access_key_store import AccessKeyRecord
@@ -26,6 +26,7 @@ from ..const import (
     UPDATE_MESSAGE_MAX_CHARS, UPDATE_MESSAGES_MAX_ENTITIES, UPDATE_MESSAGES_SECONDS, UPDATE_NOTES_MAX_CHARS,
 )
 from ..data import PhoenixData
+from . import media_streams
 from ..helpers import (
     service_not_found_hint as _service_not_found_hint, validation_error_message as _validation_error_message,
 )
@@ -575,6 +576,9 @@ async def _execute_call_service(
                                              access_key, hass):
         return _tool_refused_before_write(picture[0]), picture[1], resource
 
+    if stream_refusal := media_streams.refusal(hass, domain, service, service_data, permitted_entities):
+        return _tool_refused_before_write(stream_refusal), "invalid_request", resource
+
     # A stored script, automation or scene runs as Home Assistant, so the guardrails judge what its
     # steps call now, beside the targets: all or nothing, and an approval binds both.
     stored_steps, body_refusal = await stored_body_entities(hass, domain, service, permitted_entities)
@@ -681,6 +685,8 @@ async def _execute_call_service(
                 **service_context,
             )
     except asyncio.TimeoutError:
+        if never_started := media_streams.settle_timeout(hass, domain, service, service_data, permitted_entities):
+            return _tool_refused_before_write(never_started), "invalid_request", resource
         return (
             _tool_success(json.dumps({
                 "success": True,
@@ -704,6 +710,10 @@ async def _execute_call_service(
         if hint is not None:
             return _tool_error(hint[0]), "invalid_request", resource
         return _tool_error("Forbidden."), "denied", resource
+    except ServiceNotSupported as err:
+        # Raised while Home Assistant picks the targets, before any entity runs the action, so
+        # nothing was written and the model can try another entity or action.
+        return _tool_refused_before_write(_validation_error_message(err)), "invalid_request", resource
     except ServiceValidationError as err:
         # The access key already holds WRITE on this entity and invoked a real service;
         # a validation error is about the caller's own argument (e.g. an
@@ -728,6 +738,8 @@ async def _execute_call_service(
     except Unauthorized:
         return _tool_error("Forbidden."), "denied", resource
     except HomeAssistantError as err:
+        if unsupported := media_streams.refused_stream(hass, domain, service, service_data, permitted_entities, err):
+            return _tool_refused_before_write(unsupported), "invalid_request", resource
         # A scene, script or automation runs other entities' actions, so its failure can name
         # what this key cannot read.
         failure = _service_failure(err, domain, service, access_key, hass, detail=domain not in PRIMARY_ENTITY_DOMAINS,

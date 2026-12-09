@@ -19,7 +19,7 @@ from types import SimpleNamespace
 from typing import Any, NamedTuple
 
 import voluptuous as vol
-from homeassistant.exceptions import HomeAssistantError, ServiceNotFound, ServiceValidationError, Unauthorized
+from homeassistant.exceptions import HomeAssistantError, ServiceNotFound, ServiceNotSupported, ServiceValidationError, Unauthorized
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
@@ -33,6 +33,7 @@ from ..const import (
     APPROVAL_TARGETS_KEY,
 )
 from ..data import PhoenixData
+from . import media_streams
 from ..device_semantics import device_registry_snapshot, effective_entity_area_id, readable_entity_aliases
 from ..household_authority import household_service_kwargs
 from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
@@ -394,6 +395,8 @@ async def _tool_intent_action(
     if gate.response is not None:
         return gate.response
     entities = gate.entities
+    if stream_refusal := media_streams.refusal(hass, service_domain, service_name, service_data, entities):
+        return _tool_refused_before_write(stream_refusal), "invalid_request", tool_name
 
     call_data = dict(service_data)
     call_data["entity_id"] = entities
@@ -410,6 +413,8 @@ async def _tool_intent_action(
                 **household_service_kwargs(hass, service_domain, service_name),
             )
     except asyncio.TimeoutError:
+        if never_started := media_streams.settle_timeout(hass, service_domain, service_name, service_data, entities):
+            return _tool_refused_before_write(never_started), "invalid_request", tool_name
         return (
             _tool_success(json.dumps({"success": True, "partial": True, "message": "Action dispatched."})),
             "allowed",
@@ -417,6 +422,9 @@ async def _tool_intent_action(
         )
     except ServiceNotFound:
         return _tool_error("Service call failed."), "denied", tool_name
+    except ServiceNotSupported as err:
+        # Raised before any entity runs the action, so nothing was written.
+        return _tool_refused_before_write(_validation_error_message(err)), "invalid_request", tool_name
     except ServiceValidationError as err:
         # Safe to surface: the entities are already WRITE-permitted and the error
         # is about the caller's own argument value, not hidden state. Lets the
@@ -431,6 +439,8 @@ async def _tool_intent_action(
     except Unauthorized:
         return _tool_error("Service call failed."), "denied", tool_name
     except HomeAssistantError as err:
+        if unsupported := media_streams.refused_stream(hass, service_domain, service_name, service_data, entities, err):
+            return _tool_refused_before_write(unsupported), "invalid_request", tool_name
         # A native tool passes no reason on; the call was still sent and may have applied.
         return _service_failure(err, service_domain, service_name, access_key, hass, detail=False), "invalid_request", tool_name
     except AuthorityChangedError:

@@ -2,20 +2,22 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
+from unittest.mock import patch
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized
+from homeassistant.exceptions import HomeAssistantError, ServiceNotSupported, ServiceValidationError, Unauthorized
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.const import SERVICE_FAILURE_TEXT_MAX
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.tool_common import ReportedFailure, UncertainOutcome
+from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite, ReportedFailure, UncertainOutcome
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 
 
@@ -155,3 +157,80 @@ async def test_a_name_given_to_play_media_points_to_the_search_tool(hass, conten
 
 async def test_another_failed_service_gets_no_search_hint(hass):
     assert "HassMediaSearchAndPlay" not in _message(await _failing_call(hass, "light", "turn_on", _LibraryError("down")))
+
+
+async def test_an_action_the_entity_does_not_support_changed_nothing(hass):
+    """Home Assistant raises it while choosing targets, before any entity runs, so no barrier is held."""
+    entity_id = _entity(hass, "media_player")
+    error = ServiceNotSupported("media_player", "search_media", entity_id)
+    content, outcome, _ = await _failing_call(hass, "media_player", "search_media", error)
+    assert outcome == "invalid_request" and isinstance(content, RefusedBeforeWrite)
+    assert "does not support action" in content["content"][0]["text"]
+
+
+_RADIO = {"media_content_id": "media-source://radio_browser/abc", "media_content_type": "audio/mpeg"}
+
+
+async def _stream_call(hass, side_effect, key=None, entity_id=None):
+    entity_id = entity_id or _entity(hass, "media_player")
+    if not hass.services.has_service("media_player", "play_media"):
+        hass.services.async_register("media_player", "play_media", side_effect)
+    key = key or _key(entity_id)
+    arguments = {"service": {"domain": "media_player", "name": "play_media", "data": _RADIO},
+                 "targets": [{"kind": "entity", "ids": [entity_id]}]}
+    return entity_id, key, await _call_tool("call_service", arguments, key, hass, _data())
+
+
+async def test_a_stream_the_player_refuses_is_a_plain_refusal_and_remembered(hass):
+    refused = AsyncMock(side_effect=HomeAssistantError("Streaming the requested media is not supported"))
+    entity_id, key, first = await _stream_call(hass, refused)
+    assert first[1] == "invalid_request" and isinstance(first[0], RefusedBeforeWrite)
+    assert "another player" in first[0]["content"][0]["text"]
+    # The next try is refused before anything is sent.
+    refused.reset_mock()
+    _, _, second = await _stream_call(hass, refused, key, entity_id)
+    assert isinstance(second[0], RefusedBeforeWrite) and "could not start a stream" in second[0]["content"][0]["text"]
+    refused.assert_not_awaited()
+
+
+async def test_a_stream_that_never_starts_is_cancelled_and_reported_as_not_playing(hass):
+    async def hang(call):
+        await asyncio.sleep(30)
+
+    with patch("custom_components.phoenix_mcp.tools.service.PROXY_TIMEOUT_SECONDS", 0.05):
+        entity_id, key, result = await _stream_call(hass, hang)
+        assert result[1] == "invalid_request" and isinstance(result[0], RefusedBeforeWrite)
+        assert "nothing is playing" in result[0]["content"][0]["text"]
+        _, _, again = await _stream_call(hass, hang, key, entity_id)
+    assert "could not start a stream" in again[0]["content"][0]["text"]
+
+
+async def test_a_play_that_reached_playing_before_the_timeout_keeps_the_dispatched_answer(hass):
+    entity_id = _entity(hass, "media_player")
+
+    async def start_then_hang(call):
+        hass.states.async_set(entity_id, "playing")
+        await asyncio.sleep(30)
+
+    with patch("custom_components.phoenix_mcp.tools.service.PROXY_TIMEOUT_SECONDS", 0.05):
+        _, _, result = await _stream_call(hass, start_then_hang, entity_id=entity_id)
+    body = json.loads(result[0]["content"][0]["text"])
+    assert body["partial"] is True and result[1] == "allowed"
+
+
+async def test_a_file_play_that_hangs_is_not_remembered_as_a_stream_failure(hass):
+    entity_id = _entity(hass, "media_player")
+
+    async def hang(call):
+        await asyncio.sleep(30)
+
+    arguments = {"service": {"domain": "media_player", "name": "play_media",
+                             "data": {"media_content_id": "media-source://media_source/local/a.mp3",
+                                      "media_content_type": "audio/mpeg"}},
+                 "targets": [{"kind": "entity", "ids": [entity_id]}]}
+    hass.services.async_register("media_player", "play_media", hang)
+    with patch("custom_components.phoenix_mcp.tools.service.PROXY_TIMEOUT_SECONDS", 0.05):
+        await _call_tool("call_service", arguments, _key(entity_id), hass, _data())
+        _, _, radio = await _stream_call(hass, hang, entity_id=entity_id, key=_key(entity_id))
+    assert "could not start a stream" not in radio[0]["content"][0]["text"]
+

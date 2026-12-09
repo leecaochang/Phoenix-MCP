@@ -378,3 +378,24 @@ def tool_is_read_only(name: str) -> bool:
     canonical = _NATIVE_TOOL_NAMES.get(name, name)
     return _TOOL_ANNOTATIONS.get(canonical, {}).get("readOnlyHint") is True
 
+
+
+# Services that only return data about a player, so a call to one leaves nothing to reconcile.
+_READ_ONLY_SERVICES = frozenset({("media_player", "browse_media"), ("media_player", "search_media")})
+
+
+def call_is_read_only(name: str, arguments: Any) -> bool:
+    """Whether this call changes nothing: a read-only tool, or call_service on a data-only service.
+
+    Only the server's own list of services counts, read from either argument shape call_service takes.
+    """
+    if tool_is_read_only(name):
+        return True
+    if name != "call_service" or not isinstance(arguments, dict):
+        return False
+    service = arguments.get("service")
+    if isinstance(service, dict):
+        pair = (service.get("domain"), service.get("name"))
+    else:
+        pair = (arguments.get("domain"), service)
+    return all(isinstance(part, str) for part in pair) and pair in _READ_ONLY_SERVICES

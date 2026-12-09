@@ -225,6 +225,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     "homeassistant.exceptions": {
         "HomeAssistantError": "0.0.0",
         "ServiceNotFound": "0.0.0",
+        "ServiceNotSupported": "0.0.0",
         "ServiceValidationError": "0.0.0",
         "TemplateError": "0.0.0",
         "Unauthorized": "0.0.0",

@@ -473,6 +473,10 @@ class ClaudeProvider:
             raise _ProviderResponseError(code, retryable=retryable)
         if stop_reason not in ("end_turn", "tool_use", "max_tokens", "stop_sequence", "pause_turn"):
             raise _ProviderResponseError()
+        if not blocks and stop_reason in ("end_turn", "tool_use"):
+            # A 200 that carries no content block at all, which the model sometimes sends after a
+            # tool result. Resending the same request is safe and usually answers.
+            raise _ProviderResponseError("provider_incomplete", retryable=True)
         if stop_reason == "tool_use" and not parsed_tools:
             raise _ProviderResponseError()
         if parsed_tools and stop_reason != "tool_use":

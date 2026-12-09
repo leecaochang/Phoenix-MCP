@@ -9,7 +9,7 @@ import pytest
 
 from custom_components.phoenix_mcp.agent_dispatch import dispatch_agent_tool
 from custom_components.phoenix_mcp.agent_recovery import (
-    AgentRecovery, RecoveryRequired, recovery_turn, tool_is_read_only,
+    AgentRecovery, RecoveryRequired, call_is_read_only, recovery_turn, tool_is_read_only,
 )
 from tests.runtime_fixtures import patch_readers
 
@@ -569,3 +569,43 @@ async def test_a_successful_turn_is_untouched_by_the_release():
 
     await ok(None, data)
     assert recovery.admin_records() == [] and not recovery.needs_attention("access_key")
+
+
+@pytest.mark.parametrize(("arguments", "expected"), [
+    ({"service": {"domain": "media_player", "name": "browse_media"}}, True),
+    ({"service": {"domain": "media_player", "name": "search_media", "data": {"search_query": "x"}}}, True),
+    ({"domain": "media_player", "service": "browse_media"}, True),
+    ({"service": {"domain": "media_player", "name": "play_media"}}, False),
+    ({"service": {"domain": "light", "name": "browse_media"}}, False),
+    ({"service": ["media_player", "browse_media"]}, False),
+    ({}, False),
+    (None, False),
+])
+def test_call_service_on_a_data_only_service_is_read_only(arguments, expected):
+    assert call_is_read_only("call_service", arguments) is expected
+
+
+def test_only_call_service_borrows_the_service_list():
+    args = {"service": {"domain": "media_player", "name": "browse_media"}}
+    assert not call_is_read_only("intent__HassTurnOn", args)
+    assert call_is_read_only("get_state", None)
+
+
+@pytest.mark.asyncio
+async def test_a_data_only_service_leaves_no_record_and_a_play_does(hass):
+    recovery = AgentRecovery(Disk())
+    data = SimpleNamespace(agent_recovery=recovery, store=SimpleNamespace(get_pending_approvals=lambda: []))
+    seen = {}
+
+    async def dispatch(*args, **kwargs):
+        seen["records"] = len(recovery.records("access_key"))
+        return {"result": {"content": [], "isError": False}}, "call_service", "call_service", "allowed"
+
+    common = dict(hass=hass, data=data, access_key=SimpleNamespace(id="access_key"), name="call_service",
+                  tool_id="t", client_ip="agentcli", base_url="http://example")
+    await dispatch_agent_tool(dispatch, arguments={"service": {"domain": "media_player", "name": "browse_media"}},
+                              request_id="browse", **common)
+    assert seen["records"] == 0
+    await dispatch_agent_tool(dispatch, arguments={"service": {"domain": "media_player", "name": "play_media"}},
+                              request_id="play", **common)
+    assert seen["records"] == 1

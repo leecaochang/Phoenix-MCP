@@ -6843,9 +6843,27 @@ def test_tool_images_follow_every_tool_message():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("stop_reason", ["end_turn", "tool_use"])
+async def test_claude_response_without_any_content_is_a_retryable_incomplete(stop_reason):
+    body = _claude_sse(
+        {"type": "message_start", "message": {"usage": {"input_tokens": 1}}},
+        {"type": "message_delta", "delta": {"stop_reason": stop_reason}, "usage": {"output_tokens": 0}},
+        {"type": "message_stop"},
+    )
+    provider = ClaudeProvider(ProviderConfig(kind="claude", model="claude-x", base_url="https://a", api_key="k"))
+    events = await _collect(provider.stream_turn(_SeqSession(_FakeResp(200, body)), system_prompt="s", messages=[],
+                                                  tools=[], options={}))
+    assert events[-1]["type"] == llm_base.EV_ERROR
+    assert (events[-1]["code"], events[-1]["retryable"]) == ("provider_incomplete", True)
+
+
+@pytest.mark.asyncio
 async def test_claude_output_cap_falls_back_for_a_smaller_model():
     ok = _claude_sse(
         {"type": "message_start", "message": {"usage": {"input_tokens": 1}}},
+        {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+        {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "ok"}},
+        {"type": "content_block_stop", "index": 0},
         {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 1}},
         {"type": "message_stop"},
     )

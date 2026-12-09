@@ -551,6 +551,91 @@ async def test_a_read_report_with_no_round_left_stands(hass: HomeAssistant, comp
     assert result.text == "Done." and provider.requests == 1
 
 
+def _empty_response() -> dict:
+    return {"type": llm_base.EV_ERROR, "status": 200, "code": "provider_incomplete", "retryable": True,
+            "message": "The provider response ended without a complete message."}
+
+
+async def test_an_empty_response_after_a_read_is_sent_again(hass: HomeAssistant):
+    provider = _Provider([_tool("get_state"), _done("tool_use", [{"type": "tool_use"}])], [_empty_response()],
+                         [_text("Done."), _done()])
+    with patch.object(agent_turn, "dispatch_agent_tool", _answered()), \
+            patch.object(agent_turn, "_CONNECT_RETRY_BACKOFF_SECONDS", 0):
+        result = await _run(hass, _data(), provider, max_iterations=3)
+    assert (result.outcome, result.text, provider.requests) == (agent_turn.TURN_OK, "Done.", 3)
+    # The same request goes again: no correction text is added to the history.
+    assert not any(message.get("role") == "user" and "malformed" in str(message.get("content")) for message in provider.sent)
+
+
+async def test_an_empty_response_after_a_write_is_not_sent_again(hass: HomeAssistant):
+    provider = _Provider([_tool("call_service"), _done("tool_use", [{"type": "tool_use"}])], [_empty_response()],
+                         [_text("unused"), _done()])
+    with patch.object(agent_turn, "dispatch_agent_tool", _answered()), \
+            patch.object(agent_turn, "_CONNECT_RETRY_BACKOFF_SECONDS", 0):
+        result = await _run(hass, _data(), provider, max_iterations=3)
+    assert result.outcome == agent_turn.TURN_OUTCOME_UNKNOWN and provider.requests == 2
+
+
+async def test_an_empty_response_is_sent_again_only_a_few_times(hass: HomeAssistant):
+    provider = _Provider([_tool("get_state"), _done("tool_use", [{"type": "tool_use"}])], *[[_empty_response()]] * 3,
+                         [_text("unused"), _done()])
+    with patch.object(agent_turn, "dispatch_agent_tool", _answered()), \
+            patch.object(agent_turn, "_CONNECT_RETRY_BACKOFF_SECONDS", 0):
+        result = await _run(hass, _data(), provider, max_iterations=3)
+    assert result.outcome == agent_turn.TURN_PROVIDER_ERROR and provider.requests == 4
+
+
+async def test_an_empty_reply_in_the_last_round_gets_one_more_tools_free_round(hass: HomeAssistant, companion_turn):
+    answer = json.dumps({"status": "completed", "message": "44 lights."})
+    provider = _Provider([_tool("get_state"), _done("tool_use", [{"type": "tool_use"}])], [_done()],
+                         [_text(answer), _done()])
+    with patch.object(agent_turn, "dispatch_agent_tool", _answered()):
+        result = await _run(hass, _data(), provider, max_iterations=2, reserve_final_round=True)
+    assert (result.outcome, result.text, provider.requests) == (agent_turn.TURN_OK, answer, 3)
+    # The empty reply is not replayed as history, and the retry sends no tools.
+    assert [message for message in provider.sent if message.get("role") == "assistant" and not message["content"]] == []
+    assert provider.declared[1:] == [[], []]
+    assert provider.systems[2].endswith(agent_turn._FINAL_ROUND_SYSTEM)
+
+
+async def test_an_empty_reply_is_retried_after_a_malformed_call_was_corrected(hass: HomeAssistant, companion_turn):
+    answer = json.dumps({"status": "completed", "message": "44 lights."})
+    provider = _Provider([_tool("get_state"), _done("tool_use", [{"type": "tool_use"}])], [_format_error()],
+                         [_tool("get_state", "again"), _done("tool_use", [{"type": "tool_use"}])], [_done()],
+                         [_text(answer), _done()])
+    with patch.object(agent_turn, "dispatch_agent_tool", _answered()):
+        result = await _run(hass, _data(), provider, max_iterations=4, reserve_final_round=True)
+    assert (result.outcome, result.text, provider.requests) == (agent_turn.TURN_OK, answer, 5)
+
+
+async def test_an_empty_reply_is_retried_only_once(hass: HomeAssistant, companion_turn):
+    provider = _Provider([_tool("get_state"), _done("tool_use")], [_done()], [_done()], [_text("unused"), _done()])
+    with patch.object(agent_turn, "dispatch_agent_tool", _answered()):
+        result = await _run(hass, _data(), provider, max_iterations=2, reserve_final_round=True)
+    assert result.text == "" and provider.requests == 3
+
+
+async def test_an_empty_reply_after_a_write_is_not_retried(hass: HomeAssistant, companion_turn):
+    provider = _Provider([_tool("call_service"), _done("tool_use")], [_done()], [_text("unused"), _done()])
+    with patch.object(agent_turn, "dispatch_agent_tool", _answered()):
+        result = await _run(hass, _data(), provider, max_iterations=2, reserve_final_round=True)
+    assert result.text == "" and provider.requests == 2
+
+
+async def test_an_empty_reply_outside_a_companion_turn_is_not_retried(hass: HomeAssistant):
+    provider = _Provider([_tool("get_state"), _done("tool_use")], [_done()], [_text("unused"), _done()])
+    with patch.object(agent_turn, "dispatch_agent_tool", _answered()):
+        result = await _run(hass, _data(), provider, max_iterations=2, reserve_final_round=True)
+    assert result.text == "" and provider.requests == 2
+
+
+async def test_an_empty_reply_before_the_last_round_uses_the_ordinary_correction(hass: HomeAssistant, companion_turn):
+    answer = json.dumps({"status": "completed", "message": "Done."})
+    provider = _Provider([_done()], [_text(answer), _done()])
+    result = await _run(hass, _data(), provider, max_iterations=3, reserve_final_round=True)
+    assert result.text == answer and provider.requests == 2
+
+
 async def test_a_refused_proposal_is_recorded_and_its_text_dropped(hass: HomeAssistant):
     provider = _Provider([_text("Let me try."), _tool("light_turn_on", a=1), _done("tool_use")], [_text("Done."), _done()])
     refusals = [{"tool_use_id": "call", "tool_name": "light_turn_on", "result_text": "bad", "is_error": True}]
@@ -716,7 +801,7 @@ async def test_a_call_is_vetted_then_claimed_then_dispatched(hass: HomeAssistant
         order.append("dispatch")
         return {"result": {"content": []}}, "tools/call", "tool", "allowed"
     with patch.object(agent_turn, "ambiguous_control", side_effect=lambda *_: order.append("vetted") or False), \
-            patch.object(agent_turn, "tool_is_read_only", side_effect=lambda _: order.append("claimed") or True), \
+            patch.object(agent_turn, "call_is_read_only", side_effect=lambda *_: order.append("claimed") or True), \
             patch.object(agent_turn, "dispatch_agent_tool", dispatch):
         await _run(hass, _data(), provider)
     assert order == ["vetted", "claimed", "dispatch"]

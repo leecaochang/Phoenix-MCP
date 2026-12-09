@@ -15,7 +15,7 @@ from homeassistant.helpers import llm as _ha_llm
 from .access_key_store import AccessKeyRecord, HealthGrantKey, is_health
 from .health.agent import health_instructions, run_get_finding
 from .health.fixes import HEALTH_FINDING_ARG, health_call_refusal
-from .agent_recovery import tool_is_read_only
+from .agent_recovery import call_is_read_only, tool_is_read_only
 from .approval_targets import TARGETS_CHANGED, targets_current
 from .approvals import HealthFixUnboundError, PendingApprovalCapacityError, get_approval, STATUS_APPROVED
 from .audit import generate_request_id, Outcome
@@ -984,7 +984,7 @@ async def _dispatch_mcp(
             else current
         )
         context = policy_version.set(access_key.settings_version)
-        if method == "tools/call" and isinstance(params.get("name"), str) and not tool_is_read_only(params["name"]):
+        if method == "tools/call" and isinstance(params.get("name"), str) and not call_is_read_only(params["name"], params.get("arguments")):
             await data.agent_recovery.reconcile(data.store, access_key.id)
             if data.agent_recovery.blocks(access_key.id, request_id):
                 _log(data, access_key, request_id=request_id, method=params["name"], resource=params["name"],
@@ -994,7 +994,7 @@ async def _dispatch_mcp(
         check_request_authority()
         # The token's hour ends a request before dispatch only; a dispatch under way finishes.
         authority.check_token_hour()
-        write_entered = method == "tools/call" and isinstance(params.get("name"), str) and not tool_is_read_only(params["name"])
+        write_entered = method == "tools/call" and isinstance(params.get("name"), str) and not call_is_read_only(params["name"], params.get("arguments"))
         dispatch_entered = True
         result = await _dispatch_mcp_authorized(method, msg_id, params, access_key, hass, data, client_ip, base_url, request_id)
         check_request_authority()
