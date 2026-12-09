@@ -323,13 +323,26 @@ async def test_admin_sets_lists_and_removes_a_rule_with_an_audit_row_each(hass: 
     listed = json.loads((await _view(PhoenixAdminRulesView, hass).get(_admin_request())).text)
     assert listed == {"rules": {"entities": {home.lamp: "hide"}, "devices": {}, "areas": {}, "integrations": {},
                                 "domains": {"lock": "confirm"}}, "unreadable": None,
-                      "integration_names": {"hub": "hub", "other": "other"}}
+                      "integration_names": {"hub": "hub", "other": "other"},
+                      "area_names": {home.area: "Living Room"}}
     resp = await rule.delete(_admin_request(), level="entities", key=home.lamp)
     assert resp.status == 200
     assert data.rules.effective(hass, home.lamp).mode == "allow"
     payloads = [call.kwargs.get("payload") for call in data.audit.record.call_args_list]
     assert payloads == [{"changed": {"rule": {"from": None, "to": "hide"}}, "level": "entities", "key": home.lamp},
                         {"changed": {"rule": {"from": "hide", "to": None}}, "level": "entities", "key": home.lamp}]
+
+
+async def test_admin_names_an_area_and_an_integration_a_rule_holds_though_no_entity_belongs_to_them(
+        hass: HomeAssistant) -> None:
+    """The window can show such a rule by name, not by its id."""
+    data = await _admin(hass)
+    attic = ar.async_get(hass).async_create("Attic").id
+    await data.rules.async_set(hass, "areas", attic, "hide")
+    await data.rules.async_set(hass, "integrations", "unused_hub", "read_only")
+    listed = json.loads((await _view(PhoenixAdminRulesView, hass).get(_admin_request())).text)
+    assert listed["area_names"][attic] == "Attic"
+    assert "unused_hub" in listed["integration_names"]
 
 
 @pytest.mark.parametrize(("level", "key", "body", "error"), [

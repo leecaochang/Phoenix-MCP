@@ -4464,7 +4464,8 @@
       "listEmpty": "尚未设置护栏，因此智能体能做什么只由各个访问密钥决定。",
       "allDomains": "所有域",
       "allAreas": "所有区域",
-      "allIntegrations": "所有集成"
+      "allIntegrations": "所有集成",
+      "groupEmpty": "列表中没有属于它的项目"
     }
   },
   "notification": {

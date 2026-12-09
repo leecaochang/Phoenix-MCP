@@ -4470,7 +4470,8 @@
       "listEmpty": "설정된 가드레일이 없으므로 에이전트가 할 수 있는 일은 각 액세스 키만으로 결정됩니다.",
       "allDomains": "모든 도메인",
       "allAreas": "모든 영역",
-      "allIntegrations": "모든 통합 구성 요소"
+      "allIntegrations": "모든 통합 구성 요소",
+      "groupEmpty": "목록에 여기에 속한 항목이 없습니다"
     }
   },
   "voice": {

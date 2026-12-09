@@ -4464,7 +4464,8 @@
       "listEmpty": "Aucun garde-fou n’est défini : chaque clé d’accès décide seule de ce que les agents peuvent faire.",
       "allDomains": "Tous les domaines",
       "allAreas": "Toutes les pièces",
-      "allIntegrations": "Toutes les intégrations"
+      "allIntegrations": "Toutes les intégrations",
+      "groupEmpty": "Rien dans la liste n'en fait partie"
     }
   },
   "notification": {

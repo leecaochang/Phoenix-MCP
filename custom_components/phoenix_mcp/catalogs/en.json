@@ -4469,6 +4469,7 @@
       "inheritsFrom": "Inherits {mode} from {source}",
       "allowByDefault": "Allow by default",
       "unreadableShort": "Hidden until the guardrails file is repaired",
+      "groupEmpty": "Nothing in the list belongs to it",
       "appliesToAll": "Guardrails apply to every access key and every agent.",
       "badgeTitle": "Guardrail: {mode}",
       "filterPlaceholder": "Filter by name or ID...",

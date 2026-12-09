@@ -4470,7 +4470,8 @@
       "listEmpty": "Suojakaiteita ei ole asetettu, joten kukin käyttöavain yksin ratkaisee, mitä agentit voivat tehdä.",
       "allDomains": "Kaikki verkkotunnukset",
       "allAreas": "Kaikki huoneet",
-      "allIntegrations": "Kaikki integraatiot"
+      "allIntegrations": "Kaikki integraatiot",
+      "groupEmpty": "Mikään luettelossa ei kuulu siihen"
     }
   },
   "voice": {

@@ -51,6 +51,8 @@ Group the list by domain, area, or integration with **{{label:selectBy.menu}}**.
 
 Grouped by domain, a device appears under each domain it has entities in, with only those entities. Entities with no area or integration are listed under **{{label:rules.noArea}}** or **{{label:rules.noIntegration}}**. Those groups have no guardrail of their own.
 
+If a domain, area, or integration has a guardrail but no listed device or entity, it still gets a row. Use that row to change or remove the guardrail.
+
 ## Finding things {#search}
 
 Enter text in the filter box to find a group, device, or entity by name or ID. The match ignores case and accents, and also spaces, dots, underscores, and hyphens. Filtering only changes what's shown.

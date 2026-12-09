@@ -8,7 +8,7 @@ import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { t } from "../i18n";
 import type { DeviceInfo, EntityInfo, EntityTree, RuleTable } from "../types";
-import { RULE_LABEL_KEYS, deviceSteps, entitySteps, firstRule, type RuleStep } from "../utils/guardrails";
+import { RULE_LABEL_KEYS, deviceSteps, entitySteps, firstRule, watchRules, type RuleStep } from "../utils/guardrails";
 
 interface Guardrails {
   table: RuleTable;
@@ -24,8 +24,13 @@ export function useGuardrails(tree: EntityTree | null): Guardrails | null {
   const [rules, setRules] = useState<{ table: RuleTable; unreadable: boolean } | null>(null);
   useEffect(() => {
     let live = true;
-    api.getRules().then((r) => { if (live) setRules({ table: r.rules, unreadable: !!r.unreadable }); }).catch(() => undefined);
-    return () => { live = false; };
+    // Read again whenever a rule changes, so a mounted tree never shows a guardrail that is gone.
+    const load = () => {
+      api.getRules().then((r) => { if (live) setRules({ table: r.rules, unreadable: !!r.unreadable }); }).catch(() => undefined);
+    };
+    load();
+    const stop = watchRules(load);
+    return () => { live = false; stop(); };
   }, []);
   return useMemo(() => {
     if (!rules || !tree) return null;

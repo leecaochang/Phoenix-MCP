@@ -15,7 +15,8 @@ vi.mock("../components/AgentCliWindow", () => ({
   AgentCliWindow: () => { if (state.broken) throw new Error("fixture render failure"); return <p>Recovered chat</p>; },
   focusAgentCliPopup: vi.fn().mockReturnValue(false),
 }));
-vi.mock("../components/RuleSelector", () => ({
+vi.mock("../components/RuleSelector", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../components/RuleSelector")>(),
   RuleSelector: () => { if (state.broken) throw new Error("fixture render failure"); return <p>Recovered guardrail</p>; },
 }));
 import { api } from "../api";

@@ -4551,7 +4551,8 @@
       "listEmpty": "Er zijn geen vangrails ingesteld, dus elke toegangssleutel bepaalt zelf wat agents kunnen doen.",
       "allDomains": "Alle domeinen",
       "allAreas": "Alle ruimtes",
-      "allIntegrations": "Alle integraties"
+      "allIntegrations": "Alle integraties",
+      "groupEmpty": "Niets in de lijst hoort erbij"
     }
   }
 }

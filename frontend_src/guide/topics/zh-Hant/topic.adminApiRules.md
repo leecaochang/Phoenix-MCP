@@ -26,7 +26,9 @@
 GET    /api/phoenix-mcp/admin/rules
 ```
 
-回應為 `{ rules, unreadable, integration_names }`。`rules` 每個層級有一個物件，各自把 ID 對應到它的規則。實體以實體 ID 列出。`integration_names` 把每個提供實體的整合之網域對應到該整合的名稱，例如 `hue` 對應到 `Philips Hue`。
+回應為 `{ rules, unreadable, integration_names, area_names }`。`rules` 每個層級有一個物件，各自把 ID 對應到它的規則。實體以實體 ID 列出。
+
+`integration_names` 把每個提供實體或設有規則的整合之網域對應到該整合的名稱，例如 `hue` 對應到 `Philips Hue`。`area_names` 把每個分區 ID 對應到分區名稱。
 
 如果 Home Assistant 不再列出某個實體，它的規則會以儲存的鍵顯示，你可以用這個鍵變更或移除它。
 

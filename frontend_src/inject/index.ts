@@ -578,6 +578,10 @@ function start(): void {
   };
   window.addEventListener("phx-language-changed", languageHandler);
   listeners.push({ type: "phx-language-changed", handler: languageHandler });
+  // A rule changed in the panel or in a popover: repaint the buttons from a fresh read.
+  const rulesHandler = () => { void refreshRules().then((read) => { if (read) safe(scan); }); };
+  window.addEventListener("phx-rules-changed", rulesHandler);
+  listeners.push({ type: "phx-rules-changed", handler: rulesHandler });
   // "auto" tracks the HA profile language, which changes without a page load.
   const ownerId = hass.user.id;
   trackedInterval(() => {

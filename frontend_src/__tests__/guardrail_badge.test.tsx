@@ -182,4 +182,13 @@ describe("guardrail badge", () => {
     expect(screen.getByTestId("alone").textContent).toBe("");
     expect(mocks.getRules).not.toHaveBeenCalled();
   });
+
+  it("follows a rule changed elsewhere on the page instead of keeping its first read", async () => {
+    const { announceRulesChanged } = await import("../utils/guardrails");
+    const shown = await badges(respond(EMPTY_RULES));
+    expect(shown["light.desk"]).toBe("");
+    mocks.getRules.mockResolvedValue(respond(table({ entities: { "light.desk": "hide" } })));
+    announceRulesChanged("popover");
+    await waitFor(() => expect(screen.getByTestId("light.desk").textContent).toContain("Hide"));
+  });
 });

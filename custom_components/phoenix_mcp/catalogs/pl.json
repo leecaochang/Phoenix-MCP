@@ -4643,7 +4643,8 @@
       "listEmpty": "Nie ustawiono żadnych barier ochronnych, więc o tym, co mogą robić agenci, decyduje wyłącznie klucz dostępu.",
       "allDomains": "Wszystkie domeny",
       "allAreas": "Wszystkie obszary",
-      "allIntegrations": "Wszystkie integracje"
+      "allIntegrations": "Wszystkie integracje",
+      "groupEmpty": "Nic na liście do tego nie należy"
     }
   }
 }

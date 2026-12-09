@@ -4464,7 +4464,8 @@
       "listEmpty": "Es sind keine Leitplanken gesetzt, daher bestimmt jeder Zugriffsschlüssel allein, was Agenten tun können.",
       "allDomains": "Alle Domänen",
       "allAreas": "Alle Bereiche",
-      "allIntegrations": "Alle Integrationen"
+      "allIntegrations": "Alle Integrationen",
+      "groupEmpty": "Nichts in der Liste gehört dazu"
     }
   },
   "notification": {

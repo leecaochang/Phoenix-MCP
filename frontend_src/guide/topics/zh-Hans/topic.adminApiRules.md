@@ -1,5 +1,5 @@
 ---
-{"id": "topic.adminApiRules", "title": "规则端点", "parent": "topic.adminApi", "order": 32, "keywords": ["规则 API", "护栏 API", "全局规则", "允许", "确认", "read_only", "hide"], "sectionKeywords": {"shared": ["rulesUnreadable", "rulesSaveFailed", "503", "审计日志"], "list-rules": ["规则", "无法读取", "integration_names"], "set-rule": ["层级", "模式", "ruleLevelInvalid", "ruleModeInvalid", "entities", "devices", "areas", "integrations", "domains"], "clear-rules": ["全部移除", "初始规则"], "effective-rule": ["rules-effective", "entity_id", "device_id", "继承", "适用哪条规则", "deviceNotFound"]}, "covers": ["custom_components/phoenix_mcp/admin/rules.py", "custom_components/phoenix_mcp/rules.py"]}
+{"id": "topic.adminApiRules", "title": "规则端点", "parent": "topic.adminApi", "order": 32, "keywords": ["规则 API", "护栏 API", "全局规则", "允许", "确认", "read_only", "hide"], "sectionKeywords": {"shared": ["rulesUnreadable", "rulesSaveFailed", "503", "审计日志"], "list-rules": ["规则", "无法读取", "integration_names", "area_names"], "set-rule": ["层级", "模式", "ruleLevelInvalid", "ruleModeInvalid", "entities", "devices", "areas", "integrations", "domains"], "clear-rules": ["全部移除", "初始规则"], "effective-rule": ["rules-effective", "entity_id", "device_id", "继承", "适用哪条规则", "deviceNotFound"]}, "covers": ["custom_components/phoenix_mcp/admin/rules.py", "custom_components/phoenix_mcp/rules.py"]}
 ---
 这些端点读取和更改适用于每个访问密钥的规则。登录、错误正文和请求体见[管理 API](guide:topic.adminApi)。
 
@@ -26,7 +26,9 @@
 GET    /api/phoenix-mcp/admin/rules
 ```
 
-响应是 `{ rules, unreadable, integration_names }`。`rules` 为每个层级包含一个对象，把 ID 映射到它的规则。实体按实体 ID 列出。`integration_names` 把每个提供实体的集成的域映射到集成名称，例如 `hue` 对应 `Philips Hue`。
+响应是 `{ rules, unreadable, integration_names, area_names }`。`rules` 为每个层级包含一个对象，把 ID 映射到它的规则。实体按实体 ID 列出。
+
+`integration_names` 把每个提供实体或设有规则的集成的域映射到集成名称，例如 `hue` 对应 `Philips Hue`。`area_names` 把每个区域 ID 映射到区域名称。
 
 如果 Home Assistant 不再列出某个实体，它的规则会显示在已存储的键下，你可以用这个键更改或移除它。
 

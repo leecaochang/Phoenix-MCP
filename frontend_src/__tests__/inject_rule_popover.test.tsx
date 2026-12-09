@@ -282,4 +282,26 @@ describe("guardrail window element", () => {
     expect(el.isConnected).toBe(false);
     expect(document.querySelector(RULE_POPOVER_TAG)).toBeNull();
   });
+
+  it("says the rules file cannot be read and offers no change while it cannot", async () => {
+    mocks.getRules.mockResolvedValue({ ...rules(), unreadable: "the file is corrupt" });
+    popover("entities", "light.desk", "Desk lamp");
+    expect(await screen.findByRole("alert")).toBeTruthy();
+    expect(control("Desk lamp", "Hide")).toBeDisabled();
+    fireEvent.click(control("Desk lamp", "Hide"));
+    expect(mocks.setRule).not.toHaveBeenCalled();
+  });
+
+  it("tells the rest of the page that a rule changed", async () => {
+    const heard = vi.fn();
+    window.addEventListener("phx-rules-changed", heard);
+    try {
+      popover("entities", "light.desk", "Desk lamp");
+      await waitFor(() => expect(control("Desk lamp", "Inherit").getAttribute("aria-pressed")).toBe("true"));
+      fireEvent.click(control("Desk lamp", "Hide"));
+      await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
+    } finally {
+      window.removeEventListener("phx-rules-changed", heard);
+    }
+  });
 });

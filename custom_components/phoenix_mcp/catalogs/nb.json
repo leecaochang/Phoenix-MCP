@@ -4470,7 +4470,8 @@
       "listEmpty": "Ingen rekkverk er satt, så hver tilgangsnøkkel alene bestemmer hva agenter kan gjøre.",
       "allDomains": "Alle domener",
       "allAreas": "Alle områder",
-      "allIntegrations": "Alle integrasjoner"
+      "allIntegrations": "Alle integrasjoner",
+      "groupEmpty": "Ingenting i listen hører til den"
     }
   },
   "voice": {

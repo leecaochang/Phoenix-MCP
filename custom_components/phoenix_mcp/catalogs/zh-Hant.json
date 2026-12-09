@@ -4470,7 +4470,8 @@
       "listEmpty": "尚未設定護欄，因此智慧體能做什麼只由各個存取金鑰決定。",
       "allDomains": "所有域",
       "allAreas": "所有分區",
-      "allIntegrations": "所有整合"
+      "allIntegrations": "所有整合",
+      "groupEmpty": "清單中沒有屬於它的項目"
     }
   },
   "voice": {

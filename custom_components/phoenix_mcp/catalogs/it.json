@@ -4464,7 +4464,8 @@
       "listEmpty": "Nessun guardrail impostato, quindi solo ogni chiave di accesso decide cosa possono fare gli agenti.",
       "allDomains": "Tutti i domini",
       "allAreas": "Tutte le aree",
-      "allIntegrations": "Tutte le integrazioni"
+      "allIntegrations": "Tutte le integrazioni",
+      "groupEmpty": "Nulla nell'elenco vi appartiene"
     }
   },
   "notification": {

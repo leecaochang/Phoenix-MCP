@@ -4464,7 +4464,8 @@
       "listEmpty": "No hay barreras de protección, así que cada clave de acceso decide por sí sola lo que pueden hacer los agentes.",
       "allDomains": "Todos los dominios",
       "allAreas": "Todas las áreas",
-      "allIntegrations": "Todas las integraciones"
+      "allIntegrations": "Todas las integraciones",
+      "groupEmpty": "Ningún elemento de la lista le pertenece"
     }
   },
   "notification": {

@@ -31,6 +31,31 @@ export function inheritedText(t: (key: string, params?: Record<string, string>) 
   return t("rules.inheritsFrom", { mode: t(RULE_LABEL_KEYS[rule.mode]), source: t(RULE_SOURCE_KEYS[rule.level], { name }) });
 }
 
+// The panel and the in-context buttons are separate bundles on one page, so a change made in one
+// reaches the others as a window event. Its detail names who made it, so the maker can skip it.
+const RULES_CHANGED = "phx-rules-changed";
+
+/** Tell every guardrail view on this page that a rule changed; ``source`` names the view that changed it. */
+export function announceRulesChanged(source: string): void {
+  window.dispatchEvent(new CustomEvent(RULES_CHANGED, { detail: { source } }));
+}
+
+/**
+ * Call ``reload`` when a rule changes anywhere on this page, other than through ``own``, and when the
+ * page comes back into view, since another tab or device may have changed one meanwhile. Returns
+ * the remover.
+ */
+export function watchRules(reload: () => void, own?: string): () => void {
+  const changed = (e: Event) => { if ((e as CustomEvent<{ source?: string }>).detail?.source !== own) reload(); };
+  const shown = () => { if (document.visibilityState === "visible") reload(); };
+  window.addEventListener(RULES_CHANGED, changed);
+  document.addEventListener("visibilitychange", shown);
+  return () => {
+    window.removeEventListener(RULES_CHANGED, changed);
+    document.removeEventListener("visibilitychange", shown);
+  };
+}
+
 export const EMPTY_RULES: RuleTable = { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} };
 
 /** One level a rule can come from, most specific first; a missing key is skipped. */

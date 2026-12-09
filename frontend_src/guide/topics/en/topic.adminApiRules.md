@@ -1,5 +1,5 @@
 ---
-{"id": "topic.adminApiRules", "title": "Rule Endpoints", "parent": "topic.adminApi", "order": 32, "keywords": ["rules API", "global rules", "allow", "confirm", "read_only", "hide"], "sectionKeywords": {"shared": ["rulesUnreadable", "rulesSaveFailed", "503", "audit log"], "list-rules": ["rules", "unreadable", "integration_names"], "set-rule": ["level", "mode", "ruleLevelInvalid", "ruleModeInvalid", "entities", "devices", "areas", "integrations", "domains"], "clear-rules": ["remove all", "starter rules"], "effective-rule": ["rules-effective", "entity_id", "device_id", "inherited", "which rule applies", "deviceNotFound"]}, "covers": ["custom_components/phoenix_mcp/admin/rules.py", "custom_components/phoenix_mcp/rules.py"]}
+{"id": "topic.adminApiRules", "title": "Rule Endpoints", "parent": "topic.adminApi", "order": 32, "keywords": ["rules API", "global rules", "allow", "confirm", "read_only", "hide"], "sectionKeywords": {"shared": ["rulesUnreadable", "rulesSaveFailed", "503", "audit log"], "list-rules": ["rules", "unreadable", "integration_names", "area_names"], "set-rule": ["level", "mode", "ruleLevelInvalid", "ruleModeInvalid", "entities", "devices", "areas", "integrations", "domains"], "clear-rules": ["remove all", "starter rules"], "effective-rule": ["rules-effective", "entity_id", "device_id", "inherited", "which rule applies", "deviceNotFound"]}, "covers": ["custom_components/phoenix_mcp/admin/rules.py", "custom_components/phoenix_mcp/rules.py"]}
 ---
 These endpoints read and change the rules that apply to every access key. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
@@ -26,7 +26,9 @@ Every change adds an audit log entry with the request path.
 GET    /api/phoenix-mcp/admin/rules
 ```
 
-The response is `{ rules, unreadable, integration_names }`. `rules` holds one object per level, each mapping an ID to its rule. Entities are listed by entity ID. `integration_names` maps the domain of each integration that provides an entity to the integration's name, such as `hue` to `Philips Hue`.
+The response is `{ rules, unreadable, integration_names, area_names }`. `rules` holds one object per level, each mapping an ID to its rule. Entities are listed by entity ID.
+
+`integration_names` maps an integration's domain, such as `hue`, to its name, such as `Philips Hue`. It lists each integration that provides an entity or has a rule. `area_names` maps each area ID to the area's name.
 
 If Home Assistant no longer lists an entity, its rule appears under the stored key, which you can use to change or remove it.
 

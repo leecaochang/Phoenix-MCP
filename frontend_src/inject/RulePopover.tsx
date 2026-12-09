@@ -12,14 +12,14 @@ import { createRoot, type Root } from "react-dom/client";
 import type { EffectiveRule, RuleLevel, RuleMode } from "../types";
 import { api } from "../api";
 import { Modal, ModalHeader } from "../components/Modal";
-import { RuleSelector } from "../components/RuleSelector";
+import { RuleSelector, RulesLockedContext } from "../components/RuleSelector";
 import { ErrorMsg, Loading } from "../components/common";
 import PANEL_CSS from "../phoenix-mcp-panel.css?inline";
 import THEMES_CSS from "../themes.css?inline";
 import { ensurePhoenixFont } from "../ui/fonts";
 import { applyThemeClass, resolveThemeClass } from "../ui/theme";
 import { hasMessage, loadTranslations, registerLanguageRoot, resolveLanguage, t } from "../i18n";
-import { inheritedText } from "../utils/guardrails";
+import { announceRulesChanged, inheritedText } from "../utils/guardrails";
 import { JS_BUILD } from "../version";
 
 export const RULE_POPOVER_TAG = `phx-rule-popover-${JS_BUILD.replaceAll(".", "-")}`;
@@ -68,6 +68,8 @@ export function RulePopoverApp({ level, ruleKey, label, onClose, onSaved }: {
   const [own, setOwn] = useState<RuleMode | null | undefined>(undefined);
   const [inherited, setInherited] = useState<EffectiveRule | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // An unreadable rules file refuses every change, so the control says so instead of failing on use.
+  const [unreadable, setUnreadable] = useState(false);
   const [ready, setReady] = useState(() => hasMessage("rules.windowTitle"));
 
   useEffect(() => {
@@ -78,6 +80,7 @@ export function RulePopoverApp({ level, ruleKey, label, onClose, onSaved }: {
         if (!live) return;
         setReady(true);
         setOwn(rules.rules[level][ruleKey] ?? null);
+        setUnreadable(!!rules.unreadable);
         setInherited(effective?.inherited ?? null);
       })
       .catch((e) => {
@@ -94,6 +97,7 @@ export function RulePopoverApp({ level, ruleKey, label, onClose, onSaved }: {
     setError(null);
     try {
       if (mode) await api.setRule(level, ruleKey, mode); else await api.removeRule(level, ruleKey);
+      announceRulesChanged("popover");
       onSaved();
     } catch (e) {
       setOwn(before);
@@ -109,7 +113,10 @@ export function RulePopoverApp({ level, ruleKey, label, onClose, onSaved }: {
       {/* Until the target's own rule is read, no control: Inherit would remove a rule never seen. */}
       {own === undefined ? (!error && <Loading />) : (
         <div className="rule-popover">
-          <RuleSelector value={own ?? null} onChange={change} label={t("rules.ruleFor", { name: label })} />
+          {unreadable && <div className="banner banner-error" role="alert">{t("rules.unreadableBanner")}</div>}
+          <RulesLockedContext.Provider value={unreadable}>
+            <RuleSelector value={own ?? null} onChange={change} label={t("rules.ruleFor", { name: label })} />
+          </RulesLockedContext.Provider>
           {inherited && <p className="rule-popover-inherit">{inheritedText(t, inherited, sourceName(inherited))}</p>}
           <p className="rule-popover-note">{t("rules.appliesToAll")}</p>
         </div>

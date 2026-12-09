@@ -4464,7 +4464,8 @@
       "listEmpty": "ガードレールが設定されていないため、エージェントにできることは各アクセスキーだけで決まります。",
       "allDomains": "すべてのドメイン",
       "allAreas": "すべてのエリア",
-      "allIntegrations": "すべての統合"
+      "allIntegrations": "すべての統合",
+      "groupEmpty": "一覧にはこれに属するものがありません"
     }
   },
   "notification": {

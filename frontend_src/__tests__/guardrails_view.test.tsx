@@ -326,4 +326,15 @@ describe("Guardrails window", () => {
     expect(groupHeaders()).toContain("Attic");
     expect(groupHeaders()).not.toContain("attic_1");
   });
+
+  it("lists a guardrail on an area nothing listed belongs to, by the area's name, so it can be changed", async () => {
+    mocks.getRules.mockResolvedValue({ ...rules({ areas: { attic_9: "hide" } }), area_names: { attic_9: "Attic" } });
+    render(<GuardrailsWindow />);
+    await screen.findByRole("group", { name: "Guardrails" });
+    groupBy("Areas");
+    expect(groupHeaders()).toContain("Attic");
+    expect(within(tree()).getByText(t("rules.groupEmpty"))).toBeTruthy();
+    fireEvent.click(control("Attic", "Read-Only"));
+    await waitFor(() => expect(mocks.setRule).toHaveBeenCalledWith("areas", "attic_9", "read_only"));
+  });
 });

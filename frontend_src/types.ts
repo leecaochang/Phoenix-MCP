@@ -411,10 +411,12 @@ export type RuleTable = Record<RuleLevel, Record<string, RuleMode>>;
 
 export interface RulesResponse {
   rules: RuleTable;
-  /** Why the rules file cannot be read, or null. While set, every entity is Read-only. */
+  /** Why the rules file cannot be read, or null. While set, every entity is hidden from agents. */
   unreadable: string | null;
-  /** Integration domain to display name, for every integration an entity belongs to. */
+  /** Integration domain to display name, for every integration an entity belongs to or a rule names. */
   integration_names: Record<string, string>;
+  /** Area id to name, for every area, so a rule on an area no listed entity is in has a name. */
+  area_names?: Record<string, string>;
 }
 
 /** The rule that governs one entity or device, and the level and id it is set at (null: no rule). */

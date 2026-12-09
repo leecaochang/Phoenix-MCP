@@ -4470,7 +4470,8 @@
       "listEmpty": "Ingen rækværker er sat, så hver adgangsnøgle alene bestemmer, hvad agenter kan gøre.",
       "allDomains": "Alle domæner",
       "allAreas": "Alle områder",
-      "allIntegrations": "Alle integrationer"
+      "allIntegrations": "Alle integrationer",
+      "groupEmpty": "Intet på listen hører til den"
     }
   },
   "voice": {

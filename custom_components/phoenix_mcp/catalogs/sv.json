@@ -4470,7 +4470,8 @@
       "listEmpty": "Inga skyddsräcken är satta, så varje åtkomstnyckel avgör ensam vad agenter kan göra.",
       "allDomains": "Alla domäner",
       "allAreas": "Alla områden",
-      "allIntegrations": "Alla integrationer"
+      "allIntegrations": "Alla integrationer",
+      "groupEmpty": "Inget i listan hör till den"
     }
   },
   "voice": {

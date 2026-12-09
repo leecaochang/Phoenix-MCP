@@ -9,7 +9,9 @@ import { api } from "../api";
 import { compareStrings } from "../i18n/format";
 import { t } from "../i18n";
 import type { EffectiveRule, EntityInfo, EntityTree, RuleLevel, RuleMode, RulesResponse, RuleTable } from "../types";
-import { EMPTY_RULES } from "../utils/guardrails";
+import { EMPTY_RULES, announceRulesChanged, watchRules } from "../utils/guardrails";
+
+const GUARDRAILS_SOURCE = "guardrails";
 
 export interface DeviceRow {
   id: string;
@@ -105,6 +107,14 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
     })();
   }, [active]);
 
+  // A rule changed elsewhere on the page (the buttons on Home Assistant's pages) or in another tab.
+  useEffect(() => {
+    if (!active) return undefined;
+    return watchRules(() => {
+      api.getRules().then((ruleList) => { if (started.current) setRules(ruleList); }).catch(() => undefined);
+    }, GUARDRAILS_SOURCE);
+  }, [active]);
+
   const model = useMemo(() => (tree ? flatten(tree) : null), [tree]);
   const names = useMemo(() => rules?.integration_names ?? {}, [rules]);
 
@@ -124,6 +134,7 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
     setSaveError(null);
     try {
       if (mode) await api.setRule(level, key, mode); else await api.removeRule(level, key);
+      announceRulesChanged(GUARDRAILS_SOURCE);
     } catch (e) {
       put(had);
       setSaveError(e instanceof Error ? e.message : t("rules.saveFailed"));
@@ -132,12 +143,13 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
 
   const nameOf = useCallback((level: RuleLevel, key: string): string => {
     const name = level === "devices" ? model?.devices[key]?.name
-      : level === "areas" ? Object.values(model?.entities ?? {}).find((e) => e.area_id === key)?.area_name
+      : level === "areas" ? rules?.area_names?.[key]
+          ?? Object.values(model?.entities ?? {}).find((e) => e.area_id === key)?.area_name
           ?? Object.values(model?.devices ?? {}).find((d) => d.areaId === key)?.areaName
         : level === "integrations" ? names[key]
           : level === "entities" ? model?.entities[key]?.friendly_name : key;
     return name || key;
-  }, [model, names]);
+  }, [model, names, rules]);
 
   const describe = useCallback((rule: EffectiveRule): string => {
     if (!rule.level || rule.level === "unreadable" || !rule.key) return "";

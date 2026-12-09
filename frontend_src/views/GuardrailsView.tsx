@@ -12,7 +12,7 @@ import { RuleSelector, RulesLockedContext } from "../components/RuleSelector";
 import { compareStrings } from "../i18n/format";
 import { t, tn } from "../i18n";
 import { GuardrailsDataProvider, useGuardrailsData, type DeviceRow, type GuardrailsData, type Model } from "../shell/guardrails";
-import type { EffectiveRule, RuleLevel, RuleMode } from "../types";
+import type { EffectiveRule, RuleLevel, RuleMode, RuleTable } from "../types";
 import { DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 import { MenuButton, type MenuEntry } from "../ui/Menu";
@@ -29,10 +29,13 @@ interface Group {
   devices: DeviceRow[];
   /** Entities shown straight under the group, with no device row above them. */
   entities: string[];
+  /** A guardrail set on a domain, area or integration that nothing in the list belongs to. */
+  empty?: boolean;
 }
 
 /** The groups for one way of grouping, sorted by label; a group with no rule of its own comes last. */
-function buildGroups(model: Model, groupBy: GroupBy, names: Record<string, string>): Group[] {
+function buildGroups(model: Model, groupBy: GroupBy, names: Record<string, string>, table: RuleTable,
+  nameOf: (level: RuleLevel, key: string) => string): Group[] {
   const groups = new Map<string, Group>();
   const group = (level: RuleLevel | null, key: string, label: string): Group =>
     groups.get(`${level}:${key}`) ?? groups.set(`${level}:${key}`, { level, key, label, devices: [], entities: [] }).get(`${level}:${key}`)!;
@@ -71,6 +74,14 @@ function buildGroups(model: Model, groupBy: GroupBy, names: Record<string, strin
         });
       }
     }
+  }
+  // A guardrail on a domain, area or integration nothing listed belongs to still gets its row, so it
+  // can be found, shown from Your Guardrails, and changed.
+  for (const key of Object.keys(table[groupBy])) {
+    if (!groups.has(`${groupBy}:${key}`)) groups.set(`${groupBy}:${key}`, {
+      level: groupBy, key, label: groupBy === "integrations" ? names[key] ?? key : nameOf(groupBy, key),
+      devices: [], entities: [], empty: true,
+    });
   }
   const sort = (a: DeviceRow, b: DeviceRow) => compareStrings(a.name, b.name);
   const list = [...groups.values()];
@@ -216,7 +227,8 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
   const [open, setOpen] = useState<Set<string>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
   const root = useRef<HTMLDivElement>(null);
-  const groups = useMemo(() => (model ? buildGroups(model, groupBy, names) : []), [model, groupBy, names]);
+  const groups = useMemo(() => (model ? buildGroups(model, groupBy, names, table, nameOf) : []),
+    [model, groupBy, names, table, nameOf]);
 
   // A guardrail chosen in the list: group so its row exists, filter to it, then bring it into view.
   const scrollTo = useRef<string | null>(null);
@@ -300,9 +312,10 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
     if (query && !groupHit && devices.length === 0 && entities.length === 0) return null;
     return (
       <div key={id} className="tree-domain-group">
-        <Row label={g.label} sublabel={g.level === "integrations" ? g.key : undefined} level={g.level} ruleKey={g.key}
+        <Row label={g.label} sublabel={g.empty ? t("rules.groupEmpty") : g.level === "integrations" ? g.key : undefined}
+          level={g.level} ruleKey={g.key}
           own={g.level ? table[g.level][g.key] : undefined} inherited={firstRule(table, [], unreadable)} describe={describe}
-          onChange={change} expanded={open.has(id) || (!!query && !groupHit)} onToggle={() => toggle(id)}
+          onChange={change} expanded={open.has(id) || (!!query && !groupHit)} onToggle={g.empty ? undefined : () => toggle(id)}
           selected={!!g.level && selected === id} onSelect={g.level ? () => setSelected(id) : undefined}>
           {devices}
           {(groupHit ? g.entities : entities).map((id) => entityRow(id, groupHit))}

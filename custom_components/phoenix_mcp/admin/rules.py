@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from aiohttp import web
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.loader import async_get_integrations
@@ -26,10 +27,16 @@ def _rules_body(hass: HomeAssistant) -> dict:
 
 
 async def _integration_names(hass: HomeAssistant) -> dict[str, str]:
-    """The display name of every integration an entity belongs to, for the rule list."""
+    """The display name of every integration an entity belongs to or a rule names, for the rule list."""
     domains = {entry.platform for entry in er.async_get(hass).entities.values() if entry.platform != DOMAIN}
+    domains |= {key for key in hass.data[DOMAIN].rules.admin_table(hass)["integrations"] if _DOMAIN_RE.match(key)}
     found = await async_get_integrations(hass, domains)
     return {domain: getattr(found.get(domain), "name", None) or domain for domain in sorted(domains)}
+
+
+def _area_names(hass: HomeAssistant) -> dict[str, str]:
+    """The name of every area, so a rule on an area with no listed entity still shows a name."""
+    return {area.id: area.name for area in ar.async_get(hass).async_list_areas()}
 
 
 def _key_error(level: str, key: str, rid: str, rules: GlobalRules) -> web.Response | None:
@@ -69,7 +76,8 @@ class PhoenixAdminRulesView(PhoenixView):
 
     @require_admin
     async def get(self, request: web.Request) -> web.Response:
-        body = {**_rules_body(self.hass), "integration_names": await _integration_names(self.hass)}
+        body = {**_rules_body(self.hass), "integration_names": await _integration_names(self.hass),
+                "area_names": _area_names(self.hass)}
         return _ok(body, request_id=request["phoenix_mcp_rid"])
 
     @require_admin
