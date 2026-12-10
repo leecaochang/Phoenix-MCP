@@ -456,3 +456,66 @@ class TestFullStack:
         # The credential the validator echoed back never reaches the agent.
         assert REAL_API_KEY not in content["content"][0]["text"]
         assert fake.received[0]["args"] == {"configuration": "rf-blaster1.yaml", "show_secrets": False}
+
+
+_PANEL = """esphome:
+  name: panel1
+alarm_control_panel:
+  - platform: template
+    name: House
+    codes: ["482913", "7731"]
+text:
+  - platform: template
+    name: Vault
+    mode: password
+    initial_value: "pw4711"
+"""
+_PANEL_DUMP = """INFO ESPHome 2026.11.2
+esphome:
+  name: panel1
+alarm_control_panel:
+- platform: template
+  name: House
+  codes:
+  - '482913'
+  - '7731'
+text:
+- platform: template
+  name: Vault
+  mode: password
+  initial_value: pw4711
+INFO Configuration is valid!
+"""
+
+
+@pytest.mark.parametrize(("output", "success", "kept"), [
+    (_PANEL_DUMP, True, "Configuration is valid!"),
+    (_PANEL_DUMP + "  broken: [", True, "left out"),
+    ("ERROR codes 482913 and '7731' are not unique; initial_value pw4711 is too short\n", False, "are not unique"),
+])
+async def test_validation_shows_no_credential_too_short_to_search_for(hass, esphome_dir, output, success, kept):
+    """ESPHome prints the whole configuration back, arming codes and starting passwords included."""
+    (esphome_dir / "panel1.yaml").write_text(_PANEL)
+    builder = AsyncMock(return_value=BuilderResult(output=output, success=success, exit_code=0 if success else 1))
+    with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, builder):
+        content, outcome, _ = await _call("validate_esphome_yaml", {"file": "panel1.yaml"}, _yaml_access_key(), hass)
+    text = _json(content)["output"]
+    assert outcome == "allowed" and kept in text
+    assert not [value for value in ("482913", "7731", "pw4711") if value in text]
+
+
+_PARSE_ERROR = ("while scanning for the next token\nfound character '@' that cannot start any token\n"
+                '  in "broken.yaml", line 3, column 13:\n      password: @h0meNetPw99\n                ^\n')
+
+
+async def test_a_parse_error_never_quotes_the_line_it_stopped_at(hass, esphome_dir):
+    """A file that does not parse gives no credentials to scrub for, so the quoted line stays out."""
+    (esphome_dir / "broken.yaml").write_text("wifi:\n  ssid: x\n  password: @h0meNetPw99\n")
+    failed = AsyncMock(return_value=BuilderResult(output="ERROR Invalid YAML syntax:\n" + _PARSE_ERROR, success=False, exit_code=1))
+    refused = AsyncMock(side_effect=BuilderCommandError("invalid_args", "Failed to parse device YAML: " + _PARSE_ERROR))
+    for tool, args, builder in (("validate_esphome_yaml", {"file": "broken.yaml"}, failed),
+                                ("get_esphome_automations", {"file": "broken.yaml", "existing": True}, refused)):
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, builder):
+            content, _, _ = await _call(tool, args, _yaml_access_key(), hass)
+        text = content["content"][0]["text"]
+        assert "h0meNetPw99" not in text and "line 3, column 13" in text, tool

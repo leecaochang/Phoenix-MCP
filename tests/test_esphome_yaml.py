@@ -890,3 +890,51 @@ def test_a_command_line_credential_is_masked(command, hidden, kept):
 def test_a_command_line_header_that_is_no_credential_stays():
     command = "curl -H 'Content-Type: application/json' -u nobody https://x.example"
     assert command in mask_yaml_text(f"shell_command:\n  push: >-\n    {command}\n")
+
+
+_CALLS = """automation:
+  - action:
+      - service: alarm_control_panel.alarm_disarm
+        data: {code: "4829"}
+      - action: lock.unlock
+        data:
+          code: 8210
+      - action: zwave_js.set_lock_usercode
+        data: {code_slot: 2, usercode: "73015"}
+      - action: rest_command.page
+        data: {code: "harmless"}
+envisalink:
+  code: "4912"
+hub:
+  disarm_code: "5566"
+  country_code: 47
+"""
+
+
+def test_a_code_that_opens_or_disarms_is_masked_wherever_a_configuration_holds_it():
+    masked = mask_yaml_text(_CALLS)
+    assert not [code for code in ("4829", "8210", "73015", "4912", "5566") if code in masked]
+    assert "harmless" in masked and "country_code: 47" in masked
+
+
+def test_a_device_file_masks_call_codes_password_modes_and_pairing_codes():
+    masked, _ = redact_esphome_text("""substitutions:
+  vault_pin: SUPERSECRET123
+  m: password
+  shown: text
+sendspin:
+  static_pairing_code: "118822"
+binary_sensor:
+  - platform: gpio
+    pin: 4
+    on_press:
+      - homeassistant.action:
+          action: alarm_control_panel.alarm_disarm
+          data: {code: "4829"}
+text:
+  - {platform: template, mode: password, initial_value: "${vault_pin}"}
+  - {platform: template, mode: "${m}", initial_value: MODESUBSECRET99}
+  - {platform: template, mode: "${shown}", initial_value: plain words}
+""")
+    assert not [value for value in ("SUPERSECRET123", "118822", "4829", "MODESUBSECRET99") if value in masked]
+    assert "plain words" in masked and "pin: 4" in masked

@@ -1,5 +1,5 @@
 import React, { useContext, useId, type KeyboardEvent } from "react";
-import type { CapMode, CapName, CapTier, AccessKeyRecord, PatchAccessKeyBody } from "../types";
+import { capMode, type CapMode, type CapName, type CapTier, type AccessKeyRecord, type PatchAccessKeyBody } from "../types";
 import { api } from "../api";
 import { t } from "../i18n";
 import { tRich } from "../i18n/rich";
@@ -428,7 +428,7 @@ export function CapabilityMatrix({ accessKey, onUpdate, esphome }: Props) {
           <div key={tier} id={panelId(tier)} role="tabpanel" aria-labelledby={tabId(tier)} hidden={tier !== current}
             className="cap-tier-group" data-guide={TIER_GUIDE[tier]}>
             {items.map((cap) => {
-              const current = accessKey[cap.key];
+              const current = capMode(accessKey, cap.key);
               const isSaving = saving.has(cap.key);
               const notice = cap.key === "cap_esphome_yaml" || cap.key === "cap_esphome_flash"
                 ? esphomeNotice(esphome) : null;

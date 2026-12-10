@@ -205,7 +205,7 @@ export function regionName(code: string, language: string): string {
 
 /** A whole percentage, 0 to 100, as the reader's locale writes one ("60%", "60 %"). */
 export function localePercent(percent: number): string {
-  return (percent / 100).toLocaleString(numberLocale, { style: "percent", maximumFractionDigits: 0 });
+  return wordFormatter({ style: "percent", maximumFractionDigits: 0 })(percent / 100);
 }
 
 /** The decimal separator the panel writes numbers with, as Home Assistant's number format chooses. */

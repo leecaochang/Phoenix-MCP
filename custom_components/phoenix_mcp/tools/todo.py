@@ -29,6 +29,7 @@ from ..const import (
 from ..data import PhoenixData
 from ..household_authority import household_service_kwargs
 from ..policy_engine import Permission, resolve_read
+from ..redaction import scrub_error_text
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary
 from ..tool_common import (
     _tool_error, _tool_refused_before_write, _tool_success, _tool_uncertain, fitted_offset_page, longest_fitting,
@@ -114,7 +115,7 @@ async def _tool_get_todo_items(
         except TimeoutError:
             unreadable.append({"list": entity_id, "reason": "The list did not answer in time."})
         except Exception as exc:  # one list's failure must not hide the others
-            unreadable.append({"list": entity_id, "reason": str(exc)[:200] or type(exc).__name__})
+            unreadable.append({"list": entity_id, "reason": scrub_error_text(exc, 200) or type(exc).__name__})
     check_request_authority()
     still = [entity_id for entity_id in readable if _readable(entity_id, access_key, hass)]
     rows = [row for row in rows if row["list"] in still]

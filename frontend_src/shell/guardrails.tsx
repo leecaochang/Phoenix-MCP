@@ -87,6 +87,9 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
   const [saveError, setSaveError] = useState<string | null>(null);
   const [revealed, setRevealed] = useState<RevealRequest | null>(null);
   const started = useRef(false);
+  /** Every save begun, and the newest one for each rule: an older one that fails leaves a newer value alone. */
+  const saved = useRef(0);
+  const newest = useRef(new Map<string, number>());
   // The rules a save rolls back to; read through a ref so overlapping saves see the latest.
   const current = useRef<RulesResponse | null>(null);
   current.current = rules;
@@ -107,12 +110,21 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
     })();
   }, [active]);
 
-  // A rule changed elsewhere on the page (the buttons on Home Assistant's pages) or in another tab.
+  // A rule changed elsewhere on the page (the buttons on Home Assistant's pages) or in another tab. Nothing is
+  // watched while another workspace shows, so coming back reads them again.
+  const left = useRef(false);
   useEffect(() => {
     if (!active) return undefined;
-    return watchRules(() => {
-      api.getRules().then((ruleList) => { if (started.current) setRules(ruleList); }).catch(() => undefined);
-    }, GUARDRAILS_SOURCE);
+    const read = () => {
+      const saves = saved.current;
+      api.getRules().then((ruleList) => {
+        // An answer asked for before a save began would put the old rule back.
+        if (started.current && saves === saved.current) setRules(ruleList);
+      }).catch(() => undefined);
+    };
+    if (left.current && started.current) read();
+    const stop = watchRules(read, GUARDRAILS_SOURCE);
+    return () => { left.current = true; stop(); };
   }, [active]);
 
   const model = useMemo(() => (tree ? flatten(tree) : null), [tree]);
@@ -130,13 +142,16 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
       if (value) table[key] = value; else delete table[key];
       return { ...now, rules: { ...now.rules, [level]: table } };
     });
+    const save = saved.current += 1;
+    const target = `${level}:${key}`;
+    newest.current.set(target, save);
     put(mode ?? undefined);
     setSaveError(null);
     try {
       if (mode) await api.setRule(level, key, mode); else await api.removeRule(level, key);
       announceRulesChanged(GUARDRAILS_SOURCE);
     } catch (e) {
-      put(had);
+      if (newest.current.get(target) === save) put(had);
       setSaveError(e instanceof Error ? e.message : t("rules.saveFailed"));
     }
   }, []);

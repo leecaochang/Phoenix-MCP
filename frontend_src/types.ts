@@ -121,6 +121,9 @@ export interface AccessKeyRecord extends CapabilityFlagsMap, Partial<Record<Edit
   active_preset_id: string | null;
 }
 
+/** A capability's mode on a key; one the key's record does not hold, such as another edition's, is denied. */
+export const capMode = (key: AccessKeyRecord, cap: CapName): CapMode => key[cap] ?? "deny";
+
 export interface AccessKeyCreateResponse extends AccessKeyRecord {
   access_key: string;
 }

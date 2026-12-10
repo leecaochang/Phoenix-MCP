@@ -1,6 +1,6 @@
 import { BusyInput, BusySelect } from "../components/BusyButton";
 import { createContext, Fragment, memo, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
-import type { AccessKeyRecord, EntityTree as EntityTreeData, PatchAccessKeyBody, PermissionTree } from "../types";
+import { capMode, type AccessKeyRecord, type EntityTree as EntityTreeData, type PatchAccessKeyBody, type PermissionTree } from "../types";
 import { api } from "../api";
 import { Loading, ErrorMsg, StatusRegion } from "../components/common";
 import { Modal, ModalHeader } from "../components/Modal";
@@ -203,7 +203,7 @@ interface SettingsSnap {
 
 function snapOfAccessKey(tok: AccessKeyRecord): SettingsSnap {
   return {
-    caps: Object.fromEntries(CAP_NAMES.map((c) => [c, tok[c]])),
+    caps: Object.fromEntries(CAP_NAMES.map((c) => [c, capMode(tok, c)])),
     pass_through: tok.pass_through,
     use_assist_exposure: tok.pass_through ? (tok.use_assist_exposure ?? false) : false,
     announce_all_tools: tok.announce_all_tools ?? false,

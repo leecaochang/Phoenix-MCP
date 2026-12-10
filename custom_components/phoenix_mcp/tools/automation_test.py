@@ -362,7 +362,7 @@ def _trigger_json(value: Any, access_key: AccessKeyRecord, hass: HomeAssistant, 
 
 
 def _error_text(err: Exception, access_key: AccessKeyRecord, hass: HomeAssistant) -> str:
-    text = redact_secrets_in_text(str(err)[:500]) or "invalid definition"
+    text = (redact_secrets_in_text(str(err)) or "invalid definition")[:500]
     return redact_inaccessible_entity_ids_in_text(text, access_key, hass, sentinel="<redacted>")
 
 

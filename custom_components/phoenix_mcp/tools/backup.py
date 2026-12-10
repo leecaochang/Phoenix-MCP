@@ -20,6 +20,7 @@ from ..data import PhoenixData
 from ..helpers import log_internal_failure
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
+from ..redaction import scrub_error_text
 from ..request_authority import check_request_authority, mark_dispatch_started, write_boundary
 from ..tool_common import _gate, _tool_error, _tool_success
 from ..ws_dispatch import async_ws_command, WsDispatchError
@@ -91,7 +92,7 @@ async def _tool_list_backups(
     try:
         result = await async_ws_command(hass, "backup/info", {})
     except WsDispatchError as exc:
-        return _tool_error(f"Failed to list backups: {exc}"), "invalid_request", "list_backups"
+        return _tool_error(f"Failed to list backups: {scrub_error_text(exc)}"), "invalid_request", "list_backups"
     raw = result.get("backups") if isinstance(result, dict) else None
     backups = raw if isinstance(raw, list) else []
     summaries = [_backup_to_summary(b) for b in backups]
@@ -114,7 +115,7 @@ async def _tool_list_backups(
         available_agents = await _backup_agent_ids(hass)
     except WsDispatchError as exc:
         available_agents = []
-        warnings.append(f"Failed to list backup agents: {exc}")
+        warnings.append(f"Failed to list backup agents: {scrub_error_text(exc)}")
     body = {
         "count": min(len(summaries), limit),
         "total": len(summaries),
@@ -131,7 +132,8 @@ async def _tool_list_backups(
         # Lets a caller told "started" see whether that backup is still running.
         body["manager_state"] = str(result["state"])
     if isinstance(agent_errors, dict) and agent_errors:
-        body["agent_errors"] = {str(k): str(v) for k, v in agent_errors.items()}
+        # What a storage service answered, which can hold its address and the login used.
+        body["agent_errors"] = {str(k): scrub_error_text(v) for k, v in agent_errors.items()}
     if warnings:
         body["warnings"] = warnings
     return _tool_success(json.dumps(body, default=str)), "allowed", "list_backups"

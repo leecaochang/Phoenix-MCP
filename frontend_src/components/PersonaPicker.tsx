@@ -1,6 +1,6 @@
 import { BusyButton } from "./BusyButton";
 import React, { useContext } from "react";
-import type { Persona, AccessKeyRecord } from "../types";
+import { capMode, type Persona, type AccessKeyRecord } from "../types";
 import { api } from "../api";
 import { PERSONAS, PERSONA_CAP_DEFAULTS } from "../personas";
 import { CAP_NAMES, type EsphomeAvailability } from "./CapabilityMatrix";
@@ -63,7 +63,7 @@ export function PersonaPicker(props: Props) {
         Object.assign(body, caps);
       }
       const updated = await api.patchAccessKey(key.id, body);
-      if (key.persona === "custom" && persona !== "custom") customCaps.set(key.id, Object.fromEntries(CAP_NAMES.map((c) => [c, key[c]])));
+      if (key.persona === "custom" && persona !== "custom") customCaps.set(key.id, Object.fromEntries(CAP_NAMES.map((c) => [c, capMode(key, c)])));
       props.onUpdate(updated);
       // Home Companion turns both off on the server; say so rather than let them vanish.
       if ((key.pass_through && !updated.pass_through) || (key.announce_all_tools && !updated.announce_all_tools)) {

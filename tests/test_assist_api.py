@@ -8,6 +8,7 @@ degradations.
 from __future__ import annotations
 
 import ast
+import logging
 from copy import deepcopy
 from datetime import timedelta
 from functools import partial
@@ -17,7 +18,11 @@ from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.core import Context
+from homeassistant.helpers import llm
+from homeassistant.setup import async_setup_component
 from jsonschema import Draft202012Validator
+from pytest_homeassistant.common import MockConfigEntry
 from tests.runtime_fixtures import assist_result_parts
 from custom_components.phoenix_mcp.schema_compat import schema_engine
 
@@ -662,3 +667,18 @@ def test_missing_or_malformed_hints_keep_ha_least_safe_defaults():
 # --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
+
+
+async def test_home_assistants_own_assist_api_finds_no_fault_with_phoenix(hass, enable_custom_integrations, caplog):
+    """Home Assistant asks every integration with an ``llm`` module for tools, and logs one that cannot answer."""
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "llm", {})
+    entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    caplog.clear()
+    context = llm.LLMContext(platform="test", context=Context(), language="en", assistant="conversation", device_id=None)
+    assert await llm.async_get_api(hass, llm.LLM_API_ASSIST, context) is not None
+    assert not [record for record in caplog.records if record.levelno >= logging.ERROR and DOMAIN in record.getMessage()]
+    assert await hass.config_entries.async_unload(entry.entry_id)

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Iterator, Callable
+from collections.abc import Collection, Iterable, Iterator, Callable, Mapping
 from functools import lru_cache
 import ipaddress
 import logging
@@ -53,7 +53,7 @@ _AUTH_SCHEME_RE = re.compile(r"(?i)\b((?:bearer|basic|digest)\s+)[A-Za-z0-9._~+/
 
 # Provider key shapes that carry no key name in front of them.
 _PROVIDER_KEY_RE = re.compile(
-    r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{16,}|AKIA[A-Z0-9]{16}|"
+    r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{12,}|gh[pousr]_[A-Za-z0-9_]{16,}|github_pat_[A-Za-z0-9_]{16,}|AKIA[A-Z0-9]{16}|"
     r"AIza[A-Za-z0-9_-]{30,}|(?:gsk_|xai-|nvapi-)[A-Za-z0-9_-]{20,}|[sr]k_(?:live|test)_[A-Za-z0-9]{16,})\b"
 )
 
@@ -70,6 +70,21 @@ _HA_WEBHOOK_URL_RE = re.compile(r"(?i)(/api/webhook/)[^\s?#\"'<>]++")
 _BARE_SERVICE_TOKEN_RE = re.compile(
     r"(?<![\w-])(?:xox[abposre]-[A-Za-z0-9-]{10,}+|xapp-[A-Za-z0-9-]{10,}+|\d{6,12}+:AA[A-Za-z0-9_-]{30,}+)"
 )
+
+_PEM_PRIVATE_KEY_RE = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)", re.S)
+# An XML element and its text, as SOAP and ONVIF messages log a password. Group 2 is the element's name.
+_XML_VALUE_RE = re.compile(r"(<(?:[A-Za-z_][\w.-]{0,63}+:)?([A-Za-z_][\w.-]{0,63}+)(?:\s[^<>]{0,512})?>)([^<>\s][^<>]*+)(?=</)")
+# A command line's credential option and its value.
+_COMMAND_OPTION_RE = re.compile(r"(?<![\w-])(--([A-Za-z][\w-]{0,63}+)(?:\s+|=))([\"']?)([^\s\"']++)\3")
+
+
+def _scrub_unkeyed(text: str, credential: Callable[[Any], bool]) -> str:
+    """Replace private keys, and what a credential-named XML element or command option holds."""
+    text = _PEM_PRIVATE_KEY_RE.sub("<redacted>", text)
+    text = _XML_VALUE_RE.sub(lambda match: f"{match[1]}<redacted>" if credential(match[2]) else match[0], text)
+    return _COMMAND_OPTION_RE.sub(
+        lambda match: f"{match[1]}<redacted>" if credential(match[2].replace("-", "_")) else match[0], text)
+
 
 # A key and its value in the forms an integration logs: a Python dict or JSON
 # ('password': 'x', "token": "x"), keyword arguments (password='x') and plain text
@@ -156,9 +171,6 @@ def _redact_keyed_pairs(text: str, credential: Any) -> str:
     return _KEYED_PAIR_RE.sub(replace, text)
 
 
-_PEM_PRIVATE_KEY_RE = re.compile(r"-----BEGIN [^-]*PRIVATE KEY-----.*?(?:-----END [^-]*PRIVATE KEY-----|\Z)", re.S)
-
-
 # Names whose value signs someone in: sign-in headers, access and refresh tokens, API keys,
 # OAuth client secrets and private keys. A password or a lock code is not one of them, so the
 # operator's own views keep those as written (user decision).
@@ -225,6 +237,7 @@ def _scrub_log_text(text: str, reader: bool = True) -> str:
     is the accepted failure mode, since another integration's log line can hold
     anything. With reader false a Home Assistant webhook ID stays, as a configuration copy keeps it.
     """
+    text = _scrub_unkeyed(text, is_credential_key if reader else is_sensitive_key)
     text = _PHOENIX_ACCESS_KEY_SCRUB_RE.sub("<phoenix-access-key>", text)
     text = _JWT_SCRUB_RE.sub(r"\1<token>", text)
     text = _URL_CRED_QUERY_RE.sub(r"\1=<redacted>", text)
@@ -285,6 +298,8 @@ def redact_secrets_in_text(text: str | None, *, reader: bool = True) -> str | No
     if not text:
         return text
     credential = is_credential_key if reader else is_sensitive_key
+    # A private key runs over many lines, so it goes before the text is read line by line.
+    text = _PEM_PRIVATE_KEY_RE.sub("<redacted>", text)
     out: list[str] = []
     for line in text.split("\n"):
         if _non_secret_code_initializer(line):
@@ -299,6 +314,10 @@ def redact_secrets_in_text(text: str | None, *, reader: bool = True) -> str | No
     return "\n".join(out)
 
 
+# What a redactor walks as a list: an integration hands over a tuple or a set as readily.
+_SEQUENCES = (list, tuple, set, frozenset)
+
+
 def redact_structure(obj: Any, _depth: int = 0) -> Any:
     """Recursively redact secrets from a JSON-able structure.
     A sensitive key's value becomes "<redacted>" and strings go through
@@ -307,12 +326,12 @@ def redact_structure(obj: Any, _depth: int = 0) -> Any:
     """
     if _depth > 25:
         return "<redacted>"
-    if isinstance(obj, dict):
+    if isinstance(obj, Mapping):
         return {
             k: "<redacted>" if is_sensitive_key(k) else redact_structure(v, _depth + 1)
             for k, v in obj.items()
         }
-    if isinstance(obj, list):
+    if isinstance(obj, _SEQUENCES):
         return [redact_structure(item, _depth + 1) for item in obj]
     if isinstance(obj, str):
         return redact_secrets_in_text(obj)
@@ -512,11 +531,17 @@ def mask_addresses_in(value: Any, _depth: int = 0) -> Any:
         return "<redacted>"
     if isinstance(value, str):
         return mask_addresses(value)
-    if isinstance(value, list):
+    if isinstance(value, _SEQUENCES):
         return [mask_addresses_in(item, _depth + 1) for item in value]
-    if isinstance(value, dict):
+    if isinstance(value, Mapping):
         return {key: mask_addresses_in(item, _depth + 1) for key, item in value.items()}
     return value
+
+
+def scrub_error_text(text: Any, max_chars: int = 500) -> str:
+    """Another integration's error text as an agent may read it: credentials and the home's network scrubbed from
+    the whole text, then bounded, so nothing straddles the cut."""
+    return str(redact_diagnostics(redact_secrets_in_text(str(text)) or ""))[:max_chars]
 
 
 def redact_diagnostics(obj: Any, _depth: int = 0, _identifiers: _IdentifierPatterns | None = None) -> Any:
@@ -529,13 +554,13 @@ def redact_diagnostics(obj: Any, _depth: int = 0, _identifiers: _IdentifierPatte
         return "<redacted>"
     if _identifiers is None:
         _identifiers = _instance_identifier_patterns(async_get_hass_or_none())
-    if isinstance(obj, dict):
+    if isinstance(obj, Mapping):
         return {
             (_scrub_diagnostic_str(k, _identifiers) if isinstance(k, str) else k):
                 "<redacted>" if is_credential_key(k) else redact_diagnostics(v, _depth + 1, _identifiers)
             for k, v in obj.items()
         }
-    if isinstance(obj, list):
+    if isinstance(obj, _SEQUENCES):
         return [redact_diagnostics(item, _depth + 1, _identifiers) for item in obj]
     if isinstance(obj, str):
         return _scrub_diagnostic_str(obj, _identifiers)

@@ -24,7 +24,7 @@ import posixpath
 import os
 import re
 import unicodedata
-from collections.abc import Callable, Collection, Iterable, Iterator
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from typing import Any, NamedTuple
 
 import yaml
@@ -63,6 +63,8 @@ ESPHOME_SECRET_PATHS: tuple[tuple[str, ...], ...] = (
     ("openthread", "tlv"),
     ("delta_wallbox", "pin"),
     ("delta_wallbox", "[]", "pin"),
+    ("sendspin", "static_pairing_code"),
+    ("sendspin", "[]", "static_pairing_code"),
 )
 
 # Layer 2: key names that mark what they hold as a credential wherever they appear, on top
@@ -80,6 +82,12 @@ _PUBLIC_KEY_NAMES = frozenset({"public_key", "peer_public_key", "on_key"})
 # (country_code, an HTTP status), so it is a credential only below the component.
 _ALARM_COMPONENT = "alarm_control_panel"
 _ALARM_CODE_KEY_RE = re.compile(r"(?:^|_)codes?$", re.IGNORECASE)
+# A code under these names opens or disarms something wherever it stands.
+_USER_CODE_KEY_RE = re.compile(r"^(?:user_?codes?|(?:arm|disarm|lock|unlock|master|duress|keypad)_codes?|otp)$", re.IGNORECASE)
+# The calls whose data carries one, and the fields that hold it.
+_CODE_SERVICE_RE = re.compile(r"^(?:alarm_control_panel|lock)\.|usercode|lock_code", re.IGNORECASE)
+_CODE_FIELD_RE = re.compile(r"(?:^|_)(?:codes?|usercode|pin)$", re.IGNORECASE)
+_CALL_DATA_KEYS = frozenset({"data", "data_template", "service_data", "variables"})
 # A field in password mode (an ESPHome text entity, a Home Assistant input_text) starts with a credential.
 _PASSWORD_MODE_VALUE_KEYS = frozenset({"initial_value", "initial"})
 # A substitution reference, ${name} or $name, and the blocks that define one: a file's own and
@@ -350,6 +358,8 @@ def _alarm_code_path(path: tuple[str, ...]) -> bool:
     or Home Assistant's labelled `alarm_control_panel name:`). A key's own name stays readable."""
     if path[-1:] == (_KEY_SEGMENT,):
         return False
+    if any(_USER_CODE_KEY_RE.match(segment) for segment in path):
+        return True
     for index, segment in enumerate(path):
         if segment.split(" ", 1)[0] == _ALARM_COMPONENT:
             return any(_ALARM_CODE_KEY_RE.search(later) for later in path[index + 1:])
@@ -364,11 +374,36 @@ def _device_secret_path(path: tuple[str, ...]) -> bool:
 
 def _config_secret_path(path: tuple[str, ...]) -> bool:
     """Return whether a scalar at this path of a configuration file is a credential."""
-    return _under_secret_key(path, config_credential_key) or _alarm_code_path(path)
+    if _under_secret_key(path, config_credential_key) or _alarm_code_path(path):
+        return True
+    # An integration's own `code:`, straight under its key or at the top of the file it includes.
+    return len(path) <= 2 and path[-1:] == ("code",)
 
 
-def _password_mode_values(root: Any) -> set[int]:
-    """The ids of the starting-value nodes of every mapping that sets `mode: password`."""
+def _substitution_values(root: Any) -> dict[str, str]:
+    """The text each substitution of this file stands for."""
+    if not isinstance(root, yaml.MappingNode):
+        return {}
+    return {key.value: value.value for name, block in root.value
+            if isinstance(name, yaml.ScalarNode) and name.value == "substitutions" and isinstance(block, yaml.MappingNode)
+            for key, value in block.value if isinstance(key, yaml.ScalarNode) and isinstance(value, yaml.ScalarNode)}
+
+
+def _scalars_below(node: Any) -> Iterator[Any]:
+    if isinstance(node, yaml.ScalarNode):
+        yield node
+    elif isinstance(node, yaml.SequenceNode):
+        for item in node.value:
+            yield from _scalars_below(item)
+
+
+def _valued_credentials(root: Any) -> set[int]:
+    """The ids of scalars that are a credential because of what stands beside them, not their own name.
+
+    The starting value of a mapping that sets `mode: password`, directly or through a substitution, and the
+    code a call to an alarm panel or a lock carries in its data.
+    """
+    substitutions = _substitution_values(root)
     found: set[int] = set()
     seen: set[int] = set()
     stack = [root]
@@ -380,12 +415,27 @@ def _password_mode_values(root: Any) -> set[int]:
         if isinstance(node, yaml.MappingNode):
             scalars = {key.value: value for key, value in node.value if isinstance(key, yaml.ScalarNode)}
             mode = scalars.get("mode")
-            if isinstance(mode, yaml.ScalarNode) and mode.value.lower() == "password":
+            if isinstance(mode, yaml.ScalarNode) and _password_mode(mode.value, substitutions):
                 found |= {id(scalars[key]) for key in _PASSWORD_MODE_VALUE_KEYS if key in scalars}
+            called = next((scalars[key].value for key in ("action", "service")
+                           if isinstance(scalars.get(key), yaml.ScalarNode)), "")
+            if _CODE_SERVICE_RE.search(called):
+                held = [node, *(scalars[key] for key in _CALL_DATA_KEYS if isinstance(scalars.get(key), yaml.MappingNode))]
+                found |= {id(scalar) for mapping in held for key, value in mapping.value
+                          if isinstance(key, yaml.ScalarNode) and _CODE_FIELD_RE.search(key.value)
+                          for scalar in _scalars_below(value)}
             stack.extend(child for pair in node.value for child in pair)
         elif isinstance(node, yaml.SequenceNode):
             stack.extend(node.value)
     return found
+
+
+def _password_mode(mode: str, substitutions: Mapping[str, str]) -> bool:
+    """Whether a field's mode is password; one a substitution this file does not define decides might be."""
+    names = [first or second for first, second in _SUBSTITUTION_RE.findall(mode)]
+    if not names:
+        return mode.lower() == "password"
+    return any(substitutions.get(name, "password").lower() == "password" for name in names)
 
 
 def _scrubbed(text: str, secret_key: Callable[[str], bool]) -> str:
@@ -540,8 +590,10 @@ def _substitution_name(path: tuple[str, ...]) -> str | None:
 
 def _credential_substitutions(
     items: list[tuple[str, tuple[str, ...], Any]], secret_path: Callable[[tuple[str, ...]], bool],
+    valued: Collection[int] = frozenset(),
 ) -> set[str]:
-    """Substitutions to mask: those a credential path refers to, directly or through another.
+    """Substitutions to mask: those a credential refers to, directly or through another. ``valued`` holds
+    the ids of scalars that are one whatever their path.
 
     A substitution named like a credential is a credential path itself, so what it refers to
     goes with it. One this file never uses is not masked for that alone.
@@ -555,7 +607,7 @@ def _credential_substitutions(
         name = _substitution_name(path)
         if name is not None:
             defined.setdefault(name, set()).update(refers)
-        if refers and secret_path(path):
+        if refers and (secret_path(path) or id(node) in valued):
             hidden |= refers
     pending = list(hidden)
     while pending:
@@ -706,7 +758,7 @@ def _masked_substitutions(
     """
     package_items, complete = _package_items(root, packages)
     pool = items + package_items
-    hidden = _credential_substitutions(pool, _device_secret_path)
+    hidden = _credential_substitutions(pool, _device_secret_path, _valued_credentials(root))
     return hidden if complete else hidden | _unused_substitutions(pool)
 
 
@@ -738,7 +790,7 @@ def _partition(
     names: set[str] = set()
     items = list(_walk(root, (), secret_key))
     hidden = _masked_substitutions(items, root, packages) if secret_path is _device_secret_path else set()
-    passwords = _password_mode_values(root)
+    passwords = _valued_credentials(root)
     for item in items:
         _dotted, path, node = item
         if path[-1:] == (_KEY_SEGMENT,):
@@ -1264,6 +1316,45 @@ def inline_secret_values(
     """
     scan = _scan_scalars(text, _device_secret_path, _device_secret_key, secret_values or set(), packages)
     return {value for value in scan.values if len(value) >= MIN_CROSS_CHECK_LENGTH}
+
+
+_LOG_LINE_RE = re.compile(r"^(?:\x1b\[[0-9;]*m)*(?:DEBUG|INFO|WARNING|ERROR|CRITICAL)\b")
+
+
+# A top-level key, where the printed configuration starts.
+_DUMP_KEY_RE = re.compile(r"^[A-Za-z_]\w*:(?:\s|$)")
+
+
+def mask_config_dump(output: str, secret_values: set[str] | None = None) -> str:
+    """The output of a successful validation with the configuration it prints masked as a file read is.
+
+    Log lines stay as they are. A dump that does not parse, such as one cut short, is left out whole: its
+    credentials cannot be located, and a short one cannot be searched for.
+    """
+    lines = output.splitlines()
+    start = next((index for index, line in enumerate(lines) if _DUMP_KEY_RE.match(line)), None)
+    if start is None:
+        return output
+    logged = lines[:start] + [line for line in lines[start:] if _LOG_LINE_RE.match(line)]
+    dump = "\n".join(line for line in lines[start:] if not _LOG_LINE_RE.match(line)).strip("\n")
+    try:
+        masked, _paths = redact_esphome_text(dump, secret_values)
+    except YamlParseError:
+        masked = "[The configuration ESPHome printed is left out: it could not be checked for credentials.]"
+    return "\n".join([*logged, masked]) + "\n"
+
+
+def short_inline_secrets(text: str, packages: PackageSource | None = None) -> set[str]:
+    """Whole credential values of a device file too short for a blind search, such as an arming code.
+
+    A caller replaces them only where they stand alone. Raises YamlParseError.
+    """
+    root = _compose(text)
+    if root is None:
+        return set()
+    found = _partition(text, root, _device_secret_path, _device_secret_key, (), packages)
+    return {value for _dotted, _path, node in found.credentials
+            if 4 <= len(value := node.value.strip()) < MIN_CROSS_CHECK_LENGTH}
 
 
 def scrub_secret_values(text: str, values: Iterable[str]) -> str:

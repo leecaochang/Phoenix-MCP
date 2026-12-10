@@ -69,7 +69,7 @@ from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..redaction import (
     entity_domains, redact_entity_ids_outside, redact_inaccessible_entity_ids_in_text, redact_diagnostics,
-    visible_entity_ids,
+    _scrub_log_text, scrub_error_text, visible_entity_ids,
 )
 from ..request_authority import check_request_authority, mark_dispatch_started, write_boundary
 from ..policy_engine import (
@@ -97,6 +97,8 @@ from ..esphome_yaml import (
     esphome_rel_path_ok,
     links_to_secrets_yaml,
     inline_secret_values,
+    mask_config_dump,
+    short_inline_secrets,
     masked_unified_diff,
     redact_esphome_slice,
     redact_esphome_text,
@@ -1061,14 +1063,29 @@ def _esphome_builder_url(hass: HomeAssistant) -> str | None:
     return getattr(_esphome_dashboard(hass), "url", None)
 
 
+# Where a YAML parser says it stopped; the lines after it quote the file.
+_YAML_POSITION_RE = re.compile(r"\bline (\d+), column (\d+)")
+
+
+def _builder_details(details: str) -> str:
+    """The Device Builder's own words about a refusal, without the lines of the file a parser quotes.
+
+    A file that does not parse gives no list of credentials to scrub, so a quoted line could hold one.
+    """
+    position = _YAML_POSITION_RE.search(details)
+    first = details.split("\n", 1)[0] if position else details
+    text = scrub_error_text(first)
+    return f"{text}, line {position[1]}, column {position[2]}" if position and position[0] not in text else text
+
+
 def _builder_refusal(err: BuilderError, resource: str) -> tuple[dict, str, str]:
     """Map a client failure to a tool error the agent can act on."""
     if isinstance(err, BuilderAuthRequired):
         message = _ESPHOME_BUILDER_AUTH
     elif isinstance(err, BuilderCommandError):
         message = f"The ESPHome Device Builder refused the request: {err.error_code}"
-        if err.details:
-            message += f" ({err.details})"
+        if details := _builder_details(err.details or ""):
+            message += f" ({details})"
     else:
         message = _ESPHOME_BUILDER_UNREACHABLE
     return _tool_error(message), "invalid_request", resource
@@ -1197,9 +1214,11 @@ async def _tool_validate_esphome_yaml(
         "file": rel,
         "valid": res.success,
         "exit_code": res.exit_code,
-        # Validation errors quote the offending lines back, which can include a
-        # credential the file carries inline or an entity this key may not read.
-        "output": _esphome_builder_text(res.output, values, view, hass),
+        # Validation prints the whole configuration, and its errors quote the offending lines back, which can
+        # include a credential the file carries inline or an entity this key may not read.
+        "output": _esphome_builder_text(
+            await hass.async_add_executor_job(_esphome_validation_output, hass, path, res, raw, secret_values, values),
+            values, view, hass),
     }
     if res.output_truncated:
         body["output_truncated"] = True
@@ -1214,6 +1233,26 @@ async def _tool_validate_esphome_yaml(
     else:
         body.update(await _esphome_migration_check(hass, url, rel, raw, secret_values, values, view))
     return _tool_success(json.dumps(body, default=str)), "allowed", f"esphome:{rel}"
+
+
+def _esphome_validation_output(
+    hass: HomeAssistant, path: str, res: Any, raw: str | None, secret_values: set[str], values: set[str],
+) -> str:
+    """Validation output with every credential of the printed configuration, or of a quoted line, masked.
+
+    Runs in the executor.
+    """
+    if res.success:
+        return mask_config_dump(res.output, secret_values)
+    # The known values first, so a pattern never cuts one in half.
+    text = _scrub_log_text(scrub_secret_values(res.output, values))
+    if raw is None:
+        # The file does not parse, so its credentials are unknown: the lines a parser quotes stay out.
+        position = _YAML_POSITION_RE.search(text)
+        return text[:position.end()] + "\n" if position else text
+    for value in sorted(short_inline_secrets(raw, _esphome_packages(hass, path)), key=len, reverse=True):
+        text = re.sub(rf"(?<!\w){re.escape(value)}(?!\w)", "<redacted>", text)
+    return text
 
 
 def _esphome_read_for_migration(hass: HomeAssistant, path: str) -> tuple[str | None, set[str], set[str]]:

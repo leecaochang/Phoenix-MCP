@@ -54,7 +54,8 @@ export const RuleSelector = React.memo(function RuleSelector({ value, onChange, 
   /** Names the row it sets, such as "Guardrail for Kitchen light". */
   label: string;
 }) {
-  const disabled = disabledByCaller || useContext(RulesLockedContext);
+  const locked = useContext(RulesLockedContext);
+  const disabled = disabledByCaller || locked;
   return (
     <div className="perm-selector rule-selector" role="group" aria-label={label} onKeyDown={arrowKeys}
       data-guide="window.guardrails#rules" style={{ touchAction: "none" }}

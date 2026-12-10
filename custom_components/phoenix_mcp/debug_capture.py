@@ -238,6 +238,11 @@ class DebugCapture(logging.Handler):
         except Exception:  # a bad format string must not break logging
             message = str(record.msg)
         truncated = len(message) > DEBUG_CAPTURE_MAX_CHARS
+        if truncated:
+            # Cut where a word ends: half a credential no longer looks like one to the scrub a reader gets.
+            kept = message[:DEBUG_CAPTURE_MAX_CHARS]
+            if not message[DEBUG_CAPTURE_MAX_CHARS].isspace() and len(words := kept.rsplit(None, 1)) == 2:
+                message = words[0]
         row = (next(self._sequence), record.created, record.levelname, record.name,
                message[:DEBUG_CAPTURE_MAX_CHARS], truncated, owners)
         if owners:

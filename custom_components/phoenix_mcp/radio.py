@@ -29,6 +29,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 
+from .redaction import scrub_error_text
 from .const import (
     MQTT_SUBSCRIBE_WAIT_SECONDS,
     Z2M_BASE_TOPIC,
@@ -99,7 +100,13 @@ _Z2M_DIRECT_PROPERTY_TYPES = frozenset(
 
 
 class RadioError(Exception):
-    """A radio backend operation failed or the backend is unavailable."""
+    """A radio backend operation failed or the backend is unavailable.
+
+    Its text can carry what a broker or library answered, and tools pass it on, so it is scrubbed here.
+    """
+
+    def __init__(self, message: object = "") -> None:
+        super().__init__(scrub_error_text(message, 2000))
 
 
 class Z2MRequestUnanswered(TimeoutError):

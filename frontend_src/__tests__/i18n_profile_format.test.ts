@@ -5,7 +5,7 @@ import {
   localeNumber, canonicalLanguage, primeTranslations, resolveLanguage, setFormatLocale,
   setLanguagePreference, syncTranslations, tn,
 } from "../i18n";
-import { localeDayStarts, localeDuration, localeFileSize, localeMonthDay } from "../i18n/format";
+import { localeDayStarts, localeDuration, localeFileSize, localeMonthDay, localePercent } from "../i18n/format";
 import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
 
 const ISO = "2026-03-04T22:05:06Z";
@@ -228,6 +228,13 @@ describe("human-facing numeric interpolation", () => {
 });
 
 describe("numbers that carry words", () => {
+  it("spaces a percent sign as the panel's language does, whatever number format is chosen", () => {
+    setFormatLocale(profile({ number_format: "space_comma" }), "en");
+    expect(localePercent(60)).toBe("60%");
+    setFormatLocale(profile({ number_format: "comma_decimal" }), "fr");
+    expect(localePercent(60)).toMatch(/^60\s%$/);
+  });
+
   it.each([
     ["en", "decimal_comma", "5 hours", "2,5 kB", "1,2M"],
     ["ja", "comma_decimal", "5 時間", "2.5 KB", "120万"],

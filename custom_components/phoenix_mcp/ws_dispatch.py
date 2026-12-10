@@ -19,6 +19,7 @@ import os
 from dataclasses import dataclass
 from typing import Any
 
+from .redaction import _scrub_log_text
 from .request_authority import check_request_authority
 from .const import STORAGE_HELPER_TYPES, WS_REQUEST_CONTROL_FIELDS
 from .component_guard import require_component
@@ -145,7 +146,13 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
 
 
 class WsDispatchError(Exception):
-    """Raised when an in-process WS command cannot be dispatched or fails."""
+    """Raised when an in-process WS command cannot be dispatched or fails.
+
+    Its text can carry what an integration answered, and tools pass it on, so credentials leave it here.
+    """
+
+    def __init__(self, message: object = "", *args: object) -> None:
+        super().__init__(_scrub_log_text(str(message)), *args)
 
 
 class WsCommandNotDispatchedError(WsDispatchError):

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { AgentCliProviderKind, AccessKeyRecord, RuleLevel, RuleMode, VersionResourceType } from "../types";
+import type { EditionCapName } from "../edition/active";
 import { EMPTY_RULES, RULE_LABEL_KEYS, RULE_MODES, RULE_SOURCE_KEYS } from "../utils/guardrails";
 import { BUTTON_LEVELS } from "../inject/RulePopover";
 import { SCOPE_LEVELS, SUBPAGE_SURFACES } from "../inject/dom";
@@ -69,7 +70,7 @@ const ACCESS_KEY_RECORD_KEYS = {
   cap_yaml_edit: true,
   cap_esphome_yaml: true,
   cap_esphome_flash: true,
-} satisfies Record<keyof AccessKeyRecord, true>;
+} satisfies Record<Exclude<keyof AccessKeyRecord, EditionCapName>, true>;
 
 describe("frontend/backend AccessKeyRecord contract", () => {
   it("the TS type's keys match the Python serializer fixture", () => {
