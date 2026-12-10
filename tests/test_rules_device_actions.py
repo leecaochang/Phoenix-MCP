@@ -790,15 +790,17 @@ async def test_a_file_that_can_reach_elsewhere_is_no_orphan_despite_a_builder_ro
     assert "firmware/install" not in builder.commands
 
 
-@pytest.mark.parametrize(("listed", "outcome"), [(False, "denied"), (True, "allowed")])
-async def test_a_literal_name_the_builder_does_not_list_answers_to_the_esphome_rule(
-    hass: HomeAssistant, esphome_dir, esphome_entries, listed, outcome,
+@pytest.mark.parametrize(("mode", "outcome"), [
+    ("allow", "allowed"), ("confirm", "pending_approval"), ("read_only", "denied"), ("hide", "denied")])
+@pytest.mark.parametrize("listed", [False, True])
+async def test_a_file_with_no_adopted_device_answers_to_the_esphome_rule(
+    hass: HomeAssistant, esphome_dir, esphome_entries, listed, mode, outcome,
 ):
-    """A file whose owner is unknown answers to ESPHome's integration rule, until the Builder lists it as new."""
+    """No device carries a guardrail yet, so the one on the integration governs the first install."""
     (esphome_dir / "new.yaml").write_text("esphome:\n  name: brand-new\n")
     _adopted_entity(hass, esphome_entries)
     data = _data(hass)
-    await data.rules.async_set(hass, "integrations", "esphome", "confirm")
+    await data.rules.async_set(hass, "integrations", "esphome", mode)
     dash = _dash()
     if listed:
         dash.data = {"brand-new": {"configuration": "new.yaml"}}
@@ -807,4 +809,27 @@ async def test_a_literal_name_the_builder_does_not_list_answers_to_the_esphome_r
         result = await _call_tool("install_esphome_firmware", {"file": "new.yaml"}, _flash_key(), hass, data, request_id="rid")
     assert result[1] == outcome, result
     assert builder.commands.count("firmware/install") == (1 if outcome == "allowed" else 0)
-    assert data.store.get_pending_approvals() == []
+    assert len(data.store.get_pending_approvals()) == (1 if outcome == "pending_approval" else 0)
+
+
+@pytest.mark.parametrize("change", ["file", "entities"])
+async def test_an_approved_install_never_follows_the_file_to_another_device(hass: HomeAssistant, esphome_dir, esphome_entries, change):
+    """The approval binds the file and the device's entities, so a file rewritten since, or a new entity, needs a new one."""
+    entry = _esphome_entry(hass, esphome_entries, runtime=_runtime(), title="A")
+    entity = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)[0].entity_id
+    (esphome_dir / FILE).write_text("esphome:\n  name: rf-blaster1\n")
+    data = _data(hass)
+    await data.rules.async_set(hass, "entities", entity, "confirm")
+    builder = FakeBuilder(**{"firmware/install": {"job_id": JOB, "status": "queued"}})
+    with patch(_DASHBOARD, return_value=_dash()), patch(_COMMAND, builder):
+        pending = await _call_tool("install_esphome_firmware", {"file": FILE}, _flash_key(), hass, data, request_id="rid")
+        assert pending[1] == "pending_approval", pending
+        [approval] = data.store.get_pending_approvals()
+        data.approvals_in_progress.add(approval["id"])
+        if change == "file":
+            (esphome_dir / FILE).write_text("esphome:\n  name: rf-blaster1\nswitch: []\n")
+        else:
+            er.async_get(hass).async_get_or_create("sensor", "esphome", "added-later", config_entry=entry)
+        result = await async_execute_approved_tool("install_esphome_firmware", approval["args"], _flash_key(), hass, data)
+    assert result[1] != "allowed", result
+    assert "firmware/install" not in builder.commands

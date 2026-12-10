@@ -218,3 +218,18 @@ async def test_config_sibling_with_allowed_prefix_is_outside_jail(hass, fs_env, 
     assert "private fixture" not in str(result)
     _, allowed, _ = await _call("read_file", {"path": "www/hello.txt"}, _access_key(), hass)
     assert allowed == "allowed"
+
+
+async def test_read_file_refuses_a_hard_link_to_a_private_file(hass: HomeAssistant, tmp_path):
+    """A hard link resolves to itself, so the file's identity decides, not its path."""
+    hass.config.config_dir = str(tmp_path)
+    for folder in ("www", ".storage"):
+        (tmp_path / folder).mkdir()
+    (tmp_path / "secrets.yaml").write_text("api_password: hunter2\n")
+    (tmp_path / ".storage" / "auth").write_text("{}")
+    (tmp_path / "www" / "own.txt").write_text("mine")
+    os.link(tmp_path / "www" / "own.txt", tmp_path / "www" / "own2.txt")
+    os.link(tmp_path / "secrets.yaml", tmp_path / "www" / "s.txt")
+    os.link(tmp_path / ".storage" / "auth", tmp_path / "www" / "a.txt")
+    for name, outcome in (("www/s.txt", "not_found"), ("www/a.txt", "not_found"), ("www/own2.txt", "allowed")):
+        assert (await _call("read_file", {"path": name}, _access_key(), hass))[1] == outcome, name

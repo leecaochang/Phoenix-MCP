@@ -13,6 +13,7 @@ outside its scope. This module never imports the dispatcher.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import contextvars
 import json
 import logging
@@ -20,7 +21,7 @@ import re
 import threading
 import uuid
 from functools import partial
-from collections.abc import Awaitable, Callable, Iterator
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from traceback import format_exc, format_tb
 from typing import Any, Literal, TypeVar
 
@@ -153,6 +154,13 @@ def _get_script_lock(hass: HomeAssistant) -> asyncio.Lock:
 
 
 _SCENE_LOCK_KEY = f"{DOMAIN}_scene_yaml_lock"
+
+
+@contextlib.asynccontextmanager
+async def authoring_file_locks(hass: HomeAssistant) -> AsyncIterator[None]:
+    """Hold the automation, script and scene locks, always in this order, for a writer that may touch any of their files."""
+    async with _get_automation_lock(hass), _get_script_lock(hass), _get_scene_lock(hass):
+        yield
 
 
 _T = TypeVar("_T")

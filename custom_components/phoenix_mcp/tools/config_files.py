@@ -69,6 +69,25 @@ def _resolve_fs_path(hass: HomeAssistant, path: Any) -> str | None:
     return None
 
 
+def _links_to_private_file(target: str, config_dir: str) -> bool:
+    """Whether a file is secrets.yaml or a .storage file under another name, by identity. Executor only.
+
+    A hard link has no other path to resolve to. A comparison that fails counts as a match.
+    """
+    if links_to_secrets_yaml(target, config_dir):
+        return True
+    try:
+        status = os.stat(target)
+        if status.st_nlink < 2:
+            return False
+        with os.scandir(os.path.join(config_dir, ".storage")) as entries:
+            return any(os.path.samestat(status, entry.stat()) for entry in entries)
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+
+
 def _listdir_page(target: str, args: dict) -> tuple[list[dict], dict] | str:
     """One page of a directory, probing only that page's entries; a string is a bad page argument."""
     paged = offset_page(sorted(os.listdir(target)), args, default_limit=LIST_FILES_DEFAULT_LIMIT, max_limit=LIST_FILES_MAX_LIMIT)
@@ -113,6 +132,8 @@ async def _tool_read_file(
     path = str_arg(args.get("path"))
     target = await hass.async_add_executor_job(_resolve_fs_path, hass, path)
     if target is None or not await hass.async_add_executor_job(os.path.isfile, target):
+        return _tool_error("File not found."), "not_found", path
+    if await hass.async_add_executor_job(_links_to_private_file, target, hass.config.config_dir):
         return _tool_error("File not found."), "not_found", path
     try:
         content = await hass.async_add_executor_job(_read_text_capped, target)

@@ -297,6 +297,14 @@ def unresolved_context_refused(
     return False
 
 
+def integration_rule(data: PhoenixData, integration: str) -> str:
+    """The guardrail set on an integration, for a write whose target is in no registry yet; hide when none can be read."""
+    if data.hass is None:
+        return RULE_HIDE
+    rules = _rules(data.hass)
+    return RULE_HIDE if rules.unreadable is not None else rules.own_rule("integrations", integration) or RULE_ALLOW
+
+
 @dataclass
 class RegistryDecision:
     """The rules' verdict for one registry action on one entity."""

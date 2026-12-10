@@ -88,8 +88,9 @@ async def _run(tool, args, access_key, hass, builder, data=None):
             args = {"lookup": {"kind": "job", "id": args["job_id"]}}
         elif "file" in args:
             args = {"lookup": {"kind": "file", "id": args["file"]}}
+    data = data or PhoenixData(store=MagicMock(), rate_limiter=MagicMock(), audit=MagicMock(), hass=hass)
     with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, builder):
-        return await _call_tool(tool, args, access_key, hass, data or MagicMock())
+        return await _call_tool(tool, args, access_key, hass, data)
 
 
 class TestGating:
@@ -116,7 +117,7 @@ class TestGating:
         Both the dispatched call and the tool handler on its own refuse.
         """
         store = _ApprStore()
-        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass)
         builder = FakeBuilder()
         access_key = _flash_access_key(cap_esphome_flash="confirm", cap_esphome_yaml="deny")
         content, outcome, _ = await _run("install_esphome_firmware", {"file": FILE}, access_key, hass, builder, data)
@@ -203,7 +204,7 @@ class TestCompile:
     async def test_never_approval_gated_even_when_the_cap_is_confirm(self, hass, esphome_dir):
         """Compiling writes nothing and touches no device, so it does not queue."""
         store = _ApprStore()
-        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass)
         builder = FakeBuilder(**{"firmware/compile": {"job_id": JOB, "status": "queued"}})
         _content, outcome, _ = await _run(
             "compile_esphome_firmware", {"file": FILE},
@@ -313,7 +314,7 @@ async def test_job_start_rechecks_scope_after_inflight_lookup(hass, esphome_dir,
 class TestInstall:
     async def test_confirm_queues_an_approval_and_flashes_nothing(self, hass, esphome_dir):
         store = _ApprStore()
-        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass)
         builder = FakeBuilder()
         _content, outcome, _ = await _run(
             "install_esphome_firmware", {"file": FILE, "force_local": True},
@@ -329,7 +330,7 @@ class TestInstall:
 
     async def test_approval_diff_names_the_risk(self, hass, esphome_dir):
         store = _ApprStore()
-        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock())
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), hass=hass)
         await _run("install_esphome_firmware", {"file": FILE},
                    _flash_access_key(cap_esphome_flash="confirm"), hass, FakeBuilder(), data)
 
@@ -1596,3 +1597,15 @@ class TestJobsOutliveTheirFile:
         await _run("install_esphome_firmware", {"file": FILE}, _flash_access_key(), hass, builder)
         assert esphome._esphome_job_file(hass, {"job_id": UPLOAD, "configuration": "gone.yaml"}) == FILE
         assert esphome._esphome_job_file(hass, {"job_id": JOB, "configuration": "gone.yaml"}) == FILE
+
+
+async def test_install_needs_write_on_everything_the_device_can_operate(hass, esphome_dir, esphome_entries):
+    """New firmware can drive anything on the device, so a sensor-only key cannot flash one with a lock."""
+    _esphome_entry(hass, esphome_entries, runtime=_runtime(), entity_ids=(
+        "sensor.rf_blaster1_rssi", "lock.rf_blaster1_door", "switch.rf_blaster1_relay"))
+    for domains, expected in ((("sensor",), "denied"), (("sensor", "lock", "switch"), "allowed")):
+        key = _flash_access_key(permissions=PermissionTree(domains={name: PermissionNode(state="GREEN") for name in domains}))
+        builder = FakeBuilder(**{"firmware/install": {"job_id": JOB, "status": "queued"}})
+        content, outcome, _ = await _run("install_esphome_firmware", {"file": FILE}, key, hass, builder)
+        assert outcome == expected, content
+        assert ("firmware/install" in builder.commands) is (expected == "allowed")

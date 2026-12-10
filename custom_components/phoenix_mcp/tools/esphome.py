@@ -29,8 +29,9 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.config_entries import ConfigEntryState
 
+from ..approval_targets import TARGETS_CHANGED, bind_targets, targets_current
 from ..const import (
-    RULE_ALLOW,
+    APPROVAL_TARGETS_KEY, RULE_ALLOW, RULE_CONFIRM, RULE_HIDE, RULE_READ_ONLY,
     CAPABILITY_DENIED_REASONS,
     AI_TASK_CLIENT_IP, ASSIST_CLIENT_IP, CAP_DENY, MAX_FILE_BYTES, VOICE_AGENT_CLIENT_IP,
 )
@@ -58,7 +59,10 @@ from ..esphome_constants import (
 )
 from ..data import PhoenixData
 from ..tool_contracts import normalize_tool_args
-from ..rules_gate import async_apply_rules_to_call, entity_rule, fire_rule_blocked_event, unresolved_context_refused
+from ..rules_gate import (
+    async_apply_rules_to_call, async_create_rule_approval, entity_rule, fire_rule_blocked_event, integration_rule,
+    unresolved_context_refused,
+)
 from ..helpers import log_fail_open
 from ..helpers import content_hash
 from ..catalog_text import diff_summary_fields as _summary
@@ -69,7 +73,7 @@ from ..redaction import (
 )
 from ..request_authority import check_request_authority, mark_dispatch_started, write_boundary
 from ..policy_engine import (
-    Permission, esphome_entry_for_entity, esphome_entry_writable, required_service_cap,
+    Permission, esphome_entry_entities, esphome_entry_for_entity, esphome_entry_writable, required_service_cap,
     resolve, resolve_registry_access,
 )
 from ..access_key_store import AccessKeyRecord
@@ -104,7 +108,7 @@ from ..esphome_yaml import (
 from .. import yaml_includes
 
 from ..tool_common import (
-    RULE_DENIED_MESSAGE, _CAP_FORBIDDEN_MESSAGE, _gate, _pending_or_inline, _read_text_capped, _set_progress_status, _tool_error, _tool_refused_before_write, _tool_success, _usable_path_arg,
+    RULE_DENIED_MESSAGE, _CAP_FORBIDDEN_MESSAGE, _bind_reviewed, _gate, _pending_or_inline, _read_text_capped, _reviewed_conflict, _set_progress_status, _tool_error, _tool_refused_before_write, _tool_success, _usable_path_arg,
 )
 from ..request_authority import _approved_exec_ctx
 from ..component_guard import require_component
@@ -754,21 +758,6 @@ def _esphome_file_has_no_owner(hass: HomeAssistant, declared: DeclaredDevice | N
     """
     return not hass.config_entries.async_entries(_ESPHOME_DOMAIN) or (
         declared is not None and declared.self_contained)
-
-
-def _esphome_file_is_orphan(hass: HomeAssistant, rel: str, declared: DeclaredDevice | None) -> bool:
-    """Whether a flash of a file with no matched owner goes to a new device.
-
-    Past _esphome_file_has_no_owner the Builder must report the file too, as a device whose
-    registration has not reached Home Assistant yet has no name to match.
-    """
-    if not hass.config_entries.async_entries(_ESPHOME_DOMAIN):
-        return True
-    if not _esphome_file_has_no_owner(hass, declared):
-        return False
-    dashboard = _esphome_dashboard(hass)
-    dash_data = getattr(dashboard, "data", None) or {} if dashboard is not None else {}
-    return any((row or {}).get("configuration") == rel for row in dash_data.values())
 
 
 def _esphome_file_in_scope(
@@ -2439,69 +2428,92 @@ async def _install_esphome_precheck(
     return None, url, rel
 
 
-async def _install_esphome_rule_gate(
-    hass: HomeAssistant,
-    data: PhoenixData,
-    access_key: AccessKeyRecord,
-    args: dict,
-    rel: str,
-    diff: Any,
-    request_id: str,
-    client_ip: str | None,
-) -> tuple[dict, str, str] | None:
-    """Apply the guardrails to a firmware install on every adopted owner of a file.
+_ESPHOME_WHOLE_DEVICE = (
+    "This replaces the firmware the device runs, which can drive anything on it, so it needs write access to "
+    "everything that device can operate, including entities disabled in Home Assistant. Grant the device itself "
+    "to cover those. Nothing was sent."
+)
 
-    Returns the refusal or pending approval, else None. Every registry entity of every owner is
-    evaluated, and one refusal stops the install.
+
+async def esphome_flash_targets(
+    hass: HomeAssistant, access_key: AccessKeyRecord, rel: str, *, new_name: str | None = None,
+) -> tuple[tuple[dict, str, str] | None, list[Any], list[str]]:
+    """(refusal, the adopted devices a firmware write of this file can reach, their registry entities).
+
+    The key needs WRITE on everything each device can operate, as for a device's own action. With the owner
+    unknown the file could be any adopted device's. ``new_name`` adds the devices already going by the name
+    a rename would take.
     """
-    # Flashing replaces what the whole device runs, so owners are matched on the name and address
-    # the file states too, which also binds the key's scope to them. An orphan file has no device
-    # in Home Assistant yet, so no guardrail can cover it and a new device's install proceeds. That
-    # needs proof (_esphome_file_is_orphan). Owners with no entities are judged by their devices'
-    # guardrails and ESPHome's. An approval satisfies Confirm for this exact action only.
     declared = (await _esphome_scope_declared(hass, access_key, [rel], write=True, reaches_device=True)).get(rel)
-    owners = _esphome_entries_for_file(hass, rel, declared)
     if not _esphome_file_in_scope(hass, access_key, rel, write=True, declared=declared):
-        return _tool_error(_ESPHOME_NOT_FOUND), "denied", f"esphome:{rel}"
-    registry = er.async_get(hass)
-    entities = sorted({
-        reg_entry.entity_id
-        for entry in owners
-        for reg_entry in er.async_entries_for_config_entry(registry, entry.entry_id)
-    })
+        return (_tool_error(_ESPHOME_NOT_FOUND), "denied", f"esphome:{rel}"), [], []
+    reached = _esphome_entries_for_file(hass, rel, declared)
+    if not reached and not _esphome_file_has_no_owner(hass, declared):
+        reached = hass.config_entries.async_entries(_ESPHOME_DOMAIN)
+    if new_name is not None:
+        reached = [*reached, *(entry for entry in _esphome_entries_for_file(hass, f"{new_name}.yaml") if entry not in reached)]
+    if any(not esphome_entry_writable(hass, entry, access_key) for entry in reached):
+        return (_tool_refused_before_write(_ESPHOME_WHOLE_DEVICE), "denied", f"esphome:{rel}"), [], []
+    return None, reached, sorted({entity for entry in reached for entity in esphome_entry_entities(hass, entry)})
+
+
+async def esphome_flash_gate(
+    hass: HomeAssistant, data: PhoenixData, access_key: AccessKeyRecord, args: dict, rel: str, diff: Any,
+    request_id: str, client_ip: str | None, *, tool: str, service: str, new_name: str | None = None,
+) -> tuple[tuple[dict, str, str] | None, dict]:
+    """(refusal or pending approval, the arguments to save) for a write that flashes every owner of a file.
+
+    Every registry entity of every owner is judged by the guardrails, and one refusal stops the write. The
+    saved arguments bind those entities, so an approval never follows the file to another device.
+    """
+    refusal, owners, entities = await esphome_flash_targets(hass, access_key, rel, new_name=new_name)
+    if refusal is not None:
+        return refusal, args
+    if (entities or APPROVAL_TARGETS_KEY in args) and not targets_current(args, entities, hass):
+        return (_tool_refused_before_write(TARGETS_CHANGED), "denied", f"esphome:{rel}"), args
+    if entities and APPROVAL_TARGETS_KEY not in args:
+        args = bind_targets(args, entities, hass)
+    if not owners:
+        # No device in Home Assistant yet, so only the guardrail on the integration covers it. The approval
+        # binds the file's text, which the caller saved.
+        mode = integration_rule(data, _ESPHOME_DOMAIN)
+        if mode == RULE_CONFIRM and not _approved_exec_ctx.get():
+            card = diff() if callable(diff) else diff
+            approval = await async_create_rule_approval(
+                hass, data, access_key, args=args, diff=card, request_id=request_id or tool, client_ip=client_ip, tool_name=tool)
+            return await _pending_or_inline(hass, data, access_key, approval), args
+        if mode in (RULE_READ_ONLY, RULE_HIDE):
+            return (_tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", f"esphome:{rel}"), args
+        return None, args
     if not entities:
-        if not owners and _esphome_file_is_orphan(hass, rel, declared):
-            return None
+        # Devices with no entities are judged by their own guardrail and the integration's.
         devices = dr.async_get(hass)
-        device_ids = [
-            device.id for entry in owners for device in dr.async_entries_for_config_entry(devices, entry.entry_id)
-        ]
-        if not (unresolved_context_refused(data, integration="esphome")
+        device_ids = [device.id for entry in owners
+                      for device in dr.async_entries_for_config_entry(devices, entry.entry_id)]
+        if not (unresolved_context_refused(data, integration=_ESPHOME_DOMAIN)
                 or any(unresolved_context_refused(data, device_id) for device_id in device_ids)):
-            return None
+            return None, args
     outcome = await async_apply_rules_to_call(
-        hass,
-        data,
-        access_key,
-        domain="esphome",
-        service="install",
-        service_data={},
-        entities=entities,
-        request_id=request_id or "install_esphome_firmware",
-        client_ip=client_ip,
-        confirm_approved=_approved_exec_ctx.get(),
-        approval_tool_name="install_esphome_firmware",
-        approval_args=args,
-        approval_diff=diff,
-        require_all=True,
+        hass, data, access_key, domain=_ESPHOME_DOMAIN, service=service, service_data={}, entities=entities,
+        request_id=request_id or tool, client_ip=client_ip, confirm_approved=_approved_exec_ctx.get(),
+        approval_tool_name=tool, approval_args=args, approval_diff=diff, require_all=True,
     )
     if outcome.blocked:
         fire_rule_blocked_event(hass, access_key, outcome.blocked)
     if outcome.decision == "pending":
-        return await _pending_or_inline(hass, data, access_key, outcome.approval)
+        return await _pending_or_inline(hass, data, access_key, outcome.approval), args
     if outcome.decision == "deny":
-        return _tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", f"esphome:{rel}"
-    return None
+        return (_tool_refused_before_write(RULE_DENIED_MESSAGE), "denied", f"esphome:{rel}"), args
+    return None, args
+
+
+async def _esphome_file_text(hass: HomeAssistant, rel: str) -> str | None:
+    """The stored text of a device file, for an approval to bind; None when it cannot be read whole."""
+    try:
+        return await hass.async_add_executor_job(
+            _read_text_capped, os.path.join(hass.config.config_dir, _ESPHOME_DIR, rel))
+    except (OSError, ValueError):
+        return None
 
 
 async def _tool_install_esphome_firmware(
@@ -2524,10 +2536,11 @@ async def _tool_install_esphome_firmware(
     if pre is not None:
         return pre
 
+    # The approval covers this file as it reads now and the device it builds for.
+    args = _bind_reviewed(args, await _esphome_file_text(hass, rel))
     diff = lambda: _build_diff_install_esphome_firmware(args, access_key, hass, data)
-    refused = await _install_esphome_rule_gate(
-        hass, data, access_key, args, rel, diff, request_id, client_ip
-    )
+    refused, args = await esphome_flash_gate(
+        hass, data, access_key, args, rel, diff, request_id, client_ip, tool="install_esphome_firmware", service="install")
     if refused is not None:
         return refused
     blocked = await _gate(
@@ -2556,11 +2569,12 @@ async def _execute_install_esphome_firmware(
     pre, url, rel = await _install_esphome_precheck(hass, access_key, args)
     if pre is not None:
         return pre
-    refused = await _install_esphome_rule_gate(
+    if stale := _reviewed_conflict(args, await _esphome_file_text(hass, rel), "install_esphome_firmware"):
+        return stale
+    refused, args = await esphome_flash_gate(
         hass, data, access_key, args, rel,
         lambda: _build_diff_install_esphome_firmware(args, access_key, hass, data),
-        request_id, client_ip,
-    )
+        request_id, client_ip, tool="install_esphome_firmware", service="install")
     if refused is not None:
         return refused
     return await _install_esphome_firmware(hass, args, url, rel)

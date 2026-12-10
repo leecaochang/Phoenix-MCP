@@ -25,12 +25,14 @@ from typing import Any
 
 import yaml
 
-from homeassistant.util.file import write_utf8_file_atomic
+from homeassistant.util.file import WriteError, write_utf8_file_atomic
 
 from .helpers import content_hash
 from .const import MAX_FILE_BYTES, YAML_MAX_DEPTH, YAML_MAX_EXPANDED_NODES
 from .edition import EDITION
 
+# Home Assistant's atomic writer raises its own WriteError in place of the OSError behind it.
+FILE_WRITE_ERRORS = (OSError, WriteError)
 CONFIGURATION_YAML = "configuration.yaml"
 SECRETS_YAML = "secrets.yaml"
 MAX_INCLUDE_DEPTH = 8
@@ -1465,7 +1467,7 @@ def write_target_refusal(config_dir: str, domain: str, entry_id: str, *, create:
         except LocateError:
             return None
         return _hand_written_refusal(located, domain, config_dir)
-    except (OSError, UnicodeError, yaml.YAMLError):
+    except (*FILE_WRITE_ERRORS, UnicodeError, yaml.YAMLError):
         return OpResult(ok=False, error_kind="io_error", message=(
             f"Cannot safely read the {domain} configuration. Check the YAML files and "
             "filesystem permissions before retrying."
@@ -1560,7 +1562,7 @@ def automation_write(
         with _abandonable(abandoned):
             return _automation_write_checked(
                 config_dir, entry_id, config, create, expected_hash, dry_run, generated_id, reviewed_hash)
-    except (OSError, UnicodeError, yaml.YAMLError):
+    except (*FILE_WRITE_ERRORS, UnicodeError, yaml.YAMLError):
         return OpResult(ok=False, error_kind="io_error", message="Cannot safely read or write the automation configuration. Check the YAML files and filesystem permissions before retrying.")
 
 
@@ -1849,7 +1851,7 @@ def write_entry(
             if not op.fallback:
                 return op
             return _fallback_write(config_dir, domain, entry_id, mode, config, checks)
-    except (OSError, UnicodeError, yaml.YAMLError):
+    except (*FILE_WRITE_ERRORS, UnicodeError, yaml.YAMLError):
         return OpResult(ok=False, error_kind="io_error", message=(
             f"Cannot safely read or write the {domain} configuration. Check the YAML files and "
             "filesystem permissions before retrying."
