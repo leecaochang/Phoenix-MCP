@@ -19,6 +19,7 @@ from custom_components.phoenix_mcp.health.fixes import HEALTH_TOOLS, health_call
 from custom_components.phoenix_mcp.health.manager import HealthGrantError, HealthManager
 from custom_components.phoenix_mcp.health.scan import SectionCheck, build_scope
 from custom_components.phoenix_mcp.health.store import HealthStore
+from tests.runtime_fixtures import settings_store
 
 
 def _left_over(ref: str, entity_id: str, **extra) -> dict:
@@ -46,7 +47,7 @@ async def test_the_panel_queues_a_group_in_as_few_approvals_as_the_limit_allows(
                     + [{"ref": "hf_room", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev1"}},
                        _left_over("hf_hidden", "sensor.secret", agent_hidden=True)]}]
     grant = object()
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), _refuse_when_stopped=lambda: None, _queue_locks={},
+    owner = SimpleNamespace(store=store, hass=object(), data=SimpleNamespace(store=settings_store()), _refuse_when_stopped=lambda: None, _queue_locks={},
                             grant_for=lambda user: grant if user == "admin" else None)
     dispatch = AsyncMock(side_effect=[({}, "tools/call", "approval:delete_entity:appr_1", "pending_approval"),
                                       ({}, "tools/call", "approval:delete_entity:appr_2", "pending_approval")])
@@ -73,7 +74,7 @@ async def test_a_batch_is_checked_again_once_per_section(hass):
                                  {"ref": "hf_room", "section": "tidy"}]}]
     updated = []
     hass.bus.async_listen("phoenix_mcp_health_updated", updated.append)
-    owner = SimpleNamespace(store=store, hass=hass, data=object(), grant_for=lambda _user: object(),
+    owner = SimpleNamespace(store=store, hass=hass, data=SimpleNamespace(store=settings_store()), grant_for=lambda _user: object(),
                             killed=False, _still_live=lambda _grant: True, _rescope=AsyncMock())
     sections = AsyncMock(side_effect=lambda _hass, _data, _grant, section: SectionCheck(
         frozenset({"hf_b"} if section == "devices" else ()), True))
@@ -112,7 +113,7 @@ async def test_suggested_areas_queue_one_approval_for_the_devices_with_one_clear
         {"ref": "hf_g", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_g", "suggested": "garage"}},
         {"ref": "hf_none", "fix": {"kind": "device_area", "tool": "set_device", "target": "dev_n"}},
     ]}]
-    owner = SimpleNamespace(store=store, hass=object(), data=object(), grant_for=lambda user: object(),
+    owner = SimpleNamespace(store=store, hass=object(), data=SimpleNamespace(store=settings_store()), grant_for=lambda user: object(),
                             _refuse_when_stopped=lambda: None, _queue_locks={})
     dispatch = AsyncMock(return_value=({}, "tools/call", "approval:set_device:appr_5", "pending_approval"))
     with patch.object(manager_module, "_dispatch_mcp", dispatch):

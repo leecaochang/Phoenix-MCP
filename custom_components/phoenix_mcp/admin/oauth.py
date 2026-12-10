@@ -67,7 +67,10 @@ def _eligible_keys(data: PhoenixData) -> list[dict]:
 
 
 def _redirect(uri: str, params: dict[str, str]) -> str:
-    separator = "&" if urlsplit(uri).query else "?"
+    if "?" not in uri:
+        separator = "?"
+    else:
+        separator = "" if uri.endswith(("?", "&")) else "&"
     return uri + separator + urlencode(params)
 
 

@@ -417,6 +417,9 @@ async def _recoverable_resource_write(
                         "status": "unknown", "recovery_id": rid, "retry_safe": False,
                         "message": f"The dashboard resource outcome is unknown: {exc}",
                     }), "invalid_request", resource_name
+                if plan.operation == "create" and isinstance(result, dict):
+                    # Home Assistant made it, so it is Phoenix's own whatever the readback says.
+                    await _record_ownership(data, plan.command, plan.key, {"resource": result})
                 try:
                     after = await read_resource_snapshot(hass, plan.lookup, plan.key)
                 except Exception as exc:  # the change may have landed

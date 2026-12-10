@@ -109,6 +109,16 @@ def _picture(raw: Any, revised_prompt: Any = None) -> GeneratedImage:
     return GeneratedImage(data, mime_type, width or None, height or None, prompt)
 
 
+_KEY_MIN_CHARS = 8
+
+
+def _said(cfg: ProviderConfig, text: str) -> str:
+    """A provider's own words without the account's key, which no general rule knows by its shape."""
+    if len(cfg.api_key or "") >= _KEY_MIN_CHARS:  # a server without sign-in may hold a stand-in as short as a letter
+        text = text.replace(cfg.api_key, "<redacted>")
+    return _scrub_log_text(text)[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+
+
 async def _post(session: ClientSession, url: str, cfg: ProviderConfig, body: dict) -> Any:
     """POST once and return the parsed reply; any failure raises ImageGenerationError."""
     try:
@@ -116,7 +126,7 @@ async def _post(session: ClientSession, url: str, cfg: ProviderConfig, body: dic
                                 allow_redirects=False) as resp:
             if resp.status != 200:
                 detail = _parse_provider_error(await _error_body(resp))[0]
-                detail = _scrub_log_text(detail)[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+                detail = _said(cfg, detail)
                 raise ImageGenerationError(
                     f"The provider refused the picture (HTTP {resp.status})" + (f": {detail}" if detail else "."))
             return await _read_reply(resp)
@@ -171,13 +181,14 @@ async def async_generate_image(
             inline = (part.get("inlineData") or part.get("inline_data")) if isinstance(part, dict) else None
             if isinstance(inline, dict) and inline.get("data"):
                 return _picture(inline["data"])
-        raise _gemini_no_picture(reply, candidate)
+        raise _gemini_no_picture(cfg, reply, candidate)
     if cfg.kind == "openrouter":
         body: dict[str, Any] = {"model": cfg.model, "prompt": prompt, "n": 1, "response_format": "b64_json"}
         if images:
             body["input_references"] = [{"type": "image_url", "image_url": {"url": _data_uri(image)}}
                                         for image in images]
-        row = _first((await _post(session, f"{base}/images", cfg, body) or {}).get("data"))
+        reply = await _post(session, f"{base}/images", cfg, body)
+        row = _first(reply.get("data") if isinstance(reply, dict) else None)
         return _picture(row.get("b64_json"), row.get("revised_prompt"))
     if cfg.kind == "chatgpt" and openai_image_tool_model(cfg.model):
         return await _openai_image_tool(session, cfg, prompt, images)
@@ -217,12 +228,12 @@ async def async_generate_image(
     refusal = row.get("error")
     if refusal:
         said = refusal.get("message") if isinstance(refusal, dict) else refusal
-        said = _scrub_log_text(str(said or "").strip())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+        said = _said(cfg, str(said or "").strip())
         raise ImageGenerationError("The provider refused the picture" + (f": {said}" if said else "."))
     return _picture(row.get("b64_json"), row.get("revised_prompt"))
 
 
-def _gemini_no_picture(reply: Any, candidate: dict | None) -> ImageGenerationError:
+def _gemini_no_picture(cfg: ProviderConfig, reply: Any, candidate: dict | None) -> ImageGenerationError:
     """Why Gemini made no picture: its block reason, finish reason and the model's own words."""
     feedback = reply.get("promptFeedback") if isinstance(reply, dict) else None
     reasons = []
@@ -237,11 +248,11 @@ def _gemini_no_picture(reply: Any, candidate: dict | None) -> ImageGenerationErr
                     if isinstance(part, dict) and isinstance(part.get("text"), str) and part["text"].strip())
     if said:
         reasons.append(f"the model said \"{said}\"")
-    detail = _scrub_log_text("; ".join(reasons))[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+    detail = _said(cfg, "; ".join(reasons))
     return ImageGenerationError("The provider returned no picture" + (f": {detail}" if detail else "."))
 
 
-def _openai_failure(items: list[dict], reply: Any) -> str:
+def _openai_failure(cfg: ProviderConfig, items: list[dict], reply: Any) -> str:
     """OpenAI's own reason for a missing picture: the tool call's error, the response's, or why it stopped."""
     reasons = []
     for item in items:
@@ -254,7 +265,7 @@ def _openai_failure(items: list[dict], reply: Any) -> str:
     stopped = reply.get("incomplete_details") if isinstance(reply, dict) else None
     if isinstance(stopped, dict) and stopped.get("reason"):
         reasons.append(f"stopped: {stopped['reason']}")
-    return _scrub_log_text("; ".join(reason for reason in reasons if reason).strip())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
+    return _said(cfg, "; ".join(reason for reason in reasons if reason).strip())
 
 
 async def _openai_image_tool(
@@ -274,7 +285,7 @@ async def _openai_image_tool(
             return _picture(item["result"], item.get("revised_prompt"))
     said = "".join(part.get("text", "") for item in items if item.get("type") == "message"
                    for part in (item.get("content") or []) if isinstance(part, dict) and isinstance(part.get("text"), str))
-    said = _scrub_log_text(said.strip())[:AGENT_CHAT_PROVIDER_DETAIL_CHARS] or _openai_failure(items, reply)
+    said = _said(cfg, said.strip()) or _openai_failure(cfg, items, reply)
     raise ImageGenerationError("The model made no picture" + (f": {said}" if said else "."))
 
 

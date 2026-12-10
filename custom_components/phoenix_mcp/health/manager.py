@@ -37,7 +37,7 @@ from ..const import (
 )
 from ..time_text import parse_datetime
 from ..tool_dispatch import _dispatch_mcp
-from .fixes import FIX_KINDS, HEALTH_CAPS, HEALTH_FINDING_ARG
+from .fixes import FIX_KINDS, FixKind, HEALTH_CAPS, HEALTH_FINDING_ARG
 from .mesh import late_mesh_map
 from .model import REVIEW_EXPECTED_SECONDS, HealthModelError
 from .report import is_ignored
@@ -76,6 +76,13 @@ def _apply_caps(key: HealthGrantKey) -> None:
     key.edition_caps = dict(EDITION.health_caps)
 
 
+def _named_targets(kind: FixKind, args: dict[str, Any]) -> list[str | None]:
+    """Each object a queued call of this kind changes: those of a batch, or its one target."""
+    if kind.batch is not None and (parts := kind.batch(args)) is not None:
+        return [target for target, _part in parts]
+    return [kind.target(args)]
+
+
 def waiting_fix_approvals(store: Any, findings: list[dict[str, Any]]) -> dict[str, str]:
     """The approval a Health access queued for each finding's fix that still waits, by finding ref.
 
@@ -97,7 +104,7 @@ def waiting_fix_approvals(store: Any, findings: list[dict[str, Any]]) -> dict[st
             continue
         # Oldest first, so the approval queued first is the one kept.
         found = next((item.id for item in reversed(pending)
-                      if item.tool_name == kind.tool and kind.target(item.args or {}) == target), None)
+                      if item.tool_name == kind.tool and target in _named_targets(kind, item.args or {})), None)
         if found is not None:
             waiting[str(finding.get("ref"))] = found
     return waiting
@@ -528,8 +535,13 @@ class HealthManager:
         fixes = [item["fix"] for item in chosen if item["fix"].get("target") and kind.groupable(item["fix"])]
         if len(fixes) != len(chosen):
             return None
-        queued: list[dict[str, Any]] = []
-        for arguments in kind.group(fixes):
+        # A fix that already waits keeps its approval, as queueing one finding's fix does.
+        waiting = waiting_fix_approvals(self.data.store, chosen)
+        queued: list[dict[str, Any]] = [
+            {"outcome": "pending_approval", "approval_id": approval_id, "count": list(waiting.values()).count(approval_id)}
+            for approval_id in dict.fromkeys(waiting.values())]
+        fixes = [item["fix"] for item in chosen if str(item.get("ref")) not in waiting]
+        for arguments in kind.group(fixes) if fixes else ():
             request_id = generate_request_id()
             _response, _method, resource, outcome = await _dispatch_mcp(
                 "tools/call", request_id, {"name": kind.tool, "arguments": arguments},

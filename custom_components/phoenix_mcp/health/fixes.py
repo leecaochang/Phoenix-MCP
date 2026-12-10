@@ -89,8 +89,18 @@ def _in_original_layout(path: list[Any], removed: Mapping[tuple[Any, ...], list[
     return out
 
 
+def _is_reference(value: Any) -> bool:
+    """Whether a value only names entities: an ID, a list of IDs, or a list item with its own name and icon."""
+    if isinstance(value, str):
+        return True
+    if isinstance(value, list):
+        return all(isinstance(item, str) for item in value)
+    return (isinstance(value, Mapping) and isinstance(value.get("entity"), str)
+            and all(key in ("entity", "name", "icon") and isinstance(item, str) for key, item in value.items()))
+
+
 def dashboard_changes_confined(paths: tuple[str, ...], args: Mapping[str, Any]) -> bool:
-    """Whether every change of a normalized patch sets a listed path, or removes one reference list item.
+    """Whether every change of a normalized patch points a listed path at an entity, or removes one reference list item.
 
     A fix may repoint a broken reference or drop it from a list of entities; it never adds new
     content, never removes a card, view or section, and never touches anything else. Changes are
@@ -112,7 +122,7 @@ def dashboard_changes_confined(paths: tuple[str, ...], args: Mapping[str, Any]) 
         if not isinstance(change, Mapping) or not isinstance(change.get("path"), list):
             return False
         path, kind = _in_original_layout(change["path"], removed), change.get("op")
-        if kind == "set" and path in allowed:
+        if kind == "set" and path in allowed and _is_reference(change.get("value")):
             continue
         if kind == "remove" and path and isinstance(path[-1], int) and len(path) >= 2 \
                 and path[-2] not in _STRUCTURAL_LISTS \

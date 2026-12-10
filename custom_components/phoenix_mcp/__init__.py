@@ -369,6 +369,9 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
         await state.decision_budget.async_retry_load()
         # And so is a rules file that was repaired after it could not be read.
         await state.rules.async_retry_load(hass)
+        # Removing Phoenix deleted the saved hash key, and this process may set it up again.
+        from .content_hash_key import async_load_content_hash_key
+        await async_load_content_hash_key(hass)
         return state
 
     # Before anything computes a content hash, so stored hashes keep matching across restarts.

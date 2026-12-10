@@ -28,6 +28,7 @@ from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 import pytest
 
+from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.health import core_changes, notices, outside, security, security_fix
 from custom_components.phoenix_mcp.health.agent import run_get_finding
 from custom_components.phoenix_mcp.health.context import Coverage
@@ -906,3 +907,22 @@ def test_a_custom_class_answering_a_core_command_is_custom_code_and_an_odd_manif
     custom = {"auth": SimpleNamespace(manifest={"domain": "auth", "name": "Auth", "codeowners": 5, "version": {"x": "y" * 1000}})}
     [found] = core_changes._overrides(_ctx(hass), custom, {"auth": {"codeowners": ["@home-assistant/core"]}})
     assert found.evidence["codeowners"] == [] and len(found.evidence["version"]) <= 120
+
+
+async def test_a_key_phoenixs_own_agent_used_lately_is_not_unused(hass, tmp_path):
+    """Last access counts apps only, and revoking a key in use in Agent Chat would end that work."""
+    from custom_components.phoenix_mcp.access_key_store import GlobalSettings
+    from tests.runtime_fixtures import make_active_access_key, make_admin_data
+
+    hass.config.config_dir = str(tmp_path)
+    chat = make_active_access_key("Chat only")
+    chat.created_at = utcnow() - timedelta(days=200)
+    data = make_admin_data([chat])
+    data.store.get_settings.return_value = GlobalSettings()
+    data.audit = AuditLog()
+    unused = [finding.name for finding in await security.phoenix(_scan_ctx(hass, data))]
+    assert unused == ["Chat only"]
+    data.audit.record(request_id="r", access_key_id=chat.id, access_key_name=chat.name, method="tools/call",
+                      resource="light.kitchen", outcome="allowed", client_ip="agentchat", settings=GlobalSettings())
+    assert await security.phoenix(_scan_ctx(hass, data)) == []
+    assert not security_fix.revocable_key(data, chat, utcnow())

@@ -1448,7 +1448,7 @@ def _resolve_permit_join(
     and with both backends and no router, backend is required.
     """
     duration_raw = args.get("duration", 60)
-    if isinstance(duration_raw, str) and duration_raw.strip().lstrip("-").isdigit():
+    if isinstance(duration_raw, str) and re.fullmatch(r"-?[0-9]{1,6}", duration_raw.strip()):
         duration_raw = int(duration_raw)
     if isinstance(duration_raw, bool) or not isinstance(duration_raw, int) or not 0 <= duration_raw <= 254:
         return _tool_error("duration must be an integer between 0 and 254."), "invalid_request", "permit_zigbee_join"

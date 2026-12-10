@@ -17,6 +17,7 @@ from homeassistant.helpers.event import async_call_later
 from homeassistant.helpers.storage import Store
 from homeassistant.util.dt import utcnow
 from .debug_capture import async_update_debug_capture
+from .durable_storage import save_through_cancellation
 from .ws_dispatch import async_ws_command
 
 _LOGGER = logging.getLogger(__name__)
@@ -234,6 +235,21 @@ class LoggerOverrideManager:
         self._timers[record.domain] = async_call_later(self.hass, delay, expire_override)
 
     async def async_set(
+        self,
+        *,
+        domain: str,
+        desired: IntegrationOverride | None,
+        prior: IntegrationOverride | None,
+        loggers: set[str],
+        owner_access_key_id: str,
+        duration_minutes: int | None,
+    ) -> None:
+        """Apply a level and schedule its end, whole even when the request that asked goes away."""
+        await save_through_cancellation(self._set(
+            domain=domain, desired=desired, prior=prior, loggers=loggers,
+            owner_access_key_id=owner_access_key_id, duration_minutes=duration_minutes))
+
+    async def _set(
         self,
         *,
         domain: str,

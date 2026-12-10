@@ -57,6 +57,9 @@ def tool_catalog_counts() -> dict[str, int]:
     return {"total": len(names), "native": len(native), "additional": len(names - native)}
 
 
+# Keys of a tool definition that say what it needs; no client ever receives them.
+GATING_FIELDS = frozenset({"cap", "caps", "caps_any", "caps_when", "requires"})
+
 # Tools that perform writes/actions. They are announced in tools/list only when
 # the access key has write scope (any GREEN grant or pass_through). Cap-tied tools
 # (those with a "cap", "caps" or "caps_any" key) gate on their capability, and a
@@ -273,7 +276,7 @@ def build_mcp_tool_list(access_key: AccessKeyRecord, data: PhoenixData) -> list[
     out = []
     for d in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS):
         if household_tool_access(d["name"]) and (announce_all or _tool_is_announced(d, access_key, has_write, cast(Any, hass))):
-            out.append({k: v for k, v in d.items() if k not in ("cap", "caps", "caps_any", "requires")})
+            out.append({k: v for k, v in d.items() if k not in GATING_FIELDS})
     if is_companion(access_key):
         out = [tool for tool in out if tool["name"] in HOME_COMPANION_TOOLS]
     elif is_health(access_key):

@@ -16,6 +16,7 @@ import io
 import ipaddress
 import logging
 import os
+import zlib
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -132,12 +133,31 @@ async def ensure_databases(hass: HomeAssistant, store: Any, now: datetime) -> bo
     kept = store.geo.get("month") if have else None
     if kept == months[0]:
         return True
-    tried = store.geo.get("tried")
+    tried = _parsed(store.geo.get("tried"))
     # Under the kill switch nothing is downloaded and no attempt is counted, so the first
     # lookup after it is turned off fetches straight away.
-    if kill_switch_on(hass) or (tried and now - datetime.fromisoformat(tried) < GEO_RETRY):
+    if kill_switch_on(hass) or (tried and now - tried < GEO_RETRY):
         return have
-    await _remember(store, "tried", now.isoformat())
+    try:
+        return await _download(hass, store, months, kept, have, fetch)
+    finally:
+        # A request that went away tried nothing, so the next one may download today.
+        task = asyncio.current_task()
+        if task is None or not task.cancelling():
+            await _remember(store, "tried", now.isoformat())
+
+
+def _parsed(stamp: Any) -> datetime | None:
+    """A saved time with its zone, or None for one a hand edit damaged."""
+    try:
+        parsed = datetime.fromisoformat(stamp)
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
+async def _download(hass: HomeAssistant, store: Any, months: Any, kept: Any, have: bool, fetch: Any) -> bool:
+    """Fetch and install the newest month's files on offer; whether any month's files are in place."""
     for month in months:
         if month == kept:
             return True
@@ -154,7 +174,7 @@ async def ensure_databases(hass: HomeAssistant, store: Any, now: datetime) -> bo
             _LOGGER.info("Location databases for %s took longer than %s seconds to download", month,
                          GEO_DOWNLOAD_SECONDS)
             return have
-        except (OutsideError, OSError, ValueError, EOFError) as err:
+        except (OutsideError, OSError, ValueError, EOFError, zlib.error) as err:
             _LOGGER.debug("Location databases for %s could not be fetched: %s", month, err)
             continue
         await _remember(store, "month", month)

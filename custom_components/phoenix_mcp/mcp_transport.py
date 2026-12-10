@@ -713,8 +713,12 @@ async def _await_cancelled(task: asyncio.Task) -> None:
     """
     try:
         await task
-    except (asyncio.CancelledError, Exception):
-        pass
+    except asyncio.CancelledError:
+        current = asyncio.current_task()
+        if current is not None and current.cancelling():
+            raise  # the handler itself was cancelled while it waited
+    except Exception:
+        _LOGGER.debug("A cancelled dispatch ended with an error", exc_info=True)
 
 
 def _hold_legacy_session(task: asyncio.Task) -> None:
@@ -767,6 +771,10 @@ def _origin_rejected(hass: HomeAssistant, request: web.Request, request_id: str)
     return _error("forbidden", "Origin not allowed.", 403, request_id)
 
 
+def _legacy_session_ttl(state: dict) -> float:
+    return _MCP_LEGACY_SESSION_TTL_SECONDS if state.get("initialized") else _MCP_LEGACY_UNINITIALIZED_TTL_SECONDS
+
+
 def _prune_legacy_sessions(data: PhoenixData) -> None:
     """Expire idle legacy sessions and bound worst-case in-memory growth.
 
@@ -777,9 +785,7 @@ def _prune_legacy_sessions(data: PhoenixData) -> None:
     expired = [
         session_id
         for session_id, state in data.mcp_sessions.items()
-        if now - float(state.get("last_seen", 0.0)) > (
-            _MCP_LEGACY_SESSION_TTL_SECONDS if state.get("initialized")
-            else _MCP_LEGACY_UNINITIALIZED_TTL_SECONDS)
+        if now - float(state.get("last_seen", 0.0)) > _legacy_session_ttl(state)
     ]
     for session_id in expired:
         data.mcp_sessions.pop(session_id, None)
@@ -834,10 +840,9 @@ def _legacy_session_retry_after(data: PhoenixData, access_key: AccessKeyRecord) 
     """
     if any(state.get("access_key_id") == access_key.id for state in data.mcp_sessions.values()):
         return MCP_LEGACY_SESSION_BUSY_RETRY_SECONDS
-    oldest = min((float(state.get("last_seen", 0.0)) for state in data.mcp_sessions.values()), default=None)
-    if oldest is None:
-        return MCP_LEGACY_SESSION_BUSY_RETRY_SECONDS
-    remaining = _MCP_LEGACY_SESSION_TTL_SECONDS - (time.monotonic() - oldest)
+    now = time.monotonic()
+    remaining = min((_legacy_session_ttl(state) - (now - float(state.get("last_seen", 0.0)))
+                     for state in data.mcp_sessions.values()), default=0.0)
     return max(MCP_LEGACY_SESSION_BUSY_RETRY_SECONDS, math.ceil(remaining))
 
 

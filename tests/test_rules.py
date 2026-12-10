@@ -530,3 +530,11 @@ async def test_admin_changes_and_removes_a_rule_whose_entity_left_the_registry(h
     assert data.rules.own_rule("entities", entry_id) is None
     resp = await rule.delete(_admin_request(), level="entities", key="0123456789abcdef0123456789abcdef")
     assert json.loads(resp.text)["message_key"] == "adminError.badEntityId"
+
+
+@pytest.mark.parametrize("mode", [["hide"], {"a": 1}, None, 3])
+async def test_a_mode_that_is_no_text_hides_every_entity_and_setup_goes_on(hass, hass_storage, mode):
+    hass_storage[RULES_STORAGE_KEY] = {"version": 1, "minor_version": 1, "key": RULES_STORAGE_KEY,
+                                       "data": {"rules": {"domains": {"light": mode}}}}
+    rules = await async_load_rules(hass)
+    assert rules.unreadable is not None

@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.phoenix_mcp.admin import health as admin_health
 from custom_components.phoenix_mcp.admin.health import (
@@ -22,6 +23,7 @@ from custom_components.phoenix_mcp.admin.health import (
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.health.findings import Finding
 from custom_components.phoenix_mcp.health.manager import HealthManager
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
@@ -37,6 +39,8 @@ async def health(hass: HomeAssistant, access_key_store):
     hass.data[DOMAIN] = data
     yield data
     data.health.async_unload()
+    if data.sensor_flush_cancel is not None:
+        data.sensor_flush_cancel()
 
 
 def _view(cls, hass):
@@ -445,3 +449,26 @@ async def test_forgetting_places_records_whose_and_how_many(hass, audited):
     body = json.dumps({"user_id": "u1", "address": "81.2.69.160"}).encode()
     assert (await _view(PhoenixAdminHealthPlacesView, hass).post(make_admin_request(body=body))).status == 200
     assert _row(audited) == {"action": "forget_places", "user_id": "u1", "address": "81.2.69.160", "forgotten": 1}
+
+
+async def test_a_group_fix_that_waits_is_not_queued_again(hass: HomeAssistant, health):
+    """The second request answers with the waiting approval and queues only what is new."""
+    from custom_components.phoenix_mcp.approvals import list_approvals
+    from custom_components.phoenix_mcp.health.manager import waiting_fix_approvals
+
+    registry, sealed = er.async_get(hass), []
+    for name in ("a", "b", "c"):
+        entity = registry.async_get_or_create("sensor", "gone_hub", name, suggested_object_id=f"gone_{name}")
+        hass.states.async_set(entity.entity_id, "unavailable", {"restored": True})
+        sealed.append(Finding("devices", "entity_left_over", "low", "entity", entity.entity_id, name, params={},
+                              fix={"kind": "entity_remove", "tool": "delete_entity", "target": entity.entity_id}).seal().to_dict())
+    health.health_store.add_scan({"id": "s1", "findings": sealed, "coverage": {}, "prohibited": []})
+    user = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    await health.health.async_start(user.id)
+    refs = [item["ref"] for item in sealed]
+    [first] = await health.health.async_queue_group_fix(user.id, refs[:2])
+    assert waiting_fix_approvals(health.store, sealed) == dict.fromkeys(refs[:2], first["approval_id"])
+    kept, added = await health.health.async_queue_group_fix(user.id, refs)
+    assert kept == {"outcome": "pending_approval", "approval_id": first["approval_id"], "count": 2}
+    assert added["count"] == 1 and added["approval_id"] != first["approval_id"]
+    assert len([item for item in list_approvals(health.store, status="pending") if item.tool_name == "delete_entity"]) == 2

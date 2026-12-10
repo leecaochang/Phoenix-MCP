@@ -34,6 +34,7 @@ from ..tool_common import (
 from ..edition import HEALTH_REPAIRS
 from ..edition_types import HealthRepairFailed
 from .apps import supervisor_client
+from .context import last_key_use
 from .fixes import SECURITY_ACTIONS
 from .theme import missing_themes, reset_call
 
@@ -58,7 +59,7 @@ def _bound_surface(data: PhoenixData, access_key_id: str) -> bool:
 
 def revocable_key(data: PhoenixData, key: AccessKeyRecord, now: Any) -> bool:
     """A key the repair may revoke: valid, idle, and no household surface bound to it."""
-    return key.is_valid() and _idle(key.last_used_at, key.created_at, now) and not _bound_surface(data, key.id)
+    return key.is_valid() and _idle(last_key_use(data, key), key.created_at, now) and not _bound_surface(data, key.id)
 
 
 async def _token(hass: HomeAssistant, token_id: str) -> Any:

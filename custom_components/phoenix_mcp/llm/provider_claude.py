@@ -36,6 +36,11 @@ _STOP_FAILURES: dict[str, tuple[str, bool]] = {
 }
 
 
+def _object(value: Any) -> dict[str, Any]:
+    """A nested object of a provider's reply, or an empty one when it is anything else."""
+    return value if isinstance(value, dict) else {}
+
+
 def _tool_text(tool_json: dict[int, _ArgumentText], idx: int) -> str:
     """The argument text one tool_use block streamed, joined once."""
     received = tool_json.get(idx)
@@ -230,13 +235,13 @@ class ClaudeProvider:
                 if caps:
                     out[model] = caps
                 continue
-            vision = (declared.get("image_input") or {}).get("supported")
+            vision = _object(declared.get("image_input")).get("supported")
             if isinstance(vision, bool):
                 caps["vision"] = vision
-            thinking = (declared.get("thinking") or {}).get("supported")
+            thinking = _object(declared.get("thinking")).get("supported")
             if isinstance(thinking, bool):
                 caps["thinking"] = thinking
-            types = (declared.get("thinking") or {}).get("types")
+            types = _object(declared.get("thinking")).get("types")
             if isinstance(types, dict):
                 # How Off is sent: disabled where the model takes it (Opus 5, Haiku 5.5), else
                 # between_tools (Sonnet 5.5, its lowest setting), else not at all ("").
@@ -249,7 +254,7 @@ class ClaudeProvider:
             if isinstance(effort, dict) and effort.get("supported") is True:
                 caps["effort_levels"] = [
                     level for level in AGENT_CHAT_EFFORT_LEVEL_ORDER
-                    if (effort.get(level) or {}).get("supported") is True
+                    if _object(effort.get(level)).get("supported") is True
                 ]
             if caps:
                 out[model] = caps

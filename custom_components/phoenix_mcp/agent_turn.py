@@ -40,6 +40,7 @@ from .const import (
 )
 from .conversation_log import record_rejected_tool
 from .data import PhoenixData
+from .durable_storage import DurableStorageError
 from .catalog_text import voice_text
 from .helpers import log_internal_failure
 from .home_companion import (
@@ -661,7 +662,11 @@ async def _await_agent_approval(
         await asyncio.wait({future, cancel_task}, timeout=timeout,
                            return_when=asyncio.FIRST_COMPLETED)
     except BaseException:
-        await _cancel_agent_approval(hass, data, approval_id)
+        try:
+            await _cancel_agent_approval(hass, data, approval_id)
+        except DurableStorageError:
+            # A stopping Home Assistant refuses the save; startup closes the request instead.
+            _LOGGER.debug("The waiting request could not be closed while Home Assistant stops")
         raise
     finally:
         unsub()
@@ -2391,7 +2396,7 @@ async def _dispatch_headless_calls(
         results.extend(rows)
         if isinstance(plan, _AdmittedCall):
             # Checked again before the answer is used, as a sequential call is checked before it runs.
-            if (plan.task is not None and plan.task.exception() is None
+            if (plan.task is not None and not plan.task.cancelled() and plan.task.exception() is None
                     and _headless_dispatch_key(run, plan.tc, plan.name, results, ran=True) is None):
                 continue
             plan = await _settle_headless_call(run, plan, results)

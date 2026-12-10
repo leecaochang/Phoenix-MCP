@@ -639,6 +639,9 @@ def _load_branch(path: str, config_dir: str | None = None) -> Any:
         if real != base and not real.startswith(base + os.sep):
             return _UNREADABLE
     try:
+        # A pipe or device named like a YAML file would hold the reader forever.
+        if os.path.exists(path) and not os.path.isfile(path):
+            return _UNREADABLE
         return load_tagged(path)
     except (OSError, yaml.YAMLError):
         return _UNREADABLE

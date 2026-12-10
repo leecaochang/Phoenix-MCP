@@ -1928,3 +1928,12 @@ async def test_the_sign_in_window_and_a_removed_sign_in_name_their_key(oauth):
     removed = await admin.delete(f"/api/phoenix-mcp/admin/access-keys/{access_key.id}/oauth/sign-ins/{sign_in.id}")
     assert removed.status == 204
     assert _admin_row(data) == {"deleted": {"id": sign_in.id, "app": APP_LABEL, "access_key_id": access_key.id}}
+
+
+@pytest.mark.parametrize("uri,expected", [
+    ("https://a.example/cb", "https://a.example/cb?code=C"), ("https://a.example/cb?", "https://a.example/cb?code=C"),
+    ("https://a.example/cb?x=1", "https://a.example/cb?x=1&code=C"), ("https://a.example/cb?x=1&", "https://a.example/cb?x=1&code=C"),
+])
+def test_the_code_is_appended_to_any_registered_address(uri, expected):
+    from custom_components.phoenix_mcp.admin.oauth import _redirect
+    assert _redirect(uri, {"code": "C"}) == expected

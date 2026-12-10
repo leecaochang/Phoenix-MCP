@@ -809,3 +809,20 @@ async def test_every_change_makes_the_card_catalog_stale(lovelace, change):
     }[change]
     assert _body(await _reviewed(lovelace, data, args))["status"] == "verified"
     assert assess_freshness(catalog.catalog, await _items(lovelace)).reasons == ("resources_changed",)
+
+
+async def test_a_created_resource_is_phoenixs_own_although_it_cannot_be_read_back(lovelace):
+    data = _data()
+    real, reads = resources_tool.read_resource_snapshot, []
+
+    async def fails_after_the_write(hass, lookup, key):
+        if any(item["url"] == "/local/new-card.js" for item in await _items(hass)):
+            raise RuntimeError("no readback")
+        reads.append(key)
+        return await real(hass, lookup, key)
+
+    with patch.object(resources_tool, "read_resource_snapshot", fails_after_the_write):
+        result = await _create(lovelace, data)
+    assert reads and _body(result)["status"] == "unknown"
+    [made] = [item for item in await _items(lovelace) if item["url"] == "/local/new-card.js"]
+    assert data.dashboard_resources.owns(made["id"])

@@ -22,6 +22,7 @@ import asyncio
 
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
+from homeassistant.util.dt import utcnow
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -379,3 +380,37 @@ async def test_locations_that_cannot_be_had_count_as_not_checked(hass: HomeAssis
                           cover=lambda name: covers.setdefault(name, Coverage()))
     await security._locate(ctx, [_place(OUTSIDE)], "signin")
     assert covers["signin"].not_checked == 1
+
+
+async def test_a_damaged_gzip_download_keeps_what_was_there(hass, monkeypatch):
+    damaged = bytearray(gzip.compress(os.urandom(5000) * 50))
+    for index in range(40, 80):
+        damaged[index] ^= 0xFF
+
+    async def fetch(_hass, _url, *, max_bytes, seconds=None, body=None):
+        return bytes(damaged)
+
+    monkeypatch.setattr(geo, "fetch", fetch)
+    assert await geo.ensure_databases(hass, HealthStore(), utcnow()) is False
+
+
+@pytest.mark.parametrize("tried", [None, 5, "yesterday", "2026-12-10T00:00:00"])
+async def test_a_request_that_went_away_uses_up_no_attempt(hass, monkeypatch, tried):
+    """And a damaged or unzoned saved time counts as never tried."""
+    store, started, fetched = HealthStore(), asyncio.Event(), []
+    store.geo = {"tried": tried}
+
+    async def fetch(_hass, url, *, max_bytes, seconds=None, body=None):
+        fetched.append(url)
+        started.set()
+        await asyncio.Future()
+
+    monkeypatch.setattr(geo, "fetch", fetch)
+    for minutes in (0, 5):
+        started.clear()
+        task = asyncio.create_task(geo.ensure_databases(hass, store, utcnow() + timedelta(minutes=minutes)))
+        await asyncio.wait_for(started.wait(), 5)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    assert len(fetched) == 2

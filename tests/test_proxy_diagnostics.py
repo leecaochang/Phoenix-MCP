@@ -16,7 +16,7 @@ import base64
 import json
 import uuid
 from typing import Any
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -25,6 +25,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
+from custom_components.phoenix_mcp import proxy_diagnostics
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
@@ -357,3 +358,10 @@ async def test_discovered_device_detail_needs_a_key_that_sees_what_ha_sees(hass:
                       (_key(pass_through=True, cap_integration_write="confirm"), {"offset": 1})):
         body, outcome = await _tool(hass, "list_integrations", args, key)
         assert outcome == "allowed" and "discovered" not in body
+
+
+@pytest.mark.fail_open("list_integrations leaves out the discovered devices")
+async def test_a_failed_discovery_read_leaves_out_only_the_discovered_devices(hass, discoveries):
+    with patch.object(proxy_diagnostics, "_discovery_identities", side_effect=AttributeError("flow data")):
+        body, outcome = await _tool(hass, "list_integrations", {}, _key(pass_through=True, cap_integration_write="confirm"))
+    assert outcome == "allowed" and body["discovered"] == [] and "integrations" in body

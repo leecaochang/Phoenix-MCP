@@ -171,6 +171,7 @@ async def test_tools_list_exposes_annotations_and_still_strips_cap(hass):
         assert "caps" not in tool, f"{tool['name']} leaked its gating caps to the client"
         assert "caps_any" not in tool, f"{tool['name']} leaked its any-of gating caps to the client"
         assert "requires" not in tool, f"{tool['name']} leaked its availability key to the client"
+        assert "caps_when" not in tool, f"{tool['name']} leaked what each of its sources needs to the client"
         assert set(tool["annotations"]) == _HINT_KEYS
 
 
@@ -215,19 +216,19 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
     assert metrics == {
         "read_only": {
             "tool_count": 57,
-            "canonical_bytes": 72624,
+            "canonical_bytes": 72527,
             "claude_bytes": 66882,
             "openai_bytes": 68535,
         },
         "write_capable": {
             "tool_count": 103,
-            "canonical_bytes": 141110,
+            "canonical_bytes": 141013,
             "claude_bytes": 130043,
             "openai_bytes": 133030,
         },
         **({} if edition_tools else {"announce_all": {
             "tool_count": 178,
-            "canonical_bytes": 230328,
+            "canonical_bytes": 230231,
             "claude_bytes": 211599,
             "openai_bytes": 216761,
         }}),

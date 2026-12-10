@@ -181,6 +181,8 @@ async def _queue_recovery(hass: HomeAssistant, data, record: dict, observed: dic
     replaced = None
     newly_created = False
     async with data.store.async_lock:
+        if not _runtime_live(hass, data):
+            return  # the entry unloaded while its state was read, so nothing would ever close the request
         current = data.config_recovery.get(record["id"])
         if current is None or current["phase"] not in CONFIG_RECOVERY_UNRESOLVED or not data.config_recovery.inactive(record["id"]):
             return
@@ -230,6 +232,10 @@ async def _close_resolved_approval(hass: HomeAssistant, data, record: dict) -> N
         audit_closed_approvals(data.audit, data.store.get_settings(), [updated])
 
 
+def _runtime_live(hass: HomeAssistant, data) -> bool:
+    return data.ready and not data.shutting_down and hass.data.get(DOMAIN) is data
+
+
 async def reconcile_configurations(hass: HomeAssistant, data) -> None:
     """Lifecycle-owned readback sweep; never replay a write or infer attribution."""
     recovery = data.config_recovery
@@ -245,6 +251,8 @@ async def reconcile_configurations(hass: HomeAssistant, data) -> None:
         selected = (records[offset:] + records[:offset])[:CONFIG_RECOVERY_SWEEP_BATCH]
         recovery.reconcile_cursor = offset + len(selected)
         for record in selected:
+            if not _runtime_live(hass, data):
+                return
             try:
                 if not recovery.inactive(record["id"]):
                     continue

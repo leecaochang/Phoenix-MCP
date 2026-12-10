@@ -53,6 +53,7 @@ from .request_authority import (
     dispatch_request_id, intent_preferences, requested_device,
 )
 from .tool_catalog import (
+    GATING_FIELDS,
     _EXECUTOR_REGISTRY, _tool_any_caps, _TOOL_CATALOG_FINGERPRINT, _TOOL_DEFS_BY_NAME,
     _TOOL_HANDLERS, _tool_is_announced, _tool_required_caps, executor_tracked, run_companion_turn as run_request, run_security_fix,
 )
@@ -716,7 +717,7 @@ def _announced_tools(access_key: AccessKeyRecord, hass: HomeAssistant, data: Pho
     announce_all = getattr(access_key, "announce_all_tools", False)
     has_write = access_key_has_write_scope(access_key)
     return [
-        {k: v for k, v in tool_def.items() if k not in ("cap", "caps", "caps_any", "requires")}
+        {k: v for k, v in tool_def.items() if k not in GATING_FIELDS}
         for tool_def in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS)
         if household_tool_access(tool_def["name"])
         and (announce_all or _tool_is_announced(tool_def, access_key, has_write, hass))

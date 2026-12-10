@@ -10,7 +10,7 @@ import pytest
 from homeassistant.setup import async_setup_component
 
 import custom_components.phoenix_mcp.ws_dispatch as wd_module
-from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command
+from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws_command, validate_ws_payload
 from custom_components.phoenix_mcp.tools.helper import HELPER_TYPES
 
 
@@ -660,3 +660,13 @@ async def test_admin_commands_refuse_without_an_active_human_administrator(hass)
         user.add_to_hass(hass)
     with pytest.raises(WsDispatchError, match="No active admin"):
         await wd_module._resolve_admin_user(hass)
+
+
+@pytest.mark.parametrize("options", [{}, [[]], {"a": 1}])
+async def test_a_core_validator_that_raises_its_own_error_is_a_refusal(hass, hass_admin_user, options):
+    """input_select refuses some options with HomeAssistantError, not vol.Invalid; nothing ran either way."""
+    assert await async_setup_component(hass, "input_select", {"input_select": {}})
+    with pytest.raises(WsCommandNotDispatchedError):
+        await async_ws_command(hass, "input_select/create", {"name": "X", "options": options})
+    with pytest.raises(WsCommandNotDispatchedError):
+        validate_ws_payload(hass, "input_select/create", {"name": "X", "options": options})

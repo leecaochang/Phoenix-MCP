@@ -1364,3 +1364,9 @@ def test_explicit_automation_id_under_packages_explains_the_create_refusal(tmp_p
     generated = yi.automation_write(str(tmp_path), "phoenix_mcp_x", {"id": "phoenix_mcp_x", "triggers": [], "actions": []},
                                     True, None, True, True)
     assert generated.ok, generated.message
+
+
+def test_a_pipe_named_like_a_yaml_file_is_unreadable_not_waited_for(tmp_path):
+    """Opening a pipe nobody writes to would hold the reader forever."""
+    os.mkfifo(tmp_path / "pipe.yaml")
+    assert yi._load_branch(str(tmp_path / "pipe.yaml")) is yi._UNREADABLE

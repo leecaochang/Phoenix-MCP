@@ -2035,7 +2035,7 @@ async def _tool_list_esphome_devices(
             if not isinstance(device, dict):
                 continue
             name = device.get("name")
-            if not isinstance(name, str) or not _ESPHOME_NAME_RE.fullmatch(name):
+            if not isinstance(name, str) or not _ESPHOME_LISTED_NAME_RE.fullmatch(name):
                 continue
             row = {"kind": kind, "name": name}
             if kind == "configured":
@@ -2159,7 +2159,7 @@ async def _esphome_latest_job_for_file(hass: HomeAssistant, url: str, rel: str) 
 
 async def _esphome_job_precheck(
     hass: HomeAssistant, access_key: AccessKeyRecord, url: str, args: dict, tool_name: str,
-    allow_file: bool = False,
+    allow_file: bool = False, write: bool = False,
 ) -> tuple[tuple[dict, str, str] | None, dict]:
     """Resolve a job id and authorize the caller against the file it builds.
 
@@ -2203,6 +2203,8 @@ async def _esphome_job_precheck(
     declared = (await _esphome_scope_declared(hass, access_key, [rel])).get(rel)
     if not _esphome_file_in_scope(hass, access_key, rel, write=False, declared=declared):
         return (_tool_error(missing), "denied", f"esphome:{rel}"), {}
+    if write and not _esphome_file_in_scope(hass, access_key, rel, write=True, declared=declared):
+        return (_tool_error("Stopping this job needs Write access to its device."), "denied", f"esphome:{rel}"), {}
     return None, job
 
 
@@ -2321,8 +2323,10 @@ async def _tool_compile_esphome_firmware(
     return _esphome_job_started(hass, res.result, rel, install=False)
 
 
-# ESPHome hostnames: lowercase letters, digits and hyphens, not starting or
-# ending with one. Builder-reported names outside this shape are not listed.
+# A name the Builder reports, which can hold the underscores ESPHome still accepts with a warning.
+# Builder-reported names outside this shape are not listed.
+_ESPHOME_LISTED_NAME_RE = re.compile(r"^[a-z0-9_-]{1,31}$")
+# The hostnames Phoenix writes: lowercase letters, digits and hyphens, not starting or ending with one.
 _ESPHOME_NAME_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,29}[a-z0-9])?$")
 
 
@@ -2356,6 +2360,7 @@ async def _tool_clean_esphome_build(
     if inflight is not None:
         return inflight
 
+    check_request_authority()
     mark_dispatch_started()
     try:
         res = await async_builder_command(
@@ -3034,10 +3039,11 @@ async def _tool_cancel_esphome_job(
     if url is None:
         return _tool_error(_ESPHOME_BUILDER_ABSENT), "invalid_request", "cancel_esphome_job"
 
-    refusal, job = await _esphome_job_precheck(hass, access_key, url, args, "cancel_esphome_job")
+    refusal, job = await _esphome_job_precheck(hass, access_key, url, args, "cancel_esphome_job", write=True)
     if refusal is not None:
         return refusal
 
+    check_request_authority()
     rel = job["configuration"]
     body: dict[str, Any] = {"job_id": job.get("job_id"), "file": rel, "cancelled": True}
     mark_dispatch_started()

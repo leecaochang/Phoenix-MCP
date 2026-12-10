@@ -562,7 +562,7 @@ def project_zigbee_topology(
             partial = True
             continue
         lqi_raw = item.get("lqi", item.get("linkquality"))
-        if isinstance(lqi_raw, str) and lqi_raw.isdigit():
+        if isinstance(lqi_raw, str) and lqi_raw.isascii() and lqi_raw.isdigit() and len(lqi_raw) <= 6:
             lqi_raw = int(lqi_raw)
         lqi = (
             lqi_raw
@@ -1134,7 +1134,7 @@ async def async_set_z2m_exposed_property(
 
 def _z2m_endpoint_id(value: Any, path: str) -> int:
     """Return one real Zigbee endpoint id from retained metadata or arguments."""
-    if isinstance(value, str) and value.isdigit():
+    if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) <= 6:
         value = int(value)
     if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= 254:
         raise Z2MRadioConfigurationError(f"{path} must be an integer from 1 to 254.")

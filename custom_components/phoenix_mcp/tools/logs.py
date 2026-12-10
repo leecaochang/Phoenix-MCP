@@ -345,7 +345,7 @@ def _integration_debug_query(args: dict, access_key: AccessKeyRecord, hass: Home
     if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= MAX_LOG_ENTRIES:
         return _tool_error(f"limit must be an integer from 1 to {MAX_LOG_ENTRIES}."), "invalid_request", tool
     cursor = (args.get("cursor") or "").strip()
-    if cursor and not cursor.isdigit():
+    if cursor and not (cursor.isascii() and cursor.isdigit() and len(cursor) <= 20):
         return _tool_error("Invalid cursor for integration_debug."), "invalid_request", tool
     search = (args.get("search") or "").strip()
     visible = domains = _visible_logger_domains(access_key, hass)

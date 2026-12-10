@@ -204,3 +204,13 @@ async def writable_by_grant(ctx: ScanContext, domain: str, entry_id: str) -> boo
         return yaml_includes.write_target_refusal(ctx.hass.config.config_dir, domain, entry_id, create=False) is None
 
     return await ctx.hass.async_add_executor_job(contextvars.copy_context().run, check)
+
+
+def last_key_use(data: Any, key: Any) -> Any:
+    """When this key last did anything: an app's request, or a call of Phoenix's own agent in the audit log.
+
+    Last access in Access Keys counts apps only, so a key used in Agent Chat alone would read as unused.
+    """
+    used = [key.last_used_at] if key.last_used_at is not None else []
+    used += [entry.timestamp for entry in data.audit.query(access_key_id=key.id, limit=1) or ()]
+    return max(used, default=None)

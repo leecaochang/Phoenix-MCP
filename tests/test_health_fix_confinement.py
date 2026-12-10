@@ -177,3 +177,13 @@ def test_an_update_fix_refuses_target_selectors_in_service_data(selector):
     assert health_call_refusal(scope, "call_service", call) is not None
     plain = {"service": {"domain": "update", "name": "install"}, "targets": [{"kind": "entity", "ids": ["update.a"]}]}
     assert health_call_refusal(scope, "call_service", plain) is None
+
+
+@pytest.mark.parametrize("value,allowed", [
+    ("light.new", True), (["light.a", "light.b"], True), ({"entity": "light.new", "name": "Porch"}, True),
+    (None, False), ({"type": "button", "tap_action": {"action": "perform-action"}}, False), (["light.a", {"type": "button"}], False),
+    ({"entity": "light.new", "tap_action": {"action": "perform-action"}}, False), ({"name": "Porch"}, False),
+])
+def test_a_set_points_at_an_entity_and_never_writes_a_card(value, allowed):
+    path = ENTITIES + [1]
+    assert dashboard_changes_confined((json.dumps(path),), {"changes": [{"op": "set", "path": path, "value": value}]}) is allowed

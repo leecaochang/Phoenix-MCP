@@ -709,7 +709,12 @@ async def _tool_list_integrations(
     # integration and discovery source, as no entity or device its scope covers names them.
     detail = full_pass_through(access_key, hass) and effective_cap(access_key, "cap_integration_write") != CAP_DENY
     if not envelope.get("offset") and (detail or effective_cap(access_key, "cap_config_read") != CAP_DENY):
-        discovered, omitted = discovered_flows(hass, detail=detail)
+        discovered: list[dict[str, Any]]
+        try:
+            discovered, omitted = discovered_flows(hass, detail=detail)
+        except Exception as exc:
+            log_fail_open(_LOGGER, "list_integrations leaves out the discovered devices", exc)
+            discovered, omitted = [], 0
         discovered = [
             row for row in discovered
             if (not domain_filter or row["domain"] == domain_filter)

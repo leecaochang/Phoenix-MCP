@@ -35,7 +35,7 @@ from ..recorder_queries import read_events, read_recorder_runs
 from ..stored_steps import loaded_blueprint, loaded_config
 from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..yaml_includes import read_all_entries
-from .context import ScanContext, writable_by_grant
+from .context import ScanContext, last_key_use, writable_by_grant
 from .findings import Finding
 from .geo import hosting_network, locate
 from .host import host_boot
@@ -897,8 +897,9 @@ async def phoenix(ctx: ScanContext) -> list[Finding]:
         if not key.is_valid():
             continue
         ctx.cover(PHOENIX).checked += 1
-        evidence = {"created": _iso(key.created_at), "last_used": _iso(key.last_used_at)}
-        idle = _idle_days(ctx, key.last_used_at, key.created_at)
+        used = last_key_use(data, key)
+        evidence = {"created": _iso(key.created_at), "last_used": _iso(used)}
+        idle = _idle_days(ctx, used, key.created_at)
         if idle >= PHOENIX_IDLE_DAYS:
             # Revoked after an administrator approves, unless Assist, voice or AI Task uses it.
             surface = key.id in _surface_keys(data)

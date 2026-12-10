@@ -1,22 +1,28 @@
 """Setup, unload, removal, wipe and Zigbee group changes that are cancelled or fail part way."""
 
 import asyncio
+from datetime import timedelta
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import CoreState
 from homeassistant.helpers.entity_platform import async_get_platforms
 from homeassistant.setup import async_setup_component
+from homeassistant.util.dt import utcnow
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.phoenix_mcp import radio
+from custom_components.phoenix_mcp import config_reconciliation, radio
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
+from custom_components.phoenix_mcp.agent_turn import _await_agent_approval
+from custom_components.phoenix_mcp.approvals import STATUS_PENDING, PendingApproval
 from custom_components.phoenix_mcp.const import (
     CONTENT_HASH_KEY_STORAGE_KEY, DOMAIN, HEALTH_STORAGE_KEY, OAUTH_GRANTS_STORAGE_KEY, STORAGE_KEY, STORAGE_VERSION,
     VERSION_STORAGE_KEY,
 )
 from custom_components.phoenix_mcp.durable_storage import DurableStorageError
 from custom_components.phoenix_mcp.llm.accounts import _get_secret_store
+from custom_components.phoenix_mcp.logger_control import IntegrationOverride, LoggerOverrideManager
 from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_SECRETS_STORAGE_KEY
 from custom_components.phoenix_mcp.voice_agent import async_register_voice_agent
 
@@ -228,3 +234,92 @@ async def test_a_cancelled_zigbee_member_change_is_taken_back(hass, monkeypatch)
     await _cancel_midway(bridge, radio.async_set_zigbee_group_members(
         hass, backend=radio.BACKEND_Z2M, group=group, operation="add", members=((LAMP, 1), (PLUG, 1))))
     assert bridge.calls[2:] == [("group/members/remove", PLUG), ("group/members/remove", LAMP)]
+
+
+async def test_a_timed_log_level_whose_request_ended_still_expires(hass):
+    """The client that asked for five minutes of DEBUG went away while the record was being saved."""
+    manager = LoggerOverrideManager(hass)
+    saving, gate = asyncio.Event(), asyncio.Event()
+
+    async def apply(_domain, _override):
+        return None
+
+    async def slow_save():
+        saving.set()
+        await gate.wait()
+
+    manager.adapter.apply, manager._save = apply, slow_save
+    task = asyncio.create_task(manager.async_set(
+        domain="zha", desired=IntegrationOverride("DEBUG", "none"), prior=None, loggers={"zigpy"},
+        owner_access_key_id="k", duration_minutes=5))
+    await saving.wait()
+    task.cancel()
+    gate.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert "zha" in manager.records and "zha" in manager._timers
+    manager._cancel_timer("zha")
+
+
+async def test_a_chat_waiting_for_approval_ends_cancelled_while_home_assistant_stops(hass, enable_custom_integrations):
+    _, data = await _running(hass)
+    now = utcnow()
+    waiting = PendingApproval(
+        id="a1", access_key_id="t", access_key_name="n", tool_name="call_service", cap_name="cap_physical_control",
+        args={}, diff={}, status=STATUS_PENDING, created_at=now, expires_at=now + timedelta(hours=1), request_id="r")
+    data.store.set_pending_approvals([waiting.to_dict(redact_args=False)])
+    task = hass.async_create_task(_await_agent_approval(hass, data, "a1", asyncio.Event(), timeout=30))
+    await asyncio.sleep(0.05)
+    hass.set_state(CoreState.stopping)
+    task.cancel()
+    await asyncio.wait({task})
+    hass.set_state(CoreState.running)
+    assert task.cancelled()
+
+
+async def test_a_sweep_still_reading_at_removal_queues_no_recovery_request(hass, enable_custom_integrations, monkeypatch):
+    entry, data = await _running(hass)
+    recovery, store = data.config_recovery, data.store
+    rid = await recovery.begin("homeassistant:restart", "restart_ha", "key-1",
+                               {"snapshot_type": "restart_receipt", "runtime_identity": {"id": "x"}})
+    await recovery.mark(rid, "dispatching")
+    recovery.leave(rid)
+    observing, release = asyncio.Event(), asyncio.Event()
+
+    async def slow_observe(_hass, _record):
+        observing.set()
+        await release.wait()
+        raise RuntimeError("unavailable")
+
+    monkeypatch.setattr(config_reconciliation, "observe_configuration", slow_observe)
+    sweep = asyncio.create_task(config_reconciliation.reconcile_configurations(hass, data))
+    await observing.wait()
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    release.set()
+    await sweep
+    assert [row for row in store.get_pending_approvals() if row.get("status") == "pending"] == []
+
+
+async def test_phoenix_removed_and_added_again_saves_a_new_hash_key(hass, hass_storage, enable_custom_integrations):
+    entry, _ = await _running(hass)
+    first = hass_storage[CONTENT_HASH_KEY_STORAGE_KEY]["data"]["key"]
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert CONTENT_HASH_KEY_STORAGE_KEY not in hass_storage
+    again = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN, title="Phoenix MCP")
+    again.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(again.entry_id)
+    await hass.async_block_till_done()
+    assert hass_storage[CONTENT_HASH_KEY_STORAGE_KEY]["data"]["key"] != first
+
+
+@pytest.mark.parametrize("damage", [{"id": 7}, {"status": ["pending"]}, {"id": None}])
+async def test_one_damaged_request_does_not_stop_setup(hass, hass_storage, enable_custom_integrations, damage):
+    stamp = utcnow().isoformat()
+    row = {"id": "a1", "access_key_id": "k", "tool_name": "call_service", "status": "pending", "created_at": stamp,
+           "expires_at": stamp, "args": {}, "diff": {}, **damage}
+    hass_storage[STORAGE_KEY] = {"version": STORAGE_VERSION, "minor_version": 1, "key": STORAGE_KEY, "data": {
+        "access_keys": [], "archived_access_keys": [], "settings": {}, "pending_approvals": [row], "entity_hints": {}}}
+    _, data = await _running(hass)
+    assert data.store.get_pending_approvals() == []

@@ -3636,3 +3636,12 @@ async def test_a_zha_write_that_outlasts_the_wait_may_have_applied(hass, hass_ad
     key = _light_access_key(cap_diagnostics="allow", cap_radio_write="allow", cap_physical_control="allow")
     result = await _call_tool(tool, args, key, hass, _data())
     assert result[1] == "invalid_request" and isinstance(result[0], UncertainOutcome), _text(result)
+
+
+@pytest.mark.parametrize("digits", ["\u00b2", "9" * 5000, "\u0663"])
+async def test_digits_python_cannot_read_are_a_refusal(hass, digits):
+    """str.isdigit accepts superscripts and any length, int() does not."""
+    with pytest.raises(radio.Z2MRadioConfigurationError):
+        radio._z2m_endpoint_id(digits, "endpoint")
+    refused = radio_tools._resolve_permit_join({"duration": digits}, _access_key(cap_radio_write="allow"), hass)
+    assert isinstance(refused, tuple) and refused[1] == "invalid_request"

@@ -73,7 +73,7 @@ def _parse(raw: Any) -> RuleTable | None:
         if level not in table or not isinstance(rules, dict):
             return None
         for key, mode in rules.items():
-            if not isinstance(key, str) or not key or mode not in RULE_MODES:
+            if not isinstance(key, str) or not key or not isinstance(mode, str) or mode not in RULE_MODES:
                 return None
             table[level][key] = mode
     return table

@@ -22,11 +22,13 @@ from custom_components.phoenix_mcp.esphome_builder import (
     BuilderResult,
     BuilderUnavailable,
 )
+from custom_components.phoenix_mcp.request_authority import AuthorityChangedError, execution_guard
 from custom_components.phoenix_mcp.tools import esphome
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree
 from tests.runtime_fixtures import esphome_call as _call, esphome_device_info as _device_info, esphome_entry as _esphome_entry, esphome_json as _json, esphome_runtime as _runtime, esphome_access_key as _access_key, esphome_yaml_access_key as _yaml_access_key
+from tests.runtime_fixtures import esphome_access_key
 from tests.runtime_fixtures import FIRMWARE_FILE as FILE, FIRMWARE_JOB as JOB, FakeBuilder, firmware_dash as _dash
 
 _DASHBOARD_PATCH = "custom_components.phoenix_mcp.tools.esphome._esphome_dashboard"
@@ -1640,3 +1642,36 @@ async def test_nothing_starts_when_running_jobs_cannot_be_listed(hass, esphome_d
     content, outcome, _ = await _run(tool, {"file": FILE}, _flash_access_key(), hass, builder)
     assert outcome == "invalid_request" and "nothing was sent" in content["content"][0]["text"]
     assert command not in builder.commands
+
+
+@pytest.mark.parametrize("tool,args,command", [
+    ("_tool_compile_esphome_firmware", {"file": FILE}, "firmware/compile"),
+    ("_tool_clean_esphome_build", {"file": FILE}, "firmware/clean"),
+    ("_tool_cancel_esphome_job", {"job_id": JOB}, "firmware/cancel"),
+])
+async def test_a_request_whose_authority_ended_sends_the_builder_nothing(hass, esphome_dir, tool, args, command):
+    def ended():
+        raise AuthorityChangedError("ended")
+
+    builder = FakeBuilder(**{"firmware/get_job": _job(status="running")})
+    token = execution_guard.set(ended)
+    try:
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, builder), \
+                pytest.raises(AuthorityChangedError):
+            await getattr(esphome, tool)(args, _yaml_access_key(), hass)
+    finally:
+        execution_guard.reset(token)
+    assert command not in builder.commands
+
+
+async def test_stopping_a_job_needs_write_access_to_its_device(hass, esphome_dir, esphome_entries):
+    """Starting one does, so a key that only reads the device cannot end its owner's flash."""
+    _esphome_entry(hass, esphome_entries, runtime=_runtime())
+    builder = FakeBuilder(**{"firmware/get_job": _job(status="running")})
+    for state, outcome in (("YELLOW", "denied"), ("GREEN", "allowed")):
+        key = esphome_access_key(cap_esphome_yaml="allow",
+                                 permissions=PermissionTree(domains={"sensor": PermissionNode(state=state)}))
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, builder):
+            _content, got, _ = await _call("cancel_esphome_job", {"job_id": JOB}, key, hass)
+        assert got == outcome
+        assert ("firmware/cancel" in builder.commands) is (state == "GREEN")

@@ -13,6 +13,7 @@ from functools import partial
 import json
 import logging
 import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from aiohttp.test_utils import TestClient, TestServer
@@ -1928,3 +1929,12 @@ async def test_a_key_flooding_refused_requests_keeps_the_approval_trail_and_the_
         assert log.count(access_key_id=key.id) == AUDIT_REFUSAL_ROWS_PER_WINDOW + 1
         summary = log.query(access_key_id=key.id, limit=1)[0]
         assert json.loads(summary.payload)["folded_refusals"]["requests"] == 150 - AUDIT_REFUSAL_ROWS_PER_WINDOW
+
+
+def test_retry_after_follows_the_session_that_ends_first():
+    """A session that never finished its handshake ends within a minute, not an hour."""
+    now = time.monotonic()
+    data = SimpleNamespace(mcp_sessions={
+        "opened": {"access_key_id": "other", "initialized": True, "last_seen": now - 600},
+        "abandoned": {"access_key_id": "other", "initialized": False, "last_seen": now - 1}})
+    assert 55 <= mcp_transport._legacy_session_retry_after(data, SimpleNamespace(id="me")) <= 60
