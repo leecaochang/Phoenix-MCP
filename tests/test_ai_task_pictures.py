@@ -963,3 +963,13 @@ async def test_an_openai_image_tool_failure_gives_openais_reason(reply, said):
     with pytest.raises(ImageGenerationError, match="made no picture") as raised:
         await async_generate_image(_Session((200, reply)), cfg, "x", [])
     assert said in str(raised.value)
+
+
+def test_a_providers_words_never_repeat_the_accounts_key():
+    """A key whose shape no general rule knows; a short stand-in is no secret and leaves the words whole."""
+    from types import SimpleNamespace
+    from custom_components.phoenix_mcp.llm.image_generation import _said
+
+    assert "plainlookingvalue" not in _said(SimpleNamespace(api_key="plainlookingvalue"), "Bad key plainlookingvalue here")
+    assert _said(SimpleNamespace(api_key="k"), "Request blocked.") == "Request blocked."
+    assert _said(SimpleNamespace(api_key=None), "Request blocked.") == "Request blocked."

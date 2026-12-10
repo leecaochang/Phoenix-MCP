@@ -114,7 +114,7 @@ _KEY_MIN_CHARS = 8
 
 def _said(cfg: ProviderConfig, text: str) -> str:
     """A provider's own words without the account's key, which no general rule knows by its shape."""
-    if len(cfg.api_key or "") >= _KEY_MIN_CHARS:  # a server without sign-in may hold a stand-in as short as a letter
+    if cfg.api_key and len(cfg.api_key) >= _KEY_MIN_CHARS:  # a server without sign-in may hold a stand-in as short as a letter
         text = text.replace(cfg.api_key, "<redacted>")
     return _scrub_log_text(text)[:AGENT_CHAT_PROVIDER_DETAIL_CHARS]
 
