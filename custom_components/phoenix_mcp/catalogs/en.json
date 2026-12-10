@@ -2417,6 +2417,7 @@
       "approvalExecutionInterrupted": "A previous attempt might already have applied. Check the result before changing or retrying this request.",
       "approvalWipeInProgress": "Approval execution and core data wipe cannot run at the same time. Wait for one to finish and try again.",
       "approvalWipeExecutionUncertain": "Core data cannot be wiped while an approval might have applied without reporting back. Check the result first.",
+      "wipeIncomplete": "Some of the selected data could not be deleted. Check the Home Assistant log, then delete it again.",
       "approvalExecutionUncertain": "Execution failed and might have partly applied. This approval was closed. Check the result before retrying.",
       "approvalExecutorMissing": "Phoenix MCP can't run this tool from an approval, so nothing was run.",
       "approvalIdsNonEmpty": "approval_ids must be a non-empty array of strings.",

@@ -1,7 +1,10 @@
 """Real HA writer faults cannot acknowledge an unwritten execution barrier."""
 
+import asyncio
+import json
 from pathlib import Path
 import stat
+import threading
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -359,3 +362,53 @@ async def test_a_queued_save_writes_the_state_it_was_asked_for(hass):
         await second
     reloaded = await AccessKeyStore.async_create(hass)
     assert reloaded.get_settings().agentcli_memory_chars == 654
+
+
+async def _rule_change(hass):
+    from custom_components.phoenix_mcp.rules import async_load_rules
+    rules = await async_load_rules(hass)
+    return (RULES_STORAGE_KEY, rules.async_set(hass, "domains", "light", "hide"),
+            lambda stored: stored["rules"]["domains"].get("light") == "hide",
+            lambda: rules.own_rule("domains", "light") == "hide")
+
+
+async def _oauth_sign_in_removal(hass):
+    from custom_components.phoenix_mcp.const import OAUTH_GRANTS_STORAGE_KEY
+    from custom_components.phoenix_mcp.oauth_grants import OAuthGrantStore
+    keys = await AccessKeyStore.async_create(hass)
+    key, _ = await keys.async_create_access_key("app", "admin", oauth_enabled=True)
+    grants = OAuthGrantStore(DurableStore(hass, 1, OAUTH_GRANTS_STORAGE_KEY))
+    issued = await grants.async_create(access_key=key, generation=key.oauth_generation, client_id="c",
+                                       client_name="App", redirect_host="app.example", created_by="admin")
+    return (OAUTH_GRANTS_STORAGE_KEY, grants.async_remove(issued.grant_id),
+            lambda stored: stored["grants"] == [], lambda: grants.get(issued.grant_id) is None)
+
+
+async def _dashboard_resource_ownership(hass):
+    from custom_components.phoenix_mcp.dashboard_resource_ownership import DashboardResourceOwnership
+    owned = DashboardResourceOwnership(DurableStore(hass, 1, "phoenix_mcp_owned_test"))
+    return ("phoenix_mcp_owned_test", owned._replace({"abc"}),
+            lambda stored: stored["ids"] == ["abc"], lambda: owned._ids == {"abc"})
+
+
+@pytest.mark.parametrize("prepare", [_rule_change, _oauth_sign_in_removal, _dashboard_resource_ownership])
+async def test_a_change_cancelled_while_its_file_is_written_is_in_force_too(hass, prepare):
+    """A closed browser tab cancels the request, not the write Home Assistant already started."""
+    storage_key, change, on_disk, in_force = await prepare(hass)
+    loop = asyncio.get_running_loop()
+    entered, release = asyncio.Event(), threading.Event()
+
+    def held(owner, mode, data):
+        loop.call_soon_threadsafe(entered.set)
+        assert release.wait(5)
+        return real_writer(owner, mode, data)
+
+    with patch.object(WRITER, WRITE, held):
+        task = asyncio.create_task(change)
+        await asyncio.wait_for(entered.wait(), 5)
+        task.cancel()
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+    assert on_disk(json.loads(Path(hass.config.path(".storage", storage_key)).read_text())["data"])
+    assert in_force()

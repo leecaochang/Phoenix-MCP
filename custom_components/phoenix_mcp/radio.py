@@ -20,7 +20,7 @@ import re
 import time
 import uuid
 from decimal import Decimal, InvalidOperation
-from collections.abc import Awaitable
+from collections.abc import Awaitable, Coroutine
 from typing import Any, Callable
 
 from homeassistant.core import HomeAssistant, callback
@@ -29,6 +29,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 
+from .durable_storage import save_through_cancellation
 from .redaction import scrub_error_text
 from .const import (
     MQTT_SUBSCRIBE_WAIT_SECONDS,
@@ -2293,6 +2294,24 @@ def _group_by_id(groups: list[dict[str, Any]], group_id: int) -> dict[str, Any] 
     return next((group for group in groups if group["id"] == group_id), None)
 
 
+async def _z2m_undo(hass: HomeAssistant, path: str, payload: dict[str, Any]) -> bool:
+    """Take back one step of a group change; False when Zigbee2MQTT did not confirm it."""
+    try:
+        await async_z2m_request(hass, path, payload)
+    except Exception:  # every step is tried, and the answer says the rollback is incomplete
+        _LOGGER.warning("Zigbee2MQTT did not confirm %s while a group change was taken back", path)
+        return False
+    return True
+
+
+async def _finish_compensation(undo: Coroutine[Any, Any, None]) -> None:
+    """Run the rollback to its end although the request that needs it was cancelled."""
+    try:
+        await save_through_cancellation(undo)
+    except asyncio.CancelledError:
+        _LOGGER.debug("A Zigbee group change was taken back after its request ended")
+
+
 async def async_create_zigbee_group(
     hass: HomeAssistant,
     *,
@@ -2349,6 +2368,14 @@ async def async_create_zigbee_group(
     if response.get("friendly_name") != name:
         raise RadioError("Zigbee2MQTT returned a mismatched group after creation.")
     added: list[tuple[str, int]] = []
+    undone = {"failed": False}
+
+    async def undo_create() -> None:
+        for ieee, endpoint in reversed(added):
+            undone["failed"] |= not await _z2m_undo(hass, "group/members/remove", {
+                "group": group_id, "device": ieee, "endpoint": endpoint, "skip_disable_reporting": True})
+        undone["failed"] |= not await _z2m_undo(hass, "group/remove", {"id": group_id, "force": False})
+
     try:
         for ieee, endpoint in normalized_members:
             await async_z2m_request(
@@ -2357,29 +2384,13 @@ async def async_create_zigbee_group(
                 {"group": group_id, "device": ieee, "endpoint": endpoint},
             )
             added.append((ieee, endpoint))
-    except Exception as exc:  # compensate a partially-created group
-        rollback_failed = False
-        for ieee, endpoint in reversed(added):
-            try:
-                await async_z2m_request(
-                    hass,
-                    "group/members/remove",
-                    {
-                        "group": group_id,
-                        "device": ieee,
-                        "endpoint": endpoint,
-                        "skip_disable_reporting": True,
-                    },
-                )
-            except Exception:
-                rollback_failed = True
-        try:
-            await async_z2m_request(
-                hass, "group/remove", {"id": group_id, "force": False}
-            )
-        except Exception:
-            rollback_failed = True
-        suffix = " Cleanup was incomplete; inspect groups before retrying." if rollback_failed else " The empty group was rolled back."
+    except BaseException as exc:  # compensate a partially-created group, for a caller that went away too
+        if not isinstance(exc, Exception):
+            added.append((ieee, endpoint))  # this one was sent, and may have landed
+        await _finish_compensation(undo_create())
+        if not isinstance(exc, Exception):
+            raise
+        suffix = " Cleanup was incomplete; inspect groups before retrying." if undone["failed"] else " The empty group was rolled back."
         raise RadioError(f"Zigbee2MQTT could not add every requested member.{suffix}") from exc
 
     expected = set(normalized_members)
@@ -2465,6 +2476,15 @@ async def async_set_zigbee_group_members(
     if backend != BACKEND_Z2M:
         raise RadioError(f"Unknown Zigbee backend: {backend}")
     applied: list[tuple[str, int]] = []
+    undone = {"failed": False}
+
+    async def undo_change() -> None:
+        inverse = "remove" if operation == "add" else "add"
+        for ieee, endpoint in reversed(applied):
+            undone["failed"] |= not await _z2m_undo(hass, f"group/members/{inverse}", {
+                "group": group_id, "device": ieee, "endpoint": endpoint,
+                **({"skip_disable_reporting": True} if inverse == "remove" else {})})
+
     try:
         for ieee, endpoint in normalized:
             payload: dict[str, Any] = {
@@ -2476,23 +2496,13 @@ async def async_set_zigbee_group_members(
                 payload["skip_disable_reporting"] = True
             await async_z2m_request(hass, f"group/members/{operation}", payload)
             applied.append((ieee, endpoint))
-    except Exception as exc:  # compensate a partial batch
-        inverse = "remove" if operation == "add" else "add"
-        rollback_failed = False
-        for ieee, endpoint in reversed(applied):
-            payload = {
-                "group": group_id,
-                "device": ieee,
-                "endpoint": endpoint,
-            }
-            if inverse == "remove":
-                payload["skip_disable_reporting"] = True
-            try:
-                await async_z2m_request(
-                    hass, f"group/members/{inverse}", payload
-                )
-            except Exception:
-                rollback_failed = True
+    except BaseException as exc:  # compensate a partial batch, for a caller that went away too
+        if not isinstance(exc, Exception):
+            applied.append((ieee, endpoint))  # this one was sent, and may have landed
+        await _finish_compensation(undo_change())
+        if not isinstance(exc, Exception):
+            raise
+        rollback_failed = undone["failed"]
         suffix = (
             " Rollback was incomplete; read groups before retrying."
             if rollback_failed

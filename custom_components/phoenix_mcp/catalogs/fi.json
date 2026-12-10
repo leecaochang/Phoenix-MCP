@@ -228,6 +228,7 @@
       "approvalReasonString": "reason on oltava merkkijono.",
       "approvalRecordFailed": "Tätä hyväksyntää ei voitu tallentaa ennen sen suorittamista. Mitään ei suoritettu; yritä uudelleen.",
       "approvalWipeExecutionUncertain": "Ydintietoja ei voi tyhjentää, jos hyväksyntä on voinut toteutua ilman kuittausta. Tarkista tulos ensin.",
+      "wipeIncomplete": "Kaikkia valittuja tietoja ei voitu poistaa. Tarkista Home Assistantin loki ja poista ne sitten uudelleen.",
       "approvalWipeInProgress": "Hyväksynnän suoritusta ja ydintietojen tyhjennystä ei voi tehdä samaan aikaan. Odota, että toinen valmistuu, ja yritä uudelleen.",
       "archivedAccessKeyNotFound": "Arkistoitua käyttöavainta ei löytynyt.",
       "assistExposurePassThroughOnly": "use_assist_exposure on kelvollinen vain pass_through-käyttöavaimille.",

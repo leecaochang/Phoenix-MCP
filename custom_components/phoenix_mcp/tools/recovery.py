@@ -6,6 +6,7 @@ import json
 import logging
 from typing import Any
 
+from homeassistant.components.blueprint.errors import BlueprintInUse
 from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
 
@@ -20,10 +21,10 @@ from ..template_recovery import restore_template, validate_restore_scope
 from ..template_snapshots import async_import_template_flow, validate_snapshot, TEMPLATE_RECOVERY_ADAPTERS, template_snapshot
 from ..tool_common import (
     _CAP_FORBIDDEN_MESSAGE, _check_authority_before_dispatch, _gate, _noting_reviewed_actions, _recovery_failure, _restore_ctx,
-    _tool_error, _tool_success, _tool_uncertain, _record_version, _version_content_payload,
+    _tool_error, _tool_refused_before_write, _tool_success, _tool_uncertain, _record_version, _version_content_payload,
 )
 from .blueprint import (
-    _blueprint_denied, _blueprint_recovery_snapshot, _canonical_blueprint_source,
+    _blueprint_consumers, _blueprint_denied, _named_consumers, _blueprint_recovery_snapshot, _canonical_blueprint_source,
     _read_blueprint_source, _resolve_blueprint_path, _blueprint_gate_cap, _blueprint_save_name_error,
 )
 from .dashboard_resources import (
@@ -375,6 +376,12 @@ async def _tool_restore_blueprint_configuration(
         digest, fingerprint = content_hash(snapshot), content_hash(target_snapshot)
     except ConfigurationRecoveryError as exc:
         return _tool_error(str(exc)), "invalid_request", tool
+    if not snapshot["exists"] and current is not None and (
+            consumers := await hass.async_add_executor_job(_blueprint_consumers, hass, domain, path)):
+        return _tool_refused_before_write(
+            f"Restoring this snapshot would delete the blueprint, which is used by "
+            f"{_named_consumers(consumers, domain, access_key, hass)}. Home Assistant refuses to delete a blueprint in "
+            "use, so nothing was changed. Remove or change those first."), "invalid_request", tool
     restored = await hass.async_add_executor_job(_blueprint_restored_text, domain, snapshot)
     if args.get("snapshot_digest") is None and args.get("target_fingerprint") is None:
         diff = {
@@ -875,7 +882,13 @@ async def _execute_restore_blueprint_configuration(args, record, side, snapshot,
                     "status": "verified", "recovery_id": rid,
                     **({"note": _BLUEPRINT_RERENDERED_NOTE} if expected_source != snapshot.get("content") else {}),
                 })), "allowed", tool
-            except WsDispatchError:
+            except WsDispatchError as exc:
+                if isinstance(exc.__cause__, BlueprintInUse):
+                    # Core checks use before it removes the file, so nothing was deleted.
+                    await recovery.mark(rid, "not_applied", error="blueprint_in_use")
+                    return _tool_refused_before_write(
+                        "The blueprint is in use, so Home Assistant refused to delete it and nothing was changed."
+                    ), "invalid_request", tool
                 await recovery.mark(rid, "unknown", outcome="blueprint_ws_failed")
                 return _tool_uncertain({
                     "status": "unknown", "recovery_id": rid,

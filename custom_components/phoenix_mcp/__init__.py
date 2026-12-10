@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import contextlib
 import importlib
 import inspect
 import logging
 import shutil
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterator
 from dataclasses import dataclass
 from datetime import timedelta
 
@@ -307,8 +308,12 @@ async def _rollback_failed_setup(
 
     _remove_frontend(hass)
     try:
-        if data is not None and data.forwarded_platforms:
-            await hass.config_entries.async_unload_platforms(entry, sorted(data.forwarded_platforms))
+        for platform in sorted(data.forwarded_platforms) if data is not None else ():
+            # One at a time: a platform recorded before it came up refuses, and the others still unload.
+            try:
+                await hass.config_entries.async_unload_platforms(entry, [platform])
+            except ValueError:
+                _LOGGER.debug("Phoenix MCP: the %s platform had not come up", platform)
     except Exception:  # preserve the original setup exception
         _LOGGER.exception("Phoenix MCP: failed to unload platforms during setup rollback")
     if data is not None and hass.data.get(DOMAIN) is data:
@@ -631,26 +636,29 @@ async def _async_forward_platforms(hass: HomeAssistant, entry: ConfigEntry, data
     data.async_on_access_key_created = _on_access_key_created
     data.async_on_access_key_archived = _on_access_key_archived
 
-    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Recorded before each forward: one cancelled after its platform came up must still be unloaded.
     data.forwarded_platforms.update(PLATFORMS)
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     # The AI Task entity (ai_task.py) is optional; forward it separately and guarded
     # so a failure setting up that platform never aborts Phoenix MCP's core setup.
     from .ai_task import ai_task_supported
     if ai_task_supported():
         try:
-            await hass.config_entries.async_forward_entry_setups(entry, ["ai_task"])
             data.forwarded_platforms.add("ai_task")
+            await hass.config_entries.async_forward_entry_setups(entry, ["ai_task"])
         except Exception:
+            data.forwarded_platforms.discard("ai_task")
             _LOGGER.warning("Could not set up the Phoenix MCP AI Task entity", exc_info=True)
 
     # The voice agent's conversation entity (conversation.py), guarded the same way.
     from .voice_agent import voice_entity_supported
     if voice_entity_supported():
         try:
-            await hass.config_entries.async_forward_entry_setups(entry, ["conversation"])
             data.forwarded_platforms.add("conversation")
+            await hass.config_entries.async_forward_entry_setups(entry, ["conversation"])
         except Exception:
+            data.forwarded_platforms.discard("conversation")
             _LOGGER.warning("Could not set up the Phoenix MCP voice agent entity", exc_info=True)
 
 
@@ -1134,6 +1142,15 @@ class _PipelineOwner:
     store: AccessKeyStore
 
 
+@contextlib.contextmanager
+def _removal_step(what: str) -> Iterator[None]:
+    """Run one step of the integration's removal; its failure is logged and never stops the next step."""
+    try:
+        yield
+    except Exception:  # removal retires credentials regardless
+        _LOGGER.exception("Phoenix MCP: could not %s during removal", what)
+
+
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Delete credentials while preserving configuration and recovery evidence."""
     from .llm.accounts import async_wipe_agentcli_secrets
@@ -1147,41 +1164,70 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         fire_approval_resolved_event,
     )
 
+    # Home Assistant asks once and forgets the entry whatever happens here, so every step stands alone: one
+    # that fails is logged and the rest still run. Credentials kept in files of their own go first.
     # An entry that never set up in this process has no state to share.
     state: DurableState | None = hass.data.get(_DURABLE_STATE_KEY)
-    store = state.store if state is not None else await AccessKeyStore.async_create(hass)
-    # HA removes the registry entries after this returns and leaves its preferences
-    # alone, so this is the last point at which Phoenix's entity can be recognized.
-    try:
+    with _removal_step("remove the provider accounts"):
+        await async_wipe_agentcli_secrets(hass)
+    with _removal_step("remove the OAuth sign-in file"):
+        # Every key is retired below, so no sign-in can be used; the file goes with them.
+        if state is not None:
+            await state.oauth_grants.async_clear()
+        else:
+            await DurableStore(hass, OAUTH_GRANTS_STORAGE_VERSION, OAUTH_GRANTS_STORAGE_KEY,
+                               private=True).async_remove()
+    with _removal_step("remove the content hash key"):
+        from .content_hash_key import async_remove_content_hash_key
+
+        await async_remove_content_hash_key(hass)
+    with _removal_step("end timed logger overrides"):
+        from .logger_control import async_remove_logger_overrides
+
+        await async_remove_logger_overrides(hass)
+    with _removal_step("remove the cache folder"):
+        # It holds only downloaded location data; a new setup downloads it again.
+        await hass.async_add_executor_job(shutil.rmtree, hass.config.cache_path(DOMAIN), True)
+    with _removal_step("clear an AI Task default"):
+        # HA removes the registry entries after this returns and leaves its preferences
+        # alone, so this is the last point at which Phoenix's entity can be recognized.
         clear_ai_task_preferred(hass, entry)
         clear_ai_evaluate_preferred(hass, entry)
         clear_ai_image_preferred(hass, entry)
-    except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not clear an AI Task default during removal")
-    try:
+    if state is None:
+        with _removal_step("clear Health grants"):
+            # Grants, findings and learned sign-in places an earlier process saved.
+            await DurableStore(hass, 1, HEALTH_STORAGE_KEY).async_remove()
+    store: AccessKeyStore | None = state.store if state is not None else None
+    with _removal_step("read the access keys"):
+        store = store or await AccessKeyStore.async_create(hass)
+    if store is None:
+        return  # a main store this version cannot read is left for the one that can
+    with _removal_step("remove the Assist pipeline"):
         from .voice_agent import async_remove_assist_pipeline
 
         await async_remove_assist_pipeline(hass, _PipelineOwner(store))
-    except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not remove the Assist pipeline during removal")
-    changed = []
+    changed: list = []
     # Each step below covers an entry that never set up in this process too.
     retired = [key.id for key in (*store.list_access_keys(), *store.list_internal_keys())]
     async with store.async_lock:
         # Every unclaimed approval goes, whoever queued it: a key, a Health grant or recovery.
         for queued_by in dict.fromkeys(row.get("access_key_id") for row in store.get_pending_approvals()):
             if isinstance(queued_by, str):
-                changed.extend(await async_cancel_approvals_for_access_key(
-                    store, queued_by, reason=REASON_INTEGRATION_REMOVED))
+                with _removal_step("cancel an approval"):
+                    changed.extend(await async_cancel_approvals_for_access_key(
+                        store, queued_by, reason=REASON_INTEGRATION_REMOVED))
         for access_key in store.list_access_keys():
-            await store.async_archive_access_key(access_key.id, revoked=True)
-        await store.async_patch_settings(assist_bound_access_key_id=None,
-            voice_agent_enabled=False, voice_agent_access_key_id=None,
-            voice_agent_provider_id=None, voice_agent_model=None, ai_task_enabled=False, ai_task_access_key_id=None,
-            ai_task_provider_id=None, ai_task_model=None, ai_task_decisions_enabled=False,
-            ai_task_decisions_access_key_id=None, ai_image_enabled=False, ai_image_access_key_id=None,
-            ai_image_provider_id=None, ai_image_model=None, decision_provider_id=None,
-            decision_provider_default_id=None)
+            with _removal_step("retire an access key"):
+                await store.async_archive_access_key(access_key.id, revoked=True)
+        with _removal_step("reset the settings that name a key or an account"):
+            await store.async_patch_settings(assist_bound_access_key_id=None,
+                voice_agent_enabled=False, voice_agent_access_key_id=None,
+                voice_agent_provider_id=None, voice_agent_model=None, ai_task_enabled=False, ai_task_access_key_id=None,
+                ai_task_provider_id=None, ai_task_model=None, ai_task_decisions_enabled=False,
+                ai_task_decisions_access_key_id=None, ai_image_enabled=False, ai_image_access_key_id=None,
+                ai_image_provider_id=None, ai_image_model=None, decision_provider_id=None,
+                decision_provider_default_id=None)
     for record in changed:
         dismiss_approval_notification(hass, record.id)
         fire_approval_resolved_event(hass, record)
@@ -1189,7 +1235,7 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
         dismiss_rate_limit_notification(hass, access_key_id)
     if changed:
         # Removal keeps the audit log, so the closures are written to it and saved now.
-        try:
+        with _removal_step("save the audit log"):
             audit = state.audit if state is not None else AuditLog(
                 store=ReportingStore(hass, AUDIT_STORAGE_VERSION, AUDIT_STORAGE_KEY, private=True),
                 maxlen=store.get_settings().audit_log_maxlen)
@@ -1197,45 +1243,11 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
                 await audit.async_load()
             audit_closed_approvals(audit, store.get_settings(), changed)
             await audit.async_save()
-        except Exception:  # removal retires credentials regardless
-            _LOGGER.exception("Phoenix MCP: could not save the audit log during removal")
-    try:
-        for grant in store.list_internal_keys():
-            store.pop_internal_key(grant.id)
-        if state is not None:
+    if state is not None:
+        with _removal_step("clear Health grants"):
+            for grant in store.list_internal_keys():
+                store.pop_internal_key(grant.id)
             await state.health.async_wipe()
-        else:
-            # Grants, findings and learned sign-in places an earlier process saved.
-            await DurableStore(hass, 1, HEALTH_STORAGE_KEY).async_remove()
-    except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not clear Health grants during removal")
-    # Every key is archived above, so no sign-in can be used; the file goes with them.
-    try:
-        if state is not None:
-            await state.oauth_grants.async_clear()
-        else:
-            await DurableStore(hass, OAUTH_GRANTS_STORAGE_VERSION, OAUTH_GRANTS_STORAGE_KEY,
-                               private=True).async_remove()
-    except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not remove the OAuth sign-in file during removal")
-    try:
-        from .logger_control import async_remove_logger_overrides
-
-        await async_remove_logger_overrides(hass)
-    except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not end timed logger overrides during removal")
-    try:
-        from .content_hash_key import async_remove_content_hash_key
-
-        await async_remove_content_hash_key(hass)
-    except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not remove the content hash key during removal")
-    try:
-        # Phoenix's cache folder holds only downloaded location data; a new setup downloads it again.
-        await hass.async_add_executor_job(shutil.rmtree, hass.config.cache_path(DOMAIN), True)
-    except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not remove the cache folder during removal")
-    await async_wipe_agentcli_secrets(hass)
 
 
 @callback

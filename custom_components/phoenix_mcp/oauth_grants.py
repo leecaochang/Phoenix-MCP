@@ -30,7 +30,7 @@ from .const import (
     OAUTH_REFRESH_FAMILY_HEX_LENGTH, OAUTH_REFRESH_TOKEN_PREFIX, OAUTH_RETIRED_TOKENS_MAX,
     OAUTH_SECRET_HEX_LENGTH,
 )
-from .durable_storage import DurableStorageError, DurableStore
+from .durable_storage import DurableStorageError, DurableStore, save_through_cancellation
 
 if TYPE_CHECKING:
     from .access_key_store import AccessKeyRecord
@@ -226,10 +226,12 @@ class OAuthGrantStore:
         self._grants = grants
 
     async def _async_commit(self, grants: dict[str, OAuthGrant]) -> None:
-        """Write ``grants`` and make them current only once the write succeeded."""
-        if self._store is not None:
-            await self._store.async_save({"grants": [g.to_storage_dict() for g in grants.values()]})
-        self._grants = grants
+        """Write ``grants`` and make them current only once the write succeeded, even for a caller that went away."""
+        async def commit() -> None:
+            if self._store is not None:
+                await self._store.async_save({"grants": [g.to_storage_dict() for g in grants.values()]})
+            self._grants = grants
+        await save_through_cancellation(commit())
 
     def _copy(self) -> dict[str, OAuthGrant]:
         return copy.deepcopy(self._grants)

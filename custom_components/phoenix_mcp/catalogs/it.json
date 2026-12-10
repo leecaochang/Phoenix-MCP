@@ -13,6 +13,7 @@
       "approvalExecutionInterrupted": "Un tentativo precedente potrebbe essere già stato applicato. Controlla il risultato prima di modificare o ritentare questa richiesta.",
       "approvalWipeInProgress": "L'esecuzione di un'approvazione e la cancellazione dei dati principali non possono avvenire contemporaneamente. Attendi che una delle operazioni termini e riprova.",
       "approvalWipeExecutionUncertain": "I dati principali non possono essere cancellati se un'approvazione potrebbe essere stata applicata senza restituire un risultato. Controlla prima il risultato.",
+      "wipeIncomplete": "Non è stato possibile eliminare alcuni dei dati selezionati. Controlla il registro di Home Assistant, poi ripeti l'eliminazione.",
       "approvalExecutionUncertain": "L'esecuzione non è riuscita e potrebbe essere stata applicata parzialmente. Questa approvazione è stata chiusa; controlla il risultato prima di riprovare.",
       "approvalExecutorMissing": "Phoenix MCP non può eseguire questo strumento da un'approvazione, quindi non è stato eseguito nulla.",
       "approvalIdsNonEmpty": "approval_ids deve essere un array non vuoto di stringhe.",

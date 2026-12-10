@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from aiohttp import web
@@ -980,6 +982,16 @@ def _wipe_flag(value: Any, default: bool) -> bool:
     return value if isinstance(value, bool) else default
 
 
+@contextmanager
+def _wipe_step(what: str, failed: list[str]) -> Iterator[None]:
+    """Run one step of a wipe; its failure is logged and added to ``failed``, and the next step still runs."""
+    try:
+        yield
+    except Exception:  # the answer reports it
+        _LOGGER.exception("Phoenix MCP: the wipe could not delete %s", what)
+        failed.append(what)
+
+
 class PhoenixAdminWipeView(PhoenixView):
     """DELETE /api/phoenix-mcp/admin/wipe - selectively wipe Phoenix MCP data.
 
@@ -1016,6 +1028,9 @@ class PhoenixAdminWipeView(PhoenixView):
         wipe_providers = _wipe_flag(body.get("wipe_providers"), True)
         wipe_rules = _wipe_flag(body.get("wipe_rules"), False)
 
+        # Each step stands alone, so one that fails leaves the rest of what was asked still done.
+        core_failed: list[str] = []
+        providers_failed: list[str] = []
         if wipe_core:
 
             # Settings PATCH validates access key references under this lock and then
@@ -1045,11 +1060,13 @@ class PhoenixAdminWipeView(PhoenixView):
                     # Logger restoration records live outside hass.data[DOMAIN]
                     # so a Phoenix reload cannot strand a timed logger restoration.
                     if data.logger_control is not None:
-                        await data.logger_control.async_restore_all()
+                        with _wipe_step("logger overrides", core_failed):
+                            await data.logger_control.async_restore_all()
 
                     # Pipeline creation uses this same lock through HA creation
                     # and id persistence. Remove it before resetting settings.
-                    await async_remove_assist_pipeline(hass, data)
+                    with _wipe_step("the Assist pipeline", core_failed):
+                        await async_remove_assist_pipeline(hass, data)
 
                     async with data.store.async_lock:
                         data.rate_limiter.destroy_all()
@@ -1058,23 +1075,24 @@ class PhoenixAdminWipeView(PhoenixView):
                         data.stale_tools_advised.clear()
                         data.command_routing.clarifications.clear()
                         data.command_routing.chat_history.clear()
-                        await data.decision_budget.async_wipe()
-                        await data.routing_statistics.async_wipe()
-                        await data.audit.async_wipe()
-                        await data.conversations.async_clear()
-                        await data.versions.async_wipe()
-                        await data.agent_recovery.async_wipe(self.hass)
-                        # The card catalog is a regenerable cache of what this instance
-                        # can render, not user data, but a wipe must not leave a file
-                        # behind. The panel re-harvests on its next load.
-                        await data.card_catalog.async_clear()
-                        # Health grants live beside the keys and end with them; the report,
-                        # settings and grant records go with the rest of the core data.
                         if data.health is not None and data.health.scan_task is not None:
                             data.health.scan_task.cancel()
-                        await data.health_store.async_wipe()
                         data.oauth.clear()
-                        await data.oauth_grants.async_clear()
+                        # The card catalog is a regenerable cache the panel re-harvests; a wipe
+                        # still leaves no file behind. Health grants end with the keys.
+                        for what, wipe in (
+                            ("the decision budget", data.decision_budget.async_wipe),
+                            ("routing statistics", data.routing_statistics.async_wipe),
+                            ("the audit log", data.audit.async_wipe),
+                            ("conversations", data.conversations.async_clear),
+                            ("change history", data.versions.async_wipe),
+                            ("recovery records", lambda: data.agent_recovery.async_wipe(hass)),
+                            ("the card catalog", data.card_catalog.async_clear),
+                            ("Health", data.health_store.async_wipe),
+                            ("OAuth sign-ins", data.oauth_grants.async_clear),
+                        ):
+                            with _wipe_step(what, core_failed):
+                                await wipe()
 
                         for _tid in list(data.expiry_timers):
                             cancel_expiry_timer(data, _tid)
@@ -1087,7 +1105,11 @@ class PhoenixAdminWipeView(PhoenixView):
                         )
                         active_slugs = [access_key_name_slug(t.name) for t in data.store.list_access_keys()]
                         settings_before = data.store.get_settings()
-                        await data.store.async_wipe()
+                        with _wipe_step(keys := "access keys and settings", core_failed):
+                            await data.store.async_wipe()
+                        if keys in core_failed:
+                            # The keys and their approvals still stand, so nothing is announced as gone.
+                            wiped_approvals, active_slugs = [], []
                 finally:
                     data.core_wipe_in_progress = False
 
@@ -1112,7 +1134,8 @@ class PhoenixAdminWipeView(PhoenixView):
             # entries in access_key_id_sensors, they would cause async_write_ha_state() to
             # be called for access key IDs that no longer exist. Since the wipe removes all
             # access keys, there are no valid sensors left regardless.
-            data.access_key_id_sensors.clear()
+            if keys not in core_failed:
+                data.access_key_id_sensors.clear()
 
             # Every setting is back at its default. Apply each one that moved the way a
             # settings change would, so what runs matches what Settings shows. This re-syncs the Voice Agent and AI Task (no longer
@@ -1124,54 +1147,56 @@ class PhoenixAdminWipeView(PhoenixView):
                 if getattr(settings_before, key, value) != value
             }
             if reset:
-                await _apply_settings_side_effects(hass, data, reset, settings_after, settings_before.kill_switch)
+                with _wipe_step("the reset settings", core_failed):
+                    await _apply_settings_side_effects(hass, data, reset, settings_after, settings_before.kill_switch)
 
         if wipe_providers:
             # Provider-only wipe is a supported scope, so it must clear the
             # dependent settings just like deleting the referenced account.
             # Serialize the provider removal and settings cleanup against PATCH
             # validation to prevent a freshly validated dead reference.
-            async with data.settings_update_lock:
-                await async_wipe_agentcli_secrets(hass)
-                async with data.store.async_lock:
-                    settings = data.store.get_settings()
-                    voice_provider_removed = bool(settings.voice_agent_provider_id)
-                    ai_task_provider_removed = bool(settings.ai_task_provider_id)
-                    provider_patch: dict[str, Any] = {}
-                    if voice_provider_removed:
-                        provider_patch.update(
-                            voice_agent_provider_id=None,
-                            voice_agent_model=None,
-                        )
-                    if ai_task_provider_removed:
-                        provider_patch.update(
-                            ai_task_provider_id=None,
-                            ai_task_model=None,
-                        )
-                    ai_image_provider_removed = bool(settings.ai_image_provider_id)
-                    if ai_image_provider_removed:
-                        provider_patch.update(ai_image_provider_id=None, ai_image_model=None)
-                    decision_removed = bool(settings.decision_provider_id)
-                    if decision_removed:
-                        provider_patch.update(decision_provider_id=None, decision_shadow_enabled=False,
-                                              ai_task_decisions_enabled=False,
-                                              **{key: "off" for key in TOOL_ROUTING_SETTINGS.values()})
-                        for key in ("voice_agent_routing_mode", "agentcli_routing_mode"):
-                            if getattr(settings, key) == "hybrid":
-                                # As a settings change does, a routing mode turned off ends Chat shadow.
-                                provider_patch.update({key: "off", "agentcli_routing_shadow_enabled": False})
-                    if settings.decision_provider_default_id:
-                        provider_patch["decision_provider_default_id"] = None
-                    if provider_patch:
-                        await data.store.async_patch_settings(**provider_patch)
+            with _wipe_step("provider accounts", providers_failed):
+                async with data.settings_update_lock:
+                    await async_wipe_agentcli_secrets(hass)
+                    async with data.store.async_lock:
+                        settings = data.store.get_settings()
+                        voice_provider_removed = bool(settings.voice_agent_provider_id)
+                        ai_task_provider_removed = bool(settings.ai_task_provider_id)
+                        provider_patch: dict[str, Any] = {}
+                        if voice_provider_removed:
+                            provider_patch.update(
+                                voice_agent_provider_id=None,
+                                voice_agent_model=None,
+                            )
+                        if ai_task_provider_removed:
+                            provider_patch.update(
+                                ai_task_provider_id=None,
+                                ai_task_model=None,
+                            )
+                        ai_image_provider_removed = bool(settings.ai_image_provider_id)
+                        if ai_image_provider_removed:
+                            provider_patch.update(ai_image_provider_id=None, ai_image_model=None)
+                        decision_removed = bool(settings.decision_provider_id)
+                        if decision_removed:
+                            provider_patch.update(decision_provider_id=None, decision_shadow_enabled=False,
+                                                  ai_task_decisions_enabled=False,
+                                                  **{key: "off" for key in TOOL_ROUTING_SETTINGS.values()})
+                            for key in ("voice_agent_routing_mode", "agentcli_routing_mode"):
+                                if getattr(settings, key) == "hybrid":
+                                    # As a settings change does, a routing mode turned off ends Chat shadow.
+                                    provider_patch.update({key: "off", "agentcli_routing_shadow_enabled": False})
+                        if settings.decision_provider_default_id:
+                            provider_patch["decision_provider_default_id"] = None
+                        if provider_patch:
+                            await data.store.async_patch_settings(**provider_patch)
 
-                if voice_provider_removed:
-                    if data.async_sync_voice_agent is not None:
-                        data.async_sync_voice_agent()
-                    await async_remove_assist_pipeline(hass, data)
-                if (ai_task_provider_removed or ai_image_provider_removed or decision_removed) \
-                        and data.async_sync_ai_task is not None:
-                    data.async_sync_ai_task()
+                    if voice_provider_removed:
+                        if data.async_sync_voice_agent is not None:
+                            data.async_sync_voice_agent()
+                        await async_remove_assist_pipeline(hass, data)
+                    if (ai_task_provider_removed or ai_image_provider_removed or decision_removed) \
+                            and data.async_sync_ai_task is not None:
+                        data.async_sync_ai_task()
 
         rules_unsaved: RulesSaveError | None = None
         if wipe_rules:
@@ -1184,8 +1209,15 @@ class PhoenixAdminWipeView(PhoenixView):
         # What was wiped is logged even when the rules could not be, which the answer then says.
         if wipe_core or wipe_providers or rules_unsaved is None:
             _audit_admin(hass, request, rid, request.path,
-                         action("wipe", core=wipe_core, providers=wipe_providers,
+                         action("wipe", core=wipe_core and not core_failed,
+                                providers=wipe_providers and not providers_failed,
                                 rules=wipe_rules and rules_unsaved is None))
+        if core_failed or providers_failed:
+            return _err(
+                "internal_error",
+                "Some of the selected data could not be deleted. Check the Home Assistant log, then wipe again.",
+                500, rid, key="wipeIncomplete",
+            )
         if rules_unsaved is not None:
             raise rules_unsaved
 

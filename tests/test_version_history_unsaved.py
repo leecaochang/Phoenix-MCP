@@ -143,12 +143,10 @@ def test_the_warning_joins_existing_warnings_or_becomes_a_text_line() -> None:
     assert with_history_warning((plain, "allowed", "x"), [])[0] is plain
 
 
-async def test_a_rename_or_wipe_whose_save_fails_only_logs(hass: HomeAssistant, caplog) -> None:
+async def test_a_rename_whose_save_fails_only_logs(hass: HomeAssistant, caplog) -> None:
     versions = _reporting_versions(hass)
     await versions.record(resource_type="entity", resource_id="light.old", action="edit",
                           before={}, after={"hidden": True}, persist=False)
     with patch(_WRITE, AsyncMock(side_effect=WriteError("disk full"))):
         assert await versions.async_rename_resource("entity", "light.old", "light.new") == 1
-        await versions.async_wipe()
     assert "could not be saved" in caplog.text
-    assert len(versions) == 0

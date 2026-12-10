@@ -351,14 +351,19 @@ def voice_entity_id(hass: HomeAssistant, entry: Any) -> str | None:
     return er.async_get(hass).async_get_entity_id("conversation", DOMAIN, voice_entity_unique_id(entry.entry_id))
 
 
+def _is_live_runtime(hass: HomeAssistant, data: Any) -> bool:
+    return not data.shutting_down and hass.data.get(DOMAIN) is data
+
+
 def async_register_voice_agent(hass: HomeAssistant, entry: Any, data: Any) -> None:
     """Add Phoenix MCP's conversation entity for this config entry, once. Never raises.
 
     The registry entry is made first, so its entity ID is known before the platform adds the
-    entity. A no-op before the conversation platform is set up, or while a person has disabled
-    the entity.
+    entity. A no-op before the conversation platform is set up, while a person has disabled the
+    entity, or for a runtime that has unloaded.
     """
-    if not _CONVERSATION_AVAILABLE or data.async_add_voice_entity is None or data.voice_entity is not None:
+    if (not _CONVERSATION_AVAILABLE or data.async_add_voice_entity is None or data.voice_entity is not None
+            or not _is_live_runtime(hass, data)):
         return
     try:
         registry = er.async_get(hass)

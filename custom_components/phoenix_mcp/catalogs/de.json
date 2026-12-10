@@ -1569,6 +1569,7 @@
       "approvalExecutionInterrupted": "Ein früherer Versuch wurde möglicherweise bereits angewendet. Prüfe das Ergebnis, bevor du diese Anfrage änderst oder erneut versuchst.",
       "approvalWipeInProgress": "Genehmigungsausführung und das Löschen der Kerndaten können nicht gleichzeitig laufen. Warte, bis eines abgeschlossen ist, und versuche es erneut.",
       "approvalWipeExecutionUncertain": "Kerndaten können nicht gelöscht werden, solange eine Genehmigung möglicherweise angewendet wurde, ohne ein Ergebnis zu melden. Prüfe zuerst das Ergebnis.",
+      "wipeIncomplete": "Einige der ausgewählten Daten konnten nicht gelöscht werden. Prüfe das Home Assistant-Protokoll und lösche sie dann erneut.",
       "approvalExecutionUncertain": "Die Ausführung ist fehlgeschlagen und wurde möglicherweise teilweise angewendet. Diese Genehmigung wurde geschlossen; prüfe das Ergebnis, bevor du es erneut versuchst.",
       "approvalExecutorMissing": "Phoenix MCP kann dieses Tool nicht aus einer Genehmigung ausführen, daher wurde nichts ausgeführt.",
       "approvalIdsNonEmpty": "approval_ids muss ein nicht leeres Array von Zeichenfolgen sein.",

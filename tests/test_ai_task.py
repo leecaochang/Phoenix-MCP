@@ -155,6 +155,7 @@ def test_sync_creates_real_ha_entity_with_runtime_availability(hass):
     data.ai_task_entity = None
     hass.data[DOMAIN] = data
     add = MagicMock()
+    hass.data[ai_task.DOMAIN] = data
     ai_task.async_sync_ai_task(hass, SimpleNamespace(entry_id="e"), data, add)
     entity = data.ai_task_entity
     assert isinstance(entity, AITaskEntity)
@@ -166,6 +167,7 @@ def test_sync_creates_real_ha_entity_with_runtime_availability(hass):
     assert entity.available is True
     data.store.get_settings.return_value = GlobalSettings(**_FULL, kill_switch=True)
     assert entity.available is False
+    hass.data[ai_task.DOMAIN] = data
     ai_task.async_sync_ai_task(hass, SimpleNamespace(entry_id="e"), data, add)
     assert data.ai_task_entity is entity
     add.assert_called_once()
@@ -178,6 +180,7 @@ def test_sync_adds_entity_when_fully_configured(hass):
     dummy = SimpleNamespace(entity_id="ai_task.phoenix_mcp_ai_task")
     with patch.object(ai_task, "_AI_TASK_AVAILABLE", True), \
          patch.object(ai_task, "PhoenixAITaskEntity", MagicMock(return_value=dummy)):
+        hass.data[ai_task.DOMAIN] = data
         ai_task.async_sync_ai_task(hass, SimpleNamespace(entry_id="e"), data, add)
     assert data.ai_task_entity is dummy
     add.assert_called_once_with([dummy])
@@ -192,6 +195,7 @@ def test_sync_adds_configured_entity_before_runtime_ready_on_restart(hass):
     dummy = SimpleNamespace(entity_id="ai_task.phoenix_mcp_ai_task")
     with patch.object(ai_task, "_AI_TASK_AVAILABLE", True), \
          patch.object(ai_task, "PhoenixAITaskEntity", MagicMock(return_value=dummy)):
+        hass.data[ai_task.DOMAIN] = data
         ai_task.async_sync_ai_task(hass, SimpleNamespace(entry_id="e"), data, add)
     assert data.ai_task_entity is dummy
     add.assert_called_once_with([dummy])
@@ -208,6 +212,7 @@ async def test_sync_removes_registry_entry_when_not_configured(hass):
     data = _make_data(ai_task_enabled=False)  # not fully configured, so it should not exist
     data.ai_task_entity = None
     with patch.object(ai_task, "_AI_TASK_AVAILABLE", True):
+        hass.data[ai_task.DOMAIN] = data
         ai_task.async_sync_ai_task(hass, SimpleNamespace(entry_id="e1"), data, MagicMock())
     # The registry entry (and thus the live entity + picker option) is gone.
     assert reg.async_get_entity_id("ai_task", "phoenix_mcp", "e1_ai_task") is None
@@ -355,6 +360,7 @@ def test_sync_clears_preference_when_removing_preferred_entity(hass):
     data.ai_task_entity = None
     with patch.object(ai_task, "_AI_TASK_AVAILABLE", True), \
          patch.object(ai_task, "_ai_task_preferences", return_value=fake):
+        hass.data[ai_task.DOMAIN] = data
         ai_task.async_sync_ai_task(hass, SimpleNamespace(entry_id="e1"), data, MagicMock())
     assert reg.async_get_entity_id("ai_task", "phoenix_mcp", "e1_ai_task") is None
     assert fake.gen_data_entity_id is None  # dangling default cleared on teardown

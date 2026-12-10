@@ -1263,6 +1263,7 @@
       "approvalExecutionInterrupted": "Poprzednia próba mogła już zostać zastosowana. Sprawdź wynik, zanim zmienisz to żądanie lub spróbujesz ponownie.",
       "approvalWipeInProgress": "Wykonywanie zatwierdzenia i czyszczenie danych podstawowych nie mogą odbywać się jednocześnie. Poczekaj na zakończenie jednej z tych czynności i spróbuj ponownie.",
       "approvalWipeExecutionUncertain": "Nie można wyczyścić danych podstawowych, gdy zatwierdzenie mogło zostać zastosowane bez zwrócenia wyniku. Najpierw sprawdź wynik.",
+      "wipeIncomplete": "Nie udało się usunąć części wybranych danych. Sprawdź dziennik Home Assistant, a następnie usuń je ponownie.",
       "approvalExecutionUncertain": "Wykonanie nie powiodło się i mogło zostać częściowo zastosowane. To zatwierdzenie zostało zamknięte; sprawdź wynik przed ponowieniem.",
       "approvalExecutorMissing": "Phoenix MCP nie może uruchomić tego narzędzia z zatwierdzenia, więc nic nie zostało uruchomione.",
       "approvalIdsNonEmpty": "approval_ids musi być niepustą tablicą ciągów znaków.",

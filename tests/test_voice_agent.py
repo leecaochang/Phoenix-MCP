@@ -748,6 +748,7 @@ def _configure(data, **settings) -> None:
 
 async def test_sync_adds_the_entity_only_when_fully_configured(hass, voice_entry):
     data, added = _voice_data(**_FULL_CFG)
+    hass.data[voice_agent.DOMAIN] = data
     voice_agent.async_sync_voice_agent(hass, voice_entry, data)
     assert len(added) == 1 and data.voice_entity is added[0]
     assert isinstance(added[0], voice_agent._conversation.ConversationEntity)
@@ -774,6 +775,7 @@ async def test_sync_adds_the_entity_only_when_fully_configured(hass, voice_entry
 
 async def test_sync_adds_the_configured_entity_before_runtime_ready_on_restart(hass, voice_entry):
     data, added = _voice_data(**_FULL_CFG)
+    hass.data[voice_agent.DOMAIN] = data
     data.ready = False
     voice_agent.async_sync_voice_agent(hass, voice_entry, data)
     assert len(added) == 1
@@ -783,6 +785,7 @@ async def test_sync_waits_for_the_platform_and_respects_a_disabled_entity(hass, 
     from homeassistant.helpers import entity_registry as er
 
     data, added = _voice_data(**_FULL_CFG)
+    hass.data[voice_agent.DOMAIN] = data
     data.async_add_voice_entity = None
     voice_agent.async_sync_voice_agent(hass, voice_entry, data)
     assert data.voice_entity is None, "nothing is added before the conversation platform is set up"

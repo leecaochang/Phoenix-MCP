@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
@@ -11,6 +13,7 @@ from custom_components.phoenix_mcp.const import (
     VERSION_STORAGE_KEY,
     VERSION_STORAGE_VERSION,
 )
+from custom_components.phoenix_mcp.durable_storage import DurableStorageError, ReportingStore
 from custom_components.phoenix_mcp.version_store import VersionRecord, VersionStore
 
 
@@ -274,3 +277,12 @@ async def test_wipe_clears_memory_and_disk(hass: HomeAssistant):
     reloaded = VersionStore(Store(hass, VERSION_STORAGE_VERSION, VERSION_STORAGE_KEY))
     await reloaded.async_load()
     assert len(reloaded) == 0
+
+
+async def test_a_wipe_that_cannot_write_the_empty_history_raises(hass: HomeAssistant) -> None:
+    """The file still holds every before and after side, so the wipe must not look complete."""
+    versions = VersionStore(store=ReportingStore(hass, 1, "phoenix_mcp_versions", private=True))
+    await versions.record(resource_type="automation", resource_id="a", action="edit", before={"a": 1}, after={"a": 2})
+    with patch.object(ReportingStore, "async_save", side_effect=DurableStorageError("disk full")):
+        with pytest.raises(DurableStorageError):
+            await versions.async_wipe()

@@ -228,6 +228,7 @@
       "approvalReasonString": "reason må være en streng.",
       "approvalRecordFailed": "Kunne ikke registrere denne godkjenningen før den ble kjørt. Ingenting ble kjørt. Prøv igjen.",
       "approvalWipeExecutionUncertain": "Kjernedata kan ikke tømmes mens en godkjenning kan ha blitt gjennomført uten å melde tilbake. Sjekk resultatet først.",
+      "wipeIncomplete": "Noen av de valgte dataene kunne ikke slettes. Sjekk Home Assistant-loggen, og slett dem deretter på nytt.",
       "approvalWipeInProgress": "Kjøring av godkjenning og tømming av kjernedata kan ikke skje samtidig. Vent til én av dem er ferdig, og prøv igjen.",
       "archivedAccessKeyNotFound": "Arkivert tilgangsnøkkel ble ikke funnet.",
       "assistExposurePassThroughOnly": "use_assist_exposure er bare gyldig for tilgangsnøkler med pass_through.",

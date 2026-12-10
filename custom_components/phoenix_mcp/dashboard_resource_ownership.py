@@ -9,7 +9,7 @@ from __future__ import annotations
 import asyncio
 import logging
 
-from .durable_storage import DurableStore
+from .durable_storage import DurableStore, save_through_cancellation
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,9 +38,11 @@ class DashboardResourceOwnership:
         return isinstance(resource_id, str) and resource_id in self._ids
 
     async def _replace(self, ids: set[str]) -> None:
-        if self._store is not None:
-            await self._store.async_save({"ids": sorted(ids)})
-        self._ids = ids
+        async def commit() -> None:
+            if self._store is not None:
+                await self._store.async_save({"ids": sorted(ids)})
+            self._ids = ids
+        await save_through_cancellation(commit())
 
     async def async_add(self, resource_id: str) -> None:
         async with self._lock:

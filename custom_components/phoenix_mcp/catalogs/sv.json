@@ -228,6 +228,7 @@
       "approvalReasonString": "reason måste vara en sträng.",
       "approvalRecordFailed": "Det gick inte att registrera godkännandet innan det kördes. Inget kördes, försök igen.",
       "approvalWipeExecutionUncertain": "Kärndata kan inte raderas medan ett godkännande kan ha tillämpats utan att rapportera tillbaka. Kontrollera resultatet först.",
+      "wipeIncomplete": "En del av de valda uppgifterna kunde inte raderas. Kontrollera Home Assistant-loggen och radera dem sedan igen.",
       "approvalWipeInProgress": "Godkännande och radering av kärndata kan inte köras samtidigt. Vänta tills ett av dem är klart och försök igen.",
       "archivedAccessKeyNotFound": "Arkiverad åtkomstnyckel hittades inte.",
       "assistExposurePassThroughOnly": "use_assist_exposure är endast giltigt för åtkomstnycklar av typen pass_through.",

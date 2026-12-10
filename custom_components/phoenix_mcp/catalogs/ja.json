@@ -1117,6 +1117,7 @@
       "approvalExecutionInterrupted": "以前の試行がすでに適用されている可能性があります。このリクエストを変更または再試行する前に、結果を確認してください。",
       "approvalWipeInProgress": "承認の実行とコアデータの消去は同時に行えません。どちらかが完了するまで待ってから、もう一度お試しください。",
       "approvalWipeExecutionUncertain": "承認が適用された可能性があり、結果が返されていない場合はコアデータを消去できません。先に結果を確認してください。",
+      "wipeIncomplete": "選択したデータの一部を削除できませんでした。Home Assistant のログを確認してから、もう一度削除してください。",
       "approvalExecutionUncertain": "実行に失敗し、一部が適用された可能性があります。この承認は終了しました。再試行する前に結果を確認してください。",
       "approvalExecutorMissing": "Phoenix MCP はこのツールを承認から実行できないため、何も実行されませんでした。",
       "approvalIdsNonEmpty": "approval_ids は空でない文字列配列にしてください。",

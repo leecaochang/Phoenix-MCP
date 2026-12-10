@@ -841,7 +841,7 @@ action:
     assert "Missing input" in _text(missing) and "unknown_error" not in _text(missing)
 
 
-async def _real_blueprint_env(hass: HomeAssistant, tmp_path) -> tuple[AccessKeyRecord, PhoenixData]:
+async def _real_blueprint_env(hass: HomeAssistant, tmp_path, automations: list[dict] | None = None) -> tuple[AccessKeyRecord, PhoenixData]:
     """Home Assistant's own blueprint component, a real recovery journal and a key that may write."""
     from homeassistant.auth.const import GROUP_ID_ADMIN
     from homeassistant.setup import async_setup_component
@@ -854,7 +854,7 @@ async def _real_blueprint_env(hass: HomeAssistant, tmp_path) -> tuple[AccessKeyR
     hass.config.config_dir = str(tmp_path)
     await hass.auth.async_create_user("Admin", group_ids=[GROUP_ID_ADMIN])
     assert await async_setup_component(hass, "blueprint", {})
-    assert await async_setup_component(hass, "automation", {})
+    assert await async_setup_component(hass, "automation", {"automation": automations} if automations else {})
     store = await AccessKeyStore.async_create(hass)
     record, _ = await store.async_create_access_key(name="bp", created_by="admin")
     record = await store.async_patch_access_key(
@@ -903,3 +903,37 @@ async def test_a_yml_blueprint_snapshot_is_not_restored_under_a_second_name(hass
             {}, record, "before", record["before"], _access_key(), hass, _data()[0])
         assert outcome == "invalid_request" and "only under a path ending in .yaml" in _text(applied)
     dispatch.assert_not_awaited()
+
+
+@pytest.mark.parametrize("seen_in_use", [True, False])
+async def test_a_restore_that_would_delete_a_blueprint_in_use_changes_nothing(hass, tmp_path, seen_in_use):
+    """Refused before approval, and through Core when the blueprint came into use after the check."""
+    from custom_components.phoenix_mcp.helpers import content_hash
+    from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite
+    from custom_components.phoenix_mcp.tools import recovery
+    hass.config.config_dir = str(tmp_path)
+    existing = _write_existing(tmp_path)
+    key, data = await _real_blueprint_env(hass, tmp_path, [{"id": "uses_it", "alias": "Uses it", "use_blueprint": {
+        "path": "author/existing.yaml", "input": {"trigger_entity": "sun.sun"}}}])
+    await hass.async_block_till_done()
+    assert hass.states.get("automation.uses_it") is not None
+    snapshot = {"schema": 1, "domain": "automation", "path": "author/existing.yaml", "exists": False, "content": None}
+    current = blueprint_tools._blueprint_recovery_snapshot(
+        "automation", "author/existing.yaml", open(existing, encoding="utf-8").read())
+    args = {"snapshot_digest": content_hash(snapshot), "target_fingerprint": content_hash(current)}
+    record = {"id": "r1", "before": snapshot}
+    real = recovery._blueprint_consumers
+    with patch.object(recovery, "_blueprint_consumers", side_effect=real if seen_in_use else lambda *_: []):
+        if seen_in_use:
+            preview, outcome, _ = await recovery._tool_restore_blueprint_configuration(
+                {}, record, "before", key, hass, data, "", None)
+            assert outcome == "invalid_request" and "would delete the blueprint" in _text(preview), preview
+        result, outcome, _ = await recovery._execute_restore_blueprint_configuration(
+            args, record, "before", snapshot, key, hass, data)
+    assert outcome == "invalid_request" and isinstance(result, RefusedBeforeWrite), _text(result)
+    assert os.path.exists(existing)
+    assert {row["phase"] for row in data.config_recovery.records()} <= {"not_applied"}
+    edited, outcome, _ = await blueprint_tools._execute_edit_blueprint(
+        {"domain": "automation", "path": "author/existing.yaml", "content": VALID.replace("Test Blueprint", "Edited")},
+        key, hass, data)
+    assert outcome == "allowed", _text(edited)

@@ -858,3 +858,26 @@ def test_template_refusal_reaches_the_panel_without_its_json():
     assert _recovery_refusal(detail) == "Template references are outside current write authority."
     assert _recovery_refusal("This version is too large to restore inline.") is None
     assert _recovery_refusal(json.dumps({"status": "partial"})) is None
+
+
+async def test_an_administrator_restores_a_layout_that_a_write_was_allowed_to_save(hass, hass_admin_user):
+    """A card option whose name looks like a credential does not stop a dashboard version from coming back."""
+    from homeassistant.setup import async_setup_component
+    from custom_components.phoenix_mcp.tools.lovelace import _execute_set_dashboard_config
+    from custom_components.phoenix_mcp.tools.restore import async_restore_version
+    from custom_components.phoenix_mcp.version_store import VersionStore
+    from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
+
+    assert await async_setup_component(hass, "lovelace", {"lovelace": {}})
+    await async_save_lovelace_config(hass, None, {"views": [{"title": "V", "cards": []}]})
+    data = PhoenixData(store=MagicMock(), rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
+    key = AccessKeyRecord(id="k", name="k", access_key_hash="x", created_at=utcnow(), created_by="u",
+                          permissions=PermissionTree(), cap_lovelace_write="allow")
+    first = {"views": [{"title": "V", "cards": [{"type": "markdown", "content": "usage", "show_token_count": True}]}]}
+    for config in (first, {"views": [{"title": "V", "cards": []}]}):
+        saved = await _execute_set_dashboard_config({"config": config}, key, hass, data)
+        assert saved[1] == "allowed", saved
+    oldest = data.versions.list_recent()[-1]
+    result, outcome, _ = await async_restore_version(oldest, "admin", hass, data, "after")
+    assert outcome == "allowed", result["content"][0]["text"]
+    assert await async_get_lovelace_config(hass, None) == first

@@ -37,7 +37,7 @@ from .helper import (
 from .integrations import _CONFIG_ENTRY_METADATA_SNAPSHOT, _CONFIG_SUBENTRY_TITLE_SNAPSHOT, _execute_set_integration
 from .labels import restore_label_version
 from .locations import restore_location_version
-from .lovelace import _active_content, _execute_set_dashboard_config
+from .lovelace import _active_content, _dashboard_layout_snapshot, _execute_set_dashboard_config
 from .recovery import _execute_restore_configuration, _tool_restore_configuration
 from .registry import _execute_set_device, _execute_set_entity
 from .statistics_repair import async_restore_statistic
@@ -292,8 +292,11 @@ async def async_restore_version(
         if resource_type == "dashboard":
             # Dashboards are edit-only: re-apply the layout to the existing dashboard
             # (resource_id "lovelace" is the default dashboard, url_path None).
+            url_path = None if resource_id == "lovelace" else resource_id
+            # A layout snapshot is kept whole: the generic one would treat card text as a credential.
+            recovery_source.set(_dashboard_layout_snapshot(url_path, target))
             return await _execute_set_dashboard_config(
-                {"url_path": None if resource_id == "lovelace" else resource_id, "config": target},
+                {"url_path": url_path, "config": target},
                 access_key, hass, data,
             )
         if resource_type == "config_entry":

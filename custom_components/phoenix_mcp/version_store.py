@@ -256,7 +256,9 @@ class VersionStore:
                 "versions": [],
             })
         except DurableStorageError:
+            # The file still holds the history, so the caller must not report it gone.
             _LOGGER.error("The cleared version history could not be saved")
+            raise
 
     def __len__(self) -> int:
         return len(self._versions)

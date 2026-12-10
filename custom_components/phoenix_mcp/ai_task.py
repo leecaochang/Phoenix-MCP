@@ -1063,9 +1063,10 @@ def async_sync_ai_task(hass: HomeAssistant, entry, data, async_add_entities) -> 
     """Add or remove each AI Task entity to match current settings.
 
     The kill switch does not remove one. Removal drops the registry entry, and with it the
-    live entity and picker choice.
+    live entity and picker choice. A runtime that has unloaded touches nothing: its platform is gone,
+    and the entity it would add keeps the next runtime from adding its own.
     """
-    if not _AI_TASK_AVAILABLE:
+    if not _AI_TASK_AVAILABLE or data.shutting_down or hass.data.get(DOMAIN) is not data:
         return
     for spec in _ENTITY_SPECS:
         _sync_entity(hass, entry, data, async_add_entities, spec)

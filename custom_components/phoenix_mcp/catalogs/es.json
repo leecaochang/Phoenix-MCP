@@ -1206,6 +1206,7 @@
       "approvalExecutionInterrupted": "Es posible que un intento anterior ya se haya aplicado. Comprueba el resultado antes de cambiar o reintentar esta solicitud.",
       "approvalWipeInProgress": "La ejecución de aprobaciones y el borrado de los datos principales no pueden realizarse a la vez. Espera a que termine una de las operaciones e inténtalo de nuevo.",
       "approvalWipeExecutionUncertain": "No se pueden borrar los datos principales mientras una aprobación pueda haberse aplicado sin informar del resultado. Comprueba primero el resultado.",
+      "wipeIncomplete": "No se pudieron eliminar algunos de los datos seleccionados. Revisa el registro de Home Assistant y vuelve a eliminarlos.",
       "approvalExecutionUncertain": "La ejecución falló y es posible que se haya aplicado parcialmente. Esta aprobación se cerró; comprueba el resultado antes de reintentar.",
       "approvalExecutorMissing": "Phoenix MCP no puede ejecutar esta herramienta desde una aprobación, así que no se ejecutó nada.",
       "approvalIdsNonEmpty": "approval_ids debe ser una matriz no vacía de cadenas.",

@@ -228,6 +228,7 @@
       "approvalReasonString": "reason skal være en streng.",
       "approvalRecordFailed": "Denne godkendelse kunne ikke registreres, før den blev kørt. Der blev ikke kørt noget; prøv igen.",
       "approvalWipeExecutionUncertain": "Kernedata kan ikke ryddes, mens en godkendelse kan være gennemført uden at rapportere tilbage. Kontrollér resultatet først.",
+      "wipeIncomplete": "Nogle af de valgte data kunne ikke slettes. Se i Home Assistant-loggen, og slet dem derefter igen.",
       "approvalWipeInProgress": "Godkendelseskørsel og rydning af kernedata kan ikke køre samtidig. Vent på, at en af dem er færdig, og prøv igen.",
       "archivedAccessKeyNotFound": "Arkiveret adgangsnøgle blev ikke fundet.",
       "assistExposurePassThroughOnly": "use_assist_exposure er kun gyldig for adgangsnøgler med pass_through.",

@@ -351,6 +351,7 @@
       "approvalExecutionInterrupted": "上一次尝试可能已经生效。更改或重试此请求前，请先检查结果。",
       "approvalWipeInProgress": "审批执行与清除核心数据不能同时进行。请等待其中一项完成后重试。",
       "approvalWipeExecutionUncertain": "审批可能已经生效但尚未报告结果，因此无法清除核心数据。请先检查结果。",
+      "wipeIncomplete": "部分所选数据未能删除。请查看 Home Assistant 日志，然后重新删除。",
       "approvalExecutionUncertain": "执行失败且可能已部分生效。此审批已关闭；重试前请先检查结果。",
       "approvalExecutorMissing": "Phoenix MCP 无法从审批中运行此工具，因此没有运行任何内容。",
       "approvalIdsNonEmpty": "approval_ids 必须是非空字符串数组。",

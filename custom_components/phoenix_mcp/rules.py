@@ -24,7 +24,7 @@ from .const import (
     RULE_STARTER, RULE_STRICTNESS, RULES_STORAGE_KEY, RULES_STORAGE_VERSION,
 )
 from .device_semantics import device_authority_chain, device_config_entry_ids, device_effective_area_id
-from .durable_storage import DurableStorageError, DurableStore
+from .durable_storage import DurableStorageError, DurableStore, save_through_cancellation
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -150,13 +150,15 @@ class GlobalRules:
             self._rules, self._restricts, self.unreadable = fresh._rules, fresh._restricts, fresh.unreadable
 
     async def _async_commit(self, table: RuleTable) -> None:
-        """Write ``table`` and make it current only once the write succeeded."""
-        if self._store is not None:
-            try:
-                await self._store.async_save({"rules": table})
-            except DurableStorageError as err:
-                raise RulesSaveError("The rules could not be saved.") from err
-        self._use(table)
+        """Write ``table`` and make it current only once the write succeeded, even for a caller that went away."""
+        async def commit() -> None:
+            if self._store is not None:
+                try:
+                    await self._store.async_save({"rules": table})
+                except DurableStorageError as err:
+                    raise RulesSaveError("The rules could not be saved.") from err
+            self._use(table)
+        await save_through_cancellation(commit())
 
     def _use(self, table: RuleTable) -> None:
         self._rules = table
