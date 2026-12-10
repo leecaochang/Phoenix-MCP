@@ -41,6 +41,8 @@ async function openWindow(instance: AgentCliInstance = UNKNOWN, accessKey: Acces
   const view = render(<AgentCliWindow accessKeys={[accessKey]} instances={[instance]} memoryChars={960000}
                                       initialAccessKeyId="t1" onClose={() => {}} />);
   await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+  // What the model accepts shows once the list is in, not when it is asked for.
+  await act(async () => { await Promise.all(getAgentCliModels.mock.results.map((result) => result.value)); });
   return { view, textarea: screen.getByLabelText("Message Agent Chat") as HTMLTextAreaElement };
 }
 
