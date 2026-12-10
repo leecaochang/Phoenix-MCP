@@ -1,5 +1,5 @@
 ---
-{ "id": "window.guardrails", "title": "{{label:workspace.guardrails}}", "parent": "workspace.guardrails", "order": 1, "keywords": ["护栏", "全局规则", "继承", "允许", "确认", "只读", "隐藏"], "sectionKeywords": { "rules": ["继承", "允许", "确认", "只读", "隐藏", "I A C R H"], "which-rule": ["最具体", "域", "区域", "集成", "设备", "实体"], "group-by": ["筛选", "分组", "域", "区域", "集成"], "search": ["筛选", "搜索"], "tree": ["行", "继承自"], "unreadable": ["规则文件", "护栏文件", "修复"] }, "covers": ["frontend_src/views/GuardrailsView.tsx", "frontend_src/components/RuleSelector.tsx", "custom_components/phoenix_mcp/rules.py", "custom_components/phoenix_mcp/rules_gate.py"] }
+{ "id": "window.guardrails", "title": "{{label:workspace.guardrails}}", "parent": "workspace.guardrails", "order": 1, "keywords": ["护栏", "全局规则", "继承", "允许", "确认", "只读", "隐藏"], "sectionKeywords": { "rules": ["继承", "允许", "确认", "只读", "隐藏", "I A C R H"], "which-rule": ["最具体", "域", "区域", "集成", "设备", "实体"], "group-by": ["筛选", "分组", "域", "区域", "集成"], "search": ["筛选", "搜索"], "tree": ["行", "继承自"], "unreadable": ["规则文件", "护栏文件", "修复"] }, "covers": ["frontend_src/views/GuardrailsView.tsx", "frontend_src/components/RuleSelector.tsx", "custom_components/phoenix_mcp/rules.py", "custom_components/phoenix_mcp/rules_gate.py", "custom_components/phoenix_mcp/stored_steps.py"] }
 ---
 设置每个智能体对某个域、区域、集成、设备或实体能做什么。每次更改都会立即保存，并适用于每个访问密钥，包括直通密钥。
 

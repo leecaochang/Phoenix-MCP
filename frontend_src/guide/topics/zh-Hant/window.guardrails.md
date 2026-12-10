@@ -1,5 +1,5 @@
 ---
-{ "id": "window.guardrails", "title": "{{label:workspace.guardrails}}", "parent": "workspace.guardrails", "order": 1, "keywords": ["護欄", "全域規則", "繼承", "允許", "確認", "唯讀", "隱藏"], "sectionKeywords": { "rules": ["繼承", "允許", "確認", "唯讀", "隱藏", "I A C R H"], "which-rule": ["最具體", "網域", "分區", "整合", "裝置", "實體"], "group-by": ["篩選", "群組", "網域", "分區", "整合"], "search": ["篩選"], "tree": ["列", "繼承自"], "unreadable": ["規則檔案", "修復"] }, "covers": ["frontend_src/views/GuardrailsView.tsx", "frontend_src/components/RuleSelector.tsx", "custom_components/phoenix_mcp/rules.py", "custom_components/phoenix_mcp/rules_gate.py"] }
+{ "id": "window.guardrails", "title": "{{label:workspace.guardrails}}", "parent": "workspace.guardrails", "order": 1, "keywords": ["護欄", "全域規則", "繼承", "允許", "確認", "唯讀", "隱藏"], "sectionKeywords": { "rules": ["繼承", "允許", "確認", "唯讀", "隱藏", "I A C R H"], "which-rule": ["最具體", "網域", "分區", "整合", "裝置", "實體"], "group-by": ["篩選", "群組", "網域", "分區", "整合"], "search": ["篩選"], "tree": ["列", "繼承自"], "unreadable": ["規則檔案", "修復"] }, "covers": ["frontend_src/views/GuardrailsView.tsx", "frontend_src/components/RuleSelector.tsx", "custom_components/phoenix_mcp/rules.py", "custom_components/phoenix_mcp/rules_gate.py", "custom_components/phoenix_mcp/stored_steps.py"] }
 ---
 設定每個智慧體能對網域、分區、整合、裝置或實體做什麼。每次變更都會立即儲存，並適用於每把存取金鑰，包括直通金鑰。
 

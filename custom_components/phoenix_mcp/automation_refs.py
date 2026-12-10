@@ -1,10 +1,12 @@
 """What an automation refers to: entities by role, the entities a target selector covers, the
-entities its service calls act on, and an entity's purpose-specific triggers and conditions.
+steps that act on something, and an entity's purpose-specific triggers and conditions.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass, field
+import json
 import logging
 import re
 from typing import Any
@@ -126,83 +128,140 @@ def entities_by_role(
 
 
 _ENTITY_ID = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+")
-_SELECTOR_KEYS = frozenset({"entity_id", "device_id", "area_id", "floor_id", "label_id"})
+_CALL_NAME_KEYS = ("action", "service", "service_template")
+# A mapping with one of these as text is a trigger or a condition, which acts on nothing.
+_NOT_A_STEP_KEYS = ("condition", "trigger", "platform")
+_SELECTOR_KEYS = frozenset({"entity_id", *_TARGET_KEYS})
+# Fields besides ``<something>_entity_id`` whose values Home Assistant reads as entities to act on.
+_ENTITY_FIELDS = frozenset({"zone", "entities", "group_members", "snapshot_entities"})
+_CALL_BODIES = ("target", "data", "data_template", "service_data")
+# What a target decided while the steps run can be made of, beside the call itself.
+_FEED_KEYS = frozenset({"variables", "trigger_variables", "for_each", "fields", "trigger", "triggers", "wait_for_trigger"})
+_COSMETIC_KEYS = frozenset({"alias", "enabled", "metadata", "note", "continue_on_error"})
+_TAG_TEXT = re.compile(r"^!(include|secret|env_var|input)")
 
 
-def _calls(config: Any) -> list[dict[str, Any]]:
-    """Every service call in an automation or script: a mapping with an ``action`` or ``service`` name.
+@dataclass
+class AuthoredSteps:
+    """What one stored or authored configuration does: its service calls, device actions and scene steps.
 
-    Triggers and conditions are not calls. Raises AutomationConfigError for a config that is cyclic or
+    ``feeds`` holds the variables, loops and triggers a target decided at run time can be made of.
+    ``unread`` is set when part of the configuration is kept elsewhere, such as an included file.
+    """
+
+    calls: list[dict[str, Any]] = field(default_factory=list)
+    device_actions: list[dict[str, Any]] = field(default_factory=list)
+    scenes: set[str] = field(default_factory=set)
+    feeds: list[Any] = field(default_factory=list)
+    unread: bool = False
+
+
+def authored_steps(config: Any) -> AuthoredSteps:
+    """Every step of an automation or script that acts on something, wherever it is nested.
+
+    Triggers and conditions are not steps. Raises AutomationConfigError for a config that is cyclic or
     too large.
     """
+    steps = AuthoredSteps()
     if not isinstance(config, dict | list):
-        return []
+        return steps
     _check_structure(config if isinstance(config, dict) else {"actions": config})
-    found: list[dict[str, Any]] = []
     pending = [config]
     visited: set[int] = set()
     while pending:
         current = pending.pop()
         if not isinstance(current, dict | list) or id(current) in visited:
+            if isinstance(current, str) and current.startswith("!include"):
+                steps.unread = True
             continue
         visited.add(id(current))
         if isinstance(current, list):
             pending.extend(current)
-        elif isinstance(current.get("action"), str) or isinstance(current.get("service"), str):
-            found.append(current)
-        else:
-            pending.extend(current.values())
-    return found
+            continue
+        if any(isinstance(current.get(key), str) for key in _CALL_NAME_KEYS):
+            steps.calls.append(current)
+            if "response_variable" in current:
+                steps.feeds.append(current)
+            continue
+        steps.feeds.extend(value for key, value in current.items() if key in _FEED_KEYS)
+        a_step = not any(isinstance(current.get(key), str) for key in _NOT_A_STEP_KEYS)
+        if a_step and isinstance(current.get("device_id"), str) and isinstance(current.get("domain"), str):
+            steps.device_actions.append(current)
+            continue
+        if isinstance(current.get("scene"), str) and current["scene"].strip().lower().startswith("scene."):
+            steps.scenes.add(current["scene"].strip().lower())
+        # The data of an event is what the event says, not something it acts on.
+        an_event = isinstance(current.get("event"), str) or isinstance(current.get("event_type"), str)
+        pending.extend(value for key, value in current.items() if not (an_event and key == "event_data"))
+    return steps
 
 
-def called_entities(
-    config: Any, expand_target: Callable[[str, str], list[str]] | None = None,
-) -> set[str]:
-    """The entity IDs the service calls of an automation or script act on, never its triggers or conditions.
+def call_name(call: dict[str, Any]) -> str:
+    """The service a call names, as Home Assistant reads it."""
+    return next(str(call[key]).strip().lower() for key in _CALL_NAME_KEYS if isinstance(call.get(key), str))
 
-    The entities are the ones a call's target and data name, and with ``expand_target`` the ones its
-    area, device, floor and label selectors cover. Raises AutomationConfigError for a config that is
-    cyclic or too large.
+
+def call_references(call: dict[str, Any]) -> tuple[set[str], set[tuple[str, str]], set[str]]:
+    """(entities a call's target names, its other selectors, every other text in its data) of one call.
+
+    The last holds what only its value can tell from an ordinary word: a script input, or a field a
+    service reads as an entity under a name of its own.
     """
     entities: set[str] = set()
     targets: set[tuple[str, str]] = set()
-    for call in _calls(config):
-        _collect_references(call, entities, targets)
-    if expand_target is not None:
-        for kind, ref in targets:
-            entities.update(item.strip().lower() for item in expand_target(kind, ref))
-    # A template or "all" names no entity; dynamic_call_count counts those.
-    return {item for item in entities if _ENTITY_ID.fullmatch(item)}
+    _collect_references(call, entities, targets)
+    values: set[str] = set()
+    pending: list[Any] = [call.get(key) for key in _CALL_BODIES]
+    while pending:
+        current = pending.pop()
+        if isinstance(current, str):
+            values |= _split_ids(current)
+        elif isinstance(current, list):
+            pending.extend(current)
+        elif isinstance(current, dict):
+            pending.extend(key for key in current if isinstance(key, str))
+            pending.extend(value for key, value in current.items()
+                           if not (key == "exclude" and any(k in current for k in _EXCLUDE_SIBLINGS)))
+    return entities, targets, values
+
+
+def _names_entities(key: Any) -> bool:
+    return isinstance(key, str) and (key in _SELECTOR_KEYS or key in _ENTITY_FIELDS or key.endswith("entity_id"))
 
 
 def _selector_values(node: Any, under_selector: bool = False) -> list[str]:
-    """Every text a call's entity, device, area, floor and label selectors hold, nested ones included."""
+    """Every text the entity, device, area, floor and label fields of a call hold, nested ones included."""
     if isinstance(node, str):
         return [node] if under_selector else []
     if isinstance(node, list):
         return [text for item in node for text in _selector_values(item, under_selector)]
     if isinstance(node, dict):
-        return [text for key, value in node.items() for text in _selector_values(value, under_selector or key in _SELECTOR_KEYS)]
+        if under_selector:  # an entities mapping: its keys name the entities, its values their states
+            return [key for key in node if isinstance(key, str)]
+        return [text for key, value in node.items() for text in _selector_values(value, _names_entities(key))]
     return []
 
 
-def dynamic_call_count(config: Any) -> int:
-    """How many service calls act on a target no entity ID names: a template, or ``all``.
-
-    What such a call reaches is decided when it runs, so it cannot be judged when it is saved.
-    """
-    return sum(
-        1 for call in _calls(config)
-        if any("{{" in text or "{%" in text or text.strip().lower() == "all" for text in _selector_values(call))
-    )
+def decided_at_run_time(call: dict[str, Any]) -> bool:
+    """Whether no entity ID says what a call does or reaches: a template, ``all``, or a value kept elsewhere."""
+    texts = [call_name(call), *(call[key] for key in _CALL_BODIES if isinstance(call.get(key), str)),
+             *_selector_values(call)]
+    return any("{{" in text or "{%" in text or text.strip().lower() == "all" or _TAG_TEXT.match(text.strip())
+               for text in texts)
 
 
-def build_expand_target(hass: HomeAssistant) -> Callable[[str, str], list[str]]:
+def run_time_call_key(call: dict[str, Any], feeds: list[Any]) -> str:
+    """The content that decides what a run-time call reaches, to compare one configuration with another."""
+    return json.dumps([{key: value for key, value in call.items() if key not in _COSMETIC_KEYS}, feeds],
+                      sort_keys=True, default=str)
+
+
+def build_expand_target(hass: HomeAssistant, *, strict: bool = False) -> Callable[[str, str], list[str]]:
     """Resolve device, area, floor and label selectors to the entities they cover. Event loop only.
 
     Inclusive, unlike service-target expansion: only disabled entries are left out, and the
     result is unscoped, so a caller showing it to an access key filters it first. A failure
-    returns no entities.
+    returns no entities, or with ``strict`` raises.
     """
 
     def _device_entities(ent_reg: Any, device_id: str) -> list[str]:
@@ -237,6 +296,8 @@ def build_expand_target(hass: HomeAssistant) -> Callable[[str, str], list[str]]:
                     out.extend(_device_entities(ent_reg, device.id))
                 return out
         except Exception as exc:  # an unreadable registry leaves the reference unexpanded
+            if strict:
+                raise
             log_fail_open(_LOGGER, "an automation target could not be expanded to its entities", exc)
         return []
 

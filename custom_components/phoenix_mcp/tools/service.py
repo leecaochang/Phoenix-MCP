@@ -36,7 +36,7 @@ from ..web_links import web_link
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..household_authority import household_service_kwargs
-from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, stored_body_entities
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, stored_body
 from ..policy_engine import (
     call_needs_physical_gate, esphome_entry_entities, esphome_entry_refusal, filter_service_response, group_member_ids,
     music_assistant_readable_entries, Permission, required_service_cap, resolve, resolve_read,
@@ -201,8 +201,12 @@ async def _tool_call_service(
         # An update replaces running code, so a person reviews it whatever the mode.
         review = service_key == UPDATE_INSTALL_SERVICE
         # An approval that cannot verify its targets at execution could never run.
+        bound = reach.entities
+        if bind_targets and (review or effective_cap(access_key, required_cap) == CAP_CONFIRM):
+            # What a started script's steps reach is judged when the approval runs, so it is bound too.
+            bound = list(dict.fromkeys([*bound, *(await stored_body(hass, domain, service, targets)).entities]))
         if (bind_targets and (review or effective_cap(access_key, required_cap) == CAP_CONFIRM)
-                and target_binding(reach.entities, hass)["fingerprint"] is None):
+                and target_binding(bound, hass)["fingerprint"] is None):
             groups = [target for target in targets if group_member_ids(target, hass)]
             refusal = unreadable_group_error(groups) if groups else "Forbidden."
             return _tool_refused_before_write(refusal), "denied", "call_service"
@@ -212,7 +216,7 @@ async def _tool_call_service(
             client_ip=client_ip,
             diff=(lambda: _build_diff_with_update_messages(args, access_key, hass, reach.entities)) if review
             else (lambda: _build_diff_call_service(args, access_key, hass)),
-            target_entities=reach.entities if bind_targets else None, review=review,
+            target_entities=bound if bind_targets else None, review=review,
         )
         if blocked is not None:
             return blocked
@@ -581,10 +585,8 @@ async def _execute_call_service(
 
     # A stored script, automation or scene runs as Home Assistant, so the guardrails judge what its
     # steps call now, beside the targets: all or nothing, and an approval binds both.
-    stored_steps, body_refusal = await stored_body_entities(hass, domain, service, permitted_entities)
-    if body_refusal:
-        return _tool_refused_before_write(body_refusal), "denied", resource
-    body_only = [entity_id for entity_id in stored_steps if entity_id not in reach.entities]
+    started = await stored_body(hass, domain, service, permitted_entities)
+    body_only = [entity_id for entity_id in started.entities if entity_id not in reach.entities]
     judged = [*reach.entities, *body_only]
 
     if not service_plan_is_current(args, hass, data, access_key, permitted_entities):
@@ -614,7 +616,7 @@ async def _execute_call_service(
         domain=domain, service=service, service_data=service_data,
         entities=judged,
         request_id=request_id, client_ip=client_ip,
-        confirm_approved=rule_approved or _approved_exec_ctx.get(),
+        confirm_approved=rule_approved or _approved_exec_ctx.get(), body=started,
         **local_constraints,
     )
     if rule_outcome.blocked:

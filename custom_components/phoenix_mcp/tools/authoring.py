@@ -48,6 +48,7 @@ from ..catalog_text import diff_summary_fields as _summary
 from ..conversation_log import offer_operator_copy, operator_copy_wanted
 from ..capability import effective_cap, reviewed_actions, strictest_capability
 from ..rules_gate import authored_guardrails, item_guardrail
+from ..stored_steps import stored_item_entity
 from ..log_read import _strict_phoenix_log_text
 from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text, service_not_entity
 from ..tool_common import (
@@ -255,11 +256,9 @@ async def _authored_guardrails(
     hass: HomeAssistant, access_key: AccessKeyRecord, domain: str, entry_id: str | None, config: Any,
     *, current: Any = _ENTRY_NOT_CAPTURED,
 ) -> tuple[str | None, list[str]]:
-    """(refusal, entities on Confirm) for the entities the service calls this save adds act on.
+    """(refusal, what needs a person's review) for what the steps this save adds reach.
 
-    A script or automation runs as Home Assistant, past every check a call_service makes, so what it
-    may call is judged when it is written: an entity that is hidden or Read-only refuses the save, and one
-    on Confirm sends it to a person. What the entry already calls gives no new reach.
+    The stored entry is read unless the caller passes it as ``current``.
     """
     if current is _ENTRY_NOT_CAPTURED:
         current = None
@@ -268,19 +267,14 @@ async def _authored_guardrails(
                 current = await _read_config_entry(hass, domain, entry_id)
             except Exception:  # noqa: BLE001 - an unreadable entry only means every call is judged
                 _LOGGER.debug("Could not read %s %s", domain, entry_id, exc_info=True)
-    return authored_guardrails(hass, access_key, config, current)
+    return await authored_guardrails(hass, access_key, [(domain, config)], [(domain, current)])
 
 
 def _own_guardrail(
     hass: HomeAssistant, access_key: AccessKeyRecord, domain: str, item_id: str,
 ) -> tuple[str | None, list[str]]:
-    """(refusal, entities on Confirm) from the guardrail on the script, automation or scene itself.
-
-    Changing or deleting the stored item follows the item's own guardrail, as running it does.
-    """
-    registry = er.async_get(hass)
-    entity_id = registry.async_get_entity_id(domain, "homeassistant" if domain == "scene" else domain, item_id)
-    return item_guardrail(hass, access_key, entity_id)
+    """(refusal, entities on Confirm) from the guardrail on the script, automation or scene itself."""
+    return item_guardrail(hass, access_key, stored_item_entity(hass, domain, item_id))
 
 
 async def _stored_entry(hass: HomeAssistant, domain: str, entry_id: Any, config: Any) -> Any:

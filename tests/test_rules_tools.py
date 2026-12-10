@@ -354,7 +354,7 @@ async def test_a_script_whose_target_is_decided_while_it_runs_needs_a_person_eve
     # Editing around a call the script already holds asks for nothing new.
     from custom_components.phoenix_mcp.rules_gate import authored_guardrails
 
-    assert authored_guardrails(hass, key, {**dynamic, "alias": "Renamed"}, dynamic) == (None, [])
+    assert await authored_guardrails(hass, key, [("script", {**dynamic, "alias": "Renamed"})], [("script", dynamic)]) == (None, [])
     literal = {"alias": "Hall", "sequence": [{"action": "light.turn_on", "target": {"entity_id": "light.hall"}}]}
     content, outcome, _ = await _call_tool("create_script", {"script_id": "hall_light", "config": literal}, key, hass, data)
     assert outcome == "allowed", content
