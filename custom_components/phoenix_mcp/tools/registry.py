@@ -955,7 +955,10 @@ def _device_child_write_error(
                         "devices that are not writable by this access key."
                     ),
                     "device_id": device.id,
-                    "blocked_entities": blocked,
+                    "blocked_entities": [
+                        entity_id for entity_id in blocked
+                        if resolve_registry_access(entity_id, access_key, hass, force_registry_only=True) is Permission.READ],
+                    "blocked_count": len(blocked),
                 }
             )
         ),

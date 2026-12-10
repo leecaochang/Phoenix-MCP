@@ -23,7 +23,7 @@ from custom_components.phoenix_mcp.tools import blueprint as blueprint_tools
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_catalog import _EXECUTOR_REGISTRY
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
-from custom_components.phoenix_mcp.access_key_store import PermissionTree, AccessKeyRecord
+from custom_components.phoenix_mcp.access_key_store import PermissionTree, AccessKeyRecord, PermissionNode
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite, UncertainOutcome
 from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError, WsDispatchError
@@ -201,7 +201,7 @@ def _access_key(**caps) -> AccessKeyRecord:
     base.update(caps)
     return AccessKeyRecord(
         id=str(uuid.uuid4()), name="t", access_key_hash="x",
-        created_at=utcnow(), created_by="u", permissions=PermissionTree(), **base,
+        created_at=utcnow(), created_by="u", **{"permissions": PermissionTree(), **base},
     )
 
 
@@ -548,17 +548,20 @@ class TestEdit:
         assert "Renamed" in rec.after["content"]
 
     async def test_edit_reports_the_reloaded_consumers(self, hass, bp_env):
-        """The blast radius has to reach the caller, not just the approval card."""
+        """The blast radius has to reach the caller, naming only what the key can read."""
         _write_existing(bp_env)
+        hass.states.async_set("automation.a", "on")
+        hass.states.async_set("automation.b", "on")
+        key = _access_key(permissions=PermissionTree(entities={"automation.a": PermissionNode(state="YELLOW")}))
         with _patch_ws(return_value={"overrides_existing": True}), \
              _patch_consumers(["automation.a", "automation.b"]):
             content, outcome, _ = await _call(
                 "edit_blueprint",
                 {"domain": "automation", "path": "author/existing.yaml", "content": VALID},
-                _access_key(), hass, _data()[0])
+                key, hass, _data()[0])
         assert outcome == "allowed"
         body = _json(content)
-        assert body["reloaded"] == ["automation.a", "automation.b"]
+        assert body["reloaded"] == ["automation.a"]
         assert "2 existing automation(s)" in body["note"]
 
     async def test_ws_failure_surfaces(self, hass, bp_env):
@@ -658,10 +661,15 @@ class TestDelete:
         await hass.async_block_till_done()
         data = _data()[0]
         with _patch_ws(return_value=None) as dispatch, patch.object(blueprint_tools, "_gate", AsyncMock()) as gate:
-            content, outcome, _ = await _call(
+            hidden, _, _ = await _call(
                 "delete_blueprint", {"domain": "automation", "path": "author/existing.yaml"}, _access_key(), hass, data)
+            content, outcome, _ = await _call(
+                "delete_blueprint", {"domain": "automation", "path": "author/existing.yaml"},
+                _access_key(permissions=PermissionTree(entities={"automation.uses_it": PermissionNode(state="YELLOW")})), hass, data)
         assert outcome == "invalid_request" and isinstance(content, RefusedBeforeWrite), content
         assert "automation.uses_it" in _text(content)
+        # A consumer the key cannot read is counted, never named.
+        assert "uses_it" not in _text(hidden) and "1 automation(s)" in _text(hidden)
         gate.assert_not_called()
         dispatch.assert_not_called()
         assert os.path.exists(target)

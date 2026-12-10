@@ -29,7 +29,7 @@ from ..device_semantics import device_registry_snapshot
 from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
 from ..policy_engine import (
-    Permission, full_pass_through, resolve_device_registry_access, resolve_location_registry_write,
+    Permission, full_pass_through, resolve_device_registry_access, resolve_device_registry_write, resolve_location_registry_write,
     resolve_registry_access,
 )
 from ..request_authority import check_request_authority, write_boundary
@@ -97,7 +97,7 @@ def _writable(holders: Holders, access_key: AccessKeyRecord, hass: HomeAssistant
     if holders.empty:
         return full_pass_through(access_key, hass)
     return (all(resolve_registry_access(entity_id, access_key, hass) is Permission.WRITE for entity_id in holders.entities)
-            and all(resolve_device_registry_access(device_id, access_key, hass) is Permission.WRITE
+            and all(resolve_device_registry_write(device_id, access_key, hass) is Permission.WRITE
                     for device_id in holders.devices)
             and all(resolve_location_registry_write("area", area_id, access_key, hass) is Permission.WRITE
                     for area_id in holders.areas))

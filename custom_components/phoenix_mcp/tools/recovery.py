@@ -497,6 +497,9 @@ async def _tool_restore_dashboard_registry(
     blocked = await _gate(
         "cap_lovelace_write", access_key, hass, data, tool_name=tool, args=bound,
         request_id=request_id, client_ip=client_ip, diff=lambda: diff,
+        # As an edit does: showing an administrator-only dashboard to everyone is a person's decision.
+        review=bool((target.get("dashboard") or {}).get("require_admin")
+                    and snapshot.get("exists") and not (snapshot.get("dashboard") or {}).get("require_admin")),
     )
     if blocked is not None:
         return blocked

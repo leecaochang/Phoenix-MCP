@@ -12,7 +12,6 @@ from typing import Any
 import voluptuous as vol
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import config_validation as cv, entity_registry as er, service as ha_service
-from homeassistant.helpers.entity_component import DATA_INSTANCES
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.template import is_template_string
 
@@ -41,7 +40,7 @@ from .const import (
     TTS_SPEAK_SERVICE,
     WHOLE_DEVICE_SERVICES,
 )
-from .policy_engine import Permission, resolve, resolve_service_targets, whole_device_entities
+from .policy_engine import Permission, entity_domain_in_use, resolve, resolve_service_targets, whole_device_entities
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -339,8 +338,7 @@ def _names_entity(token: str, hass: HomeAssistant) -> bool:
         return True
     if not valid_entity_id(token):
         return False
-    domain = token.split(".", 1)[0]
-    return domain in hass.data.get(DATA_INSTANCES, {}) or hass.states.async_entity_ids_count(domain) > 0
+    return entity_domain_in_use(token.split(".", 1)[0], hass)
 
 
 def script_input_entities(domain: str, service: str, service_data: object, hass: HomeAssistant) -> list[str]:

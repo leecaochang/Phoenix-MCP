@@ -45,6 +45,7 @@ from .const import (
 from .device_semantics import device_entry_value, device_registry_snapshot
 from .helpers import keyed_hash
 from .ws_dispatch import (
+    WsCommandTimedOutError,
     WsDispatchError,
     async_ws_command,
     async_zha_reconfigure_device,
@@ -107,6 +108,14 @@ class RadioError(Exception):
 
     def __init__(self, message: object = "") -> None:
         super().__init__(scrub_error_text(message, 2000))
+
+
+_ZHA_UNANSWERED = (
+    "ZHA did not finish the change in time and may still complete it. Read the group or device before retrying.")
+
+
+class RadioWriteUnknown(RadioError):
+    """A radio write was sent and its end is unknown; it may still apply."""
 
 
 class Z2MRequestUnanswered(TimeoutError):
@@ -2315,6 +2324,8 @@ async def async_create_zigbee_group(
                 timeout=Z2M_REQUEST_TIMEOUT_SECONDS,
             )
             created = normalize_zha_group(raw)
+        except WsCommandTimedOutError as exc:
+            raise RadioWriteUnknown(_ZHA_UNANSWERED) from exc
         except (WsDispatchError, ZigbeeGroupConfigurationError) as exc:
             raise RadioError("ZHA could not safely create and confirm the group.") from exc
         expected = set(normalized_members)
@@ -2441,6 +2452,8 @@ async def async_set_zigbee_group_members(
                 timeout=Z2M_REQUEST_TIMEOUT_SECONDS,
             )
             after = normalize_zha_group(raw)
+        except WsCommandTimedOutError as exc:
+            raise RadioWriteUnknown(_ZHA_UNANSWERED) from exc
         except (WsDispatchError, ZigbeeGroupConfigurationError) as exc:
             raise RadioError(
                 "ZHA could not confirm the complete group membership change. Read groups before retrying because some endpoints may have changed."
@@ -2520,6 +2533,8 @@ async def async_remove_zigbee_group(
                 timeout=Z2M_REQUEST_TIMEOUT_SECONDS,
             )
             groups = normalize_zigbee_groups(backend, raw)
+        except WsCommandTimedOutError as exc:
+            raise RadioWriteUnknown(_ZHA_UNANSWERED) from exc
         except (WsDispatchError, ZigbeeGroupConfigurationError) as exc:
             raise RadioError("ZHA could not safely remove and confirm the group.") from exc
         if _group_by_id(groups, group_id) is not None:
@@ -2846,6 +2861,8 @@ async def async_set_zha_binding(
             {"source_ieee": source_ieee, "target_ieee": target_ieee},
             timeout=Z2M_REQUEST_TIMEOUT_SECONDS,
         )
+    except WsCommandTimedOutError as exc:
+        raise RadioWriteUnknown(_ZHA_UNANSWERED) from exc
     except WsDispatchError as exc:
         raise RadioError(str(exc)) from exc
 

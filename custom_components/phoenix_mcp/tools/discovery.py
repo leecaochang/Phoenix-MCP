@@ -2825,7 +2825,11 @@ async def _tool_describe_entity(
         "attributes": scrubbed.get("attributes"),
         "area": _area_name_for_entity(entity_id, registry, device_registry_snapshot(hass), ar.async_get(hass)),
         "writable": perm == Permission.WRITE and not unregistered_targets(entity_id, access_key, hass),
-        "domain_services": sorted(hass.services.async_services().get(domain, {}).keys()),
+        # A script or a notifier is a service named after itself, so only the ones that take this entity are named.
+        "domain_services": sorted(
+            service for service in hass.services.async_services().get(domain, {})
+            if f"{domain}/{service}" in NO_TARGET_SERVICES
+            or service_target_binding_valid(domain, service, [entity_id], hass)),
         "referenced_by": referenced_by,
         # This field covers automations, scripts and scenes only; get_relationships
         # also reaches dashboards and config entries, at a WS round trip per

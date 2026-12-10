@@ -1216,7 +1216,8 @@ async def _execute_hass_set_volume_relative(
             "HassSetVolumeRelative",
         )
     entities = [entity_id for entity_id, _level in plan]
-    if any(resolve(entity_id, access_key, hass) != Permission.WRITE for entity_id in entities):
+    if any(resolve(entity_id, access_key, hass) != Permission.WRITE or group_member_denied(entity_id, access_key, hass)
+           for entity_id in entities):
         return (
             _tool_error("No accessible entities matched your request."),
             "denied",
@@ -1412,6 +1413,8 @@ async def _tool_hass_set_volume_relative(
         area=args.get("area"),
         floor=args.get("floor"),
     )
+    # A group plays through its members, so a member the key may not control leaves the group out.
+    entities = [entity_id for entity_id in entities if not group_member_denied(entity_id, access_key, hass)]
     step = args.get("volume_step")
     if isinstance(step, str):
         service = "volume_down" if step == "down" else "volume_up"

@@ -680,7 +680,7 @@ def scrub_attributes(
     """Return state attributes as this access key may read them. Event loop only.
 
     A sensitive attribute is dropped. Nested values get the service-response filter, except
-    that strings merely shaped like an entity ID stay readable.
+    that a string shaped like an entity ID in a domain the home does not use stays readable.
     """
     return {
         key: filter_service_response(value, access_key, hass, keep_unknown=True)
@@ -1253,15 +1253,24 @@ def required_service_cap(
     )
 
 
+def entity_domain_in_use(domain: str, hass: HomeAssistant) -> bool:
+    """Whether the home has entities of a domain, or a component that could."""
+    return domain in hass.data.get(DATA_INSTANCES, {}) or hass.states.async_entity_ids_count(domain) > 0
+
+
 def _hidden_entity_reference(
     value: str, access_key: AccessKeyRecord, hass: HomeAssistant, *, keep_unknown: bool,
 ) -> bool:
     """Whether a string names an entity this access key may not see."""
+    value = value.strip().lower()
     if not _ENTITY_ID_RE.match(value):
         return False
     permission = resolve(value, access_key, hass)
     if permission == Permission.NOT_FOUND:
-        return not keep_unknown
+        # In a domain the home uses, a missing entity reads as a hidden one, or writing IDs into an attribute
+        # would tell the two apart. A key that sees everything learns nothing from the difference.
+        return not keep_unknown or (
+            entity_domain_in_use(value.split(".", 1)[0], hass) and not full_pass_through(access_key, hass))
     return permission in (Permission.NO_ACCESS, Permission.DENY)
 
 

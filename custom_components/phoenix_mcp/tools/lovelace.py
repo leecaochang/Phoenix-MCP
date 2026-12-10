@@ -561,7 +561,7 @@ _TEMPLATE_MARKERS = (("{{", "{{ }}"), ("{%", "{% %}"), ("[[[", "[[[ ]]]"))
 # Matched after _URL_SPELLING, as a browser reads a URL.
 _ACTIVE_URL_RE = re.compile(
     # A scheme starts where no scheme character precedes it, which keeps the search linear.
-    r"(?i)(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:)?//[^\s/'\"<>()\[\]{}|\\^`]+|\b(?:javascript|vbscript):"
+    r"(?i)(?:(?<![a-z0-9+.-])[a-z][a-z0-9+.-]*:)?//(?:\[[0-9a-f:.%]+\]|[^\s/'\"<>()\[\]{}|\\^`]+)|\b(?:javascript|vbscript):"
     r"|\b(?:https?|wss?|ftp):(?!//)[^\s'\"<>]+"
     r"|\bdata:(?: *(?:application|audio|font|image|message|model|multipart|text|video)/[a-z0-9!#$&^_.+-]+ *)?[;,]")
 # A browser drops tab, newline and the other C0 controls inside a URL and reads a backslash as a

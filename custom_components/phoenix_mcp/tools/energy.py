@@ -32,7 +32,7 @@ from ..catalog_text import (
 )
 from ..capability import effective_cap
 from ..redaction import redact_inaccessible_entity_ids_in_text
-from ..policy_engine import Permission, filter_service_response, resolve, resolve_statistic_read
+from ..policy_engine import Permission, filter_service_response, resolve, resolve_registry_access, resolve_statistic_read
 from ..access_key_store import AccessKeyRecord
 from ..tool_common import (
     _CAP_FORBIDDEN_MESSAGE,
@@ -436,17 +436,39 @@ def _is_external_statistic(value: str) -> bool:
 _DEVICE_KEYS = ("device_consumption", "device_consumption_water", "device_consumption_gas")
 
 
-def _find_device(prefs: dict, statistic: str, device_name: str) -> tuple[str, int]:
+def _hidden_statistic(value: Any, access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
+    """Whether a statistic belongs to something this key may not see; one whose entity is gone does not."""
+    if not isinstance(value, str) or not value:
+        return False
+    if _is_external_statistic(value):
+        return resolve_statistic_read(value, access_key, hass) is not Permission.READ and bool(
+            hass.config_entries.async_entries(value.split(":", 1)[0]))
+    return resolve_registry_access(value, access_key, hass) in (Permission.NO_ACCESS, Permission.DENY)
+
+
+def _check_source_statistics(source: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> None:
+    """Refuse to change or remove a source that counts a statistic this key may not see. Raises _OpError."""
+    if any(_hidden_statistic(source.get(field), access_key, hass) for field in _STATISTIC_FIELDS):
+        raise _OpError(
+            f"This {source.get('type')} source uses a statistic this access key cannot use. "
+            "Change it in the Energy dashboard UI.")
+
+
+def _find_device(
+    prefs: dict, statistic: str, device_name: str, access_key: AccessKeyRecord, hass: HomeAssistant,
+) -> tuple[str, int]:
     """Locate one device entry by statistic id or display name.
 
     Raises _OpError when nothing or several match. The name is the only handle for a device whose
-    redacted id the caller cannot see, the common case for a dead entry.
+    redacted id the caller cannot see, the common case for a dead entry. An entry of an entity the key
+    may not see reads as no match.
     """
     hits = [
         (key, index)
         for key in _DEVICE_KEYS
         for index, entry in enumerate(prefs.get(key) or [])
         if isinstance(entry, dict)
+        and not _hidden_statistic(entry.get("stat_consumption"), access_key, hass)
         and (
             (statistic and entry.get("stat_consumption") == statistic)
             or (device_name and str(entry.get("name") or "").strip().lower() == device_name.lower())
@@ -581,14 +603,14 @@ def _apply_op(prefs: dict, args: dict, access_key: AccessKeyRecord, hass: HomeAs
         if not old:
             if not device_name:
                 raise _OpError("replace_statistic needs either statistic or device_name to say what to repoint.")
-            key, index = _find_device(new, "", device_name)
+            key, index = _find_device(new, "", device_name, access_key, hass)
             old = str_arg(new[key][index].get("stat_consumption")).strip()
             label = str(new[key][index].get("name") or device_name)
             if not old:
                 raise _OpError(f"The Energy device entry {device_name!r} has no statistic to replace.")
         if old == new_statistic:
             raise _OpError(f"{new_statistic} is already what {label!r} points at.")
-        if _replace_everywhere(new, old, new_statistic) == 0:
+        if _hidden_statistic(old, access_key, hass) or _replace_everywhere(new, old, new_statistic) == 0:
             raise _OpError(f"{old!r} is not referenced anywhere in the Energy configuration.")
         return new, {"op": op, "label": label, "old_statistic": old, "new_statistic": new_statistic}
 
@@ -608,7 +630,7 @@ def _apply_op(prefs: dict, args: dict, access_key: AccessKeyRecord, hass: HomeAs
     if op == "remove_device":
         if not statistic and not device_name:
             raise _OpError("remove_device needs either statistic or device_name to say what to remove.")
-        key, index = _find_device(new, statistic, device_name)
+        key, index = _find_device(new, statistic, device_name, access_key, hass)
         removed = new[key].pop(index)
         return new, {
             "op": op,
@@ -622,7 +644,7 @@ def _apply_op(prefs: dict, args: dict, access_key: AccessKeyRecord, hass: HomeAs
         name = str_arg(args.get("name")).strip()
         if not name:
             raise _OpError("rename_device needs a name.")
-        key, index = _find_device(new, statistic, device_name)
+        key, index = _find_device(new, statistic, device_name, access_key, hass)
         entry = new[key][index]
         previous = str(entry.get("name") or entry.get("stat_consumption") or "")
         if previous == name:
@@ -646,6 +668,7 @@ def _apply_op(prefs: dict, args: dict, access_key: AccessKeyRecord, hass: HomeAs
                 f"There are {len(matches)} {source_type} sources. Removing one by type would be "
                 "ambiguous; remove it in the Energy dashboard UI."
             )
+        _check_source_statistics(sources[matches[0]], access_key, hass)
         removed = sources.pop(matches[0])
         return new, {
             "op": op,
@@ -674,6 +697,7 @@ def _apply_op(prefs: dict, args: dict, access_key: AccessKeyRecord, hass: HomeAs
         sources.append(source)
         action = "create"
     else:
+        _check_source_statistics(existing, access_key, hass)
         # The merged source, not the caller's fields alone, is what Core's schema
         # judges: an update supplying only a price meets the meter already there.
         existing.update(fields)

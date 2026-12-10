@@ -37,6 +37,7 @@ from ..redaction import redact_secrets_in_text
 from ..config_recovery import ConfigurationRecoveryError, safe_snapshot
 from ..request_authority import AuthorityChangedError, write_boundary
 from ..access_key_store import AccessKeyRecord
+from ..policy_engine import Permission, resolve_read
 from ..authoring_validation import async_template_refusal
 from ..tool_common import (
     _CAP_FORBIDDEN_MESSAGE,
@@ -198,6 +199,20 @@ def _blueprint_consumers(hass: HomeAssistant, domain: str, path: str) -> list[st
     except Exception as exc:
         log_fail_open(_LOGGER, "the approval diff does not name a blueprint's consumers", exc)
         return []
+
+
+def _readable_consumers(consumers: list[str], access_key: AccessKeyRecord, hass: HomeAssistant) -> list[str]:
+    return [entity_id for entity_id in consumers
+            if resolve_read(entity_id, access_key, hass) in (Permission.READ, Permission.WRITE)]
+
+
+def _named_consumers(consumers: list[str], domain: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> str:
+    """What uses a blueprint, naming only what the key can read and counting the rest."""
+    readable = _readable_consumers(consumers, access_key, hass)[:MAX_PREVIEW_ENTITY_IDS]
+    rest = len(consumers) - len(readable)
+    if not readable:
+        return f"{rest} {domain}(s)"
+    return ", ".join(readable) + (f" and {rest} more" if rest else "")
 
 
 # The one tag caller blueprint source may carry. Home Assistant's loader resolves !include and
@@ -583,10 +598,8 @@ async def _tool_delete_blueprint(
     # after this check is still refused by Core at the write, below.
     consumers = await hass.async_add_executor_job(_blueprint_consumers, hass, args["domain"], rel)
     if consumers:
-        shown = ", ".join(consumers[:MAX_PREVIEW_ENTITY_IDS])
-        more = f" and {len(consumers) - MAX_PREVIEW_ENTITY_IDS} more" if len(consumers) > MAX_PREVIEW_ENTITY_IDS else ""
         return _tool_refused_before_write(
-            f"This blueprint is used by {shown}{more}, and Home Assistant refuses to delete a blueprint in "
+            f"This blueprint is used by {_named_consumers(consumers, args['domain'], access_key, hass)}, and Home Assistant refuses to delete a blueprint in "
             "use, so nothing was deleted. Remove or change those first."), "invalid_request", "delete_blueprint"
     args = _bind_reviewed(args, current)
     blocked = await _gate(
@@ -691,7 +704,7 @@ async def _save_blueprint(
         "recovery_id": rid,
     }
     if consumers:
-        body["reloaded"] = consumers
+        body["reloaded"] = _readable_consumers(consumers, access_key, hass)
         body["note"] = (
             f"{len(consumers)} existing {domain}(s) built from this blueprint were "
             "reloaded and now run the new version."

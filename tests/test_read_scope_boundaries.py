@@ -89,14 +89,19 @@ async def test_get_state_scopes_attributes_recursively(hass):
     assert "lock.hidden" not in result["content"][0]["text"]
 
 
-async def test_strings_that_name_no_entity_stay_readable(hass):
+async def test_a_missing_entity_reads_as_a_hidden_one_and_other_dotted_words_stay(hass):
+    """Writing an ID into an attribute must not tell a hidden entity from one that does not exist."""
     _states(hass)
     data = _data(hass)
     key = _key({"light.all": "YELLOW"})
     result, _, _ = await _call_tool("get_state", {"entity_id": "light.all", "projection": {"kind": "full"}}, key, hass, data)
     attributes = _body(result)["attributes"]
     assert attributes["hostname"] == "printer.local"
-    assert attributes["stale"] == "light.long_gone"
+    assert attributes["stale"] == "<redacted>"
+    data = _data(hass)
+    result, _, _ = await _call_tool(
+        "get_state", {"entity_id": "light.all", "projection": {"kind": "full"}}, _key({}, pass_through=True), hass, data)
+    assert _body(result)["attributes"]["stale"] == "light.long_gone"
 
 
 async def test_describe_entity_shares_the_filter(hass):

@@ -3605,3 +3605,34 @@ async def test_an_unanswered_availability_request_says_which_one_went_unanswered
         "enable_zigbee_availability", {}, _light_access_key(cap_radio_write="allow"), hass, _data()))
     assert body["setting_answered"] is (unanswered == "restart")
     assert ("does not restart twice" in body["message"]) is (unanswered == "restart")
+
+
+def _serve_silent_zha(hass, command):
+    """A ZHA command whose handler takes the call and never answers, as a slow radio does."""
+    optional = ("ieee", "group_id", "group_ids", "group_name", "members", "source_ieee", "target_ieee")
+
+    @websocket_api.require_admin
+    @websocket_api.websocket_command({vol.Required("type"): command, **{vol.Optional(key): object for key in optional}})
+    @websocket_api.async_response
+    async def _handler(hass, connection, msg):
+        await asyncio.sleep(30)
+
+    websocket_api.async_register_command(hass, _handler)
+
+
+@pytest.mark.parametrize("tool", ["set_zigbee_binding", "create_zigbee_group"])
+async def test_a_zha_write_that_outlasts_the_wait_may_have_applied(hass, hass_admin_user, radio_env, broker, monkeypatch, tool):
+    """A plain failure would have the agent send it again: a second group, or a binding set twice."""
+    hass.config.components.add("zha")
+    MockConfigEntry(domain="zha", entry_id="e_zha_slow").add_to_hass(hass)
+    _serve_zha(hass, {"zha/groups": lambda _a: [], "zha/devices/groupable": lambda _a: _zha_recording("devices_groupable")})
+    command, args = {
+        "set_zigbee_binding": ("zha/devices/bind", {"operation": "bind", "source_device_id": radio_env["zha_bulb"],
+                                                    "target_device_id": radio_env["zha_target"]}),
+        "create_zigbee_group": ("zha/group/add", {"name": "New", "members": [{"device_id": radio_env["zha_target"], "endpoint": 1}]}),
+    }[tool]
+    _serve_silent_zha(hass, command)
+    monkeypatch.setattr(radio, "Z2M_REQUEST_TIMEOUT_SECONDS", 0.05)
+    key = _light_access_key(cap_diagnostics="allow", cap_radio_write="allow", cap_physical_control="allow")
+    result = await _call_tool(tool, args, key, hass, _data())
+    assert result[1] == "invalid_request" and isinstance(result[0], UncertainOutcome), _text(result)
