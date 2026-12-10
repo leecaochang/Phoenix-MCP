@@ -25,6 +25,7 @@ from custom_components.phoenix_mcp.health.fixes import health_call_refusal
 from custom_components.phoenix_mcp.health.manager import HealthManager
 from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.health.store import HealthSettings, HealthStore
+from tests.runtime_fixtures import with_health_reads
 
 
 def test_yaml_files_under_the_configuration_folder_are_searched_for_mentions(tmp_path):
@@ -59,12 +60,12 @@ def _helper(hass: HomeAssistant, domain: str, object_id: str, *, age_days: int =
 def _ctx(hass: HomeAssistant, *, idle_days: int = 90):
     covers: dict[str, Coverage] = {}
     entities = er.async_get(hass)
-    return SimpleNamespace(
+    return with_health_reads(SimpleNamespace(
         hass=hass, now=utcnow(), settings=HealthSettings(automation_idle_days=idle_days),
         states=lambda: iter(hass.states.async_all()), entry=entities.async_get,
         excluded_entity=lambda entity_id: entity_id.endswith("excluded"), area_name=lambda entity_id: None,
         cover=lambda name: covers.setdefault(name, Coverage()), covers=covers,
-    )
+    ))
 
 
 @pytest.fixture

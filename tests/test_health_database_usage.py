@@ -18,8 +18,10 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp.health import sections
+from custom_components.phoenix_mcp.health.context import Coverage
 from custom_components.phoenix_mcp.health.findings import Finding
-from custom_components.phoenix_mcp.ws_dispatch import WsDispatchError
+from custom_components.phoenix_mcp.ws_dispatch import WsCommandNotDispatchedError, WsDispatchError
+from tests.runtime_fixtures import with_health_reads
 
 MB = 1024**2
 
@@ -115,20 +117,25 @@ async def test_without_a_kept_report_core_computes_one(hass: HomeAssistant, ws):
     assert ws == [{}, {"refresh": True}]
 
 
-async def test_a_report_that_takes_too_long_or_cannot_run_gives_none(hass: HomeAssistant):
+async def test_a_report_that_takes_too_long_or_cannot_run_is_not_checked_and_one_core_lacks_is_no_gap(hass: HomeAssistant):
     async def slow(_hass, kind, payload):
         if payload.get("refresh"):
             await asyncio.sleep(5)
         return None
 
-    async def missing(_hass, kind, payload):
-        raise WsDispatchError("unknown command")
+    async def migrating(_hass, kind, payload):
+        raise WsDispatchError("not while a migration runs")
 
-    with patch.object(sections, "async_ws_command", side_effect=slow), \
-         patch.object(sections, "HEALTH_DATABASE_USAGE_SECONDS", 0.05):
-        assert await sections._database_usage(SimpleNamespace(hass=hass)) is None
-    with patch.object(sections, "async_ws_command", side_effect=missing):
-        assert await sections._database_usage(SimpleNamespace(hass=hass)) is None
+    async def missing(_hass, kind, payload):
+        raise WsCommandNotDispatchedError("unknown command")
+
+    for command, gaps in ((slow, 1), (migrating, 1), (missing, 0)):
+        cover = Coverage()
+        ctx = with_health_reads(SimpleNamespace(hass=hass, cover=lambda _name, cover=cover: cover))
+        with patch.object(sections, "async_ws_command", side_effect=command), \
+             patch.object(sections, "HEALTH_DATABASE_USAGE_SECONDS", 0.05):
+            assert await sections._database_usage(ctx) is None
+        assert (cover.not_checked, ctx.read_everything("database")) == (gaps, not gaps)
 
 
 @pytest.fixture

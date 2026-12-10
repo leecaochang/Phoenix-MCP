@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
@@ -37,6 +37,7 @@ from custom_components.phoenix_mcp.request_authority import note_acting_model
 from custom_components.phoenix_mcp.tool_common import _review_outline
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools.authoring import _finish_entity_write
+from custom_components.phoenix_mcp.ws_dispatch import WsDispatchError
 
 _SHOWN = (Permission.READ, Permission.WRITE)
 
@@ -50,6 +51,8 @@ async def health(hass: HomeAssistant, access_key_store):
     hass.data[DOMAIN] = data
     yield data
     data.health.async_unload()
+    if data.sensor_flush_cancel is not None:
+        data.sensor_flush_cancel()
 
 
 @pytest.fixture
@@ -200,3 +203,56 @@ async def test_a_health_fix_result_does_not_repeat_the_stored_configuration(hass
         result, _, _ = await _finish_entity_write(
             hass, key, domain="automation", storage_id="door", config=config, tool_name="edit_automation")
         assert ("abc-secret" in json.dumps(result)) is repeated
+
+
+# --- Check Again answers Fixed only when it could have found the problem ----------------------
+
+
+def _stored(health, finding: dict) -> str:
+    health.health_store.add_scan({"id": "s1", "findings": [finding], "coverage": {}, "prohibited": []})
+    return finding["ref"]
+
+
+async def test_check_again_judges_a_hidden_device_through_the_pass_that_reports_it(hass: HomeAssistant, health, freezer):
+    er.async_get(hass).async_get_or_create("lock", "vault", "door", suggested_object_id="vault_door")
+    user = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    await health.rules.async_set(hass, "entities", "lock.vault_door", "hide")
+    key = await health.health.async_start(user.id)
+    later = utcnow() + timedelta(days=2)
+    hass.states.async_set("lock.vault_door", "unavailable")
+    ctx = ScanContext(hass, health, key, HealthSettings(), {}, frozenset({"lock.vault_door"}), later)
+    [finding] = await sections.prohibited(ctx)
+    ref = _stored(health, finding.seal().to_dict())
+    with patch("custom_components.phoenix_mcp.health.scan.utcnow", return_value=later):
+        assert await health.health.async_check(ref, user.id) == "remains"
+        hass.states.async_set("lock.vault_door", "locked")
+        assert await health.health.async_check(ref, user.id) == "fixed"
+
+
+async def test_check_again_cannot_tell_for_an_object_hidden_or_excluded_since(hass: HomeAssistant, health):
+    er.async_get(hass).async_get_or_create("sensor", "vault", "e", suggested_object_id="vault_energy")
+    hass.states.async_set("sensor.vault_energy", "1.5", {"unit_of_measurement": "kWh", "friendly_name": "Vault energy"})
+    ref = _stored(health, Finding(
+        "tidy", "sensor_no_device_class", "low", "entity", "sensor.vault_energy", "Vault energy",
+        params={"unit": "kWh"}, evidence={"unit": "kWh", "device_classes": ["energy"]}).seal().to_dict())
+    user = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    await health.health.async_start(user.id)
+    assert await health.health.async_check(ref, user.id) == "remains"
+    health.health_store.exclusions = {"entities": ["sensor.vault_energy"]}
+    assert await health.health.async_check(ref, user.id) is None
+    health.health_store.exclusions = {}
+    await health.rules.async_set(hass, "entities", "sensor.vault_energy", "hide")
+    assert await health.health.async_check(ref, user.id) is None
+
+
+@pytest.mark.fail_open("the automation files cannot be read")
+async def test_check_again_cannot_tell_when_the_section_could_not_read(hass: HomeAssistant, health, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    hass.states.async_set("automation.doorbell", "on", {"id": "door", "friendly_name": "Doorbell"})
+    user = await hass.auth.async_create_user("Admin", group_ids=["system-admin"])
+    await health.health.async_start(user.id)
+    for section, problem in (("exposure", "exposure_webhook_open"), ("signin", "signin_bans_off")):
+        ref = _stored(health, {"ref": f"hf_{section}", "section": section, "status": "open", "problem": problem})
+        with patch.object(security, "read_all_entries", side_effect=OSError("unreadable")), \
+                patch.object(security, "async_ws_command", AsyncMock(side_effect=WsDispatchError("unreadable"))):
+            assert await health.health.async_check(ref, user.id) is None, section

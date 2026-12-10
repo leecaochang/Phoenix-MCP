@@ -45,7 +45,7 @@ from custom_components.phoenix_mcp.health.fixes import HEALTH_TOOLS, health_call
 from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.policy_engine import device_registry_entries
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
-from tests.runtime_fixtures import settings_store
+from tests.runtime_fixtures import settings_store, with_health_reads
 
 from matter_server.common.models import (
     NetworkTopology, NetworkTopologyConnection, NetworkTopologyNode, TopologyDirectionInfo,
@@ -558,10 +558,10 @@ def _health_ctx(hass: HomeAssistant, excluded: frozenset[str] = frozenset()) -> 
         row = entities.async_get(entity_id)
         return devices.async_get(row.device_id) if row is not None and row.device_id else None
 
-    return SimpleNamespace(
+    return with_health_reads(SimpleNamespace(
         hass=hass, now=utcnow(), device_of=device_of, excluded_integration=lambda domain: domain in excluded,
         states=lambda: iter(hass.states.async_all()), device_name=lambda device: device.name_by_user or device.name,
-        cover=lambda name: covers.setdefault(name, Coverage()), covers=covers)
+        cover=lambda name: covers.setdefault(name, Coverage()), covers=covers))
 
 
 def _reshaped(**changes):

@@ -2032,20 +2032,29 @@ async def _tool_list_esphome_devices(
     return _tool_success(json.dumps(_esphome_paged(rows, args, "devices"))), "allowed", resource
 
 
+_ESPHOME_JOBS_UNREAD = (
+    "The ESPHome Device Builder did not say whether a job is already running for this file. Starting another one "
+    "would cancel it and discard its log, so nothing was sent. Try again in a minute."
+)
+
+
+class _JobListUnread(Exception):
+    """The Device Builder could not be asked which jobs are running."""
+
+
 async def _esphome_active_job(hass: HomeAssistant, url: str, rel: str) -> dict | None:
     """A queued or running job for this configuration, if there is one.
 
-    Best-effort: a read failure returns None rather than refusing, since the
-    command that follows will surface a genuinely broken add-on on its own.
+    Raises _JobListUnread when the Device Builder could not be asked: a busy one is likeliest to be building.
     """
     try:
         res = await async_builder_command(
             hass, url, "firmware/get_jobs", {"configuration": rel},
             timeout_seconds=ESPHOME_BUILDER_REQUEST_TIMEOUT_SECONDS,
         )
-    except BuilderError:
+    except BuilderError as err:
         _LOGGER.debug("ESPHome in-flight job check failed", exc_info=True)
-        return None
+        raise _JobListUnread from err
     for job in _esphome_job_list(res.result):
         if job.get("status") in _ESPHOME_JOB_ACTIVE and job.get("job_id"):
             return job
@@ -2053,14 +2062,18 @@ async def _esphome_active_job(hass: HomeAssistant, url: str, rel: str) -> dict |
 
 
 async def _esphome_inflight_refusal(
-    hass: HomeAssistant, url: str, rel: str, resource: str
+    hass: HomeAssistant, url: str, rel: str, resource: str, *, unread_blocks: bool = True
 ) -> tuple[dict, str, str] | None:
-    """Refuse to start a build while one is already in flight for this file.
+    """Refuse to start a build while one is already in flight for this file, or might be.
 
     A second job does not queue: the add-on cancels the first and reaps its log, so a retry silently
-    destroys the build it was retrying.
+    destroys the build it was retrying. A plain compile goes ahead when the job list cannot be read
+    (``unread_blocks`` False): it changes nothing on the device, and a broken add-on refuses it itself.
     """
-    active = await _esphome_active_job(hass, url, rel)
+    try:
+        active = await _esphome_active_job(hass, url, rel)
+    except _JobListUnread:
+        return (_tool_refused_before_write(_ESPHOME_JOBS_UNREAD), "invalid_request", resource) if unread_blocks else None
     if active is None:
         return None
     return (
@@ -2246,7 +2259,7 @@ async def _tool_compile_esphome_firmware(
     if refusal is not None:
         return refusal
 
-    inflight = await _esphome_inflight_refusal(hass, url, rel, f"esphome:{rel}")
+    inflight = await _esphome_inflight_refusal(hass, url, rel, f"esphome:{rel}", unread_blocks=False)
     if inflight is not None:
         return inflight
 
@@ -3467,7 +3480,10 @@ async def _tool_analyze_esphome_memory(
         return refusal
     values = await hass.async_add_executor_job(_esphome_scrub_values, hass, path)
     view = _esphome_entity_view(access_key, hass)
-    active = await _esphome_active_job(hass, url, rel)
+    try:
+        active = await _esphome_active_job(hass, url, rel)
+    except _JobListUnread:
+        return _tool_refused_before_write(_ESPHOME_JOBS_UNREAD), "invalid_request", f"esphome:{rel}"
     if active is not None:
         return (_tool_error(f"A firmware job for this file is {active.get('status')} (job_id "
                             f"{active.get('job_id')}). Memory analysis would cancel it; wait for it with "

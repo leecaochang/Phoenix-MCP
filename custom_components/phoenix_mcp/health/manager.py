@@ -473,8 +473,8 @@ class HealthManager:
         """Re-check findings as the administrator's own grant, running each section once.
 
         A finding still found remains; one gone is fixed. One its section could not check (switched
-        off, a read refused or unfinished, or an event a re-check cannot judge) keeps its status and
-        is left out, as is every finding without that grant or under the kill switch.
+        off, a read refused or unfinished, an object excluded or hidden since, or an event a re-check
+        cannot judge) keeps its status and is left out, as is every finding without that grant or under the kill switch.
         """
         findings = {item.get("ref"): item for item in (self.store.last_scan or {}).get("findings", [])}
         grant = self.grant_for(user_id)
@@ -492,7 +492,8 @@ class HealthManager:
             for ref in members:
                 if ref in check.found:
                     statuses[ref] = "remains"
-                elif check.complete and findings[ref].get("problem") not in EVENT_PROBLEMS:
+                elif (check.complete and findings[ref].get("problem") not in EVENT_PROBLEMS
+                      and not check.leaves_out(findings[ref])):
                     statuses[ref] = "fixed"
         if not statuses:
             return statuses

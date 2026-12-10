@@ -201,6 +201,9 @@ def breaking_changes(post: str) -> list[dict[str, Any]]:
         title = _TITLE.search(block, 0, _RAW_TEXT_CHARS)
         changes.append({"title": _plain_text(title.group(1))[:_TITLE_CHARS] if title else "?",
                         "domains": sorted(set(_DOMAIN.findall(block)))[:_DOMAINS_READ]})
+    if not changes:
+        # The section is there and none of its changes could be read: the page was laid out anew.
+        raise OutsideError("the release post's backward-incompatible changes could not be read")
     return changes
 
 
@@ -445,7 +448,7 @@ def _osv_answer(raw: bytes) -> list[dict[str, Any]]:
     """The advisories in one OSV answer; runs in the executor."""
     try:
         answer = json.loads(raw) if raw.strip() else {}
-    except ValueError as err:
+    except (ValueError, RecursionError) as err:
         raise OutsideError("OSV answered something that is not JSON") from err
     vulns = answer.get("vulns") if isinstance(answer, dict) else None
     try:

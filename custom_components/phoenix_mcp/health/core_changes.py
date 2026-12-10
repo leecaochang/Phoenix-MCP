@@ -58,6 +58,9 @@ _AUTH_PREFIX = "auth"
 _SHOWN = 20
 
 
+# The most of a custom integration's manifest a finding carries: code owners, and characters of each text.
+_MANIFEST_OWNERS = 20
+_MANIFEST_TEXT = 120
 # How far a callable is followed into the functions it wraps.
 _LAYERS = 8
 
@@ -106,6 +109,9 @@ def _code_files(obj: Any) -> list[str]:
             filename = _attribute(_attribute(item, "__code__"), "co_filename")
             if isinstance(filename, str):
                 files.append(filename)
+            elif not isinstance(item, type) and (called := _attribute(type(item), "__call__")) is not None:
+                # An object of a class that can be called: the class's own method answers.
+                following.append(called)
             if (wrapped := _attribute(item, "__wrapped__")) is not None:
                 following.append(wrapped)
             for cell in _attribute(item, "__closure__") or ():
@@ -200,6 +206,12 @@ def _builtin_manifests(folder: Path, domains: Iterable[str]) -> dict[str, dict[s
             if (folder / domain / "manifest.json").is_file()}
 
 
+def _owners(manifest: dict[str, Any]) -> list[str]:
+    """A manifest's code owners; a custom integration's can hold anything, and any other shape names none."""
+    owners = manifest.get("codeowners")
+    return [str(owner)[:_MANIFEST_TEXT] for owner in owners[:_MANIFEST_OWNERS]] if isinstance(owners, list) else []
+
+
 def _overrides(ctx: ScanContext, custom: dict[str, Any], builtin: dict[str, dict[str, Any]]) -> list[Finding]:
     """Custom integrations with a built-in integration's domain, both manifests side by side."""
     findings = []
@@ -207,13 +219,13 @@ def _overrides(ctx: ScanContext, custom: dict[str, Any], builtin: dict[str, dict
         theirs = builtin[domain]
         manifest = custom[domain].manifest
         manual, waiting = _review(ctx.hass, domain)
-        owners = [str(owner) for owner in manifest.get("codeowners") or []]
+        owners = _owners(manifest)
         # Whether the same people keep both says whether it is one project; the built-in's page is there to compare.
-        shared = {owner.lower() for owner in owners} & {str(owner).lower() for owner in theirs.get("codeowners") or []}
+        shared = {owner.lower() for owner in owners} & {owner.lower() for owner in _owners(theirs)}
         findings.append(Finding(
             CORE_CHANGES, "integration_overrides_core", "high" if domain in SECURITY_CORE_DOMAINS else "low",
             "integration", domain, str(manifest.get("name") or domain),
-            evidence={"documentation": _docs_url(manifest.get("documentation")), "version": manifest.get("version"),
+            evidence={"documentation": _docs_url(manifest.get("documentation")), "version": str(manifest.get("version") or "")[:_MANIFEST_TEXT] or None,
                       "codeowners": owners, "built_in": f"https://www.home-assistant.io/integrations/{domain}/",
                       "shares_code_owner": bool(shared),
                       "config_entries": len(ctx.hass.config_entries.async_entries(domain)), **waiting},

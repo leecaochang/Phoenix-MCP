@@ -31,7 +31,7 @@ from custom_components.phoenix_mcp.health.fixes import FIX_KINDS, health_call_re
 from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.tool_catalog import build_mcp_tool_list
-from tests.runtime_fixtures import current_content_hash, make_active_access_key, make_admin_data
+from tests.runtime_fixtures import with_health_reads, current_content_hash, make_active_access_key, make_admin_data
 
 
 def _grant(scope: HealthScope | None = None) -> HealthGrantKey:
@@ -47,9 +47,9 @@ def _bound(kind: str, target: str) -> HealthScope:
 
 def _ctx(hass: HomeAssistant, data):
     covers: dict[str, Coverage] = {}
-    return SimpleNamespace(hass=hass, now=utcnow(), data=data, excluded_integration=lambda domain: False,
+    return with_health_reads(SimpleNamespace(hass=hass, now=utcnow(), data=data, excluded_integration=lambda domain: False,
                            cover=lambda name: covers.setdefault(name, Coverage()), covers=covers, shared={},
-                           states=lambda domain=None: hass.states.async_all(domain), key=_grant())
+                           states=lambda domain=None: hass.states.async_all(domain), key=_grant()))
 
 
 def _idle_key(name: str, days: int = 120):

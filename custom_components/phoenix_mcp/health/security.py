@@ -32,6 +32,7 @@ from homeassistant.helpers.entity_component import DATA_INSTANCES
 from ..helpers import log_fail_open
 from ..log_read import SystemLogUnavailableError, collect_log_entries
 from ..recorder_queries import read_events, read_recorder_runs
+from ..stored_steps import loaded_blueprint, loaded_config
 from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..yaml_includes import read_all_entries
 from .context import ScanContext, writable_by_grant
@@ -189,7 +190,7 @@ async def _bans_off(ctx: ScanContext) -> Finding | None:
     """Home Assistant bans no address for failed sign-ins unless its web server settings say so."""
     active = await _http_settings(ctx)
     if active is None:  # unreadable
-        ctx.cover(SIGNIN).not_checked += 1
+        ctx.could_not_check(SIGNIN)
         return None
     threshold = active.get("login_attempts_threshold", -1)
     enabled = active.get("ip_ban_enabled", True) is not False
@@ -502,6 +503,7 @@ async def _restarts(ctx: ScanContext) -> Finding | None:
             read_recorder_runs, hass, ctx.now - timedelta(days=RESTART_DAYS))
     except Exception as exc:  # without the Recorder's runs there is nothing to say
         log_fail_open(_LOGGER, "the Security Checkup restart check did not run because Recorder runs could not be read", exc)
+        ctx.could_not_check(ACCESS)
         return None
     crashes = sum(1 for run in runs if run["crashed"])
     if not crashes and len(runs) <= RESTARTS_MANY:
@@ -627,7 +629,7 @@ async def _wide_proxies(ctx: ScanContext) -> Finding | None:
     it claim to be any other."""
     active = await _http_settings(ctx)
     if active is None:  # unreadable
-        ctx.cover(EXPOSURE).not_checked += 1
+        ctx.could_not_check(EXPOSURE)
         return None
     if not active.get("use_x_forwarded_for"):
         return None
@@ -644,21 +646,34 @@ async def _wide_proxies(ctx: ScanContext) -> Finding | None:
 async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
     """Automations whose webhook trigger answers callers from the internet, not only the home."""
     hass = ctx.hass
-    by_id = {str(state.attributes.get("id")): state for state in ctx.states("automation")
-             if state.attributes.get("id") is not None}
-    try:
-        found = await hass.async_add_executor_job(read_all_entries, hass.config.config_dir, "automation")
-    except Exception as exc:  # unreadable automation files leave nothing to say
-        log_fail_open(_LOGGER, "the Security Checkup open webhook check did not run because automation files could not be read", exc)
-        return []
+    configs: list[tuple[Any, Any]] = []
+    unloaded = []
+    for state in ctx.states("automation"):
+        if state.state == "off":
+            continue
+        # What Home Assistant runs, a blueprint's triggers and an automation with no ID included.
+        if (config := loaded_config(hass, state.entity_id)) is not None:
+            configs.append((state, config))
+        else:
+            unloaded.append(state)
+    if unloaded:
+        try:
+            found = await hass.async_add_executor_job(read_all_entries, hass.config.config_dir, "automation")
+        except Exception as exc:  # the rest was read; these are not checked
+            log_fail_open(_LOGGER, "the Security Checkup open webhook check left out automations whose files could not be read", exc)
+            ctx.could_not_check(EXPOSURE, len(unloaded))
+        else:
+            stored = {str(item["id"]): item for item in (found.entries if isinstance(found.entries, list) else [])
+                      if isinstance(item, dict) and item.get("id") is not None}
+            for state in unloaded:
+                config = stored.get(str(state.attributes.get("id")))
+                if config is None or "use_blueprint" in config:
+                    ctx.could_not_check(EXPOSURE)
+                else:
+                    configs.append((state, config))
     outside = reachable_from_outside(hass)
     findings: list[Finding] = []
-    for config in found.entries if isinstance(found.entries, list) else []:
-        if not isinstance(config, dict) or "use_blueprint" in config:
-            continue
-        state = by_id.get(str(config.get("id")))
-        if state is None or state.state == "off":
-            continue
+    for state, config in configs:
         raw = config.get("triggers", config.get("trigger")) or []
         triggers = [item for item in (raw if isinstance(raw, list) else [raw]) if isinstance(item, dict)]
         ctx.cover(EXPOSURE).checked += 1
@@ -667,12 +682,15 @@ async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
             # The webhook ID is the credential that runs it, so it stays out of the finding. Phoenix
             # changes automations Home Assistant's editor keeps, and hand-written ones the edition
             # admits for the grant; the rest are manual.
-            automation_id = str(config.get("id"))
-            editable = await writable_by_grant(ctx, "automation", automation_id)
+            automation_id = str(state.attributes.get("id") or "")
+            # A blueprint's trigger is not the automation's own text, and one without an ID has no editor.
+            editable = bool(automation_id) and loaded_blueprint(hass, state.entity_id) is None and await writable_by_grant(
+                ctx, "automation", automation_id)
             hooks = [str(item["webhook_id"]) for item in triggers
                      if item.get("trigger", item.get("platform")) == "webhook" and item.get("webhook_id") is not None]
             findings.append(Finding(
-                EXPOSURE, "exposure_webhook_open", "medium" if outside else "low", "automation", automation_id,
+                EXPOSURE, "exposure_webhook_open", "medium" if outside else "low",
+                "automation" if automation_id else "entity", automation_id or state.entity_id,
                 str(state.attributes.get("friendly_name") or state.entity_id),
                 # The ID, for the administrator's panel only.
                 panel={"evidence": {"webhook_ids": hooks}} if hooks else {},
@@ -913,7 +931,7 @@ async def phoenix(ctx: ScanContext) -> list[Finding]:
 _ADDRESS_KEYS = ("address", "addresses", "proxy_addresses")
 # Findings named by something a person chose: a long-lived token's name, a Phoenix key's name. The
 # name can be a person's ("Anna's laptop"), so a cloud model reads a label in its place.
-_LABELLED_KINDS = {"token": "token", "access_key": "key", "automation": "automation"}
+_LABELLED_KINDS = {"token": "token", "access_key": "key", "automation": "automation", "entity": "automation"}
 _LOCAL_SUFFIXES = (".local", ".lan", ".home", ".internal", ".home.arpa")
 _PERSON_KEYS = ("user", "users")
 _RANGE_KEYS = ("networks", "proxies")
@@ -977,7 +995,7 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
         out["object_id"] = "user"
     elif kind in _LABELLED_KINDS:
         out["name"] = label(_LABELLED_KINDS[kind], out.get("name"))
-        if kind == "automation":
+        if kind in ("automation", "entity"):
             # An automation's ID can be words someone chose, as its name is.
             out["object_id"] = out["name"]
     elif kind == FRONTEND_CODE_KIND and _home_host((out.get("evidence") or {}).get("host")):

@@ -672,3 +672,20 @@ async def test_a_redirect_from_the_builder_address_is_never_followed(
     res = await async_builder_command(hass, str(client.make_url("")).rstrip("/"), "devices/list", {},
                                       timeout_seconds=5)
     assert res.result == {}
+
+
+@pytest.mark.parametrize("replies", [[], [{"message_id": "1", "event": "output", "data": "[I] boot\n"}]])
+async def test_a_stream_closed_before_the_window_ends_is_not_a_quiet_device(
+        hass, aiohttp_client, monkeypatch, socket_enabled, replies):
+    """An add-on that restarts mid-capture says nothing about the device; what arrived is kept and marked."""
+    fake = FakeDeviceBuilder(keep_open=False, replies={"devices/logs": replies})
+    client = await aiohttp_client(fake.app())
+    monkeypatch.setattr(esphome_builder, "_builder_session", lambda hass: client.session)
+    capture = esphome_builder.async_builder_capture(
+        hass, str(client.make_url("")).rstrip("/"), "devices/logs", {"configuration": "a.yaml"}, capture_seconds=5)
+    if not replies:
+        with pytest.raises(BuilderUnavailable):
+            await capture
+    else:
+        output = (await capture).output
+        assert "boot" in output and "closed the stream before" in output

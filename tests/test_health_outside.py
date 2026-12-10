@@ -330,7 +330,8 @@ async def test_a_malicious_package_is_its_own_finding_with_removal_advice(hass: 
 def test_a_release_post_of_unclosed_blocks_is_read_quickly():
     post = '<a name="backward-incompatible-changes"></a>' + '<details class="details-block-item">' * 6_000 + '<a name="all-changes"></a>'
     started = time.perf_counter()
-    assert outside.breaking_changes(post) == []
+    with pytest.raises(outside.OutsideError):  # no change could be read, so the release is unverified
+        outside.breaking_changes(post)
     assert time.perf_counter() - started < 1.0
 
 

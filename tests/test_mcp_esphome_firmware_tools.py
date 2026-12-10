@@ -1609,3 +1609,14 @@ async def test_install_needs_write_on_everything_the_device_can_operate(hass, es
         content, outcome, _ = await _run("install_esphome_firmware", {"file": FILE}, key, hass, builder)
         assert outcome == expected, content
         assert ("firmware/install" in builder.commands) is (expected == "allowed")
+
+
+@pytest.mark.parametrize(("tool", "command"), [
+    ("analyze_esphome_memory", "firmware/analyze_memory"), ("install_esphome_firmware", "firmware/install"),
+    ("clean_esphome_build", "firmware/clean")])
+async def test_nothing_starts_when_running_jobs_cannot_be_listed(hass, esphome_dir, tool, command):
+    """A lookup that times out under a running build is when a job exists, and the next one would cancel it."""
+    builder = FakeBuilder(**{"firmware/get_jobs": BuilderUnavailable("timed out"), command: {"job_id": JOB}})
+    content, outcome, _ = await _run(tool, {"file": FILE}, _flash_access_key(), hass, builder)
+    assert outcome == "invalid_request" and "nothing was sent" in content["content"][0]["text"]
+    assert command not in builder.commands

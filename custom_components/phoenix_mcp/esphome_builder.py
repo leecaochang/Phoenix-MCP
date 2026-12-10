@@ -443,13 +443,15 @@ async def _collect_until(
     """Read output frames until the capture window closes.
 
     Reaching the deadline is the normal end, so that TimeoutError is swallowed; an error frame
-    raises. Streams are registered under the originating message_id.
+    raises. A stream that closes first says nothing about the device: with output it is marked as cut
+    short, without any it raises. Streams are registered under the originating message_id.
     """
+    received = False
     try:
         async with asyncio.timeout(seconds):
             async for msg in ws:
                 if msg.type is not aiohttp.WSMsgType.TEXT:
-                    return
+                    break
                 frame = _as_frame(msg.data)
                 if frame is None or frame.get("message_id") != _MESSAGE_ID:
                     continue
@@ -457,9 +459,13 @@ async def _collect_until(
                 if frame.get("event") == "output":
                     data = frame.get("data")
                     if isinstance(data, str):
+                        received = True
                         collector.add(data)
     except TimeoutError:
         return
+    if not received:
+        raise BuilderUnavailable("The ESPHome Device Builder closed the stream before the capture ended.")
+    collector.add("\n[The Device Builder closed the stream before the capture ended.]\n")
 
 
 async def _stop_stream(ws: aiohttp.ClientWebSocketResponse) -> None:

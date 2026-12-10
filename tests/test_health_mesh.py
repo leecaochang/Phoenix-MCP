@@ -31,7 +31,7 @@ from custom_components.phoenix_mcp.health.manager import HealthGrantError, Healt
 from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.radio import RadioError
-from tests.runtime_fixtures import THREAD_NETWORK_KEY, thread_router, thread_tlv
+from tests.runtime_fixtures import with_health_reads, THREAD_NETWORK_KEY, thread_router, thread_tlv
 
 
 def test_a_router_is_a_single_point_only_when_other_routers_hang_on_it():
@@ -124,12 +124,12 @@ def _ctx(hass: HomeAssistant, prohibited: frozenset[str] = frozenset()):
         row = entities.async_get(entity_id)
         return devices.async_get(row.device_id) if row is not None and row.device_id else None
 
-    return SimpleNamespace(
+    return with_health_reads(SimpleNamespace(
         hass=hass, now=utcnow(), device_of=device_of, excluded_integration=lambda domain: False,
         states=lambda: (state for state in hass.states.async_all() if state.entity_id not in prohibited),
         device_name=lambda device: device.name_by_user or device.name,
         cover=lambda name: covers.setdefault(name, Coverage()), covers=covers,
-    )
+    ))
 
 
 def _map(home: dict[str, dr.DeviceEntry], days_old: int) -> dict:
@@ -624,3 +624,18 @@ async def test_thread_is_not_judged_without_credentials_or_matter_or_when_exclud
     ctx = _ctx(hass)
     ctx.excluded_integration = lambda domain: domain == "thread"
     assert await mesh.mesh(ctx, {}) == [] and ctx.covers["radio"].reason == "no_radio"
+
+
+@pytest.mark.parametrize("gone", ["bridge/info", "bridge/devices", "bridge/health"])
+async def test_a_topic_that_cannot_be_read_is_not_checked_never_healthy(hass: HomeAssistant, gone):
+    home, topics, ctx = _z2m_home(hass), _topics(), _ctx(hass)
+    del topics[gone]
+    await _scan(hass, topics, {"z2m": _map(home, 2)}, ctx=ctx, request=_missing())
+    assert ctx.covers["radio"].not_checked == 1 and not ctx.read_everything("radio")
+
+
+async def test_an_unreadable_bridge_state_is_not_an_offline_bridge(hass: HomeAssistant):
+    home, topics, ctx = _z2m_home(hass), _topics(), _ctx(hass)
+    del topics["bridge/state"]
+    assert await _scan(hass, topics, {"z2m": _map(home, 2)}, ctx=ctx) == []
+    assert ctx.covers["radio"].not_checked == 1 and not ctx.read_everything("radio")

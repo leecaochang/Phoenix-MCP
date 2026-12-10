@@ -92,11 +92,18 @@ async def _with_blueprint(hass: HomeAssistant, domain: str | None, config: Any) 
     return inputs.async_substitute()
 
 
-def _loaded_config(hass: HomeAssistant, entity_id: str) -> Any:
+def loaded_config(hass: HomeAssistant, entity_id: str) -> Any:
     """The configuration Home Assistant runs a script or automation from, blueprint inputs filled in, or None."""
     component = hass.data.get(DATA_INSTANCES, {}).get(entity_id.split(".", 1)[0])
     entity = component.get_entity(entity_id) if component is not None else None
     return getattr(entity, "raw_config", None)
+
+
+def loaded_blueprint(hass: HomeAssistant, entity_id: str) -> str | None:
+    """The blueprint a loaded script or automation was made from, or None."""
+    component = hass.data.get(DATA_INSTANCES, {}).get(entity_id.split(".", 1)[0])
+    entity = component.get_entity(entity_id) if component is not None else None
+    return getattr(entity, "referenced_blueprint", None)
 
 
 def _stored_id(hass: HomeAssistant, entity_id: str) -> str | None:
@@ -212,7 +219,7 @@ class _Reader:
             for member in members or ():
                 self.reach.entities[str(member).lower()] = None
             return
-        config = _loaded_config(self.hass, entity_id)
+        config = loaded_config(self.hass, entity_id)
         if config is None and (stored := _stored_id(self.hass, entity_id)) is not None:
             config = await self.hass.async_add_executor_job(
                 yaml_includes.read_entry, self.hass.config.config_dir, domain, stored)

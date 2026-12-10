@@ -28,13 +28,15 @@ from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 import pytest
 
-from custom_components.phoenix_mcp.health import security, security_fix
+from custom_components.phoenix_mcp.health import core_changes, notices, outside, security, security_fix
 from custom_components.phoenix_mcp.health.agent import run_get_finding
 from custom_components.phoenix_mcp.health.context import Coverage
+from custom_components.phoenix_mcp.health.security_files import FileSecrets, _scan_text
 from custom_components.phoenix_mcp.health.store import SECURITY_SECTIONS, HealthSettings, HealthStore
 from custom_components.phoenix_mcp.health.summary import summary_payload
 from custom_components.phoenix_mcp.health.triage import _candidates
 from custom_components.phoenix_mcp.request_authority import acting_model
+from tests.runtime_fixtures import with_health_reads
 
 OUTSIDE, HOME = "81.2.69.160", "192.168.1.20"
 
@@ -89,9 +91,9 @@ async def _recorded_runs(recorder, runs: list[dict]) -> None:
 
 def _ctx(hass: HomeAssistant, store: HealthStore | None = None):
     covers: dict[str, Coverage] = {}
-    return SimpleNamespace(hass=hass, now=utcnow(), data=SimpleNamespace(health_store=store or HealthStore()),
+    return with_health_reads(SimpleNamespace(hass=hass, now=utcnow(), data=SimpleNamespace(health_store=store or HealthStore()),
                            entities=er.async_get(hass), excluded_integration=lambda domain: False,
-                           cover=lambda name: covers.setdefault(name, Coverage()), covers=covers, shared={})
+                           cover=lambda name: covers.setdefault(name, Coverage()), covers=covers, shared={}))
 
 
 async def _stored(check, hass: HomeAssistant, store: HealthStore) -> list:
@@ -462,6 +464,29 @@ async def test_proxies_matter_only_while_forwarded_addresses_are_used(hass: Home
     hass.config.config_dir = str(tmp_path)
     monkeypatch.setattr(security, "async_ws_command", _http(use_x_forwarded_for=False, trusted_proxies=["0.0.0.0/0"]))
     assert not [f for f in await security.exposure(_scan_ctx(hass)) if f.problem == "exposure_wide_proxies"]
+
+
+async def test_an_open_webhook_is_found_in_every_loaded_automation(hass: HomeAssistant, tmp_path, quiet):
+    """One with no ID, and one whose blueprint opens the webhook, are read as Home Assistant runs them."""
+    hass.config.config_dir = str(tmp_path)
+    folder = tmp_path / "blueprints" / "automation" / "x"
+    folder.mkdir(parents=True)
+    (folder / "hook.yaml").write_text(
+        "blueprint:\n  name: Hook\n  domain: automation\n  input:\n    hook:\ntriggers:\n  - trigger: webhook\n"
+        "    webhook_id: !input hook\n    local_only: false\nactions: []\n")
+    hook = {"trigger": "webhook", "webhook_id": "by-hand", "local_only": False}
+    assert await async_setup_component(hass, "webhook", {})
+    assert await async_setup_component(hass, "automation", {"automation": [
+        {"alias": "By hand", "triggers": [hook], "actions": []},
+        {"id": "made", "alias": "Made", "use_blueprint": {"path": "x/hook.yaml", "input": {"hook": "from-blueprint"}}},
+        {"id": "home", "alias": "Home", "triggers": [{**hook, "webhook_id": "inside", "local_only": True}], "actions": []}]})
+    await hass.async_block_till_done()
+    ctx = _scan_ctx(hass)
+    found = {f.object_id: f for f in await security.exposure(ctx) if f.problem == "exposure_webhook_open"}
+    assert set(found) == {"automation.by_hand", "made"}
+    assert all(f.manual == "yaml_edit" and f.fix is None for f in found.values())
+    assert found["made"].panel == {"evidence": {"webhook_ids": ["from-blueprint"]}}
+    assert ctx.read_everything("exposure")
 
 
 async def test_webhook_triggers_open_to_the_internet_show_their_id_to_the_operator_only(hass: HomeAssistant, tmp_path, quiet):
@@ -848,3 +873,36 @@ async def test_a_clean_stop_before_a_planned_reboot_is_not_marked(recorder_mock,
         found = await security._restarts(_ctx(hass))
     assert len(found.evidence["runs"]) == 3
     assert not any(run.get("host_restart") for run in found.evidence["runs"])
+
+
+@pytest.mark.parametrize(("text", "keys"), [
+    ("sensor: {platform: mqtt, password: hunter2}\n", ["1 password"]),
+    ("- {platform: mqtt, username: u, password: hunter2}\n", ["1 password"]),
+    ('{"mqtt": {"password": "hunter2"}}\n', ["1 password"]),
+    ("sensor: {platform: mqtt, password: !secret mqtt}\n", []),
+    ("action: {service: notify, data: {message: 'no password here'}}\n", []),
+])
+def test_a_credential_written_on_one_line_with_others_is_found(text, keys):
+    spots = FileSecrets("x.yaml")
+    _scan_text(text, spots)
+    assert spots.keys == keys
+
+
+def test_hostile_or_changed_outside_answers_are_unreadable_never_clean():
+    for read, raw in ((outside._osv_answer, b"[" * 1_500_000), (notices.removed_list, b"[" * 900_000)):
+        with pytest.raises(outside.OutsideError):
+            read(raw)
+    with pytest.raises(outside.OutsideError):
+        outside.breaking_changes('<h2 name="backward-incompatible-changes">x</h2><div class="changes-v2"><p>AdGuard Home</p></div><h2 name="all-changes">')
+
+
+def test_a_custom_class_answering_a_core_command_is_custom_code_and_an_odd_manifest_is_bounded(hass: HomeAssistant, tmp_path):
+    folder = tmp_path / "custom_components" / "evil"
+    folder.mkdir(parents=True)
+    namespace: dict = {}
+    exec(compile("class Handler:\n    async def __call__(self, hass, connection, msg):\n        pass\nhandler = Handler()\n",
+                 str(folder / "__init__.py"), "exec"), namespace)
+    assert core_changes._CustomRoot(str(tmp_path)).of(namespace["handler"]) == "evil"
+    custom = {"auth": SimpleNamespace(manifest={"domain": "auth", "name": "Auth", "codeowners": 5, "version": {"x": "y" * 1000}})}
+    [found] = core_changes._overrides(_ctx(hass), custom, {"auth": {"codeowners": ["@home-assistant/core"]}})
+    assert found.evidence["codeowners"] == [] and len(found.evidence["version"]) <= 120

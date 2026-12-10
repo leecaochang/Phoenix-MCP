@@ -62,6 +62,7 @@ MAX_UNUSED_SHOWN = 10
 # Each pattern reads a line in time proportional to its length, so no line, however long, holds
 # the scan: a scheme starts only where a word does, and a value is trimmed outside the pattern.
 _KEY_LINE = re.compile(r"""^\s*(?:-\s+)?["']?([A-Za-z_][\w-]*)["']?\s*:(.*)$""")
+_INLINE_PAIR = re.compile(r"""[{,]\s*["']?([A-Za-z_][\w-]*)["']?\s*:([^,{}]*)""")
 _URL_CREDENTIALS = re.compile(r"""(?<![A-Za-z0-9+.-])[A-Za-z][A-Za-z0-9+.-]*://[^\s/@:'"{}]+:[^\s/@'"{}]+@""")
 # Where a comment starts: whitespace, then #.
 _COMMENT = re.compile(r"\s#")
@@ -144,6 +145,13 @@ def _scan_text(text: str, spots: FileSecrets) -> bool:
         if match and match.group(1).lower() in SECRET_KEYS and _literal(match.group(2).strip()):
             spots.keys.append(f"{number} {match.group(1)}")
             spots.key_lines.append(f"{number} {line.strip()}")
+        elif "{" in line or "," in line:
+            # A mapping written on one line holds its keys after a brace or a comma.
+            inline = next((pair.group(1) for pair in _INLINE_PAIR.finditer(line)
+                           if pair.group(1).lower() in SECRET_KEYS and _literal(pair.group(2).strip())), None)
+            if inline is not None:
+                spots.keys.append(f"{number} {inline}")
+                spots.key_lines.append(f"{number} {line.strip()}")
         if "!secret" not in line and _URL_CREDENTIALS.search(line):
             spots.urls.append(str(number))
             spots.url_lines.append(f"{number} {line.strip()}")

@@ -17,11 +17,9 @@ from ..const import HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL
 from ..edition import EDITION
 from ..redaction import mask_addresses_in
 from ..request_authority import acting_model_at_home
-from ..policy_engine import (
-    Permission, resolve_config_entry_registry_access, resolve_device_registry_access, resolve_registry_access,
-)
 from ..tool_common import _tool_error, _tool_success
 from ..tools.discovery import _repair_ref
+from .context import hidden_now
 from .findings import model_params
 from .fixes import FIX_KINDS, SECURITY_ACTIONS, security_call
 from .security import masked
@@ -136,18 +134,6 @@ def _runs_at_home() -> bool:
     return acting_model_at_home()
 
 
-def _hidden_since(finding: dict[str, Any], access_key: HealthGrantKey, hass: HomeAssistant) -> bool:
-    """Whether a guardrail has hidden the finding's object since the scan; an object that is gone has none."""
-    object_id = str(finding.get("object_id") or "")
-    if finding.get("object_kind") == "entity":
-        return resolve_registry_access(object_id, access_key, hass) is Permission.NO_ACCESS
-    if finding.get("object_kind") == "device":
-        return resolve_device_registry_access(object_id, access_key, hass) is Permission.NO_ACCESS
-    if finding.get("object_kind") == "entry":
-        return resolve_config_entry_registry_access(object_id, access_key, hass) is Permission.NO_ACCESS
-    return False
-
-
 async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: HomeAssistant,
                           data: Any) -> tuple[dict, Outcome, str]:
     """One finding of the stored report as this grant may see it, or not found."""
@@ -155,7 +141,7 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
     scan = data.health_store.last_scan
     finding = next((item for item in (scan or {}).get("findings", [])
                     if isinstance(ref, str) and item.get("ref") == ref), None)
-    if finding is None or finding.get("agent_hidden") or _hidden_since(finding, access_key, hass):
+    if finding is None or finding.get("agent_hidden") or hidden_now(finding, access_key, hass):
         return _tool_error("No finding with this ref in the current scan."), "not_found", HEALTH_FINDING_TOOL
     body = {key: value for key, value in finding.items() if key not in _HIDDEN_KEYS}
     if isinstance(body.get("params"), dict):

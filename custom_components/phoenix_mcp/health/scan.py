@@ -31,7 +31,7 @@ from ..tool_dispatch import _dispatch_mcp
 from ..tools.discovery import _repair_ref
 from . import sections
 from .control import PROBLEMS as CONTROL_PROBLEMS, control_map
-from .context import ScanContext
+from .context import ScanContext, hidden_now
 from .findings import Finding
 from .fixes import FIX_KINDS
 from .language import scan_language
@@ -44,8 +44,6 @@ _LOGGER = logging.getLogger(__name__)
 
 # Sections that read through tools as the grant, not only through registries and states.
 _CALLING_SECTIONS = frozenset({"logs", "references"})
-# Sections with a tool read that was refused or unreadable, kept in ScanContext.shared.
-_UNREAD = "unread_sections"
 SECTION_ORDER = (
     "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
     "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
@@ -138,8 +136,7 @@ def _caller(ctx: ScanContext, section: str) -> Callable[[str, dict], Awaitable[d
             except (KeyError, IndexError, TypeError, ValueError):
                 body = None
         if not isinstance(body, dict):
-            ctx.cover(section).not_checked += 1
-            ctx.shared.setdefault(_UNREAD, set()).add(section)
+            ctx.could_not_check(section)
             return {}
         return body
 
@@ -274,11 +271,13 @@ async def _home_events(ctx: ScanContext) -> dict[str, Any]:
 class SectionCheck(NamedTuple):
     """A re-check of one section: the refs it still finds, and whether it read everything it covers.
 
-    A ref it no longer finds is gone only when ``complete``; otherwise the section could not tell.
+    A ref it no longer finds is gone only when ``complete`` and the section still looks at its object, which
+    ``leaves_out`` denies for one excluded or hidden since; otherwise the section could not tell.
     """
 
     found: frozenset[str]
     complete: bool
+    leaves_out: Callable[[dict[str, Any]], bool] = lambda _finding: False
 
 
 async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, section: str) -> SectionCheck:
@@ -296,6 +295,8 @@ async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, sec
         else:
             found = await (getattr(sections, section)(ctx, _caller(ctx, section)) if section in _CALLING_SECTIONS
                            else getattr(sections, section)(ctx))
+            # What a guardrail hides is judged apart, for the administrator alone.
+            found = [*found, *(finding for finding in await sections.prohibited(ctx) if finding.section == section)]
             _audit_reads(ctx, "health/check", generate_request_id(), {section: ctx.cover(section).to_dict()}, len(found))
             found_refs = frozenset(finding.seal().ref for finding in found)
     except Exception:  # a broken section cannot tell what is gone
@@ -303,7 +304,13 @@ async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, sec
         return SectionCheck(frozenset(), False)
     # Items a section never covers (budget caps, lookups it cannot make) do not count: only a section
     # that ran and a tool read this re-check could not make leave the answer open.
-    return SectionCheck(found_refs, ctx.cover(section).status == "scanned" and section not in ctx.shared.get(_UNREAD, ()))
+    def leaves_out(finding: dict[str, Any]) -> bool:
+        if str(finding.get("problem")).startswith("protected_"):
+            return str(finding.get("object_id")) not in ctx.prohibited
+        return hidden_now(finding, key, hass) or (
+            finding.get("object_kind") == "entity" and ctx.excluded_entity(str(finding.get("object_id"))))
+
+    return SectionCheck(found_refs, ctx.read_everything(section), leaves_out)
 
 
 def merge_partial(scan: dict[str, Any], previous: dict[str, Any] | None) -> dict[str, Any]:

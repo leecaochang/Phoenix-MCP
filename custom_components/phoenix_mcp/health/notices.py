@@ -205,7 +205,7 @@ def removed_list(raw: bytes) -> dict[str, dict[str, Any]]:
     """The removed list by lower-case repository; anything that is not one of its entries is left out."""
     try:
         items = json.loads(raw)
-    except ValueError as err:
+    except (ValueError, RecursionError) as err:
         raise OutsideError("the removed list is not JSON") from err
     if not isinstance(items, list):
         raise OutsideError("the removed list is not a list")

@@ -48,7 +48,7 @@ from ..tools.backup import _backup_to_summary
 from ..tools.discovery import _domain_entries, _repair_ref, _safe_repair_text
 from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
 from ..web_links import web_link
-from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
+from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_get_lovelace_config, async_ws_command
 from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext, writable_by_grant
 from .control import control_map
@@ -1084,6 +1084,7 @@ async def automations(ctx: ScanContext) -> list[Finding]:
     try:
         overview = json.loads(result["content"][0]["text"])
     except (KeyError, IndexError, TypeError, ValueError):
+        ctx.could_not_check("automations")
         overview = {}
     failing: dict[str, dict[str, Any]] = {}
     week = ctx.now - timedelta(days=7)
@@ -1682,16 +1683,18 @@ async def _database_usage(ctx: ScanContext) -> dict[str, Any] | None:
 
     Core 2026.12 keeps a report for an hour. Computing one reads the whole database, so the scan
     waits a bounded time; a report still running when that ends is kept by Core for the next scan.
-    Older Core has no report, and one in the middle of a migration gives none.
+    Older Core has no report, which is not a check missed; one that times out or is refused during a
+    migration is.
     """
     try:
         usage = await async_ws_command(ctx.hass, "recorder/database_usage", {})
         if usage is None:
             async with asyncio.timeout(HEALTH_DATABASE_USAGE_SECONDS):
                 usage = await async_ws_command(ctx.hass, "recorder/database_usage", {"refresh": True})
-    except TimeoutError:
+    except WsCommandNotDispatchedError:  # no such command on this Core
         return None
-    except WsDispatchError:  # no such command on this Core, or a migration is running
+    except (TimeoutError, WsDispatchError):
+        ctx.could_not_check("database")
         return None
     return usage if isinstance(usage, dict) else None
 

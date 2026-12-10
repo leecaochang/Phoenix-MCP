@@ -160,15 +160,17 @@ async def unused(ctx: ScanContext) -> list[Finding]:
                 count_distinct_states, ctx.hass, helpers, start)
         except Exception as exc:  # without history, quiet cannot be told
             log_fail_open(_LOGGER, "the unused helper check did not run because helper history could not be read", exc)
+            ctx.could_not_check(SECTION, len(candidates))
             return []
         candidates = {entity_id: item for entity_id, item in candidates.items()
                       if entity_id.startswith("script.") or changed.get(entity_id, 0) <= 1}
-    ctx.cover(SECTION).checked += len(candidates)
     if not candidates:
         return []
     used = await _referenced(ctx.hass, set(candidates))
     if used is None:
+        ctx.could_not_check(SECTION, len(candidates))
         return []
+    ctx.cover(SECTION).checked += len(candidates)
     findings: list[Finding] = []
     for entity_id, (state, entry) in sorted(candidates.items()):
         if entity_id in used:

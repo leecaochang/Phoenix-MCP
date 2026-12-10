@@ -998,7 +998,7 @@ async def test_a_section_that_always_leaves_items_unchecked_can_still_mark_a_gon
 
     with patch.object(sections, "silent", capped):
         check = await scan_module.check_section(hass, health, health.health.grant_for(admin.id), "silent")
-        assert check == scan_module.SectionCheck(frozenset(), True)
+        assert (check.found, check.complete) == (frozenset(), True)
         assert await health.health.async_check("hf_quiet", admin.id) == "fixed"
     with patch.object(sections, "silent", AsyncMock(side_effect=RuntimeError("broken"))):
         assert (await scan_module.check_section(hass, health, health.health.grant_for(admin.id), "silent")).complete is False

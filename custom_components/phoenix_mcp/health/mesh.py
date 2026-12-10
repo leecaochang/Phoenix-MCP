@@ -256,14 +256,19 @@ def _unmapped(ctx: ScanContext, backend: str, age: int | None) -> Finding:
 
 
 async def _retained(ctx: ScanContext, topic: str) -> Any:
+    """One retained bridge topic, or None when it could not be read, which counts as not checked."""
     try:
         return await radio_backend.async_z2m_retained(ctx.hass, topic)
     except RadioError:
+        ctx.could_not_check(SECTION)
         return None
 
 
 async def _z2m(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapping[str, Any] | None) -> list[Finding]:
     state = await _retained(ctx, "bridge/state")
+    if state is None:
+        # Nothing says the bridge is offline, and nothing says what its other topics are worth.
+        return []
     online = (state.get("state") if isinstance(state, Mapping) else state) == "online"
     if not online:
         # Its retained topics describe the network as it last was; judge none of them.
@@ -337,7 +342,7 @@ async def _lost_routers(ctx: ScanContext, devices: dict[tuple[str, str], Any]) -
     try:
         answer = await radio_backend.async_z2m_request(ctx.hass, "coordinator_check", {}, timeout=COORDINATOR_CHECK_SECONDS)
     except (RadioError, TimeoutError):
-        ctx.cover(SECTION).not_checked += 1
+        ctx.could_not_check(SECTION)
         return []
     ctx.cover(SECTION).checked += 1
     missing = answer.get("missing_routers")
@@ -364,6 +369,7 @@ def _zha(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapping[st
             BACKEND_ZHA, radio_backend.zha_cached_topology(ctx.hass, set(visible)), visible)
     except RadioError:
         _LOGGER.debug("ZHA neighbor tables could not be read", exc_info=True)
+        ctx.could_not_check(SECTION)
         cached = {}
     if cached.get("links"):
         findings.extend(_map_findings(ctx, _by_id(devices), cached, None))
@@ -378,6 +384,7 @@ def _zha(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapping[st
     try:
         times = radio_backend.zha_backup_times(ctx.hass)
     except RadioError:
+        ctx.could_not_check(SECTION)
         return findings
     newest = max(times, default=None)
     if newest is None or ctx.now - newest > timedelta(days=BACKUP_MAX_DAYS):
@@ -475,7 +482,8 @@ async def thread(ctx: ScanContext) -> list[Finding] | None:
         datasets = await radio_backend.async_thread_datasets(hass)
     except RadioError:
         _LOGGER.debug("Thread networks could not be read", exc_info=True)
-        return None
+        ctx.could_not_check(SECTION)
+        return []
     if not datasets and not matter:
         return None
     try:
@@ -483,6 +491,7 @@ async def thread(ctx: ScanContext) -> list[Finding] | None:
     except (RadioError, ImportError):
         # Without mDNS nothing can be said about border routers; judge only the stored networks.
         _LOGGER.debug("Thread border routers could not be read", exc_info=True)
+        ctx.could_not_check(SECTION)
         routers = []
     ctx.cover(SECTION).checked += len(datasets) + len(routers)
     return analyze_thread(datasets, routers, matter=matter)
@@ -560,15 +569,17 @@ async def matter(ctx: ScanContext) -> list[Finding] | None:
     devices = _matter_devices(ctx)
     if not devices:
         return None
-    ctx.cover(SECTION).checked += len(devices)
     try:
         topology = await matter_radio.async_topology(hass)
     except matter_radio.TopologyUnsupported:
         # An older Home Assistant or Matter Server keeps no map; there is nothing more to judge.
+        ctx.cover(SECTION).checked += len(devices)
         return []
     except matter_radio.MatterReadError:
         _LOGGER.debug("Matter network map could not be read", exc_info=True)
+        ctx.could_not_check(SECTION, len(devices))
         return []
+    ctx.cover(SECTION).checked += len(devices)
     taken = topology.get("collected_at")
     mapped = any(isinstance(node, Mapping) and node.get("kind") == "matter" for node in topology.get("nodes") or [])
     if not mapped or not isinstance(taken, (int, float)) or taken <= 0:

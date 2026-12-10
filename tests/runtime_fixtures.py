@@ -937,3 +937,14 @@ async def with_expected_hash(hass, tool: str, args: dict) -> dict:
         return args
     expected = await current_content_hash(hass, tool, args)
     return args if expected is None else {**args, "expected_hash": expected}
+
+
+def with_health_reads(ctx: SimpleNamespace) -> SimpleNamespace:
+    """A stand-in scan context that records a failed read as the real one does."""
+    from custom_components.phoenix_mcp.health.context import ScanContext
+
+    if not hasattr(ctx, "shared"):
+        ctx.shared = {}
+    ctx.could_not_check = lambda section, count=1: ScanContext.could_not_check(ctx, section, count)
+    ctx.read_everything = lambda section: ScanContext.read_everything(ctx, section)
+    return ctx
