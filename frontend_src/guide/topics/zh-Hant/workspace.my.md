@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.my", "title": "我的工作區", "order": 70, "keywords": ["收藏", "個人", "自訂佈局"], "sectionKeywords": { "adding": ["新增到我的工作區", "複製"], "removing": ["關閉", "移除"], "scrolling": ["縱向捲動", "更高"], "chat": ["agent chat", "停駐", "浮動 agent chat"], "phones": ["手機"] } }
 ---
-{{label:workspace.myWorkspace}}會彙整你在其他工作區中最常用的視窗。它一開始是空的。要在你新增視窗之前不在工具列上顯示它的按鈕，請開啟[{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my)。
+{{label:workspace.myWorkspace}}會彙整你在其他工作區中最常用的視窗。它一開始是空的。要在你新增視窗之前不在工具列上顯示它的按鈕，請啟用[{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my)。
 
 相關：[使用視窗](guide:topic.windows)
 
@@ -19,11 +19,11 @@
 
 ## {{label:workspace.verticalScrolling}} {#scrolling}
 
-讓工作區變高並可捲動。預設為關閉。關閉時，視窗會共用螢幕高度。
+讓工作區變高並可捲動。預設為關閉。停用時，視窗會共用螢幕高度。
 
-可在此處任一視窗的選單中開啟它。開啟後，每個視窗會恢復上次開啟捲動時的高度，沒有記錄的視窗則至少達到其預設高度。
+可在此處任一視窗的選單中啟用它。啟用後，每個視窗會恢復上次啟用捲動時的高度，沒有記錄的視窗則至少達到其預設高度。
 
-開啟後，拖曳視窗下方的邊框即可將它調高。
+啟用後，拖曳視窗下方的邊框即可將它調高。
 
 ## {{label:agentchat.title}} {#chat}
 

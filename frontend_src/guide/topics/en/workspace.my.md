@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.my", "title": "My Workspace", "order": 70, "keywords": ["favorites", "personal", "custom layout"], "sectionKeywords": { "adding": ["add to my workspace", "copy"], "removing": ["close", "remove"], "scrolling": ["vertical scrolling", "taller"], "chat": ["agent chat", "dock", "float agent chat"], "phones": ["mobile"] }, "covers": ["frontend_src/shell/Shell.tsx", "frontend_src/shell/workspaces.tsx", "frontend_src/shell/chatDock.tsx"] }
 ---
-{{label:workspace.myWorkspace}} gathers the windows you use most from the other workspaces. It starts empty. To keep its button off the toolbar until you add a window, turn on [{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my).
+{{label:workspace.myWorkspace}} gathers the windows you use most from the other workspaces. It starts empty. To keep its button off the toolbar until you add a window, enable [{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my).
 
 Related: [Working with Windows](guide:topic.windows)
 
@@ -21,7 +21,7 @@ Select **{{label:workspace.saveMyDefault}}** here to keep the arrangement and it
 
 Lets the workspace grow taller and scroll. Off by default. While it's off, the windows share the screen's height.
 
-Turn it on from any window's menu here. Each window gets back its height from the last time scrolling was on, or at least its default height if it has none.
+Enable it from any window's menu here. Each window gets back its height from the last time scrolling was on, or at least its default height if it has none.
 
 With it on, drag the border under a window to make it taller.
 

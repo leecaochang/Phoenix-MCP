@@ -13,13 +13,13 @@ Related: [Which one to use](guide:topic.homeAssistantFeatures)
 
 ## {{label:settings.voiceCard}} {#voice-agent}
 
-Makes Phoenix a Home Assistant conversation agent: an entity named Phoenix MCP. The entity exists only while the {{label:settings.voiceCard}} is turned on and you've set the access key, account, and model.
+Makes Phoenix a Home Assistant conversation agent: an entity named Phoenix MCP. The entity exists only while the {{label:settings.voiceCard}} is enabled and you've set the access key, account, and model.
 
-If you turn off the agent or clear the access key, account, or model, Phoenix removes the entity. You lose any changes you made to it in Home Assistant.
+If you disable the agent or clear the access key, account, or model, Phoenix removes the entity. You lose any changes you made to it in Home Assistant.
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
-Turns the agent on. Off by default. Turning it off also removes the voice assistant Phoenix created. To keep the agent and remove only the assistant, turn off **{{label:settings.voiceAssistSetup}}** instead.
+Adds the agent to Home Assistant. Off by default. Disabling it also removes the voice assistant Phoenix created. To keep the agent and remove only the assistant, disable **{{label:settings.voiceAssistSetup}}** instead.
 
 While the {{label:settings.killSwitchCard}} is on, Phoenix keeps the agent, but it only replies that it's unavailable.
 
@@ -27,19 +27,19 @@ While the {{label:settings.killSwitchCard}} is on, Phoenix keeps the agent, but 
 
 Creates a voice assistant named Phoenix MCP that uses this agent and Home Assistant's default speech-to-text and text-to-speech. This switch is available once the agent is fully set up.
 
-Turning it off removes the assistant. Home Assistant always keeps at least one assistant. If Phoenix's assistant is the only one, it stays, but Phoenix stops managing it.
+Disabling it removes the assistant. Home Assistant always keeps at least one assistant. If Phoenix's assistant is the only one, it stays, but Phoenix stops managing it.
 
 If you clear the access key, account, or model, Phoenix also removes its assistant. Revoking the key does the same. If that assistant is the only one, Home Assistant keeps it, and Phoenix shows no notice. After you add another assistant, remove this one in Home Assistant.
 
 ### {{label:settings.voicePreferredLabel}} {#voice-preferred}
 
-Makes Phoenix's assistant the one Home Assistant uses by default. Turning it off hands that role to the first assistant in Home Assistant's list, which might not be the one you used before.
+Makes Phoenix's assistant the one Home Assistant uses by default. Disabling it hands that role to the first assistant in Home Assistant's list, which might not be the one you used before.
 
 ### {{label:settings.accessKey}} {#voice-access-key}
 
 The access key that decides what the agent can do. The list shows only active keys and updates when you create or revoke a key. If the selected key is revoked or expires, Phoenix clears the selection.
 
-Selecting another key, or turning the agent off, also stops a conversation still running with the old key.
+Selecting another key, or disabling the agent, also stops a conversation still running with the old key.
 
 With a {{label:personas.home_companion.label}} key, the companion handles conversations, and Phoenix hides {{label:routing.enableVoice}}.
 
@@ -87,7 +87,7 @@ Gives Home Assistant an entity named Phoenix MCP Data Generation, which automati
 
 ### {{label:settings.aiTaskEnableLabel}} {#ai-task-enable}
 
-Turns the entity on. Off by default. The entity exists only while the access key, account, and model are all set.
+Adds the entity to Home Assistant. Off by default. The entity exists only while the access key, account, and model are all set.
 
 If you clear any of them, Phoenix removes the entity, and any changes you made to it in Home Assistant are lost.
 
@@ -95,7 +95,7 @@ If you clear any of them, Phoenix removes the entity, and any changes you made t
 
 Makes Phoenix's entity Home Assistant's default for data generation tasks. This replaces any current default straight away, without asking. {{label:help.title}} shows which one it replaces.
 
-Turning it off leaves Home Assistant with no default. The previous default isn't restored.
+Disabling it leaves Home Assistant with no default. The previous default isn't restored.
 
 ### {{label:settings.accessKey}} {#ai-task-access-key}
 
@@ -139,13 +139,13 @@ Related: [Image generation tasks](guide:topic.homeAssistantPictures#image-tasks)
 
 ### {{label:settings.aiImageEnableLabel}} {#ai-image-enable}
 
-Turns the entity on. Off by default. The entity exists only while the access key, account, and model are all set.
+Adds the entity to Home Assistant. Off by default. The entity exists only while the access key, account, and model are all set.
 
 If you clear any of them, or revoke the key, Phoenix removes the entity, and any changes you made to it in Home Assistant are lost. While the {{label:settings.killSwitchCard}} is on, the entity is unavailable.
 
 ### {{label:settings.aiImageDefaultLabel}} {#ai-image-default}
 
-Makes Phoenix's entity Home Assistant's default for image generation tasks. This replaces any current default straight away. Turning it off leaves Home Assistant with no default.
+Makes Phoenix's entity Home Assistant's default for image generation tasks. This replaces any current default straight away. Disabling it leaves Home Assistant with no default.
 
 ### {{label:settings.accessKey}} {#ai-image-access-key}
 
@@ -179,13 +179,13 @@ A person who starts an Evaluate action needs control of the Decisions entity, ev
 
 ### {{label:settings.aiDecisionsEnableLabel}} {#ai-decisions-enable}
 
-Turns the entity on. Off by default. The entity exists only while this is on and an access key is chosen.
+Adds the entity to Home Assistant. Off by default. The entity exists only while this is on and an access key is chosen.
 
-Revoking the access key or removing the decision provider turns this off and removes the entity. Any changes you made to it in Home Assistant are lost.
+Revoking the access key or removing the decision provider disables this and removes the entity. Any changes you made to it in Home Assistant are lost.
 
 ### {{label:settings.aiDecisionsDefaultLabel}} {#ai-decisions-default}
 
-Makes this entity the default in Home Assistant for Evaluate actions that name no entity. It replaces any current default straight away. Turning it off leaves Home Assistant with no default.
+Makes this entity the default in Home Assistant for Evaluate actions that name no entity. It replaces any current default straight away. Disabling it leaves Home Assistant with no default.
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 

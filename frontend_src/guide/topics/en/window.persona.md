@@ -53,7 +53,7 @@ It can control lights, fans, switches, toggle helpers, climate, covers, valves, 
 
 It can read binary sensors, weather, calendars, and the sun, plus temperature, humidity, light, power, energy, and battery sensors. It can't change those, even with {{label:perms.letterGreen}}. It can't reach anything else, so the tree shows {{label:perms.stateNoAccess}} there.
 
-In {{label:agentchat.title}}, this persona uses the account chosen there. Everywhere else, it uses the account and model of the {{label:settings.voiceCard}}. It can't use {{label:accessKeys.passThroughMode}} or {{label:accessKeys.announceAllLabel}}, so when you select it, Phoenix turns both off and tells you. If you change a capability, the persona stays {{label:personas.home_companion.label}}.
+In {{label:agentchat.title}}, this persona uses the account chosen there. Everywhere else, it uses the account and model of the {{label:settings.voiceCard}}. It can't use {{label:accessKeys.passThroughMode}} or {{label:accessKeys.announceAllLabel}}, so when you select it, Phoenix disables both and tells you. If you change a capability, the persona stays {{label:personas.home_companion.label}}.
 
 ## Personas in Phoenix MCP Pro {{pro}} {#pro}
 

@@ -1,7 +1,7 @@
 ---
 { "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "hide-empty-my": ["工具列", "我的工作區", "空"], "language": ["翻譯", "地區設定"], "theme": ["深色模式", "淺色模式"], "color-theme": ["色彩", "調色盤", "外觀", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["預設"], "inject": ["護欄按鈕", "菱形"], "about": ["版本"] } }
 ---
-選擇面板的語言和主題，開啟或關閉選用功能，並查看你的版本。
+選擇面板的語言和主題，啟用或停用選用功能，並查看你的版本。
 
 ## {{label:settings.languageLabel}} {#language}
 
@@ -31,9 +31,9 @@
 
 ## {{label:settings.presetsLabel}} {#presets}
 
-預設會儲存存取金鑰的整套設定，讓你可以切換金鑰的設定。開啟預設會給每個金鑰一個起始預設，並在{{label:shell.tabAccessKeys}}中顯示{{label:accessKeys.cardPresets}}視窗。預設為關閉。
+預設會儲存存取金鑰的整套設定，讓你可以切換金鑰的設定。啟用預設會給每個金鑰一個起始預設，並在{{label:shell.tabAccessKeys}}中顯示{{label:accessKeys.cardPresets}}視窗。預設為關閉。
 
-每個金鑰最多可以儲存 8 個預設。關閉預設會隱藏它們，但不會刪除它們。
+每個金鑰最多可以儲存 8 個預設。停用預設會隱藏它們，但不會刪除它們。
 
 相關：[存取金鑰](guide:workspace.accessKeys)
 
@@ -43,7 +43,7 @@
 
 按鈕是一個菱形，和側邊欄中的 Phoenix 圖示一樣。項目沒有自己的護欄時，它只顯示輪廓；有自己的護欄時，它以該護欄的顏色填滿。選擇它會開啟一個列出五種護欄的小視窗。視窗中有一行說明{{label:rules.modeInherit}}會套用什麼。
 
-變更會在頁面下次完整載入時生效。如果按鈕在某個頁面上失敗，它們會關閉直到頁面重新載入，但設定仍保持開啟。
+變更會在頁面下次完整載入時生效。如果按鈕在某個頁面上失敗，它們會停用直到頁面重新載入，但設定仍保持開啟。
 
 相關：[{{label:workspace.guardrails}}](guide:window.guardrails)
 

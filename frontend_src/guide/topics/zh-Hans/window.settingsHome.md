@@ -13,13 +13,13 @@
 
 ## {{label:settings.voiceCard}} {#voice-agent}
 
-让 Phoenix 成为 Home Assistant 的对话智能体：一个名为 Phoenix MCP 的实体。只有在{{label:settings.voiceCard}}开启，且访问密钥、账户和模型都设置好时，这个实体才存在。
+让 Phoenix 成为 Home Assistant 的对话智能体：一个名为 Phoenix MCP 的实体。只有在{{label:settings.voiceCard}}启用，且访问密钥、账户和模型都设置好时，这个实体才存在。
 
-如果你关闭智能体，或清除访问密钥、账户或模型，Phoenix 会移除实体。你在 Home Assistant 中对它所做的任何更改都会丢失。
+如果你禁用智能体，或清除访问密钥、账户或模型，Phoenix 会移除实体。你在 Home Assistant 中对它所做的任何更改都会丢失。
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
-开启智能体。默认关闭。关闭它还会移除 Phoenix 创建的语音助手。若要保留智能体而只移除助手，请改为关闭 **{{label:settings.voiceAssistSetup}}**。
+将智能体添加到 Home Assistant。默认关闭。禁用它还会移除 Phoenix 创建的语音助手。若要保留智能体而只移除助手，请改为禁用 **{{label:settings.voiceAssistSetup}}**。
 
 {{label:settings.killSwitchCard}}开启时，智能体仍会保留，但只会回复它不可用。
 
@@ -27,19 +27,19 @@
 
 创建一个名为 Phoenix MCP 的语音助手，使用此智能体，并采用 Home Assistant 默认的语音转文字和文字转语音。智能体完全设置好后可用。
 
-关闭它会删除助手。Home Assistant 始终保留至少一个助手，因此如果它是唯一的助手，它会保留，但 Phoenix 会停止管理它。
+禁用它会删除助手。Home Assistant 始终保留至少一个助手，因此如果它是唯一的助手，它会保留，但 Phoenix 会停止管理它。
 
 如果你清除访问密钥、账户或模型，或吊销密钥，Phoenix 也会移除其助手。当它是唯一助手时，Home Assistant 会保留它，Phoenix 不会显示通知。添加另一个助手后，请在 Home Assistant 中移除它。
 
 ### {{label:settings.voicePreferredLabel}} {#voice-preferred}
 
-让 Phoenix 的助手成为 Home Assistant 默认使用的助手。关闭它会把这个角色交给 Home Assistant 列表中的第一个助手，它可能不是你之前使用的那个。
+让 Phoenix 的助手成为 Home Assistant 默认使用的助手。禁用它会把这个角色交给 Home Assistant 列表中的第一个助手，它可能不是你之前使用的那个。
 
 ### {{label:settings.accessKey}} {#voice-access-key}
 
 决定智能体可以做什么的访问密钥。你只能选择有效的密钥。创建或吊销密钥后，列表会随之更新。如果密钥被吊销或过期，它会在此处被清除。
 
-选择其他密钥或关闭智能体，也会停止仍在使用旧密钥运行的对话。
+选择其他密钥或禁用智能体，也会停止仍在使用旧密钥运行的对话。
 
 {{label:personas.home_companion.label}} 密钥会把对话交给 Home Companion 处理，并隐藏{{label:routing.enableVoice}}。
 
@@ -87,7 +87,7 @@
 
 ### {{label:settings.aiTaskEnableLabel}} {#ai-task-enable}
 
-开启实体。默认关闭。只有当访问密钥、账户和模型都已设置时，实体才会存在。
+将实体添加到 Home Assistant。默认关闭。只有当访问密钥、账户和模型都已设置时，实体才会存在。
 
 如果你清除了其中任何一项，Phoenix 会移除实体，你在 Home Assistant 中对它所做的任何更改都会丢失。
 
@@ -95,7 +95,7 @@
 
 让 Phoenix 的实体成为 Home Assistant 数据生成任务的默认实体。这会立即替换任何当前默认项，无需询问。{{label:help.title}}会显示它替换了哪一个。
 
-关闭它会让 Home Assistant 没有默认项。之前的默认项不会恢复。
+禁用它会让 Home Assistant 没有默认项。之前的默认项不会恢复。
 
 ### {{label:settings.accessKey}} {#ai-task-access-key}
 
@@ -139,13 +139,13 @@
 
 ### {{label:settings.aiImageEnableLabel}} {#ai-image-enable}
 
-开启实体。默认关闭。只有当访问密钥、账户和模型都已设置时，实体才会存在。
+将实体添加到 Home Assistant。默认关闭。只有当访问密钥、账户和模型都已设置时，实体才会存在。
 
 如果你清除了其中任何一项，或吊销密钥，Phoenix 会移除实体，你在 Home Assistant 中对它所做的任何更改都会丢失。{{label:settings.killSwitchCard}}开启时，实体不可用。
 
 ### {{label:settings.aiImageDefaultLabel}} {#ai-image-default}
 
-让 Phoenix 的实体成为 Home Assistant 图像生成任务的默认实体。这会立即替换任何当前默认项。关闭它会让 Home Assistant 没有默认项。
+让 Phoenix 的实体成为 Home Assistant 图像生成任务的默认实体。这会立即替换任何当前默认项。禁用它会让 Home Assistant 没有默认项。
 
 ### {{label:settings.accessKey}} {#ai-image-access-key}
 
@@ -179,13 +179,13 @@
 
 ### {{label:settings.aiDecisionsEnableLabel}} {#ai-decisions-enable}
 
-打开此实体。默认关闭。只有在此开关打开且已选择访问密钥时，实体才存在。
+将实体添加到 Home Assistant。默认关闭。只有在此开关启用且已选择访问密钥时，实体才存在。
 
-撤销访问密钥或移除决策提供商会关闭此功能并移除实体，你在 Home Assistant 中对它所做的更改也会丢失。
+撤销访问密钥或移除决策提供商会禁用此功能并移除实体，你在 Home Assistant 中对它所做的更改也会丢失。
 
 ### {{label:settings.aiDecisionsDefaultLabel}} {#ai-decisions-default}
 
-将其设为 Home Assistant 中未指定实体的“评估”操作的默认实体，并立即替换当前默认实体。关闭它会让 Home Assistant 没有默认项。
+将其设为 Home Assistant 中未指定实体的“评估”操作的默认实体，并立即替换当前默认实体。禁用它会让 Home Assistant 没有默认项。
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 

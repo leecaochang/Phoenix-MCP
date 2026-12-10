@@ -402,6 +402,29 @@ class TestTraceScopeAndScripts:
         body = _json(content)
         assert (body["domain"], body["script_id"], body["count"]) == ("script", "porch_lights", 1)
 
+    async def test_runs_from_before_and_after_a_restart_list_newest_first(self, hass):
+        """A restored run stores its start as text and a live one as a datetime; both lists sort them by time."""
+        import json
+
+        from homeassistant.components.trace.const import DATA_TRACE
+        from homeassistant.components.trace.models import RestoredTrace
+        from homeassistant.helpers.json import JSONEncoder
+
+        await self._setup(hass)
+        await hass.services.async_call("script", "porch_lights", blocking=True)
+        runs = hass.data[DATA_TRACE]["script.porch_lights"].runs
+        before_id, live = next(iter(runs.items()))
+        runs[before_id] = RestoredTrace(json.loads(json.dumps(live.as_dict(), cls=JSONEncoder)))
+        await hass.services.async_call("script", "porch_lights", blocking=True)
+        after_id = next(run_id for run_id in runs if run_id != before_id)
+
+        content, outcome, _ = await _call("get_automation_traces", {"automation_id": "script.porch_lights"}, self._key(), hass)
+        assert outcome == "allowed"
+        assert [run["run_id"] for run in _json(content)["traces"]] == [after_id, before_id]
+        overview = _json((await _call("get_automation_traces", {}, self._key(), hass))[0])
+        row = next(item for item in overview["items"] if item["entity_id"] == "script.porch_lights")
+        assert row["last"]["run_id"] == after_id
+
     async def test_never_run_and_disabled_automations_explain_an_empty_list(self, hass):
         await self._setup(hass)
         body = _json((await _call("get_automation_traces", {"automation_id": "automation.porch_watch"}, self._key(), hass))[0])

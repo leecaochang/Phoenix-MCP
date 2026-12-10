@@ -53,8 +53,8 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `pass_through` | boolean | 參見[直通模式](guide:topic.passThrough)。 |
 | `use_assist_exposure` | boolean | 僅在 `pass_through` 為 `true` 時出現。 |
 | `announce_all_tools` | boolean | |
-| `confirm_inline_wait_seconds` | integer | 關閉時為 `0`。 |
-| `rate_limit_requests` | integer | 每分鐘請求數。`0` 會關閉速率限制。 |
+| `confirm_inline_wait_seconds` | integer | 停用時為 `0`。 |
+| `rate_limit_requests` | integer | 每分鐘請求數。`0` 會停用速率限制。 |
 | `rate_limit_burst` | integer | 每秒請求數。 |
 | `persona` | string | 角色標籤。 |
 | `notes` | string 或 null | 給智慧體的備註。 |
@@ -123,11 +123,11 @@ Pro 新增 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 | `confirm_pass_through` | boolean | 當 `pass_through` 為 `true` 時必須為 `true`。 |
 | `use_assist_exposure` | boolean | 預設 `false`。僅在 `pass_through` 為 `true` 時保留。 |
 | `expires_at` | string | 選填。未來的 ISO 8601 時間。沒有時區時，Phoenix 依 Home Assistant 的本地時間讀取，並以 UTC 儲存。省略該欄位表示無有效期；`null` 會被拒絕。 |
-| `rate_limit_requests` | integer | 0 到 100000（預設 60）。設為 0 可關閉速率限制。 |
+| `rate_limit_requests` | integer | 0 到 100000（預設 60）。設為 0 可停用速率限制。 |
 | `rate_limit_burst` | integer | 0 到 100000（預設 10）。當 `rate_limit_requests` 為 0 時存為 0。 |
 | `oauth_enabled` | boolean | 預設 `false`。`true` 還會開啟金鑰的登入時段。 |
 
-建立會拒絕其他任何欄位。新金鑰從角色 `custom`、每項能力 `deny`、空權限樹、`confirm_inline_wait_seconds` 為 0、`announce_all_tools` 關閉開始。之後用 [PATCH](guide:#key-change) 設定其餘內容。
+建立會拒絕其他任何欄位。新金鑰從角色 `custom`、每項能力 `deny`、空權限樹、`confirm_inline_wait_seconds` 為 0、`announce_all_tools` 停用開始。之後用 [PATCH](guide:#key-change) 設定其餘內容。
 
 回應為 `201`，包含新記錄以及 `access_key`，即金鑰本身：`phx_` 後接 64 個字元。Phoenix 僅在此回應中顯示它，請立即儲存。
 
@@ -158,23 +158,23 @@ Pro 新增 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 | 欄位 | 類型 | 說明 |
 |---|---|---|
 | `name` | string | 與建立時相同的規則，並與每個其他有效金鑰比較。 |
-| `pass_through` | boolean | 對已關閉該選項的金鑰開啟它，還需要 `confirm_pass_through: true`。 |
+| `pass_through` | boolean | 對已停用該選項的金鑰啟用它，還需要 `confirm_pass_through: true`。 |
 | `confirm_pass_through` | boolean | 參見 `pass_through`。 |
-| `use_assist_exposure` | boolean | 僅當金鑰最終開啟 `pass_through` 時允許。 |
+| `use_assist_exposure` | boolean | 僅當金鑰最終啟用 `pass_through` 時允許。 |
 | `announce_all_tools` | boolean | |
 | `confirm_inline_wait_seconds` | integer | 0（關閉）或 30 到 180。 |
 | `rate_limit_requests` | integer | 0 到 100000。設為 0 也會把 `rate_limit_burst` 設為 0。 |
 | `rate_limit_burst` | integer | 0 到 100000。 |
 | `persona` | string | 以下之一：`home_companion`、`read_only`、`voice_assistant`、`automation_builder`、`power_user`、`home_admin`、`new_user`、`dashboard_designer`、`maintenance`、`esphome`、`custom`。 |
 | `notes` | string 或 null | 最多 2000 個字元，在行尾變成 LF 並去除首尾空白之後。控制字元、雙向覆寫字元和標籤字元會被拒絕。`null` 或 `""` 會清除備註。 |
-| `oauth_enabled` | boolean | 開啟它會開啟登入時段。關閉它會結束該金鑰的每個 OAuth 登入，並取消這些登入排隊的核准，原因為 `oauth_turned_off`。 |
+| `oauth_enabled` | boolean | 啟用它會開啟登入時段。停用它會結束該金鑰的每個 OAuth 登入，並取消這些登入排隊的核准，原因為 `oauth_turned_off`。 |
 | `cap_*` | string | 任意[能力欄位](guide:#capability-fields)：`deny`、`allow` 或 `confirm`。 |
 
 PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更。
 
 `persona` 設定金鑰的角色標籤，但不變更任何能力。如果同一請求還傳送了能力欄位，Phoenix 會依最終的能力設定標籤：使用完全相符的角色，否則為 `custom`。如果請求指定 `custom`，標籤保持為 `custom`。`home_companion` 金鑰保留其標籤。
 
-角色為 `home_companion` 的金鑰一律關閉 `pass_through` 和 `announce_all_tools`。要求開啟其中任一都會被拒絕。
+角色為 `home_companion` 的金鑰一律停用 `pass_through` 和 `announce_all_tools`。要求啟用其中任一都會被拒絕。
 
 重新命名金鑰會變更其感測器和裝置在 Home Assistant 中的顯示名稱。它們的實體 ID 保持不變。
 
@@ -186,16 +186,16 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 | 400 | `invalid_request` | `adminError.accessKeyNameLengthPattern` | `name` 違反命名規則。`message_params` 給出 `min` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.accessKeyNameTaken` | 另一個有效金鑰已使用此名稱。 |
 | 400 | `invalid_request` | `adminError.booleanRequired` | 某個布林欄位使用了其他類型。`message_params` 指明 `field`。 |
-| 400 | `invalid_request` | `adminError.passThroughConfirmationRequired` | `pass_through` 開啟但沒有 `confirm_pass_through: true`。 |
+| 400 | `invalid_request` | `adminError.passThroughConfirmationRequired` | `pass_through` 啟用但沒有 `confirm_pass_through: true`。 |
 | 400 | `invalid_request` | `adminError.assistExposurePassThroughOnly` | 沒有直通模式卻使用了 `use_assist_exposure`。 |
 | 503 | `service_unavailable` | `adminError.oauthKillSwitch` | 緊急停止開關開啟時開啟 `oauth_enabled`。 |
-| 400 | `invalid_request` | `adminError.oauthNoHttps` | 開啟 `oauth_enabled`，但 Home Assistant 沒有 HTTPS 位址。 |
+| 400 | `invalid_request` | `adminError.oauthNoHttps` | 啟用 `oauth_enabled`，但 Home Assistant 沒有 HTTPS 位址。 |
 | 400 | `invalid_request` | `adminError.inlineWaitRange` | `confirm_inline_wait_seconds` 超出範圍。`message_params` 給出 `min` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.integerRequired` | 速率限制不是整數。`message_params` 指明 `field`。 |
 | 400 | `invalid_request` | `adminError.nonNegativeRequired` | 速率限制為負數。`message_params` 指明 `field`。 |
 | 400 | `invalid_request` | `adminError.maximumRequired` | 速率限制超過 100000。`message_params` 給出 `field` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.unknownPersona` | `persona` 不是列出的值之一。 |
-| 400 | `invalid_request` | `adminError.companionSettingRefused` | 請求為{{label:personas.home_companion.label}}金鑰開啟 `pass_through` 或 `announce_all_tools`。 |
+| 400 | `invalid_request` | `adminError.companionSettingRefused` | 請求為{{label:personas.home_companion.label}}金鑰啟用 `pass_through` 或 `announce_all_tools`。 |
 | 400 | `invalid_request` | `adminError.notesString` | `notes` 不是字串或 `null`。 |
 | 400 | `invalid_request` | `adminError.notesTooLong` | `notes` 超過 `max` 個字元。 |
 | 400 | `invalid_request` | `adminError.notesInvalidCharacters` | `notes` 包含被拒絕的字元。 |
@@ -306,9 +306,9 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 | 404 | `not_found` | `adminError.oauthRequestExpired` | 請求已結束、已得到答覆或從未存在。 |
 | 404 | `oauth_busy` | `adminError.oauthBusy` | 僅限 `GET`：該應用程式的位址已有過多等待中的請求，因此此請求從未被保留。應用程式不會得知這一點。 |
 | 400 | `invalid_request` | `adminError.oauthClientNotVerified` | 核准一個應用程式未經驗證的請求。 |
-| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 金鑰不存在或已失效、已關閉 OAuth，或沒有開放的登入時段。 |
+| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 金鑰不存在或已失效、已停用 OAuth，或沒有開放的登入時段。 |
 | 409 | `conflict` | `adminError.oauthSignInLimit` | 金鑰已有 `max` 個登入。 |
-| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已失效或已關閉 OAuth 的金鑰上開啟登入時段。 |
+| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已失效或已停用 OAuth 的金鑰上開啟登入時段。 |
 | 400 | `invalid_request` | `adminError.oauthNoHttps` | 在 Home Assistant 沒有 HTTPS 位址時開啟登入時段。 |
 | 404 | `not_found` | `adminError.oauthSignInNotFound` | 此金鑰沒有使用此 ID 的登入。 |
 | 503 | `service_unavailable` | `adminError.oauthSaveFailed` | 無法移除該登入。 |
@@ -362,7 +362,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 預設會儲存金鑰的設定，以便你之後切回。`{pid}` 是預設的 ID。每個預設端點都傳回金鑰的記錄。
 
-預設預設為關閉。請先開啟 `access_key_presets_enabled` 設定。在此之前，每個預設端點都會在尋找金鑰之前傳回 `403`。
+預設預設為關閉。請先啟用 `access_key_presets_enabled` 設定。在此之前，每個預設端點都會在尋找金鑰之前傳回 `403`。
 
 預設會儲存金鑰的設定：`caps`（每一項能力）、`persona`、`permissions`、`pass_through`、`use_assist_exposure` 和 `announce_all_tools`。它還儲存 `confirm_inline_wait_seconds`、`rate_limit_requests` 和 `rate_limit_burst`，以及自己的 `id`、`name` 和 `created_at`。金鑰的名稱和備註不屬於其中。
 
@@ -372,7 +372,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
-| 403 | `forbidden` | `adminError.presetsDisabled` | `access_key_presets_enabled` 已關閉。 |
+| 403 | `forbidden` | `adminError.presetsDisabled` | `access_key_presets_enabled` 已停用。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有有效金鑰具有此 ID。 |
 
 ### 儲存預設 {#preset-create}
@@ -417,7 +417,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
-| `confirm_pass_through` | boolean | 選填。當預設為已關閉直通模式的金鑰開啟直通模式時，必須為 `true`。 |
+| `confirm_pass_through` | boolean | 選填。當預設為已停用直通模式的金鑰啟用直通模式時，必須為 `true`。 |
 
 在切換到不同預設之前，Phoenix 會把金鑰的目前設定儲存到目前預設中。再次套用目前預設會把金鑰恢復為該預設儲存的狀態。
 
@@ -640,6 +640,7 @@ GET    /api/phoenix-mcp/admin/access-keys/{id}/scope
 - 子裝置的主裝置會出現在子裝置所在的每個域中。
 - `person`、`tag` 和 `zone` 一律存在，即使為空。
 - 實體的 `labels` 包括其裝置的分類。
+- 被 Home Assistant 變成其他類型的開關還有 `converted_to`，列出新實體。每項給出其 `entity_id`、`device_id`、`platform` 和 `area_id`。
 
 ### 解釋一項權限 {#resolve}
 

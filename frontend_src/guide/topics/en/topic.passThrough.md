@@ -3,9 +3,9 @@
 ---
 A pass-through key skips the {{label:accessKeys.permissionsTree}}. It can read and control every entity except Phoenix's own entities and those that [guardrails](guide:workspace.guardrails) restrict. Use it only for an agent you trust with your whole home.
 
-## What it turns on {#allows}
+## What it enables {#allows}
 
-Pass-through also turns on these capabilities. While it's on, each counts as {{label:caps.modeAllow}}, even if you set it to {{label:caps.modeDeny}}, and none offers {{label:caps.modeConfirm}}:
+Pass-through also enables these capabilities. While it's on, each counts as {{label:caps.modeAllow}}, even if you set it to {{label:caps.modeDeny}}, and none offers {{label:caps.modeConfirm}}:
 
 - {{label:caps.cap_config_read.label}}, {{label:caps.cap_template_render.label}}, {{label:caps.cap_search.label}}, and {{label:caps.cap_registry_read.label}}
 - {{label:caps.cap_traces.label}}, {{label:caps.cap_diagnostics.label}}, {{label:caps.cap_broadcast.label}}, and {{label:caps.cap_service_response.label}}
@@ -20,8 +20,8 @@ Locks, alarm panels, covers, and valves still need {{label:caps.cap_physical_con
 
 ## Narrowing it {#limit}
 
-To narrow a pass-through key to what you expose to Assist, turn on **{{label:accessKeys.assistExposureLabel}}** in [{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure). {{label:personas.home_companion.label}} keys can't use pass-through.
+To narrow a pass-through key to what you expose to Assist, enable **{{label:accessKeys.assistExposureLabel}}** in [{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure). {{label:personas.home_companion.label}} keys can't use pass-through.
 
-## Turning it off {#off}
+## Disabling it {#off}
 
 Select **{{label:accessKeys.switchToScoped}}** in the [{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through) window. The key uses its saved tree again. If the tree has no grants, the key can't reach any entities, so grant what the agent still needs in the tree.

@@ -11,7 +11,7 @@ Related: [What the logs record](guide:topic.logRecords)
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-The main switch for both logs. Turning it off stops new entries and grays out the other audit log settings, the {{label:conversations.title}} settings, and the {{label:settings.privacySection}} settings. On by default.
+The main switch for both logs. Disabling it stops new entries and grays out the other audit log settings, the {{label:conversations.title}} settings, and the {{label:settings.privacySection}} settings. On by default.
 
 Phoenix's sensors keep counting, and notifications still arrive.
 
@@ -41,7 +41,7 @@ How many entries the audit log keeps: 100, 1,000, 5,000, or 10,000 (default). Lo
 
 ## {{label:conversations.title}} {#conversation-log}
 
-**{{label:conversations.enable}}** keeps a record of what agents say and do. It covers {{label:agentchat.title}} and voice conversations, {{label:settings.aiTaskCard}}, and the tool calls of MCP clients, Assist, and {{label:personas.home_companion.label}}. Review the recordings in the {{label:workspace.logs}} workspace. Off by default. Turning it off keeps what was already recorded.
+**{{label:conversations.enable}}** keeps a record of what agents say and do. It covers {{label:agentchat.title}} and voice conversations, {{label:settings.aiTaskCard}}, and the tool calls of MCP clients, Assist, and {{label:personas.home_companion.label}}. Review the recordings in the {{label:workspace.logs}} workspace. Off by default. Disabling it keeps what was already recorded.
 
 Recording works only while [logging is on](guide:#log-enable).
 
@@ -75,13 +75,13 @@ When it's off, the audit log hides the caller's IP address, and {{label:conversa
 
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 
-Keeps the info and debug log records of every integration, including debug logging you turn on yourself. Off by default.
+Keeps the info and debug log records of every integration, including debug logging you enable yourself. Off by default.
 
 Agents can read these records only when [{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read) is set to {{label:caps.modeAllow}}, and only for the integrations their key can access. Phoenix removes passwords and other secrets from each record.
 
 Debug logs can still reveal other clients' requests and devices. Set {{label:caps.cap_debug_read.label}} to {{label:caps.modeAllow}} only for keys you trust to see them.
 
-This setting keeps its own newest 1,000 records. A key that raises an integration's log level keeps its records separately, so this setting never pushes them out. Turning this setting off deletes the records that only it kept.
+This setting keeps its own newest 1,000 records. A key that raises an integration's log level keeps its records separately, so this setting never pushes them out. Disabling this setting deletes the records that only it kept.
 
 ## {{label:settings.haNotifications}} {#notifications}
 

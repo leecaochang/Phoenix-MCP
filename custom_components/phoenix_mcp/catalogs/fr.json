@@ -3697,8 +3697,11 @@
       "problemStatisticStateClassRemoved": "L'entité ne tient plus de statistiques",
       "problemStatisticUnitsChanged": "L'unité a changé depuis le début des statistiques",
       "problemStatisticMeanTypeChanged": "La moyenne de l'entité est désormais calculée différemment",
-      "problemAutomationFailing": "A échoué {count} fois cette semaine",
-      "problemAutomationFailingGroup": "A échoué plusieurs fois cette semaine",
+      "problemAutomationFailing": {
+        "one": "A échoué {count} fois cette semaine",
+        "other": "A échoué {count} fois cette semaine"
+      },
+      "problemAutomationFailingGroup": "Ont échoué cette semaine",
       "problemAutomationNeverTriggered": "Jamais déclenchée en {days} jours",
       "problemAutomationNeverTriggeredGroup": "Jamais déclenchée depuis sa création",
       "problemAutomationIdle": "Non déclenchée depuis {days} jours",
@@ -3786,6 +3789,8 @@
       "evidenceBatteryType": "Type de pile",
       "evidenceReleaseNotes": "Notes de version",
       "evidenceLastError": "Dernière erreur",
+      "evidenceFailedIn": "Script en échec",
+      "failedInStep": "L'exécution s'est arrêtée parce que le script <script>{name}</script> a échoué. Corrigez plutôt ce script.",
       "evidenceSamples": "Extrait du journal",
       "evidenceCrashFrames": "Où le plantage s'est produit",
       "evidenceReadings": "Autres mesures de cet appareil",
@@ -3984,7 +3989,10 @@
       "sectionAccess": "Accès et modifications",
       "securityEnableLabel": "Activer la vérification de sécurité",
       "securityTitle": "Sécurité",
-      "problemSigninFailed": "{count} connexions échouées depuis le démarrage de Home Assistant",
+      "problemSigninFailed": {
+        "one": "{count} connexion échouée depuis le démarrage de Home Assistant",
+        "other": "{count} connexions échouées depuis le démarrage de Home Assistant"
+      },
       "problemSigninFailedGroup": "Connexions échouées depuis le démarrage de Home Assistant",
       "problemSigninBansOff": "Home Assistant ne bannit jamais une adresse après des connexions échouées",
       "problemSigninAdminNoMfa": "Cet administrateur se connecte sans authentification multifacteur",

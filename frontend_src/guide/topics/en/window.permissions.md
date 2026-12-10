@@ -60,6 +60,6 @@ Removes every grant from this key after you confirm, so the key loses all entity
 
 ## Pass-through keys {#pass-through}
 
-A pass-through key doesn't use the tree. **{{label:accessKeys.switchToScoped}}** turns the tree back on for it, straight away.
+A pass-through key doesn't use the tree. **{{label:accessKeys.switchToScoped}}** re-enables the tree for it, straight away.
 
 Related: [What pass-through opens](guide:topic.passThrough)

@@ -31,19 +31,19 @@
 
 限制外部应用使用此密钥发送请求的速度。Agent Chat、语音智能体、Assist 和{{label:settings.aiTaskCard}}不受限制。
 
-可以保留默认值（**{{label:accessKeys.rateRequestsShort}}** 60，**{{label:accessKeys.rateBurstShort}}** 10），也可以自行输入。把 **{{label:accessKeys.rateBurstShort}}** 设为 0 可关闭突发限制，把 **{{label:accessKeys.rateRequestsShort}}** 设为 0 可同时关闭两个限制。两者之后都可以更改。
+可以保留默认值（**{{label:accessKeys.rateRequestsShort}}** 60，**{{label:accessKeys.rateBurstShort}}** 10），也可以自行输入。把 **{{label:accessKeys.rateBurstShort}}** 设为 0 可禁用突发限制，把 **{{label:accessKeys.rateRequestsShort}}** 设为 0 可同时禁用两个限制。两者之后都可以更改。
 
 相关：[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
 
 ### {{label:accessKeys.passThroughMode}} {#key-pass-through}
 
-让密钥跳过权限树，从而可以访问除 Phoenix 自身实体以外的所有实体。只对你完全信任的智能体使用。默认关闭。创建前请开启 **{{label:accessKeys.createPtUnderstand}}**。
+让密钥跳过权限树，从而可以访问除 Phoenix 自身实体以外的所有实体。只对你完全信任的智能体使用。默认关闭。创建前请启用 **{{label:accessKeys.createPtUnderstand}}**。
 
 相关：[直通模式会开放什么](guide:topic.passThrough)
 
 ### {{label:oauth.switchLabel}} {#key-oauth}
 
-为无法发送访问密钥的应用（例如 ChatGPT 或 Claude）开启它。该应用改为登录，并使用此密钥。默认关闭。如需稍后开启，请使用[{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in)。
+为无法发送访问密钥的应用（例如 ChatGPT 或 Claude）启用它。该应用改为登录，并使用此密钥。默认关闭。如需稍后启用，请使用[{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in)。
 
 ### 创建密钥之后 {#key-created}
 

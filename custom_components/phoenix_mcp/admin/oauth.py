@@ -280,7 +280,7 @@ class PhoenixAdminAccessKeyOAuthWindowView(PhoenixView):
             return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
         if not access_key.oauth_enabled or not access_key.is_valid():
             return _err(
-                "invalid_request", "Turn on OAuth sign-in for this access key first.", 400, rid,
+                "invalid_request", "Enable OAuth sign-in for this access key first.", 400, rid,
                 key="oauthNotEnabled",
             )
         if configured_public_url(self.hass) is None:

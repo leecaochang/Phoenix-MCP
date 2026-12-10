@@ -1,15 +1,18 @@
-"""What the steps of a script, automation or scene reach, for the guardrails to judge.
+"""What the steps of a script, automation, scene or helper reach, for the guardrails to judge.
 
 Home Assistant runs stored steps itself, past every check a service call makes, so what they reach is
 read from the configuration: when an agent saves it, and when an agent starts the stored item. Every
 step form Home Assistant accepts is read, and a script, automation or scene the steps start is
-followed. What cannot be read is reported, never left out in silence.
+followed. So is a helper entity that drives other devices: a template entity's actions, a generic
+thermostat's or hygrostat's switch, a universal media player's children. What cannot be read is
+reported, never left out in silence.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
+from datetime import timedelta
 import json
 import logging
 from typing import Any
@@ -17,6 +20,7 @@ from typing import Any
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.template import Template
 from homeassistant.util import slugify
 
 from . import yaml_includes
@@ -25,17 +29,17 @@ from .automation_refs import (
     run_time_call_key,
 )
 from .component_guard import require_component
-from .const import SCRIPT_ENTITY_SERVICES, WHOLE_DEVICE_SERVICES
+from .const import NON_ACTUATING_SERVICES, RULE_ALLOW, SCRIPT_ENTITY_SERVICES, WHOLE_DEVICE_SERVICES
 from .esphome_constants import ESPHOME_DOMAIN
 from .policy_engine import (
     esphome_entry_entities, group_member_ids, resolve_esphome_user_service, whole_device_entities,
 )
+from .rules import rules_of
 
 _LOGGER = logging.getLogger(__name__)
 
 # Every script, automation and scene one start may lead to; past it the rest counts as unread.
 _MAX_ITEMS = 200
-_STORED_DOMAINS = ("script", "automation", "scene")
 # The services that take one of these as a target without running it, by the target's domain.
 _DOES_NOT_RUN = {
     "script": frozenset({"script/turn_off", "script/reload", "homeassistant/turn_off", "homeassistant/update_entity"}),
@@ -50,6 +54,76 @@ def runs_steps(domain: str, service: str, entity_id: str) -> bool:
     """Whether this service, given this target, runs the target's stored steps."""
     item = entity_id.split(".", 1)[0]
     return item in _DOES_NOT_RUN and f"{domain}/{service}" not in _DOES_NOT_RUN[item]
+
+
+# Helper integrations whose entity commands other devices as Home Assistant, by platform, and the attribute of
+# the loaded entity that says which (HA-COUPLING POINT: the attributes are Core's own). Groups and Switch as X have members instead (policy_engine.group_member_ids).
+_HELPER_DRIVES = {
+    "template": "_action_scripts",
+    "generic_thermostat": "heater_entity_id",
+    "generic_hygrostat": "_switch_entity_id",
+    "universal": "_children",
+}
+# Unlike a lock's, a helper's own turn services actuate.
+_HELPER_IDLE_SERVICES = NON_ACTUATING_SERVICES - {"homeassistant/turn_on", "homeassistant/turn_off"}
+
+
+def _loaded_entity(hass: HomeAssistant, entity_id: str) -> Any:
+    component = hass.data.get(DATA_INSTANCES, {}).get(entity_id.split(".", 1)[0])
+    return component.get_entity(entity_id) if component is not None else None
+
+
+def _helper_platform(entity: Any) -> str | None:
+    """The helper platform of a loaded entity that can drive others, or None."""
+    platform = getattr(getattr(entity, "platform", None), "platform_name", None)
+    return platform if platform in _HELPER_DRIVES else None
+
+
+def _drives_others(hass: HomeAssistant, entity_id: str) -> bool:
+    """Whether this is a helper entity whose commands are judged by what it drives.
+
+    An Allow set on the helper itself is the administrator's word that agents may use it whatever is
+    behind it. One that is not loaded commands nothing.
+    """
+    if _helper_platform(_loaded_entity(hass, entity_id)) is None:
+        return False
+    rules = rules_of(hass)
+    own = rules.effective(hass, entity_id) if rules is not None else None
+    return own is None or (own.level, own.mode) != ("entities", RULE_ALLOW)
+
+
+def starts_steps(hass: HomeAssistant, domain: str, service: str, entity_id: str) -> bool:
+    """Whether this service, given this target, runs stored steps or a helper that drives other devices."""
+    return runs_steps(domain, service, entity_id) or (
+        f"{domain}/{service}" not in _HELPER_IDLE_SERVICES and _drives_others(hass, entity_id))
+
+
+def _as_authored(value: Any) -> Any:
+    """A validated action as it was written: templates and durations as text, which the step reader expects."""
+    if isinstance(value, Template):
+        return value.template
+    if isinstance(value, timedelta):
+        return str(value)
+    if isinstance(value, Mapping):
+        return {_as_authored(key): _as_authored(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return [_as_authored(item) for item in value]
+    return value
+
+
+def _helper_steps(entity: Any, platform: str) -> tuple[list[str], Any] | None:
+    """(entities a loaded helper drives, the actions it runs), or None when it does not say."""
+    drives = getattr(entity, _HELPER_DRIVES[platform], None)
+    if platform == "template":
+        if not isinstance(drives, Mapping):
+            return None
+        return [], {"sequence": [_as_authored(getattr(script, "sequence", None)) for script in drives.values()]}
+    if platform == "universal":
+        commands = getattr(entity, "_cmds", None)
+        if not isinstance(drives, (list, tuple)) or not isinstance(commands, Mapping):
+            return None
+        return [str(child) for child in drives], {"sequence": _as_authored(list(commands.values()))}
+    return ([drives], {}) if isinstance(drives, str) else None
 
 
 @dataclass
@@ -148,8 +222,8 @@ class _Reader:
         self._seen: set[str] = set()
 
     def start(self, entity_id: str) -> None:
-        """Queue a script, automation or scene whose stored steps run."""
-        if entity_id.split(".", 1)[0] in _STORED_DOMAINS and entity_id not in self._seen:
+        """Queue a script, automation or scene whose stored steps run, or a helper that drives others."""
+        if entity_id not in self._seen:
             self._seen.add(entity_id)
             self._queue.append(entity_id)
 
@@ -182,7 +256,7 @@ class _Reader:
         for entity_id in entities:
             self.reach.entities[entity_id] = None
             for item in (entity_id, *sorted(group_member_ids(entity_id, self.hass) or ())):
-                if runs_steps(domain, service, item):
+                if starts_steps(self.hass, domain, service, item):
                     self.start(item)
 
     async def read(self, domain: str | None, config: Any, where: str) -> None:
@@ -210,8 +284,31 @@ class _Reader:
             self.reach.entities[scene] = None
             self.start(scene)
 
+    async def _read_helper(self, entity_id: str) -> None:
+        entity = _loaded_entity(self.hass, entity_id)
+        platform = _helper_platform(entity)
+        if platform is None:
+            return
+        if (read := _helper_steps(entity, platform)) is None:
+            self.reach.unread.add(entity_id)
+            return
+        driven, steps = read
+        for token in driven:
+            if (found := _canonical(self._registry, token.lower())) is None:
+                self.reach.unread.add(entity_id)
+                continue
+            self.reach.entities[found] = None
+            # What it drives can be a group, or another helper, of its own.
+            for item in (found, *sorted(group_member_ids(found, self.hass) or ())):
+                if _drives_others(self.hass, item):
+                    self.start(item)
+        await self.read(None, steps, entity_id)
+
     async def _read_item(self, entity_id: str) -> None:
         domain = entity_id.split(".", 1)[0]
+        if domain not in _DOES_NOT_RUN:
+            await self._read_helper(entity_id)
+            return
         state = self.hass.states.get(entity_id)
         if domain == "scene":
             # Only a scene Home Assistant stores lists its members; a hub's own scene is the hub's entity.
@@ -249,7 +346,7 @@ async def async_config_reach(hass: HomeAssistant, items: Iterable[tuple[str | No
 
 
 async def async_items_reach(hass: HomeAssistant, entity_ids: Iterable[str]) -> StepReach:
-    """What the stored steps of some scripts, automations and scenes reach, as Home Assistant runs them now."""
+    """What the stored steps of some scripts, automations, scenes and helpers reach, as Home Assistant runs them now."""
     reader = _Reader(hass)
     for entity_id in entity_ids:
         reader.start(entity_id)

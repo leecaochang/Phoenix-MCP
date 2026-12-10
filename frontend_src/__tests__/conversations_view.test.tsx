@@ -55,7 +55,7 @@ describe("ConversationsView", () => {
     const view = render(<Logs />);
     expect(view.container.querySelector(".banner")).toBeNull();
     await act(async () => first.resolve({ ...list(), enabled: false }));
-    expect(view.container.querySelector(".banner")?.textContent).toContain("Recording is off");
+    expect(view.container.querySelector(".banner")?.textContent).toContain("Recording is disabled");
   });
 
   it("keeps the log shown when a background update fails, as the Audit Log does", async () => {

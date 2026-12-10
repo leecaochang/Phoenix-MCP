@@ -29,7 +29,7 @@ It keeps safety copies, the calendar change journal, dashboard resource records,
 
 ### {{label:settings.wipeProvidersLabel}} {#wipe-providers}
 
-Deletes every AI and decision provider account and its key. The {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and command routing lose their accounts, and {{label:settings.aiDecisionsHeading}} turns off. Phoenix also removes the voice assistant it created, unless it's Home Assistant's only assistant.
+Deletes every AI and decision provider account and its key. The {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and command routing lose their accounts, and {{label:settings.aiDecisionsHeading}} is disabled. Phoenix also removes the voice assistant it created, unless it's Home Assistant's only assistant.
 
 ### {{label:settings.wipeRulesLabel}} {#wipe-rules}
 

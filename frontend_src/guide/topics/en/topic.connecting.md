@@ -52,7 +52,7 @@ Phoenix speaks MCP over Streamable HTTP. Older app settings that use the SSE tra
 
 ChatGPT, Claude, and their phone apps can't send an access key. They take only a server address and sign in instead. Phoenix runs its own sign-in for this, separate from Home Assistant's.
 
-1. In the connect instructions, select **{{label:wizard.methodOAuth}}**, or open the key's [{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in). Turn on **{{label:oauth.switchLabel}}**.
+1. In the connect instructions, select **{{label:wizard.methodOAuth}}**, or open the key's [{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in). Enable **{{label:oauth.switchLabel}}**.
 2. Select your app's tab and follow its steps. The steps for every app use the address Phoenix shows. Leave any client ID and secret empty.
 3. The app opens Home Assistant in your browser. Sign in as an administrator, then approve the request in Phoenix.
 

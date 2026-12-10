@@ -53,7 +53,7 @@ describe("Home Companion setup", () => {
     const center = new Notifications();
     render(<NotificationsContext.Provider value={center}><PersonaPicker accessKey={accessKey} onUpdate={vi.fn()} /></NotificationsContext.Provider>);
     fireEvent.click(screen.getByRole("button", { name: /Home Companion/ }));
-    await waitFor(() => expect(center.history[0]?.text).toBe("Home Companion turned off pass-through and announcing all tools for kitchen."));
+    await waitFor(() => expect(center.history[0]?.text).toBe("Home Companion disabled pass-through and announcing all tools for kitchen."));
   });
 });
 

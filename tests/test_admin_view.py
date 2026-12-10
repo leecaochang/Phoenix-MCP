@@ -4012,7 +4012,7 @@ async def test_ai_task_preferred_post_not_configured_key(hass):
     body = json.loads(resp.text)
     assert resp.status == 400
     assert body["message_key"] == "adminError.aiTaskNotConfigured"
-    assert body["message"].startswith("Set up and turn on Phoenix MCP Data Generation")
+    assert body["message"].startswith("Set up and enable Phoenix MCP Data Generation")
 
 
 @pytest.mark.asyncio

@@ -61,16 +61,16 @@ Phoenix 會在執行前再次檢查請求：
 
 輪換金鑰會讓透過 OAuth 使用它的每個應用程式登出。它也會取消應用程式和 {{label:agentchat.title}} 用該金鑰發出的請求，但不會取消來自{{label:settings.voiceCard}}、Assist 或 {{label:settings.aiTaskCard}}的請求。
 
-移除某個應用程式的登入，或為該金鑰關閉 OAuth 登入，會取消該應用程式發出的請求，包括應用程式仍在等待的請求。應用程式自行登出，或某個權杖被使用兩次而結束登入時，也是如此。直接用存取金鑰發出的請求會保留。
+移除某個應用程式的登入，或為該金鑰停用 OAuth 登入，會取消該應用程式發出的請求，包括應用程式仍在等待的請求。應用程式自行登出，或某個權杖被使用兩次而結束登入時，也是如此。直接用存取金鑰發出的請求會保留。
 
-健康檢查存取結束或你關閉{{label:settings.healthLabel}}時，Phoenix 會取消健康檢查的請求。之後的掃描不再發現請求要修復的問題時，也會取消它們。
+健康檢查存取結束或你停用{{label:settings.healthLabel}}時，Phoenix 會取消健康檢查的請求。之後的掃描不再發現請求要修復的問題時，也會取消它們。
 
 如果你在健康檢查存取剩餘不足兩分鐘時核准健康檢查請求，Phoenix 會取消它且不執行任何操作。
 
-繪製 Zigbee 或 Matter 網路圖或重新載入整合需要剩餘 7 分鐘，開啟 Zigbee2MQTT 的離線回報需要剩餘 5 分鐘。Z-Wave 修復、重新問詢裝置或來自「修復」的修復需要剩餘 4 分鐘。
+繪製 Zigbee 或 Matter 網路圖或重新載入整合需要剩餘 7 分鐘，啟用 Zigbee2MQTT 的離線回報需要剩餘 5 分鐘。Z-Wave 修復、重新問詢裝置或來自「修復」的修復需要剩餘 4 分鐘。
 ## 通知 {#notify}
 
-開啟 **{{label:settings.notifyApprovalLabel}}** 後，每個請求都會產生一則連結到它的 Home Assistant 通知，請求決定後通知會消失。
+啟用 **{{label:settings.notifyApprovalLabel}}** 後，每個請求都會產生一則連結到它的 Home Assistant 通知，請求決定後通知會消失。
 
 相關：[Home Assistant 通知](guide:window.settingsLogs#notify-approval)
 

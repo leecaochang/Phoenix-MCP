@@ -88,7 +88,7 @@ Phoenix 依次运行这些检查，并以第一个未通过的检查的 HTTP 状
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix 仍在启动。 |
 | 503 | `service_unavailable` | `adminError.serviceDisabled` | 紧急停止开关已开启。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 没有访问密钥具有此 ID、它是另一位管理员的健康检查访问权限，或 `health_mode` 为 `true` 而此 ID 不是健康检查访问权限。 |
-| 409 | `conflict` | `adminError.healthDisabled` | 该密钥是你的健康检查访问权限，且{{label:settings.healthLabel}}已关闭。 |
+| 409 | `conflict` | `adminError.healthDisabled` | 该密钥是你的健康检查访问权限，且{{label:settings.healthLabel}}已禁用。 |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | 访问密钥不活动。 |
 | 404 | `not_found` | `adminError.providerNotConfigured` | 没有提供商账户具有此 ID。 |
 | 400 | `invalid_request` | `adminError.providerModelMissing` | 账户没有选择模型。 |

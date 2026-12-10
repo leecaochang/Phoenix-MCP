@@ -10,6 +10,6 @@
 
 各类发现的含义：[维护检查](guide:topic.healthChecks)、[无线网络检查](guide:topic.healthRadio)、[安全检查](guide:topic.healthSecurity)
 
-在 [{{label:shell.tabSettings}} > {{label:settings.healthLabel}}](guide:window.settingsHealth) 中可以选择健康检查使用的模型、设置它的阈值，或关闭健康检查。
+在 [{{label:shell.tabSettings}} > {{label:settings.healthLabel}}](guide:window.settingsHealth) 中可以选择健康检查使用的模型、设置它的阈值，或禁用健康检查。
 
 相关：[健康检查访问如何运作](guide:topic.healthAccess)、[健康检查审阅如何运作](guide:topic.healthReview)、[健康检查端点](guide:topic.adminApiHealth)

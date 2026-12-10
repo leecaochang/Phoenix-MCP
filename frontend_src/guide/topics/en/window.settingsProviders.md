@@ -98,7 +98,7 @@ To use a decision provider, select its account. To rely on sentence matching alo
 
 Select an account to show its options for changing its model, setting its threshold, or removing it. Select it again to hide them.
 
-Removing the account in use leaves Phoenix without a decision provider. Commands fall back to sentence matching, and {{label:settings.aiDecisionsHeading}} turns off.
+Removing the account in use leaves Phoenix without a decision provider. Commands fall back to sentence matching, and {{label:settings.aiDecisionsHeading}} is disabled.
 
 A decision provider can also answer the Evaluate action that your automations and scripts run. See [{{label:settings.aiDecisionsHeading}}](guide:window.settingsHome#ai-decisions).
 

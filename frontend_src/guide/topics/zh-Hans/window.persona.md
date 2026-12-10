@@ -53,7 +53,7 @@
 
 它可以读取二元传感器、天气、日历和太阳，以及温度、湿度、光照、功率、电能和电池传感器。即使设为 {{label:perms.letterGreen}}，它也不能更改这些。其他内容它都无法访问，因此权限树在那里显示{{label:perms.stateNoAccess}}。
 
-在 {{label:agentchat.title}} 中，此角色使用那里选择的账户。在其他所有场合，它使用{{label:settings.voiceCard}}的账户和模型。它不能使用{{label:accessKeys.passThroughMode}}或{{label:accessKeys.announceAllLabel}}，因此选择它时，Phoenix 会关闭两者并告知你。如果你更改某项能力，角色仍是{{label:personas.home_companion.label}}。
+在 {{label:agentchat.title}} 中，此角色使用那里选择的账户。在其他所有场合，它使用{{label:settings.voiceCard}}的账户和模型。它不能使用{{label:accessKeys.passThroughMode}}或{{label:accessKeys.announceAllLabel}}，因此选择它时，Phoenix 会禁用两者并告知你。如果你更改某项能力，角色仍是{{label:personas.home_companion.label}}。
 
 ## Phoenix MCP Pro 中的角色 {{pro}} {#pro}
 

@@ -1,7 +1,7 @@
 ---
 { "id": "topic.logRecords", "title": "日志记录的内容", "parent": "workspace.logs", "order": 10, "keywords": ["审计", "历史", "保留", "隐私", "隐去"], "sectionKeywords": { "audit-entries": ["工具调用", "管理", "审批", "护栏"], "admin-entries": ["旧值", "新值", "更改", "omitted", "创建", "删除"], "not-audited": ["缺失", "401", "未授权"], "outcomes": ["已允许", "已拒绝访问", "速率受限", "待审批", "无效请求", "未找到", "未实现", "已取消", "结果未知"], "audit-keeping": ["保留", "存储", "磁盘", "清除"], "conversation-sources": ["Agent Chat", "语音", "AI 任务", "数据生成", "图像生成", "Assist", "MCP 客户端", "Home Companion", "健康检查"], "conversation-contents": ["工具结果", "提供商", "模型", "机密", "代码"], "conversation-keeping": ["保留", "存储", "限制"], "linked": ["请求 ID", "审批 ID"] } }
 ---
-Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。开启{{label:conversations.title}}后，它会保留智能体说过和做过的事情。
+Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。启用{{label:conversations.title}}后，它会保留智能体说过和做过的事情。
 
 ## 什么构成审计条目 {#audit-entries}
 
@@ -12,7 +12,7 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 - 图像生成：每次 `ai_task/generate_image` 任务和拒绝，记在{{label:settings.aiImageCard}}所用的访问密钥名下。每个条目都会记下任务发送的摄像头和图像，但既不包含指令，也不包含图片。
 - {{label:settings.aiTaskCard}}的图片：`ai_task/generate_data` 条目记下任务发送给提供商的摄像头和图像，或被 Phoenix 拒绝发送的摄像头和图像。条目不包含它们本身。
 - OAuth 登录：应用每次完成登录，以及每次拒绝属于某个密钥的代码或令牌。已登录应用的请求所写入的任何条目，都会在[{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry)中注明该应用。
-- 健康检查：每次扫描一条 `health/scan` 条目，**{{label:health.checkAgain}}** 每检查一个已开启的部分一条 `health/check` 条目。两者统计发现数和检查项数，不写出实体。扫描调用的工具各有条目。
+- 健康检查：每次扫描一条 `health/scan` 条目，**{{label:health.checkAgain}}** 每检查一个已启用的部分一条 `health/check` 条目。两者统计发现数和检查项数，不写出实体。扫描调用的工具各有条目。
 - 审批：每个进入审批队列的请求，以及它的后续结果：已批准、已执行、已拒绝、已取消或失败。取消会注明原因，例如密钥已轮换或登录已移除。
 - 你在面板中的更改：访问密钥、权限、设置、护栏、还原、清除、健康扫描等管理员操作。显示为管理员而非密钥，并显示[你更改了什么](guide:#admin-entries)。
 
@@ -27,13 +27,13 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 
 密钥的机密值、AI 提供商的 API 密钥和登录代码绝不会出现在这些条目中。
 
-即使设置更改关闭了审计日志，Phoenix 也会记录它。
+即使设置更改禁用了审计日志，Phoenix 也会记录它。
 
 ## 什么不被记录 {#not-audited}
 
-没有有效访问密钥的请求、Phoenix 启动期间或紧急停止开关阻止的请求，以及不调用任何工具的聊天或语音轮次。大多数面板读取也不被记录。应用为已有登录续期令牌，以及你的[日志设置](guide:window.settingsLogs#audit-log)关闭的条目，同样不被记录。
+没有有效访问密钥的请求、Phoenix 启动期间或紧急停止开关阻止的请求，以及不调用任何工具的聊天或语音轮次。大多数面板读取也不被记录。应用为已有登录续期令牌，以及你的[日志设置](guide:window.settingsLogs#audit-log)禁用的条目，同样不被记录。
 
-开启[{{label:conversations.title}}](guide:window.settingsLogs#conversation-log)以查看对话本身。
+启用[{{label:conversations.title}}](guide:window.settingsLogs#conversation-log)以查看对话本身。
 
 ## 结果 {#outcomes}
 
@@ -71,11 +71,11 @@ Phoenix 保留两种日志。审计日志是操作及其结果的简短记录。
 
 对话包含每次工具调用及其结果、带更改前后内容的更改、审批、错误，以及请求经过的路由。来自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:conversations.source.health}}的条目还会注明 AI 提供商和模型。
 
-工具结果按 AI 收到的样子记录。如果发起调用的访问密钥无法读取某个实体，结果中该实体显示为 `<redacted-entity>`。审批按{{label:shell.tabApprovals}}中显示的样子记录，会写出每个实体。关闭[{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids)后，Phoenix 不记录对话内容。
+工具结果按 AI 收到的样子记录。如果发起调用的访问密钥无法读取某个实体，结果中该实体显示为 `<redacted-entity>`。审批按{{label:shell.tabApprovals}}中显示的样子记录，会写出每个实体。禁用[{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids)后，Phoenix 不记录对话内容。
 
 有些工具会向 AI 隐藏某些值，例如 YAML 配置中的密码、日志行中的机密、崩溃日志中的文件路径，以及自动化运行的 webhook ID。工具隐藏某个值时，条目会保留两个版本。**{{label:conversations.details}}** 显示工具读取到的结果。**{{label:conversations.agentCopy}}** 显示 AI 收到的内容。
 
-只有管理员能打开此日志。它按原样保留密码和警报或门锁代码。保存之前，Phoenix 会隐藏用于登录的内容，例如 Phoenix 访问密钥、访问令牌、登录标头、AI 提供商的 API 密钥和私钥。关闭[{{label:settings.logClientIpLabel}}](guide:window.settingsLogs#log-client-ip)时，它还会隐藏 IP 地址。
+只有管理员能打开此日志。它按原样保留密码和警报或门锁代码。保存之前，Phoenix 会隐藏用于登录的内容，例如 Phoenix 访问密钥、访问令牌、登录标头、AI 提供商的 API 密钥和私钥。禁用[{{label:settings.logClientIpLabel}}](guide:window.settingsLogs#log-client-ip)时，它还会隐藏 IP 地址。
 
 Phoenix 只记录包含了图像或文件，不会存储它们。Phoenix 给 AI 的指令也不会被记录，所以发给 AI 提供商的请求只显示你的消息。token 用量进入路由统计。
 

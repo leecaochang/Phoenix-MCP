@@ -60,7 +60,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | 400 | `invalid_request` | `adminError.stringOrNull` | Another access key setting, or a provider, decision account, or model setting, isn't a string or `null`. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | A provider setting names no existing account. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` names an account on an endpoint with no image API, or one whose kind isn't `chatgpt`, `gemini`, `grok`, `meta`, `minimax`, `opencode`, `openrouter`, or `qwen`. |
-| 400 | `invalid_request` | `adminError.decisionProviderRequired` | A decision feature was turned on with no decision account. |
+| 400 | `invalid_request` | `adminError.decisionProviderRequired` | A decision feature was enabled with no decision account. |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | A tool review mode was set to `advise` for a model with no qualified language. |
 
 ### Writable settings {#writable-settings}
@@ -86,9 +86,9 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | `conversation_log_max_mb` | integer, 1 to 250 (decimal MB) | 25 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size). |
 | `rule_buttons_enabled` | boolean | `false` | Takes effect on the next full page load. See [{{label:workspace.general}}](guide:window.settingsGeneral#inject). |
 | `hide_empty_my_workspace` | boolean | `false` | See [{{label:workspace.general}}](guide:window.settingsGeneral#hide-empty-my). |
-| `access_key_presets_enabled` | boolean | `false` | Turning it on gives each key without presets a Default preset. See [{{label:workspace.general}}](guide:window.settingsGeneral#presets). |
+| `access_key_presets_enabled` | boolean | `false` | Enabling it gives each key without presets a Default preset. See [{{label:workspace.general}}](guide:window.settingsGeneral#presets). |
 | `agentcli_global` | boolean | `true` | Takes effect on the next full page load. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global). |
-| `health_enabled` | boolean | `true` | Turning it off ends every administrator's Health access and stops a running scan. See [Health Checkup Endpoints](guide:topic.adminApiHealth). |
+| `health_enabled` | boolean | `true` | Disabling it ends every administrator's Health access and stops a running scan. See [Health Checkup Endpoints](guide:topic.adminApiHealth). |
 | `agentcli_memory_chars` | integer, 0 to 960,000 | 200,000 | Clamped, and a numeric string also works. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-memory). |
 | `agentcli_max_iterations` | integer, 3 to 100 | 20 | Clamped, and a numeric string also works. See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-steps). |
 | `agentcli_conversation_style` | `direct`, `warm`, `calm_guide`, `lively`, `technical`, `explanatory`, `sarcastic`, `caveman`, `pirate`, `butler`, `shakespearean`, `drama_queen`, `grumpy_teenager`, `nature_documentary`, `starship_computer`, or `noir_detective` | `direct` | See [{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style). |
@@ -99,9 +99,9 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | `voice_agent_routing_mode` | `off`, `auto`, `local_shadow`, `local`, or `hybrid` | `off` | The panel sets only `off` and `auto`. See [{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-commands) and [API-only settings](guide:#api-only). |
 | `command_routing_languages` | list of routing language tags, no duplicates | `["en"]` | API only. An empty list pauses recognition in the modes that use it. See [API-only settings](guide:#api-only). |
 | `command_routing_timeout_ms` | integer, 50 to 5,000 | 500 | API only. Rejected. Needs a JSON integer. |
-| `decision_provider_id` | decision account ID or `null` | `null` | The decision account in use. Setting it also sets the default. `null` turns off shadow observation, all tool review, {{label:settings.aiDecisionsHeading}}, and every `hybrid` mode. See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider). |
+| `decision_provider_id` | decision account ID or `null` | `null` | The decision account in use. Setting it also sets the default. `null` disables shadow observation, all tool review, {{label:settings.aiDecisionsHeading}}, and every `hybrid` mode. See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider). |
 | `decision_provider_default_id` | decision account ID or `null` | `null` | The chosen default, kept while the decision provider is off. While a decision account is in use, setting this also switches to that account. |
-| `decision_shadow_enabled` | boolean | `false` | API only. Turning it on needs a decision account. See [API-only settings](guide:#api-only). |
+| `decision_shadow_enabled` | boolean | `false` | API only. Enabling it needs a decision account. See [API-only settings](guide:#api-only). |
 | `decision_timeout_ms` | integer, 250 to 30,000 | 5,000 | Rejected. Needs a JSON integer. See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-timeout). |
 | `decision_request_budget` | integer, 0 to 100,000 per hour | 0 | 0 means no limit. Rejected. Needs a JSON integer. See [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-request-limit). |
 | `agentcli_tool_routing_mode` | `off`, `observe`, or `advise` | `off` | API only. See [API-only settings](guide:#api-only). |
@@ -136,7 +136,7 @@ The panel has no control for these settings and values. Set them only through th
 
 - `agentcli_routing_mode` `local` and `hybrid`: the panel shows either as on. `hybrid` needs a decision account.
 - `voice_agent_routing_mode` `local_shadow`, `local`, and `hybrid`. The panel's `auto` value works as `hybrid` while a decision account is in use, and as `local` otherwise.
-- `agentcli_routing_shadow_enabled`: while chat routing is off, runs {{label:agentchat.title}} command recognition without acting on it. Any `PATCH` that sets either routing mode to `off` or `auto` turns this off.
+- `agentcli_routing_shadow_enabled`: while chat routing is off, runs {{label:agentchat.title}} command recognition without acting on it. Any `PATCH` that sets either routing mode to `off` or `auto` disables this.
 - `command_routing_languages`: the languages for `local_shadow`, `local`, `hybrid`, and background observation, from the installed Assist sentence languages plus `zh-Hans` and `zh-Hant`. `auto` uses every installed Assist language instead.
 - `command_routing_timeout_ms`: how long local recognition can take, in milliseconds.
 - `decision_shadow_enabled`: sends {{label:settings.voiceCard}} commands that recognition missed to the decision provider, for observation only. It applies while `voice_agent_routing_mode` is `local` or `local_shadow`. Either routing mode set to `off` or `auto` ends it.
@@ -184,7 +184,7 @@ A missing flag, or one that isn't a boolean, uses its default. So `{"confirm": "
 
 Afterward, Phoenix applies the restored defaults, for example to the {{label:settings.voiceCard}}, to {{label:settings.aiTaskCard}}, and to what it adds to Home Assistant's pages. If the agent routes were off, Phoenix opens them.
 
-`wipe_providers` clears every conversation and decision account with their API keys, along with the settings that use them. Those are the provider and model of the {{label:settings.voiceCard}} and {{label:settings.aiTaskCard}}, plus the decision account in use and its default. Shadow observation, tool review, and every `hybrid` mode turn off too.
+`wipe_providers` clears every conversation and decision account with their API keys, along with the settings that use them. Those are the provider and model of the {{label:settings.voiceCard}} and {{label:settings.aiTaskCard}}, plus the decision account in use and its default. Shadow observation, tool review, and every `hybrid` mode are disabled too.
 
 `wipe_rules` deletes every guardrail. The starter guardrails don't come back, so no guardrail applies afterward. It also repairs a guardrails file that Phoenix can't read.
 
@@ -227,7 +227,7 @@ Returns Phoenix's version and what it offers agents.
 | `edition` | `marketplace` or `pro`: which edition is running. |
 | `github_url` | The repository URL of the running edition. |
 | `marketplace_url`, `pro_url` | The repository URLs of the `marketplace` and `pro` editions. |
-| `tool_count` | `total`, `native`, and `additional`, counted from the full tool catalog, whatever is turned on. |
+| `tool_count` | `total`, `native`, and `additional`, counted from the full tool catalog, whatever is enabled. |
 | `home_companion_reach` | `control_domains`, `read_domains`, and `sensor_classes` for {{label:personas.home_companion.label}} keys. |
 
 ## Panel strings {#catalog}
@@ -288,7 +288,7 @@ DELETE /api/phoenix-mcp/admin/conversations
 GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 ```
 
-Read and clear the recorded conversations. Turn recording on with `conversation_log_enabled`.
+Read and clear the recorded conversations. Enable recording with `conversation_log_enabled`.
 
 Related: [Conversation Log](guide:window.conversationLog)
 
@@ -356,7 +356,7 @@ Related: [Home Assistant settings](guide:window.settingsHome#voice-assistant)
 |---|---|---|
 | `preferred` | boolean | Optional. Default `true`. Makes the assistant Home Assistant's preferred one. |
 
-First, turn on the {{label:settings.voiceCard}} and set its access key, provider, and model. If Phoenix's assistant still exists, Phoenix reuses it.
+First, enable the {{label:settings.voiceCard}} and set its access key, provider, and model. If Phoenix's assistant still exists, Phoenix reuses it.
 
 The response has `pipeline_id`, `name`, and `preferred`.
 
@@ -365,7 +365,7 @@ The response has `pipeline_id`, `name`, and `preferred`.
 | 400 | `invalid_request` | `adminError.booleanRequired` | `preferred` isn't a boolean. |
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix isn't set up. |
 | 400 | `invalid_request` | `adminError.assistPipelineUnavailable` | Home Assistant has no assistant support. |
-| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | The {{label:settings.voiceCard}} isn't fully set up and turned on. |
+| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | The {{label:settings.voiceCard}} isn't fully set up and enabled. |
 | 400 | `invalid_request` | `adminError.assistPipelineFailed` | Creating the assistant failed. |
 
 ### Remove the assistant {#remove-pipeline}
@@ -418,9 +418,9 @@ The `image_preferred` endpoints do the same for Home Assistant's default image g
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix isn't set up. |
-| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | `POST` to `preferred` only. Phoenix's {{label:settings.aiTaskCard}} isn't fully set up and turned on. |
+| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | `POST` to `preferred` only. Phoenix's {{label:settings.aiTaskCard}} isn't fully set up and enabled. |
 | 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | `POST` to `evaluate_preferred` only. Phoenix's {{label:settings.aiDecisionsHeading}} entity is off or has no access key. |
-| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | `POST` to `image_preferred` only. Phoenix's {{label:settings.aiImageCard}} isn't fully set up and turned on. |
+| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | `POST` to `image_preferred` only. Phoenix's {{label:settings.aiImageCard}} isn't fully set up and enabled. |
 | 400 | `invalid_request` | `adminError.aiTaskPreferencesUnavailable` | `POST` only. Home Assistant has nowhere to save the default. |
 | 400 | `invalid_request` | `adminError.aiTaskPreferredFailed` | `POST` to `preferred` only. Saving the default failed. |
 

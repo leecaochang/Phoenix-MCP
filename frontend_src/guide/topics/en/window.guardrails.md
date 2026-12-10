@@ -29,6 +29,12 @@ An entity follows the most specific guardrail set for it. Phoenix looks in this 
 
 An entity with no guardrail at any level is allowed.
 
+Home Assistant's "Change device type of a switch" helper turns a switch into a light, fan, lock, cover, siren, or valve. The switch stays. If the new entity's guardrail is stricter, the switch follows it too. To make an exception, set a guardrail on the switch itself.
+
+A helper is also held to the guardrails of what it controls. That covers groups, template entities, generic thermostats, and generic hygrostats. For example, if you hide a switch, agents can't use a template fan that turns it on.
+
+To let agents use a template entity, generic thermostat, or generic hygrostat anyway, set {{label:rules.modeAllow}} on it.
+
 When an agent starts a scene, script, or automation, Phoenix checks its guardrail and the guardrails of everything its steps act on. That includes the scripts and scenes those steps start.
 
 If any of those guardrails is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses to start it. If any is {{label:rules.modeConfirm}}, or Phoenix can't read the steps, the start waits for your approval. Changing or deleting a scene, script, or automation follows its own guardrail.

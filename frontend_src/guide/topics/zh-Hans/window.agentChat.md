@@ -7,9 +7,9 @@
 
 ## 打开 {{label:agentchat.title}} {#opening}
 
-选择工具栏上的 **{{label:shell.agentChat}}**。在你有一个访问密钥和一个 AI 提供商账户后，它会出现。Shift+A 也可以打开和关闭它，除非你正在字段中输入。它需要你的 Home Assistant 个人资料中开启键盘快捷键。
+选择工具栏上的 **{{label:shell.agentChat}}**。在你有一个访问密钥和一个 AI 提供商账户后，它会出现。Shift+A 也可以打开和关闭它，除非你正在字段中输入。它需要你的 Home Assistant 个人资料中启用键盘快捷键。
 
-{{label:settings.agentcliGlobalLabel}} 开启时（默认），你在 Home Assistant 中移动时 {{label:agentchat.title}} 会保持打开。关闭时，{{label:agentchat.title}} 只在 Phoenix 面板中打开。这种情况下，离开面板会结束正在进行的回复。
+{{label:settings.agentcliGlobalLabel}} 启用时（默认），你在 Home Assistant 中移动时 {{label:agentchat.title}} 会保持打开。禁用时，{{label:agentchat.title}} 只在 Phoenix 面板中打开。这种情况下，离开面板会结束正在进行的回复。
 
 如果浮动聊天无法加载，例如 Home Assistant 正在重启时，它会说明原因。选择 **{{label:conversations.retry}}** 可重新加载。
 
@@ -34,7 +34,7 @@
 - **{{label:agentchat.connection}}** 显示[连接字段](guide:#connection)。
 - **{{label:agentchat.verbose}}** 显示智能体调用的每个工具、其结果，以及模型分享的推理过程，让你看到它如何得出回复。默认关闭。
 - **{{label:agentchat.showTimestamps}}** 显示每条消息的发送时间，便于将长对话与日志核对。默认关闭。
-- **{{label:agentchat.showFooter}}** 显示消息框下方带有文字大小按钮和 token 用量的栏。关闭它可为对话腾出更多空间。默认开启。
+- **{{label:agentchat.showFooter}}** 显示消息框下方带有文字大小按钮和 token 用量的栏。禁用它可为对话腾出更多空间。默认开启。
 - **{{label:agentchat.decreaseTextSize}}** 和 **{{label:agentchat.increaseTextSize}}** 更改对话文字的大小。
 
 这些选择会保存在此浏览器中。
@@ -110,6 +110,6 @@
 
 ## 保留什么，以及在哪里 {#privacy}
 
-每个 Home Assistant 用户在每个浏览器中有一个对话，各标签页共用它。除非{{label:conversations.title}}开启，否则 Phoenix 不在服务器上保留副本。
+每个 Home Assistant 用户在每个浏览器中有一个对话，各标签页共用它。除非{{label:conversations.title}}启用，否则 Phoenix 不在服务器上保留副本。
 
 相关：[{{label:agentchat.title}} 在哪里保存对话](guide:topic.agentChatStorage)、[隐藏的页面](guide:topic.agentChatStorage#hidden-page)、[哪些数据会离开你的家](guide:topic.security#leaves-home)

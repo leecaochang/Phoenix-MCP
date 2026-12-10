@@ -19,7 +19,7 @@
 
 **{{label:settings.agentcliModelAuto}}** 使用適合代理工作的目前模型。如果你自己選擇模型，Phoenix 會一直保留它，直到提供者停用它，然後切換到替代模型。如果沒有替代模型，Phoenix 會保留已停用的模型並顯示警告。請另選一個模型。
 
-當 **{{label:settings.agentcliVerifyOptions}}** 開啟時，儲存時還會檢查模型支援哪些選項。這會消耗少量 API 額度。
+當 **{{label:settings.agentcliVerifyOptions}}** 啟用時，儲存時還會檢查模型支援哪些選項。這會消耗少量 API 額度。
 
 相關：[Phoenix 如何選擇模型](guide:topic.modelChoice)
 
@@ -76,7 +76,7 @@ Phoenix 會按排程重新讀取每個 AI 帳戶的模型清單。這能讓清�
 
 重新讀取早於 **{{label:settings.providerChecksHoursLabel}}** 所設期間的模型清單。這不消耗 token。預設為開啟。
 
-關閉時，Phoenix 仍會在需要時讀取清單：新帳戶、提供者回報缺少模型，以及你切換到 **{{label:settings.agentcliModelAuto}}** 時。
+停用時，Phoenix 仍會在需要時讀取清單：新帳戶、提供者回報缺少模型，以及你切換到 **{{label:settings.agentcliModelAuto}}** 時。
 
 ### {{label:settings.providerChecksHoursLabel}} {#provider-checks-hours}
 
@@ -98,7 +98,7 @@ Phoenix 會按排程重新讀取每個 AI 帳戶的模型清單。這能讓清�
 
 選擇帳戶會顯示其選項，可變更模型、設定閾值或移除它。再次選擇則隱藏這些選項。
 
-移除正在使用的帳戶後，Phoenix 就沒有決策提供者。命令會退回句子比對，{{label:settings.aiDecisionsHeading}}會關閉。
+移除正在使用的帳戶後，Phoenix 就沒有決策提供者。命令會退回句子比對，{{label:settings.aiDecisionsHeading}}會停用。
 
 決策提供者也可以為自動化和腳本回答 Home Assistant 的「評估」動作，請參閱[{{label:settings.aiDecisionsHeading}}](guide:window.settingsHome#ai-decisions)。
 

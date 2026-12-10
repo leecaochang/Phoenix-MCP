@@ -3,9 +3,9 @@
 ---
 直通密钥会跳过{{label:accessKeys.permissionsTree}}：它可以读取和控制所有实体，但 Phoenix 自己的实体和受[护栏](guide:workspace.guardrails)限制的实体除外。请仅对可以放心托付整个家的智能体使用。
 
-## 会开启什么 {#allows}
+## 会启用什么 {#allows}
 
-直通模式还会开启以下能力。直通模式开启期间，即使你把某项设为{{label:caps.modeDeny}}，它仍按{{label:caps.modeAllow}}计算，并且它们都不提供{{label:caps.modeConfirm}}：
+直通模式还会启用以下能力。直通模式启用期间，即使你把某项设为{{label:caps.modeDeny}}，它仍按{{label:caps.modeAllow}}计算，并且它们都不提供{{label:caps.modeConfirm}}：
 
 - {{label:caps.cap_config_read.label}}、{{label:caps.cap_template_render.label}}、{{label:caps.cap_search.label}} 和 {{label:caps.cap_registry_read.label}}
 - {{label:caps.cap_traces.label}}、{{label:caps.cap_diagnostics.label}}、{{label:caps.cap_broadcast.label}} 和 {{label:caps.cap_service_response.label}}
@@ -20,8 +20,8 @@
 
 ## 收窄范围 {#limit}
 
-要把直通密钥收窄到你向 Assist 公开的实体，请在[{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure)中开启 **{{label:accessKeys.assistExposureLabel}}**。{{label:personas.home_companion.label}} 密钥不能使用直通模式。
+要把直通密钥收窄到你向 Assist 公开的实体，请在[{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure)中启用 **{{label:accessKeys.assistExposureLabel}}**。{{label:personas.home_companion.label}} 密钥不能使用直通模式。
 
-## 关闭它 {#off}
+## 禁用它 {#off}
 
 在[{{label:accessKeys.permissionsTree}}](guide:window.permissions#pass-through)窗口中选择 **{{label:accessKeys.switchToScoped}}**。密钥会再次使用其保存的权限树，因此如果权限树没有任何授权，密钥将无法访问任何实体。请在权限树中授予智能体仍需要的访问权限。

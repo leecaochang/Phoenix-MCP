@@ -58,4 +58,4 @@ Related: [{{label:health.securityEnableLabel}}](guide:window.settingsHealth#secu
 Every integration and Python package runs inside Home Assistant's own process, and so do Phoenix and its two packages. Any of them can read what Home Assistant can, including tokens and secrets.yaml.
 
 - Install only integrations you trust, and only the ones you need.
-- To check your custom integrations' Python packages for known vulnerabilities, turn on **{{label:health.sectionOutside}}** in the {{label:settings.healthLabel}}. If you'd rather keep it off, turn it on for a scan now and then.
+- To check your custom integrations' Python packages for known vulnerabilities, enable **{{label:health.sectionOutside}}** in the {{label:settings.healthLabel}}. If you'd rather keep it off, enable it for a scan now and then.

@@ -35,7 +35,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 接受的更改会产生这些效果：
 
 - Phoenix 会取消正在进行的决策工作，并丢弃尚未使用的路由结果。仍在等待审批的路由命令在你批准时会失败。
-- 开启 `access_key_presets_enabled` 会给每个没有预设的密钥一个“默认”预设。
+- 启用 `access_key_presets_enabled` 会给每个没有预设的密钥一个“默认”预设。
 - 开启 `kill_switch` 会丢弃开放中的 OAuth 登录时段和等待批准的登录。已批准的登录会保留并暂停。
 - 开启 `kill_switch` 还会取消正在运行的健康扫描，并结束所有健康检查访问。
 - 关闭 `kill_switch` 会重新打开智能体路由。
@@ -58,7 +58,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | 400 | `invalid_request` | `adminError.stringOrNull` | 其他访问密钥设置，或某个提供商、决策账户或模型设置，不是字符串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | 某个提供商设置指定的账户不存在。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` 指定的账户类型不是 `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 或 `qwen`，或其端点没有图像 API。 |
-| 400 | `invalid_request` | `adminError.decisionProviderRequired` | 在没有决策账户的情况下开启了某个决策功能。 |
+| 400 | `invalid_request` | `adminError.decisionProviderRequired` | 在没有决策账户的情况下启用了某个决策功能。 |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | 为没有合格语言的模型把工具审核模式设为 `advise`。 |
 
 ### 可写设置 {#writable-settings}
@@ -84,9 +84,9 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | `conversation_log_max_mb` | integer，1 到 250（十进制 MB） | 25 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size)。 |
 | `rule_buttons_enabled` | boolean | `false` | 在页面下次完整加载时生效。参见[{{label:workspace.general}}](guide:window.settingsGeneral#inject)。 |
 | `hide_empty_my_workspace` | boolean | `false` | 参见[{{label:workspace.general}}](guide:window.settingsGeneral#hide-empty-my)。 |
-| `access_key_presets_enabled` | boolean | `false` | 开启会给每个没有预设的密钥一个“默认”预设。参见[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
+| `access_key_presets_enabled` | boolean | `false` | 启用会给每个没有预设的密钥一个“默认”预设。参见[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
 | `agentcli_global` | boolean | `true` | 在页面下次完整加载时生效。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global)。 |
-| `health_enabled` | boolean | `true` | 关闭它会结束每位管理员的健康检查访问，并停止正在运行的扫描。参见[健康检查端点](guide:topic.adminApiHealth)。 |
+| `health_enabled` | boolean | `true` | 禁用它会结束每位管理员的健康检查访问，并停止正在运行的扫描。参见[健康检查端点](guide:topic.adminApiHealth)。 |
 | `agentcli_memory_chars` | integer，0 到 960000 | 200000 | 钳制。接受数字字符串。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-memory)。 |
 | `agentcli_max_iterations` | integer，3 到 100 | 20 | 钳制。接受数字字符串。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-steps)。 |
 | `agentcli_conversation_style` | `direct`、`warm`、`calm_guide`、`lively`、`technical`、`explanatory`、`sarcastic`、`caveman`、`pirate`、`butler`、`shakespearean`、`drama_queen`、`grumpy_teenager`、`nature_documentary`、`starship_computer` 或 `noir_detective` | `direct` | 参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style)。 |
@@ -97,9 +97,9 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | `voice_agent_routing_mode` | `off`、`auto`、`local_shadow`、`local` 或 `hybrid` | `off` | 面板只写入 `off` 和 `auto`。参见[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-commands)和[仅 API 设置](guide:#api-only)。 |
 | `command_routing_languages` | 路由语言标签列表，无重复 | `["en"]` | 仅 API。空列表会暂停使用它的模式中的识别。参见[仅 API 设置](guide:#api-only)。 |
 | `command_routing_timeout_ms` | integer，50 到 5000 | 500 | 仅 API。拒绝。需要 JSON 整数。 |
-| `decision_provider_id` | 决策账户 ID 或 `null` | `null` | 正在使用的决策账户。设置它也会设置默认值。`null` 会关闭影子观察、所有工具审核、{{label:settings.aiDecisionsHeading}}和每个 `hybrid` 模式。参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。 |
-| `decision_provider_default_id` | 决策账户 ID 或 `null` | `null` | 选定的默认值，在决策提供商关闭时保留。在正在使用账户时设置它会切换到该账户。 |
-| `decision_shadow_enabled` | boolean | `false` | 仅 API。开启它需要决策账户。参见[仅 API 设置](guide:#api-only)。 |
+| `decision_provider_id` | 决策账户 ID 或 `null` | `null` | 正在使用的决策账户。设置它也会设置默认值。`null` 会禁用影子观察、所有工具审核、{{label:settings.aiDecisionsHeading}}和每个 `hybrid` 模式。参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。 |
+| `decision_provider_default_id` | 决策账户 ID 或 `null` | `null` | 选定的默认值，在决策提供商禁用时保留。在正在使用账户时设置它会切换到该账户。 |
+| `decision_shadow_enabled` | boolean | `false` | 仅 API。启用它需要决策账户。参见[仅 API 设置](guide:#api-only)。 |
 | `decision_timeout_ms` | integer，250 到 30000 | 5000 | 拒绝。需要 JSON 整数。参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-timeout)。 |
 | `decision_request_budget` | integer，每小时 0 到 100000 | 0 | 0 表示不限。拒绝。需要 JSON 整数。参见[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-request-limit)。 |
 | `agentcli_tool_routing_mode` | `off`、`observe` 或 `advise` | `off` | 仅 API。参见[仅 API 设置](guide:#api-only)。 |
@@ -132,12 +132,12 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 
 面板没有这些设置和值的控件。只能通过 API 设置它们。
 
-- `agentcli_routing_mode` 的 `local` 和 `hybrid`：面板都显示为开启。`hybrid` 需要决策账户。
+- `agentcli_routing_mode` 的 `local` 和 `hybrid`：面板都显示为启用。`hybrid` 需要决策账户。
 - `voice_agent_routing_mode` 的 `local_shadow`、`local` 和 `hybrid`。使用决策账户时，面板设置的 `auto` 值按 `hybrid` 工作；否则按 `local` 工作。
-- `agentcli_routing_shadow_enabled`：在聊天路由关闭时，运行 {{label:agentchat.title}} 命令识别但不据此执行操作。任何把任一路由模式设为 `off` 或 `auto` 的 `PATCH` 都会关闭它。
+- `agentcli_routing_shadow_enabled`：在聊天路由关闭时，运行 {{label:agentchat.title}} 命令识别但不据此执行操作。任何把任一路由模式设为 `off` 或 `auto` 的 `PATCH` 都会禁用它。
 - `command_routing_languages`：用于 `local_shadow`、`local`、`hybrid` 和后台观察的语言，来自已安装的 Assist 句子语言加上 `zh-Hans` 和 `zh-Hant`。`auto` 则使用每个已安装的 Assist 语言。
 - `command_routing_timeout_ms`：本地识别可以花费的时间，以毫秒为单位。
-- `decision_shadow_enabled`：把识别遗漏的{{label:settings.voiceCard}}命令发送给决策提供商，仅作为观察，在 `voice_agent_routing_mode` 为 `local` 或 `local_shadow` 时生效。任一路由模式设为 `off` 或 `auto` 会关闭它。
+- `decision_shadow_enabled`：把识别遗漏的{{label:settings.voiceCard}}命令发送给决策提供商，仅作为观察，在 `voice_agent_routing_mode` 为 `local` 或 `local_shadow` 时生效。任一路由模式设为 `off` 或 `auto` 会禁用它。
 
 三种工具审核模式要求决策提供商在模型提议的每次工具调用运行前检查它。它们是 `agentcli_tool_routing_mode`、`voice_agent_tool_routing_mode` 和 `ai_task_tool_routing_mode`。
 
@@ -182,7 +182,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 
 之后，Phoenix 会应用恢复的默认值，例如应用到{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它添加到 Home Assistant 页面的内容。如果智能体路由已关闭，它会打开它们。
 
-`wipe_providers` 会清除每个对话账户和决策账户及其 API 密钥。它还会清除使用它们的设置。即{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的提供商与模型，以及正在使用的决策账户及其默认值。影子观察、工具审核和每个 `hybrid` 模式也会关闭。
+`wipe_providers` 会清除每个对话账户和决策账户及其 API 密钥。它还会清除使用它们的设置。即{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的提供商与模型，以及正在使用的决策账户及其默认值。影子观察、工具审核和每个 `hybrid` 模式也会禁用。
 
 `wipe_rules` 会删除每条护栏。初始护栏不会恢复，因此之后不会有任何护栏适用。它还会修复 Phoenix 无法读取的护栏文件。
 
@@ -225,7 +225,7 @@ GET    /api/phoenix-mcp/admin/info
 | `edition` | `marketplace` 或 `pro`：正在运行的发行版。 |
 | `github_url` | 正在运行的发行版的仓库 URL。 |
 | `marketplace_url`、`pro_url` | `marketplace` 和 `pro` 发行版的仓库 URL。 |
-| `tool_count` | `total`、`native` 和 `additional`，按完整工具目录计数，与开启了哪些功能无关。 |
+| `tool_count` | `total`、`native` 和 `additional`，按完整工具目录计数，与启用了哪些功能无关。 |
 | `home_companion_reach` | {{label:personas.home_companion.label}} 密钥的 `control_domains`、`read_domains` 和 `sensor_classes`。 |
 
 ## 面板字符串 {#catalog}
@@ -286,7 +286,7 @@ DELETE /api/phoenix-mcp/admin/conversations
 GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 ```
 
-读取和清除已记录的对话。使用 `conversation_log_enabled` 开启记录。
+读取和清除已记录的对话。使用 `conversation_log_enabled` 启用记录。
 
 相关：[对话日志](guide:window.conversationLog)
 
@@ -363,7 +363,7 @@ DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 | 400 | `invalid_request` | `adminError.booleanRequired` | `preferred` 不是布尔值。 |
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未设置。 |
 | 400 | `invalid_request` | `adminError.assistPipelineUnavailable` | Home Assistant 没有助手支持。 |
-| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | {{label:settings.voiceCard}}尚未完全设置并开启。 |
+| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | {{label:settings.voiceCard}}尚未完全设置并启用。 |
 | 400 | `invalid_request` | `adminError.assistPipelineFailed` | 创建助手失败。 |
 
 ### 移除助手 {#remove-pipeline}
@@ -416,9 +416,9 @@ DELETE /api/phoenix-mcp/admin/ai_task/image_preferred
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未设置。 |
-| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | 仅限对 `preferred` 的 `POST`。Phoenix 的 {{label:settings.aiTaskCard}}尚未完全设置并开启。 |
-| 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | 仅限对 `evaluate_preferred` 的 `POST`。Phoenix 的{{label:settings.aiDecisionsHeading}}实体尚未用访问密钥开启。 |
-| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | 仅限对 `image_preferred` 的 `POST`。Phoenix 的 {{label:settings.aiImageCard}}尚未完全设置并开启。 |
+| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | 仅限对 `preferred` 的 `POST`。Phoenix 的 {{label:settings.aiTaskCard}}尚未完全设置并启用。 |
+| 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | 仅限对 `evaluate_preferred` 的 `POST`。Phoenix 的{{label:settings.aiDecisionsHeading}}实体尚未用访问密钥启用。 |
+| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | 仅限对 `image_preferred` 的 `POST`。Phoenix 的 {{label:settings.aiImageCard}}尚未完全设置并启用。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferencesUnavailable` | 仅限 `POST`。Home Assistant 没有保存默认值的位置。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferredFailed` | 仅限对 `preferred` 的 `POST`。保存默认值失败。 |
 

@@ -88,7 +88,7 @@ Phoenix 依序執行這些檢查，並以第一個未通過之檢查的 HTTP 狀
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix 仍在啟動。 |
 | 503 | `service_unavailable` | `adminError.serviceDisabled` | 緊急停止開關已開啟。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有存取金鑰具有此 ID、它是另一位管理員的健康檢查存取權限，或 `health_mode` 為 `true` 而此 ID 不是健康檢查存取權限。 |
-| 409 | `conflict` | `adminError.healthDisabled` | 該金鑰是你的健康檢查存取權限，且{{label:settings.healthLabel}}已關閉。 |
+| 409 | `conflict` | `adminError.healthDisabled` | 該金鑰是你的健康檢查存取權限，且{{label:settings.healthLabel}}已停用。 |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | 存取金鑰無效。 |
 | 404 | `not_found` | `adminError.providerNotConfigured` | 沒有提供者帳戶具有此 ID。 |
 | 400 | `invalid_request` | `adminError.providerModelMissing` | 帳戶沒有選擇模型。 |

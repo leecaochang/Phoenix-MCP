@@ -85,8 +85,8 @@ class TestNoSecondDefinition:
 
     def test_dry_run_calls_the_shared_predicate(self):
         body = ast.unparse(self._func("tools/discovery.py", "_tool_dry_run_service"))
-        assert "physical_gate_applies(" in body, (
-            "dry_run_service must call physical_gate_applies, not decide for itself"
+        assert "physical_gate_reached(" in body, (
+            "dry_run_service must call physical_gate_reached, not decide for itself"
         )
 
     def test_dry_run_does_not_re_derive_the_toggle_case(self):
@@ -98,18 +98,21 @@ class TestNoSecondDefinition:
         body = ast.unparse(self._func("tools/discovery.py", "_tool_dry_run_service"))
         assert "PHYSICAL_GATE_DOMAINS" not in body, (
             "dry_run_service re-derives the physical gate again; call "
-            "physical_gate_applies instead so the preview cannot drift from the call"
+            "physical_gate_reached instead so the preview cannot drift from the call"
         )
 
     def test_the_enforcing_path_also_routes_through_it(self):
         body = ast.unparse(self._func("policy_engine.py", "call_needs_physical_gate"))
-        assert "physical_gate_applies(" in body, (
+        assert "physical_gate_reached(" in body, (
             "call_needs_physical_gate must delegate to the shared predicate"
         )
         body = ast.unparse(self._func("policy_engine.py", "required_service_cap"))
-        assert "physical_gate_applies(" in body, (
+        assert "physical_gate_reached(" in body, (
             "required_service_cap must delegate to the shared predicate"
         )
+        # The one for this home adds converted switches to the rule; it never restates it.
+        body = ast.unparse(self._func("policy_engine.py", "physical_gate_reached"))
+        assert "physical_gate_applies(" in body and "PHYSICAL_GATE_DOMAINS" not in body
 
     def test_this_check_would_notice_a_second_definition(self):
         """The scan flags a re-derived gate, so its clean result is not vacuous.

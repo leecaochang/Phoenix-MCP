@@ -31,7 +31,7 @@ Opens a short form above the list. Select it again on the toolbar to close the f
 
 Limits how fast an external app can send requests with this key. {{label:agentchat.title}}, the {{label:settings.voiceCard}}, Assist, and {{label:settings.aiTaskCard}} aren't limited.
 
-Keep the defaults of 60 for **{{label:accessKeys.rateRequestsShort}}** and 10 for **{{label:accessKeys.rateBurstShort}}**, or enter your own. Set **{{label:accessKeys.rateBurstShort}}** to 0 to turn off the burst limit, or **{{label:accessKeys.rateRequestsShort}}** to 0 to turn off both. You can change both later.
+Keep the defaults of 60 for **{{label:accessKeys.rateRequestsShort}}** and 10 for **{{label:accessKeys.rateBurstShort}}**, or enter your own. Set **{{label:accessKeys.rateBurstShort}}** to 0 to disable the burst limit, or **{{label:accessKeys.rateRequestsShort}}** to 0 to disable both. You can change both later.
 
 Related: [{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
 
@@ -43,7 +43,7 @@ Related: [What pass-through opens](guide:topic.passThrough)
 
 ### {{label:oauth.switchLabel}} {#key-oauth}
 
-Turn it on for an app that can't send an access key, such as ChatGPT or Claude. The app signs in instead and uses this key. Off by default. To turn it on later, use [{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in).
+Enable it for an app that can't send an access key, such as ChatGPT or Claude. The app signs in instead and uses this key. Off by default. To enable it later, use [{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in).
 
 ### After you create the key {#key-created}
 

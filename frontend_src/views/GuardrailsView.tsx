@@ -17,7 +17,7 @@ import { DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 import { MenuButton, type MenuEntry } from "../ui/Menu";
 import { useStickyState } from "../utils/stickySelection";
-import { RULE_LABEL_KEYS, deviceSteps, entitySteps, firstRule, inheritedText } from "../utils/guardrails";
+import { RULE_LABEL_KEYS, deviceSteps, firstRule, inheritedEntityRule, inheritedText } from "../utils/guardrails";
 
 type GroupBy = "domains" | "areas" | "integrations";
 
@@ -276,10 +276,8 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
   const entityRow = (id: string, all = false) => {
     const entity = model.entities[id];
     if (!all && !entityMatches(id)) return null;
-    const device = entity?.device_id ? model.devices[entity.device_id] : undefined;
-    const inherited = firstRule(table, entitySteps({
-      entityId: id, deviceId: entity?.device_id, parentDeviceId: device?.parentId, areaId: entity?.area_id, platform: entity?.platform,
-    }), unreadable);
+    const inherited = inheritedEntityRule(table, { ...entity, entity_id: id },
+      (deviceId) => model.devices[deviceId]?.parentId, unreadable);
     return (
       <Row key={id} label={entity?.friendly_name ?? id} sublabel={id} level="entities" ruleKey={id}
         own={table.entities[id]} inherited={inherited} describe={describe} onChange={change}

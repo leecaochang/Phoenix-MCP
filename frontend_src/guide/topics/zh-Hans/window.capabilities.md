@@ -9,7 +9,7 @@ Phoenix 按风险把能力分组放在各个标签页中，从{{label:caps.tierR
 
 ## {{label:caps.modeDeny}}、{{label:caps.modeAllow}}和{{label:caps.modeConfirm}} {#modes}
 
-- **{{label:caps.modeDeny}}**：智能体不能使用这些工具。它们不会提供给智能体，除非开启了{{label:accessKeys.announceAllLabel}}。
+- **{{label:caps.modeDeny}}**：智能体不能使用这些工具。它们不会提供给智能体，除非启用了{{label:accessKeys.announceAllLabel}}。
 - **{{label:caps.modeAllow}}**：智能体可以自由使用它们。
 - **{{label:caps.modeConfirm}}**：更改会在[{{label:shell.tabApprovals}}](guide:workspace.approvals)中等待你决定。使用同一能力的读取会直接运行。
 
@@ -161,6 +161,8 @@ Phoenix 会隐藏密钥无法读取的实体 ID。消息仍可能用文字提到
 
 控制锁、警报控制面板、卷帘和阀门，无论通过它们自身的操作，还是其他会作用到它们的操作。`zwave_js.set_value` 这类原始设备命令始终需要它，设备上有这些实体时，其 ESPHome 操作也需要。
 
+你在 Home Assistant 中变成锁、卷帘或阀门的开关也需要它。变成灯、风扇或警报器的开关则不需要。
+
 智能体还需要在{{label:accessKeys.permissionsTree}}中对它们有 {{label:perms.letterGreen}}。原始命令或 ESPHome 操作需要对其设备能操作的一切拥有 {{label:perms.letterGreen}}，包括按钮。更改 Zigbee 设备的无线电工具也需要{{label:caps.cap_physical_control.label}}。
 
 创建或编辑包含锁、警报面板、卷帘或阀门的场景也需要此能力。
@@ -304,7 +306,7 @@ Phoenix 拒绝更改以下设置：
 
 ### {{label:caps.cap_debug_read.label}} {{pro}} {#debug-read}
 
-读取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)在该设置开启期间收集的记录。智能体还需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
+读取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)在该设置启用期间收集的记录。智能体还需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
 
 日志读取无法等待你的审批，因此{{label:caps.modeConfirm}}的效果与{{label:caps.modeDeny}}相同。没有任何角色允许它。
 
@@ -328,7 +330,7 @@ Phoenix 拒绝更改以下设置：
 
 ## 无需能力的工具 {#no-capability}
 
-[{{label:accessKeys.permissionsTree}}](guide:window.permissions)决定它们能触及哪些实体。会做出更改的工具，只有在权限树于至少一个域、设备或实体上给密钥 {{label:perms.letterGreen}} 时，Phoenix 才会提供。直通访问密钥，或开启了{{label:accessKeys.announceAllLabel}}的密钥，始终会获得这些工具。
+[{{label:accessKeys.permissionsTree}}](guide:window.permissions)决定它们能触及哪些实体。会做出更改的工具，只有在权限树于至少一个域、设备或实体上给密钥 {{label:perms.letterGreen}} 时，Phoenix 才会提供。直通访问密钥，或启用了{{label:accessKeys.announceAllLabel}}的密钥，始终会获得这些工具。
 
 有些调用仍需要一项能力，例如锁门需要{{label:caps.cap_physical_control.label}}。
 

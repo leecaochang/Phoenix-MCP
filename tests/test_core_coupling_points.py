@@ -28,6 +28,7 @@ TESTS = pathlib.Path(__file__).resolve().parent
 COUPLING_POINTS = {
     "_async_admin_handler": "test_admin_services_still_dispatch_through_cores_admin_handler",
     "_async_resolve_default_pipeline_settings": "test_one_click_pipeline_reads_cores_store_and_resolver",
+    "_cmds": "test_rules_helper_drives.py::test_a_universal_media_player_reaches_its_children_and_commands",
     "_async_write_data": "test_store_still_writes_through_the_method_phoenix_overrides",
     "_deleted_devices": "test_core_behavior_copies.py::test_core_keeps_deleted_records_where_phoenix_drops_them",
     "_device": "test_zigpy_coordinator_field",
@@ -40,6 +41,7 @@ COUPLING_POINTS = {
 # Files that mark an HA-COUPLING POINT in a comment, and the test that guards each.
 COUPLING_COMMENTS = {
     "radio.py": "test_zigpy_coordinator_field",
+    "stored_steps.py": "test_rules_helper_drives.py::test_a_helper_is_held_to_the_guardrail_of_what_it_drives",
     "tools/authoring.py": "test_automation_traces_keep_runs_and_not_triggered_apart",
     "tools/helper.py": "test_a_tag_gets_the_entity_id_phoenix_predicts",
     "tools/native.py": "test_core_behavior_copies.py::test_numeric_routing_names_cores_service_fields_and_attributes",

@@ -17,7 +17,7 @@
 紧急停止开关开启时，管理 API 仍会工作。Phoenix 只拒绝以下调用：
 
 - Agent Chat 轮次
-- 为密钥开启 OAuth 登录、开放登录时段，以及读取或批准应用的登录请求
+- 为密钥启用 OAuth 登录、开放登录时段，以及读取或批准应用的登录请求
 - 开启或延长健康检查访问、开始扫描、检查或修复发现、翻译审阅结果，以及读取更新说明的[健康检查调用](guide:topic.adminApiHealth)
 - 批准等待中的请求（同时会取消该请求），配置恢复审核除外
 
@@ -27,7 +27,7 @@
 
 成功的调用会返回 `200` 或 `201` 和 JSON 正文，或返回 `204` 且没有正文。来自 Phoenix 的每个响应都带有 `X-Phoenix-Request-ID`。Home Assistant 的日志会在 info 级别记录它，更改的审计条目也会记录它。带正文的响应还会添加 `Cache-Control: no-store`，但 Agent Chat 流除外，它发送 `no-cache`。
 
-日志记录已开启且“{{label:settings.logAllowedLabel}}”开启时，Phoenix 会以发起更改的管理员身份，把你通过 API 所做的更改记录到审计日志中。Phoenix 不记录读取，但即使“{{label:settings.logAllowedLabel}}”关闭，它也会记录审批决定。
+日志记录已启用且“{{label:settings.logAllowedLabel}}”启用时，Phoenix 会以发起更改的管理员身份，把你通过 API 所做的更改记录到审计日志中。Phoenix 不记录读取，但即使“{{label:settings.logAllowedLabel}}”禁用，它也会记录审批决定。
 
 ## 错误 {#errors}
 
@@ -59,7 +59,7 @@
 | `oauth_busy` | 404 | 来自该应用地址的等待中登录请求已经太多。参见 [OAuth 登录](guide:topic.adminApiKeys#oauth)。 |
 | `request_too_large` | 413 | 正文超过 1 MiB。 |
 | `internal_error` | 500 | Phoenix 内部有内容失败。 |
-| `service_unavailable` | 503 | Phoenix 正在启动，或该功能已关闭。 |
+| `service_unavailable` | 503 | Phoenix 正在启动，或该功能已禁用。 |
 
 ## 请求体 {#bodies}
 

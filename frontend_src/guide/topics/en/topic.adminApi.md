@@ -17,7 +17,7 @@ Every admin endpoint needs a Home Assistant administrator. All of them are under
 While the kill switch is on, the admin API keeps working. Phoenix refuses only these calls:
 
 - {{label:agentchat.title}} turns
-- Turning on OAuth sign-in for a key, opening a sign-in period, and reading or approving an app's sign-in request
+- Enabling OAuth sign-in for a key, opening a sign-in period, and reading or approving an app's sign-in request
 - [{{label:settings.healthLabel}} calls](guide:topic.adminApiHealth) that start or extend Health access, start a scan, check or fix findings, translate the review, or read update notes
 - Approving a waiting request, which also cancels it. Configuration recovery reviews are the exception.
 
@@ -27,7 +27,7 @@ Related: [The administrator side](guide:topic.security#admin)
 
 A successful call answers `200` or `201` with a JSON body, or `204` with no body. Every response from Phoenix carries `X-Phoenix-Request-ID`. Phoenix writes it to Home Assistant's log at the info level, and to the audit entry of a change. Responses with a body add `Cache-Control: no-store`, except the {{label:agentchat.title}} stream, which sends `no-cache`.
 
-While logging is turned on and {{label:settings.logAllowedLabel}} is on, Phoenix records API changes in the audit log under the administrator who made them. Phoenix doesn't record reads, but it records approval decisions even while {{label:settings.logAllowedLabel}} is off.
+While logging is enabled and {{label:settings.logAllowedLabel}} is on, Phoenix records API changes in the audit log under the administrator who made them. Phoenix doesn't record reads, but it records approval decisions even while {{label:settings.logAllowedLabel}} is off.
 
 ## Errors {#errors}
 
@@ -59,7 +59,7 @@ When a call fails, Phoenix returns a status code and this body:
 | `oauth_busy` | 404 | Too many sign-in requests from the app's address are already waiting. See [OAuth sign-in](guide:topic.adminApiKeys#oauth). |
 | `request_too_large` | 413 | The body is over 1 MiB. |
 | `internal_error` | 500 | Something failed inside Phoenix. |
-| `service_unavailable` | 503 | Phoenix is starting, or the feature is turned off. |
+| `service_unavailable` | 503 | Phoenix is starting, or the feature is disabled. |
 
 ## Request bodies {#bodies}
 

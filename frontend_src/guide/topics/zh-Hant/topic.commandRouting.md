@@ -1,7 +1,7 @@
 ---
 { "id": "topic.commandRouting", "title": "命令如何路由", "parent": "window.settingsChat", "order": 3, "keywords": ["本機", "混合", "意圖", "句子比對", "捷徑", "快速路徑", "TypeSafe", "JEV"] }
 ---
-像「關掉廚房的燈」這樣的簡單命令不需要完整的 AI 模型。開啟命令處理後，Phoenix 會先嘗試較便宜的方式。
+像「關掉廚房的燈」這樣的簡單命令不需要完整的 AI 模型。啟用命令處理後，Phoenix 會先嘗試較便宜的方式。
 
 ## Phoenix 嘗試的順序 {#order}
 
@@ -19,7 +19,7 @@
 
 ## 何時適用 {#when}
 
-分別為 [{{label:agentchat.title}}](guide:window.settingsChat#chat-commands) 和 [{{label:settings.voiceCard}}](guide:window.settingsHome#voice-commands) 開啟命令處理。
+分別為 [{{label:agentchat.title}}](guide:window.settingsChat#chat-commands) 和 [{{label:settings.voiceCard}}](guide:window.settingsHome#voice-commands) 啟用命令處理。
 
 它只適用於純文字訊息。{{label:personas.home_companion.label}} 金鑰的訊息，以及 {{label:agentchat.title}} 中健康模式的聊天，一律略過命令處理，直接交給 AI 模型。
 

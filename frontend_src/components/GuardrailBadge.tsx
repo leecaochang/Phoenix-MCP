@@ -7,8 +7,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { t } from "../i18n";
-import type { DeviceInfo, EntityInfo, EntityTree, RuleTable } from "../types";
-import { RULE_LABEL_KEYS, deviceSteps, entitySteps, firstRule, watchRules, type RuleStep } from "../utils/guardrails";
+import type { DeviceInfo, EffectiveRule, EntityInfo, EntityTree, RuleTable } from "../types";
+import { RULE_LABEL_KEYS, deviceSteps, firstRule, inheritedEntityRule, watchRules } from "../utils/guardrails";
 
 interface Guardrails {
   table: RuleTable;
@@ -51,20 +51,21 @@ export function useGuardrails(tree: EntityTree | null): Guardrails | null {
 export function GuardrailBadge({ entityId, deviceId, domain }: { entityId?: string; deviceId?: string; domain?: string }) {
   const g = useContext(GuardrailsContext);
   if (!g) return null;
-  let steps: RuleStep[] = [];
+  const parentOf = (id: string) => g.devices[id]?.parent_device_id;
+  let rule: EffectiveRule = firstRule(g.table, [], g.unreadable);
   if (entityId) {
-    const entity = g.entities[entityId];
-    const device = entity?.device_id ? g.devices[entity.device_id] : undefined;
-    steps = [["entities", entityId], ...entitySteps({
-      entityId, deviceId: entity?.device_id, parentDeviceId: device?.parent_device_id, areaId: entity?.area_id, platform: entity?.platform,
-    })];
+    rule = firstRule(g.table, [["entities", entityId]], g.unreadable);
+    if (!rule.level) {
+      const entity = { ...g.entities[entityId], entity_id: entityId };
+      rule = inheritedEntityRule(g.table, entity, parentOf, g.unreadable);
+    }
   } else if (deviceId) {
     const device = g.devices[deviceId];
-    steps = [["devices", deviceId], ...deviceSteps({ parentDeviceId: device?.parent_device_id, areaId: device?.area_id, platform: device?.platform })];
+    rule = firstRule(g.table, [["devices", deviceId],
+      ...deviceSteps({ parentDeviceId: device?.parent_device_id, areaId: device?.area_id, platform: device?.platform })], g.unreadable);
   } else if (domain) {
-    steps = [["domains", domain]];
+    rule = firstRule(g.table, [["domains", domain]], g.unreadable);
   }
-  const rule = firstRule(g.table, steps, g.unreadable);
   if (rule.mode === "allow") return null;
   const label = t(RULE_LABEL_KEYS[rule.mode]);
   return (

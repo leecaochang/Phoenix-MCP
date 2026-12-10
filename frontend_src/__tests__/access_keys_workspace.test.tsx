@@ -197,7 +197,7 @@ describe("Access Keys workspace", () => {
     render(<Workspace registry={registry} initial="k1" onDeselect={onDeselect} />);
     await waitFor(() => expect(tool(registry, "selectedKey", "keyActions")).toBeDefined());
     const entries = tool(registry, "selectedKey", "keyActions")!.menu!().filter((e) => e !== "separator") as Array<{ id: string; label: string; disabled?: boolean; onSelect: () => void }>;
-    expect(entries.map((e) => e.label)).toEqual(["Rename", "Rotate", "Turn On Pass-Through", "Revoke"]);
+    expect(entries.map((e) => e.label)).toEqual(["Rename", "Rotate", "Enable Pass-Through", "Revoke"]);
     expect(entries.find((e) => e.id === "passThrough")?.disabled).toBe(false);
 
     act(() => entries.find((e) => e.id === "revoke")!.onSelect());
@@ -220,7 +220,7 @@ describe("Access Keys workspace", () => {
     expect(persona().getByText("Select an access key to see its settings.")).toBeInTheDocument();
   });
 
-  it("disables Turn On Pass-Through for a pass-through key and says why the summary is empty", async () => {
+  it("disables Enable Pass-Through for a pass-through key and says why the summary is empty", async () => {
     const registry = new ToolRegistry();
     KEYS.push(accessKey({ id: "k3", name: "open_agent", pass_through: true }));
     try {
@@ -255,7 +255,7 @@ describe("Access Keys workspace", () => {
     const inline = await screen.findByRole("group", { name: "Rotate Access Key" });
     const confirm = within(inline).getByRole("button", { name: "Rotate Access Key" });
     expect(confirm).toBeDisabled();
-    // In Help, not in the box, and confirmed in the same gold as Turn On Pass-Through.
+    // In Help, not in the box, and confirmed in the same gold as Enable Pass-Through.
     // Not drawn in the box (Help shows it), but read with it by a screen reader.
     expect(within(inline).getByText(t("accessKeys.rotateBody"))).toHaveClass("sr-only");
     expect(inline).toHaveAttribute("data-help-text", t("accessKeys.rotateBody"));
@@ -281,20 +281,20 @@ describe("Access Keys workspace", () => {
     expect(api.rotateAccessKey).not.toHaveBeenCalled();
 
     await keyAction(registry, "passThrough");
-    const inline = await screen.findByRole("group", { name: "Turn On Pass-Through Mode" });
+    const inline = await screen.findByRole("group", { name: "Enable Pass-Through Mode" });
     expect(within(inline).getByText(/read and control every entity/)).toHaveClass("sr-only");
     expect(inline).toHaveAttribute("data-help-text", tPlain("accessKeys.enablePtBody"));
     fireEvent.click(within(inline).getByRole("checkbox"));
-    fireEvent.click(within(inline).getByRole("button", { name: "Turn On Pass-Through" }));
+    fireEvent.click(within(inline).getByRole("button", { name: "Enable Pass-Through" }));
     expect(api.patchAccessKey).toHaveBeenCalledWith("k1", { pass_through: true, confirm_pass_through: true });
 
     await keyAction(registry, "revoke");
     fireEvent.keyDown(inline, { key: "Escape" });
-    expect(screen.getByRole("group", { name: "Turn On Pass-Through Mode" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Enable Pass-Through Mode" })).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Revoke Access Key" })).toBeNull();
 
     await act(async () => pending.resolve({ ...KEYS[0], pass_through: true }));
-    await waitFor(() => expect(screen.queryByRole("group", { name: "Turn On Pass-Through Mode" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("group", { name: "Enable Pass-Through Mode" })).toBeNull());
     expect(api.revokeAccessKey).not.toHaveBeenCalled();
   });
 
@@ -349,7 +349,7 @@ describe("Access Keys workspace", () => {
       expect(inline.previousElementSibling).toHaveClass("preset-row");
       const confirm = within(inline).getByRole("button", { name: "Switch" });
       expect(confirm).toBeDisabled();
-      fireEvent.click(within(inline).getByRole("checkbox", { name: "I understand this preset turns on pass-through" }));
+      fireEvent.click(within(inline).getByRole("checkbox", { name: "I understand this preset enables pass-through" }));
       fireEvent.click(confirm);
       await waitFor(() => expect(api.applyPreset).toHaveBeenCalledWith("k4", "p1", true));
       await waitFor(() => expect(presets.queryByRole("group", { name: "Switch to Preset: Evening" })).toBeNull());

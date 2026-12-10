@@ -161,7 +161,7 @@ def set_ai_task_preferred(hass: HomeAssistant, entry) -> dict:
     entity_id = _loaded_ai_task_entity_id(hass, entry.entry_id)
     if entity_id is None:
         raise AiTaskSetupError(LocalizedReason(
-            "Set up and turn on Phoenix MCP Data Generation first, with an access key, provider, and model.",
+            "Set up and enable Phoenix MCP Data Generation first, with an access key, provider, and model.",
             "aiTaskNotConfigured",
         ))
     prefs = _ai_task_preferences(hass)
@@ -205,7 +205,7 @@ def set_ai_evaluate_preferred(hass: HomeAssistant, entry) -> dict:
     entity_id = _loaded_ai_task_entity_id(hass, entry.entry_id, _EVALUATE_SUFFIX)
     if entity_id is None:
         raise AiTaskSetupError(LocalizedReason(
-            "Turn on Phoenix MCP Decisions with an access key first.", "aiDecisionsNotConfigured",
+            "Enable Phoenix MCP Decisions with an access key first.", "aiDecisionsNotConfigured",
         ))
     prefs = _ai_task_preferences(hass)
     if prefs is None:
@@ -248,7 +248,7 @@ def set_ai_image_preferred(hass: HomeAssistant, entry) -> dict:
     entity_id = _loaded_ai_task_entity_id(hass, entry.entry_id, _IMAGE_SUFFIX)
     if entity_id is None:
         raise AiTaskSetupError(LocalizedReason(
-            "Set up and turn on Phoenix MCP Image Generation first, with an access key, provider, and model.",
+            "Set up and enable Phoenix MCP Image Generation first, with an access key, provider, and model.",
             "aiImageNotConfigured",
         ))
     prefs = _ai_task_preferences(hass)

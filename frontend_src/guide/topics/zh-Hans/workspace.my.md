@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.my", "title": "我的工作区", "order": 70, "keywords": ["收藏", "个人", "自定义布局"], "sectionKeywords": { "adding": ["添加到我的工作区", "复制"], "removing": ["关闭", "移除"], "scrolling": ["纵向滚动", "更高"], "chat": ["Agent Chat", "停靠", "浮动 agent chat"], "phones": ["手机"] } }
 ---
-{{label:workspace.myWorkspace}}汇集了你在其他工作区中最常用的窗口。它一开始是空的。要在你添加窗口之前不在工具栏上显示它的按钮，请打开[{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my)。
+{{label:workspace.myWorkspace}}汇集了你在其他工作区中最常用的窗口。它一开始是空的。要在你添加窗口之前不在工具栏上显示它的按钮，请启用[{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my)。
 
 相关：[使用窗口](guide:topic.windows)
 
@@ -19,11 +19,11 @@
 
 ## {{label:workspace.verticalScrolling}} {#scrolling}
 
-让工作区变高并可滚动。默认关闭。关闭时，窗口共用屏幕高度。
+让工作区变高并可滚动。默认关闭。禁用时，窗口共用屏幕高度。
 
-可在此处任一窗口的菜单中开启它。开启后，每个窗口会恢复上次开启滚动时的高度，没有记录的窗口则至少达到其默认高度。
+可在此处任一窗口的菜单中启用它。启用后，每个窗口会恢复上次启用滚动时的高度，没有记录的窗口则至少达到其默认高度。
 
-开启后，拖动窗口下方的边框可把它调高。
+启用后，拖动窗口下方的边框可把它调高。
 
 ## {{label:agentchat.title}} {#chat}
 

@@ -13,13 +13,13 @@
 
 ## {{label:settings.voiceCard}} {#voice-agent}
 
-讓 Phoenix 成為 Home Assistant 的對話智慧體：一個名為 Phoenix MCP 的實體。只有在{{label:settings.voiceCard}}開啟，且存取金鑰、帳戶和模型都設定好時，這個實體才存在。
+讓 Phoenix 成為 Home Assistant 的對話智慧體：一個名為 Phoenix MCP 的實體。只有在{{label:settings.voiceCard}}啟用，且存取金鑰、帳戶和模型都設定好時，這個實體才存在。
 
-如果你關閉智慧體，或清除存取金鑰、帳戶或模型，Phoenix 會移除實體。你在 Home Assistant 中對它所做的任何變更都會遺失。
+如果你停用智慧體，或清除存取金鑰、帳戶或模型，Phoenix 會移除實體。你在 Home Assistant 中對它所做的任何變更都會遺失。
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
-開啟智慧體。預設為關閉。關閉它還會移除 Phoenix 建立的語音助理。若要保留智慧體而只移除助理，請改為關閉 **{{label:settings.voiceAssistSetup}}**。
+將智慧體加入 Home Assistant。預設為關閉。停用它還會移除 Phoenix 建立的語音助理。若要保留智慧體而只移除助理，請改為停用 **{{label:settings.voiceAssistSetup}}**。
 
 {{label:settings.killSwitchCard}}開啟時，智慧體仍會保留，但只會回覆它無法使用。
 
@@ -27,19 +27,19 @@
 
 建立一個名為 Phoenix MCP 的語音助理，使用此智慧體，並採用 Home Assistant 預設的語音轉文字和文字轉語音。智慧體完全設定好後可用。
 
-關閉它會刪除助理。Home Assistant 始終保留至少一個助理，因此如果它是唯一的助理，它會保留，但 Phoenix 會停止管理它。
+停用它會刪除助理。Home Assistant 始終保留至少一個助理，因此如果它是唯一的助理，它會保留，但 Phoenix 會停止管理它。
 
 如果你清除存取金鑰、帳戶或模型，或撤銷金鑰，Phoenix 也會移除其助理。當它是唯一助理時，Home Assistant 會保留它，Phoenix 不會顯示通知。新增另一個助理後，請在 Home Assistant 中移除它。
 
 ### {{label:settings.voicePreferredLabel}} {#voice-preferred}
 
-讓 Phoenix 的助理成為 Home Assistant 預設使用的助理。關閉它會把這個角色交給 Home Assistant 清單中的第一個助理，它可能不是你之前使用的助理。
+讓 Phoenix 的助理成為 Home Assistant 預設使用的助理。停用它會把這個角色交給 Home Assistant 清單中的第一個助理，它可能不是你之前使用的助理。
 
 ### {{label:settings.accessKey}} {#voice-access-key}
 
 決定智慧體可以做什麼的存取金鑰。你只能選擇有效的金鑰。建立或撤銷金鑰後，清單會隨之更新。如果金鑰已撤銷或過期，它會在此處被清除。
 
-選擇其他金鑰或關閉智慧體，也會停止仍在使用舊金鑰執行的對話。
+選擇其他金鑰或停用智慧體，也會停止仍在使用舊金鑰執行的對話。
 
 {{label:personas.home_companion.label}} 金鑰會把對話交給 Home Companion 處理，並隱藏{{label:routing.enableVoice}}。
 
@@ -87,7 +87,7 @@
 
 ### {{label:settings.aiTaskEnableLabel}} {#ai-task-enable}
 
-開啟實體。預設為關閉。只有當存取金鑰、帳戶和模型都已設定時，實體才會存在。
+將實體加入 Home Assistant。預設為關閉。只有當存取金鑰、帳戶和模型都已設定時，實體才會存在。
 
 如果你清除了其中任何一項，Phoenix 會移除實體，你在 Home Assistant 中對它所做的任何變更都會遺失。
 
@@ -95,7 +95,7 @@
 
 讓 Phoenix 的實體成為 Home Assistant 資料生成任務的預設實體。這會立即替換任何目前預設項目，無需詢問。{{label:help.title}}會顯示它替換了哪一個。
 
-關閉它會讓 Home Assistant 沒有預設項目。先前的預設項目不會恢復。
+停用它會讓 Home Assistant 沒有預設項目。先前的預設項目不會恢復。
 
 ### {{label:settings.accessKey}} {#ai-task-access-key}
 
@@ -139,13 +139,13 @@ Phoenix 得知[模型](guide:#ai-task-model)能辨識影像後，任務就可以
 
 ### {{label:settings.aiImageEnableLabel}} {#ai-image-enable}
 
-開啟實體。預設為關閉。只有當存取金鑰、帳戶和模型都已設定時，實體才會存在。
+將實體加入 Home Assistant。預設為關閉。只有當存取金鑰、帳戶和模型都已設定時，實體才會存在。
 
 如果你清除了其中任何一項，或撤銷了金鑰，Phoenix 會移除實體，你在 Home Assistant 中對它所做的任何變更都會遺失。{{label:settings.killSwitchCard}}開啟時，實體無法使用。
 
 ### {{label:settings.aiImageDefaultLabel}} {#ai-image-default}
 
-讓 Phoenix 的實體成為 Home Assistant 影像生成任務的預設實體。這會立即替換任何目前預設項目。關閉它會讓 Home Assistant 沒有預設項目。
+讓 Phoenix 的實體成為 Home Assistant 影像生成任務的預設實體。這會立即替換任何目前預設項目。停用它會讓 Home Assistant 沒有預設項目。
 
 ### {{label:settings.accessKey}} {#ai-image-access-key}
 
@@ -179,13 +179,13 @@ OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或
 
 ### {{label:settings.aiDecisionsEnableLabel}} {#ai-decisions-enable}
 
-開啟此實體。預設為關閉。只有在此開關開啟且已選擇存取金鑰時，實體才存在。
+將實體加入 Home Assistant。預設為關閉。只有在此開關啟用且已選擇存取金鑰時，實體才存在。
 
-撤銷存取金鑰或移除決策提供者會關閉此功能並移除實體，你在 Home Assistant 中對它所做的變更也會遺失。
+撤銷存取金鑰或移除決策提供者會停用此功能並移除實體，你在 Home Assistant 中對它所做的變更也會遺失。
 
 ### {{label:settings.aiDecisionsDefaultLabel}} {#ai-decisions-default}
 
-將其設為 Home Assistant 中未指定實體的「評估」動作的預設實體，並立即取代目前的預設實體。關閉它會讓 Home Assistant 沒有預設項目。
+將其設為 Home Assistant 中未指定實體的「評估」動作的預設實體，並立即取代目前的預設實體。停用它會讓 Home Assistant 沒有預設項目。
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 

@@ -237,11 +237,11 @@ Related: [Which guardrail applies](guide:window.guardrails#which-rule)
 - {{label:caps.cap_energy_write.label}} changes one part of the Energy setup. It can't add a second source of a type, and it refuses to change a type that already has several.
 - {{label:caps.cap_template_render.label}} renders templates in a separate, limited process. It works on a copy of the states the key can read, for up to 10 seconds.
 - {{label:caps.cap_log_read.label}} covers warnings and errors, the logbook, and notifications. The fault log and captured debug records also need {{label:caps.cap_diagnostics.label}}.
-- {{label:caps.cap_log_control.label}} changes how much an integration logs, such as turning on debug logging. A change can end after 5 to 120 minutes, last until the next restart, or stay until cleared.
+- {{label:caps.cap_log_control.label}} changes how much an integration logs, such as enabling debug logging. A change can end after 5 to 120 minutes, last until the next restart, or stay until cleared.
 
 Only the key that raised an integration's log level can read that integration's debug records. It sees only records written since the change. Capture stops when the level goes back down, Home Assistant restarts, or you revoke the key.
 
-Capture also stops if the integration's level changes outside Phoenix, even to the same level. Unless [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) is on in Phoenix MCP Pro, agents can't read the records from debug logging you turned on yourself. Reading those records also needs {{label:caps.cap_debug_read.label}} set to {{label:caps.modeAllow}}.
+Capture also stops if the integration's level changes outside Phoenix, even to the same level. Unless [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) is on in Phoenix MCP Pro, agents can't read the records from debug logging you enabled yourself. Reading those records also needs {{label:caps.cap_debug_read.label}} set to {{label:caps.modeAllow}}.
 
 Entity IDs the key can't read show as `<redacted-entity>` in log and logbook text, such as what triggered an automation.
 
@@ -332,7 +332,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 ## Integrations, devices, and the system {#system}
 
-- With {{label:caps.cap_integration_write.label}}, an agent can rename integrations and their subentries, such as an AI integration's conversation agent. It can also turn integrations on and off, reload or remove them, and remove devices.
+- With {{label:caps.cap_integration_write.label}}, an agent can rename integrations and their subentries, such as an AI integration's conversation agent. It can also enable and disable integrations, reload or remove them, and remove devices.
 - {{label:caps.cap_integration_reconfigure.label}} changes an integration's settings and fixes its repair issues. It also adds subentries, such as an AI integration's conversation agent, and changes their settings.
 - Subentry settings and repair fixes always wait for your approval. A conversation agent's settings decide which tools it gets. A repair fix runs the integration's own code.
 - Some fixes and subentries include a step Home Assistant runs by itself, such as a migration. Phoenix waits up to 2 minutes for it. A step still running after that carries on, and Phoenix reports the change as unfinished.
@@ -347,7 +347,7 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 - {{label:caps.cap_registry_write.label}} renames entities and devices. It also changes entity IDs, areas, floors, labels, categories, and the unit and decimals a sensor shows. The `recorder.purge_entities` action needs it too, because that action deletes history.
 - {{label:caps.cap_statistics_write.label}} adjusts a statistic's sum to remove the spike a replaced or reset meter leaves. If Home Assistant reports an issue for a statistic, it also deletes the statistic or gives it the entity's new unit.
 - With {{label:caps.cap_registry_write.label}}, one request can hide, show, enable, disable, label, or categorize up to 500 entities. If it needs approval, one approval covers them all. Phoenix checks each entity separately, so one it can't change doesn't stop the rest.
-- {{label:caps.cap_radio_write.label}} changes Zigbee networks, turns on Zigbee2MQTT's offline reporting, and changes which Thread network is preferred. Changes to groups, bindings, and device properties also need {{label:caps.cap_physical_control.label}}. Guardrails check changes to a Zigbee device.
+- {{label:caps.cap_radio_write.label}} changes Zigbee networks, enables Zigbee2MQTT's offline reporting, and changes which Thread network is preferred. Changes to groups, bindings, and device properties also need {{label:caps.cap_physical_control.label}}. Guardrails check changes to a Zigbee device.
 - Scanning a Zigbee, Matter, or Z-Wave network to update its map needs both {{label:caps.cap_radio_write.label}} and {{label:caps.cap_diagnostics.label}}.
 - {{label:caps.cap_radio_write.label}} also re-interviews a Matter or Z-Wave device, rebuilds a Z-Wave device's routes, and removes a dead Z-Wave device. Guardrails check these changes too.
 - Changing a radio device's options, bindings, or groups, re-interviewing it, or removing it needs {{label:perms.levelWrite}} on everything the device can operate. That includes its configuration entities and any entities disabled in Home Assistant.

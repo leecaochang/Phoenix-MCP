@@ -3703,8 +3703,11 @@
       "problemStatisticStateClassRemoved": "Entiteetti ei enää kerää tilastoja",
       "problemStatisticUnitsChanged": "Yksikkö on muuttunut tilastojen alkamisen jälkeen",
       "problemStatisticMeanTypeChanged": "Entiteetin keskiarvo lasketaan nyt eri tavalla",
-      "problemAutomationFailing": "Epäonnistui {count} kertaa tällä viikolla",
-      "problemAutomationFailingGroup": "Epäonnistui useita kertoja tällä viikolla",
+      "problemAutomationFailing": {
+        "one": "Epäonnistui {count} kerran tällä viikolla",
+        "other": "Epäonnistui {count} kertaa tällä viikolla"
+      },
+      "problemAutomationFailingGroup": "Epäonnistuivat tällä viikolla",
       "problemAutomationNeverTriggered": "Ei laukaistu kertaakaan {days} päivään",
       "problemAutomationNeverTriggeredGroup": "Ei laukaistu kertaakaan luomisen jälkeen",
       "problemAutomationIdle": "Ei laukaistu {days} päivään",
@@ -3792,6 +3795,8 @@
       "evidenceBatteryType": "Akkutyyppi",
       "evidenceReleaseNotes": "Julkaisutiedot",
       "evidenceLastError": "Viimeisin virhe",
+      "evidenceFailedIn": "Epäonnistunut skripti",
+      "failedInStep": "Suoritus keskeytyi, koska skripti <script>{name}</script> epäonnistui. Korjaa sen sijaan tuo skripti.",
       "evidenceSamples": "Lokiote",
       "evidenceCrashFrames": "Missä se kaatui",
       "evidenceReadings": "Laitteen muut lukemat",
@@ -3990,7 +3995,10 @@
       "sectionAccess": "Pääsy ja muutokset",
       "securityEnableLabel": "Ota tietoturvatarkistus käyttöön",
       "securityTitle": "Tietoturva",
-      "problemSigninFailed": "{count} epäonnistunutta kirjautumista Home Assistantin käynnistymisen jälkeen",
+      "problemSigninFailed": {
+        "one": "{count} epäonnistunut kirjautuminen Home Assistantin käynnistymisen jälkeen",
+        "other": "{count} epäonnistunutta kirjautumista Home Assistantin käynnistymisen jälkeen"
+      },
       "problemSigninFailedGroup": "Epäonnistuneita kirjautumisia Home Assistantin käynnistymisen jälkeen",
       "problemSigninBansOff": "Home Assistant ei koskaan estä osoitetta epäonnistuneiden kirjautumisten jälkeen",
       "problemSigninAdminNoMfa": "Tämä ylläpitäjä kirjautuu ilman monivaiheista tunnistautumista",

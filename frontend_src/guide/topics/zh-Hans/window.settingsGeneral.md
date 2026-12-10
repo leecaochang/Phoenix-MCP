@@ -1,7 +1,7 @@
 ---
 { "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "hide-empty-my": ["工具栏", "我的工作区", "空"], "language": ["翻译", "区域设置"], "theme": ["深色模式", "浅色模式"], "color-theme": ["颜色", "调色板", "外观", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["预设"], "inject": ["护栏按钮", "菱形"], "about": ["版本"] } }
 ---
-选择面板的语言和主题，开启或关闭可选功能，并查看你的版本。
+选择面板的语言和主题，启用或禁用可选功能，并查看你的版本。
 
 ## {{label:settings.languageLabel}} {#language}
 
@@ -31,9 +31,9 @@
 
 ## {{label:settings.presetsLabel}} {#presets}
 
-预设会保存访问密钥的整套设置，让你可以在不同设置之间切换密钥。开启预设会给每个密钥一个起始预设，并在{{label:shell.tabAccessKeys}}中显示{{label:accessKeys.cardPresets}}窗口。默认关闭。
+预设会保存访问密钥的整套设置，让你可以在不同设置之间切换密钥。启用预设会给每个密钥一个起始预设，并在{{label:shell.tabAccessKeys}}中显示{{label:accessKeys.cardPresets}}窗口。默认关闭。
 
-每个密钥最多可以保存 8 个预设。关闭预设会隐藏它们，但不会删除它们。
+每个密钥最多可以保存 8 个预设。禁用预设会隐藏它们，但不会删除它们。
 
 相关：[访问密钥](guide:workspace.accessKeys)
 
@@ -43,7 +43,7 @@
 
 按钮是一个菱形，和侧边栏中的 Phoenix 图标一样。项目没有自己的护栏时，它只显示轮廓；有自己的护栏时，它以该护栏的颜色填充。选择它会打开一个列出五种护栏的小窗口。窗口中有一行说明{{label:rules.modeInherit}}会应用什么。
 
-更改会在页面下次完整加载时生效。如果按钮在某个页面上失败，它们会关闭直到页面重新加载，但设置仍保持开启。
+更改会在页面下次完整加载时生效。如果按钮在某个页面上失败，它们会禁用直到页面重新加载，但设置仍保持开启。
 
 相关：[{{label:workspace.guardrails}}](guide:window.guardrails)
 

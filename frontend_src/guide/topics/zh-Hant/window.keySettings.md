@@ -15,7 +15,7 @@ Phoenix 會把這些備註新增到使用此金鑰的每個智慧體的指令中
 
 ### {{label:accessKeys.announceAllLabel}} {#announce-all}
 
-僅在排查智慧體為何找不到某個工具時開啟。開啟後智慧體會看到所有 Phoenix 工具，這會耗用更多 token，並導致呼叫失敗，因為對此金鑰無法使用的工具的呼叫仍會被拒絕。預設為關閉。
+僅在排查智慧體為何找不到某個工具時啟用。啟用後智慧體會看到所有 Phoenix 工具，這會耗用更多 token，並導致呼叫失敗，因為對此金鑰無法使用的工具的呼叫仍會被拒絕。預設為關閉。
 
 ### {{label:accessKeys.inlineWaitLabel}} {#inline-wait}
 
@@ -33,7 +33,7 @@ Phoenix 會把這些備註新增到使用此金鑰的每個智慧體的指令中
 
 ### {{label:accessKeys.rateRequestsLabel}} {#rate-requests}
 
-金鑰在任意一分鐘內可以發出的最大請求數。設為 0 可關閉速率限制。新金鑰從 60 開始。
+金鑰在任意一分鐘內可以發出的最大請求數。設為 0 可停用速率限制。新金鑰從 60 開始。
 
 ### {{label:accessKeys.rateBurstLabel}} {#rate-burst}
 
@@ -45,17 +45,17 @@ Phoenix 會把這些備註新增到使用此金鑰的每個智慧體的指令中
 
 讓只接受伺服器位址的應用程式（例如 ChatGPT、Claude 及其手機應用程式）使用此金鑰，而不需要你把金鑰貼到任何地方。預設為關閉。傳送金鑰的智慧體無論如何都會繼續運作。
 
-當你開啟 **{{label:oauth.switchLabel}}** 時，Phoenix 會顯示「{{label:oauth.address}}」。在應用程式中用該位址新增自訂連接器，用戶端 ID 留空。應用程式會開啟 Home Assistant，你在那裡核准此次登入。
+當你啟用 **{{label:oauth.switchLabel}}** 時，Phoenix 會顯示「{{label:oauth.address}}」。在應用程式中用該位址新增自訂連接器，用戶端 ID 留空。應用程式會開啟 Home Assistant，你在那裡核准此次登入。
 
-應用程式需要能從網際網路透過 HTTPS 存取 Home Assistant。如果 Home Assistant 沒有 HTTPS 位址，Phoenix 會說明這一點，並且不會開啟登入。如果你透過未加密的 HTTP 開啟了 Phoenix，開關將無法使用，Phoenix 會提供指向其 HTTPS 位址的連結。請在那裡開啟 Phoenix，再設定和核准登入。
+應用程式需要能從網際網路透過 HTTPS 存取 Home Assistant。如果 Home Assistant 沒有 HTTPS 位址，Phoenix 會說明這一點，並且不會啟用登入。如果你透過未加密的 HTTP 開啟了 Phoenix，開關將無法使用，Phoenix 會提供指向其 HTTPS 位址的連結。請在那裡開啟 Phoenix，再設定和核准登入。
 
-關閉它會讓透過 OAuth 使用此金鑰的每個應用程式登出。輪換或撤銷金鑰也一樣。緊急停止開關會暫停已登入的應用程式，直到你解除它。
+停用它會讓透過 OAuth 使用此金鑰的每個應用程式登出。輪換或撤銷金鑰也一樣。緊急停止開關會暫停已登入的應用程式，直到你解除它。
 
 相關：[透過 OAuth 登入的應用程式](guide:topic.connecting#oauth)
 
 ### {{label:oauth.allowNew}} {#oauth-allow-new}
 
-應用程式只能在你允許後的 10 分鐘內發起登入。開啟開關會開始第一個 10 分鐘。倒數計時會顯示剩餘時間。
+應用程式只能在你允許後的 10 分鐘內發起登入。啟用開關會開始第一個 10 分鐘。倒數計時會顯示剩餘時間。
 
 核准一次登入會結束登入時段，Phoenix 會顯示哪個應用程式已登入。選擇 **{{label:oauth.stopWindow}}** 可提前結束它。在連線另一個應用程式之前，或當應用程式要求你重新登入時，請選擇 **{{label:oauth.allowNew}}**。在沒有開放登入時段時送達的登入連結不會有作用。
 

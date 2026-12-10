@@ -43,10 +43,9 @@ from .capability import service_capabilities, strictest_capability
 from .household_authority import household_admin_access
 from .request_authority import household_authority, intent_preferences
 from .device_semantics import device_config_entry_ids
-from .rules import GlobalRules, rules_of
+from .rules import SWITCH_AS_X_PLATFORM, GlobalRules, converted_entities, rules_of
 
 _LOGGER = logging.getLogger(__name__)
-SWITCH_AS_X_PLATFORM = "switch_as_x"
 
 
 class Permission(str, Enum):
@@ -1135,6 +1134,28 @@ def physical_gate_applies(domain: str, service: str, targets: list[str]) -> bool
     return any(entity_id.split(".", 1)[0] in PHYSICAL_GATE_DOMAINS for entity_id in targets)
 
 
+def is_physical(entity_id: str, hass: HomeAssistant) -> bool:
+    """Whether an entity operates hardware the physical gate covers: a lock, alarm panel, cover or valve.
+
+    A switch Home Assistant converted into one of those counts, since it drives the same hardware; one
+    converted into a light, fan or siren does not.
+    """
+    return entity_id.split(".", 1)[0] in PHYSICAL_GATE_DOMAINS or any(
+        item.domain in PHYSICAL_GATE_DOMAINS for item in converted_entities(hass, entity_id))
+
+
+def physical_gate_reached(domain: str, service: str, targets: list[str], hass: HomeAssistant) -> bool:
+    """`physical_gate_applies` for a call in this home, counting switches converted to physical types.
+
+    The generic turn services do nothing to a lock or cover, but they operate the switch behind one.
+    """
+    if physical_gate_applies(domain, service, targets):
+        return True
+    if f"{domain}/{service}" in NON_ACTUATING_SERVICES - {"homeassistant/turn_on", "homeassistant/turn_off"}:
+        return False
+    return any(entity_id.startswith("switch.") and is_physical(entity_id, hass) for entity_id in targets)
+
+
 def firmware_flash_applies(domain: str, service: str, targets: list[str], hass: HomeAssistant) -> bool:
     """Return whether a call installs firmware on an ESPHome device, as the install tool does."""
     if f"{domain}/{service}" != UPDATE_INSTALL_SERVICE:
@@ -1213,13 +1234,13 @@ def call_needs_physical_gate(
 ) -> bool:
     """Return True if a call_service must gate on cap_physical_control.
 
-    Resolves what the call reaches, then applies physical_gate_applies.
+    Resolves what the call reaches, then applies physical_gate_reached.
     """
-    return physical_gate_applies(domain, service, []) or physical_gate_applies(
+    return physical_gate_applies(domain, service, []) or physical_gate_reached(
         domain, service, service_gate_targets(
             domain=domain, service=service, entity_id=entity_id, device_id=device_id,
             area_id=area_id, access_key=access_key, hass=hass,
-        ),
+        ), hass,
     )
 
 
@@ -1245,7 +1266,7 @@ def required_service_cap(
     )
     return strictest_capability(
         access_key,
-        "cap_physical_control" if physical_gate_applies(domain, service, targets) else None,
+        "cap_physical_control" if physical_gate_reached(domain, service, targets, hass) else None,
         "cap_esphome_flash" if firmware_flash_applies(domain, service, targets, hass) else None,
         "cap_restart" if software_update_applies(domain, service, targets, hass) else None,
         "cap_service_response" if response_required(domain, service, hass) else None,

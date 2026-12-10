@@ -161,6 +161,8 @@ Pass-through doesn't allow any of these, so each keeps the mode you set.
 
 Controls locks, alarm panels, covers, and valves, through their own actions or any other action that reaches them. Raw device commands such as `zwave_js.set_value` always need it, and so do ESPHome actions on a device with one of these.
 
+A switch you turned into a lock, cover, or valve in Home Assistant needs it too. One turned into a light, fan, or siren doesn't.
+
 The key also needs {{label:perms.letterGreen}} on those entities in the {{label:accessKeys.permissionsTree}}. A raw command or an ESPHome action needs {{label:perms.letterGreen}} on everything its device can operate, buttons included. Radio tools that change Zigbee devices also need {{label:caps.cap_physical_control.label}}.
 
 Creating or editing a scene that includes a lock, alarm panel, cover, or valve needs this capability too.
@@ -193,7 +195,7 @@ This capability also needs {{label:caps.cap_log_read.label}}. No persona allows 
 
 ### {{label:caps.cap_integration_write.label}} {#integration-write}
 
-Renames integrations and their subentries, such as an AI agent, and changes their options. It also turns integrations on and off, reloads and removes them, and removes devices.
+Renames integrations and their subentries, such as an AI agent, and changes their options. It also enables and disables integrations, reloads and removes them, and removes devices.
 
 To change an integration, the key needs {{label:perms.letterGreen}} on everything it owns, and to remove a device, {{label:perms.letterGreen}} on that device. {{label:shell.tabChanges}} can restore a removed Template helper, but no other removal.
 

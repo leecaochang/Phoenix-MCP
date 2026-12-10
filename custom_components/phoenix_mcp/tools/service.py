@@ -586,7 +586,10 @@ async def _execute_call_service(
     # A stored script, automation or scene runs as Home Assistant, so the guardrails judge what its
     # steps call now, beside the targets: all or nothing, and an approval binds both.
     started = await stored_body(hass, domain, service, permitted_entities)
-    body_only = [entity_id for entity_id in started.entities if entity_id not in reach.entities]
+    # What a helper drives is judged with the helper, so one refused leaves the other targets; an approval
+    # bound it too, and checks it here.
+    reached = started.entities if APPROVAL_TARGETS_KEY in args else started.item_entities
+    body_only = [entity_id for entity_id in reached if entity_id not in reach.entities]
     judged = [*reach.entities, *body_only]
 
     if not service_plan_is_current(args, hass, data, access_key, permitted_entities):

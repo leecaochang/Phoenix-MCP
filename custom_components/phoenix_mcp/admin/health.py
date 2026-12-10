@@ -53,7 +53,7 @@ def _manager(view: PhoenixView, rid: str) -> tuple[PhoenixData, HealthManager] |
     if data.health is None:
         return _err("service_unavailable", "Health checkup is not available.", 503, rid, key="healthUnavailable")
     if not data.store.get_settings().health_enabled:
-        return _err("conflict", "Health Checkup is turned off in Settings.", 409, rid, key="healthDisabled")
+        return _err("conflict", "Health Checkup is disabled in Settings.", 409, rid, key="healthDisabled")
     return data, data.health
 
 
@@ -83,7 +83,7 @@ def _refused(error: HealthGrantError, rid: str) -> web.Response:
     if error.key == "serviceDisabled":
         return _service_disabled(rid)
     if error.key == "healthDisabled":
-        return _err("conflict", "Health Checkup is turned off in Settings.", 409, rid, key="healthDisabled")
+        return _err("conflict", "Health Checkup is disabled in Settings.", 409, rid, key="healthDisabled")
     if error.key == "healthAdminOnly":
         return _err("forbidden", "Only an administrator can start a Health checkup.", 403, rid, key="healthAdminOnly")
     return _err("conflict", "Start Health access first.", 409, rid, key="healthNoGrant")

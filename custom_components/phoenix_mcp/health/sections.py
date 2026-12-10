@@ -43,7 +43,9 @@ from ..recorder_queries import (
     count_state_rows, oldest_stored_state, read_all_statistic_issues, read_statistic_metadata,
 )
 from ..time_text import parse_datetime
-from ..tools.authoring import _read_config_entry, _restore_saved_traces, _scene_physical_members, _trace_overview
+from ..tools.authoring import (
+    _read_config_entry, _restore_saved_traces, _scene_physical_members, _trace_overview, failed_in,
+)
 from ..tools.backup import _backup_to_summary
 from ..tools.discovery import _domain_entries, _repair_ref, _safe_repair_text
 from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
@@ -1103,10 +1105,16 @@ async def automations(ctx: ScanContext) -> list[Finding]:
         fix = {"kind": tool, "tool": tool, "target": str(target)} if target else None
         if state.entity_id in failing:
             info = failing[state.entity_id]
+            evidence = {"last_error": info["last"]}
+            script = failed_in(ctx.hass, state.entity_id, str(info["last"].get("run_id")),
+                               lambda entity_id: ctx.shown_state(entity_id) is not None)
+            if script is not None:
+                # The fault is in that script, which has its own finding and fix.
+                evidence["failed_in"] = script
             findings.append(Finding(
                 "automations", "automation_failing", "high" if is_automation else "medium", state.domain,
                 state.entity_id, state.name, params={"count": info["count"]},
-                evidence={"last_error": info["last"]}, fix=fix, manual=None if fix else "open_in_ha",
+                evidence=evidence, fix=fix, manual=None if fix else "open_in_ha",
             ))
             continue
         if not is_automation or state.state != STATE_ON:

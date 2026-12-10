@@ -4,8 +4,9 @@
  * it, worked out the way rules.py does (the first level with a rule decides; none reads as Allow).
  */
 
-import type { EffectiveRule, RuleLevel, RuleMode, RuleTable } from "../types";
+import type { EffectiveRule, EntityInfo, RuleLevel, RuleMode, RuleTable } from "../types";
 
+/** Loosest first: a mode's place is how strict it is. */
 export const RULE_MODES: readonly RuleMode[] = ["allow", "confirm", "read_only", "hide"];
 
 export const RULE_LABEL_KEYS: Record<RuleMode, string> = {
@@ -72,17 +73,32 @@ export function firstRule(table: RuleTable, steps: RuleStep[], unreadable = fals
   return { mode: "allow", level: null, key: null };
 }
 
+/** What an entity's rule is read from; an entity the tree does not list has only its ID. */
+type RuledEntity = Pick<EntityInfo, "entity_id"> & Partial<Pick<EntityInfo, "device_id" | "area_id" | "platform" | "converted_to">>;
+
 /** The levels above an entity, in the order rules.py reads them. */
-export function entitySteps(entity: {
-  entityId: string; deviceId?: string | null; parentDeviceId?: string | null; areaId?: string | null; platform?: string | null;
-}): RuleStep[] {
+function entitySteps(entity: RuledEntity, parentOf: (deviceId: string) => string | null | undefined): RuleStep[] {
   return [
-    ["devices", entity.deviceId],
-    ["devices", entity.parentDeviceId],
-    ["areas", entity.areaId],
+    ["devices", entity.device_id],
+    ["devices", entity.device_id ? parentOf(entity.device_id) : null],
+    ["areas", entity.area_id],
     ["integrations", entity.platform],
-    ["domains", entity.entityId.split(".", 1)[0]],
+    ["domains", entity.entity_id.split(".", 1)[0]],
   ];
+}
+
+/**
+ * The rule an entity has without one of its own: the first from the levels above it or, for a switch
+ * turned into another type, the stricter rule of the entity made from it. `parentOf` gives a device's main parent.
+ */
+export function inheritedEntityRule(
+  table: RuleTable, entity: RuledEntity, parentOf: (deviceId: string) => string | null | undefined, unreadable = false,
+): EffectiveRule {
+  const strictness = (rule: EffectiveRule) => RULE_MODES.indexOf(rule.mode);
+  return (entity.converted_to ?? [])
+    .map((item) => firstRule(table, [["entities", item.entity_id], ...entitySteps(item, parentOf)], unreadable))
+    .reduce((rule, other) => (strictness(other) > strictness(rule) ? other : rule),
+      firstRule(table, entitySteps(entity, parentOf), unreadable));
 }
 
 /** The levels above a device: its main parent, its area, then its integration. */

@@ -158,6 +158,28 @@ describe("guardrail badge", () => {
     expect(shown.dev_lamp).toBe("");
   });
 
+  it("gives a converted switch the stricter rule of what it was turned into, unless it has its own", async () => {
+    const tree: EntityTree = { ...TREE, switch: { devices: {}, deviceless_entities: ["switch.plug"], entity_details: {
+      "switch.plug": { ...detail("switch.plug", null, null, "demo"), converted_to: [
+        { entity_id: "fan.plug", device_id: null, area_id: null, platform: "switch_as_x" },
+        { entity_id: "lock.plug", device_id: "dev_lamp", area_id: "hall", platform: "switch_as_x" }] } } } };
+    const shown = async (partial: Partial<RuleTable>) => {
+      cleanup();
+      mocks.getRules.mockResolvedValue(respond(table(partial)));
+      render(<Provider tree={tree}><div data-testid="plug"><GuardrailBadge entityId="switch.plug" /></div></Provider>);
+      await waitFor(() => expect(screen.getByTestId("ready").textContent).toBe("yes"));
+      return screen.getByTestId("plug").querySelector("[aria-hidden]")?.textContent ?? "";
+    };
+    expect(await shown({ domains: { fan: "hide" } })).toBe("Hide");
+    expect(await shown({ domains: { fan: "hide", lock: "confirm" } })).toBe("Hide");
+    expect(await shown({ entities: { "lock.plug": "read_only" } })).toBe("Read-Only");
+    // The converted entity's device belongs to a main device, which counts for it as for any entity.
+    expect(await shown({ devices: { dev_hub: "confirm" } })).toBe("Confirm");
+    expect(await shown({ domains: { fan: "confirm", switch: "hide" } })).toBe("Hide");
+    expect(await shown({ domains: { fan: "hide" }, entities: { "switch.plug": "allow" } })).toBe("");
+    expect(await shown({ domains: { light: "hide" } })).toBe("");
+  });
+
   it("shows Hide on every row while the rules file cannot be read, as rules.py does", async () => {
     const shown = await badges(respond(table({ entities: { "light.desk": "allow" } }), "rules.json is not valid JSON"));
     expect(Object.values(shown)).toEqual(ROWS.map(() => "Hide"));

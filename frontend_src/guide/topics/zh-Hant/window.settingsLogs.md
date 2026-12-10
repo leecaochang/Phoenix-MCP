@@ -11,7 +11,7 @@
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-兩種日誌的總開關。關閉它會停止寫入新條目，稽核日誌、{{label:conversations.title}}和{{label:settings.privacySection}}中的其他設定也會顯示為灰色。預設為開啟。
+兩種日誌的總開關。停用它會停止寫入新條目，稽核日誌、{{label:conversations.title}}和{{label:settings.privacySection}}中的其他設定也會顯示為灰色。預設為開啟。
 
 Phoenix 的感測器會繼續計數，通知仍會到達。
 
@@ -29,7 +29,7 @@ Phoenix 的感測器會繼續計數，通知仍會到達。
 
 這三個開關只影響新條目。
 
-日誌記錄開啟時，Phoenix 一律會記錄等待核准的請求、你的核准決定，以及在變更可能已執行時中斷的請求。
+日誌記錄啟用時，Phoenix 一律會記錄等待核准的請求、你的核准決定，以及在變更可能已執行時中斷的請求。
 
 ### {{label:settings.flushIntervalLabel}} {#log-flush}
 
@@ -41,9 +41,9 @@ Phoenix 的感測器會繼續計數，通知仍會到達。
 
 ## {{label:conversations.title}} {#conversation-log}
 
-**{{label:conversations.enable}}** 會保留智慧體說了什麼、做了什麼：{{label:agentchat.title}} 和語音對話、{{label:settings.aiTaskCard}}，以及 MCP 用戶端、Assist 和{{label:personas.home_companion.label}}的工具呼叫。在{{label:workspace.logs}}工作區中檢視。預設為關閉。關閉它會保留已記錄的內容。
+**{{label:conversations.enable}}** 會保留智慧體說了什麼、做了什麼：{{label:agentchat.title}} 和語音對話、{{label:settings.aiTaskCard}}，以及 MCP 用戶端、Assist 和{{label:personas.home_companion.label}}的工具呼叫。在{{label:workspace.logs}}工作區中檢視。預設為關閉。停用它會保留已記錄的內容。
 
-只有在[日誌記錄開啟](guide:#log-enable)時才會記錄。
+只有在[日誌記錄啟用](guide:#log-enable)時才會記錄。
 
 三個限制控制保留多少內容。每個限制在你變更後片刻儲存。日誌超過限制時，最舊的對話會先被移除。
 
@@ -65,23 +65,23 @@ Phoenix 的感測器會繼續計數，通知仍會到達。
 
 ### {{label:settings.logEntityIdsLabel}} {#log-entity-ids}
 
-關閉時，稽核日誌的 {{label:audit.rowResource}} 欄會顯示 [redacted]，{{label:conversations.title}}會省略說了什麼和做了什麼。預設為開啟。
+停用時，稽核日誌的 {{label:audit.rowResource}} 欄會顯示 [redacted]，{{label:conversations.title}}會省略說了什麼和做了什麼。預設為開啟。
 
 此時稽核日誌的負載只保留工具呼叫參數的名稱，不保留它們的值。負載中的其他文字（例如核准原因）仍可能提到實體。已記錄的對話內容會在 Phoenix 下次啟動時移除。
 
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
-關閉時，稽核日誌會隱藏呼叫方的 IP 位址，{{label:conversations.title}}會隱藏它記錄的所有 IP 位址。預設為開啟。寫入工具呼叫參數中的位址會留在稽核負載中。{{label:agentchat.title}}、語音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍會依名稱顯示。
+停用時，稽核日誌會隱藏呼叫方的 IP 位址，{{label:conversations.title}}會隱藏它記錄的所有 IP 位址。預設為開啟。寫入工具呼叫參數中的位址會留在稽核負載中。{{label:agentchat.title}}、語音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍會依名稱顯示。
 
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 
-保留每個整合的資訊和偵錯日誌記錄，包括你自己開啟的偵錯日誌。預設為關閉。
+保留每個整合的資訊和偵錯日誌記錄，包括你自己啟用的偵錯日誌。預設為關閉。
 
 只有當[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)設為{{label:caps.modeAllow}}時，智慧體才能讀取這些記錄，而且只能讀取其金鑰可以存取的整合的記錄。Phoenix 會從每筆記錄中移除密碼和其他機密。
 
 偵錯日誌仍可能透露其他用戶端的請求和裝置。只為你信任、可以看到這些內容的金鑰把{{label:caps.cap_debug_read.label}}設為{{label:caps.modeAllow}}。
 
-此設定單獨保留自己最新的 1,000 筆記錄，與金鑰調高某個整合的日誌級別後保留的記錄分開。它的記錄從不會把金鑰的記錄擠出。關閉此設定會刪除僅由它保留的記錄。
+此設定單獨保留自己最新的 1,000 筆記錄，與金鑰調高某個整合的日誌級別後保留的記錄分開。它的記錄從不會把金鑰的記錄擠出。停用此設定會刪除僅由它保留的記錄。
 
 ## {{label:settings.haNotifications}} {#notifications}
 

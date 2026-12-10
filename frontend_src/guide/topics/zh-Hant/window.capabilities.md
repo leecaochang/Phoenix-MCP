@@ -9,7 +9,7 @@ Phoenix 依風險把能力分組放在各個分頁中，從{{label:caps.tierRead
 
 ## {{label:caps.modeDeny}}、{{label:caps.modeAllow}}和{{label:caps.modeConfirm}} {#modes}
 
-- **{{label:caps.modeDeny}}**：智慧體不能使用這些工具。它們不會提供給智慧體，除非開啟了{{label:accessKeys.announceAllLabel}}。
+- **{{label:caps.modeDeny}}**：智慧體不能使用這些工具。它們不會提供給智慧體，除非啟用了{{label:accessKeys.announceAllLabel}}。
 - **{{label:caps.modeAllow}}**：智慧體可以自由使用它們。
 - **{{label:caps.modeConfirm}}**：變更會在[{{label:shell.tabApprovals}}](guide:workspace.approvals)中等待你決定。使用同一能力的讀取會直接執行。
 
@@ -161,6 +161,8 @@ Phoenix 會隱藏金鑰無法讀取的實體 ID。訊息仍可能用文字提到
 
 控制門鎖、警報控制面板、捲簾和閥門，無論透過它們自身的操作，還是其他會作用到它們的操作。`zwave_js.set_value` 這類原始裝置命令始終需要它，裝置上有這些實體時，其 ESPHome 操作也需要。
 
+你在 Home Assistant 中變成門鎖、捲簾或閥門的開關也需要它。變成燈、風扇或警報器的開關則不需要。
+
 智慧體還需要在{{label:accessKeys.permissionsTree}}中對它們有 {{label:perms.letterGreen}}。原始命令或 ESPHome 操作需要對其裝置能操作的一切擁有 {{label:perms.letterGreen}}，包括按鈕。變更 Zigbee 裝置的無線電工具也需要{{label:caps.cap_physical_control.label}}。
 
 建立或編輯包含門鎖、警報控制面板、捲簾或閥門的場景也需要此能力。
@@ -304,7 +306,7 @@ Phoenix 拒絕變更以下設定：
 
 ### {{label:caps.cap_debug_read.label}} {{pro}} {#debug-read}
 
-讀取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)在該設定開啟期間收集的記錄。智慧體還需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
+讀取[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)在該設定啟用期間收集的記錄。智慧體還需要{{label:caps.cap_log_read.label}}和{{label:caps.cap_diagnostics.label}}。
 
 日誌讀取無法等待你的核准，因此{{label:caps.modeConfirm}}的效果與{{label:caps.modeDeny}}相同。沒有任何角色允許它。
 
@@ -328,7 +330,7 @@ Phoenix 拒絕變更以下設定：
 
 ## 不需要能力的工具 {#no-capability}
 
-[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定它們能觸及哪些實體。會做出變更的工具，只有在權限樹於至少一個域、裝置或實體上給金鑰 {{label:perms.letterGreen}} 時，Phoenix 才會提供。直通存取金鑰，或開啟了{{label:accessKeys.announceAllLabel}}的金鑰，一律會取得這些工具。
+[{{label:accessKeys.permissionsTree}}](guide:window.permissions)決定它們能觸及哪些實體。會做出變更的工具，只有在權限樹於至少一個域、裝置或實體上給金鑰 {{label:perms.letterGreen}} 時，Phoenix 才會提供。直通存取金鑰，或啟用了{{label:accessKeys.announceAllLabel}}的金鑰，一律會取得這些工具。
 
 有些呼叫仍需要一項能力，例如鎖門需要{{label:caps.cap_physical_control.label}}。
 

@@ -9,7 +9,7 @@
 
 ## {{label:accessKeys.presetSwitchTo}} {#switch-to}
 
-你確認後，套用所選的預設。Phoenix 會先向你顯示會變更什麼，如果預設會開啟直通模式，你也要確認這一點。
+你確認後，套用所選的預設。Phoenix 會先向你顯示會變更什麼，如果預設會啟用直通模式，你也要確認這一點。
 
 切換前，Phoenix 會把金鑰的目前設定儲存到目前的預設。如果想捨棄這些設定，請在切換前使用 **{{label:accessKeys.presetRevertToSaved}}**。
 

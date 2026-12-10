@@ -176,7 +176,7 @@ The response is `200` with `{"instance": {"id": ..., "model": ..., "model_mode":
 - {{label:settings.aiTaskCard}}'s provider and model, with its entity
 - {{label:settings.aiImageCard}}'s provider and model, with its entity
 - For the active decision account: `decision_provider_id`, `decision_shadow_enabled`, `ai_task_decisions_enabled`, and the three tool review modes
-- Also for the active decision account: any `hybrid` routing mode, set to `off`, which turns off `agentcli_routing_shadow_enabled` too
+- Also for the active decision account: any `hybrid` routing mode, set to `off`, which disables `agentcli_routing_shadow_enabled` too
 
 If you remove the default decision account, another decision account becomes the default. The response is `200` with `{"deleted": "<instance_id>"}`, even for an ID that doesn't exist.
 

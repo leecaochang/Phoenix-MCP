@@ -27,7 +27,7 @@ from homeassistant.core import HomeAssistant
 from ..approval_targets import TARGETS_CHANGED, targets_current
 from ..audit import generate_request_id
 from ..const import (
-    ANNOUNCE_BIT, CAP_CONFIRM, CAP_DENY, DOMAIN, PHYSICAL_GATE_DOMAINS, MUSIC_ASSISTANT_DOMAIN,
+    ANNOUNCE_BIT, CAP_CONFIRM, CAP_DENY, DOMAIN, MUSIC_ASSISTANT_DOMAIN,
     PROXY_TIMEOUT_SECONDS, RELATIVE_VOLUME_MAX_CONCURRENCY, RELATIVE_VOLUME_PLAN_VERSION,
     SENSITIVE_ATTRIBUTES, VACUUM_CLEAN_AREA_BIT, VACUUM_RETURN_HOME_BIT, VACUUM_START_BIT,
     APPROVAL_TARGETS_KEY,
@@ -49,7 +49,10 @@ from ..tool_common import (
     _tool_success, _tool_uncertain,
 )
 from ..request_authority import _approved_exec_ctx
-from ..policy_engine import Permission, device_read_check, group_member_denied, normalize_intent_selectors, resolve, resolve_intent_entities
+from ..policy_engine import (
+    Permission, device_read_check, group_member_denied, group_member_ids, is_physical, normalize_intent_selectors, resolve,
+    resolve_intent_entities,
+)
 from ..access_key_store import AccessKeyRecord
 
 _LOGGER = logging.getLogger(__name__)
@@ -592,6 +595,15 @@ def _missing_required_argument(args: dict, name: str) -> str | None:
     return None
 
 
+def _turns_physical(entity_id: str, hass: HomeAssistant) -> bool:
+    """Whether turning this entity on or off operates physical hardware: itself, or a group's converted switch.
+
+    Turning a group on or off does nothing to a lock or cover in it, only to the switch behind one.
+    """
+    return is_physical(entity_id, hass) or any(
+        is_physical(item, hass) for item in group_member_ids(entity_id, hass) or () if item.startswith("switch."))
+
+
 async def _hass_turn_gate(
     tool_name: str,
     service: str,
@@ -607,13 +619,13 @@ async def _hass_turn_gate(
     With cap_physical_control at confirm and physical entities in scope, the whole call becomes a
     pending approval. At deny the executor drops and names them in not_permitted.
     """
-    # PHYSICAL_GATE_DOMAINS targets actuate physical hardware. Non-physical entities proceed
+    # Physical targets actuate locks, covers and valves. Non-physical entities proceed
     # immediately under deny, and the executor re-runs the call on approval.
     refusal = _no_selector_refusal(args, tool_name)
     if refusal is not None:
         return refusal
     entities = _resolve_turn_entities(args, access_key, hass)
-    physical = [e for e in entities if e.split(".")[0] in PHYSICAL_GATE_DOMAINS]
+    physical = [e for e in entities if _turns_physical(e, hass)]
     if physical and effective_cap(access_key, "cap_physical_control") == CAP_CONFIRM:
         blocked = await _gate(
             "cap_physical_control", access_key, hass, data,
@@ -672,8 +684,8 @@ async def _hass_turn_execute(
     # (direct) or confirm (reached here only after admin approval) they are kept.
     declined: list[str] = []
     if effective_cap(access_key, "cap_physical_control") == CAP_DENY:
-        declined = [e for e in entities if e.split(".")[0] in PHYSICAL_GATE_DOMAINS]
-        entities = [e for e in entities if e.split(".")[0] not in PHYSICAL_GATE_DOMAINS]
+        declined = [e for e in entities if _turns_physical(e, hass)]
+        entities = [e for e in entities if e not in declined]
     groups = _turn_service_groups(service, entities)
     if len(groups) <= 1:
         domain, svc, ents = groups[0] if groups else ("homeassistant", service, [])

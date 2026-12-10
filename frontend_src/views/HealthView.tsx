@@ -23,6 +23,7 @@ import { EvidenceGrid, sortedBy, type GridCell } from "../components/EvidenceGri
 import { ItemIcon, SubjectIcons } from "../components/HealthSubjectIcon";
 import { LANGUAGES, compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
 import { decimalSeparator, localeClock, localeCount, localePercent, regionName } from "../i18n/format";
+import { tRich } from "../i18n/rich";
 import { SEVERITY_ORDER, findingNameForAgent, useHealth, type HealthState } from "../shell/health";
 import { useSettings } from "../shell/settings";
 import { HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
@@ -1696,6 +1697,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   battery_type: "health.evidenceBatteryType",
   release_url: "health.evidenceReleaseNotes",
   last_error: "health.evidenceLastError",
+  failed_in: "health.evidenceFailedIn",
   samples: "health.evidenceSamples",
   frames: "health.evidenceCrashFrames",
   readings: "health.evidenceReadings",
@@ -2661,9 +2663,15 @@ function todoParts(h: HealthState, finding: HealthFinding, forgetStatus: ReactNo
     ? finding.triage!.step! : finding.manual;
   const direct = directFix(finding);
   const parts: ReactNode[] = [];
+  const script = finding.evidence?.failed_in;
   // The last check found it gone: no fix or step is left to describe.
   if (finding.status === "fixed") {
     parts.push(<p key="fixed">{t("health.fixedNothingToDo")}</p>);
+  } else if (typeof script === "string" && script) {
+    // The fault is in that script: its own finding has the fix, and without one the script opens in Home Assistant.
+    const cause = h.report?.findings.find((f) => f.object_id === script && f.problem === finding.problem);
+    parts.push(<p key="failed-in">{tRich("health.failedInStep",
+      { script: () => cause ? <FindingLink h={h} finding={cause} /> : <EntityRef id={script} /> }, { name: cause?.name || script })}</p>);
   } else if (finding.fix) {
     if (direct) parts.push(<p key="fix">{t(direct.explain)}</p>);
   } else if (manual && manual !== "open_in_ha") {

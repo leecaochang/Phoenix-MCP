@@ -35,7 +35,7 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 已接受的變更會有這些效果：
 
 - Phoenix 會取消正在進行的決策工作，並捨棄尚未使用的路由結果。仍在等待核准的路由命令在你核准時會失敗。
-- 開啟 `access_key_presets_enabled` 會給每個沒有預設的金鑰一個名為 Default 的預設。
+- 啟用 `access_key_presets_enabled` 會給每個沒有預設的金鑰一個名為 Default 的預設。
 - 開啟 `kill_switch` 會捨棄開放中的 OAuth 登入時段和等待核准的登入。已核准的登入會保留並暫停。
 - 開啟 `kill_switch` 還會取消正在執行的健康掃描，並結束所有健康檢查存取。
 - 關閉 `kill_switch` 會重新開啟智慧體路由。
@@ -58,7 +58,7 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 | 400 | `invalid_request` | `adminError.stringOrNull` | 其他存取金鑰設定，或某個提供者、決策帳戶或模型設定，不是字串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | 某個提供者設定指定的帳戶不存在。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` 指定的帳戶類型不是 `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 或 `qwen`，或其端點沒有影像 API。 |
-| 400 | `invalid_request` | `adminError.decisionProviderRequired` | 在沒有決策帳戶的情況下開啟了某個決策功能。 |
+| 400 | `invalid_request` | `adminError.decisionProviderRequired` | 在沒有決策帳戶的情況下啟用了某個決策功能。 |
 | 400 | `invalid_request` | `adminError.toolRoutingUnqualified` | 為沒有合格語言的模型把工具審核模式設為 `advise`。 |
 
 ### 可寫設定 {#writable-settings}
@@ -84,9 +84,9 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 | `conversation_log_max_mb` | integer，1 到 250（十進位 MB） | 25 | 拒絕。需要 JSON 整數。參見[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size)。 |
 | `rule_buttons_enabled` | boolean | `false` | 在頁面下次完整載入時生效。參見[{{label:workspace.general}}](guide:window.settingsGeneral#inject)。 |
 | `hide_empty_my_workspace` | boolean | `false` | 參見[{{label:workspace.general}}](guide:window.settingsGeneral#hide-empty-my)。 |
-| `access_key_presets_enabled` | boolean | `false` | 開啟會給每個沒有預設的金鑰一個名為 Default 的預設。參見[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
+| `access_key_presets_enabled` | boolean | `false` | 啟用會給每個沒有預設的金鑰一個名為 Default 的預設。參見[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
 | `agentcli_global` | boolean | `true` | 在頁面下次完整載入時生效。參見[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global)。 |
-| `health_enabled` | boolean | `true` | 關閉後會結束每位管理員的健康檢查存取，並停止正在執行的掃描。參見[健康檢查端點](guide:topic.adminApiHealth)。 |
+| `health_enabled` | boolean | `true` | 停用後會結束每位管理員的健康檢查存取，並停止正在執行的掃描。參見[健康檢查端點](guide:topic.adminApiHealth)。 |
 | `agentcli_memory_chars` | integer，0 到 960000 | 200000 | 鉗制。接受數字字串。參見[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-memory)。 |
 | `agentcli_max_iterations` | integer，3 到 100 | 20 | 鉗制。接受數字字串。參見[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-steps)。 |
 | `agentcli_conversation_style` | `direct`、`warm`、`calm_guide`、`lively`、`technical`、`explanatory`、`sarcastic`、`caveman`、`pirate`、`butler`、`shakespearean`、`drama_queen`、`grumpy_teenager`、`nature_documentary`、`starship_computer` 或 `noir_detective` | `direct` | 參見[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style)。 |
@@ -97,9 +97,9 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 | `voice_agent_routing_mode` | `off`、`auto`、`local_shadow`、`local` 或 `hybrid` | `off` | 面板只寫入 `off` 和 `auto`。參見[{{label:workspace.homeAssistant}}](guide:window.settingsHome#voice-commands)和[僅 API 設定](guide:#api-only)。 |
 | `command_routing_languages` | 路由語言標籤清單，無重複 | `["en"]` | 僅 API。空清單會暫停使用它的模式中的辨識。參見[僅 API 設定](guide:#api-only)。 |
 | `command_routing_timeout_ms` | integer，50 到 5000 | 500 | 僅 API。拒絕。需要 JSON 整數。 |
-| `decision_provider_id` | 決策帳戶 ID 或 `null` | `null` | 正在使用的決策帳戶。設定它也會設定預設值。`null` 會關閉影子觀察、所有工具審核、{{label:settings.aiDecisionsHeading}}和每個 `hybrid` 模式。參見[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。 |
-| `decision_provider_default_id` | 決策帳戶 ID 或 `null` | `null` | 選定的預設值，在決策提供者關閉時保留。在正在使用帳戶時設定它會切換到該帳戶。 |
-| `decision_shadow_enabled` | boolean | `false` | 僅 API。開啟它需要決策帳戶。參見[僅 API 設定](guide:#api-only)。 |
+| `decision_provider_id` | 決策帳戶 ID 或 `null` | `null` | 正在使用的決策帳戶。設定它也會設定預設值。`null` 會停用影子觀察、所有工具審核、{{label:settings.aiDecisionsHeading}}和每個 `hybrid` 模式。參見[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。 |
+| `decision_provider_default_id` | 決策帳戶 ID 或 `null` | `null` | 選定的預設值，在決策提供者停用時保留。在正在使用帳戶時設定它會切換到該帳戶。 |
+| `decision_shadow_enabled` | boolean | `false` | 僅 API。啟用它需要決策帳戶。參見[僅 API 設定](guide:#api-only)。 |
 | `decision_timeout_ms` | integer，250 到 30000 | 5000 | 拒絕。需要 JSON 整數。參見[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-timeout)。 |
 | `decision_request_budget` | integer，每小時 0 到 100000 | 0 | 0 表示不限。拒絕。需要 JSON 整數。參見[{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-request-limit)。 |
 | `agentcli_tool_routing_mode` | `off`、`observe` 或 `advise` | `off` | 僅 API。參見[僅 API 設定](guide:#api-only)。 |
@@ -132,12 +132,12 @@ Phoenix 在寫入任何內容之前檢查每個值。第一個問題會拒絕整
 
 面板沒有這些設定和值的控制項。只能透過 API 設定它們。
 
-- `agentcli_routing_mode` 的 `local` 和 `hybrid`：面板都顯示為開啟。`hybrid` 需要決策帳戶。
+- `agentcli_routing_mode` 的 `local` 和 `hybrid`：面板都顯示為啟用。`hybrid` 需要決策帳戶。
 - `voice_agent_routing_mode` 的 `local_shadow`、`local` 和 `hybrid`。使用決策帳戶時，面板設定的 `auto` 值按 `hybrid` 運作；否則按 `local` 運作。
-- `agentcli_routing_shadow_enabled`：在聊天路由關閉時，執行 {{label:agentchat.title}} 命令辨識但不據此執行操作。任何把任一路由模式設為 `off` 或 `auto` 的 `PATCH` 都會關閉它。
+- `agentcli_routing_shadow_enabled`：在聊天路由關閉時，執行 {{label:agentchat.title}} 命令辨識但不據此執行操作。任何把任一路由模式設為 `off` 或 `auto` 的 `PATCH` 都會停用它。
 - `command_routing_languages`：用於 `local_shadow`、`local`、`hybrid` 和背景觀察的語言，來自已安裝的 Assist 句子語言加上 `zh-Hans` 和 `zh-Hant`。`auto` 則使用每個已安裝的 Assist 語言。
 - `command_routing_timeout_ms`：本機辨識可以花費的時間，以毫秒為單位。
-- `decision_shadow_enabled`：把辨識遺漏的{{label:settings.voiceCard}}命令傳送給決策提供者，僅作為觀察，在 `voice_agent_routing_mode` 為 `local` 或 `local_shadow` 時生效。任一路由模式設為 `off` 或 `auto` 會關閉它。
+- `decision_shadow_enabled`：把辨識遺漏的{{label:settings.voiceCard}}命令傳送給決策提供者，僅作為觀察，在 `voice_agent_routing_mode` 為 `local` 或 `local_shadow` 時生效。任一路由模式設為 `off` 或 `auto` 會停用它。
 
 三種工具審核模式要求決策提供者在模型提議的每次工具呼叫執行前檢查它。它們是 `agentcli_tool_routing_mode`、`voice_agent_tool_routing_mode` 和 `ai_task_tool_routing_mode`。
 
@@ -182,7 +182,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 
 之後，Phoenix 會套用恢復的預設值，例如套用到{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它新增到 Home Assistant 頁面的內容。如果智慧體路由已關閉，它會開啟它們。
 
-`wipe_providers` 會清除每個對話帳戶和決策帳戶及其 API 金鑰。它還會清除使用它們的設定。即{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的提供者與模型，以及正在使用的決策帳戶及其預設值。影子觀察、工具審核和每個 `hybrid` 模式也會關閉。
+`wipe_providers` 會清除每個對話帳戶和決策帳戶及其 API 金鑰。它還會清除使用它們的設定。即{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的提供者與模型，以及正在使用的決策帳戶及其預設值。影子觀察、工具審核和每個 `hybrid` 模式也會停用。
 
 `wipe_rules` 會刪除每條護欄。初始護欄不會恢復，因此之後不會有任何護欄適用。它還會修復 Phoenix 無法讀取的護欄檔案。
 
@@ -225,7 +225,7 @@ GET    /api/phoenix-mcp/admin/info
 | `edition` | `marketplace` 或 `pro`：正在執行的發行版。 |
 | `github_url` | 正在執行的發行版的儲存庫 URL。 |
 | `marketplace_url`、`pro_url` | `marketplace` 和 `pro` 發行版的儲存庫 URL。 |
-| `tool_count` | `total`、`native` 和 `additional`，依完整工具目錄計數，與開啟了哪些功能無關。 |
+| `tool_count` | `total`、`native` 和 `additional`，依完整工具目錄計數，與啟用了哪些功能無關。 |
 | `home_companion_reach` | {{label:personas.home_companion.label}} 金鑰的 `control_domains`、`read_domains` 和 `sensor_classes`。 |
 
 ## 面板字串 {#catalog}
@@ -286,7 +286,7 @@ DELETE /api/phoenix-mcp/admin/conversations
 GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 ```
 
-讀取和清除已記錄的對話。使用 `conversation_log_enabled` 開啟記錄。
+讀取和清除已記錄的對話。使用 `conversation_log_enabled` 啟用記錄。
 
 相關：[對話記錄](guide:window.conversationLog)
 
@@ -363,7 +363,7 @@ DELETE /api/phoenix-mcp/admin/voice_agent/pipeline/preferred
 | 400 | `invalid_request` | `adminError.booleanRequired` | `preferred` 不是布林值。 |
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未設定。 |
 | 400 | `invalid_request` | `adminError.assistPipelineUnavailable` | Home Assistant 沒有助理支援。 |
-| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | {{label:settings.voiceCard}}尚未完全設定並開啟。 |
+| 400 | `invalid_request` | `adminError.voiceAgentNotConfigured` | {{label:settings.voiceCard}}尚未完全設定並啟用。 |
 | 400 | `invalid_request` | `adminError.assistPipelineFailed` | 建立助理失敗。 |
 
 ### 移除助理 {#remove-pipeline}
@@ -416,9 +416,9 @@ DELETE /api/phoenix-mcp/admin/ai_task/image_preferred
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix 尚未設定。 |
-| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | 僅限對 `preferred` 的 `POST`。Phoenix 的 {{label:settings.aiTaskCard}}尚未完全設定並開啟。 |
-| 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | 僅限對 `evaluate_preferred` 的 `POST`。Phoenix 的{{label:settings.aiDecisionsHeading}}實體尚未用存取金鑰開啟。 |
-| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | 僅限對 `image_preferred` 的 `POST`。Phoenix 的{{label:settings.aiImageCard}}尚未完全設定並開啟。 |
+| 400 | `invalid_request` | `adminError.aiTaskNotConfigured` | 僅限對 `preferred` 的 `POST`。Phoenix 的 {{label:settings.aiTaskCard}}尚未完全設定並啟用。 |
+| 400 | `invalid_request` | `adminError.aiDecisionsNotConfigured` | 僅限對 `evaluate_preferred` 的 `POST`。Phoenix 的{{label:settings.aiDecisionsHeading}}實體尚未用存取金鑰啟用。 |
+| 400 | `invalid_request` | `adminError.aiImageNotConfigured` | 僅限對 `image_preferred` 的 `POST`。Phoenix 的{{label:settings.aiImageCard}}尚未完全設定並啟用。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferencesUnavailable` | 僅限 `POST`。Home Assistant 沒有儲存預設值的位置。 |
 | 400 | `invalid_request` | `adminError.aiTaskPreferredFailed` | 僅限對 `preferred` 的 `POST`。儲存預設值失敗。 |
 

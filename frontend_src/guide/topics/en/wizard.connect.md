@@ -3,7 +3,7 @@
 ---
 Choose your app to get the exact command or configuration, with this key's secret value filled in. Copy it now: Phoenix only stores a hash of the key, and can't show the value again. If you lose it, rotate the key to get a new one.
 
-For ChatGPT, Claude, or their phone apps, select **{{label:wizard.methodOAuth}}**, turn on **{{label:oauth.switchLabel}}**, and follow your app's steps. You don't need to copy any secret.
+For ChatGPT, Claude, or their phone apps, select **{{label:wizard.methodOAuth}}**, enable **{{label:oauth.switchLabel}}**, and follow your app's steps. You don't need to copy any secret.
 
 **{{label:wizard.testConnection}}** waits for the app's first request. **{{label:wizard.connectLater}}** finishes now and leaves the test for later.
 

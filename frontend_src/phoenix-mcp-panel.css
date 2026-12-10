@@ -2577,18 +2577,15 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
 .yaml-pre-empty { color: var(--phx-text-2); font-style: italic; }
 /* A scrolling code box takes focus for the arrow keys; its ring sits inside, where no window edge clips it. */
 :is(.yaml-pre, .command-block-code):focus-visible { outline-offset: -2px; }
-/* Changes > Review ONLY, never a dialog (which owns its own scroll
-   container and would grow past the viewport). Both panes give up their own
-   max-height so the PAGE is the single scroller: with each pane scrolling
-   internally, comparing side-by-side means dragging two boxes into alignment by
-   hand. They also disagreed: the code view ran full height while the
-   red/green diff stopped at 60vh, because the .yaml-editor class (and its
-   60vh cap) only reaches the element via YamlView's imperative setAttribute;
-   a JSX className lands on a custom element as the junk attribute
-   "classname". Covers stacked as well as side-by-side.
+/* Changes > Comparison and the approval Review, never a dialog (which owns its own scroll
+   container and would grow past the viewport). Their code boxes give up their own max-height so
+   the WINDOW is the single scroller: with each pane scrolling internally, comparing side-by-side
+   means dragging two boxes into alignment by hand. The .yaml-editor class only reaches the
+   element via YamlView's imperative setAttribute; a JSX className lands on a custom element as
+   the junk attribute "classname". Covers stacked as well as side-by-side.
    .yaml-pre keeps overflow:auto for the x-axis (white-space: pre, long lines). */
-.change-detail-body .yaml-pre { max-height: none; }
-.change-detail-body .yaml-editor { --code-mirror-max-height: none; }
+:is(.change-detail-body, .phx-review-change) .yaml-pre { max-height: none; }
+:is(.change-detail-body, .phx-review-change) .yaml-editor { --code-mirror-max-height: none; }
 .yaml-editor {
   display: block; border: 1px solid var(--phx-border); border-radius: var(--phx-radius-xs); overflow: hidden;
   --code-mirror-max-height: 60vh;

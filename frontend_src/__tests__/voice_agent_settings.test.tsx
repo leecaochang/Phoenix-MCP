@@ -69,7 +69,7 @@ describe("VoiceAgentSettings", () => {
 
   it("renders the settings and toggles enable", async () => {
     const { onChange } = renderCard(settings());
-    fireEvent.click(screen.getByLabelText("Turn on Phoenix MCP voice agent"));
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP voice agent"));
     expect(onChange).toHaveBeenCalledWith("voice_agent_enabled", true);
     await waitFor(() => expect(listAccessKeys).toHaveBeenCalled());
   });
@@ -86,7 +86,7 @@ describe("VoiceAgentSettings", () => {
     for (const label of ["Voice agent access key", "Voice agent provider account", "Voice agent model"]) {
       expect(screen.getByLabelText(label).closest(".toggle-row")).toHaveClass("toggle-row-stacked-control");
     }
-    expect(screen.getByLabelText("Turn on Phoenix MCP voice agent").closest(".toggle-row"))
+    expect(screen.getByLabelText("Enable Phoenix MCP voice agent").closest(".toggle-row"))
       .not.toHaveClass("toggle-row-stacked-control");
   });
 
@@ -131,7 +131,7 @@ describe("VoiceAgentSettings", () => {
 
   it("applies enabling directly, without offering a setup dialog", async () => {
     const { onChange } = renderCard(settings());
-    fireEvent.click(screen.getByLabelText("Turn on Phoenix MCP voice agent"));
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP voice agent"));
     expect(onChange).toHaveBeenCalledExactlyOnceWith("voice_agent_enabled", true);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(createVoiceAgentPipeline).not.toHaveBeenCalled();
@@ -179,7 +179,7 @@ describe("VoiceAgentSettings", () => {
     const onSave = vi.fn().mockResolvedValue({ ...settings(), voice_agent_pipeline_kept: true });
     render(<VoiceAgentSettings settings={settings({ ...FULL, voice_agent_pipeline_id: "pl1" })} onChange={vi.fn()} onSave={onSave}
       saving={false} onRefresh={vi.fn().mockResolvedValue(undefined)} />);
-    fireEvent.click(screen.getByLabelText("Turn on Phoenix MCP voice agent"));
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP voice agent"));
     await waitFor(() => expect(notify).toHaveBeenCalledTimes(1));
     // One save, which removes the assistant itself; no separate removal call.
     expect(onSave).toHaveBeenCalledExactlyOnceWith({ voice_agent_enabled: false });
@@ -191,8 +191,8 @@ describe("VoiceAgentSettings", () => {
     const onSave = vi.fn().mockResolvedValue(settings());
     render(<VoiceAgentSettings settings={settings({ ...FULL, voice_agent_pipeline_id: "pl1" })} onChange={vi.fn()} onSave={onSave}
       saving={false} onRefresh={vi.fn().mockResolvedValue(undefined)} />);
-    fireEvent.click(screen.getByLabelText("Turn on Phoenix MCP voice agent"));
-    await waitFor(() => expect(notify).toHaveBeenCalledWith("Voice agent turned off, and its Home Assistant assistant removed"));
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP voice agent"));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith("Voice agent disabled, and its Home Assistant assistant removed"));
   });
 
   it("reports nothing when the save that turns Voice off fails", async () => {
@@ -200,7 +200,7 @@ describe("VoiceAgentSettings", () => {
     const onRefresh = vi.fn().mockResolvedValue(undefined);
     render(<VoiceAgentSettings settings={settings({ ...FULL, voice_agent_pipeline_id: "pl1" })} onChange={vi.fn()} onSave={onSave}
       saving={false} onRefresh={onRefresh} />);
-    fireEvent.click(screen.getByLabelText("Turn on Phoenix MCP voice agent"));
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP voice agent"));
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(notify).not.toHaveBeenCalled();
     expect(onRefresh).not.toHaveBeenCalled();
@@ -250,7 +250,7 @@ describe("VoiceAgentSettings", () => {
   it("disables directly when an assistant exists, then reads the settings again", async () => {
     const onChange = vi.fn().mockResolvedValue(true);
     const { onRefresh } = renderCard(settings({ ...FULL, voice_agent_pipeline_id: "pl1" }), onChange);
-    fireEvent.click(screen.getByLabelText("Turn on Phoenix MCP voice agent"));  // toggle off
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP voice agent"));  // toggle off
     expect(onChange).toHaveBeenCalledExactlyOnceWith("voice_agent_enabled", false);
     expect(screen.queryByRole("dialog")).toBeNull();
     await waitFor(() => expect(onRefresh).toHaveBeenCalled());
@@ -259,7 +259,7 @@ describe("VoiceAgentSettings", () => {
   it("does not read the settings again when disabling failed", async () => {
     const onChange = vi.fn().mockResolvedValue(false);
     const { onRefresh } = renderCard(settings({ ...FULL, voice_agent_pipeline_id: "pl1" }), onChange);
-    fireEvent.click(screen.getByLabelText("Turn on Phoenix MCP voice agent"));
+    fireEvent.click(screen.getByLabelText("Enable Phoenix MCP voice agent"));
     await waitFor(() => expect(onChange).toHaveBeenCalled());
     expect(onRefresh).not.toHaveBeenCalled();
   });

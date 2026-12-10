@@ -20,6 +20,7 @@ import logging
 import re
 import threading
 import uuid
+from datetime import datetime
 from functools import partial
 from collections.abc import AsyncIterator, Awaitable, Callable, Iterator
 from traceback import format_exc, format_tb
@@ -52,6 +53,7 @@ from ..rules_gate import authored_guardrails, item_guardrail
 from ..stored_steps import stored_item_entity
 from ..log_read import _strict_phoenix_log_text
 from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text, service_not_entity
+from ..time_text import parse_datetime
 from ..tool_common import (
     _CAP_FORBIDDEN_MESSAGE, _bind_reviewed, _cas_conflict, _gate, _missing_expected_hash, _noting_reviewed_actions,
     _record_version, _reviewed_conflict, _tool_error, _tool_refused_before_write, _tool_uncertain, _tool_success, _truncate,
@@ -59,7 +61,7 @@ from ..tool_common import (
 )
 from ..policy_engine import (
     Permission, filter_entities_for_access_key, group_member_denied, group_member_ids, resolve, resolve_read,
-    is_credential_key, physical_gate_applies, scrub_sensitive_attributes,
+    is_credential_key, physical_gate_reached, scrub_sensitive_attributes,
 )
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary
 from ..access_key_store import AccessKeyRecord, is_health
@@ -1391,6 +1393,12 @@ def _trace_by_run_id(bucket: Any, run_id: str) -> Any | None:
     return bucket.runs.get(run_id) or bucket.not_triggered.get(run_id)
 
 
+def _started(start: Any) -> float:
+    """A run's start as a sort key: a live run holds a datetime, one restored after a restart holds text."""
+    moment = start if isinstance(start, datetime) else parse_datetime(str(start or ""))
+    return moment.timestamp() if moment is not None else 0.0
+
+
 def _trace_summary(short: dict) -> dict:
     """Condense a trace short-dict to the fields that explain a run's outcome."""
     return {
@@ -1712,6 +1720,40 @@ def _run_error(short: dict, trace: Any) -> str | None:
     return None if error is None else str(error)
 
 
+# How many scripts deep a failed run is followed: each script it stopped in may have stopped in another.
+_FAILED_IN_MAX_DEPTH = 10
+
+
+def failed_in(hass: HomeAssistant, entity_id: str, run_id: str, shown: Callable[[str], bool]) -> str | None:
+    """The script a failed run stopped in, followed to the innermost one, or None when it failed by itself.
+
+    Home Assistant links the step that called a script to that script's own run. A link counts only on the
+    step the run stopped at, and only to a run that recorded an error itself. The walk ends before a
+    script ``shown`` refuses, so a hidden one is never named.
+    """
+    stored, registry = _loaded_traces(hass) or {}, er.async_get(hass)
+    _entity, key = _resolve_trace_target(entity_id, hass)
+    found, seen = None, {key}
+    for _ in range(_FAILED_IN_MAX_DEPTH):
+        trace = _trace_by_run_id(stored.get(key, {}), run_id)
+        extended = getattr(trace, "as_extended_dict", None)
+        detail = extended() if callable(extended) else {}
+        steps = (detail.get("trace") or {}).get(detail.get("last_step")) or []
+        child = steps[-1].get("child_id") if steps and isinstance(steps[-1], dict) else None
+        if not isinstance(child, dict) or child.get("domain") != "script":
+            break
+        item_id, run_id = str(child.get("item_id")), str(child.get("run_id"))
+        key = f"script.{item_id}"
+        child_run = _trace_by_run_id(stored.get(key, {}), run_id)
+        script = registry.async_get_entity_id("script", "script", item_id)
+        if (key in seen or child_run is None or script is None or not shown(script)
+                or _run_error(child_run.as_short_dict(), child_run) is None):
+            break
+        seen.add(key)
+        found = script
+    return found
+
+
 def _trace_run(short: dict, error: str | None) -> dict:
     """One run in the overview: when it started, how it ended, and its error."""
     run = {
@@ -1772,7 +1814,7 @@ def _trace_overview(access_key: AccessKeyRecord, hass: HomeAssistant) -> tuple[d
             continue
         traces = [(trace.as_short_dict(), trace) for trace in _traces_for_automation(bucket)]
         runs = sorted(((short, _run_error(short, trace)) for short, trace in traces if not short.get("not_triggered")),
-                      key=lambda run: str((run[0].get("timestamp") or {}).get("start") or ""), reverse=True)
+                      key=lambda run: _started((run[0].get("timestamp") or {}).get("start")), reverse=True)
         skipped = len(traces) - len(runs)
         if not runs and not skipped:
             continue
@@ -1788,7 +1830,7 @@ def _trace_overview(access_key: AccessKeyRecord, hass: HomeAssistant) -> tuple[d
         if skipped:
             row["not_triggered"] = skipped
         rows.append(_scope_trace(row, access_key, hass))
-    rows.sort(key=lambda row: str((row.get("last") or {}).get("start") or ""), reverse=True)
+    rows.sort(key=lambda row: _started((row.get("last") or {}).get("start")), reverse=True)
     rows.sort(key=lambda row: "errors" not in row)
 
     def build(count: int) -> dict:
@@ -1845,7 +1887,7 @@ async def _tool_get_automation_traces(
 
     items = sorted(
         (t.as_short_dict() for t in _traces_for_automation(runs)),
-        key=lambda d: d.get("timestamp", {}).get("start") or "",
+        key=lambda d: _started((d.get("timestamp") or {}).get("start")),
         reverse=True,
     )
     if summary:
@@ -1900,7 +1942,7 @@ def _scene_physical_members(config: Any, hass: HomeAssistant) -> list[str]:
     """Scene members the physical gate covers, looking through groups: activation will actuate them."""
     return sorted(
         member for member in _scene_member_entities(config)
-        if physical_gate_applies("scene", "turn_on", [member, *(group_member_ids(member, hass) or ())])
+        if physical_gate_reached("scene", "turn_on", [member, *(group_member_ids(member, hass) or ())], hass)
     )
 
 

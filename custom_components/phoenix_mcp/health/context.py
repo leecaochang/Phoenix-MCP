@@ -36,7 +36,9 @@ _UNREAD = "unread_sections"
 def hidden_now(finding: dict[str, Any], access_key: HealthGrantKey, hass: HomeAssistant) -> bool:
     """Whether a guardrail hides a finding's object now; an object that is gone is not hidden."""
     object_id = str(finding.get("object_id") or "")
-    if finding.get("object_kind") == "entity":
+    kind = finding.get("object_kind")
+    # An automation, script or scene is an entity too, where its finding names it by entity ID.
+    if kind == "entity" or (kind in ("automation", "script", "scene") and object_id.startswith(f"{kind}.")):
         return resolve_registry_access(object_id, access_key, hass) is Permission.NO_ACCESS
     if finding.get("object_kind") == "device":
         return resolve_device_registry_access(object_id, access_key, hass) is Permission.NO_ACCESS

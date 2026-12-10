@@ -34,7 +34,9 @@ from .redaction import redact_inaccessible_entity_ids_in_text
 from .request_authority import check_request_authority
 from .rules import EffectiveRule, GlobalRules, rules_of
 from .service_targets import todo_removal_review
-from .stored_steps import StepReach, async_config_reach, async_items_reach, runs_steps, script_entity
+from .stored_steps import (
+    StepReach, async_config_reach, async_items_reach, runs_steps, script_entity, starts_steps,
+)
 
 if TYPE_CHECKING:
     from .access_key_store import AccessKeyRecord
@@ -182,35 +184,47 @@ def item_guardrail(hass: HomeAssistant, access_key: AccessKeyRecord, entity_id: 
 
 @dataclass
 class StoredBody:
-    """What the stored scripts, automations and scenes a call starts reach, by the target that starts them."""
+    """What the stored scripts, automations, scenes and helpers a call starts reach, by the target that starts them.
+
+    ``helpers`` holds the targets that start nothing but helpers (a template light, a generic thermostat),
+    each of which is a device of its own to the caller: one refused leaves the rest of the call to run.
+    """
 
     by_target: dict[str, StepReach] = field(default_factory=dict)
+    helpers: frozenset[str] = frozenset()
 
     @property
     def entities(self) -> list[str]:
         """Every entity the started steps reach."""
         return list(dict.fromkeys(entity_id for reach in self.by_target.values() for entity_id in reach.entities))
 
+    @property
+    def item_entities(self) -> list[str]:
+        """Every entity reached through a script, automation or scene, whose call runs whole or not at all."""
+        return list(dict.fromkeys(entity_id for target, reach in self.by_target.items() if target not in self.helpers
+                                  for entity_id in reach.entities))
+
 
 async def stored_body(hass: HomeAssistant, domain: str, service: str, targets: list[str]) -> StoredBody:
     """What the stored script, automation or scene each target of a call runs reaches, as it runs now.
 
     The guardrails judge it beside the target, whichever service or intent starts it and whatever the rules
-    were when it was saved. A group starts the ones among its members. Nothing is read while no guardrail
-    exists.
+    were when it was saved. So is a helper entity that drives other devices. A group starts the ones among
+    its members. Nothing is read while no guardrail exists.
     """
     if not _guardrails_active(_rules(hass)):
         return StoredBody()
     started: dict[str, list[str]] = {}
     for target in targets:
         if items := [item for item in (target, *sorted(group_member_ids(target, hass) or ()))
-                     if runs_steps(domain, service, item)]:
+                     if starts_steps(hass, domain, service, item)]:
             started[target] = items
     if domain == "script" and service not in SCRIPT_ENTITY_SERVICES and service != "reload":
         named = script_entity(hass, service)
         started = {target: [named] for target in targets or [named]}
     registry = er.async_get(hass)
-    body = StoredBody()
+    body = StoredBody(helpers=frozenset(
+        target for target, items in started.items() if not any(runs_steps(domain, service, item) for item in items)))
     for target, items in started.items():
         reach = await async_items_reach(hass, items)
         # A step naming an entity that is gone acts on nothing, and no approval could bind it.
@@ -237,6 +251,8 @@ def judge_stored_body(
             verdict.allowed = [entity_id for entity_id in verdict.allowed if entity_id != target]
             verdict.confirm = [entity_id for entity_id in verdict.confirm if entity_id != target]
             refused = (target, steps.blocked[0][1],
+                       f"{target} controls an entity that is read-only or hidden by the owner's guardrails."
+                       if target in body.helpers else
                        f"The steps of {target} reach an entity that is read-only or hidden by the owner's guardrails.")
             verdict.blocked.append(refused)
             verdict.admin_blocked.append(refused)

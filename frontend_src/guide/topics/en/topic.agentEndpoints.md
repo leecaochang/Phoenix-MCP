@@ -198,7 +198,7 @@ Related: [What the agent is told](guide:topic.connecting#primer)
 
 ## Rate limits {#rate-limit}
 
-Each key has two limits: `rate_limit_requests` counts requests over a sliding 60 seconds, and `rate_limit_burst` counts requests in any one second. Set `rate_limit_burst` to 0 to turn off the burst limit. Set `rate_limit_requests` to 0 to turn both off.
+Each key has two limits: `rate_limit_requests` counts requests over a sliding 60 seconds, and `rate_limit_burst` counts requests in any one second. Set `rate_limit_burst` to 0 to disable the burst limit. Set `rate_limit_requests` to 0 to disable both.
 
 A lone `notifications/initialized` and a session `DELETE` count toward the minute but never the burst.
 

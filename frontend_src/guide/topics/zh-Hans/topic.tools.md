@@ -49,7 +49,7 @@ Assist 和{{label:settings.voiceCard}}会告诉 Phoenix 是哪个设备听到了
 
 原始 Z-Wave 或 ISY 命令作用于整个设备。智能体需要对设备能操作的一切（例如锁、灯和开关）有{{label:perms.levelWrite}}权限，护栏也会检查设备的每个实体。
 
-开启 `broadcast` 的 Z-Wave 组播会被拒绝，因为它会到达网络中的每个设备。
+启用 `broadcast` 的 Z-Wave 组播会被拒绝，因为它会到达网络中的每个设备。
 
 通过 Assist 卫星设备播报消息或在其上发起对话需要 {{label:caps.cap_broadcast.label}}。护栏也会检查每个命令。
 
@@ -146,7 +146,7 @@ Assist 和{{label:settings.voiceCard}}会告诉 Phoenix 是哪个设备听到了
 - 它读取传感器、天气、日历和太阳，但无法更改它们。传感器仅限于温度、湿度、光照、功率、能耗和电池。
 - 锁、警报和摄像头不在它的范围内。
 - 每个密钥一次处理一个请求。一个请求最多用时 2 分钟，最多调用 8 次工具（查找也计算在内）。
-- 直通模式和 {{label:accessKeys.announceAllLabel}} 始终关闭。
+- 直通模式和 {{label:accessKeys.announceAllLabel}} 始终禁用。
 
 在 Agent Chat 中它使用聊天的模型。其他所有场合使用{{label:settings.voiceCard}}的提供商和模型。
 
@@ -242,11 +242,11 @@ Assist 和{{label:settings.voiceCard}}会告诉 Phoenix 是哪个设备听到了
 - {{label:caps.cap_energy_write.label}} 会更改能源设置的一部分。它不能为某一类型添加第二个来源，也会拒绝更改已有多个来源的类型。
 - {{label:caps.cap_template_render.label}} 会在单独的受限进程中渲染模板。它作用于密钥可读取状态的副本，最长 10 秒。
 - {{label:caps.cap_log_read.label}} 涵盖警告和错误、日志簿和通知。故障日志和捕获的调试记录还需要 {{label:caps.cap_diagnostics.label}}。
-- {{label:caps.cap_log_control.label}} 会更改集成的日志量，例如开启调试日志。更改可以在 5 到 120 分钟后结束、持续到下次重启，或一直保留到清除。
+- {{label:caps.cap_log_control.label}} 会更改集成的日志量，例如启用调试日志。更改可以在 5 到 120 分钟后结束、持续到下次重启，或一直保留到清除。
 
 只有调高某个集成日志级别的密钥才能读取它的调试记录，而且只能读取此后写下的记录。级别调回、Home Assistant 重启或你吊销该密钥时，捕获即停止。
 
-在 Phoenix 之外更改该集成的级别（即使改为相同级别）时，捕获也会停止。除非在 Phoenix MCP Pro 中开启了[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)，否则你自己开启的调试日志，智能体读取不到。读取这些记录还需要把 {{label:caps.cap_debug_read.label}} 设为{{label:caps.modeAllow}}。
+在 Phoenix 之外更改该集成的级别（即使改为相同级别）时，捕获也会停止。除非在 Phoenix MCP Pro 中启用了[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)，否则你自己启用的调试日志，智能体读取不到。读取这些记录还需要把 {{label:caps.cap_debug_read.label}} 设为{{label:caps.modeAllow}}。
 
 在日志和日志簿文本中，例如触发自动化的原因，密钥无法读取的实体 ID 显示为 `<redacted-entity>`。
 
@@ -354,7 +354,7 @@ Phoenix 根据文件名、文件声明的设备名称，以及任何 `use_addres
 - {{label:caps.cap_registry_write.label}} 会重命名实体和设备，并更改实体 ID、区域、楼层、标签、类别，以及传感器显示的单位和小数位数。`recorder.purge_entities` 也需要它，因为该操作会删除历史记录。
 - {{label:caps.cap_statistics_write.label}} 会调整统计总和，去除电表更换或重置后留下的尖峰。如果 Home Assistant 报告某项统计数据有问题，它还会删除该统计数据，或让它改用实体的新单位。
 - 有了 {{label:caps.cap_registry_write.label}}，一次请求最多可隐藏、显示、启用、禁用 500 个实体，或更改其标签和类别；需要批准时只批准一次。Phoenix 逐个检查，某个实体无法更改不影响其余。
-- {{label:caps.cap_radio_write.label}} 会更改 Zigbee 网络，开启 Zigbee2MQTT 的离线报告，以及更改哪个 Thread 网络是首选。对群组、绑定和设备属性的更改还需要 {{label:caps.cap_physical_control.label}}。护栏会检查对 Zigbee 设备的更改。
+- {{label:caps.cap_radio_write.label}} 会更改 Zigbee 网络，启用 Zigbee2MQTT 的离线报告，以及更改哪个 Thread 网络是首选。对群组、绑定和设备属性的更改还需要 {{label:caps.cap_physical_control.label}}。护栏会检查对 Zigbee 设备的更改。
 - 扫描 Zigbee、Matter 或 Z-Wave 网络以更新网络图，需要同时具备 {{label:caps.cap_radio_write.label}} 和 {{label:caps.cap_diagnostics.label}}。
 - {{label:caps.cap_radio_write.label}} 还会重新访谈 Matter 或 Z-Wave 设备，重建 Z-Wave 设备的路由，以及移除失效的 Z-Wave 设备。护栏也会检查这些更改。
 - 更改无线电设备的选项、绑定或群组，重新访谈或移除该设备，都需要对设备能操作的一切拥有{{label:perms.levelWrite}}权限。这包括它的配置实体，以及在 Home Assistant 中被停用的任何实体。

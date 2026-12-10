@@ -9,7 +9,7 @@
 
 智能体只能修复当前扫描的发现，并且只用每个发现自己的修复方式，每项修复都会等待你的批准。
 
-安全检查会读取用户、登录会话、令牌和 Phoenix 自身的密钥。如果不想让扫描接触这些内容，请在[{{label:settings.healthLabel}}](guide:window.settingsHealth#security)中关闭安全检查。“{{label:health.sectionTidy}}”类别仍会读取你的 YAML 文件，以找出没有任何地方使用的辅助元素和脚本。
+安全检查会读取用户、登录会话、令牌和 Phoenix 自身的密钥。如果不想让扫描接触这些内容，请在[{{label:settings.healthLabel}}](guide:window.settingsHealth#security)中禁用安全检查。“{{label:health.sectionTidy}}”类别仍会读取你的 YAML 文件，以找出没有任何地方使用的辅助元素和脚本。
 
 ## 何时结束 {#limits}
 

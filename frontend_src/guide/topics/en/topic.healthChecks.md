@@ -92,6 +92,8 @@ Home Assistant marks an automation as triggered only when its conditions pass. S
 
 If a trigger sensor is unavailable, the automation can't run, and the finding names that sensor.
 
+If an automation fails because a script it runs failed, the finding names that script and links to the script's own finding. Fix the script, not the automation. If you select **{{label:health.toolAsk}}** on either finding, the Health agent can propose a fix for the script.
+
 ## Integrations that can't start {#integration-failed}
 
 Phoenix reports an integration that can't set up. Most get a fix that reloads the integration after you approve. For one that needs you to sign in again, the finding asks you to do that in Home Assistant.

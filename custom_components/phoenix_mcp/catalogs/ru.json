@@ -3852,8 +3852,13 @@
       "problemStatisticStateClassRemoved": "Объект больше не ведёт статистику",
       "problemStatisticUnitsChanged": "Единица измерения изменилась с начала статистики",
       "problemStatisticMeanTypeChanged": "Среднее значение объекта теперь рассчитывается иначе",
-      "problemAutomationFailing": "Сбоев на этой неделе: {count}",
-      "problemAutomationFailingGroup": "Несколько сбоев на этой неделе",
+      "problemAutomationFailing": {
+        "one": "{count} сбой на этой неделе",
+        "few": "{count} сбоя на этой неделе",
+        "many": "{count} сбоев на этой неделе",
+        "other": "{count} сбоя на этой неделе"
+      },
+      "problemAutomationFailingGroup": "Сбои на этой неделе",
       "problemAutomationNeverTriggered": "Ни разу не срабатывала за {days} дн.",
       "problemAutomationNeverTriggeredGroup": "Ни разу не срабатывала с момента создания",
       "problemAutomationIdle": "Не срабатывала {days} дн.",
@@ -3945,6 +3950,8 @@
       "evidenceBatteryType": "Тип батареи",
       "evidenceReleaseNotes": "Примечания к выпуску",
       "evidenceLastError": "Последняя ошибка",
+      "evidenceFailedIn": "Скрипт с ошибкой",
+      "failedInStep": "Выполнение прервалось из-за ошибки в скрипте <script>{name}</script>. Исправьте этот скрипт.",
       "evidenceSamples": "Фрагмент журнала",
       "evidenceCrashFrames": "Где произошёл сбой",
       "evidenceReadings": "Другие показания этого устройства",
@@ -4155,7 +4162,12 @@
       "sectionAccess": "Доступ и изменения",
       "securityEnableLabel": "Включить проверку безопасности",
       "securityTitle": "Безопасность",
-      "problemSigninFailed": "Неудачные входы с момента запуска Home Assistant: {count}",
+      "problemSigninFailed": {
+        "one": "{count} неудачный вход с момента запуска Home Assistant",
+        "few": "{count} неудачных входа с момента запуска Home Assistant",
+        "many": "{count} неудачных входов с момента запуска Home Assistant",
+        "other": "{count} неудачного входа с момента запуска Home Assistant"
+      },
       "problemSigninFailedGroup": "Неудачные входы с момента запуска Home Assistant",
       "problemSigninBansOff": "Home Assistant никогда не блокирует адрес после неудачных входов",
       "problemSigninAdminNoMfa": "Этот администратор входит без многофакторной аутентификации",

@@ -31,19 +31,19 @@
 
 限制外部應用程式使用此金鑰傳送請求的速度。Agent Chat、語音智慧體、Assist 和 AI 任務不受限制。
 
-可以保留預設值（**{{label:accessKeys.rateRequestsShort}}** 60，**{{label:accessKeys.rateBurstShort}}** 10），也可以自行輸入。把 **{{label:accessKeys.rateBurstShort}}** 設為 0 可關閉突發限制，把 **{{label:accessKeys.rateRequestsShort}}** 設為 0 可同時關閉兩個限制。兩者之後都可以變更。
+可以保留預設值（**{{label:accessKeys.rateRequestsShort}}** 60，**{{label:accessKeys.rateBurstShort}}** 10），也可以自行輸入。把 **{{label:accessKeys.rateBurstShort}}** 設為 0 可停用突發限制，把 **{{label:accessKeys.rateRequestsShort}}** 設為 0 可同時停用兩個限制。兩者之後都可以變更。
 
 相關：[{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-limiting)
 
 ### {{label:accessKeys.passThroughMode}} {#key-pass-through}
 
-讓金鑰略過權限樹，從而可以存取除 Phoenix 自身實體以外的所有實體。只對你完全信任的智慧體使用。預設為關閉。建立前請開啟 **{{label:accessKeys.createPtUnderstand}}**。
+讓金鑰略過權限樹，從而可以存取除 Phoenix 自身實體以外的所有實體。只對你完全信任的智慧體使用。預設為關閉。建立前請啟用 **{{label:accessKeys.createPtUnderstand}}**。
 
 相關：[直通模式會開放什麼](guide:topic.passThrough)
 
 ### {{label:oauth.switchLabel}} {#key-oauth}
 
-為無法傳送存取金鑰的應用程式（例如 ChatGPT 或 Claude）開啟它。該應用程式改為登入，並使用此金鑰。預設為關閉。如需稍後開啟，請使用[{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in)。
+為無法傳送存取金鑰的應用程式（例如 ChatGPT 或 Claude）啟用它。該應用程式改為登入，並使用此金鑰。預設為關閉。如需稍後啟用，請使用[{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in)。
 
 ### 建立金鑰之後 {#key-created}
 

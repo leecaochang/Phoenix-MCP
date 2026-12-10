@@ -27,7 +27,7 @@ The payload of an entry for your own change depends on what you did:
 
 These entries never include a key's secret, a provider's API key, or a sign-in code.
 
-Phoenix records a settings change even when that change turns off the audit log.
+Phoenix records a settings change even when that change disables the audit log.
 
 ## What isn't recorded {#not-audited}
 
@@ -38,9 +38,9 @@ Phoenix doesn't record:
 - Chat or voice turns that call no tool
 - Most panel reads
 - A token an app renews for a sign-in it already has
-- Entries your [logging settings](guide:window.settingsLogs#audit-log) turn off
+- Entries your [logging settings](guide:window.settingsLogs#audit-log) leave out
 
-Turn on the [{{label:conversations.title}}](guide:window.settingsLogs#conversation-log) to see the conversations themselves.
+Enable the [{{label:conversations.title}}](guide:window.settingsLogs#conversation-log) to see the conversations themselves.
 
 ## Outcomes {#outcomes}
 

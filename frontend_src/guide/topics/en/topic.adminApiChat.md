@@ -88,7 +88,7 @@ Phoenix runs these checks in order and answers with the HTTP status of the first
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix is still starting. |
 | 503 | `service_unavailable` | `adminError.serviceDisabled` | The kill switch is on. |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | No access key has this ID, it's another administrator's Health access, or `health_mode` is `true` and the ID isn't a Health access. |
-| 409 | `conflict` | `adminError.healthDisabled` | The key is your Health access and the {{label:settings.healthLabel}} is turned off. |
+| 409 | `conflict` | `adminError.healthDisabled` | The key is your Health access and the {{label:settings.healthLabel}} is disabled. |
 | 400 | `invalid_request` | `adminError.accessKeyInactive` | The access key isn't active. |
 | 404 | `not_found` | `adminError.providerNotConfigured` | No provider account has this ID. |
 | 400 | `invalid_request` | `adminError.providerModelMissing` | No model is selected for the account. |

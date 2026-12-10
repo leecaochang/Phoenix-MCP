@@ -448,7 +448,7 @@ describe("Health workspace", () => {
     expect(kind).toHaveValue("all");
     // All, then the two states (Disabled counts what the scan skips), then each kind.
     expect([...kind.querySelectorAll("option")].map((o) => o.textContent)).toEqual(
-      ["All", "Turned On", "Turned Off (1)", "Areas", "Labels", "Integrations", "Devices", "Entities"]);
+      ["All", "Enabled", "Disabled (1)", "Areas", "Labels", "Integrations", "Devices", "Entities"]);
     const rowsShown = () => [...document.querySelectorAll(".phx-health-scope-list .toggle-row")]
       .map((row) => [...row.querySelectorAll("span")].filter((span) => !span.children.length && span.textContent).map((span) => span.textContent).slice(0, 2).join(" / "));
     // Every kind together in one alphabetical list, never grouped by kind; each row names its kind.
@@ -469,9 +469,9 @@ describe("Health workspace", () => {
     fireEvent.change(kind, { target: { value: "all" } });
     fireEvent.click(await screen.findByRole("checkbox", { name: "Kitchen Lamp" }));
     await waitFor(() => expect(putHealthExclusions).toHaveBeenLastCalledWith(expect.objectContaining({ areas: ["kitchen"], devices: [] })));
-    // With nothing switched off, Turned Off carries no count.
+    // With nothing switched off, Disabled carries no count.
     fireEvent.click(await screen.findByRole("checkbox", { name: "Kitchen" }));
-    await waitFor(() => expect(kind.querySelector('option[value="disabled"]')).toHaveTextContent(/^Turned Off$/));
+    await waitFor(() => expect(kind.querySelector('option[value="disabled"]')).toHaveTextContent(/^Disabled$/));
   });
 
   it("shows how far the model's review is, and asks for patience while it runs", async () => {
@@ -730,6 +730,39 @@ describe("Health workspace", () => {
     const link = await within(details).findByRole("link", { name: "LF0018L (690D)" });
     expect(link).toHaveAttribute("href", "/config/devices/device/lock1");
     window.history.pushState(null, "", "/");
+  });
+
+  it("counts one failure and one failed sign-in in the singular", async () => {
+    const one = (ref: string, problem: string, count: number) => finding(ref, { section: "automations", problem, severity: "medium",
+      object_kind: "automation", object_id: `automation.${ref}`, name: ref, params: { count } });
+    getHealthReport.mockResolvedValue(report([one("a1", "automation_failing", 1), one("a2", "automation_failing", 3),
+      one("s1", "signin_failed", 1)]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const row = (name: string) => rows().find((item) => within(item).queryByText(name));
+    expect(row("a1")).toHaveTextContent("Failed one time this week");
+    expect(row("a2")).toHaveTextContent("Failed three times this week");
+    expect(row("s1")).toHaveTextContent("One failed sign-in since Home Assistant started");
+  });
+
+  it("names the script a failed automation stopped in and opens that script's own finding", async () => {
+    const failing = (ref: string, object_id: string, name: string, evidence: Record<string, unknown>) => finding(ref, {
+      section: "automations", problem: "automation_failing", severity: "high", object_kind: object_id.split(".")[0], object_id, name,
+      params: { count: 1 }, fixable: true, fix: { kind: "edit_script", tool: "edit_script", target: object_id }, evidence });
+    hassState.value = { states: { "script.play": { state: "off", attributes: { friendly_name: "Play Audio" } } } };
+    getHealthReport.mockResolvedValue(report([
+      failing("a1", "automation.car", "Car is charging", { failed_in: "script.play" }),
+      failing("s1", "script.play", "Play Audio", {})]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(within(rows().find((row) => row.textContent?.includes("Car is charging"))!).getAllByRole("cell")[1]);
+    const details = area("Details");
+    expect(await within(details).findByText("Failing script")).toBeInTheDocument();
+    const step = [...details.querySelectorAll("p")].find((p) => p.textContent?.includes("Fix that script"))!;
+    expect(step).toHaveTextContent("It stopped because the script Play Audio failed. Fix that script instead.");
+    fireEvent.click(within(step).getByRole("link", { name: "Play Audio" }));
+    await waitFor(() => expect(details.querySelector(".phx-health-finding-name")).toHaveTextContent("Play Audio"));
+    expect(within(details).queryByText("Failing script")).toBeNull();
   });
 
   it("shows a repair's text as Home Assistant writes it: paragraphs, code, bold, its entity a reference and its action code", async () => {
@@ -1619,8 +1652,8 @@ describe("Health workspace", () => {
     getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high" })]));
     renderHealth(false);
     await act(async () => {});
-    expect(area("Summary window")).toHaveTextContent("Health Checkup is turned off in Settings.");
-    expect(area("Findings")).toHaveTextContent("Health Checkup is turned off in Settings.");
+    expect(area("Summary window")).toHaveTextContent("Health Checkup is disabled in Settings.");
+    expect(area("Findings")).toHaveTextContent("Health Checkup is disabled in Settings.");
     expect(screen.getByRole("status", { name: "badge" })).toHaveTextContent("0");
     expect(getHealthGrant).not.toHaveBeenCalled();
   });
@@ -2052,7 +2085,7 @@ describe("Health workspace", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
-    const protect = await within(details).findByRole("button", { name: "Turn Protection On" });
+    const protect = await within(details).findByRole("button", { name: "Enable Protection" });
     expect(details).toHaveTextContent("Full hardware access");
     expect(details).toHaveTextContent("Docker API");
     expect(details).toHaveTextContent("1 of 8");

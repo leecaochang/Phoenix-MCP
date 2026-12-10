@@ -176,7 +176,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 - {{label:settings.aiTaskCard}}的提供者和模型，以及其實體
 - {{label:settings.aiImageCard}}的提供者和模型，以及其實體
 - 目前決策帳戶的 `decision_provider_id`、`decision_shadow_enabled`、`ai_task_decisions_enabled` 和三種工具審核模式
-- 同樣針對目前決策帳戶：任何 `hybrid` 路由模式都設為 `off`，這也會關閉 `agentcli_routing_shadow_enabled`
+- 同樣針對目前決策帳戶：任何 `hybrid` 路由模式都設為 `off`，這也會停用 `agentcli_routing_shadow_enabled`
 
 如果你移除預設決策帳戶，另一個決策帳戶會成為預設。回應為 `200`，包含 `{"deleted": "<instance_id>"}`，即使 ID 不存在也是如此。
 

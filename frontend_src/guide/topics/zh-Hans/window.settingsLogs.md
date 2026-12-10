@@ -11,7 +11,7 @@
 
 ### {{label:settings.logEnableLabel}} {#log-enable}
 
-两种日志的总开关。关闭它会停止写入新条目，审计日志、{{label:conversations.title}}和{{label:settings.privacySection}}中的其他设置也会灰显。默认开启。
+两种日志的总开关。禁用它会停止写入新条目，审计日志、{{label:conversations.title}}和{{label:settings.privacySection}}中的其他设置也会灰显。默认开启。
 
 Phoenix 的传感器会继续计数，通知仍会到达。
 
@@ -29,7 +29,7 @@ Phoenix 的传感器会继续计数，通知仍会到达。
 
 这三个开关只影响新条目。
 
-日志记录开启时，Phoenix 始终会记录等待审批的请求、你的审批决定，以及在更改可能已运行时中断的请求。
+日志记录启用时，Phoenix 始终会记录等待审批的请求、你的审批决定，以及在更改可能已运行时中断的请求。
 
 ### {{label:settings.flushIntervalLabel}} {#log-flush}
 
@@ -41,9 +41,9 @@ Phoenix 的传感器会继续计数，通知仍会到达。
 
 ## {{label:conversations.title}} {#conversation-log}
 
-**{{label:conversations.enable}}** 会保留智能体说了什么、做了什么：{{label:agentchat.title}} 和语音对话、{{label:settings.aiTaskCard}}，以及 MCP 客户端、Assist 和{{label:personas.home_companion.label}}的工具调用。在{{label:workspace.logs}}工作区中查看。默认关闭。关闭它会保留已记录的内容。
+**{{label:conversations.enable}}** 会保留智能体说了什么、做了什么：{{label:agentchat.title}} 和语音对话、{{label:settings.aiTaskCard}}，以及 MCP 客户端、Assist 和{{label:personas.home_companion.label}}的工具调用。在{{label:workspace.logs}}工作区中查看。默认关闭。禁用它会保留已记录的内容。
 
-只有[日志记录开启](guide:#log-enable)时才会记录。
+只有[日志记录启用](guide:#log-enable)时才会记录。
 
 三个限制控制保留多少内容。每个限制在你更改后片刻保存。日志超过限制时，最旧的对话会先被移除。
 
@@ -65,23 +65,23 @@ Phoenix 的传感器会继续计数，通知仍会到达。
 
 ### {{label:settings.logEntityIdsLabel}} {#log-entity-ids}
 
-关闭时，审计日志的 {{label:audit.rowResource}} 列显示 [redacted]，{{label:conversations.title}}会省略说了什么和做了什么。默认开启。
+禁用时，审计日志的 {{label:audit.rowResource}} 列显示 [redacted]，{{label:conversations.title}}会省略说了什么和做了什么。默认开启。
 
 此时审计日志的负载只保留工具调用参数的名称，不保留它们的值。负载中的其他文本（例如审批原因）仍可能提到实体。已记录的对话内容会在 Phoenix 下次启动时移除。
 
 ### {{label:settings.logClientIpLabel}} {#log-client-ip}
 
-关闭时，审计日志会隐藏调用方的 IP 地址，{{label:conversations.title}}会隐藏它记录的所有 IP 地址。默认开启。写入工具调用参数中的地址会留在审计负载中。{{label:agentchat.title}}、语音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍会按名称显示。
+禁用时，审计日志会隐藏调用方的 IP 地址，{{label:conversations.title}}会隐藏它记录的所有 IP 地址。默认开启。写入工具调用参数中的地址会留在审计负载中。{{label:agentchat.title}}、语音、Assist、{{label:settings.aiTaskCard}}、{{label:personas.home_companion.label}}和{{label:settings.healthLabel}}仍会按名称显示。
 
 ### {{label:settings.debugCaptureAllLabel}} {{pro}} {#debug-capture-all}
 
-保留每个集成的信息和调试日志记录，包括你自己开启的调试日志。默认关闭。
+保留每个集成的信息和调试日志记录，包括你自己启用的调试日志。默认关闭。
 
 只有当[{{label:caps.cap_debug_read.label}}](guide:window.capabilities#debug-read)设为{{label:caps.modeAllow}}时，智能体才能读取这些记录，而且只能读取其密钥可以访问的集成的记录。Phoenix 会从每条记录中移除密码和其他机密。
 
 调试日志仍可能透露其他客户端的请求和设备。只为你信任、可以看到这些内容的密钥把{{label:caps.cap_debug_read.label}}设为{{label:caps.modeAllow}}。
 
-此设置单独保留自己最新的 1,000 条记录，与密钥调高某个集成的日志级别后保留的记录分开。它的记录从不会把密钥的记录挤出。关闭此设置会删除仅由它保留的记录。
+此设置单独保留自己最新的 1,000 条记录，与密钥调高某个集成的日志级别后保留的记录分开。它的记录从不会把密钥的记录挤出。禁用此设置会删除仅由它保留的记录。
 
 ## {{label:settings.haNotifications}} {#notifications}
 

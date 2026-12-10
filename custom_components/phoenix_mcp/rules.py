@@ -1,7 +1,9 @@
 """Global rules: Allow, Confirm, Read-only or Hide on a domain, integration, area, device or entity.
 
 Rules apply to every access key. An entity's rule is the one at the most specific level that has
-one; no rule anywhere reads as Allow. The file is the one owner of what rules exist.
+one; no rule anywhere reads as Allow. A switch Home Assistant converted into a light, lock or
+another type also follows the converted entity's rule when that is stricter. The file is the one
+owner of what rules exist.
 """
 
 from __future__ import annotations
@@ -51,6 +53,27 @@ class EffectiveRule:
 _NO_RULE = EffectiveRule(RULE_ALLOW)
 _CURRENT_AREA: Any = object()
 _UNREADABLE = EffectiveRule(RULE_HIDE, RULE_LEVEL_UNREADABLE)
+
+
+# Home Assistant's "Change device type of a switch" helper: an entity of another domain that drives a switch.
+SWITCH_AS_X_PLATFORM = "switch_as_x"
+
+
+def converted_entities(hass: HomeAssistant, entity_id: str) -> list[er.RegistryEntry]:
+    """The entities Home Assistant made from this switch to give it another type; empty for anything else.
+
+    A disabled one still counts, so disabling it never lifts the rule its switch follows.
+    """
+    registry = er.async_get(hass)
+    entry = registry.async_get(entity_id)
+    names = {entity_id} if entry is None else {entry.entity_id, entry.id}
+    if not (entity_id if entry is None else entry.entity_id).startswith("switch."):
+        return []
+    return [
+        converted for helper in hass.config_entries.async_entries(SWITCH_AS_X_PLATFORM)
+        if helper.options.get("entity_id") in names
+        for converted in er.async_entries_for_config_entry(registry, helper.entry_id)
+    ]
 
 
 def _empty() -> RuleTable:
@@ -197,12 +220,27 @@ class GlobalRules:
                   inherited: bool = False) -> EffectiveRule:
         """The rule for one entity: the first level with a rule, from entity to domain. Event loop only.
 
+        A converted switch drives the same device as the entity made from it, so it follows that
+        entity's rule where that is stricter, unless the switch has a rule of its own.
+
         ``area_id`` asks what the rule would be with the entity in another area (None: no area), and
         ``inherited`` what it would be with no rule of its own.
         """
         if self.unreadable is not None:
             return _UNREADABLE
         entity_id = entity_id.lower()
+        rule = self._by_level(hass, entity_id, area_id=area_id, inherited=inherited)
+        if rule.level == "entities":
+            return rule
+        for converted in converted_entities(hass, entity_id):
+            other = self._by_level(hass, converted.entity_id)
+            if RULE_STRICTNESS[other.mode] > RULE_STRICTNESS[rule.mode]:
+                rule = other
+        return rule
+
+    def _by_level(self, hass: HomeAssistant, entity_id: str, *, area_id: Any = _CURRENT_AREA,
+                  inherited: bool = False) -> EffectiveRule:
+        """The rule an entity's own levels give it, before any entity converted from it."""
         entry = er.async_get(hass).async_get(entity_id)
         if entry is not None:
             entity_id = entry.entity_id

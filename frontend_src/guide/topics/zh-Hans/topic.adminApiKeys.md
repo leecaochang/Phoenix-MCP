@@ -53,8 +53,8 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `pass_through` | boolean | 参见[直通模式](guide:topic.passThrough)。 |
 | `use_assist_exposure` | boolean | 仅在 `pass_through` 为 `true` 时出现。 |
 | `announce_all_tools` | boolean | |
-| `confirm_inline_wait_seconds` | integer | 关闭时为 `0`。 |
-| `rate_limit_requests` | integer | 每分钟请求数。`0` 会关闭速率限制。 |
+| `confirm_inline_wait_seconds` | integer | 禁用时为 `0`。 |
+| `rate_limit_requests` | integer | 每分钟请求数。`0` 会禁用速率限制。 |
 | `rate_limit_burst` | integer | 每秒请求数。 |
 | `persona` | string | 角色标签。 |
 | `notes` | string 或 null | 给智能体的备注。 |
@@ -123,11 +123,11 @@ Pro 增加 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 | `confirm_pass_through` | boolean | 当 `pass_through` 为 `true` 时必须为 `true`。 |
 | `use_assist_exposure` | boolean | 默认 `false`。仅在 `pass_through` 为 `true` 时保留。 |
 | `expires_at` | string | 可选。未来的 ISO 8601 时间。没有时区时，Phoenix 按 Home Assistant 的本地时间读取，并以 UTC 存储。省略该字段表示无有效期；`null` 会被拒绝。 |
-| `rate_limit_requests` | integer | 0 到 100000（默认 60）。设为 0 可关闭速率限制。 |
+| `rate_limit_requests` | integer | 0 到 100000（默认 60）。设为 0 可禁用速率限制。 |
 | `rate_limit_burst` | integer | 0 到 100000（默认 10）。当 `rate_limit_requests` 为 0 时存为 0。 |
 | `oauth_enabled` | boolean | 默认 `false`。`true` 还会打开密钥的登录时段。 |
 
-创建会拒绝其他任何字段。新密钥从角色 `custom`、每项能力 `deny`、空权限树、`confirm_inline_wait_seconds` 为 0、`announce_all_tools` 关闭开始。之后用 [PATCH](guide:#key-change) 设置其余内容。
+创建会拒绝其他任何字段。新密钥从角色 `custom`、每项能力 `deny`、空权限树、`confirm_inline_wait_seconds` 为 0、`announce_all_tools` 禁用开始。之后用 [PATCH](guide:#key-change) 设置其余内容。
 
 响应为 `201`，包含新记录以及 `access_key`，即密钥本身：`phx_` 后跟 64 个字符。Phoenix 仅在此响应中显示它，请立即保存。
 
@@ -158,23 +158,23 @@ Pro 增加 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `name` | string | 与创建时相同的规则，并与每个其他活动密钥比较。 |
-| `pass_through` | boolean | 对已关闭该选项的密钥开启它，还需要 `confirm_pass_through: true`。 |
+| `pass_through` | boolean | 对已禁用该选项的密钥启用它，还需要 `confirm_pass_through: true`。 |
 | `confirm_pass_through` | boolean | 参见 `pass_through`。 |
-| `use_assist_exposure` | boolean | 仅当密钥最终开启 `pass_through` 时允许。 |
+| `use_assist_exposure` | boolean | 仅当密钥最终启用 `pass_through` 时允许。 |
 | `announce_all_tools` | boolean | |
 | `confirm_inline_wait_seconds` | integer | 0（关闭）或 30 到 180。 |
 | `rate_limit_requests` | integer | 0 到 100000。设为 0 也会把 `rate_limit_burst` 设为 0。 |
 | `rate_limit_burst` | integer | 0 到 100000。 |
 | `persona` | string | 以下之一：`home_companion`、`read_only`、`voice_assistant`、`automation_builder`、`power_user`、`home_admin`、`new_user`、`dashboard_designer`、`maintenance`、`esphome`、`custom`。 |
 | `notes` | string 或 null | 最多 2000 个字符，在行尾变为 LF 并去除首尾空格之后。控制字符、双向覆盖字符和标签字符会被拒绝。`null` 或 `""` 会清除备注。 |
-| `oauth_enabled` | boolean | 开启它会打开登录时段。关闭它会结束该密钥的每个 OAuth 登录，并取消这些登录排队的审批，原因为 `oauth_turned_off`。 |
+| `oauth_enabled` | boolean | 启用它会打开登录时段。禁用它会结束该密钥的每个 OAuth 登录，并取消这些登录排队的审批，原因为 `oauth_turned_off`。 |
 | `cap_*` | string | 任意[能力字段](guide:#capability-fields)：`deny`、`allow` 或 `confirm`。 |
 
 PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改。
 
 `persona` 设置密钥的角色标签，但不更改任何能力。如果同一请求还发送了能力字段，Phoenix 会根据最终的能力设置标签：使用完全匹配的角色，否则为 `custom`。如果请求指定 `custom`，标签保持为 `custom`。`home_companion` 密钥保留其标签。
 
-角色为 `home_companion` 的密钥始终关闭 `pass_through` 和 `announce_all_tools`。要求开启其中任一都会被拒绝。
+角色为 `home_companion` 的密钥始终禁用 `pass_through` 和 `announce_all_tools`。要求启用其中任一都会被拒绝。
 
 重命名密钥会更改其传感器和设备在 Home Assistant 中的显示名称。它们的实体 ID 保持不变。
 
@@ -186,16 +186,16 @@ PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改
 | 400 | `invalid_request` | `adminError.accessKeyNameLengthPattern` | `name` 违反命名规则。`message_params` 给出 `min` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.accessKeyNameTaken` | 另一个活动密钥已使用此名称。 |
 | 400 | `invalid_request` | `adminError.booleanRequired` | 某个布尔字段使用了其他类型。`message_params` 指明 `field`。 |
-| 400 | `invalid_request` | `adminError.passThroughConfirmationRequired` | `pass_through` 开启但没有 `confirm_pass_through: true`。 |
+| 400 | `invalid_request` | `adminError.passThroughConfirmationRequired` | `pass_through` 启用但没有 `confirm_pass_through: true`。 |
 | 400 | `invalid_request` | `adminError.assistExposurePassThroughOnly` | 没有直通模式却使用了 `use_assist_exposure`。 |
 | 503 | `service_unavailable` | `adminError.oauthKillSwitch` | 紧急停止开关开启时开启 `oauth_enabled`。 |
-| 400 | `invalid_request` | `adminError.oauthNoHttps` | 开启 `oauth_enabled`，但 Home Assistant 没有 HTTPS 地址。 |
+| 400 | `invalid_request` | `adminError.oauthNoHttps` | 启用 `oauth_enabled`，但 Home Assistant 没有 HTTPS 地址。 |
 | 400 | `invalid_request` | `adminError.inlineWaitRange` | `confirm_inline_wait_seconds` 超出范围。`message_params` 给出 `min` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.integerRequired` | 速率限制不是整数。`message_params` 指明 `field`。 |
 | 400 | `invalid_request` | `adminError.nonNegativeRequired` | 速率限制为负数。`message_params` 指明 `field`。 |
 | 400 | `invalid_request` | `adminError.maximumRequired` | 速率限制超过 100000。`message_params` 给出 `field` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.unknownPersona` | `persona` 不是列出的值之一。 |
-| 400 | `invalid_request` | `adminError.companionSettingRefused` | 请求为{{label:personas.home_companion.label}}密钥开启 `pass_through` 或 `announce_all_tools`。 |
+| 400 | `invalid_request` | `adminError.companionSettingRefused` | 请求为{{label:personas.home_companion.label}}密钥启用 `pass_through` 或 `announce_all_tools`。 |
 | 400 | `invalid_request` | `adminError.notesString` | `notes` 不是字符串或 `null`。 |
 | 400 | `invalid_request` | `adminError.notesTooLong` | `notes` 超过 `max` 个字符。 |
 | 400 | `invalid_request` | `adminError.notesInvalidCharacters` | `notes` 包含被拒绝的字符。 |
@@ -306,9 +306,9 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 | 404 | `not_found` | `adminError.oauthRequestExpired` | 请求已结束、已得到答复或从未存在。 |
 | 404 | `oauth_busy` | `adminError.oauthBusy` | 仅限 `GET`：该应用的地址已有过多等待中的请求，因此此请求从未被保留。应用不会得知这一点。 |
 | 400 | `invalid_request` | `adminError.oauthClientNotVerified` | 批准一个应用未经验证的请求。 |
-| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 密钥不存在或已失效、已关闭 OAuth，或没有开放的登录时段。 |
+| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 密钥不存在或已失效、已禁用 OAuth，或没有开放的登录时段。 |
 | 409 | `conflict` | `adminError.oauthSignInLimit` | 密钥已有 `max` 个登录。 |
-| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已失效或已关闭 OAuth 的密钥上打开登录时段。 |
+| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已失效或已禁用 OAuth 的密钥上打开登录时段。 |
 | 400 | `invalid_request` | `adminError.oauthNoHttps` | 在 Home Assistant 没有 HTTPS 地址时打开登录时段。 |
 | 404 | `not_found` | `adminError.oauthSignInNotFound` | 此密钥没有使用此 ID 的登录。 |
 | 503 | `service_unavailable` | `adminError.oauthSaveFailed` | 无法移除该登录。 |
@@ -362,7 +362,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 预设保存密钥的设置，以便你之后切回。`{pid}` 是预设的 ID。每个预设端点都返回密钥的记录。
 
-预设默认关闭。请先开启 `access_key_presets_enabled` 设置。在此之前，每个预设端点都会在查找密钥之前返回 `403`。
+预设默认关闭。请先启用 `access_key_presets_enabled` 设置。在此之前，每个预设端点都会在查找密钥之前返回 `403`。
 
 预设保存密钥的设置：`caps`（所有能力）、`persona`、`permissions`、`pass_through`、`use_assist_exposure` 和 `announce_all_tools`。它还保存 `confirm_inline_wait_seconds`、`rate_limit_requests` 和 `rate_limit_burst`，以及自己的 `id`、`name` 和 `created_at`。密钥的名称和备注不属于其中。
 
@@ -372,7 +372,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
-| 403 | `forbidden` | `adminError.presetsDisabled` | `access_key_presets_enabled` 已关闭。 |
+| 403 | `forbidden` | `adminError.presetsDisabled` | `access_key_presets_enabled` 已禁用。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 没有活动密钥具有此 ID。 |
 
 ### 保存预设 {#preset-create}
@@ -417,7 +417,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `confirm_pass_through` | boolean | 可选。当预设为已关闭直通模式的密钥开启直通模式时，必须为 `true`。 |
+| `confirm_pass_through` | boolean | 可选。当预设为已禁用直通模式的密钥启用直通模式时，必须为 `true`。 |
 
 在切换到不同预设之前，Phoenix 会把密钥的当前设置保存到当前预设中。再次应用当前预设，会把密钥恢复为该预设保存的状态。
 
@@ -425,7 +425,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
-| 400 | `invalid_request` | `adminError.presetPassThroughConfirmationRequired` | 预设开启直通模式，但正文缺少 `confirm_pass_through: true`。 |
+| 400 | `invalid_request` | `adminError.presetPassThroughConfirmationRequired` | 预设启用直通模式，但正文缺少 `confirm_pass_through: true`。 |
 | 400 | `invalid_request` | `adminError.unknownFields` | 正文包含该端点不接受的字段。`message_params` 以 `fields` 列出它们。 |
 | 404 | `not_found` | `adminError.presetNotFound` | 密钥没有此 ID 的预设。 |
 
@@ -640,6 +640,7 @@ GET    /api/phoenix-mcp/admin/access-keys/{id}/scope
 - 子设备的主设备会出现在子设备所在的每个域中。
 - `person`、`tag` 和 `zone` 始终存在，即使为空。
 - 实体的 `labels` 包括其设备的标签。
+- 被 Home Assistant 变成其他类型的开关还有 `converted_to`，列出新实体。每项给出其 `entity_id`、`device_id`、`platform` 和 `area_id`。
 
 ### 解释一项权限 {#resolve}
 

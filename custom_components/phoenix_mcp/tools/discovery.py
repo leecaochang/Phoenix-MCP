@@ -76,7 +76,7 @@ from .esphome import _ESPHOME_DOMAIN, _esphome_action_signature, _esphome_action
 from ..tool_common import _project_state, _resolve_area_id, _tool_error, _tool_success, fitted_offset_page, longest_fitting, offset_page
 from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
 from ..approval_targets import target_binding
-from ..policy_engine import Permission, assist_expose_check, canonical_entity_id, device_config_entry_ids, device_read_check, device_registry_entity_ids, esphome_entry_refusal, esphome_entry_writable, filter_entities_for_access_key, full_pass_through, filter_service_response, group_member_denied, music_assistant_readable_entries, physical_gate_applies, required_service_cap, resolve_config_entry_registry_access, resolve_device_registry_access, resolve_esphome_user_service, resolve_read, resolve_registry_access, resolve_service_targets, service_gate_targets, service_target_binding_valid, scrub_sensitive_attributes, unreadable_group_targets, unregistered_targets
+from ..policy_engine import Permission, assist_expose_check, canonical_entity_id, device_config_entry_ids, device_read_check, device_registry_entity_ids, esphome_entry_refusal, esphome_entry_writable, filter_entities_for_access_key, full_pass_through, filter_service_response, group_member_denied, music_assistant_readable_entries, physical_gate_reached, required_service_cap, resolve_config_entry_registry_access, resolve_device_registry_access, resolve_esphome_user_service, resolve_read, resolve_registry_access, resolve_service_targets, service_gate_targets, service_target_binding_valid, scrub_sensitive_attributes, unreadable_group_targets, unregistered_targets
 from ..proxy_diagnostics import device_bluetooth_scanners, rf_capabilities
 from ..radio import device_radio_types
 from ..recorder_queries import iso_utc, state_timestamp
@@ -3591,9 +3591,9 @@ async def _tool_dry_run_service(
         "device_id": args.get("device_id"), "area_id": args.get("area_id"),
     }
     # Taken before a refusal below empties the list, as the call gates on what was asked.
-    physical_gate = physical_gate_applies(domain, service, service_gate_targets(
+    physical_gate = physical_gate_reached(domain, service, service_gate_targets(
         domain=domain, service=service, access_key=access_key, hass=hass, **target_args,
-    ))
+    ), hass)
     required_cap = required_service_cap(
         domain=domain, service=service, service_data=service_data, access_key=access_key, hass=hass, **target_args,
     )

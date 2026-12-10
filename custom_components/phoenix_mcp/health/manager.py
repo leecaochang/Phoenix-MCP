@@ -160,7 +160,7 @@ class HealthManager:
     def _refuse_when_stopped(self) -> None:
         """Refuse new work while Health is turned off or the kill switch is on."""
         if not self.enabled:
-            raise HealthGrantError("Health Checkup is turned off.", "healthDisabled")
+            raise HealthGrantError("Health Checkup is disabled.", "healthDisabled")
         if self.killed:
             raise HealthGrantError("Phoenix MCP is disabled (kill switch).", "serviceDisabled")
 

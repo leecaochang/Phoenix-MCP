@@ -11,6 +11,6 @@
 
 **{{label:shell.help}}** 菜单中的 **{{label:help.title}}** 会在每个工作区显示或隐藏它。它默认开启。
 
-在一个工作区中关闭{{label:help.title}}，只会在那里隐藏它。再次在 **{{label:shell.help}}** 菜单中选择它，它就会重新应用于每个工作区。
+在一个工作区中禁用{{label:help.title}}，只会在那里隐藏它。再次在 **{{label:shell.help}}** 菜单中选择它，它就会重新应用于每个工作区。
 
 {{label:help.title}}在手机上不可用。

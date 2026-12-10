@@ -18,7 +18,7 @@ In Pro, Health can repair findings that need a YAML edit, such as [excluding a n
 
 Pro also keeps an [{{label:agentchat.title}}](guide:topic.agentChatStorage#keep-connected) reply running while its page is hidden. This and the Health repairs work after the restart, with no setup.
 
-For debug logs from every integration except Phoenix MCP, turn on [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) and set {{label:caps.cap_debug_read.label}} to {{label:caps.modeAllow}} for each key that reads them.
+For debug logs from every integration except Phoenix MCP, enable [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) and set {{label:caps.cap_debug_read.label}} to {{label:caps.modeAllow}} for each key that reads them.
 
 A {{label:guide.proBadge}} badge in the Guide marks the sections that only Pro has.
 

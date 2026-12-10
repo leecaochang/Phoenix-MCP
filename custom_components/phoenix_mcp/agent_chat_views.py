@@ -150,7 +150,7 @@ class PhoenixAgentCliChatView(PhoenixView):
             )
         if is_health(access_key) and not settings.health_enabled:
             # Turning Health off ends its grants in the background; no Health turn starts meanwhile.
-            return _err("conflict", "Health Checkup is turned off in Settings.", 409, rid, key="healthDisabled")
+            return _err("conflict", "Health Checkup is disabled in Settings.", 409, rid, key="healthDisabled")
         if not access_key.is_valid():
             return _err(
                 "invalid_request", "This access key is revoked or expired.", 400, rid,

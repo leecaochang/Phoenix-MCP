@@ -29,7 +29,7 @@
 
 ### {{label:settings.wipeProvidersLabel}} {#wipe-providers}
 
-刪除所有 AI 和決策提供者帳戶及其金鑰。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和命令路由會失去帳戶，{{label:settings.aiDecisionsHeading}}也會關閉。Phoenix 也會移除它建立的語音助理，除非它是 Home Assistant 唯一的助理。
+刪除所有 AI 和決策提供者帳戶及其金鑰。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和命令路由會失去帳戶，{{label:settings.aiDecisionsHeading}}也會停用。Phoenix 也會移除它建立的語音助理，除非它是 Home Assistant 唯一的助理。
 
 ### {{label:settings.wipeRulesLabel}} {#wipe-rules}
 

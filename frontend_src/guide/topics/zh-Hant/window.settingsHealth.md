@@ -1,13 +1,13 @@
 ---
 { "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["健康", "檢查", "掃描", "模型", "門檻值", "類別", "安全", "安全檢查"], "sectionKeywords": { "health": ["關閉", "健康工作區"], "health-model": ["帳戶", "模型", "提供者", "健康檢查智慧體", "摘要", "審閱"], "thresholds": ["電池", "離線", "閒置", "資料庫"], "sections": ["關閉某個類別", "外部查詢", "OSV"], "places": ["常用登入地點", "忘記", "登入位址"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
-開啟或關閉{{label:settings.healthLabel}}，並選擇它使用的模型、門檻值和要掃描的類別。所有管理員共用這些設定，對門檻值和類別的變更從下一次掃描開始生效。
+啟用或停用{{label:settings.healthLabel}}，並選擇它使用的模型、門檻值和要掃描的類別。所有管理員共用這些設定，對門檻值和類別的變更從下一次掃描開始生效。
 
 ## {{label:settings.healthEnableLabel}} {#health}
 
 顯示[健康工作區](guide:workspace.health)。預設開啟。
 
-關閉後會隱藏該工作區，停止正在執行的掃描，並結束每位管理員的健康檢查存取。上次的報告、被忽略的發現和這些設定會保留，供你再次開啟時使用。
+停用後會隱藏該工作區，停止正在執行的掃描，並結束每位管理員的健康檢查存取。上次的報告、被忽略的發現和這些設定會保留，供你再次啟用時使用。
 
 ## {{label:health.securityEnableLabel}} {#security}
 
@@ -17,7 +17,7 @@
 
 如果秘密寫在檔案中，該發現會向你顯示原樣寫出的那一行。智慧體只看到秘密的位置，絕不看到它的值。
 
-在 **{{label:health.setSections}}** 的 **{{label:health.securityTitle}}** 下開啟或關閉它的各個類別。關閉此開關會略過這些類別，並隱藏{{label:health.placesTitle}}。
+在 **{{label:health.setSections}}** 的 **{{label:health.securityTitle}}** 下啟用或停用它的各個類別。停用此開關會略過這些類別，並隱藏{{label:health.placesTitle}}。
 
 AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們加入掃描摘要。
 
@@ -40,7 +40,7 @@ AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們�
 **{{label:health.setChecksTitle}}** 下：
 
 - **{{label:health.setOfflineGrace}}**：5 至 10080（預設 60）。電池裝置在兩次回報之間會休眠，因此時間延長為四倍。
-- **{{label:health.setAutomationIdle}}**：自動化、腳本或輔助項目[未使用](guide:topic.healthChecks#tidy-ups)達到這麼久時，掃描會回報它。0 至 3650（預設 90）。設為 0 即關閉此檢查。
+- **{{label:health.setAutomationIdle}}**：自動化、腳本或輔助項目[未使用](guide:topic.healthChecks#tidy-ups)達到這麼久時，掃描會回報它。0 至 3650（預設 90）。設為 0 即停用此檢查。
 - **{{label:health.setDatabaseWindow}}**：如果某個實體在這段時間內平均每天向 Home Assistant 的[資料庫](guide:topic.healthChecks#database)寫入 1,000 列或更多，掃描會回報它。**{{label:health.setDatabaseWindowDay}}**（預設）或 **{{label:health.setDatabaseWindowWeek}}**。
 
 ## 類別 {#sections}
@@ -53,7 +53,7 @@ AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們�
 
 另有兩個類別會向 Home Assistant 取得它可能從家外取得的資訊。對於「{{label:health.sectionUpdates}}」，Phoenix 會取得每個待處理更新的版本資訊，Home Assistant 可能會從 GitHub 或更新的發布者那裡下載。對於「{{label:health.sectionSystem}}」，Phoenix 會取得你的備份清單，Home Assistant 會讀取每個備份位置（例如 Home Assistant Cloud）來產生該清單。
 
-當 {{label:health.sectionOutside}} 和安全檢查都開啟時，Phoenix 最多每月下載一次 DB-IP 的位置資料。如果下載失敗，Phoenix 會在隔天重試。它只在掃描或 {{label:health.placesTitle}} 清單有位址需要查詢時才下載。
+當 {{label:health.sectionOutside}} 和安全檢查都啟用時，Phoenix 最多每月下載一次 DB-IP 的位置資料。如果下載失敗，Phoenix 會在隔天重試。它只在掃描或 {{label:health.placesTitle}} 清單有位址需要查詢時才下載。
 
 它在家中的這份副本裡查詢這些位址，因此沒有任何位址離開你的網路。
 
@@ -61,10 +61,10 @@ AI 模型可以解釋這些發現，但從不審閱它們，也不會把它們�
 
 ## {{label:health.placesTitle}} {#places}
 
-開啟安全檢查後，Phoenix 會記住每位使用者登入時使用的公用位址，並在 90 天未看到某個位址被使用後忘記它。首次掃描記下正在使用的位址之後，安全檢查會把來自其他任何公用位址的登入回報為新地點。
+啟用安全檢查後，Phoenix 會記住每位使用者登入時使用的公用位址，並在 90 天未看到某個位址被使用後忘記它。首次掃描記下正在使用的位址之後，安全檢查會把來自其他任何公用位址的登入回報為新地點。
 
 要變更清單順序，請選擇某個欄標題。
 
-開啟 {{label:health.sectionOutside}} 後，每個位址都會顯示所在國家和網路擁有者。選擇 **{{label:health.placesForget}}** 刪除一個位址，並在它詢問時確認。如果某個工作階段仍在使用已忘記的位址，下一次掃描會把它回報為新地點。
+啟用 {{label:health.sectionOutside}} 後，每個位址都會顯示所在國家和網路擁有者。選擇 **{{label:health.placesForget}}** 刪除一個位址，並在它詢問時確認。如果某個工作階段仍在使用已忘記的位址，下一次掃描會把它回報為新地點。
 
 **{{label:health.placesForgetAll}}** 刪除所有位址，下一次掃描會重新學習它們而不回報任何位址。忘記不需要核准，因為它只改變 Phoenix 自己的紀錄。

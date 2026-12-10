@@ -3,9 +3,9 @@
 ---
 These endpoints run the {{label:settings.healthLabel}}. It scans the whole home without changing anything and ranks what is wrong. You or an agent can then fix what it finds, one approval at a time. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
-Every endpoint needs a Home Assistant administrator. While the {{label:settings.healthLabel}} is turned off, the grant, scan, `check`, `fix`, `fixes`, places, and translation endpoints answer `conflict` with `adminError.healthDisabled`. `DELETE` on the report does the same. If Phoenix hasn't set up the {{label:settings.healthLabel}}, all of these answer `service_unavailable` with `adminError.healthUnavailable`.
+Every endpoint needs a Home Assistant administrator. While the {{label:settings.healthLabel}} is disabled, the grant, scan, `check`, `fix`, `fixes`, places, and translation endpoints answer `conflict` with `adminError.healthDisabled`. `DELETE` on the report does the same. If Phoenix hasn't set up the {{label:settings.healthLabel}}, all of these answer `service_unavailable` with `adminError.healthUnavailable`.
 
-While the {{label:settings.healthLabel}} is turned off, the report `GET` and the `series`, `notes`, ignores, verdicts, settings, and exclusions endpoints keep answering.
+While the {{label:settings.healthLabel}} is disabled, the report `GET` and the `series`, `notes`, ignores, verdicts, settings, and exclusions endpoints keep answering.
 
 While the kill switch is on, these calls answer `503` with `service_unavailable` and `adminError.serviceDisabled`:
 
@@ -58,7 +58,7 @@ GET    /api/phoenix-mcp/admin/health/report
 DELETE /api/phoenix-mcp/admin/health/report
 ```
 
-`GET` answers the last scan, which every administrator shares. It needs no Health access and works while the {{label:settings.healthLabel}} is turned off. `scan` includes the scan time and, in `coverage`, the result of each section. `summary` holds the model's text, and its `sent` field holds the scan data Phoenix sent the model.
+`GET` answers the last scan, which every administrator shares. It needs no Health access and works while the {{label:settings.healthLabel}} is disabled. `scan` includes the scan time and, in `coverage`, the result of each section. `summary` holds the model's text, and its `sent` field holds the scan data Phoenix sent the model.
 
 `failure` says why the newest scan didn't finish, with its `reason` and time, and stays until a scan finishes. `providers` counts the AI provider accounts that are set up. A scan needs at least one.
 
@@ -117,7 +117,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 ```
 
-`check` scans that finding's section again and answers `status`: `fixed` or `remains`. If the section is turned off or Phoenix can't read all of it, it answers `null` and keeps the status. It needs your Health access. An unknown `ref` answers `not_found` with `adminError.healthFindingNotFound`.
+`check` scans that finding's section again and answers `status`: `fixed` or `remains`. If the section is disabled or Phoenix can't read all of it, it answers `null` and keeps the status. It needs your Health access. An unknown `ref` answers `not_found` with `adminError.healthFindingNotFound`.
 
 `series` answers the history behind a finding's chart. Its `kind` says which history it is:
 
@@ -130,7 +130,7 @@ For a finding about a pending update, `notes` answers what Home Assistant shows 
 
 For any other finding, `notes` answers only its `ref`. Phoenix never stores the notes with the finding, so an agent that reads the finding doesn't see them.
 
-`fix` queues a fix that needs no choices, under your Health access. Examples are mapping the Zigbee mesh, turning on Zigbee2MQTT's offline reporting, removing a left-over entity, and making the only stored Thread network preferred. With several stored Thread networks, the agent makes the choice.
+`fix` queues a fix that needs no choices, under your Health access. Examples are mapping the Zigbee mesh, enabling Zigbee2MQTT's offline reporting, removing a left-over entity, and making the only stored Thread network preferred. With several stored Thread networks, the agent makes the choice.
 
 `fix` answers `outcome` and the `approval_id` of the queued approval. `outcome` is `pending_approval` while the fix waits for approval. If the fix already waits, `fix` answers that approval's `approval_id` again instead of queuing a second one. The report lists the approval as the finding's `queued_approval`.
 
@@ -173,7 +173,7 @@ PUT /api/phoenix-mcp/admin/health/settings
 
 These endpoints read and update the scan's ranking thresholds, the section switches in `sections`, and the Security Checkup switch in `security_enabled`. They also read and update the account and model chosen for scan reviews and the Health agent.
 
-A `PUT` changes only the fields you send. A value outside its range, or of the wrong type, goes back to the default without an error. In `sections` and `security_enabled`, any value other than `false` turns the switch on. The `outside` section is the exception: only `true` turns it on.
+A `PUT` changes only the fields you send. A value outside its range, or of the wrong type, goes back to the default without an error. In `sections` and `security_enabled`, any value other than `false` enables the section. The `outside` section is the exception: only `true` enables it.
 
 | Setting | Default | Range |
 |---|---|---|
@@ -181,7 +181,7 @@ A `PUT` changes only the fields you send. A value outside its range, or of the w
 | `battery_medium_days` | 60 | 1 to 730 |
 | `battery_empty_level` | 10 | 0 to 50 |
 | `offline_grace_minutes` | 60 | 5 to 10080 |
-| `automation_idle_days` | 90 | 0 to 3650, 0 turns it off |
+| `automation_idle_days` | 90 | 0 to 3650, 0 disables it |
 | `database_window_days` | 1 | 1 or 7 |
 | `sections` | Every section on except `outside` | `true` or `false` for each section name, and a name you leave out keeps its current switch |
 | `security_enabled` | `true` | `true` or `false` |
@@ -219,7 +219,7 @@ If less than 2 minutes of your Health access remain, approving a fix answers `co
 Some fixes need more time left on your access before you can approve them:
 
 - Mapping a Zigbee or Matter network, or reloading an integration: 7 minutes
-- Turning on Zigbee2MQTT's offline reporting: 5 minutes
+- Enabling Zigbee2MQTT's offline reporting: 5 minutes
 - A Z-Wave fix, a device re-interview, or a fix from Repairs: 4 minutes
 
 Extend your access before you approve.

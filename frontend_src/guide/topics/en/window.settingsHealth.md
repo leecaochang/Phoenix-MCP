@@ -1,13 +1,13 @@
 ---
-{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "categories", "security", "Security Checkup"], "sectionKeywords": { "health": ["turn off", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a category", "outside lookups", "OSV"], "places": ["usual sign-in places", "forget", "sign-in address"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
+{ "id": "window.settingsHealth", "title": "{{label:settings.healthLabel}}", "parent": "workspace.settings", "order": 6, "keywords": ["health", "checkup", "scan", "model", "thresholds", "categories", "security", "Security Checkup"], "sectionKeywords": { "health": ["turn off", "disable", "Health workspace"], "health-model": ["account", "model", "provider", "Health agent", "summary", "review"], "thresholds": ["battery", "offline", "idle", "database"], "sections": ["turn off a category", "outside lookups", "OSV"], "places": ["usual sign-in places", "forget", "sign-in address"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "custom_components/phoenix_mcp/health/store.py"] }
 ---
-Turn the {{label:settings.healthLabel}} on or off and choose its model, its thresholds, and the categories it scans. Every administrator shares these settings. Changes to thresholds and categories apply from the next scan.
+Enable or disable the {{label:settings.healthLabel}} and choose its model, its thresholds, and the categories it scans. Every administrator shares these settings. Changes to thresholds and categories apply from the next scan.
 
 ## {{label:settings.healthEnableLabel}} {#health}
 
 Shows the [Health workspace](guide:workspace.health). On by default.
 
-Turning it off hides the workspace, stops a running scan, and ends every administrator's Health access. The last report, ignored findings, and these settings stay for when you turn it on again.
+Disabling it hides the workspace, stops a running scan, and ends every administrator's Health access. The last report, ignored findings, and these settings stay for when you enable it again.
 
 ## {{label:health.securityEnableLabel}} {#security}
 
@@ -17,7 +17,7 @@ It checks who can sign in to Home Assistant, from where, and how Home Assistant 
 
 If a secret is written into a file, the finding shows you the line as written. The agent sees only where the secret is, never its value.
 
-Turn its categories on or off under {{label:health.securityTitle}} in **{{label:health.setSections}}**. Turning this switch off skips those categories and hides {{label:health.placesTitle}}.
+Enable or disable its categories under {{label:health.securityTitle}} in **{{label:health.setSections}}**. Disabling the Security Checkup skips those categories and hides {{label:health.placesTitle}}.
 
 The AI model can explain these findings, but it never reviews them or adds them to the scan summary.
 
@@ -40,7 +40,7 @@ Under {{label:health.sectionBatteries}}:
 Under {{label:health.setChecksTitle}}:
 
 - **{{label:health.setOfflineGrace}}**: 5 to 10,080 (default 60). Battery devices get four times as long, because they sleep between reports.
-- **{{label:health.setAutomationIdle}}**: a scan reports an automation, script, or helper that goes [unused](guide:topic.healthChecks#tidy-ups) this long. 0 to 3,650 (default 90). Set to 0 to turn the check off.
+- **{{label:health.setAutomationIdle}}**: a scan reports an automation, script, or helper that goes [unused](guide:topic.healthChecks#tidy-ups) this long. 0 to 3,650 (default 90). Set to 0 to disable the check.
 - **{{label:health.setDatabaseWindow}}**: a scan reports an entity that writes an average of 1,000 or more rows a day to Home Assistant's [database](guide:topic.healthChecks#database) over this period. **{{label:health.setDatabaseWindowDay}}** (default) or **{{label:health.setDatabaseWindowWeek}}**.
 
 ## Categories {#sections}

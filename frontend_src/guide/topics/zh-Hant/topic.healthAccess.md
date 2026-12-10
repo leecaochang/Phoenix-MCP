@@ -9,7 +9,7 @@
 
 代理只能修復目前掃描的發現，使用每個發現自己的修復方式，每項修復都等待你的核准。
 
-安全檢查會讀取使用者、登入工作階段、權杖和 Phoenix 本身的金鑰。若不想讓掃描接觸這些內容，請在 [{{label:settings.healthLabel}}](guide:window.settingsHealth#security) 中關閉安全檢查。「{{label:health.sectionTidy}}」類別仍會讀取你的 YAML 檔案，以找出沒有任何地方使用的輔助項目和腳本。
+安全檢查會讀取使用者、登入工作階段、權杖和 Phoenix 本身的金鑰。若不想讓掃描接觸這些內容，請在 [{{label:settings.healthLabel}}](guide:window.settingsHealth#security) 中停用安全檢查。「{{label:health.sectionTidy}}」類別仍會讀取你的 YAML 檔案，以找出沒有任何地方使用的輔助項目和腳本。
 
 ## 何時結束 {#limits}
 

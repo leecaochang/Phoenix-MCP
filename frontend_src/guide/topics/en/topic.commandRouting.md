@@ -19,7 +19,7 @@ Related: [Decision provider](guide:window.settingsProviders#decision-provider)
 
 ## When it applies {#when}
 
-Turn on command handling separately for [{{label:agentchat.title}}](guide:window.settingsChat#chat-commands) and the [{{label:settings.voiceCard}}](guide:window.settingsHome#voice-commands).
+Enable command handling separately for [{{label:agentchat.title}}](guide:window.settingsChat#chat-commands) and the [{{label:settings.voiceCard}}](guide:window.settingsHome#voice-commands).
 
 It only applies to plain text messages. Messages sent with a {{label:personas.home_companion.label}} key, and Health mode chats in {{label:agentchat.title}}, always skip it and go straight to the AI model.
 

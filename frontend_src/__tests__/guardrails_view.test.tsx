@@ -223,6 +223,16 @@ describe("Guardrails window", () => {
     expect(own?.textContent).toBe("Read-Only");
   });
 
+  it("says a converted switch inherits from the type it was turned into", async () => {
+    mocks.getEntityTree.mockResolvedValue({ ...TREE, switch: { devices: {}, deviceless_entities: ["switch.plug"], entity_details: {
+      "switch.plug": { ...detail("switch.plug", "Plug", null, null, null, "demo"),
+        converted_to: [{ entity_id: "fan.plug", device_id: null, area_id: null, platform: "switch_as_x" }] } } } });
+    await open(rules({ domains: { fan: "hide" } }));
+    expand("switch");
+    expect(within(tree()).getByText("switch.plug").closest(".tree-node")!.querySelector(".rule-note")?.textContent)
+      .toBe("Inherits Hide from the fan domain");
+  });
+
   it("puts a row back and says why when its rule cannot be saved", async () => {
     mocks.setRule.mockRejectedValueOnce(new Error("The rule could not be saved, so the previous rules still apply."));
     await open(rules({ domains: { light: "confirm" } }));

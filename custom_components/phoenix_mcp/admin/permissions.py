@@ -22,6 +22,7 @@ from ..device_semantics import (
 from ..policy_engine import (
     Permission, config_entry_registry_context, device_config_entry_ids, get_effective_hint, resolve,
 )
+from ..rules import converted_entities
 from ..view_base import PhoenixView, _err
 from .audit_payload import changes, target_of
 from .common import (
@@ -176,6 +177,11 @@ def _build_entity_tree(hass: HomeAssistant) -> dict:
             "labels": labels,
             "platform": entry.platform,
         }
+        # What a converted switch follows, whole, since a disabled entity has no row of its own here.
+        if converted := converted_entities(hass, entity_id):
+            entity_info["converted_to"] = [
+                {"entity_id": item.entity_id, "device_id": item.device_id, "platform": item.platform,
+                 "area_id": effective_entity_area_id(item, device_snapshot)} for item in converted]
 
         if entry.device_id:
             device_id = entry.device_id

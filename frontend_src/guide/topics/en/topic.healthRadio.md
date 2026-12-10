@@ -15,7 +15,7 @@ If Phoenix reports that the mesh isn't mapped, select **{{label:health.mapMesh}}
 
 Mapping needs at least seven minutes of Health access left when you approve it. If time is short, select **{{label:health.accessExtend}}** first.
 
-If Zigbee2MQTT doesn't report offline devices, Home Assistant keeps showing a dead plug or light in its last state. To turn on offline reporting, select **{{label:health.turnOnAvailability}}** and approve the request. The repair restarts Zigbee2MQTT, so approve it when you can do without Zigbee devices for a minute. It also needs at least five minutes of Health access left.
+If Zigbee2MQTT doesn't report offline devices, Home Assistant keeps showing a dead plug or light in its last state. To enable offline reporting, select **{{label:health.turnOnAvailability}}** and approve the request. The repair restarts Zigbee2MQTT, so approve it when you can do without Zigbee devices for a minute. It also needs at least five minutes of Health access left.
 
 If messages pile up waiting for the MQTT broker, Home Assistant sees changes late. Check the broker.
 

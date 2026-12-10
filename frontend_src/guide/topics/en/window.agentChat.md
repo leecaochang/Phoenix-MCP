@@ -13,7 +13,7 @@ With {{label:settings.agentcliGlobalLabel}} on (the default), {{label:agentchat.
 
 If floating {{label:agentchat.title}} can't load, for example while Home Assistant restarts, it shows why. Select **{{label:conversations.retry}}** to load it again.
 
-While the kill switch is on, {{label:agentchat.title}} closes, and you can't open it. A reply in progress also stops if you sign out, or if your account is removed, turned off, or no longer an administrator. Deleting or editing the AI provider account that the reply uses stops it too.
+While the kill switch is on, {{label:agentchat.title}} closes, and you can't open it. A reply in progress also stops if you sign out, or if your account is removed, disabled, or no longer an administrator. Deleting or editing the AI provider account that the reply uses stops it too.
 
 ## The window {#window}
 
@@ -32,9 +32,9 @@ Closing {{label:agentchat.title}} doesn't clear the conversation.
 The menu button in the title bar:
 
 - **{{label:agentchat.connection}}** shows the [connection fields](guide:#connection).
-- **{{label:agentchat.verbose}}** adds each tool call, its result, and any reasoning the model shares. Turn it on to see how the agent reached a reply. Off by default.
+- **{{label:agentchat.verbose}}** adds each tool call, its result, and any reasoning the model shares. Enable it to see how the agent reached a reply. Off by default.
 - **{{label:agentchat.showTimestamps}}** shows when each message was sent, which helps when you check a long chat against your logs. Off by default.
-- **{{label:agentchat.showFooter}}** shows the bar under the message box, with the text-size buttons and token use. Turn it off to give the conversation more room. On by default.
+- **{{label:agentchat.showFooter}}** shows the bar under the message box, with the text-size buttons and token use. Disable it to give the conversation more room. On by default.
 - **{{label:agentchat.decreaseTextSize}}** and **{{label:agentchat.increaseTextSize}}** change the size of the conversation's text.
 
 These choices are kept in this browser.
@@ -46,7 +46,7 @@ The line under the title shows the access key, provider, and model in use. Selec
 - **{{label:agentchat.accessKey}}**: the agent can do only what this key's permissions and capabilities allow, and guardrails apply as usual.
 - **{{label:agentchat.provider}}**: the AI provider account that runs the agent.
 - **{{label:agentchat.model}}**: the model to use, from that account's list. Models that can't use tools are grayed out.
-- **{{label:agentchat.thinking}}** and **{{label:agentchat.temperature}}**: these appear only when the model supports them. {{label:agentchat.thinking}} starts at the model's own level, and you can choose {{label:agentchat.levelOff}} only if the model can turn thinking off. For the provider's default, leave **{{label:agentchat.temperature}}** empty.
+- **{{label:agentchat.thinking}}** and **{{label:agentchat.temperature}}**: these appear only when the model supports them. {{label:agentchat.thinking}} starts at the model's own level. {{label:agentchat.levelOff}} is available only for a model that allows it. For the provider's default, leave **{{label:agentchat.temperature}}** empty.
 
 For some providers, Phoenix learns a model's thinking levels only by checking its options. If you select a model that was never checked, Phoenix [checks it](guide:window.settingsProviders#check-options) once.
 

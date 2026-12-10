@@ -52,13 +52,13 @@ Phoenix 透過 Streamable HTTP 使用 MCP。使用 SSE 傳輸的舊應用程式�
 
 ChatGPT、Claude 及其手機應用程式無法傳送存取金鑰。它們只接受伺服器位址，並改為登入。為此，Phoenix 執行自己的登入流程，與 Home Assistant 的登入分開。
 
-1. 在連線說明中選擇 **{{label:wizard.methodOAuth}}**，或開啟金鑰的[{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in)。開啟 **{{label:oauth.switchLabel}}**。
+1. 在連線說明中選擇 **{{label:wizard.methodOAuth}}**，或開啟金鑰的[{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in)。啟用 **{{label:oauth.switchLabel}}**。
 2. 選擇你的應用程式的分頁，並依照其中的步驟操作。每個應用程式都使用 Phoenix 顯示的位址。如有用戶端 ID 和機密，請留空。
 3. 應用程式會在你的瀏覽器中開啟 Home Assistant。以管理員身分登入，然後在 Phoenix 中核准該請求。
 
 Claude、ChatGPT 和 VS Code 可以透過這種方式登入，包括 Claude Code 和 Codex CLI 0.148 或更新版本。Antigravity、Cursor、Gemini CLI 和 DeepSeek Harness 不能；請改為給它們金鑰。
 
-VS Code 每個請求最多接受 128 個工具。如果你的金鑰提供的工具更多，請在 VS Code 的工具選擇器中關閉部分 Phoenix 工具。
+VS Code 每個請求最多接受 128 個工具。如果你的金鑰提供的工具更多，請在 VS Code 的工具選擇器中停用部分 Phoenix 工具。
 
 之後，應用程式會使用你為它核准的金鑰，並遵循該金鑰的權限、能力、核准和速率限制。它的請求會以該金鑰的名義顯示在稽核日誌中。
 
@@ -70,7 +70,7 @@ VS Code 每個請求最多接受 128 個工具。如果你的金鑰提供的工�
 
 對話方塊會先顯示用來識別該應用程式的網站，下方是應用程式的完整 ID 位址。Phoenix 會從該網站讀取應用程式的描述。對話方塊還會顯示應用程式自稱的名稱和它返回到哪裡。請檢查這些是否與你正在連線的應用程式相符。
 
-從清單中選擇應用程式取得的金鑰，清單只顯示開啟 OAuth 且登入時段正在開放的金鑰。然後選擇 **{{label:oauth.approve}}**，你的瀏覽器會回到應用程式，應用程式隨即完成連線。
+從清單中選擇應用程式取得的金鑰，清單只顯示啟用 OAuth 且登入時段正在開放的金鑰。然後選擇 **{{label:oauth.approve}}**，你的瀏覽器會回到應用程式，應用程式隨即完成連線。
 
 對於不是你發起的登入，請選擇 **{{label:oauth.deny}}**。Phoenix 會拒絕它無法驗證的應用程式，並且只從公用網際網路位址擷取應用程式的描述。
 
@@ -108,11 +108,11 @@ Phoenix 也有一份較長的指南，即 Phoenix MCP 技能，其中不包含�
 
 請使用 `/api/mcp/phoenix_mcp`，它需要管理員登入。
 
-`/api/mcp` 位址遵循該整合的 **Require an administrator account** 選項。新條目會開啟它，較早的條目會保持關閉。它關閉時，任何登入 Home Assistant 的人都可以使用 `/api/mcp`。非管理員只能使用家庭工具，並受他們自己的 Home Assistant 權限限制。
+`/api/mcp` 位址遵循該整合的 **Require an administrator account** 選項。新條目會啟用它，較早的條目會保持關閉。它停用時，任何登入 Home Assistant 的人都可以使用 `/api/mcp`。非管理員只能使用家庭工具，並受他們自己的 Home Assistant 權限限制。
 
 在這兩條路徑上，金鑰的速率限制都不適用，稽核日誌會把呼叫顯示為 Assist，應用程式只有主動要求時才會收到 Phoenix 的說明。
 
-如果你使用 `/api/mcp`，請檢查該整合的選項。新條目預設開啟 **Expose all AI tools**，因此應用程式會取得 Home Assistant 中的每一組 AI 工具，包括 Phoenix 的工具。請關閉 **Expose all AI tools**，並在 **AI tools** 下選擇 **Phoenix MCP (scoped)**。
+如果你使用 `/api/mcp`，請檢查該整合的選項。新條目預設開啟 **Expose all AI tools**，因此應用程式會取得 Home Assistant 中的每一組 AI 工具，包括 Phoenix 的工具。請停用 **Expose all AI tools**，並在 **AI tools** 下選擇 **Phoenix MCP (scoped)**。
 
 **Read-only** 選項把 `/api/mcp` 上的應用程式限制為只能使用標記為唯讀的工具。金鑰的能力設定依然適用。Home Assistant 在 `/api/mcp/phoenix_mcp` 上會忽略這些選項，因此在那裡只有金鑰的設定會限制應用程式。
 

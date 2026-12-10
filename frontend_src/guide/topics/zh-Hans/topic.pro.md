@@ -18,7 +18,7 @@ Phoenix MCP Pro 是 Phoenix MCP 的一个发行版，通过 GitHub 链接添加�
 
 Pro 还会在页面隐藏时让 [{{label:agentchat.title}}](guide:topic.agentChatStorage#keep-connected) 的回复继续进行。重启后，这一点和健康检查修复无需设置即可生效。
 
-要获取除 Phoenix MCP 以外每个集成的调试日志，请打开[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)，并为每个读取这些日志的密钥把{{label:caps.cap_debug_read.label}}设为{{label:caps.modeAllow}}。
+要获取除 Phoenix MCP 以外每个集成的调试日志，请启用[{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all)，并为每个读取这些日志的密钥把{{label:caps.cap_debug_read.label}}设为{{label:caps.modeAllow}}。
 
 指南中的 {{label:guide.proBadge}} 徽章标出只有 Pro 才有的部分。
 

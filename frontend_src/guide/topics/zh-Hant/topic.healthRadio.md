@@ -15,7 +15,7 @@ ZHA 通常會保存自己的網狀網路地圖，但 Zigbee2MQTT 不會。使用
 
 只有在你核准時健康檢查存取至少還剩七分鐘，才會開始繪製。時間不夠時，請先選擇 **{{label:health.accessExtend}}**。
 
-如果 Zigbee2MQTT 不回報離線裝置，Home Assistant 會讓失效的插座或燈一直顯示最後的狀態。要開啟離線回報，請選擇 **{{label:health.turnOnAvailability}}**，並在 Zigbee 裝置斷線一分鐘無妨時核准該請求。核准後 Zigbee2MQTT 會重新啟動，而且健康檢查存取至少需要還剩五分鐘。
+如果 Zigbee2MQTT 不回報離線裝置，Home Assistant 會讓失效的插座或燈一直顯示最後的狀態。要啟用離線回報，請選擇 **{{label:health.turnOnAvailability}}**，並在 Zigbee 裝置斷線一分鐘無妨時核准該請求。核准後 Zigbee2MQTT 會重新啟動，而且健康檢查存取至少需要還剩五分鐘。
 
 如果訊息積壓在等待 MQTT 代理處理，Home Assistant 會延遲看到變化。請檢查該代理。
 

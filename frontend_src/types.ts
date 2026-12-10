@@ -438,6 +438,8 @@ export interface EntityInfo {
   labels: { id: string; name: string }[];
   /** The integration the entity belongs to; null for an entity with no registry entry. */
   platform?: string | null;
+  /** The entities Home Assistant made from this switch to give it another type; a stricter guardrail of theirs governs it too. */
+  converted_to?: Pick<EntityInfo, "entity_id" | "device_id" | "area_id" | "platform">[];
 }
 
 export interface DeviceInfo {

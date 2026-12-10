@@ -3852,8 +3852,13 @@
       "problemStatisticStateClassRemoved": "Encja nie prowadzi już statystyk",
       "problemStatisticUnitsChanged": "Jednostka zmieniła się od początku statystyk",
       "problemStatisticMeanTypeChanged": "Średnia encji jest teraz obliczana inaczej",
-      "problemAutomationFailing": "Niepowodzenia w tym tygodniu: {count}",
-      "problemAutomationFailingGroup": "Kilka niepowodzeń w tym tygodniu",
+      "problemAutomationFailing": {
+        "one": "{count} niepowodzenie w tym tygodniu",
+        "few": "{count} niepowodzenia w tym tygodniu",
+        "many": "{count} niepowodzeń w tym tygodniu",
+        "other": "{count} niepowodzenia w tym tygodniu"
+      },
+      "problemAutomationFailingGroup": "Niepowodzenia w tym tygodniu",
       "problemAutomationNeverTriggered": "Ani razu nie wyzwolona od {days} dni",
       "problemAutomationNeverTriggeredGroup": "Ani razu nie wyzwolona od utworzenia",
       "problemAutomationIdle": "Nie wyzwolona od {days} dni",
@@ -3945,6 +3950,8 @@
       "evidenceBatteryType": "Typ baterii",
       "evidenceReleaseNotes": "Informacje o wydaniu",
       "evidenceLastError": "Ostatni błąd",
+      "evidenceFailedIn": "Skrypt, który zawiódł",
+      "failedInStep": "Uruchomienie przerwano, ponieważ skrypt <script>{name}</script> zakończył się błędem. Napraw zamiast tego ten skrypt.",
       "evidenceSamples": "Fragment dziennika",
       "evidenceCrashFrames": "Gdzie wystąpiła awaria",
       "evidenceReadings": "Inne odczyty z tego urządzenia",
@@ -4155,7 +4162,12 @@
       "sectionAccess": "Dostęp i zmiany",
       "securityEnableLabel": "Włącz kontrolę bezpieczeństwa",
       "securityTitle": "Bezpieczeństwo",
-      "problemSigninFailed": "Nieudane logowania od uruchomienia Home Assistant ({count})",
+      "problemSigninFailed": {
+        "one": "{count} nieudane logowanie od uruchomienia Home Assistant",
+        "few": "{count} nieudane logowania od uruchomienia Home Assistant",
+        "many": "{count} nieudanych logowań od uruchomienia Home Assistant",
+        "other": "{count} nieudanego logowania od uruchomienia Home Assistant"
+      },
       "problemSigninFailedGroup": "Nieudane logowania od uruchomienia Home Assistant",
       "problemSigninBansOff": "Home Assistant nigdy nie blokuje adresu po nieudanych logowaniach",
       "problemSigninAdminNoMfa": "Ten administrator loguje się bez uwierzytelniania wieloskładnikowego",

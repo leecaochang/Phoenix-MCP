@@ -559,7 +559,7 @@ async def _close_without_authority(
             closure_reason=REASON_HEALTH_DISABLED,
         )
         return _ClosedApproval(closed_record, _err(
-            "conflict", "Health Checkup is turned off in Settings.", 409, rid,
+            "conflict", "Health Checkup is disabled in Settings.", 409, rid,
             key="healthDisabled",
         ))
     return None

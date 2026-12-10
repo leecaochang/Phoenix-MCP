@@ -61,11 +61,11 @@ Restarting Home Assistant or deleting core data cancels every pending request. R
 
 Rotating a key signs out every app that uses OAuth with it. It also cancels the requests that apps and {{label:agentchat.title}} made with the key, but not those from the {{label:settings.voiceCard}}, Assist, or {{label:settings.aiTaskCard}}.
 
-Removing an app's sign-in, or turning off OAuth sign-in for the key, cancels that app's requests. This includes one the app is still waiting on. A sign-in that ends because the app signed out or a token was used twice does the same. Requests sent with the access key itself stay.
+Removing an app's sign-in, or disabling OAuth sign-in for the key, cancels that app's requests. This includes one the app is still waiting on. A sign-in that ends because the app signed out or a token was used twice does the same. Requests sent with the access key itself stay.
 
-Phoenix cancels {{label:settings.healthLabel}} requests when the Health access behind them ends, or when you turn off {{label:settings.healthLabel}}. It also cancels a request when a later scan no longer finds the problem that request would fix.
+Phoenix cancels {{label:settings.healthLabel}} requests when the Health access behind them ends, or when you disable {{label:settings.healthLabel}}. It also cancels a request when a later scan no longer finds the problem that request would fix.
 
-If you approve a {{label:settings.healthLabel}} request with less than two minutes of Health access left, Phoenix cancels it and runs nothing. Mapping a Zigbee or Matter network, or reloading an integration, needs seven minutes left, and turning on Zigbee2MQTT's offline reporting needs five. A Z-Wave fix, a device re-interview, or a fix from Repairs needs four.
+If you approve a {{label:settings.healthLabel}} request with less than two minutes of Health access left, Phoenix cancels it and runs nothing. Mapping a Zigbee or Matter network, or reloading an integration, needs seven minutes left, and enabling Zigbee2MQTT's offline reporting needs five. A Z-Wave fix, a device re-interview, or a fix from Repairs needs four.
 
 ## Notifications {#notify}
 

@@ -198,7 +198,7 @@ resources/read   uri: skill://phoenix/SKILL.md
 
 ## 速率限制 {#rate-limit}
 
-每個金鑰有兩個限制。`rate_limit_requests` 統計滑動 60 秒內的請求。`rate_limit_burst` 統計任意一秒內的請求。將其設為 0 可關閉突發限制。`rate_limit_requests` 為 0 會同時關閉兩者。
+每個金鑰有兩個限制。`rate_limit_requests` 統計滑動 60 秒內的請求。`rate_limit_burst` 統計任意一秒內的請求。將其設為 0 可停用突發限制。`rate_limit_requests` 為 0 會同時停用兩者。
 
 單獨的 `notifications/initialized` 和工作階段 `DELETE` 計入每分鐘限制，但從不計入突發限制。
 
@@ -220,7 +220,7 @@ X-RateLimit-Reset: 1793612345
 | `X-RateLimit-Remaining` | 目前 60 秒內，在本次請求之後剩餘的請求數。批次會計入每一項。 |
 | `X-RateLimit-Reset` | Unix 時間，以整秒為單位，表示時間範圍中最舊的請求離開的時間。 |
 
-這些標頭只出現在 `POST /api/phoenix-mcp` 的 `200` JSON 和 SSE 回應中，以及它的批次回應中。通知、協定錯誤、其他錯誤、DELETE、內容和技能不會收到它們。關閉速率限制的金鑰不會收到任何標頭。
+這些標頭只出現在 `POST /api/phoenix-mcp` 的 `200` JSON 和 SSE 回應中，以及它的批次回應中。通知、協定錯誤、其他錯誤、DELETE、內容和技能不會收到它們。停用速率限制的金鑰不會收到任何標頭。
 
 ### 達到限制時 {#limit-hit}
 

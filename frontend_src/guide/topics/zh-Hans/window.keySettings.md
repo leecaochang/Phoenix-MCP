@@ -15,7 +15,7 @@ Phoenix 会把这些备注添加到使用此密钥的每个智能体的指令中
 
 ### {{label:accessKeys.announceAllLabel}} {#announce-all}
 
-仅在排查智能体为何找不到某个工具时开启。开启后智能体会看到所有 Phoenix 工具，这会消耗更多 token，并导致调用失败，因为对此密钥无法使用的工具的调用仍会被拒绝。默认关闭。
+仅在排查智能体为何找不到某个工具时启用。启用后智能体会看到所有 Phoenix 工具，这会消耗更多 token，并导致调用失败，因为对此密钥无法使用的工具的调用仍会被拒绝。默认关闭。
 
 ### {{label:accessKeys.inlineWaitLabel}} {#inline-wait}
 
@@ -33,7 +33,7 @@ Phoenix 会把这些备注添加到使用此密钥的每个智能体的指令中
 
 ### {{label:accessKeys.rateRequestsLabel}} {#rate-requests}
 
-密钥在任意一分钟内可以发出的最大请求数。设为 0 可关闭速率限制。新密钥从 60 开始。
+密钥在任意一分钟内可以发出的最大请求数。设为 0 可禁用速率限制。新密钥从 60 开始。
 
 ### {{label:accessKeys.rateBurstLabel}} {#rate-burst}
 
@@ -45,17 +45,17 @@ Phoenix 会把这些备注添加到使用此密钥的每个智能体的指令中
 
 让只接受服务器地址的应用（例如 ChatGPT、Claude 及其手机应用）使用此密钥，而无需你把密钥粘贴到任何地方。默认关闭。发送密钥的智能体无论如何都会继续工作。
 
-当你开启 **{{label:oauth.switchLabel}}** 时，Phoenix 会显示“{{label:oauth.address}}”。在应用中用该地址添加一个自定义连接器，客户端 ID 留空。应用会打开 Home Assistant，你在那里批准此次登录。
+当你启用 **{{label:oauth.switchLabel}}** 时，Phoenix 会显示“{{label:oauth.address}}”。在应用中用该地址添加一个自定义连接器，客户端 ID 留空。应用会打开 Home Assistant，你在那里批准此次登录。
 
-应用需要能从互联网通过 HTTPS 访问 Home Assistant。如果 Home Assistant 没有 HTTPS 地址，Phoenix 会说明这一点，并且不会开启登录。如果你通过未加密的 HTTP 打开了 Phoenix，开关将不可用，Phoenix 会给出指向其 HTTPS 地址的链接。请在那里打开 Phoenix，再设置和批准登录。
+应用需要能从互联网通过 HTTPS 访问 Home Assistant。如果 Home Assistant 没有 HTTPS 地址，Phoenix 会说明这一点，并且不会启用登录。如果你通过未加密的 HTTP 打开了 Phoenix，开关将不可用，Phoenix 会给出指向其 HTTPS 地址的链接。请在那里打开 Phoenix，再设置和批准登录。
 
-关闭它会让通过 OAuth 使用此密钥的每个应用退出登录。轮换或吊销密钥也一样。紧急停止开关会暂停已登录的应用，直到你解除它。
+禁用它会让通过 OAuth 使用此密钥的每个应用退出登录。轮换或吊销密钥也一样。紧急停止开关会暂停已登录的应用，直到你解除它。
 
 相关：[通过 OAuth 登录的应用](guide:topic.connecting#oauth)
 
 ### {{label:oauth.allowNew}} {#oauth-allow-new}
 
-应用只能在你允许后的 10 分钟内发起登录。开启开关会开始第一个 10 分钟。倒计时会显示剩余时间。
+应用只能在你允许后的 10 分钟内发起登录。启用开关会开始第一个 10 分钟。倒计时会显示剩余时间。
 
 批准一次登录会结束登录窗口期，Phoenix 会显示哪个应用已登录。选择 **{{label:oauth.stopWindow}}** 可提前结束它。在连接另一个应用之前，或当应用要求你重新登录时，请选择 **{{label:oauth.allowNew}}**。在没有开放登录窗口期时到达的登录链接不会起作用。
 

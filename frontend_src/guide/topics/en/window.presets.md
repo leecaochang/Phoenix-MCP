@@ -9,7 +9,7 @@ Each key can have up to eight presets. The preset in use shows {{label:accessKey
 
 ## {{label:accessKeys.presetSwitchTo}} {#switch-to}
 
-Applies the selected preset once you confirm. Phoenix first shows you what changes, and if the preset turns on pass-through, you confirm that too.
+Applies the selected preset once you confirm. Phoenix first shows you what changes, and if the preset enables pass-through, you confirm that too.
 
 Before it switches, Phoenix saves the key's current settings into the active preset. If you don't want to keep your changes in that preset, select **{{label:accessKeys.presetRevertToSaved}}** before you switch.
 

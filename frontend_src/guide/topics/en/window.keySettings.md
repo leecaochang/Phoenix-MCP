@@ -15,7 +15,7 @@ When you change it, connected agents get the new guidance with their next tool r
 
 ### {{label:accessKeys.announceAllLabel}} {#announce-all}
 
-Turn this on only to troubleshoot why an agent can't find a tool. The agent then sees every Phoenix tool, which costs more tokens. It also causes failed calls, because Phoenix still refuses calls to tools this key can't use. Off by default.
+Enable this only to troubleshoot why an agent can't find a tool. The agent then sees every Phoenix tool, which costs more tokens. It also causes failed calls, because Phoenix still refuses calls to tools this key can't use. Off by default.
 
 ### {{label:accessKeys.inlineWaitLabel}} {#inline-wait}
 
@@ -33,7 +33,7 @@ Rate limits apply to external apps only, so {{label:shell.agentChat}}, the {{lab
 
 ### {{label:accessKeys.rateRequestsLabel}} {#rate-requests}
 
-The maximum requests the key can make in any minute. Set to 0 to turn off rate limiting. New keys start at 60.
+The maximum requests the key can make in any minute. Set to 0 to disable rate limiting. New keys start at 60.
 
 ### {{label:accessKeys.rateBurstLabel}} {#rate-burst}
 
@@ -45,17 +45,17 @@ This field is grayed out while {{label:accessKeys.rateRequestsShort}} is 0. The 
 
 Lets apps that take only a server address, such as ChatGPT, Claude, and their phone apps, use this key without you pasting it anywhere. Off by default. Agents that send the key keep working either way.
 
-When you turn on **{{label:oauth.switchLabel}}**, Phoenix shows the {{label:oauth.address}} field. Add a custom connector in the app with that address and leave any client ID empty. The app opens Home Assistant, where you approve the sign-in.
+When you enable **{{label:oauth.switchLabel}}**, Phoenix shows the {{label:oauth.address}} field. Add a custom connector in the app with that address and leave any client ID empty. The app opens Home Assistant, where you approve the sign-in.
 
 Apps need to reach Home Assistant over HTTPS from the internet. If Home Assistant has no HTTPS address, Phoenix says so and won't turn sign-in on. If you opened Phoenix over plain HTTP, the switch is unavailable and Phoenix links to its HTTPS address. Open Phoenix there to set up and approve sign-ins.
 
-Turning it off signs out every app that uses OAuth with this key. Rotating or revoking the key does the same. The kill switch pauses signed-in apps until you clear it.
+Disabling it signs out every app that uses OAuth with this key. Rotating or revoking the key does the same. The kill switch pauses signed-in apps until you clear it.
 
 Related: [Apps that sign in with OAuth](guide:topic.connecting#oauth)
 
 ### {{label:oauth.allowNew}} {#oauth-allow-new}
 
-An app can start a sign-in only for 10 minutes after you allow it. Turning the switch on starts the first 10 minutes. A countdown shows the time left.
+An app can start a sign-in only for 10 minutes after you allow it. The first 10 minutes start when you enable OAuth sign-in. A countdown shows the time left.
 
 Approving a sign-in ends the period, and Phoenix shows which app signed in. Select **{{label:oauth.stopWindow}}** to end it early. Before you connect another app, or when an app asks you to sign in again, select **{{label:oauth.allowNew}}**. A sign-in link that arrives while no period is open does nothing.
 

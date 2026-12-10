@@ -9,7 +9,7 @@
 
 ## {{label:accessKeys.presetSwitchTo}} {#switch-to}
 
-你确认后，应用所选的预设。Phoenix 会先向你显示会更改什么，如果预设会开启直通模式，你也要确认这一点。
+你确认后，应用所选的预设。Phoenix 会先向你显示会更改什么，如果预设会启用直通模式，你也要确认这一点。
 
 切换前，Phoenix 会把密钥的当前设置保存到当前预设。如果想丢弃这些设置，请在切换前使用 **{{label:accessKeys.presetRevertToSaved}}**。
 

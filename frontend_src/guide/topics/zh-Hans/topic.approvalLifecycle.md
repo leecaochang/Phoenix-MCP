@@ -61,16 +61,16 @@ Phoenix 会在运行前再次检查请求：
 
 轮换密钥会让通过 OAuth 使用它的每个应用退出登录。它还会取消应用和 {{label:agentchat.title}} 用该密钥发出的请求，但不会取消来自{{label:settings.voiceCard}}、Assist 或 {{label:settings.aiTaskCard}}的请求。
 
-移除某个应用的登录，或为该密钥关闭 OAuth 登录，会取消该应用发出的请求，包括应用仍在等待的请求。应用自行退出登录，或某个令牌被使用两次而结束登录时，也是如此。直接用访问密钥发出的请求会保留。
+移除某个应用的登录，或为该密钥禁用 OAuth 登录，会取消该应用发出的请求，包括应用仍在等待的请求。应用自行退出登录，或某个令牌被使用两次而结束登录时，也是如此。直接用访问密钥发出的请求会保留。
 
-健康检查访问结束，或你关闭“{{label:settings.healthLabel}}”时，Phoenix 会取消健康检查的请求。之后的扫描不再发现该请求要修复的问题时，请求也会被取消。
+健康检查访问结束，或你禁用“{{label:settings.healthLabel}}”时，Phoenix 会取消健康检查的请求。之后的扫描不再发现该请求要修复的问题时，请求也会被取消。
 
 如果你在健康检查访问剩余不足两分钟时批准健康检查请求，Phoenix 会取消它，不运行任何内容。
 
-绘制 Zigbee 或 Matter 网络图或重新加载集成需要剩余 7 分钟，开启 Zigbee2MQTT 的离线报告需要剩余 5 分钟。Z-Wave 修复、重新问询设备或来自“修复”的修复需要剩余 4 分钟。
+绘制 Zigbee 或 Matter 网络图或重新加载集成需要剩余 7 分钟，启用 Zigbee2MQTT 的离线报告需要剩余 5 分钟。Z-Wave 修复、重新问询设备或来自“修复”的修复需要剩余 4 分钟。
 ## 通知 {#notify}
 
-开启 **{{label:settings.notifyApprovalLabel}}** 后，每个请求都会产生一条链接到它的 Home Assistant 通知，请求决定后通知会消失。
+启用 **{{label:settings.notifyApprovalLabel}}** 后，每个请求都会产生一条链接到它的 Home Assistant 通知，请求决定后通知会消失。
 
 相关：[Home Assistant 通知](guide:window.settingsLogs#notify-approval)
 

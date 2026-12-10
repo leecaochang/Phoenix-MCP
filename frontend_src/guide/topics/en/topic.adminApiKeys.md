@@ -54,7 +54,7 @@ Most endpoints answer with the key's record. It never contains the key itself.
 | `use_assist_exposure` | boolean | Present only when `pass_through` is `true`. |
 | `announce_all_tools` | boolean | |
 | `confirm_inline_wait_seconds` | integer | `0` when off. |
-| `rate_limit_requests` | integer | Requests per minute. `0` turns rate limiting off. |
+| `rate_limit_requests` | integer | Requests per minute. `0` disables rate limiting. |
 | `rate_limit_burst` | integer | Requests per second. |
 | `persona` | string | The persona label. |
 | `notes` | string or null | Notes for the agent. |
@@ -123,7 +123,7 @@ Related: [Deny, Allow, and Confirm](guide:window.capabilities#modes)
 | `confirm_pass_through` | boolean | Must be `true` when `pass_through` is `true`. |
 | `use_assist_exposure` | boolean | Default `false`. Kept only when `pass_through` is `true`. |
 | `expires_at` | string | Optional. An ISO 8601 time in the future. Without a time zone, Phoenix reads it as Home Assistant's local time and stores it in UTC. Leave the field out for no expiry. Phoenix refuses `null`. |
-| `rate_limit_requests` | integer | 0 to 100,000 (default 60). Set to 0 to turn rate limiting off. |
+| `rate_limit_requests` | integer | 0 to 100,000 (default 60). Set to 0 to disable rate limiting. |
 | `rate_limit_burst` | integer | 0 to 100,000 (default 10). Stored as 0 when `rate_limit_requests` is 0. |
 | `oauth_enabled` | boolean | Default `false`. `true` also opens the key's sign-in period. |
 
@@ -158,7 +158,7 @@ The response is `201` with the new record plus `access_key`, the key itself: `ph
 | Field | Type | Notes |
 |---|---|---|
 | `name` | string | Same rule as on create, compared with every other active key. |
-| `pass_through` | boolean | Turning it on for a key that has it off also needs `confirm_pass_through: true`. |
+| `pass_through` | boolean | Enabling it for a key that has it off also needs `confirm_pass_through: true`. |
 | `confirm_pass_through` | boolean | See `pass_through`. |
 | `use_assist_exposure` | boolean | Allowed only when the key ends up with `pass_through` on. |
 | `announce_all_tools` | boolean | |
@@ -167,14 +167,14 @@ The response is `201` with the new record plus `access_key`, the key itself: `ph
 | `rate_limit_burst` | integer | 0 to 100,000. |
 | `persona` | string | One of `home_companion`, `read_only`, `voice_assistant`, `automation_builder`, `power_user`, `home_admin`, `new_user`, `dashboard_designer`, `maintenance`, `esphome`, `custom`. |
 | `notes` | string or null | At most 2,000 characters, after Phoenix converts line endings to LF and trims surrounding spaces. Phoenix refuses control, bidirectional override, and tag characters. `null` or `""` clears the notes. |
-| `oauth_enabled` | boolean | Turning it on opens the sign-in period. Turning it off ends every OAuth sign-in of the key and cancels the approvals they queued, with reason `oauth_turned_off`. |
+| `oauth_enabled` | boolean | Enabling it opens the sign-in period. Disabling it ends every OAuth sign-in of the key and cancels the approvals they queued, with reason `oauth_turned_off`. |
 | `cap_*` | string | Any [capability field](guide:#capability-fields): `deny`, `allow`, or `confirm`. |
 
 PATCH refuses any field not in this table. You can't change `expires_at` at all.
 
 `persona` sets the key's persona label but changes no capability. If the same request sends a capability field, Phoenix sets the label from the resulting capabilities: the persona they match exactly, or `custom`. If the request names `custom`, the label stays `custom`. A `home_companion` key keeps its label.
 
-A key with persona `home_companion` always has `pass_through` and `announce_all_tools` off. Phoenix refuses a request to turn either on.
+A key with persona `home_companion` always has `pass_through` and `announce_all_tools` off. Phoenix refuses a request to enable either.
 
 Renaming a key changes the display name of its sensors and device in Home Assistant. Their entity IDs stay the same.
 
@@ -186,16 +186,16 @@ Renaming a key changes the display name of its sensors and device in Home Assist
 | 400 | `invalid_request` | `adminError.accessKeyNameLengthPattern` | `name` breaks the naming rule. `message_params` gives `min` and `max`. |
 | 400 | `invalid_request` | `adminError.accessKeyNameTaken` | Another active key already has this name. |
 | 400 | `invalid_request` | `adminError.booleanRequired` | A boolean field has another type. `message_params` names the `field`. |
-| 400 | `invalid_request` | `adminError.passThroughConfirmationRequired` | `pass_through` turns on without `confirm_pass_through: true`. |
+| 400 | `invalid_request` | `adminError.passThroughConfirmationRequired` | `pass_through` is enabled without `confirm_pass_through: true`. |
 | 400 | `invalid_request` | `adminError.assistExposurePassThroughOnly` | `use_assist_exposure` without pass-through. |
-| 503 | `service_unavailable` | `adminError.oauthKillSwitch` | `oauth_enabled` turns on while the kill switch is on. |
-| 400 | `invalid_request` | `adminError.oauthNoHttps` | `oauth_enabled` turns on but Home Assistant has no HTTPS address. |
+| 503 | `service_unavailable` | `adminError.oauthKillSwitch` | `oauth_enabled` is set to `true` while the kill switch is on. |
+| 400 | `invalid_request` | `adminError.oauthNoHttps` | `oauth_enabled` is set to `true` but Home Assistant has no HTTPS address. |
 | 400 | `invalid_request` | `adminError.inlineWaitRange` | `confirm_inline_wait_seconds` is out of range. `message_params` gives `min` and `max`. |
 | 400 | `invalid_request` | `adminError.integerRequired` | A rate limit isn't a whole number. `message_params` names the `field`. |
 | 400 | `invalid_request` | `adminError.nonNegativeRequired` | A rate limit is negative. `message_params` names the `field`. |
 | 400 | `invalid_request` | `adminError.maximumRequired` | A rate limit is over 100,000. `message_params` gives `field` and `max`. |
 | 400 | `invalid_request` | `adminError.unknownPersona` | `persona` isn't one of the listed values. |
-| 400 | `invalid_request` | `adminError.companionSettingRefused` | A request turns on `pass_through` or `announce_all_tools` for a {{label:personas.home_companion.label}} key. |
+| 400 | `invalid_request` | `adminError.companionSettingRefused` | A request enables `pass_through` or `announce_all_tools` for a {{label:personas.home_companion.label}} key. |
 | 400 | `invalid_request` | `adminError.notesString` | `notes` isn't a string or `null`. |
 | 400 | `invalid_request` | `adminError.notesTooLong` | `notes` is over `max` characters. |
 | 400 | `invalid_request` | `adminError.notesInvalidCharacters` | `notes` contains a refused character. |
@@ -362,7 +362,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 
 A preset saves a key's settings so you can switch back to them later. `{pid}` is the preset's ID. Every preset endpoint answers with the key's record.
 
-Presets are off by default. Turn on the `access_key_presets_enabled` setting first. Until then, every preset endpoint answers `403`, before it looks up the key.
+Presets are off by default. Enable the `access_key_presets_enabled` setting first. Until then, every preset endpoint answers `403`, before it looks up the key.
 
 A preset holds the key's settings: `caps` (every capability), `persona`, `permissions`, `pass_through`, `use_assist_exposure`, and `announce_all_tools`.
 
@@ -642,6 +642,7 @@ These show your home as the {{label:accessKeys.permissionsTree}} sees it, and wh
 - A child device's main device appears in every domain where the child does.
 - `person`, `tag`, and `zone` are always present, even when empty.
 - An entity's `labels` include its device's labels.
+- A switch that Home Assistant turned into another type also has `converted_to`, a list of the new entities. Each gives its `entity_id`, `device_id`, `platform`, and `area_id`.
 
 ### Explain one permission {#resolve}
 

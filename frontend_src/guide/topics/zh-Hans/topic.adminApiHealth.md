@@ -3,9 +3,9 @@
 ---
 这些端点运行健康检查。它扫描整个家庭而不更改任何内容，并对存在的问题排序。之后你或智能体可以逐一修复它发现的问题，每次修复都需要批准。登录、错误正文和请求正文的工作方式见[管理 API](guide:topic.adminApi)。
 
-每个端点都需要 Home Assistant 管理员。关闭{{label:settings.healthLabel}}后，访问、扫描、`check`、`fix`、`fixes`、地点和翻译端点都返回 `conflict` 和 `adminError.healthDisabled`。对报告的 `DELETE` 也是如此。如果 Phoenix 尚未设置好{{label:settings.healthLabel}}，以上所有端点都返回 `service_unavailable` 和 `adminError.healthUnavailable`。
+每个端点都需要 Home Assistant 管理员。禁用{{label:settings.healthLabel}}后，访问、扫描、`check`、`fix`、`fixes`、地点和翻译端点都返回 `conflict` 和 `adminError.healthDisabled`。对报告的 `DELETE` 也是如此。如果 Phoenix 尚未设置好{{label:settings.healthLabel}}，以上所有端点都返回 `service_unavailable` 和 `adminError.healthUnavailable`。
 
-关闭健康检查后，报告的 `GET` 以及 `series`、`notes`、忽略、判断、设置和排除端点仍会照常响应。
+禁用健康检查后，报告的 `GET` 以及 `series`、`notes`、忽略、判断、设置和排除端点仍会照常响应。
 
 紧急停止开关开启时，以下调用返回 `503`、`service_unavailable` 和 `adminError.serviceDisabled`：
 
@@ -58,7 +58,7 @@ GET    /api/phoenix-mcp/admin/health/report
 DELETE /api/phoenix-mcp/admin/health/report
 ```
 
-`GET` 返回所有管理员共享的最近一次扫描。它不需要健康检查访问，关闭健康检查时也能使用。`scan` 包含扫描的运行时间，并在 `coverage` 中包含每个部分的结果。`summary` 包含模型的文字，其 `sent` 字段包含 Phoenix 发送给模型的扫描数据。
+`GET` 返回所有管理员共享的最近一次扫描。它不需要健康检查访问，禁用健康检查时也能使用。`scan` 包含扫描的运行时间，并在 `coverage` 中包含每个部分的结果。`summary` 包含模型的文字，其 `sent` 字段包含 Phoenix 发送给模型的扫描数据。
 
 在有扫描完成之前，`failure` 说明最新一次扫描为何没有完成，包含 `reason` 和时间。`providers` 是已设置的 AI 提供商账户数量。扫描至少需要一个。
 
@@ -117,7 +117,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/series
 GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 ```
 
-`check` 重新扫描该发现所在的部分并返回 `status`：`fixed` 或 `remains`。该部分已关闭，或 Phoenix 无法读取其全部内容时，它返回 `null` 并保留原状态。它需要你的健康检查访问。未知的 `ref` 返回 `not_found` 和 `adminError.healthFindingNotFound`。
+`check` 重新扫描该发现所在的部分并返回 `status`：`fixed` 或 `remains`。该部分已禁用，或 Phoenix 无法读取其全部内容时，它返回 `null` 并保留原状态。它需要你的健康检查访问。未知的 `ref` 返回 `not_found` 和 `adminError.healthFindingNotFound`。
 
 `series` 返回发现图表背后的历史记录。它的 `kind` 说明是哪种历史记录：
 
@@ -130,7 +130,7 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 
 对于其他发现，`notes` 只返回它的 `ref`。Phoenix 从不把发行说明与发现一起保存，因此读取发现的智能体看不到它们。
 
-`fix` 以你的健康检查访问，把无需选择的修复加入队列。例如绘制 Zigbee 网状网络地图、开启 Zigbee2MQTT 的离线报告、删除遗留实体，以及把唯一保存的 Thread 网络设为首选。保存了多个 Thread 网络时，由智能体选择。
+`fix` 以你的健康检查访问，把无需选择的修复加入队列。例如绘制 Zigbee 网状网络地图、启用 Zigbee2MQTT 的离线报告、删除遗留实体，以及把唯一保存的 Thread 网络设为首选。保存了多个 Thread 网络时，由智能体选择。
 
 `fix` 返回 `outcome` 以及已排队审批的 `approval_id`。修复等待批准时，`outcome` 为 `pending_approval`。如果修复已在等待，`fix` 会再次返回该审批的 `approval_id`，而不会排入第二个。报告会把该审批作为该发现的 `queued_approval` 列出。
 
@@ -173,7 +173,7 @@ PUT /api/phoenix-mcp/admin/health/settings
 
 这些端点读取和更新扫描排序所用的阈值、`sections` 中每个部分的开关，以及 `security_enabled` 中的安全检查开关。它们还读取和更新为扫描审阅和健康检查智能体选定的账户和模型。
 
-`PUT` 只更改它发送的字段。超出范围或类型错误的值会恢复为默认值，且不报错。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都会打开开关。`outside` 部分是例外：只有 `true` 才会打开它。
+`PUT` 只更改它发送的字段。超出范围或类型错误的值会恢复为默认值，且不报错。在 `sections` 和 `security_enabled` 中，除 `false` 以外的任何值都会启用开关。`outside` 部分是例外：只有 `true` 才会启用它。
 
 | 设置 | 默认值 | 范围 |
 |---|---|---|
@@ -181,9 +181,9 @@ PUT /api/phoenix-mcp/admin/health/settings
 | `battery_medium_days` | 60 | 1 到 730 |
 | `battery_empty_level` | 10 | 0 到 50 |
 | `offline_grace_minutes` | 60 | 5 到 10080 |
-| `automation_idle_days` | 90 | 0 到 3650，0 表示关闭 |
+| `automation_idle_days` | 90 | 0 到 3650，0 表示禁用 |
 | `database_window_days` | 1 | 1 或 7 |
-| `sections` | 除 `outside` 外全部开启 | 每个部分名称为 `true` 或 `false`，省略的名称保持当前开关 |
+| `sections` | 除 `outside` 外全部启用 | 每个部分名称为 `true` 或 `false`，省略的名称保持当前开关 |
 | `security_enabled` | `true` | `true` 或 `false` |
 | `instance_id` | 空 | AI 账户 ID；为空表示使用 {{label:shell.agentChat}} 的账户 |
 | `model` | 空 | 该账户的模型；为空表示使用账户的默认模型 |
@@ -206,7 +206,7 @@ POST /api/phoenix-mcp/admin/health/places
 
 `GET` 在 `users` 中列出每位用户记住的公网登录地址，含 `user_id`、`name` 和 `places`。每个地点有 `address` 和最近一次 `seen`。`learned` 说明第一次扫描是否已经学习过它们。
 
-`outside` 部分开启时，地点还可能带有 `location`，包含其 `country` 代码、`network` 所有者和 `asn`。
+`outside` 部分启用时，地点还可能带有 `location`，包含其 `country` 代码、`network` 所有者和 `asn`。
 
 `POST` 用于忘记地点。发送 `user_id` 和 `address` 忘记一个地址，只发送 `user_id` 忘记该用户的全部地址。空请求体会忘记所有地点并重新开始学习。`POST` 返回更新后的列表，并在 `forgotten` 中给出删除的地址数。
 
@@ -216,4 +216,4 @@ POST /api/phoenix-mcp/admin/health/places
 
 如果你的健康检查访问剩余不足 2 分钟，批准修复会返回 `conflict` 和 `adminError.approvalHealthEnding`，Phoenix 会取消该请求而不运行它。
 
-批准绘制 Zigbee 网状网络或 Matter 网络地图的修复，或重新加载集成的修复，需要剩余 7 分钟。开启 Zigbee2MQTT 离线报告需要剩余 5 分钟，Z-Wave 修复、重新问询设备或来自“修复”的修复需要剩余 4 分钟。请在批准前延长你的访问。
+批准绘制 Zigbee 网状网络或 Matter 网络地图的修复，或重新加载集成的修复，需要剩余 7 分钟。启用 Zigbee2MQTT 离线报告需要剩余 5 分钟，Z-Wave 修复、重新问询设备或来自“修复”的修复需要剩余 4 分钟。请在批准前延长你的访问。

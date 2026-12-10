@@ -1,13 +1,13 @@
 ---
-{ "id": "window.conversationLog", "title": "{{label:conversations.title}}", "parent": "workspace.logs", "order": 2, "keywords": ["conversations", "chat history", "transcript"], "sectionKeywords": { "recording": ["record conversations", "turn on", "off"], "list": ["prompt", "turns", "tool calls", "changes", "load more"], "filters": ["search", "source", "outcome", "date"], "updates": ["pause", "refresh"], "clear": ["delete history", "erase"] }, "covers": ["frontend_src/views/ConversationsView.tsx", "frontend_src/ui/table/ConfigTable.tsx", "custom_components/phoenix_mcp/conversation_log.py", "custom_components/phoenix_mcp/admin/logs.py"] }
+{ "id": "window.conversationLog", "title": "{{label:conversations.title}}", "parent": "workspace.logs", "order": 2, "keywords": ["conversations", "chat history", "transcript"], "sectionKeywords": { "recording": ["record conversations", "turn on", "off", "enable"], "list": ["prompt", "turns", "tool calls", "changes", "load more"], "filters": ["search", "source", "outcome", "date"], "updates": ["pause", "refresh"], "clear": ["delete history", "erase"] }, "covers": ["frontend_src/views/ConversationsView.tsx", "frontend_src/ui/table/ConfigTable.tsx", "custom_components/phoenix_mcp/conversation_log.py", "custom_components/phoenix_mcp/admin/logs.py"] }
 ---
 This window shows what agents said and did, newest first. Turns from one chat in {{label:shell.agentChat}} show as one conversation.
 
 Related: [What the Logs Record](guide:topic.logRecords#conversation-sources)
 
-## Turning recording on {#recording}
+## Enabling recording {#recording}
 
-The log is empty until you turn on **{{label:conversations.enable}}** in [{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log). Select **{{label:logs.logSettings}}** on the toolbar to open that window over the logs. Recording is off by default.
+The log is empty until you enable **{{label:conversations.enable}}** in [{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log). Select **{{label:logs.logSettings}}** on the toolbar to open that window over the logs. Recording is off by default.
 
 ## The list {#list}
 
