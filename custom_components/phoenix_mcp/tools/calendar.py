@@ -24,7 +24,7 @@ from ..const import (
 )
 from ..data import PhoenixData
 from ..durable_storage import DurableStore, save_through_cancellation
-from ..helpers import content_hash, parse_time_param as _parse_time_param
+from ..helpers import content_hash, log_internal_failure, parse_time_param as _parse_time_param
 from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
 from ..redaction import redact_inaccessible_entity_ids_in_text, redact_structure
@@ -463,9 +463,9 @@ async def _execute_calendar_write(args: dict, access_key: AccessKeyRecord, hass:
                 receipt["status"] = "not_applied"
                 try:
                     await journal.save()
-                except Exception:
+                except Exception as exc:
                     receipt["status"] = "outcome_unknown"
-                    _LOGGER.error("Could not persist the undispatched calendar receipt")
+                    log_internal_failure(_LOGGER, "calendar_receipt", exc)
         journal.active.add(receipt["receipt_id"])
         try:
             async with asyncio.timeout(CALENDAR_TIMEOUT_SECONDS):

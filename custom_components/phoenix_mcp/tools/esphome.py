@@ -2941,17 +2941,25 @@ async def _tool_wait_for_esphome_job(
     rel = job["configuration"]
     timeout = _clamp_job_wait(args.get("timeout"), client_ip)
     watching, phase = job, "Compiling"
-    elapsed = 0.0
+    # The Builder's own answers count too: a slow one must not carry the hold past the client's limit.
+    began, slept = time.monotonic(), 0.0
+
+    def left() -> float:
+        return timeout - max(slept, time.monotonic() - began)
 
     try:
-        while elapsed < timeout:
+        while left() > 0:
             status = watching.get("status")
             if status in _ESPHOME_JOB_TERMINAL:
                 if status != "completed":
                     break
                 # A completed compile is not the end of an install: the upload it
                 # queued behind itself is where the device actually changes.
-                nxt = await _esphome_dependent_job(hass, url, rel, str(watching.get("job_id") or ""))
+                try:
+                    async with asyncio.timeout(left()):
+                        nxt = await _esphome_dependent_job(hass, url, rel, str(watching.get("job_id") or ""))
+                except TimeoutError:
+                    break
                 if nxt is None or nxt.get("status") in _ESPHOME_JOB_TERMINAL:
                     break
                 watching, phase = nxt, "Installing"
@@ -2976,11 +2984,12 @@ async def _tool_wait_for_esphome_job(
                 },
             )
             await asyncio.sleep(ESPHOME_BUILDER_JOB_POLL_SECONDS)
-            elapsed += ESPHOME_BUILDER_JOB_POLL_SECONDS
+            slept += ESPHOME_BUILDER_JOB_POLL_SECONDS
 
             try:
-                fresh = await _esphome_job_record(hass, url, str(watching.get("job_id") or ""))
-            except BuilderUnavailable:
+                async with asyncio.timeout(max(left(), 0)):
+                    fresh = await _esphome_job_record(hass, url, str(watching.get("job_id") or ""))
+            except (BuilderUnavailable, TimeoutError):
                 # A restart or one slow reply says nothing about the build, which
                 # runs on inside the add-on, so the wait keeps its budget.
                 continue

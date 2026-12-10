@@ -1699,7 +1699,10 @@ def access_key_name_slug(name: str) -> str:
 
 
 def hmac_compare(stored_hash: str, presented_hash: str) -> bool:
-    """Constant-time comparison of two SHA-256 hex digests."""
+    """Constant-time comparison of two SHA-256 hex digests; a damaged stored one matches nothing."""
+    # compare_digest raises on anything but ASCII text, and one damaged record must not fail every lookup.
+    if not isinstance(stored_hash, str) or not stored_hash.isascii() or not presented_hash.isascii():
+        return False
     return hmac.compare_digest(stored_hash, presented_hash)
 
 

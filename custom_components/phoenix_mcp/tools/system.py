@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from typing import Any
 
 from homeassistant.core import callback, HomeAssistant
@@ -21,6 +22,7 @@ from ..tool_input import str_arg
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import access_key_has_write_scope, effective_cap, effective_caps
 from ..redaction import build_safe_config
+from ..helpers import log_internal_failure
 from ..home_companion import is_companion
 from ..household_authority import household_tool_access
 from ..policy_engine import Permission, resolve_read, scrub_sensitive_attributes
@@ -36,6 +38,9 @@ from ..tool_defs import (
 )
 from .discovery import _requires_satisfied, _requires_unavailable_reason
 from .logs import _LOG_DETAIL_KEYS, _tool_log_query
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _tool_gate_map(
@@ -206,6 +211,7 @@ async def _execute_restart_ha(
                 "message": "Reconnect with a fresh client and compare get_config runtime_identity. Do not repeat the restart request.",
             })), "allowed", "restart_ha"
     except Exception as exc:
+        log_internal_failure(_LOGGER, "restart_ha", exc)
         message = str(exc) if isinstance(exc, ConfigurationRecoveryError) else "Restart outcome is uncertain. Reconnect and inspect current Home Assistant state before retrying."
         body = {"error": message, "recovery_id": rid, "status": "unknown" if rid else "not_applied", "retry_safe": False}
         return _tool_uncertain(body) if rid else _tool_error(json.dumps(body)), "invalid_request", "restart_ha"

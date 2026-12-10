@@ -3135,6 +3135,7 @@ async def _execute_set_config_entry_options(
             body["recovery_id"] = rid
             return _tool_success(json.dumps(body, default=str)), result[1], result[2]
     except Exception as exc:
+        log_internal_failure(_LOGGER, tool, exc)
         message = str(exc) if isinstance(exc, ConfigurationRecoveryError) else "Configuration recovery storage failed. Inspect the recovery record before retrying."
         body = {"error": message, "recovery_id": rid, "status": "unknown" if rid else "not_applied", "retry_safe": False}
         return _tool_uncertain(body) if rid else _tool_error(json.dumps(body)), "invalid_request", tool

@@ -34,6 +34,18 @@ def _worker_in_process(template_worker):
 # These tests drive the real subprocess seam, not the shared in-process worker.
 REAL_TEMPLATE_WORKER = True
 
+
+@pytest.fixture(autouse=True)
+def _scripted_processes_answer_whole(monkeypatch):
+    """A MagicMock process scripts its whole answer as communicate(); a real one uses the bounded exchange."""
+    real = template_render._exchange
+
+    async def exchange(process, encoded):
+        return await (process.communicate(encoded) if isinstance(process, MagicMock) else real(process, encoded))
+
+    monkeypatch.setattr(template_render, "_exchange", exchange)
+
+
 def _env():
     access_key = AccessKeyRecord(id='template', name='template', access_key_hash='hash', created_at=utcnow(), created_by='admin', pass_through=True)
     return access_key, PhoenixData(store=MagicMock(), rate_limiter=RateLimiter(), audit=AuditLog())
@@ -567,3 +579,16 @@ async def test_renders_cancelled_before_their_batch_runs_leave_no_timer(hass):
                 await task
     assert batch._timer is None and not batch._waiting
     spawn.assert_not_called()
+
+
+async def test_one_worker_run_returns_only_so_much_text(hass):
+    """Each template stays under its own cap; their sum is what Home Assistant would have to hold."""
+    _, data = _env()
+    payload = {"mode": "evaluate", "renders": [{"template": "{{ 'x' * 100000 }}", "state": None}] * 64,
+               "variables": {}, "time_zone": "UTC", "states": []}
+    with pytest.raises(template_render.TemplateRenderError, match="too much text together"):
+        await template_render._run_worker(payload, hass, data)
+    payload["renders"] = payload["renders"][:8]
+    code, stdout = await template_render._run_worker(payload, hass, data)
+    assert code == 0 and [len(row["output"]) for row in json.loads(stdout)["results"]] == [100000] * 8
+    assert data.template_slots._value == TEMPLATE_WORKER_CONCURRENCY

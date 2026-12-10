@@ -16,12 +16,14 @@ from .agent_recovery import tool_is_read_only
 from .const import (
     PERSONA_HOME_COMPANION, HOME_COMPANION_TOOLS, HOME_COMPANION_CONTROL_TOOLS,
     HOME_COMPANION_MAX_CALLS, HOME_COMPANION_MAX_REQUEST_BYTES, HOME_COMPANION_MAX_CONTEXT_BYTES,
+    HOME_COMPANION_AFTER_PRONOUN_WORDS, HOME_COMPANION_ARTICLE_CONTEXT_WORDS, HOME_COMPANION_SHARED_CONTEXT_WORDS,
     HOME_COMPANION_GROUP_WORDS, HOME_COMPANION_GROUP_PHRASES, HOME_COMPANION_CONTEXT_PATTERNS,
     HOME_COMPANION_GENERIC_TARGET_WORDS, HOME_COMPANION_TYPO_MIN_LENGTH,
     HOME_COMPANION_CONTROL_DOMAINS, HOME_COMPANION_TOOL_DOMAINS,
 )
 from .conversation_log import record_current
 from .device_semantics import device_registry_snapshot, effective_entity_area_id
+from .locales import canonical_language
 from .redaction import redact_inaccessible_entity_ids_in_text, redact_secrets_in_text
 from .home_companion_response import ResponseEvidence
 from .policy_engine import resolve_intent_entities
@@ -31,9 +33,28 @@ from .tools.native import validate_native_control_args
 
 _LOGGER = logging.getLogger(__name__)
 
+def _any_word(words: frozenset[str]) -> str:
+    return "|".join(sorted(map(re.escape, words), key=len, reverse=True))
+
+
 # Context words of every language at once: the request's language is the caller's claim, so the
-# veto never depends on it.
+# veto never depends on it alone. A word another language uses as an article or a preposition
+# counts only in a pronoun's place.
 _CONTEXT_REFERENCE = re.compile("|".join(f"(?:{pattern})" for pattern in HOME_COMPANION_CONTEXT_PATTERNS.values()))
+_SHARED_PRONOUN = re.compile(
+    rf"\b(?:{_any_word(HOME_COMPANION_SHARED_CONTEXT_WORDS)})\b"
+    rf"(?=\s*(?:$|[.,;:!?]|(?:{_any_word(HOME_COMPANION_AFTER_PRONOUN_WORDS)})\b))")
+
+
+def refers_to_context(request: str, language: str) -> bool:
+    """Whether a casefolded request points at something said earlier ("turn it off") in any shipped language."""
+    if any(match[0] not in HOME_COMPANION_SHARED_CONTEXT_WORDS for match in _CONTEXT_REFERENCE.finditer(request)):
+        return True
+    if _SHARED_PRONOUN.search(request):
+        return True
+    declared = HOME_COMPANION_CONTEXT_PATTERNS.get(canonical_language(language).split("-")[0])
+    return declared is not None and any(
+        match[0] not in HOME_COMPANION_ARTICLE_CONTEXT_WORDS for match in re.finditer(declared, request))
 
 
 @dataclass
@@ -272,7 +293,7 @@ def ambiguous_control(access_key: Any, hass: HomeAssistant, name: str, arguments
         normalized = {word.removesuffix('s') for word in terms}
         scores.append(len(request_words & normalized))
         candidates.append((state.entity_id, normalized))
-    if not grounded and _CONTEXT_REFERENCE.search(request):
+    if not grounded and refers_to_context(request, turn.language):
         return True
     if words & HOME_COMPANION_GROUP_WORDS or any(p in request for p in HOME_COMPANION_GROUP_PHRASES):
         return False

@@ -8,6 +8,7 @@ authoring and helper preflights compile and trial-render there.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 from collections.abc import Collection
 from contextvars import ContextVar
 from dataclasses import dataclass
@@ -21,7 +22,7 @@ from typing import TYPE_CHECKING, Any
 
 from .template_limits import (
     TEMPLATE_BATCH_GATHER_SECONDS, TEMPLATE_CHECK_COMPILE_SECONDS, TEMPLATE_CHECK_SLOT_WAIT_SECONDS, TEMPLATE_WORKER_DIAGNOSTIC_EXIT,
-    TEMPLATE_WORKER_INPUT_BYTES, TEMPLATE_WORKER_MAX_TEMPLATES, TEMPLATE_WORKER_TIMEOUT_SECONDS,
+    TEMPLATE_WORKER_INPUT_BYTES, TEMPLATE_WORKER_OUTPUT_BYTES, TEMPLATE_WORKER_MAX_TEMPLATES, TEMPLATE_WORKER_TIMEOUT_SECONDS,
 )
 from .template_sandbox import iter_permitted_states
 from .template_scope import LONE_SURROGATE_REFUSAL, has_lone_surrogate
@@ -191,6 +192,33 @@ async def _run_in_free_slot(payload: dict, data: PhoenixData) -> tuple[int, byte
         data.template_slots.release()
 
 
+async def _exchange(process: asyncio.subprocess.Process, encoded: bytes) -> tuple[bytes, bytes]:
+    """Send the request and read both streams; one past its limit ends the worker, and the caller refuses it."""
+    assert process.stdin is not None and process.stdout is not None and process.stderr is not None
+
+    async def send(stdin: asyncio.StreamWriter) -> None:
+        try:
+            stdin.write(encoded)
+            await stdin.drain()
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # a worker that failed to start reads nothing; its exit code says so
+        stdin.close()
+
+    async def read(stream: asyncio.StreamReader) -> bytes:
+        received = bytearray()
+        while chunk := await stream.read(TEMPLATE_WORKER_OUTPUT_BYTES + 1 - len(received)):
+            received += chunk
+            if len(received) > TEMPLATE_WORKER_OUTPUT_BYTES:
+                with contextlib.suppress(ProcessLookupError):
+                    process.kill()  # it would wait forever for the rest to be read
+                break
+        return bytes(received)
+
+    _, stdout, stderr = await asyncio.gather(send(process.stdin), read(process.stdout), read(process.stderr))
+    await process.wait()
+    return stdout, stderr
+
+
 async def _run_in_slot(payload: dict, data: PhoenixData) -> tuple[int, bytes]:
     """The body of _run_worker, holding one slot."""
     check_request_authority()
@@ -219,9 +247,11 @@ async def _run_in_slot(payload: dict, data: PhoenixData) -> tuple[int, bytes]:
     try:
         try:
             async with asyncio.timeout(TEMPLATE_WORKER_TIMEOUT_SECONDS):
-                stdout, stderr = await process.communicate(encoded)
+                stdout, stderr = await _exchange(process, encoded)
         except TimeoutError:
             raise TemplateRenderError("Template rendering timed out. Reduce the template workload.") from None
+        if len(stdout) > TEMPLATE_WORKER_OUTPUT_BYTES:
+            raise TemplateRenderError("The templates return too much text together. Return less text, or send fewer templates.")
         check_request_authority()
         _note_missing_memory_limit(stderr)
         if process.returncode == 70:

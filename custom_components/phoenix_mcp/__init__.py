@@ -439,9 +439,10 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
     try:
         async with calendar_writes.lock:
             await calendar_writes.load()
-    except Exception:
+    except Exception as exc:
         calendar_writes.unavailable = True
-        _LOGGER.error("Calendar recovery storage unavailable; calendar writes will retry initialization")
+        _LOGGER.error("Calendar recovery storage unavailable (%s); calendar writes will retry initialization",
+                      type(exc).__name__)
 
     state = DurableState(
         store=store,

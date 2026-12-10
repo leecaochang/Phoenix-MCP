@@ -40,7 +40,7 @@ from homeassistant.util.dt import as_utc, utcnow
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.const import __version__ as ha_version
 
-from ..helpers import log_fail_open
+from ..helpers import log_fail_open, log_internal_failure
 from ..repair_text import async_issue_strings, issue_text
 from ..authoring_validation import (
     CONFIG_ERRORS, async_target_findings, async_template_refusal, async_validation_message, authoring_input_error,
@@ -3776,8 +3776,8 @@ async def _tool_validate_automation_or_script(
     except HomeAssistantError:
         valid = False
         errors.append(await async_validation_message(hass, cfg_type, config))
-    except Exception:
-        _LOGGER.error("Config validation raised an unexpected internal error")
+    except Exception as exc:
+        log_internal_failure(_LOGGER, "validate_automation_or_script", exc)
         return _tool_error("Internal error validating this config."), "invalid_request", "validate_automation_or_script"
 
     # Never reveal existence for entities the access key cannot access: a hidden or

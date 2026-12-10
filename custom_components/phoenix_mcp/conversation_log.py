@@ -805,9 +805,9 @@ class ConversationLog:
             return
         try:
             saved = await self._store.async_load()
-        except Exception:
+        except Exception as exc:
             self._fault = True
-            _LOGGER.warning("Conversation history could not be loaded")
+            _LOGGER.warning("Conversation history could not be loaded (%s)", type(exc).__name__)
             return
         rows = saved.get("entries", []) if isinstance(saved, dict) else []
         if not isinstance(rows, list):

@@ -25,7 +25,7 @@ from homeassistant.util.dt import utcnow
 from ..const import CAP_DENY, REDACTION_SENTINEL
 from ..data import PhoenixData
 from ..tool_contracts import normalize_tool_args
-from ..helpers import content_hash
+from ..helpers import content_hash, log_internal_failure
 from ..tool_input import str_arg
 from ..catalog_text import (
     diff_summary_fields as _summary, version_summary_fields as _version_summary,
@@ -995,7 +995,8 @@ async def _execute_edit_energy_config(
                             "message": "Energy preferences were submitted but readback differs; inspect configuration recovery before retrying.",
                             **_scoped_body(observed, True, access_key, hass),
                         }), "invalid_request", "energy:preferences"
-                except Exception:  # a committed write with failed readback is uncertain
+                except Exception as exc:  # a committed write with failed readback is uncertain
+                    log_internal_failure(_LOGGER, "energy_read_back", exc)
                     await recovery.mark(rid, "unknown", readback="unavailable")
                     return _tool_uncertain({
                         "status": "unknown", "saved": False, "recovery_id": rid, "retry_safe": False,

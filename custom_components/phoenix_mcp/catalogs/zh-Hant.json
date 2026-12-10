@@ -4846,7 +4846,9 @@
       "restore_esphome_version": "放回提交 ID 為 `sha` 的版本，也就是 `get_esphome_history` 為該檔案列出的版本。\n\n如果檔案已不存在，還原會重新建立它。這需要對檔案所屬的裝置有寫入權限。如果 Phoenix 無法判斷是哪個裝置，就需要對每個已採用的 ESPHome 裝置有寫入權限。\n\nPhoenix 會在還原前一刻比較檔案，若有變更就拒絕。在檢查和還原之間做出的變更會被覆寫，但仍保留在 Device Builder 的歷史中。\n\n裝置會繼續執行目前的韌體，直到安裝新的編譯結果。",
       "set_core_config": "變更 Home Assistant 的核心設定：住家名稱、位置、海拔、住家區域半徑、時區、國家、貨幣、語言和單位系統。智慧體只提供要變更的欄位。每次變更都要等管理員在{{label:workspace.review}}中核准。\n\n智慧體永遠看不到已儲存的座標，它不需讀取就能設定新座標。\n\nPhoenix 會拒絕不會變更任何內容的呼叫。如果 `configuration.yaml` 在 `homeassistant:` 下設定了這些值，它會拒絕每次呼叫。此工具無法變更 Home Assistant 的內部和外部 URL。\n\n變更後，時間觸發條件、太陽和區域自動化、顯示的單位，以及自動化中的數值比較都會依新值運作。Phoenix 不保留較早的版本，因此{{label:shell.tabChanges}}無法還原它。",
       "set_esphome_automation": "在 ESPHome 裝置檔案中新增或取代一個自動化，由 Device Builder 寫出其 YAML。它可以是腳本、間隔、元件的觸發或操作、`on_boot` 這類裝置觸發、燈光效果，或 API 操作。\n\n`location` 指定自動化的位置。如果該處還沒有自動化，Phoenix 會新增一個。`automation` 包含觸發及其操作，由 `get_esphome_automations` 描述的建構元件組成。\n\n如果檔案在請求等待你核准期間有變更，Phoenix 會拒絕變更。它也會拒絕直接寫入的憑證，因此請把憑證放在 ESPHome 的 `secrets.yaml` 中。\n\n裝置會繼續執行目前的韌體，直到安裝新的編譯結果。此工具需要 Device Builder 1.25.0 或更新版本。",
-      "set_esphome_secret": "請你在 ESPHome 的 `secrets.yaml` 中儲存一個值，例如 Wi-Fi 密碼或 API 金鑰。之後裝置檔案以 `!secret <name>` 參照它。\n\n智慧體只提供名稱。你在核准時輸入值，因此智慧體永遠看不到它。即使該能力設為{{label:caps.modeAllow}}，每次呼叫都會等待你。\n\n預設情況下，此工具只新增新名稱。使用 `overwrite` 時，它會取代現有名稱的值，且無法復原。裝置要在其韌體重新編譯並安裝後，才會取得新值。"
+      "set_esphome_secret": "請你在 ESPHome 的 `secrets.yaml` 中儲存一個值，例如 Wi-Fi 密碼或 API 金鑰。之後裝置檔案以 `!secret <name>` 參照它。\n\n智慧體只提供名稱。你在核准時輸入值，因此智慧體永遠看不到它。即使該能力設為{{label:caps.modeAllow}}，每次呼叫都會等待你。\n\n預設情況下，此工具只新增新名稱。使用 `overwrite` 時，它會取代現有名稱的值，且無法復原。裝置要在其韌體重新編譯並安裝後，才會取得新值。",
+      "edit_blueprint": "取代現有藍圖的全部 YAML。接著，Home Assistant 會重新載入以它為基礎的每個自動化和腳本，它們的行為可能從此改變。它們自己的設定和歷史不會顯示任何變更。\n\n智慧體會先讀取藍圖。如果藍圖在讀取之後又有變更，Phoenix 會拒絕這次編輯。\n\n如果編輯需要核准，{{label:workspace.review}}中的請求會列出將重新載入的自動化和腳本。",
+      "reinstall_integration": "讓 Home Assistant Marketplace 重新下載某個整合的已安裝版本，並取代其檔案。當整合因檔案遺失或無法讀取而不能啟動時，可以使用它。它絕不會安裝較新的版本。\n\n每次呼叫都要等管理員在{{label:workspace.review}}中核准。Home Assistant 會在下次重新啟動時載入新檔案，此工具不會啟動重新啟動。\n\nPhoenix 會拒絕並非由 Marketplace 安裝的整合、Home Assistant 內建的整合，以及 Phoenix MCP 本身。"
     },
     "parameter": {
       "get_history": {
@@ -4888,6 +4890,9 @@
       "delete_esphome_automation": {
         "location": "自動化在檔案中的位置。每種 `kind` 有各自的欄位。",
         "location.index": "清單中的位置，從 0 起算。對觸發而言，觸發有多個處理常式時，它選擇其中一個。"
+      },
+      "reinstall_integration": {
+        "domain": "整合的網域，例如 `uix`。"
       }
     },
     "someCalls": "部分呼叫",

@@ -11,6 +11,7 @@ so a registered URL cannot be added again.
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass, field
 from typing import Any
 from urllib.parse import unquote, urlsplit
@@ -29,7 +30,7 @@ from ..const import (
     REDACTION_SENTINEL,
 )
 from ..data import PhoenixData
-from ..helpers import content_hash
+from ..helpers import content_hash, log_internal_failure
 from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
 from ..redaction import redact_structure
@@ -47,6 +48,7 @@ from ..ws_dispatch import (
     validate_ws_payload,
 )
 
+_LOGGER = logging.getLogger(__name__)
 _CAP = "cap_dashboard_resources"
 _LIST_TOOL = "list_dashboard_resources"
 _SET_TOOL = "set_dashboard_resource"
@@ -417,7 +419,8 @@ async def _recoverable_resource_write(
                     }), "invalid_request", resource_name
                 try:
                     after = await read_resource_snapshot(hass, plan.lookup, plan.key)
-                except Exception:  # the change may have landed
+                except Exception as exc:  # the change may have landed
+                    log_internal_failure(_LOGGER, "dashboard_resource_read_back", exc)
                     await recovery.mark(rid, "unknown")
                     return _tool_uncertain({
                         "status": "unknown", "recovery_id": rid,

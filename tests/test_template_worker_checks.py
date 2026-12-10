@@ -416,7 +416,8 @@ async def test_a_missing_memory_limit_is_logged_once(hass, monkeypatch, caplog):
 
     monkeypatch.setattr(template_render, "_memory_limit_noted", False)
     process = MagicMock(returncode=0)
-    process.communicate = AsyncMock(return_value=(b"42", template_worker.NO_MEMORY_LIMIT.encode() + b"\n"))
+    answer = (b"42", template_worker.NO_MEMORY_LIMIT.encode() + b"\n")
+    monkeypatch.setattr(template_render, "_exchange", AsyncMock(return_value=answer))
     process.wait = AsyncMock()
     with patch.object(template_render.asyncio, "create_subprocess_exec", AsyncMock(return_value=process)):
         for _ in range(2):

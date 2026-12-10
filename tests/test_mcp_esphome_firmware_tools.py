@@ -10,6 +10,7 @@ compile.
 from __future__ import annotations
 
 import asyncio
+import time
 import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -1011,6 +1012,25 @@ class TestHeadlessWaitClamp:
         # The ordinary caller waited materially longer, and gets no such note.
         assert normal.commands.count("firmware/get_job") > voice.commands.count("firmware/get_job")
         assert "note" not in _json(content2)
+
+    async def test_a_slow_builder_does_not_stretch_the_wait(self, hass, esphome_dir, monkeypatch):
+        """The client ends the call at its own limit, so the Builder's answers count against the hold."""
+        monkeypatch.setattr(esphome, "ESPHOME_BUILDER_JOB_POLL_SECONDS", 0.01)
+        monkeypatch.setattr(esphome, "ESPHOME_BUILDER_JOB_WAIT_SECONDS", 0.2)
+        running, reads = _job(status="running"), []
+
+        async def slow_record(_hass, _url, _job_id):
+            reads.append(_job_id)
+            # The last read, made after the hold ended, answers at once.
+            await asyncio.sleep(5 if len(reads) == 3 else 0.03)
+            return running
+
+        with (patch(_DASHBOARD_PATCH, return_value=_dash()), patch(_COMMAND_PATCH, FakeBuilder(**{"firmware/get_jobs": []})),
+              patch.object(esphome, "_esphome_job_record", slow_record)):
+            started = time.monotonic()
+            content, outcome, _ = await esphome._tool_wait_for_esphome_job({"job_id": JOB}, _yaml_access_key(), hass)
+        assert outcome == "allowed" and _json(content)["finished"] is False
+        assert time.monotonic() - started < 1.5, "a Builder that stopped answering held the request"
 
     async def test_get_esphome_job_carries_the_same_steer_on_a_headless_turn(
         self, hass, esphome_dir

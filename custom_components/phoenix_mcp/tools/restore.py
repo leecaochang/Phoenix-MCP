@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -15,7 +16,7 @@ from ..config_recovery import recovery_source, ConfigurationRecoveryError
 from ..const import CAP_ALLOW, CAPABILITY_NAMES
 from ..data import PhoenixData
 from ..edition import EDITION_CAPABILITY_NAMES, VERSION_RESTORERS
-from ..helpers import content_hash
+from ..helpers import content_hash, log_internal_failure
 from ..template_recovery import restore_template
 from ..template_snapshots import validate_snapshot
 from ..tool_common import _restore_ctx, _tool_error, _tool_success, _tool_uncertain
@@ -41,6 +42,9 @@ from .lovelace import _active_content, _dashboard_layout_snapshot, _execute_set_
 from .recovery import _execute_restore_configuration, _tool_restore_configuration
 from .registry import _execute_set_device, _execute_set_entity
 from .statistics_repair import async_restore_statistic
+
+
+_LOGGER = logging.getLogger(__name__)
 
 
 def _restore_access_key(user_id: str) -> AccessKeyRecord:
@@ -280,7 +284,8 @@ async def async_restore_version(
                         body.update(recovery_id=rid, status="verified", retry_safe=False)
                         restored = (_tool_success(json.dumps(body)), restored[1], restored[2])
                     return restored
-            except Exception:
+            except Exception as exc:
+                log_internal_failure(_LOGGER, "restore_helper", exc)
                 message = "Helper restoration was not verified. Inspect configuration recovery before retrying."
                 if rid is None:
                     return _tool_error(message), "invalid_request", "async_restore_version"

@@ -17,6 +17,7 @@ from custom_components.phoenix_mcp.config_recovery import ConfigurationRecovery,
 from custom_components.phoenix_mcp.const import (
     APPROVAL_REASON_FORMAT_INCOMPATIBLE, STORAGE_KEY, STORAGE_VERSION, AUDIT_STORAGE_VERSION, VERSION_STORAGE_VERSION,
 )
+from custom_components.phoenix_mcp.oauth_grants import OAuthGrant, OAuthGrantStore
 from custom_components.phoenix_mcp.version_store import VersionStore
 
 
@@ -232,3 +233,31 @@ def test_an_approval_saved_under_the_old_safety_layer_runs_as_a_guardrail_approv
     # The approve path skips the capability recheck only for the guardrail sentinel.
     assert result["pending_approvals"][0]["cap_name"] == RULE_CONFIRM_CAP
     assert raw["pending_approvals"][0]["tool_name"] == "call_service_mesa_approved"
+
+
+@pytest.mark.parametrize("damaged", [None, 123, ["x"], "é" * 64])
+async def test_a_key_with_a_damaged_hash_matches_nothing_and_breaks_no_lookup(hass, hass_storage, damaged):
+    good = "a" * 64
+
+    def row(key_id, key_hash):
+        return {"id": key_id, "name": f"key_{key_id}", "access_key_hash": key_hash, "created_by": "u",
+                "created_at": "2026-01-01T00:00:00+00:00", "expires_at": None}
+
+    hass_storage[STORAGE_KEY] = {"version": STORAGE_VERSION, "minor_version": 1, "key": STORAGE_KEY, "data": {
+        "access_keys": [row("bad", damaged), row("good", good)], "archived_access_keys": [], "settings": {},
+        "pending_approvals": [], "entity_hints": {}}}
+    store = await AccessKeyStore.async_create(hass)
+    assert store.get_access_key_by_hash("0" * 64) is None
+    found = store.get_access_key_by_hash(good)
+    assert found is not None and found.id == "good"
+
+
+def test_a_sign_in_with_a_damaged_hash_breaks_no_token_lookup():
+    damaged = "é" * 64
+    grants = OAuthGrantStore()
+    grants._grants = {"g": OAuthGrant.from_dict({
+        "id": "g", "access_key_id": "k", "generation": 0, "client_id": "https://app.example/c",
+        "created_at": "2026-01-01T00:00:00+00:00", "refresh_hashes": [damaged],
+        "access_tokens": [{"hash": damaged, "until": "2099-01-01T00:00:00+00:00"}]})}
+    assert grants.find_access_token("0" * 64) is None
+    assert grants.grant_for_refresh("phxr_" + "0" * 64) is None

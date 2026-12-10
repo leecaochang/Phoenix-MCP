@@ -1586,6 +1586,21 @@ HOME_COMPANION_CONTEXT_PATTERNS = MappingProxyType({
     'ja': r'それら|あれら|それ|あれ|これ|前の',
     'ko': r'그것|이것|저것|이전',
 })
+# Of those words, the ones another shipped language uses as an article, a preposition or a
+# possessive ("set the lamp to 21", "apaga la luz de la cocina"). Outside the language the
+# request declares they count only where a pronoun stands: at the end, or before one of the
+# words below, as in "mach das aus". The articles count nowhere else, in their own language too.
+HOME_COMPANION_ARTICLE_CONTEXT_WORDS = frozenset({"de", "den", "det", "dem", "das"})
+HOME_COMPANION_SHARED_CONTEXT_WORDS = HOME_COMPANION_ARTICLE_CONTEXT_WORDS | frozenset({
+    "to", "te", "es", "die", "dit", "se", "ne", "tuo", "quelle",
+})
+HOME_COMPANION_AFTER_PRONOUN_WORDS = frozenset({
+    "aus", "an", "ein", "ab", "auf", "zu", "hoch", "runter", "herunter", "heller", "dunkler", "lauter", "leiser",
+    "wärmer", "kälter", "wieder", "bitte", "jetzt",
+    "uit", "aan", "op", "neer", "dicht", "hoger", "lager", "harder", "zachter", "warmer", "kouder", "weer", "nu",
+    "av", "på", "upp", "ner", "varmare", "kallare", "igen", "tack", "af", "til", "fra", "ned", "varmere", "koldere",
+    "opp", "kaldere", "igjen", "nå", "takk", "där", "här", "der", "her", "pois", "päälle", "kiinni", "auki",
+})
 HOME_COMPANION_TYPO_MIN_LENGTH = 5
 HOME_COMPANION_GENERIC_TARGET_WORDS = HOME_COMPANION_GROUP_WORDS | frozenset({
     "climate", "thermostat", "cover", "blind", "shade", "valve", "media", "player", "speaker", "vacuum",

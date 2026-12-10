@@ -243,8 +243,8 @@ def _async_migrate_unique_ids(hass: HomeAssistant, access_keys: list[AccessKeyRe
                 entity_id = registry.async_get_entity_id("sensor", DOMAIN, legacy)
                 if entity_id is not None and registry.async_get_entity_id("sensor", DOMAIN, current) is None:
                     registry.async_update_entity(entity_id, new_unique_id=current)
-            except Exception:  # Independent telemetry rows must still initialize.
-                _LOGGER.warning("Phoenix MCP: sensor identity migration failed for %s", sensor_type)
+            except Exception as exc:  # Independent telemetry rows must still initialize.
+                _LOGGER.warning("Phoenix MCP: sensor identity migration failed for %s (%s)", sensor_type, type(exc).__name__)
 
 
 async def async_setup_entry(

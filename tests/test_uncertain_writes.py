@@ -387,3 +387,35 @@ async def test_a_restart_whose_outcome_is_lost_is_uncertain_only_once_it_may_hav
     with patch.object(data.config_recovery, "begin", AsyncMock(side_effect=ConfigurationRecoveryError("Busy."))):
         result, _, _ = await _call_tool("restart_ha", {}, key, hass, data)
     assert not isinstance(result, UncertainOutcome) and _status(result) == "not_applied"
+
+
+async def test_a_restart_that_ends_unknown_says_in_the_log_what_failed(hass, caplog):
+    """The agent is told only that the outcome is unknown, so the log is where the cause has to be."""
+    from custom_components.phoenix_mcp.tools.restore import _restore_access_key
+    from custom_components.phoenix_mcp.tools.system import _execute_restart_ha
+
+    async def explode(_call):
+        raise RuntimeError("secret detail")
+
+    hass.services.async_register("homeassistant", "restart", explode)
+    runtime = PhoenixData(store=settings_store(), rate_limiter=MagicMock(), audit=MagicMock())
+    result, _, _ = await _execute_restart_ha({}, _restore_access_key("admin"), hass, runtime)
+    assert json.loads(result["content"][0]["text"])["status"] == "unknown"
+    ours = [record.getMessage() for record in caplog.records if record.name.startswith("custom_components.phoenix_mcp")]
+    assert any("restart_ha" in line and "RuntimeError" in line for line in ours), ours
+    assert not any("secret detail" in line for line in ours)
+
+
+# Handlers that tell the agent an outcome is unknown without a recovery helper that logs for them.
+_READ_BACK_HANDLERS = re.compile(r"except Exception(?: as \w+)?:[^\n]*\n(?P<body>(?:(?!\n\s*(?:except|finally|else)\b).)*?)return _tool_uncertain", re.S)
+
+
+def test_no_unexpected_failure_becomes_an_unknown_outcome_without_a_log_line():
+    quiet = []
+    for path in _sources():
+        text = path.read_text(encoding="utf-8")
+        for match in _READ_BACK_HANDLERS.finditer(text):
+            body = match["body"]
+            if body.count("\n") <= 8 and "log_" not in body and "_LOGGER" not in body:
+                quiet.append(f"{path.name}:{text.count(chr(10), 0, match.start()) + 1}")
+    assert quiet == []

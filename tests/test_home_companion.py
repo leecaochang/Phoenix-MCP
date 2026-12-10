@@ -1433,3 +1433,38 @@ async def test_each_parallel_count_search_names_its_own_source(hass, companion, 
     assert lights > fans, references
     assert (light_source, fan_source) == ({'kind': 'count', 'source': 0}, {'kind': 'count', 'source': 1}), references
     assert str(lights) in report['message'] and 'fan' not in report['message'].lower(), report
+
+
+@pytest.mark.parametrize("language,utterance", [
+    ("en", "Set the thermostat to 21."), ("en", "Set the lamp to on."), ("en", "Turn the thermostat up."),
+    ("de", "Stelle den Thermostat auf 21 Grad."), ("de", "Schalte das Licht aus."), ("de", "Schalte die Lampe ein."),
+    ("nl", "Zet de thermostaat op 21 graden."), ("nl", "Zet de lamp aan."),
+    ("fr", "Baisse la température de la maison."), ("fr", "Éteins la lumière de la cuisine."),
+    ("es", "Apaga la calefacción de la casa."), ("es", "Apaga la luz de la cocina."),
+    ("pt", "Desliga a luz de cozinha."), ("ca", "Apaga el llum de la cuina."), ("it", "Accendi la luce del tuo studio."),
+    ("sv", "Tänd lampan i köket."), ("da", "Tænd lampen i køkkenet."), ("nb", "Slå på lampen på kjøkkenet."),
+    ("pl", "Włącz światło w kuchni."), ("ru", "Включи свет на кухне."), ("fi", "Sytytä keittiön valo."),
+    ("zh-Hans", "打开厨房的灯。"), ("ja", "キッチンの電気をつけて。"), ("ko", "주방 조명을 켜 줘."),
+    # A caller that declares no language, or the wrong one.
+    ("en", "Zet de lamp aan."), ("en", "Schalte den Ventilator ein."), ("en", "Apaga la luz de la cocina."),
+])
+async def test_an_ordinary_request_is_not_read_as_pointing_back(hass, companion, language, utterance):
+    _, access_key, _, _ = companion
+    access_key.cap_physical_control = "allow"
+    eid = "climate.hallway"
+    hass.states.async_set(eid, "heat", {"friendly_name": "Hallway unit", "temperature": 19, "supported_features": 1})
+    access_key.permissions.entities[eid] = PermissionNode("GREEN")
+    ctx = home_companion._turn.set(home_companion.CompanionTurn(access_key.id, request=utterance, language=language))
+    try:
+        assert home_companion.ambiguous_control(access_key, hass, "climate__HassClimateSetTemperature") is False
+    finally:
+        home_companion._turn.reset(ctx)
+
+
+@pytest.mark.parametrize("utterance", [
+    "Mach das aus.", "Schalte es bitte aus.", "Zet dat uit.", "Zet die aan!", "Słabiej, wyłącz to.", "Släck den.",
+    "Slå den av.", "Sluk det der.", "Sammuta se.", "Turn it off.", "Apaga esas.", "Éteins ça.", "关掉那个。",
+])
+@pytest.mark.parametrize("declared", ["en", "fr", "xx"])
+def test_a_pronoun_points_back_whatever_language_is_declared(utterance, declared):
+    assert home_companion.refers_to_context(utterance.casefold(), declared)

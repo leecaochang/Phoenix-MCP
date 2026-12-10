@@ -42,7 +42,7 @@ from ..data import PhoenixData
 from ..tool_contracts import handler_arguments, normalize_tool_args
 from ..tool_input import nested_argument_error
 from ..helpers import log_fail_open
-from ..helpers import content_hash
+from ..helpers import content_hash, log_internal_failure
 from ..tool_input import dict_arg, str_arg
 from ..catalog_text import (
     diff_summary_fields as _summary, version_summary_fields as _version_summary,
@@ -177,7 +177,8 @@ async def _recoverable_dashboard_registry_write(
                     }), "invalid_request", f"dashboard:{dashboard_id}"
                 try:
                     after = await _dashboard_registry_snapshot(hass, dashboard_id)
-                except Exception:  # dispatch may have landed
+                except Exception as exc:  # dispatch may have landed
+                    log_internal_failure(_LOGGER, "dashboard_registry_read_back", exc)
                     await recovery.mark(rid, "unknown")
                     return _tool_uncertain({
                         "status": "unknown", "recovery_id": rid,
