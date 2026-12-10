@@ -17,7 +17,7 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Set
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -112,26 +112,34 @@ def _steps(node: Any) -> list[dict[str, Any]]:
     return found
 
 
-def _describe(items: Any, kind_keys: tuple[str, ...], detail_keys: tuple[str, ...]) -> list[str]:
+def _names_hidden(value: Any, hidden: Set[str]) -> bool:
+    return any(str(item).strip().lower() in hidden for item in _as_list(value))
+
+
+def _describe(items: Any, kind_keys: tuple[str, ...], detail_keys: tuple[str, ...], hidden: Set[str]) -> list[str]:
+    """Each trigger or condition in a few words; one that names an entity in ``hidden`` says only that."""
     out: list[str] = []
     for item in _as_list(items)[:_MAX_WHEN]:
         if not isinstance(item, dict):
             continue
         kind = next((str(item[key]) for key in kind_keys if isinstance(item.get(key), str)), "?")
+        if any(_names_hidden(item.get(key), hidden) for key in detail_keys):
+            out.append(f"{kind} of a hidden entity"[:100])
+            continue
         details = [f"{key} {_scrub(item[key]) if not isinstance(item[key], list) else ', '.join(map(str, item[key][:3]))}"
                    for key in detail_keys if item.get(key) not in (None, "", [])]
         out.append(" ".join([kind, *details])[:100])
     return out
 
 
-def _when(cfg: dict[str, Any]) -> list[str]:
+def _when(cfg: dict[str, Any], hidden: Set[str]) -> list[str]:
     return _describe(cfg.get("triggers", cfg.get("trigger")), ("trigger", "platform"),
-                    ("event", "at", "offset", "entity_id", "to", "from", "above", "below", "hours", "minutes"))
+                    ("event", "at", "offset", "entity_id", "to", "from", "above", "below", "hours", "minutes"), hidden)
 
 
-def _if(cfg: dict[str, Any]) -> list[str]:
+def _if(cfg: dict[str, Any], hidden: Set[str]) -> list[str]:
     return _describe(cfg.get("conditions", cfg.get("condition")), ("condition",),
-                    ("entity_id", "state", "above", "below", "after", "before", "weekday"))
+                    ("entity_id", "state", "above", "below", "after", "before", "weekday"), hidden)
 
 
 class _Walker:
@@ -234,7 +242,8 @@ def _system_calls(steps: list[dict[str, Any]], restart_buttons: Mapping[str, str
 def _read_map(hass: HomeAssistant, enabled: dict[str, str], scene_ids: dict[str, str], names: dict[str, str],
               on_demand_scenes: dict[str, str], on_demand_scripts: dict[str, str],
               system: dict[str, list[str]] | None = None,
-              restart_buttons: Mapping[str, str] | None = None) -> dict[str, list[dict[str, Any]]]:
+              restart_buttons: Mapping[str, str] | None = None,
+              hidden: Set[str] = frozenset()) -> dict[str, list[dict[str, Any]]]:
     """Drivers by entity id: every enabled automation with a config id, then every readable scene and
     script no automation runs, as on demand. Reads YAML, so off the loop."""
     automations, _gaps = _domain_entries(hass, "automation")
@@ -247,8 +256,8 @@ def _read_map(hass: HomeAssistant, enabled: dict[str, str], scene_ids: dict[str,
         if not isinstance(cfg, dict) or str(cfg.get("id", "")) not in enabled:
             continue
         base: dict[str, Any] = {"by": str(cfg.get("alias") or enabled[str(cfg["id"])]),
-                                "holder": f"automation:{cfg['id']}", "when": _when(cfg)}
-        if conditions := _if(cfg):
+                                "holder": f"automation:{cfg['id']}", "when": _when(cfg, hidden)}
+        if conditions := _if(cfg, hidden):
             base["if"] = conditions
         steps = _steps(cfg.get("actions", cfg.get("action")))
         _add(drivers, walker.drivers(steps), base)
@@ -294,8 +303,11 @@ async def control_map(ctx: ScanContext) -> list[dict[str, Any]]:
     restart_buttons = {state.entity_id: state.name for state in hass.states.async_all("button")
                        if state.attributes.get("device_class") == "restart"
                        or _RESTART_WORDS.search(f"{state.entity_id} {state.name}".lower())}
+    # A driver's triggers and conditions can name an entity a guardrail or an exclusion keeps from the review.
+    hidden = {entity_id for entity_id in {*ctx.entities.entities, *hass.states.async_entity_ids()}
+              if entity_id in ctx.prohibited or not ctx.readable(entity_id) or ctx.excluded_entity(entity_id)}
     drivers = await hass.async_add_executor_job(_read_map, hass, enabled, scene_ids, _names(hass),
-                                                on_demand_scenes, on_demand_scripts, system, restart_buttons)
+                                                on_demand_scenes, on_demand_scripts, system, restart_buttons, hidden)
     # Automations that restart or reload part of the system, with when each last ran, for the review.
     ctx.shared["system_automations"] = [
         {"by": state.name, "services": system[str(state.attributes.get("id"))],

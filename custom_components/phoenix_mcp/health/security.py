@@ -913,7 +913,7 @@ async def phoenix(ctx: ScanContext) -> list[Finding]:
 _ADDRESS_KEYS = ("address", "addresses", "proxy_addresses")
 # Findings named by something a person chose: a long-lived token's name, a Phoenix key's name. The
 # name can be a person's ("Anna's laptop"), so a cloud model reads a label in its place.
-_LABELLED_KINDS = {"token": "token", "access_key": "key"}
+_LABELLED_KINDS = {"token": "token", "access_key": "key", "automation": "automation"}
 _LOCAL_SUFFIXES = (".local", ".lan", ".home", ".internal", ".home.arpa")
 _PERSON_KEYS = ("user", "users")
 _RANGE_KEYS = ("networks", "proxies")
@@ -929,6 +929,16 @@ _PLAIN_EVIDENCE = frozenset({
     "config_entries", "commands", "middlewares", "providers", "patched",
     "reason", "removal_record", "alert", "description",
 })
+
+
+def _home_host(value: Any) -> bool:
+    """Whether a host is on the home network, where it names a machine; a public domain is not."""
+    name = str(value or "").lower()
+    try:
+        ipaddress.ip_address(name.strip("[]"))
+    except ValueError:
+        return "." not in name or name.endswith(_LOCAL_SUFFIXES)
+    return not public_address(name.strip("[]"))
 
 
 def masked(finding: dict[str, Any]) -> dict[str, Any]:
@@ -960,15 +970,6 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
         seen = labels.setdefault(kind, {})
         return seen.setdefault(str(name), f"{kind} {len(seen) + 1}")
 
-    def host(value: Any) -> str:
-        # A redirect host on the home network names a machine there; a public app domain stays.
-        name = str(value or "")
-        try:
-            ipaddress.ip_address(name.strip("[]"))
-        except ValueError:
-            return "local host" if "." not in name or name.endswith(_LOCAL_SUFFIXES) else name
-        return name if public_address(name.strip("[]")) else "local host"
-
     out = dict(finding)
     kind = out.get("object_kind")
     if kind == "user":
@@ -976,6 +977,12 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
         out["object_id"] = "user"
     elif kind in _LABELLED_KINDS:
         out["name"] = label(_LABELLED_KINDS[kind], out.get("name"))
+        if kind == "automation":
+            # An automation's ID can be words someone chose, as its name is.
+            out["object_id"] = out["name"]
+    elif kind == FRONTEND_CODE_KIND and _home_host((out.get("evidence") or {}).get("host")):
+        # Code loaded from a machine in the home: its address is in the name and the ID too.
+        out["name"], out["object_id"] = "local code", "local code"
     evidence: dict[str, Any] = {}
     for key, value in (out.get("evidence") or {}).items():
         if key in _ADDRESS_KEYS:
@@ -990,12 +997,13 @@ def masked(finding: dict[str, Any]) -> dict[str, Any]:
                              for item in value]
         elif key == "url":
             # The outside address names the home; remote frontend code is on someone else's server.
-            evidence[key] = value if kind == FRONTEND_CODE_KIND else "outside address"
+            evidence[key] = "outside address" if kind != FRONTEND_CODE_KIND else (
+                "local address" if _home_host((finding.get("evidence") or {}).get("host")) else value)
         elif key == "key":
             # The Phoenix key an OAuth sign-in uses, named by whoever created it.
             evidence[key] = label("key", value)
         elif key == "host":
-            evidence[key] = host(value)
+            evidence[key] = "local host" if _home_host(value) else value
         elif key == "screens" and isinstance(value, list):
             # A wall panel or phone is named for its room or its owner.
             evidence[key] = [label("screen", item) for item in value]

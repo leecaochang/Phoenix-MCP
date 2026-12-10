@@ -121,7 +121,7 @@ def _device_has_battery(ctx: ScanContext, device_id: str) -> bool:
 def _device_battery_level(ctx: ScanContext, device_id: str) -> float | None:
     for entry in ctx.entities.entities.get_entries_for_device_id(device_id):
         if entry.domain == "sensor" and (entry.device_class or entry.original_device_class) == "battery":
-            state = ctx.hass.states.get(entry.entity_id)
+            state = ctx.shown_state(entry.entity_id)
             if state is not None and (level := _float(state.state)) is not None:
                 return level
     return None
@@ -187,6 +187,7 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
         finding = Finding(
             "integrations", f"integration_{kind}", severity, "entry", entry.entry_id,
             entry.title or entry.domain, params=params, since=first.isoformat(), evidence={"reason": reason},
+            agent_hidden=ctx.hidden_entry(entry.entry_id),
         )
         if not found:
             # Its files are missing or unreadable: starting it again cannot help.
@@ -567,7 +568,7 @@ def _battery_type(ctx: ScanContext, device_id: str | None) -> str | None:
         return None
     for entry in ctx.entities.entities.get_entries_for_device_id(device_id):
         if entry.platform == "battery_notes" and "type" in f"{entry.translation_key or ''}{entry.unique_id}":
-            state = ctx.hass.states.get(entry.entity_id)
+            state = ctx.shown_state(entry.entity_id)
             if state is not None and state.state not in (STATE_UNKNOWN, STATE_UNAVAILABLE):
                 return state.state
     return None
@@ -932,6 +933,7 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
             params={"domain": issue.domain, "translation_key": issue.translation_key, "placeholders": placeholders},
             evidence={"description": description} if description else {},
             since=issue.created.isoformat() if issue.created else None,
+            agent_hidden=ctx.hidden_integration(issue.domain) or (owner is not None and ctx.hidden_entry(owner.entry_id)),
             panel={key: value for key, value in (("name", whole_title), ("description", whole_description),
                                                  ("actions", repair_actions(issue.translation_placeholders))) if value},
         )
@@ -1781,7 +1783,8 @@ async def system(ctx: ScanContext) -> list[Finding]:
             state = hass.states.get(entry.entity_id)
             if state is not None and state.state == STATE_ON:
                 findings.append(Finding("system", "under_voltage", "high", "entity", entry.entity_id,
-                                        state.name, manual="device_visit"))
+                                        state.name, manual="device_visit",
+                                        agent_hidden=ctx.shown_state(entry.entity_id) is None))
     if (backups := await _newest_backup(hass)) is not None:
         newest, unreadable = backups
         completed, attempted, destinations, schedule = _automatic_backup_record(hass)

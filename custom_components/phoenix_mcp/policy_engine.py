@@ -389,6 +389,13 @@ def _device_registry_access(device_id: str, device: Any, access_key: AccessKeyRe
             for entity_id in entity_ids
         ):
             return Permission.NO_ACCESS
+        rules = rules_of(hass)
+        if expose is None and entity_ids and rules is not None and rules.restricts() and not any(
+            resolve_registry_access(entity_id, access_key, hass, force_registry_only=device.disabled_by is not None)
+            in (Permission.READ, Permission.WRITE) for entity_id in entity_ids
+        ):
+            # A guardrail hides everything it carries, so the device reads as missing too.
+            return Permission.NO_ACCESS
         return Permission.WRITE
 
     device_chain = device_authority_chain(hass, device_id)
@@ -540,8 +547,17 @@ def resolve_config_entry_registry_access(
         return Permission.NOT_FOUND
     if isinstance(access_key, HealthGrantKey):
         # Every non-Phoenix entry is readable, one with no resources included: failed setups
-        # are what a checkup looks for.
-        return Permission.WRITE if entry_id in access_key.health_scope.write_entries else Permission.READ
+        # are what a checkup looks for. A guardrail still hides an integration from it.
+        granted = Permission.WRITE if entry_id in access_key.health_scope.write_entries else Permission.READ
+        rules = rules_of(hass)
+        if rules is None or not rules.restricts():
+            return granted
+        if not context.entity_ids and not context.device_ids:
+            return _apply_rules(granted, rules, lambda r: r.effective_for_integration(context.entry.domain).mode)
+        readable = (Permission.READ, Permission.WRITE)
+        shown = any(resolve_registry_access(item, access_key, hass) in readable for item in context.entity_ids) or any(
+            resolve_device_registry_access(item, access_key, hass, snapshot=snapshot) in readable for item in context.device_ids)
+        return granted if shown else Permission.NO_ACCESS
     if access_key.pass_through:
         rules = rules_of(hass)
         if not context.entity_ids and not context.device_ids:
@@ -747,16 +763,20 @@ def resolve_statistic_read(statistic_id: Any, access_key: AccessKeyRecord, hass:
     """Read access to one statistic: an entity's follows the entity, an external one its integration.
 
     An external statistic (``domain:name``) is readable when the key reads a config entry of the
-    integration named before the colon; a key that sees what Home Assistant sees, and a Health
-    grant, read every one. Anything else reads as missing. Event loop only.
+    integration named before the colon; a key that sees what Home Assistant sees reads every one, and
+    a Health grant every one of an integration no guardrail hides. Anything else reads as missing.
+    Event loop only.
     """
     if not isinstance(statistic_id, str) or ":" not in statistic_id:
         return resolve_read(statistic_id, access_key, hass)
     domain = statistic_id.split(":", 1)[0]
     if domain == DOMAIN:
         return Permission.NOT_FOUND
-    if isinstance(access_key, HealthGrantKey) or full_pass_through(access_key, hass):
+    if full_pass_through(access_key, hass):
         return Permission.READ
+    if isinstance(access_key, HealthGrantKey):
+        permission = _apply_rules(Permission.READ, rules_of(hass), lambda rules: rules.effective_for_integration(domain).mode)
+        return permission if permission is Permission.READ else Permission.NOT_FOUND
     entries = hass.config_entries.async_entries(domain)
     snapshot = device_registry_snapshot(hass) if entries else None
     if any(resolve_config_entry_registry_access(entry.entry_id, access_key, hass, snapshot=snapshot)

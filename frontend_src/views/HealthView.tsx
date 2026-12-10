@@ -23,7 +23,7 @@ import { EvidenceGrid, sortedBy, type GridCell } from "../components/EvidenceGri
 import { ItemIcon, SubjectIcons } from "../components/HealthSubjectIcon";
 import { LANGUAGES, compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
 import { decimalSeparator, localeClock, localeCount, localePercent, regionName } from "../i18n/format";
-import { SEVERITY_ORDER, useHealth, type HealthState } from "../shell/health";
+import { SEVERITY_ORDER, findingNameForAgent, useHealth, type HealthState } from "../shell/health";
 import { useSettings } from "../shell/settings";
 import { HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
 import { healthDuration } from "../utils/health_duration";
@@ -2493,6 +2493,7 @@ function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], op
       // Agent Chat opens on the request and the approval, as a Follow Up's fix would.
       onSelect: () => void h.queueFix(finding.ref, {
         request: t("common.labelValue", { label: t(direct.label), value: finding.name }),
+        agentRequest: t("common.labelValue", { label: t(direct.label), value: findingNameForAgent(finding) }),
         reply: `${t(direct.explain)} ${t("health.fixChatDecide")}`,
       }) });
   } else if (!finding.agent_hidden) {

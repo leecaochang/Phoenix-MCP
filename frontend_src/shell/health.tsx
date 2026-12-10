@@ -109,6 +109,8 @@ export interface HealthState {
 export interface FixChat {
   request: string;
   reply: string;
+  /** The same request naming the finding as the agent may read it, for the conversation's memory. */
+  agentRequest?: string;
 }
 
 const HealthContext = createContext<HealthState | null>(null);
@@ -129,13 +131,20 @@ const SCAN_REFUSED: ReadonlySet<unknown> = new Set([401, 403, 404, 409]);
 const statusOf = (e: unknown): unknown => (e as { status?: unknown } | null)?.status;
 
 // Findings named by a person or by a name someone chose; the agent reads them by ref, masked for a cloud model.
-const PERSONAL_KINDS = new Set(["user", "token", "access_key", "oauth_grant"]);
+const PERSONAL_KINDS = new Set(["user", "token", "access_key", "oauth_grant", "frontend_code"]);
+
+/** A finding as a message to the agent names it: by ref alone where its name is a person's, or one Phoenix masks. */
+export function findingNameForAgent(finding: HealthFinding): string {
+  // The agent gets the name the scan stored, which keeps private values out; the panel may show more.
+  return PERSONAL_KINDS.has(finding.object_kind) || finding.section === "exposure" ? finding.ref : finding.agent_name ?? finding.name;
+}
 
 /** The prompt Ask Agent sends, naming each finding by ref and, unless the name is personal, by name. */
 export function askAgentText(findings: HealthFinding[]): string {
-  // The agent gets the name the scan stored, which keeps private values out; the panel may show more.
-  const items = findings.map((f) => (PERSONAL_KINDS.has(f.object_kind) ? f.ref
-    : t("health.askItem", { ref: f.ref, name: f.agent_name ?? f.name })));
+  const items = findings.map((f) => {
+    const name = findingNameForAgent(f);
+    return name === f.ref ? f.ref : t("health.askItem", { ref: f.ref, name });
+  });
   return findings.length === 1
     ? t("health.askOne", { item: items[0] })
     : t("health.askMany", { count: findings.length, items: items.join("; ") });
@@ -338,7 +347,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const showInChat = useCallback((grantId: string | null | undefined, approvals: string[], chat?: FixChat) => {
     if (!chat || !grantId || !approvals.length) return;
     window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
-    offerHealthPrompt({ grantId, text: chat.request, fix: { approvals, reply: chat.reply } });
+    offerHealthPrompt({ grantId, text: chat.request, fix: { approvals, reply: chat.reply, agentRequest: chat.agentRequest } });
   }, []);
 
   /** Queue one finding's fix for approval, under live access. */

@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 from custom_components.phoenix_mcp.health import control
 from custom_components.phoenix_mcp.health.context import Coverage
@@ -63,7 +64,7 @@ def _ctx(hass: HomeAssistant, unreadable=(), prohibited=frozenset()):
     covers: dict[str, Coverage] = {}
     skipped: set[str] = set()
     return SimpleNamespace(
-        hass=hass, prohibited=prohibited, shared={},
+        hass=hass, prohibited=prohibited, shared={}, entities=er.async_get(hass),
         readable=lambda entity_id: entity_id not in unreadable,
         excluded_entity=lambda entity_id: entity_id == "light.excluded",
         area_name=lambda entity_id: "Garden" if entity_id.startswith("light.") else None,

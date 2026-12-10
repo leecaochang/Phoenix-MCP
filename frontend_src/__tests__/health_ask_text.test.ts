@@ -4,7 +4,7 @@
  * reaches a cloud model in the prompt; the agent reads that finding masked through its tool.
  */
 import { describe, expect, it } from "vitest";
-import { askAgentText } from "../shell/health";
+import { askAgentText, findingNameForAgent } from "../shell/health";
 import type { HealthFinding } from "../types";
 
 const finding = (ref: string, object_kind: string, name: string) => ({ ref, object_kind, name, section: "signin" }) as unknown as HealthFinding;
@@ -29,5 +29,12 @@ describe("askAgentText", () => {
     const text = askAgentText([shown]);
     expect(text).toContain("<redacted-path>");
     expect(text).not.toContain("/config/www");
+  });
+
+  it("names an automation, or code from a machine in the home, by ref as the agent reads it", () => {
+    const open = { ...finding("hf_hook", "automation", "Anna's garage door"), section: "exposure" } as HealthFinding;
+    expect(findingNameForAgent(open)).toBe("hf_hook");
+    expect(findingNameForAgent(finding("hf_code", "frontend_code", "192.168.1.50/card.js"))).toBe("hf_code");
+    expect(findingNameForAgent({ ...finding("hf_auto", "automation", "Night"), section: "automations" } as HealthFinding)).toBe("Night");
   });
 });

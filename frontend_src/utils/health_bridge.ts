@@ -26,6 +26,8 @@ export function isHealthGrantId(id: unknown): id is string {
 export interface HealthFixDetail {
   approvals: string[];
   reply: string;
+  /** The request as a later message carries it to the model, where what the chat shows holds a personal name. */
+  agentRequest?: string;
   /** The fix was not queued: why, in the reader's language. The chat shows it as an error, never as a reply. */
   error?: string;
 }

@@ -152,6 +152,21 @@ describe("Agent Chat Health mode", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "Approve" })).toBeNull());
   });
 
+  it("carries a ready fix to the model by the name the agent may read, not the one the chat shows", async () => {
+    getApproval.mockResolvedValue({ id: "appr_fix", access_key_id: "health_abc", tool_name: "fix_security_finding", status: "pending",
+      diff: { kind: "system_action" } });
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Delete Token: Anna's laptop",
+      fix: { approvals: ["appr_fix"], reply: "Decide below.", agentRequest: "Delete Token: hf_token" } }));
+    await waitFor(() => expect(screen.getByText("Delete Token: Anna's laptop")).toBeInTheDocument());
+    type("What next?");
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+    const sent = JSON.stringify(agentCliChat.mock.calls[0][0]);
+    expect(sent).toContain("hf_token");
+    expect(sent).not.toContain("Anna");
+  });
+
   it("offers the restart a ready fix left pending, as one more card, once the fix is approved", async () => {
     const records: Record<string, unknown> = {
       appr_fix: { id: "appr_fix", access_key_id: "health_abc", tool_name: "fix_security_finding", status: "pending", diff: { kind: "config_diff" } },

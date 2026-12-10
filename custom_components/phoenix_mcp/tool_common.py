@@ -34,6 +34,7 @@ from .const import (
     APPROVAL_REVIEWED_HASH_KEY,
     DOMAIN,
     DOMAIN_IMPORTANT_ATTRIBUTES,
+    HEALTH_SECURITY_FIX_TOOL,
     LEAN_ALWAYS_ATTRS,
     MAX_DIFF_INLINE_BYTES,
     MAX_FILE_BYTES,
@@ -56,7 +57,9 @@ from .catalog_text import version_summary_fields as _version_summary
 from .approvals import DiffSource, _resolve_diff, async_evaluate_capability
 from .access_key_store import AccessKeyRecord
 from .schema_compat import schema_engine
-from .request_authority import AuthorityChangedError, _approved_exec_ctx, check_request_authority, mark_dispatch_started
+from .request_authority import (
+    AuthorityChangedError, _approved_exec_ctx, acting_model_outside_home, check_request_authority, mark_dispatch_started,
+)
 from .yaml_includes import MSG_CHANGED_SINCE_REVIEW, MSG_UNBOUND_REVIEW, REVIEWED_ABSENT
 
 if TYPE_CHECKING:
@@ -340,7 +343,12 @@ def _review_outline(approval: Any, *, decided: bool = False) -> dict:
         cap = getattr(approval, "cap_name", "")
         reason = (f"This access key's {cap} capability is set to Confirm."
                   if isinstance(cap, str) and cap.startswith("cap_") else "Phoenix MCP requires approval for this action.")
-    outline: dict[str, Any] = {"summary": diff.get("summary") if isinstance(diff.get("summary"), str) else None,
+    summary = diff.get("summary") if isinstance(diff.get("summary"), str) else None
+    if getattr(approval, "tool_name", None) == HEALTH_SECURITY_FIX_TOOL and acting_model_outside_home():
+        # The page names a key, token or app as its owner did; a cloud model knows it by the finding's target.
+        args = approval.args if isinstance(approval.args, dict) else {}
+        summary = f"{args.get('action')}: {args.get('target')}"
+    outline: dict[str, Any] = {"summary": summary,
                                "why_approval": reason}
     sections = [text for key, text in _REVIEW_SECTIONS.items() if key in preview]
     if sections:

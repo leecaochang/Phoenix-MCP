@@ -102,7 +102,8 @@ def test_only_language_codes_reach_the_translation_loader(value, valid):
 def _ctx(hass: HomeAssistant) -> SimpleNamespace:
     covers: dict[str, Coverage] = {}
     return SimpleNamespace(hass=hass, now=utcnow(), key=_key(), settings=HealthSettings(),
-                           cover=lambda name: covers.setdefault(name, Coverage()), excluded_integration=lambda domain: False)
+                           cover=lambda name: covers.setdefault(name, Coverage()), excluded_integration=lambda domain: False,
+                           hidden_integration=lambda _domain: False, hidden_entry=lambda _entry: False)
 
 
 async def test_health_names_a_repair_by_its_title_and_shows_its_description(hass: HomeAssistant):

@@ -44,6 +44,7 @@ def _ctx(hass: HomeAssistant, settings: HealthSettings | None = None,
     return SimpleNamespace(hass=hass, now=utcnow(), key=_key(), settings=settings or HealthSettings(), covers=covers,
                            cover=lambda name: covers.setdefault(name, Coverage()),
                            excluded_integration=lambda domain: domain in excluded, skip_excluded=skipped.append,
+                           hidden_integration=lambda _domain: False, hidden_entry=lambda _entry: False,
                            skipped=skipped)
 
 

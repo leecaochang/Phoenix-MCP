@@ -62,7 +62,7 @@ from ..policy_engine import (
     is_credential_key, physical_gate_applies, scrub_sensitive_attributes,
 )
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary
-from ..access_key_store import AccessKeyRecord
+from ..access_key_store import AccessKeyRecord, is_health
 from .. import yaml_includes
 from .discovery import _registry_relationship_preview, async_config_warnings
 
@@ -86,6 +86,10 @@ async def _finish_entity_write(
         "write_success": True, f"{domain}_id": storage_id, "config": config,
         "reload_status": "completed",
     }
+    if is_health(access_key):
+        # A Health fix is built from the stored configuration, not by the agent, which may run on a cloud
+        # model: a webhook ID in it is the administrator's alone.
+        del body["config"]
     check_request_authority()
     try:
         await hass.services.async_call(domain, "reload", blocking=True)

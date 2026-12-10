@@ -19,8 +19,10 @@ from homeassistant.helpers import entity_registry as er
 
 from .. import yaml_includes
 from ..access_key_store import HealthGrantKey
-from ..policy_engine import Permission, device_config_entry_ids, resolve
+from ..const import RULE_HIDE
+from ..policy_engine import Permission, device_config_entry_ids, resolve, resolve_config_entry_registry_access
 from ..request_authority import RequestAuthority, request_authority
+from ..rules import rules_of
 from .store import HealthSettings
 
 _READABLE = (Permission.READ, Permission.WRITE)
@@ -81,6 +83,21 @@ class ScanContext:
         if (known := self._readable.get(entity_id)) is None:
             known = self._readable[entity_id] = resolve(entity_id, self.key, self.hass) in _READABLE
         return known
+
+    def hidden_entry(self, entry_id: str) -> bool:
+        """Whether a guardrail hides a config entry, so its finding is the administrator's alone."""
+        return resolve_config_entry_registry_access(entry_id, self.key, self.hass) not in _READABLE
+
+    def hidden_integration(self, domain: str) -> bool:
+        """Whether the guardrail on an integration hides it, for a finding no config entry carries."""
+        rules = rules_of(self.hass)
+        return rules is not None and rules.effective_for_integration(domain).mode == RULE_HIDE
+
+    def shown_state(self, entity_id: str) -> State | None:
+        """An entity's state, or None when the Health agent may not read it."""
+        if entity_id in self.prohibited or not self.readable(entity_id):
+            return None
+        return self.hass.states.get(entity_id)
 
     def excluded_entity(self, entity_id: str) -> bool:
         """Whether an exclusion rule covers this entity, its device, area, labels or integration."""

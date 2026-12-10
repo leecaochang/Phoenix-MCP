@@ -2041,7 +2041,7 @@ export function AgentCliWindow({
     const ts = Date.now();
     setTurns((prev) => [...prev, {
       entries: [{ kind: "user", text: request, ts }, { kind: "assistant", text: reply, thinking: "", ts }, ...cards],
-      messages: [{ role: "user", content: request }, { role: "assistant", content: reply }],
+      messages: [{ role: "user", content: fix.agentRequest ?? request }, { role: "assistant", content: reply }],
     }]);
     announce(t("agentchat.announceApproval", { name: (cards[0] as Extract<ChatEntry, { kind: "approval" }>).toolName }));
   }, [announce]);
