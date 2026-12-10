@@ -153,7 +153,9 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents read, create, edit, and delete the automations and scripts that Home Assistant's own editor manages. On {{label:caps.modeConfirm}}, the approval shows the new configuration, or the before and after of an edit. Every change is recorded in [{{label:shell.tabChanges}}](guide:topic.configurationHistory).
 
-An automation runs as Home Assistant, not as the agent. Neither the key's tree nor guardrails limit its actions. An agent that can write automations or scripts can therefore control devices indirectly. To review each change, use {{label:caps.modeConfirm}}.
+An automation runs with Home Assistant's access, not the agent's, so the [{{label:accessKeys.permissionsTree}}](guide:window.permissions) doesn't limit what it does. An agent that can write automations or scripts can therefore control devices indirectly.
+
+[Guardrails](guide:window.guardrails#which-rule) apply when an agent saves or starts an automation, but not when the automation's own trigger runs it. To review each change, set the capability to {{label:caps.modeConfirm}}.
 
 - Phoenix changes only the automations and scripts that Home Assistant's editor manages, and refuses ones written by hand elsewhere in YAML.
 - In [Phoenix MCP Pro](guide:topic.pro), a key with {{label:caps.cap_yaml_write.label}} can also change automations, scripts, and scenes in files that `configuration.yaml` includes. Automations, scripts, and scenes in a package, or written directly in `configuration.yaml`, stay read-only.
@@ -322,7 +324,7 @@ Changing device files needs Phoenix MCP Pro, {{label:caps.cap_esphome_write.labe
 
 `set_esphome_secret` adds a value to the ESPHome `secrets.yaml`, or replaces one. The agent gives the name, and you enter the value when you approve. The request always waits for you, even when the capability is set to {{label:caps.modeAllow}}.
 
-Compiling, cleaning, and memory analysis need {{label:perms.levelWrite}} on the device. Installing firmware needs {{label:caps.cap_esphome_flash.label}}, {{label:caps.cap_esphome_yaml.label}}, and {{label:perms.levelWrite}} on the device. Guardrails also check firmware installs.
+Compiling, cleaning, analyzing memory, and stopping a job need {{label:perms.levelWrite}} on the device. Installing firmware needs {{label:caps.cap_esphome_flash.label}}, {{label:caps.cap_esphome_yaml.label}}, and {{label:perms.levelWrite}} on the device. Guardrails also check firmware installs.
 
 Allowed by: [{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml), [{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)
 

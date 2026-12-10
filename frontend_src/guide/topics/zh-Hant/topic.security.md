@@ -12,7 +12,7 @@ Phoenix 只給每個 AI 智慧體你允許的內容，並隱藏它能辨識出�
 - 應用程式必須在 Authorization 標頭中傳送金鑰。放在網址中的金鑰會被拒絕。
 - MCP 連線會拒絕來自 Home Assistant 之外頁面的瀏覽器請求，因此惡意網站無法透過你的瀏覽器存取它。
 - 已撤銷或已過期的金鑰會立即失效。已在執行的請求會在下一次檢查時停止。{{label:agentchat.title}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}會在每次向 AI 模型發出請求前檢查金鑰。
-- 金鑰過期時，Phoenix 會解除它與{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}的關聯。
+- 金鑰過期時，Phoenix 會解除它與{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}的關聯。
 - 應用程式使用未知、已撤銷或已過期的金鑰時，Home Assistant 日誌會記下來源位址。這樣你就能找到仍在使用舊金鑰的應用程式。
 - 透過 OAuth 登入的應用程式會取得只對 Phoenix 有效的權杖，僅用於管理員核准的那一個金鑰。Home Assistant 自己的登入權杖永遠無法用作存取金鑰。
 - 只在登入是你自己剛剛發起時才核准。有人可能會把他們自己應用程式的登入連結傳給你；如果你核准，他們的應用程式就能使用該金鑰。
@@ -100,7 +100,7 @@ Phoenix 在 Home Assistant 內執行，但你的 AI 模型不一定如此。Phoe
 
 登入 ollama.com 的 Ollama 伺服器還能執行雲端模型，它們的名稱以 `cloud` 結尾。這些模型的請求會離開你的家。Phoenix 不會自行把本機帳戶切換到雲端模型，但會使用你選擇的雲端模型。在伺服器上設定 `OLLAMA_NO_CLOUD=1` 可關閉它們。
 
-與任何雲端模型一樣，{{label:settings.healthLabel}}會對這些模型以及位於公用 IP 位址的本機伺服器隱藏名稱和位址。
+與任何雲端模型一樣，這些模型看不到安全檢查發現中的 IP 位址，也看不到人員、存取金鑰、權杖和自動化的名稱。對位於公用 IP 位址的本機伺服器，{{label:settings.healthLabel}}同樣會隱藏這些內容。檔案名稱和應用程式名稱仍然可見。
 
 Phoenix 依你提供的位址存取本機 Ollama 伺服器或 OpenAI 相容伺服器，並且不向 Ollama 傳送密碼。使用一般 HTTP 時，網路中任何能攔截這些流量的人都能讀取你的家庭資料並偽造模型的回覆。
 

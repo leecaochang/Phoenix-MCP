@@ -7308,7 +7308,7 @@
   },
   {
    "name": "remove_integration",
-   "description": "Permanently remove a Home Assistant config entry through ConfigEntries.async_remove. Requires complete WRITE coverage and one merged capability and guardrail approval when confirmation applies. The preview reports affected resources, consumers, shared ownership, Phoenix identity references, and guardrails. Phoenix never manually deletes registry records. Generic removal records are not restorable; qualified Template sensor/binary-sensor snapshots support HA-admin recovery.",
+   "description": "Permanently remove a Home Assistant config entry through ConfigEntries.async_remove. Requires complete WRITE coverage and one merged capability and guardrail approval when confirmation applies. The preview reports affected resources, consumers, shared ownership, Phoenix identity references, and guardrails. Phoenix never manually deletes registry records. Generic removal records are not restorable; an administrator can recover most Template helpers.",
    "inputSchema": {
     "type": "object",
     "properties": {

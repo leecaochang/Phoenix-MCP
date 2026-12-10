@@ -23,7 +23,7 @@ Agents send MCP requests to `POST /api/phoenix-mcp`, close legacy sessions with 
 
 ## Sending the key {#bearer}
 
-Send the key in the `Authorization` header as `Bearer phx_...`. The key is `phx_` followed by 64 characters. Never put it in the URL: a `token` or `access_token` query parameter is refused even when the header is right.
+Send the key in the `Authorization` header as `Bearer phx_...`. The key is `phx_` followed by 64 characters. Never put it in the URL. Phoenix refuses a `token` or `access_token` query parameter, or any other parameter that holds a key or an OAuth token, even if the header is right.
 
 An app that signed in with OAuth sends its access token the same way, as `Bearer phxo_...`. The token stands for the key that the sign-in was approved for. Every key check in this section applies to that key.
 
@@ -103,6 +103,8 @@ Desktop and command-line apps don't send `Origin`, so this check doesn't affect 
 | 200 | JSON-RPC error `-32601` | Legacy: the method doesn't exist. |
 | 404 | Error | `2026-07-28`: the method doesn't exist. |
 | 400 | JSON-RPC error `-32600` | A batch under `2026-07-28`, a legacy batch that's too big or empty, or a legacy batch with no request where a message was refused. |
+| 400 | None | A request has no `id`. |
+| 400 | JSON-RPC error `-32020` or `-32600` | The request repeats a protocol header or the session header. `2026-07-28` answers `-32020`, and legacy answers `-32600`. |
 | 413 | `request_too_large` | The body is over 1 MiB. |
 | 400 | `invalid_request` | The body can't be read, or hasn't finished arriving after 30 seconds. |
 | 403 | `forbidden` | The `Origin` isn't allowed. |
@@ -138,8 +140,9 @@ When the key's own sessions are all busy, `Retry-After` is 5 seconds. Otherwise 
 
 | Status | `error` | When |
 |---|---|---|
-| 400 | `invalid_request` | The `Mcp-Session-Id` header is missing. |
+| 400 | `invalid_request` | The `Mcp-Session-Id` header is missing or repeated. |
 | 404 | `not_found` | The session doesn't exist, has expired, or belongs to another key. |
+| 405 | None | The request names protocol revision `2026-07-28`, which has no sessions. |
 
 ### The requesting device {#device}
 

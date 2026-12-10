@@ -5,7 +5,7 @@
 
 ## {{label:health.sectionUpdates}} {#updates}
 
-掃描時，無論是否設定了決策帳戶，Phoenix 都會向 Home Assistant 取得每個待處理更新的版本資訊。Home Assistant 可能會從更新的來源（例如 GitHub）下載這些資訊。
+掃描時，無論是否設定了決策帳戶，Phoenix 都會向 Home Assistant 取得最多 20 個待處理更新的版本資訊。Home Assistant 可能會從更新的來源（例如 GitHub）下載這些資訊。
 
 設定了[決策帳戶](guide:window.settingsProviders#decision-provider)時，Phoenix 會把版本資訊傳送給它，並把可能造成破壞的更新列為「{{label:health.severityHigh}}」。如果 Phoenix 無法讀取某個更新的版本資訊（例如{{label:health.sectionOutside}}關閉時的 Home Assistant Core），該發現會說明這一點。請在安裝更新前自行閱讀版本資訊。
 

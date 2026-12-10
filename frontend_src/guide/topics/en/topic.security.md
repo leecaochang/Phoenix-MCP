@@ -12,7 +12,7 @@ Each app connects with its own access key. Phoenix stores only a hash of it, so 
 - An app must send the key in its Authorization header. Phoenix refuses a key placed in a web address.
 - The MCP connection refuses a browser request from a page outside Home Assistant, so a malicious website can't reach it through your browser.
 - A revoked or expired key stops working straight away. Requests already running stop at their next check. {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}} check the key before every request to the AI model.
-- When a key expires, Phoenix unlinks it from the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiDecisionsHeading}}, and {{label:settings.assistCard}}.
+- When a key expires, Phoenix unlinks it from the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, {{label:settings.aiDecisionsHeading}}, and {{label:settings.assistCard}}.
 - When an app tries an unknown, revoked, or expired key, Home Assistant's log names the address it came from. Use that address to find an app still holding an old key.
 - An app that signs in with OAuth gets a token that works only with Phoenix, for the one key an administrator approved. Home Assistant's own sign-in tokens never work as an access key.
 - Approve a sign-in only if you started it yourself just now. Someone could send you a sign-in link for their own app, and if you approve it, their app can use the key.
@@ -100,7 +100,7 @@ To keep everything at home, use a local model on Ollama or another local server,
 
 An Ollama server signed in to ollama.com can also run cloud models, whose names end in `cloud`. Requests to those models leave your home. Phoenix never switches a local account to one by itself, but it uses one if you select it. To turn them off, set `OLLAMA_NO_CLOUD=1` on the server.
 
-The {{label:settings.healthLabel}} hides names and addresses from these models, as it does from any cloud model. It also hides them from a local server at a public IP address.
+In Security Checkup findings, the {{label:settings.healthLabel}} hides IP addresses and the names of people, access keys, tokens, and automations from these models, as it does from any cloud model. It also hides them from a local server whose IP address is public. File names and app names stay visible.
 
 Phoenix connects to a local Ollama or OpenAI-compatible server at the address you give. It doesn't send Ollama a password. Over plain HTTP, anyone on your network who can intercept that traffic can read your home data and fake the model's replies.
 

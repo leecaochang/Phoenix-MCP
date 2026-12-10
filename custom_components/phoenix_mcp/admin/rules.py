@@ -109,7 +109,7 @@ class PhoenixAdminRuleView(PhoenixView):
         if isinstance(body, web.Response):
             return body
         mode = body.get("mode")
-        if mode not in RULE_MODES:
+        if not isinstance(mode, str) or mode not in RULE_MODES:
             return _err("invalid_request", "Choose Allow, Confirm, Read-Only or Hide.", 400, rid, key="ruleModeInvalid")
         return await self._change(request, rid, level, key, mode)
 

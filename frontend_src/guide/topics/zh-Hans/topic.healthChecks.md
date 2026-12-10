@@ -5,7 +5,7 @@
 
 ## {{label:health.sectionUpdates}} {#updates}
 
-扫描时，无论是否设置了决策账户，Phoenix 都会向 Home Assistant 获取每个待处理更新的发行说明。Home Assistant 可能会从更新的来源（例如 GitHub）下载这些说明。
+扫描时，无论是否设置了决策账户，Phoenix 都会向 Home Assistant 获取最多 20 个待处理更新的发行说明。Home Assistant 可能会从更新的来源（例如 GitHub）下载这些说明。
 
 设置了[决策账户](guide:window.settingsProviders#decision-provider)时，Phoenix 会把发行说明发送给它，并把可能造成破坏的更新列为“{{label:health.severityHigh}}”。如果 Phoenix 无法读取某个更新的发行说明（例如关闭“{{label:health.sectionOutside}}”时的 Home Assistant Core），发现会说明这一点。请在安装更新前自己阅读发行说明。
 

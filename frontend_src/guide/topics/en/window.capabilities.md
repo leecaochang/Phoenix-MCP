@@ -113,7 +113,7 @@ Pass-through doesn't allow any of these, so each keeps the mode you set.
 
 Reads, creates, edits, and deletes automations. The [{{label:accessKeys.permissionsTree}}](guide:window.permissions) doesn't limit them, so an automation can act on entities the key can't reach.
 
-[Guardrails](guide:window.guardrails#which-rule) still apply when an agent saves an automation. Phoenix refuses a call to an entity set to {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, and holds a call to an entity set to {{label:rules.modeConfirm}} for your approval. A read returns the automation as written, so it can name an entity the key can't see.
+[Guardrails](guide:window.guardrails#which-rule) still apply when an agent saves or starts an automation. Phoenix refuses an automation that acts on an entity set to {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}. If it acts on one set to {{label:rules.modeConfirm}}, it waits for your approval. An agent reads an automation as written, so the text can name an entity the key can't see.
 
 Even on {{label:caps.modeAllow}}, [some additions need your approval](guide:topic.approvalOnAllow#automations), such as a blueprint or a call that runs code on the host.
 
@@ -259,7 +259,9 @@ Reads Home Assistant's YAML configuration files and runs its reload actions. It 
 
 Creates and replaces text files in the www, themes, and custom_templates folders. Anyone can open files in www without signing in, and a script written there runs in any browser that loads it. [{{label:personas.home_admin.label}} and {{label:personas.dashboard_designer.label}}](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}.
 
-In these folders, Phoenix refuses a write that adds a tag such as `!secret` to a YAML file or to any file that `configuration.yaml` loads. A theme that refers to a secret sends its value to everyone who signs in.
+Phoenix refuses to change a file in these folders that `configuration.yaml` loads, unless it's a theme. To change such a file, the agent needs {{label:caps.cap_yaml_write.label}}.
+
+Phoenix also refuses a write that adds a tag such as `!secret` to a YAML file. A theme that refers to a secret sends its value to everyone who signs in.
 
 {{tools:cap_file_write}}
 
@@ -267,7 +269,14 @@ In these folders, Phoenix refuses a write that adds a tag such as `!secret` to a
 
 Rewrites a YAML file, or changes one key in it. The agent also needs {{label:caps.cap_yaml_edit.label}}, because it reads a file before changing it. [{{label:personas.automation_builder.label}}, {{label:personas.power_user.label}}, and {{label:personas.home_admin.label}}](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}.
 
-Phoenix refuses changes to the sign-in and multi-factor settings, packages, extra frontend modules, and YAML dashboard resources. Under `http:`, it refuses changes to the proxy, cross-origin, and IP ban settings.
+Phoenix refuses changes to these settings:
+
+- Sign-in and multi-factor settings
+- Packages
+- The folders that actions can read and write, and media folders
+- Extra frontend modules
+- YAML dashboards and their resources
+- Under `http:`, the proxy, cross-origin, and IP ban settings
 
 A change to an automation, script, or scene also needs the matching capability: {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}}. An intent script needs {{label:caps.cap_script_write.label}}, and a template that runs an action needs {{label:caps.cap_automation_write.label}}. Phoenix applies the same checks as the automation, script, and scene tools. If {{label:caps.cap_yaml_write.label}} or that capability is {{label:caps.modeConfirm}}, the change waits for your approval.
 

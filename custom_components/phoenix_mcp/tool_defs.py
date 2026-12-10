@@ -3762,7 +3762,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "complete WRITE coverage and one merged capability and guardrail approval when confirmation applies. The "
             "preview reports affected resources, consumers, shared ownership, Phoenix identity references, and "
             "guardrails. Phoenix never manually deletes registry records. Generic removal records are not "
-            "restorable; qualified Template sensor/binary-sensor snapshots support HA-admin recovery."
+            "restorable; an administrator can recover most Template helpers."
         ),
         "cap": "cap_integration_write",
         "inputSchema": {

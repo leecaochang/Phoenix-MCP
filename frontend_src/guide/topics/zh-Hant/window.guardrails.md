@@ -29,9 +29,15 @@
 
 每一層都沒有護欄的實體，一律允許。
 
-智慧體啟動場景、腳本或自動化時，Phoenix 會檢查該項目本身的護欄，以及它的步驟所呼叫實體的護欄。其中任何一個設為{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒絕啟動；任何一個設為{{label:rules.modeConfirm}}，Phoenix 就等你核准。智慧體變更或刪除該項時，它本身的護欄同樣適用。
+智慧體啟動場景、腳本或自動化時，Phoenix 會檢查該項目本身的護欄，以及它的步驟所操作對象的護欄。這些步驟啟動的腳本和場景也會檢查。
 
-智慧體儲存腳本或自動化時，Phoenix 會以同樣的方式檢查護欄。執行時才決定目標的呼叫，Phoenix 無法檢查。儲存含有這類呼叫的腳本或自動化，一律需要你的核准。
+其中任何一個設為{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒絕啟動。任何一個設為{{label:rules.modeConfirm}}，或 Phoenix 讀不到步驟時，啟動會等待你核准。智慧體變更或刪除該項目時，適用它本身的護欄。
+
+智慧體儲存腳本或自動化時，Phoenix 會以同樣的方式檢查它的步驟。
+
+如果目標是範本或 `all`，Home Assistant 要到動作執行時才確定目標，Phoenix 無法檢查。智慧體儲存時，新增或變更這類動作需要你的核准。智慧體之後啟動該項目時，Phoenix 不會再檢查這個目標。
+
+觸發條件或排程執行自動化時沒有智慧體參與，因此護欄不適用。
 
 例如，把「車庫」分區設為{{label:rules.modeConfirm}}，把車庫燈設為{{label:rules.modeAllow}}。這樣智慧體對車庫裡除了那盞燈以外的所有東西，都需要你的核准。
 

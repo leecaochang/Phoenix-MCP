@@ -352,6 +352,8 @@ async def test_admin_names_an_area_and_an_integration_a_rule_holds_though_no_ent
     ("entities", "not-an-entity", {"mode": "hide"}, "badEntityId"),
     ("domains", "light", {"mode": "prohibited"}, "ruleModeInvalid"),
     ("domains", "light", {}, "ruleModeInvalid"),
+    ("domains", "light", {"mode": ["hide"]}, "ruleModeInvalid"),
+    ("domains", "light", {"mode": {"a": 1}}, "ruleModeInvalid"),
 ])
 async def test_admin_refuses_an_unknown_level_id_or_mode(hass: HomeAssistant, level: str, key: str,
                                                          body: dict, error: str) -> None:

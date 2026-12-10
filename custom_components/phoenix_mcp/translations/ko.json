@@ -43,7 +43,7 @@
   "issues": {
     "marketplace_owns_folder": {
       "title": "다음 Marketplace 업데이트가 Phoenix MCP Pro를 대체합니다",
-      "description": "Marketplace에 Phoenix MCP(Marketplace 에디션)가 아직 설치된 것으로 표시됩니다. Phoenix MCP Pro를 유지하려면 Marketplace에서 Phoenix MCP를 제거하되 설정 > 기기 및 서비스의 통합은 삭제하지 마세요. 그런 다음 Phoenix MCP Pro 저장소를 추가해 설치하고 Home Assistant를 다시 시작하세요. 액세스 키, 설정, 기록은 그대로 유지됩니다."
+      "description": "Marketplace에 Phoenix MCP(Marketplace 에디션)가 아직 설치된 것으로 표시됩니다. Phoenix MCP Pro를 유지하려면 설정 > 기기 및 서비스에서 Phoenix MCP 통합 구성 요소를 삭제한 다음 Marketplace에서 Phoenix MCP를 제거하세요. Phoenix MCP Pro 저장소를 추가해 설치하고 Home Assistant를 다시 시작한 후 통합 구성 요소를 다시 추가하세요. 통합 구성 요소를 삭제하면 액세스 키가 취소되고 AI 계정이 제거됩니다. 가드레일, 설정, 기록은 유지됩니다."
     }
   }
 }

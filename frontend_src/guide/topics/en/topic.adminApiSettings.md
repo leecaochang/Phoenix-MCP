@@ -197,6 +197,7 @@ The response is `204` with no body.
 | 400 | `invalid_request` | `adminError.wipeConfirmationRequired` | `confirm` isn't exactly `"WIPE"`. |
 | 409 | `conflict` | `adminError.approvalWipeInProgress` | An approval is running. Wait for it to finish. Only with `wipe_core`. |
 | 409 | `conflict` | `adminError.approvalWipeExecutionUncertain` | An approval might have applied without reporting back. Check its result first. Only with `wipe_core`. |
+| 500 | `internal_error` | `adminError.wipeIncomplete` | Phoenix couldn't delete some of the selected data but deleted the rest. The Home Assistant log names what is left. |
 | 503 | `service_unavailable` | `adminError.rulesSaveFailed` | Phoenix couldn't save the change. Only with `wipe_rules`. |
 
 Related: [Safety settings](guide:window.settingsSafety#data-management)

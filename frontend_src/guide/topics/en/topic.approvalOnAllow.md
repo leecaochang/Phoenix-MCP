@@ -11,6 +11,8 @@ Even on {{label:caps.modeAllow}}, a change to an automation, script, or blueprin
 
 - A blueprint
 - A templated action name
+- An action whose target is a template or `all`
+- Steps that Phoenix can't read, such as steps in an included file
 - A restart, stop, or update
 - A change to the home location or the default log level
 - A camera snapshot, camera recording, or image snapshot saved to a file

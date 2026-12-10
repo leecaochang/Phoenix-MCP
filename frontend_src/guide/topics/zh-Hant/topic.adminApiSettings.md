@@ -195,6 +195,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 | 400 | `invalid_request` | `adminError.wipeConfirmationRequired` | `confirm` 不完全是 `"WIPE"`。 |
 | 409 | `conflict` | `adminError.approvalWipeInProgress` | 有核准正在執行。請等待它完成。僅在使用 `wipe_core` 時。 |
 | 409 | `conflict` | `adminError.approvalWipeExecutionUncertain` | 某個核准可能已套用但未回報。請先檢查其結果。僅在使用 `wipe_core` 時。 |
+| 500 | `internal_error` | `adminError.wipeIncomplete` | 部分所選資料未能刪除。您選擇的其他內容均已刪除。Home Assistant 日誌會列出剩餘的內容。 |
 | 503 | `service_unavailable` | `adminError.rulesSaveFailed` | Phoenix 無法儲存變更。僅限 `wipe_rules`。 |
 
 相關：[安全設定](guide:window.settingsSafety#data-management)

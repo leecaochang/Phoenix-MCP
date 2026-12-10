@@ -12,7 +12,7 @@ Phoenix 只给每个 AI 智能体你允许的内容，并隐藏它能识别出�
 - 应用必须在 Authorization 头中发送密钥。放在网址中的密钥会被拒绝。
 - MCP 连接会拒绝来自 Home Assistant 之外页面的浏览器请求，因此恶意网站无法通过你的浏览器访问它。
 - 已吊销或已过期的密钥会立即失效。已在运行的请求会在下一次检查时停止。{{label:agentchat.title}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}会在每次向 AI 模型发出请求前检查密钥。
-- 密钥过期时，Phoenix 会解除它与{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}的关联。
+- 密钥过期时，Phoenix 会解除它与{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}、{{label:settings.aiDecisionsHeading}}和{{label:settings.assistCard}}的关联。
 - 应用使用未知、已吊销或已过期的密钥时，Home Assistant 日志会记下来源地址。这样你就能找到仍在使用旧密钥的应用。
 - 通过 OAuth 登录的应用会获得一个只对 Phoenix 有效的令牌，仅用于管理员批准的那一个密钥。Home Assistant 自己的登录令牌永远无法用作访问密钥。
 - 只在登录是你自己刚刚发起时才批准。有人可能会把他们自己应用的登录链接发给你；如果你批准，他们的应用就能使用该密钥。
@@ -100,7 +100,7 @@ Phoenix 在 Home Assistant 内运行，但你的 AI 模型不一定如此。Phoe
 
 登录 ollama.com 的 Ollama 服务器还能运行云端模型，它们的名称以 `cloud` 结尾。这些模型的请求会离开你的家。Phoenix 不会自行把本地账户切换到云端模型，但会使用你选择的云端模型。在服务器上设置 `OLLAMA_NO_CLOUD=1` 可关闭它们。
 
-与任何云端模型一样，{{label:settings.healthLabel}}会对这些模型以及位于公网 IP 地址的本地服务器隐藏名称和地址。
+与任何云端模型一样，这些模型看不到安全检查发现中的 IP 地址，也看不到人员、访问密钥、令牌和自动化的名称。对位于公网 IP 地址的本地服务器，{{label:settings.healthLabel}}同样会隐藏这些内容。文件名和应用名称仍然可见。
 
 Phoenix 按你提供的地址访问本地 Ollama 服务器或 OpenAI 兼容服务器，并且不向 Ollama 发送密码。使用普通 HTTP 时，网络中任何能截获这些流量的人都能读取你的家庭数据并伪造模型的回复。
 

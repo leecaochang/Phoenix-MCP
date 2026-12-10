@@ -20,7 +20,7 @@ Home Assistant installs maxminddb only for Phoenix, at the exact version Phoenix
 
 If {{label:settings.agentcliGlobalLabel}} (for {{label:shell.agentChat}}) or {{label:settings.injectLabel}} is on, Home Assistant loads a Phoenix script on every page for everyone who signs in. For someone who isn't an administrator, the script shows nothing and deletes any {{label:shell.agentChat}} conversation left in that browser.
 
-Phoenix itself never downloads code. The only files it downloads hold data, such as the Security Checkup's location data, which Phoenix reads and never runs.
+Phoenix itself never downloads code. In [Phoenix MCP Pro](guide:topic.pro), an approved reinstall has the Marketplace download an integration again. The files that Phoenix downloads hold only data, such as the Security Checkup's location data. Phoenix reads that data and never runs it.
 
 ## Where Phoenix connects {#contacts}
 
@@ -55,7 +55,7 @@ Related: [{{label:health.securityEnableLabel}}](guide:window.settingsHealth#secu
 
 ## Integrations share one process {#shared-process}
 
-Every integration and every Python package runs inside Home Assistant's own process, Phoenix and its two packages included. Any of them can read what Home Assistant can, including tokens and secrets.yaml.
+Every integration and Python package runs inside Home Assistant's own process, and so do Phoenix and its two packages. Any of them can read what Home Assistant can, including tokens and secrets.yaml.
 
 - Install only integrations you trust, and only the ones you need.
 - To check your custom integrations' Python packages for known vulnerabilities, turn on **{{label:health.sectionOutside}}** in the {{label:settings.healthLabel}}. If you'd rather keep it off, turn it on for a scan now and then.

@@ -158,7 +158,9 @@ Assist 和{{label:settings.voiceCard}}会告诉 Phoenix 是哪个设备听到了
 
 智能体可以读取、创建、编辑和删除 Home Assistant 自带编辑器管理的自动化和脚本。设为{{label:caps.modeConfirm}}时，审批会显示新配置，或编辑前后的内容。每次更改都记录在[{{label:shell.tabChanges}}](guide:topic.configurationHistory)中。
 
-自动化以 Home Assistant 身份运行，而不是智能体。其操作不受密钥权限树或护栏的限制。因此，能编写自动化或脚本的智能体可以间接控制设备。请使用{{label:caps.modeConfirm}}来逐个审核。
+自动化以 Home Assistant 身份运行，而不是智能体，其操作不受密钥权限树的限制。因此，能编写自动化或脚本的智能体可以间接控制设备。
+
+智能体保存或启动它们时，[护栏](guide:window.guardrails#which-rule)会生效，但由自动化自己的触发器运行时不会。请使用{{label:caps.modeConfirm}}来逐个审核。
 
 - Phoenix 只更改 Home Assistant 编辑器管理的自动化和脚本，在 YAML 中其他地方手工编写的会被拒绝。
 - 在 [Phoenix MCP Pro](guide:topic.pro) 中，拥有{{label:caps.cap_yaml_write.label}}的密钥还可以更改 `configuration.yaml` 所包含文件中的自动化、脚本和场景。包中或直接写在 `configuration.yaml` 中的自动化、脚本和场景仍然只读。
@@ -329,7 +331,7 @@ Phoenix 根据文件名、文件声明的设备名称，以及任何 `use_addres
 
 `set_esphome_secret` 在 ESPHome 的 `secrets.yaml` 中添加一个值，或替换一个值。智能体只提供名称，值由你在批准时输入。因此即使该能力设为{{label:caps.modeAllow}}，请求也总是等待你处理。
 
-编译、清理和内存分析需要设备上的{{label:perms.levelWrite}}权限。安装固件需要 {{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}} 和设备上的{{label:perms.levelWrite}}权限，并且护栏也会检查它。
+编译、清理、内存分析和停止任务都需要设备上的{{label:perms.levelWrite}}权限。安装固件需要 {{label:caps.cap_esphome_flash.label}}、{{label:caps.cap_esphome_yaml.label}} 和设备上的{{label:perms.levelWrite}}权限，并且护栏也会检查它。
 
 允许它的能力：[{{label:caps.cap_esphome_yaml.label}}](guide:window.capabilities#esphome-yaml)、[{{label:caps.cap_esphome_flash.label}}](guide:window.capabilities#esphome-flash)
 

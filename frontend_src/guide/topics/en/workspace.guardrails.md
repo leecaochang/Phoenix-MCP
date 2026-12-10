@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.guardrails", "title": "Guardrails Workspace", "order": 15, "keywords": ["guardrails", "global rules", "confirm", "read-only", "hide", "allow", "locks", "alarm"], "covers": ["frontend_src/components/GuardrailBadge.tsx", "frontend_src/utils/guardrails.ts"] }
 ---
-Guardrails apply to every agent, whatever its access key allows. Use them for the few things no agent should change without you, such as locks, alarm panels, or a camera that should stay private.
+Guardrails apply to every agent, whatever its access key allows. Use them for anything an agent must not change without you, such as locks, alarm panels, or a private camera.
 
 - [{{label:workspace.guardrailList}}](guide:window.guardrailList): only the guardrails you've set.
 - [{{label:workspace.guardrails}}](guide:window.guardrails): every domain, area, integration, device, and entity, each with its own guardrail.

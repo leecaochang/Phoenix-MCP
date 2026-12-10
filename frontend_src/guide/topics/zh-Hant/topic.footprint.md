@@ -20,7 +20,7 @@ Home Assistant 只為 Phoenix 安裝 maxminddb，而且正好是 Phoenix 要求�
 
 「{{label:settings.agentcliGlobalLabel}}」（用於 {{label:shell.agentChat}}）或「{{label:settings.injectLabel}}」開啟時，Home Assistant 會在每個頁面上為每位登入的人載入一個 Phoenix 指令碼。對於不是管理員的人，這個指令碼不顯示任何內容，並會刪除該瀏覽器中留下的 {{label:shell.agentChat}} 對話。
 
-Phoenix 本身從不下載程式碼。它下載的檔案只包含資料，例如安全檢查的位置資料。Phoenix 只讀取這些資料，從不執行它們。
+Phoenix 本身從不下載程式碼。在 [Phoenix MCP Pro](guide:topic.pro) 中，經核准的重新安裝會讓 Marketplace 再次下載某個整合。Phoenix 下載的檔案只包含資料，例如安全檢查的位置資料。Phoenix 只讀取這些資料，從不執行它們。
 
 ## Phoenix 連線到哪裡 {#contacts}
 

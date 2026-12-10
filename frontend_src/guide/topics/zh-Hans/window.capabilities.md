@@ -113,7 +113,7 @@ Phoenix 会隐藏密钥无法读取的实体 ID。消息仍可能用文字提到
 
 读取、创建、编辑和删除自动化。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)不限制它们，因此自动化可以操作密钥无法访问的实体。
 
-智能体保存自动化时，[护栏](guide:window.guardrails#which-rule)仍然适用：对设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}的实体的调用会被拒绝，对设为{{label:rules.modeConfirm}}的实体的调用要等你批准。读取返回的是自动化原文，因此它可以写出密钥看不到的实体。
+智能体保存或启动自动化时，[护栏](guide:window.guardrails#which-rule)仍然适用：对设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}的实体的调用会被拒绝，对设为{{label:rules.modeConfirm}}的实体的调用要等你批准。读取返回的是自动化原文，因此它可以写出密钥看不到的实体。
 
 即使设为{{label:caps.modeAllow}}，[有些添加也需要你的审批](guide:topic.approvalOnAllow#automations)，例如蓝图，或在主机上运行代码的调用。
 
@@ -257,7 +257,9 @@ Phoenix 会先测试仪表盘更改中的新模板。如果某个模板耗时过
 
 在 www、themes 和 custom_templates 文件夹中创建和替换文本文件。www 中的文件无需登录即可打开，写在那里的脚本会在任何加载它的浏览器中运行。[{{label:personas.home_admin.label}}和{{label:personas.dashboard_designer.label}}](guide:window.persona#pro)将它设为{{label:caps.modeConfirm}}。
 
-在这些文件夹中，Phoenix 会拒绝向 YAML 文件或 `configuration.yaml` 加载的任何文件添加 `!secret` 之类标签的写入。引用机密的主题会把它的值发送给每个登录的人。
+对于这些文件夹中由 `configuration.yaml` 加载的文件，除主题外，Phoenix 一律拒绝更改。要更改这类文件，智能体需要{{label:caps.cap_yaml_write.label}}。
+
+Phoenix 也会拒绝向 YAML 文件添加 `!secret` 之类标签的写入。引用机密的主题会把它的值发送给每个登录的人。
 
 {{tools:cap_file_write}}
 
@@ -265,7 +267,14 @@ Phoenix 会先测试仪表盘更改中的新模板。如果某个模板耗时过
 
 重写 YAML 文件，或更改其中的一个键。智能体还需要{{label:caps.cap_yaml_edit.label}}，因为它会先读取文件再更改。[{{label:personas.automation_builder.label}}、{{label:personas.power_user.label}}和{{label:personas.home_admin.label}}](guide:window.persona#pro)将它设为{{label:caps.modeConfirm}}。
 
-Phoenix 拒绝更改登录和多重身份验证设置、packages、额外的前端模块，以及 YAML 仪表盘资源。在 `http:` 下，它拒绝更改代理、跨域和 IP 封禁设置。
+Phoenix 拒绝更改以下设置：
+
+- 登录和多重身份验证设置
+- packages
+- 动作可以读写的文件夹，以及媒体文件夹
+- 额外的前端模块
+- YAML 仪表盘及其资源
+- `http:` 下的代理、跨域和 IP 封禁设置
 
 对自动化、脚本或场景的更改还需要相应的能力：{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}。意图脚本需要{{label:caps.cap_script_write.label}}，运行操作的模板需要{{label:caps.cap_automation_write.label}}。它会接受与自动化、脚本和场景工具相同的检查。只要{{label:caps.cap_yaml_write.label}}或该能力为{{label:caps.modeConfirm}}，更改就会等待你的批准。
 

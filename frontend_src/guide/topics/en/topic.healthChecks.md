@@ -5,7 +5,7 @@ Most findings say what's wrong and how to fix it. The findings on this page need
 
 ## {{label:health.sectionUpdates}} {#updates}
 
-During a scan, Phoenix asks Home Assistant for each pending update's release notes, with or without a decision account. Home Assistant might download them from the update's source, such as GitHub.
+During a scan, Phoenix asks Home Assistant for the release notes of up to 20 pending updates, whether or not you have a decision account. Home Assistant might download them from the update's source, such as GitHub.
 
 If you set up a [decision account](guide:window.settingsProviders#decision-provider), Phoenix sends the release notes to it. If the update might break something, Phoenix ranks the update {{label:health.severityHigh}}.
 

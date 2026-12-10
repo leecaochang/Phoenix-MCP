@@ -19,7 +19,9 @@
 
 在 **{{label:health.setSections}}** 中的“{{label:health.securityTitle}}”下开启或关闭它的各个类别。关闭此开关会跳过这些类别，并隐藏“{{label:health.placesTitle}}”。
 
-AI 模型可以解释这些发现，但从不审阅它们，也不会把它们写进扫描摘要。云端的 AI 模型看到的版本隐藏了名称和地址，而家中服务器上的模型看到原样。
+AI 模型可以解释这些发现，但从不审阅它们，也不会把它们写进扫描摘要。
+
+云端的 AI 模型看不到 IP 地址，也看不到人员、访问密钥、令牌和自动化的名称，但能看到文件名和应用名称。家中服务器上的模型也能看到 IP 地址和这些名称。
 
 ## 模型 {#health-model}
 
@@ -51,7 +53,9 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 
 另有两个类别会向 Home Assistant 获取它可能从家外取得的信息。对于“{{label:health.sectionUpdates}}”，Phoenix 会获取每个待处理更新的发行说明，Home Assistant 可能会从 GitHub 或更新的发布者那里下载。对于“{{label:health.sectionSystem}}”，Phoenix 会获取你的备份列表，Home Assistant 会读取每个备份位置（例如 Home Assistant Cloud）来生成该列表。
 
-当 {{label:health.sectionOutside}} 和安全检查都开启时，Phoenix 最多每月下载一次 DB-IP 的免费位置数据，并且只在扫描或 {{label:health.placesTitle}} 列表有地址需要查询时才下载。它在家中用这份副本查询这些地址，因此没有任何地址离开你的网络。
+当 {{label:health.sectionOutside}} 和安全检查都开启时，Phoenix 最多每月下载一次 DB-IP 的位置数据。如果下载失败，Phoenix 会在第二天重试。它只在扫描或 {{label:health.placesTitle}} 列表有地址需要查询时才下载。
+
+它在家中用这份副本查询这些地址，因此没有任何地址离开你的网络。
 
 相关：[Phoenix 安装和连接的内容](guide:topic.footprint#contacts)
 

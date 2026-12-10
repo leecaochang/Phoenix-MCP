@@ -29,9 +29,15 @@
 
 任何层级都没有护栏的实体是允许的。
 
-智能体启动场景、脚本或自动化时，Phoenix 会检查该项自己的护栏，以及它的步骤所调用实体的护栏。其中任何一个设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒绝启动；任何一个设为{{label:rules.modeConfirm}}，Phoenix 就等你批准。智能体更改或删除该项时，它自己的护栏同样适用。
+智能体启动场景、脚本或自动化时，Phoenix 会检查该项自己的护栏，以及它的步骤所操作对象的护栏。这些步骤启动的脚本和场景也会检查。
 
-智能体保存脚本或自动化时，Phoenix 以同样的方式检查护栏。运行时才决定目标的调用，Phoenix 无法检查。保存含有这类调用的脚本或自动化，总是需要你的批准。
+其中任何一个设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒绝启动。任何一个设为{{label:rules.modeConfirm}}，或 Phoenix 读不到步骤时，启动会等待你批准。智能体更改或删除该项时，适用它自己的护栏。
+
+智能体保存脚本或自动化时，Phoenix 以同样的方式检查它的步骤。
+
+如果目标是模板或 `all`，Home Assistant 要到动作运行时才确定目标，Phoenix 无法检查。智能体保存时，添加或更改这类动作需要你的批准。智能体之后启动该项时，Phoenix 不会再检查这个目标。
+
+触发器或计划运行自动化时没有智能体参与，因此护栏不适用。
 
 例如，把“车库”区域设为{{label:rules.modeConfirm}}，把车库灯设为{{label:rules.modeAllow}}。这样，除这盏灯外，车库里的一切都需要你的批准。
 

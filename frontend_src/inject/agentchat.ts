@@ -159,13 +159,13 @@ function start(): void {
     return;
   }
   setAgentCliOwner(typeof hass.user.id === "string" ? hass.user.id : null);
-  PAGE_SUSPEND?.releaseAbandoned();
   if (!hass.user.is_admin) {
     // What an admin's chat left in this browser is not for this user to read.
     purgeAgentCliStorage();
     trackedTimeout(startOrRetry, 2000);
     return;
   }
+  PAGE_SUSPEND?.releaseAbandoned();
   const owner = hass.user.id;
   const watchIdentity = () => {
     // The next look is booked first, so a failure in this one does not end the watch.

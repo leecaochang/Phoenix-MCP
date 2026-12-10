@@ -43,7 +43,7 @@
   "issues": {
     "marketplace_owns_folder": {
       "title": "Das nächste Marketplace-Update würde Phoenix MCP Pro ersetzen",
-      "description": "Der Marketplace führt Phoenix MCP (die Marketplace-Ausgabe) noch als installiert. Um Phoenix MCP Pro zu behalten, deinstalliere Phoenix MCP im Marketplace, lösche aber nicht die Integration unter Einstellungen > Geräte & Dienste. Füge dann das Phoenix MCP Pro-Repository hinzu, installiere es und starte Home Assistant neu. Deine Zugriffsschlüssel, Einstellungen und dein Verlauf bleiben erhalten."
+      "description": "Der Marketplace führt Phoenix MCP (die Marketplace-Ausgabe) noch als installiert. Um Phoenix MCP Pro zu behalten, lösche die Phoenix MCP-Integration unter Einstellungen > Geräte & Dienste und deinstalliere danach Phoenix MCP im Marketplace. Füge das Phoenix MCP Pro-Repository hinzu, installiere es, starte Home Assistant neu und füge die Integration wieder hinzu. Beim Löschen der Integration werden deine Zugriffsschlüssel widerrufen und deine KI-Konten entfernt. Leitplanken, Einstellungen und Verlauf bleiben erhalten."
     }
   }
 }

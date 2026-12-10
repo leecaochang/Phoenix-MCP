@@ -113,7 +113,7 @@ Phoenix 會隱藏金鑰無法讀取的實體 ID。訊息仍可能用文字提到
 
 讀取、建立、編輯和刪除自動化。[{{label:accessKeys.permissionsTree}}](guide:window.permissions)不限制它們，因此自動化可以操作金鑰無法存取的實體。
 
-智慧體儲存自動化時，[護欄](guide:window.guardrails#which-rule)仍然適用：對設為{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}的實體的呼叫會被拒絕，對設為{{label:rules.modeConfirm}}的實體的呼叫要等你核准。讀取回傳的是自動化原文，因此它可以寫出金鑰看不到的實體。
+智慧體儲存或啟動自動化時，[護欄](guide:window.guardrails#which-rule)仍然適用：對設為{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}的實體的呼叫會被拒絕，對設為{{label:rules.modeConfirm}}的實體的呼叫要等你核准。讀取回傳的是自動化原文，因此它可以寫出金鑰看不到的實體。
 
 即使設為{{label:caps.modeAllow}}，[有些新增項目也需要你的核准](guide:topic.approvalOnAllow#automations)，例如藍圖，或在主機上執行程式碼的呼叫。
 
@@ -257,7 +257,9 @@ Phoenix 會先測試儀表板變更中的新範本。如果某個範本耗時過
 
 在 www、themes 和 custom_templates 資料夾中建立和取代文字檔案。www 中的檔案無需登入即可開啟，寫在那裡的指令碼會在任何載入它的瀏覽器中執行。[{{label:personas.home_admin.label}}和{{label:personas.dashboard_designer.label}}](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。
 
-在這些資料夾中，Phoenix 會拒絕在 YAML 檔案或 `configuration.yaml` 載入的任何檔案中加入 `!secret` 之類標籤的寫入。引用機密的主題會把它的值傳送給每個登入的人。
+對於這些資料夾中由 `configuration.yaml` 載入的檔案，除主題外，Phoenix 一律拒絕變更。若要變更這類檔案，智慧體需要{{label:caps.cap_yaml_write.label}}。
+
+Phoenix 也會拒絕在 YAML 檔案中加入 `!secret` 之類標籤的寫入。引用機密的主題會把它的值傳送給每個登入的人。
 
 {{tools:cap_file_write}}
 
@@ -265,7 +267,14 @@ Phoenix 會先測試儀表板變更中的新範本。如果某個範本耗時過
 
 重寫 YAML 檔案，或變更其中的一個鍵。智慧體還需要{{label:caps.cap_yaml_edit.label}}，因為它會先讀取檔案再變更。[{{label:personas.automation_builder.label}}、{{label:personas.power_user.label}}和{{label:personas.home_admin.label}}](guide:window.persona#pro)將它設為{{label:caps.modeConfirm}}。
 
-Phoenix 拒絕變更登入和多重要素驗證設定、packages、額外的前端模組，以及 YAML 儀表板資源。在 `http:` 下，它拒絕變更代理、跨來源和 IP 封鎖設定。
+Phoenix 拒絕變更以下設定：
+
+- 登入和多重要素驗證設定
+- packages
+- 動作可以讀寫的資料夾，以及媒體資料夾
+- 額外的前端模組
+- YAML 儀表板及其資源
+- `http:` 下的代理、跨來源和 IP 封鎖設定
 
 對自動化、腳本或場景的變更還需要相應的能力：{{label:caps.cap_automation_write.label}}、{{label:caps.cap_script_write.label}}或{{label:caps.cap_scene_write.label}}。意圖腳本需要{{label:caps.cap_script_write.label}}，會執行動作的範本需要{{label:caps.cap_automation_write.label}}。它會接受與自動化、腳本和場景工具相同的檢查。只要{{label:caps.cap_yaml_write.label}}或該能力為{{label:caps.modeConfirm}}，變更就會等待你的核准。
 

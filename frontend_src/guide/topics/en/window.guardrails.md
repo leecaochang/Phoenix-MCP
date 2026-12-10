@@ -9,7 +9,7 @@ Each row has five buttons:
 
 - **{{label:rules.modeInherit}}**: no guardrail of its own. The row follows a less specific guardrail, as [Which guardrail applies](guide:#which-rule) explains.
 - **{{label:rules.modeAllow}}**: agents can change it, even when a less specific guardrail is stricter. The access key still decides whether an agent can reach it.
-- **{{label:rules.modeConfirm}}**: commands to it, and changes such as deleting it or changing its entity ID, wait in [{{label:shell.tabApprovals}}](guide:workspace.approvals) until you approve them. Changes to its name, icon, or labels don't wait.
+- **{{label:rules.modeConfirm}}**: commands to it wait in [{{label:shell.tabApprovals}}](guide:workspace.approvals) until you approve them. Deleting it or changing its entity ID waits too. Changing an entity's name, icon, or labels doesn't.
 - **{{label:rules.modeReadOnly}}**: agents can read it but not change it.
 - **{{label:rules.modeHide}}**: agents can't see it or change it. It doesn't appear in searches or lists, and agents can't read a camera's pictures.
 
@@ -29,9 +29,15 @@ An entity follows the most specific guardrail set for it. Phoenix looks in this 
 
 An entity with no guardrail at any level is allowed.
 
-When an agent starts a scene, script, or automation, Phoenix checks its guardrail and the guardrails of the entities it acts on. If any of those guardrails is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses to start it. If any is {{label:rules.modeConfirm}}, the start waits for your approval. Changing or deleting the item follows its own guardrail.
+When an agent starts a scene, script, or automation, Phoenix checks its guardrail and the guardrails of everything its steps act on. That includes the scripts and scenes those steps start.
 
-When an agent saves a script or automation, Phoenix checks the entities it acts on in the same way. Phoenix can't check an action whose target is a template or all, because the target is only worked out when it runs. Saving a script or automation with such an action always needs your approval.
+If any of those guardrails is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses to start it. If any is {{label:rules.modeConfirm}}, or Phoenix can't read the steps, the start waits for your approval. Changing or deleting a scene, script, or automation follows its own guardrail.
+
+When an agent saves a script or automation, Phoenix checks its steps in the same way.
+
+Home Assistant resolves a template or `all` target only when the action runs, so Phoenix can't check it in advance. Saving a script or automation that adds or changes such an action needs your approval. When an agent later starts that script or automation, Phoenix doesn't check the target.
+
+Guardrails don't apply when a trigger or schedule runs an automation, because no agent is involved.
 
 For example, set the Garage area to {{label:rules.modeConfirm}} and the garage light to {{label:rules.modeAllow}}. Agents then need your approval for everything in the garage except that light.
 

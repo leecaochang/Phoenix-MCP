@@ -3,7 +3,7 @@
 ---
 The agent uses this access key to connect to Phoenix. Its name appears in the audit log and in approvals, so pick a name that says which agent uses it.
 
-Use 3 to 32 letters, digits, underscores, or hyphens. Each key needs its own name. If you've run the wizard before, change the suggested one.
+Give each key its own name of 3 to 32 letters, digits, underscores, or hyphens. The wizard suggests a name that isn't taken yet.
 
 An expiry date ends the key automatically. Once the key exists, you can't change its expiry date. Select **{{label:wizard.createAccessKey}}** to create the key.
 

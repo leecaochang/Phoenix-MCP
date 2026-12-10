@@ -19,7 +19,9 @@ If a secret is written into a file, the finding shows you the line as written. T
 
 Turn its categories on or off under {{label:health.securityTitle}} in **{{label:health.setSections}}**. Turning this switch off skips those categories and hides {{label:health.placesTitle}}.
 
-The AI model can explain these findings, but it never reviews them or adds them to the scan summary. An AI model in the cloud sees them with names and addresses hidden, while a model on a server at home sees them as they are.
+The AI model can explain these findings, but it never reviews them or adds them to the scan summary.
+
+An AI model in the cloud sees these findings with IP addresses and the names of people, access keys, tokens, and automations removed. File names and app names stay visible. A model on a server at home sees the IP addresses and names too.
 
 ## The model {#health-model}
 
@@ -51,7 +53,9 @@ It also reads the release notes on the Home Assistant website to see whether an 
 
 Two other categories ask Home Assistant for information it might fetch from outside your home. For {{label:health.sectionUpdates}}, Phoenix asks for each pending update's release notes, which Home Assistant might download from GitHub or the update's maker. For {{label:health.sectionSystem}}, Phoenix asks for your list of backups, which Home Assistant builds by reading each backup location, such as Home Assistant Cloud.
 
-With both {{label:health.sectionOutside}} and the Security Checkup on, Phoenix downloads DB-IP's free location data at most once a month. It downloads only when a scan or the {{label:health.placesTitle}} list has addresses to look up. Phoenix looks up each address in its local copy of that data, so no address leaves your network.
+If both {{label:health.sectionOutside}} and the Security Checkup are on, Phoenix downloads DB-IP's location data at most once a month. The download starts only when a scan or the {{label:health.placesTitle}} list has addresses to look up. If it fails, Phoenix tries again the next day.
+
+Phoenix looks up each address in the downloaded copy, so no address leaves your network.
 
 Related: [What Phoenix Installs and Contacts](guide:topic.footprint#contacts)
 
