@@ -16,6 +16,7 @@ from .config_recovery import ConfigurationRecoveryError
 from .helpers import log_internal_failure
 from .policy_engine import Permission, resolve_registry_access
 from .request_authority import check_request_authority
+from .rules_gate import report_refused_entities
 from .template_snapshots import async_import_template_flow, protect_template, template_snapshot, validate_snapshot
 from .tool_common import _record_version, _tool_error, _tool_success, _tool_uncertain
 from .tools.helper import (
@@ -35,6 +36,7 @@ def validate_restore_scope(snapshot: dict, access_key, hass: HomeAssistant) -> N
     entity_id = snapshot["entities"][0]["entity_id"]
     if er.async_get(hass).async_get(entity_id) is not None or hass.states.get(entity_id) is not None:
         allowed = resolve_registry_access(entity_id, access_key, hass) == Permission.WRITE
+        report_refused_entities(hass, access_key, [entity_id])
     else:
         # A replacement is first materialized under HA's generated identity.
         allowed = _scoped_helper_create_scope_error(entity_id.split(".")[0], access_key, hass) is None

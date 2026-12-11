@@ -47,7 +47,7 @@ Dans **Approbations**, vous prévisualisez une carte de tableau de bord avant so
 
 ## Documentation
 
-Un guide interactif est intégré : ouvrez le panneau **Phoenix MCP** et choisissez **Guide** dans le menu **Aide**. Il explique chaque fenêtre et chaque paramètre, les autorisations, les capacités et la sécurité. Pendant que vous travaillez, le Guide suit votre sélection, et vous pouvez y effectuer des recherches.
+Un guide interactif est intégré : ouvrez le panneau **Phoenix MCP** et choisissez **Guide** dans le menu **Aide**. Il explique chaque fenêtre et chaque paramètre, les autorisations, les capacités et la sécurité. Pendant que vous travaillez, le Guide suit votre sélection, et vous pouvez y effectuer des recherches.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -57,7 +57,7 @@ Un guide interactif est intégré : ouvrez le panneau **Phoenix MCP** et choisis
 
 ## Installation
 
-Sélectionnez ce bouton pour ouvrir Phoenix MCP dans votre Home Assistant :
+Sélectionnez ce bouton pour ouvrir Phoenix MCP dans votre Home Assistant :
 
 [![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
@@ -73,14 +73,14 @@ Ou installez-le vous-même.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro est une deuxième édition, que vous ajoutez au Marketplace depuis [son lien GitHub](https://github.com/leecaochang/Phoenix-MCP-Pro). Elle ajoute ce que le Marketplace n’autorise pas, comme la modification de votre configuration YAML, de fichiers et des fichiers d’appareils ESPHome, ainsi que davantage de réparations dans Santé. Les clés dont la personnalité inclut des capacités Pro les reçoivent sur Confirmer, et toute autre capacité Pro démarre sur Refuser.
+Phoenix MCP Pro est une deuxième édition, que vous ajoutez au Marketplace depuis [son lien GitHub](https://github.com/leecaochang/Phoenix-MCP-Pro). Elle ajoute ce que le Marketplace n’autorise pas, comme la modification de votre configuration YAML, de fichiers et des fichiers d’appareils ESPHome, ainsi que davantage de correctifs dans Santé. Les clés dont la personnalité inclut des capacités Pro les reçoivent sur Confirmer, et toute autre capacité Pro démarre sur Refuser.
 
-Pro remplace cette édition, et vos clés d’accès et vos paramètres sont conservés. La page **Phoenix MCP Pro** du Guide explique comment passer à Pro et comment revenir en arrière.
+Pro remplace cette édition. Le passage à Pro révoque vos clés d’accès, retire vos comptes de fournisseurs d’IA et efface certains paramètres. Les garde-fous, les autres paramètres, les journaux et l’historique des modifications sont conservés. La page **Phoenix MCP Pro** du Guide explique comment passer à Pro et comment revenir en arrière.
 <!-- ha-marketplace:exclude-end -->
 
 ## Premiers pas
 
-Après l’installation, sélectionnez ce bouton pour ajouter Phoenix MCP à Home Assistant :
+Après l’installation, sélectionnez ce bouton pour ajouter Phoenix MCP à Home Assistant :
 
 [![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
 

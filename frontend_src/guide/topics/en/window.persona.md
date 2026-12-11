@@ -43,7 +43,7 @@ Finds entities and areas, renders templates, and reads configuration and the reg
 
 ## {{label:personas.esphome.label}} {#esphome}
 
-Finds entities and areas, and reads configuration, system logs, the registry, diagnostics, and ESPHome device YAML. It also gets the data an action returns. Only this persona can install firmware, and each install needs your approval.
+Finds entities and areas, and reads configuration, system logs, the registry, diagnostics, and ESPHome device YAML. It also gets the data an action returns. No other ready-made persona can install firmware, and each install needs your approval.
 
 ## {{label:personas.home_companion.label}} {#home-companion}
 
@@ -64,12 +64,10 @@ In [Phoenix MCP Pro](guide:topic.pro), five personas also include Pro capabiliti
 - {{label:personas.dashboard_designer.label}}: {{label:caps.cap_file_write.label}}
 - {{label:personas.esphome.label}}: {{label:caps.cap_esphome_write.label}}
 
-After you switch to Pro and Home Assistant restarts, keys that use one of these personas get the persona's Pro capabilities. A {{label:personas.custom.label}} key keeps its settings.
-
-No persona includes {{label:caps.cap_debug_read.label}}.
+When you select one of these personas for a key in Pro, the key gets the persona's Pro capabilities. No persona includes {{label:caps.cap_debug_read.label}}.
 
 ## {{label:personas.custom.label}} {#custom}
 
-Any mix of capabilities. If you change a single capability, the persona becomes {{label:personas.custom.label}}, or the persona whose settings now match.
+Any mix of capabilities. If you change a single capability of any persona except {{label:personas.home_companion.label}}, the persona becomes {{label:personas.custom.label}}, or the persona whose settings now match.
 
 If the key was {{label:personas.custom.label}} when you switched away and you haven't reloaded the page, selecting {{label:personas.custom.label}} again brings back its earlier custom settings.

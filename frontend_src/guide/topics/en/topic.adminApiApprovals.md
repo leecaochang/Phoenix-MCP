@@ -29,11 +29,12 @@ Use these to review, approve, reject, or cancel the actions agents are waiting o
 | `created_at`, `expires_at`, `resolved_at` | When it was asked, when it expires, and when it ended. |
 | `approved_by_user_id`, `approved_at` | Who approved it, and when. |
 | `closure_reason` | Why it ended without running, or why its run failed. See the list after this table. |
-| `result` | The tool's result after approval, as `{ tool_result, outcome }`. `tool_result` is what the agent reads. |
+| `result` | The tool's result after approval, as `{ tool_result, outcome }`. `tool_result` is what the agent reads. A restart that ended Phoenix before it could save the result has `{ "restarted": true }` instead. |
 | `request_id`, `client_ip` | The agent request that asked. |
 | `oauth_app` | `name` and `host` of the app whose OAuth sign-in asked, or `null` for a request sent with the key itself. |
 | `provider`, `model` | The provider type and model of the Phoenix AI model that asked, or `null` for any other request. |
-| `household_request`, `ha_user_id` | The household request flag, and the Home Assistant user behind the request. |
+| `household_request`, `ha_user_id` | `household_request` is `true` when {{label:settings.assistCard}}, the {{label:settings.voiceCard}}, or {{label:settings.aiTaskCard}} sent the request. `ha_user_id` is the Home Assistant user behind it, the administrator behind a {{label:settings.healthLabel}} fix, or `null`. |
+| `plan_id` | Shared by {{label:settings.healthLabel}} fixes that one agent turn proposed, or `null`. |
 | `execution_started_at` | When the approved action started running. |
 
 `closure_reason` is your own reason for a rejection, or one of these values:
@@ -50,7 +51,10 @@ access_key_rotated         oauth_sign_in_removed
 oauth_turned_off           oauth_sign_in_ended
 health_grant_ended         health_finding_closed
 health_disabled            health_grant_ending
+approval_format_incompatible
 ```
+
+About an hour after an approval ends, Phoenix empties `args` and `diff` and sets `result` to `null`. If `closure_reason` is `execution_interrupted`, Phoenix keeps them for seven days.
 
 Related: [Approvals](guide:window.approvals), [How it can end](guide:topic.approvalLifecycle#outcomes)
 
@@ -69,13 +73,15 @@ The response is `{ approvals, total, in_progress, limit, offset }`, and each ite
 
 That flag is `true` while Phoenix carries out the approved action. If the action never reports back, the flag stays `true` until Phoenix closes the approval. Don't act on an approval with `in_progress: true`, even if its status is still `pending`.
 
-The top-level `in_progress` counts how many of the `total` approvals are already running. The {{label:shell.tabApprovals}} count on the toolbar is `total` minus those. A request leaves that count as soon as you approve it.
+The top-level `in_progress` counts how many of the `total` approvals are already running. With `status=pending`, `total` minus that number is the {{label:shell.tabApprovals}} count on the toolbar. A request leaves that count as soon as you approve it.
 
 Errors: the paging errors in [Request bodies](guide:topic.adminApi#bodies).
 
 ### Read one approval {#read-approval}
 
 Returns the approval record plus `in_progress`, as in [List approvals](guide:#list-approvals).
+
+An approval that was approved, rejected, or cancelled, or that failed, also has `agent_outcome`, the text the agent gets about the decision.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
@@ -85,9 +91,9 @@ Returns the approval record plus `in_progress`, as in [List approvals](guide:#li
 
 Approves a pending request and runs the held action as the agent asked. The body is optional. Send `{ "secret_value": "..." }` only for a request whose `diff` has `approver_input`. Phoenix passes the value to that one run and never stores or returns it. A batch can't approve such a request.
 
-Phoenix checks the approval in the order of the error table. Before it runs anything, it saves an execution marker to disk. The rows after `approvalRecordFailed` cover what can go wrong once the marker is saved.
+Phoenix checks the approval in the order of the error table. Before it runs anything, it saves `execution_started_at` to disk. The rows after `approvalRecordFailed` cover what can go wrong after that.
 
-If a run reaches the action and never reports back, that marker stays. Until Phoenix closes the approval, every later approve, reject, or cancel call answers `409`.
+If a run reaches the action and never reports back, `execution_started_at` stays set. Until Phoenix closes the approval, every later approve, reject, or cancel call answers `409`.
 
 If the client disconnects, the action still finishes. Read the outcome from the record or the `phoenix_mcp_approval_resolved` event.
 
@@ -95,16 +101,18 @@ Recovery reviews, and approvals whose `cap_name` is `rule_confirm`, skip the cap
 
 The response is `200` with the updated record:
 
-- `status: "approved"` when the action ran.
+- `status: "approved"` when the action ran, or was still running when Phoenix stopped waiting for it.
 - `status: "failed"` with `closure_reason: "execution_failed"` when the tool returned an error. This is still a `200`.
-- `status: "failed"` with `closure_reason: "execution_interrupted"` when the tool sent the change but couldn't confirm it landed. Check the result before you retry. This is still a `200`.
-- `result` is `{ tool_result, outcome }`. It adds `refused_before_write: true` when the tool refused before writing anything.
+- `status: "failed"` with `closure_reason: "execution_interrupted"` when the tool sent the change, but Home Assistant reported a failure or the tool couldn't confirm it landed. Check the result before you retry. This is still a `200`.
+- `result` is `{ tool_result, outcome }`. It adds `refused_before_write: true` when the tool refused before writing anything, or cancelled media that never started playing.
 - An approval that already ended comes back unchanged.
+
+Phoenix waits up to 30 seconds for a Home Assistant action, or up to 15 seconds for a notification. An action still running after that usually keeps going, and the text in `tool_result` has `partial: true`. If it fails later, only Home Assistant's log shows that.
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 409 | `conflict` | `adminError.approvalWipeInProgress` | Phoenix data is being deleted. |
-| 404 | `not_found` | `adminError.approvalNotFound` | No approval has this ID, or it disappeared while running. |
+| 404 | `not_found` | `adminError.approvalNotFound` | No approval has this ID. |
 | 409 | `conflict` | `adminError.approvalProcessing` | Another approve call is running it now. |
 | 409 | `conflict` | `adminError.approvalExecutionInterrupted` | An earlier approve call reached the action and never reported back. Check the result before doing anything else. |
 | 400 | `invalid_request` | `adminError.approvalSecretValueMissing` | The request asks for a value and the body has no `secret_value`, or an empty one. It stays pending. |
@@ -118,11 +126,16 @@ The response is `200` with the updated record:
 | 403 | `forbidden` | `adminError.approvalCapabilityDenied` | The capability is now set to {{label:caps.modeDeny}} for this key. Phoenix closes the approval as `failed`, reason `capability_denied`. |
 | 503 | `service_unavailable` | `adminError.killSwitchEngaged` | The kill switch is on. Phoenix closes the approval as `cancelled`, reason `kill_switch`. |
 | 409 | `conflict` | `adminError.healthDisabled` | The request is a Health fix and the {{label:settings.healthLabel}} is disabled. Phoenix closes the approval as `cancelled`, reason `health_disabled`. Nothing ran. |
-| 503 | `service_unavailable` | `adminError.approvalRecordFailed` | Phoenix couldn't save the execution marker. Nothing ran and the approval is still pending. |
+| 503 | `service_unavailable` | `adminError.approvalRecordFailed` | Phoenix couldn't save `execution_started_at`, or couldn't close an approval that can no longer run. Nothing ran and the approval is still pending. |
 | 400 | `invalid_request` | `adminError.approvalExecutorMissing` | Phoenix has no way to run this tool. Nothing ran. |
 | 500 | `internal_error` | `adminError.approvalExecutionUncertain` | The run raised an error. Phoenix closes the approval as `failed`, reason `execution_interrupted`, and you can't approve it again. |
-| 500 | `internal_error` | `adminError.approvalOutcomeNotSaved` | The action finished, but Phoenix couldn't save its result. You can't approve it again, and Phoenix later closes it as `failed`, reason `execution_interrupted`. Its `approval/executed` or `approval/failed` entry in the audit log, with `finalization: "not_saved"`, says what happened. |
-| 409 | `conflict` | `adminError.approvalAlreadyResolved` | The run finished, but the approval had already ended with another status. |
+| 500 | `internal_error` | `adminError.approvalOutcomeNotSaved` | The action finished, but Phoenix couldn't save its result with the approval. You can't approve it again. Its `approval/executed` or `approval/failed` entry in the audit log says what happened. |
+
+In that audit log entry, `finalization` says why Phoenix couldn't save the result:
+
+- `not_saved`: the save failed. Phoenix later closes the approval as `failed`, reason `execution_interrupted`.
+- `missing_after_execution`: the approval disappeared while the action ran.
+- `conflict`: the approval ended with another status while the action ran.
 
 These six errors close the approval for good, even if the cause looks temporary: `approvalAccessKeyInactive`, `approvalHealthEnding`, `approvalCredentialEnded`, `approvalCapabilityDenied`, `killSwitchEngaged`, and `healthDisabled`. Fixing the cause afterward doesn't reopen the approval.
 
@@ -186,6 +199,7 @@ Rejecting a recovery review also records that you checked it. If the recovery re
 | 404 | `not_found` | `adminError.approvalNotFound` | No approval has this ID. |
 | 409 | `conflict` | `adminError.approvalProcessing` | An approve call is running it now. |
 | 409 | `conflict` | `adminError.approvalExecutionInterrupted` | An earlier approve call reached the action and never reported back. Check the result first. |
+| 503 | `service_unavailable` | `adminError.approvalDecisionNotSaved` | Phoenix couldn't save the decision, so the approval is still pending. Try again. |
 
 ### Cancel {#cancel}
 
@@ -195,10 +209,10 @@ The response matches [Reject](guide:#reject), and so does what happens to ended 
 
 ### Claims and events {#claims}
 
-Phoenix fires two events on Home Assistant's event bus, so a script can follow approvals without polling:
+Phoenix fires three events on Home Assistant's event bus, so a script can follow approvals without polling:
 
-- `phoenix_mcp_approval_claimed` fires with `claimed: true` when an approve call claims the approval, before the action runs. Data: `approval_id`, `claimed`, `timestamp`.
-- It fires again with `claimed: false` if a failure before the run leaves the approval pending.
+- `phoenix_mcp_approval_requested` fires when a request starts waiting. [Events for automations](guide:topic.running#events) lists its data.
+- `phoenix_mcp_approval_claimed` fires with `claimed: true` before an approved action runs. If a failure before the run leaves the approval pending, it fires again with `claimed: false`. Data: `approval_id`, `claimed`, `timestamp`.
 - `phoenix_mcp_approval_resolved` fires whenever an approval reaches a final status. Data: `approval_id`, `access_key_id`, `access_key_name`, `tool_name`, `status`, `closure_reason`, `approved_by_user_id`, `timestamp`.
 
 A page that loads while a run is under way sees `in_progress: true` in [List approvals](guide:#list-approvals) and [Read one approval](guide:#read-approval).
@@ -222,6 +236,8 @@ automation  script  scene      helper     dashboard  entity  device
 blueprint   energy  config_entry  area    floor      label   category
 statistic
 ```
+
+[Phoenix MCP Pro](guide:topic.pro) also records `file`, `yaml_config`, and `esphome_yaml`.
 
 Each version has an action: `create`, `edit`, `delete`, or `rollback`.
 
@@ -296,7 +312,7 @@ The response is `200` with `{ "restored": true, version_id, resource_type, resou
 | 409 | `restore_unverified` | `adminError.restoreUnverified` | Phoenix sent the restore, but reading the resource back doesn't match. It might be partly applied, so check before you retry. |
 | 400 | `invalid_request` | `adminError.restoreNoConfigSide` | That side holds no configuration to restore. |
 | 400 | `invalid_request` | `adminError.restoreYamlTags` | The version holds YAML tags such as `!secret` or `!include`. Re-create it by hand. |
-| 400 | `invalid_request` | a recovery key | A recovery record refuses the restore. The keys are listed in [Act on a record](guide:#recovery-action). |
+| 400 | `invalid_request` | a recovery key | Configuration recovery refuses the restore, for example because Phoenix can't take a complete safety copy. The keys are listed in [Act on a record](guide:#recovery-action). |
 | 400 | `invalid_request` | `adminError.restoreToolReported` | The restore tool refused for another reason. `message_params.detail` holds its own English text. |
 | 400 | `invalid_request` | `adminError.restoreNotApplicable` | The restore couldn't be applied to the current configuration. |
 
@@ -413,10 +429,10 @@ Both refuse while the write is still running, or while a Home Assistant command 
 Writes the chosen side back. The record must be inactive, in phase `verified`, `not_applied`, or `reviewed`, with a stored copy on that side.
 
 - Phoenix restores storage helpers, Template helpers, Energy preferences, blueprint sources, and dashboard registry, layout, and resource copies.
-- Phoenix always refuses copies of configuration file text, because it doesn't write file text back.
+- The Marketplace edition always refuses copies of configuration file text, because it doesn't write file text back. [Phoenix MCP Pro](guide:topic.pro) can restore them.
 - Every other kind, including restart receipts and Zigbee copies, answers `400` with `adminError.recoveryManualOnly`.
 
-A restore answers `200` with `{ result, outcome }`, where `result` is the restore tool's result. A refused or failed restore also answers `200`, with `result.isError: true` and the tool's own text. Check `result`, not the status code.
+A restore answers `200` with `{ result, outcome }`, where `result` is the restore tool's result. If the restore tool itself refuses or fails, the status is still `200`, with `result.isError: true` and the tool's own text. Check `result` as well as the status code.
 
 ## Dashboard card catalog {#card-catalog}
 

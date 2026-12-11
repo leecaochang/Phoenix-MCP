@@ -3,13 +3,13 @@
  * its time and a Clear button. Every workspace shows the same history.
  */
 
-import { localeClock, localeDateTimeShort, t } from "../i18n";
+import { localeClock, localeDate, localeDateTimeShort, t } from "../i18n";
 import { Icon } from "../ui/Icon";
 import { useNotifications } from "../ui/notify";
 
 /** A notice's time; with its date once it is from another day, as a panel left open overnight shows. */
 function noticeTime(time: number): string {
-  return new Date(time).toDateString() === new Date().toDateString() ? localeClock(time) : localeDateTimeShort(time);
+  return localeDate(time) === localeDate(Date.now()) ? localeClock(time) : localeDateTimeShort(time);
 }
 
 export function NotificationsWindow() {

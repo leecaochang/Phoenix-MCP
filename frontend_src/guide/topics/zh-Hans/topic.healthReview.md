@@ -17,6 +17,8 @@
 
 ## 审阅失败时 {#fallback}
 
+如果 AI 提供商返回错误，[扫描会停止](guide:window.healthSummary#scan)，您之前的结果会保留。
+
 如果 Phoenix 无法读取健康模型的审阅，[决策提供商](guide:window.settingsProviders#decision-provider)会为最多 30 个发现给出不带理由的判断，最严重的优先。如果也没有决策提供商，就只按扫描规则排序，窗口会说明这一点。
 
 ## 相互抵消的自动化 {#automations}

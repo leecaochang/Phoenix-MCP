@@ -11,7 +11,7 @@ You install Phoenix from its GitHub repository, through the [Marketplace](guide:
 
 Phoenix uses these Python packages from PyPI:
 
-- Babel writes numbers in your language when Phoenix reports a state.
+- Babel writes numbers in your language when Phoenix reports a state. In [Phoenix MCP Pro](guide:topic.pro), it also finds the country and currency that Health's repairs set.
 - maxminddb, MaxMind's open-source reader for location databases, finds the country and network of the IP address a sign-in came from. Phoenix loads it only when the [Security Checkup](guide:topic.healthSecurity) looks up an address.
 
 Home Assistant OS and Home Assistant Container already include Babel for Home Assistant's own integrations. Phoenix uses that copy when it's new enough. Otherwise, or on other installations, Home Assistant installs it for Phoenix.
@@ -20,7 +20,7 @@ Home Assistant installs maxminddb only for Phoenix, at the exact version Phoenix
 
 If {{label:settings.agentcliGlobalLabel}} (for {{label:shell.agentChat}}) or {{label:settings.injectLabel}} is on, Home Assistant loads a Phoenix script on every page for everyone who signs in. For someone who isn't an administrator, the script shows nothing and deletes any {{label:shell.agentChat}} conversation left in that browser.
 
-Phoenix itself never downloads code. In [Phoenix MCP Pro](guide:topic.pro), an approved reinstall has the Marketplace download an integration again. The files that Phoenix downloads hold only data, such as the Security Checkup's location data. Phoenix reads that data and never runs it.
+Phoenix itself never downloads code. When you approve an update to an integration from the Marketplace, or a reinstall in [Phoenix MCP Pro](guide:topic.pro), the Marketplace downloads that integration. The files that Phoenix downloads hold only data, such as the Security Checkup's location data. Phoenix reads that data and never runs it.
 
 ## Where Phoenix connects {#contacts}
 
@@ -49,7 +49,7 @@ Related: [Health sections](guide:window.settingsHealth#sections)
 
 The Security Checkup reads more than any agent can: Home Assistant's users, sign-in records, the records of its long-lived access tokens, and YAML files. It shows an administrator each line a secret is written on. The agent learns only where the secret sits, never its value.
 
-Only administrators see the findings, and no access key you create can read them. When the Health agent runs on an AI model in the cloud, it sees these findings with names and IP addresses hidden.
+Only administrators see the findings, and no access key you create can read them. When the Health agent runs on a cloud AI model, Phoenix hides IP addresses and the names of people, access keys, tokens, and automations from the model. File names and app names stay visible.
 
 Related: [{{label:health.securityEnableLabel}}](guide:window.settingsHealth#security), [The administrator side](guide:topic.security#admin)
 

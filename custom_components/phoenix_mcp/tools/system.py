@@ -18,8 +18,9 @@ from ..const import (
     CAP_ALLOW, CAP_CONFIRM, CAP_DENY, MAX_SUBSCRIPTION_SECONDS, PROXY_TIMEOUT_SECONDS,
 )
 from ..data import PhoenixData
+from .detached_call import async_call_action, CallStillRunning
 from ..tool_input import str_arg
-from ..catalog_text import diff_summary_fields as _summary
+from ..catalog_text import diff_summary_fields as _summary, review_fields, review_text
 from ..capability import access_key_has_write_scope, effective_cap, effective_caps
 from ..redaction import build_safe_config
 from ..helpers import log_internal_failure
@@ -197,11 +198,11 @@ async def _execute_restart_ha(
             await recovery.mark(rid, "dispatching")
             check_request_authority()
             try:
-                async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
-                    mark_dispatch_started()
-                    await hass.services.async_call("homeassistant", "restart", {}, blocking=True)
-            except asyncio.TimeoutError:
-                pass
+                mark_dispatch_started()
+                # Home Assistant checks the configuration first, which can take longer than the wait.
+                await async_call_action(hass, "homeassistant", "restart", {}, timeout=PROXY_TIMEOUT_SECONDS)
+            except (CallStillRunning, TimeoutError):
+                pass  # a restart can end the connection that would have answered
             except ServiceNotFound:
                 await recovery.mark(rid, "not_applied")
                 return _tool_error("Restart service is unavailable; nothing was dispatched."), "invalid_request", "restart_ha"
@@ -225,9 +226,7 @@ def _build_diff_restart_ha(args: dict, access_key: AccessKeyRecord, hass: HomeAs
         "kind": "system_action",
         **_summary("restart_ha"),
         "target": {"type": "system", "id": "homeassistant", "label": "Home Assistant"},
-        "preview": {
-            "warning": "Home Assistant will restart and be briefly unavailable.",
-        },
+        "preview": review_fields(warning=review_text("system.restart")),
     }
 
 

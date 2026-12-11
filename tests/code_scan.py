@@ -25,7 +25,7 @@ EFFECT_ATTRIBUTES = frozenset({
     "async_call", "async_update_entity", "async_remove", "async_update_device", "async_remove_device", "hook",
 })
 EFFECT_FUNCTIONS = frozenset({
-    "update_device_registry_entry", "async_save_lovelace_config",
+    "async_call_action", "update_device_registry_entry", "async_save_lovelace_config",
     "async_create_zigbee_group", "async_set_zigbee_group_members", "async_remove_zigbee_group",
 })
 # Services that only answer: a todo list's items, a player's or Music Assistant's search.

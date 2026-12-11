@@ -10,7 +10,8 @@ from .routing_tables import (
     DECISION_PERCENTAGE_EVIDENCE_LANGUAGES, DECISION_PERCENTAGE_EVIDENCE_MODIFIERS,
     DECISION_PERCENTAGE_EVIDENCE_CONNECTORS, DECISION_PERCENTAGE_UNITS,
     DECISION_PERCENTAGE_LANGUAGE_UNITS, DECISION_PERCENTAGE_HYPHEN_LANGUAGES,
-    DECISION_NUMBER_LANGUAGE_ALIASES,
+    DECISION_NUMBER_LANGUAGE_ALIASES, DECISION_NUMBER_WORD_VARIANTS,
+    DECISION_CHOICE_COUNTERS, DECISION_CHOICE_ONE_WORDS,
 )
 from ..entity_commands import finite_number
 
@@ -21,12 +22,34 @@ _TOKENS = re.compile(r"\w+|[^\w\s]", re.UNICODE)
 _MINUS_LOOKALIKES = frozenset("\u2010\u2011\u2012\u2013\u2014\u2015\u2043\u207b\u208b\ufe58\ufe63\uff0d")
 
 
+# Japanese and Korean write particles and unit words against the number: "明るさを50パーセントにして",
+# "밝기를 오십퍼센트로". 프로 also starts other words (프로젝터), so glued it needs a number before it.
+_KANA_HANGUL = "\u3040-\u30ff\uac00-\ud7a3"
+_KOREAN_NUMERALS = "영공일이삼사오육칠팔구십백"
+_GLUED_NUMBER_WORDS = (
+    (re.compile("パーセント|퍼센트|ゼロ(?=パーセント|[%％にで])"), r" \g<0> "),
+    (re.compile(rf"(?<=[\s\d{_KOREAN_NUMERALS}])프로(?=(?:로|까지|정도|쯤|만|에)?(?!\w))"), " 프로 "),
+    (re.compile(rf"(?<!\w)[{_KOREAN_NUMERALS}]*[십백][{_KOREAN_NUMERALS}]*(?=(?:으로|로|까지|정도|쯤|에)(?!\w))"), r"\g<0> "),
+    (re.compile(rf"(?<=\d)(?=[{_KANA_HANGUL}])|(?<=[{_KANA_HANGUL}])(?=\d)"), " "),
+)
+_FULL_WIDTH_DIGITS = {0xff10 + digit: str(digit) for digit in range(10)}
+
+
 def _tokens(sentence: str) -> list[str]:
-    """Separate Han characters without normalizing signs or non-ASCII digits."""
+    """Separate Han characters and glued Japanese and Korean numbers, keeping signs and non-ASCII digits."""
+    text = unicodedata.normalize('NFC', sentence)
+    for pattern, replacement in _GLUED_NUMBER_WORDS:
+        text = pattern.sub(replacement, text)
     # Han has no word separators. Keep Latin words intact for HA number spellings.
-    spaced = "".join(f" {char} " if '\u3400' <= char <= '\u9fff' else char
-                     for char in unicodedata.normalize('NFC', sentence))
+    spaced = "".join(f" {char} " if '\u3400' <= char <= '\u9fff' else char for char in text)
     return [match.group().lower() for match in _TOKENS.finditer(spaced)]
+
+
+def _digit_text(sentence: str, language: str) -> str:
+    """The sentence with the digits a Japanese keyboard types, and without the 100 in the Chinese word for blinds."""
+    if language == 'ja':
+        return sentence.translate(_FULL_WIDTH_DIGITS)
+    return re.sub('百(?=[叶葉])', '', sentence) if language.startswith('zh') else sentence
 
 
 def _units(tokens: list[str], language: str | None = None) -> list[tuple[int, int]]:
@@ -71,6 +94,9 @@ def _number_words(language: str) -> tuple[dict[str, int], frozenset[str]]:
             if normalized in values and values[normalized] != value:
                 raise ValueError("Conflicting number spellings")
             values[normalized] = value
+    for pattern, replacement in DECISION_NUMBER_WORD_VARIANTS.get(language, ()):
+        for spelling, value in list(values.items()):
+            values.setdefault(re.sub(pattern, replacement, spelling), value)
     words = {word for spelling in values for word in spelling.split() if word.isalpha()}
     # Generated negative, decimal and magnitude words block suffix extraction.
     for probe in (-1, -37, 0.5, 37.5, 101, 137, 200, 1000, 1000000):
@@ -92,12 +118,7 @@ def read_explicit_percentage(sentence: str, language: str) -> int | None:
         values, words = _number_words(language)
     except (ImportError, LookupError, ValueError):
         return None
-    # Japanese percent suffixes can adjoin kanji or ASCII digits without spaces.
-    if language == 'ja':
-        sentence = sentence.replace('パーセント', ' パーセント ')
-    if language == 'ko':
-        sentence = re.sub(r'(퍼센트|프로)(로)(?=\s|$|[.!?])', r'\1 \2', sentence)
-    tokens = _tokens(sentence)
+    tokens = _tokens(_digit_text(sentence, language))
     units = _units(tokens, language)
     if len(units) != 1:
         return None
@@ -159,12 +180,15 @@ def _spelled_cardinals(language: str) -> frozenset[str]:
 
 
 def has_spelled_number(sentence: str, language: str) -> bool:
-    """Whether the sentence spells a number other than one as a whole word, in any position.
+    """Whether the sentence holds a number other than one as a whole word, or in digits no reader takes.
 
     Run in the recognition executor: loading number spelling rules can perform I/O.
     """
     if not isinstance(sentence, str) or not sentence or len(sentence) > MAX_SEARCH_QUERY_LEN:
         return False
+    sentence = _digit_text(sentence, language)
+    if any(char.isdecimal() and not char.isascii() for char in sentence):
+        return True
     try:
         spelled = _spelled_cardinals(language)
     except (ImportError, LookupError, ValueError):
@@ -180,7 +204,11 @@ def read_choice_number(sentence: str, language: str, maximum: int) -> int | None
         values, _ = _number_words(language)
     except (ImportError, LookupError, ValueError):
         return None
-    value = values.get(' '.join(_tokens(sentence)))
+    text = _digit_text(sentence, language).strip()
+    if text.casefold() in DECISION_CHOICE_ONE_WORDS.get(language, ()):
+        return 1
+    counted = re.fullmatch(DECISION_CHOICE_COUNTERS.get(language, "(.+)"), text)
+    value = values.get(' '.join(_tokens(counted[1] if counted else text)))
     return value if value is not None and 1 <= value <= maximum else None
 
 
@@ -200,6 +228,7 @@ def read_explicit_scalar(sentence: str, language: str) -> int | float | None:
 
     if not isinstance(sentence, str) or not sentence or len(sentence) > MAX_SEARCH_QUERY_LEN:
         return None
+    sentence = _digit_text(sentence, language)
     # Preserve signs and non-ASCII digits; reject grouped, scientific and clock/date forms.
     matches = list(re.finditer(r"[+\-\u2212]?[0-9]+(?:[.,][0-9]+)?", sentence))
     if len(matches) != 1:

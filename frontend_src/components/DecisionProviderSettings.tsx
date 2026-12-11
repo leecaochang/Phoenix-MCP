@@ -1,7 +1,7 @@
 import { BusyInput, BusySelect } from "./BusyButton";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../api";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
 import { helpRow } from "../ui/SettingLabel";
 import { ActionButton } from "../ui/ActionButton";
 import { useClickAway } from "../ui/useClickAway";
@@ -200,8 +200,8 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
       {/* Hidden while there is nothing to say. */}
       <div className="agentcli-settings-hint phx-provider-info" role="status">
         {unavailable && <p>{t("settings.agentcliModelUnavailable", { model: account.model })}</p>}
-        {refreshed[account.id] && <p>{t(refreshed[account.id].declared ? "settings.agentcliRefreshed" : "settings.agentcliRefreshedNoCaps",
-          { models: refreshed[account.id].models })}</p>}
+        {refreshed[account.id] && <p>{tn(refreshed[account.id].declared ? "settings.agentcliRefreshed" : "settings.agentcliRefreshedNoCaps",
+          refreshed[account.id].models)}</p>}
       </div>
       {editing === account.id ? <div ref={editBox} className="agentcli-settings-model-edit">
         {/* Refresh Models sits beside the model it refreshes. */}

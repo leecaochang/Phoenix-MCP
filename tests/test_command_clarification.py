@@ -197,6 +197,7 @@ async def test_two_turn_choice_runs_existing_dispatch_and_approval(hass, ambiguo
     stats = h.data.routing_statistics.summary()[ingress]
     assert stats['outcomes']['decision'] == 0
     assert stats['outcomes']['local'] == (0 if confirm else 1)
+    assert sum(stats['outcomes'].values()) == 1 and stats['outcomes']['failed'] == 0
     assert stats['provider_turns'] == 0
 
 
@@ -221,7 +222,8 @@ async def test_cancelled_choice_is_counted_without_a_model_or_action(hass, ambig
         build.assert_not_called()
         provider.stream_turn.assert_not_called()
     stats = h.data.routing_statistics.summary()[ingress]
-    assert stats['outcomes']['cancelled'] == 1 and stats['outcomes']['failed'] == 1
+    # The question itself has no outcome; only the reply to it does.
+    assert stats['outcomes']['cancelled'] == 1 and stats['outcomes']['failed'] == 0
     assert stats['outcomes']['local'] == stats['outcomes']['decision'] == stats['provider_turns'] == 0
 
 

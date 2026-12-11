@@ -22,7 +22,7 @@ from homeassistant.config_entries import RELOAD_AFTER_UPDATE_DELAY
 from ..access_key_store import AccessKeyRecord
 from ..const import (
     CAP_CONFIRM, CAP_DENY, DELETE_ENTITY_MAX_BATCH, DOMAIN, MAX_ENTITY_ALIAS_LENGTH, MAX_ENTITY_ALIASES,
-    SENSOR_DISPLAY_PRECISION_MAX, SET_DEVICE_MAX_BATCH, SET_ENTITY_MAX_BATCH,
+    RULE_CONFIRM, SENSOR_DISPLAY_PRECISION_MAX, SET_DEVICE_MAX_BATCH, SET_ENTITY_MAX_BATCH,
 )
 from ..data import PhoenixData
 from ..device_semantics import (
@@ -30,12 +30,12 @@ from ..device_semantics import (
     entity_follows_device_name, entity_full_name, entity_name_source, readable_entity_aliases, readable_full_name,
     update_device_registry_entry,
 )
-from ..catalog_text import diff_summary_fields as _summary
+from ..catalog_text import ReviewText, diff_summary_fields as _summary, review_fields, review_text
 from ..capability import effective_cap
 from ..redaction import _scrub_log_text, redact_diagnostics
 from ..rules_gate import (
-    gated_area_moves, evaluate_registry_action, fire_rule_blocked_event, RegistryDecision,
-    unresolved_context_refused,
+    gated_area_moves, evaluate_registry_action, fire_rule_blocked_event, RegistryDecision, report_refused_devices,
+    report_refused_entities, unresolved_context_refused,
 )
 from ..policy_engine import (
     device_cascade_entity_ids, device_config_entry_ids, device_read_check, Permission,
@@ -158,7 +158,9 @@ def _apply_alias_edits(
     return result, added, removed
 
 
-def _registry_write_perm_error(perm: Any, entity_id: str) -> tuple[dict, str, str] | None:
+def _registry_write_perm_error(
+    perm: Any, entity_id: str, access_key: AccessKeyRecord, hass: HomeAssistant,
+) -> tuple[dict, str, str] | None:
     """Shared scope check for registry writes; None means WRITE-accessible.
 
     READ-only access returns a specific forbidden (the access key can already see the
@@ -166,6 +168,7 @@ def _registry_write_perm_error(perm: Any, entity_id: str) -> tuple[dict, str, st
     """
     if perm == Permission.WRITE:
         return None
+    report_refused_entities(hass, access_key, [entity_id])
     if perm == Permission.READ:
         return _tool_error("Read-only access to this entity; registry edits need write access."), "denied", entity_id
     if perm == Permission.NOT_FOUND:
@@ -625,17 +628,18 @@ def _rule_preview(decision: RegistryDecision) -> dict[str, Any]:
     return {
         "decision": decision.decision,
         "rule": decision.rule,
-        "reason": decision.admin_reason,
+        **review_fields(reason=decision.admin_reason),
         "effective_rule": decision.admin_rule,
     }
 
 
-def _approval_reason(access_key: AccessKeyRecord, cap: str, rule_decision: Any) -> dict[str, str]:
+def _approval_reason(access_key: AccessKeyRecord, cap: str, rule_decision: Any) -> dict[str, Any]:
     """The preview's first line: what asks for this approval."""
     if rule_decision is not None and getattr(rule_decision, "decision", None) == "confirm":
-        return {"approval_reason": "A guardrail requires approval for this action."}
+        return review_fields(approval_reason=review_text("guardrail.confirm"))
     if effective_cap(access_key, cap) == CAP_CONFIRM:
-        return {"approval_reason": f"This access key's {_CAP_PREVIEW_LABELS[cap]} capability is set to Confirm."}
+        return review_fields(approval_reason=review_text(
+            "capability.confirm", capability=ReviewText(_CAP_PREVIEW_LABELS[cap], f"caps.{cap}.label")))
     return {}
 
 
@@ -701,7 +705,7 @@ def _registry_write_precheck(
     if not entity_id:
         return _tool_error("entity_id is required."), "invalid_request", tool_name
     permission = resolve_registry_access(entity_id, access_key, hass)
-    perm_error = _registry_write_perm_error(permission, entity_id)
+    perm_error = _registry_write_perm_error(permission, entity_id, access_key, hass)
     if perm_error is not None:
         return perm_error
     registry_entry = er.async_get(hass).async_get(entity_id)
@@ -756,7 +760,7 @@ _ADMIN_TEXT_KEYS = ("admin_reason", "admin_warnings")
 
 def _admin_text(item: dict[str, Any]) -> dict[str, Any]:
     """An entity row's reason and warnings as the approval diff shows them."""
-    return {key.removeprefix("admin_"): item[key] for key in _ADMIN_TEXT_KEYS if key in item}
+    return review_fields(**{key.removeprefix("admin_"): item[key] for key in _ADMIN_TEXT_KEYS if key in item})
 
 
 def _device_meta_snapshot(device: Any) -> dict[str, Any]:
@@ -791,7 +795,8 @@ def _device_write_perm_error(
         return None
     if permission == Permission.NOT_FOUND:
         return _tool_error("Device not found."), "not_found", device_id
-    readable = resolve_device_registry_access(device_id, access_key, hass) in (
+    report_refused_devices(hass, access_key, [device_id])
+    readable =resolve_device_registry_access(device_id, access_key, hass) in (
         Permission.READ,
         Permission.WRITE,
     )
@@ -946,6 +951,7 @@ def _device_child_write_error(
     )
     if not blocked and not blocked_parts:
         return None
+    report_refused_devices(hass, access_key, [device.id, *snapshot.part_ids(device.id)])
     return (
         _tool_error(
             json.dumps(
@@ -1004,6 +1010,15 @@ def _device_area_exits(
     return gated_area_moves(data, moves)
 
 
+def restore_confirms_device(data: PhoenixData, device_id: str) -> bool:
+    """Whether an administrator's restore is running and only a Confirm guardrail holds this device.
+
+    For a device with no entity to carry an approval, which refuses an agent under any guardrail but Allow.
+    """
+    return (_restore_ctx.get() is not None and data.hass is not None
+            and data.rules.effective_for_device(data.hass, device_id).mode == RULE_CONFIRM)
+
+
 def _device_rule_decision(
     data: PhoenixData,
     access_key: AccessKeyRecord,
@@ -1024,7 +1039,7 @@ def _device_rule_decision(
         entity_ids = device_cascade_entity_ids(hass, device.id)
     else:
         entity_ids = sorted(set(entity_ids))
-    if not entity_ids and unresolved_context_refused(data, device.id):
+    if not entity_ids and unresolved_context_refused(data, device.id) and not restore_confirms_device(data, device.id):
         reason = "This device has no registry entity, and its own guardrail allows no change without one."
         decision_doc = {
             "decision": "deny",
@@ -1135,7 +1150,8 @@ def _device_rule_preview(decision: _DeviceRuleDecision, *, admin: bool = False) 
             }
             for item in decision.entities
         ],
-        "warnings": (getattr(decision, "admin_warnings", None) or decision.warnings) if admin else decision.warnings,
+        **(review_fields(warnings=getattr(decision, "admin_warnings", None) or decision.warnings) if admin
+           else {"warnings": decision.warnings}),
         "profile_fingerprint": decision.profile_fingerprint[:16],
     }
 
@@ -1254,13 +1270,10 @@ async def _build_diff_set_device(
         preview["relationships"] = await _registry_relationships_preview(
             hass, affected
         )
-        preview["warning"] = (
-            "Home Assistant will stop publishing this device's entities while "
-            "the device is disabled. Consumers are not rewritten."
-        )
+        preview.update(review_fields(warning=review_text("device.disable")))
     if device is not None and args.get("enabled") is True:
         if planned := _activation(hass, _device_entity_entries(hass, device.id)):
-            preview["activation"] = {**planned, "note": _activation_note(planned, planned=True)}
+            preview.update(_activation_review(planned))
     if rule_decision is not None:
         preview["rules"] = _device_rule_preview(rule_decision, admin=True)
     label = (
@@ -1460,7 +1473,8 @@ def _commit_set_device(
             and saved_fingerprint != rule_decision.profile_fingerprint
         ):
             return _device_rule_context_changed_error(device, rule_decision)
-        rule_confirmed = (
+        # An administrator's own restore is the confirmation; it never passes a refusal.
+        rule_confirmed = restoring or (
             _approved_exec_ctx.get()
             and isinstance(saved_fingerprint, str)
             and saved_fingerprint == rule_decision.profile_fingerprint
@@ -1590,12 +1604,19 @@ def _activation(hass: HomeAssistant, entries: list[er.RegistryEntry]) -> dict[st
     return {"reload_in_seconds": RELOAD_AFTER_UPDATE_DELAY}
 
 
-def _activation_note(fields: dict[str, Any], *, planned: bool = False) -> str:
-    """The sentence beside _activation's answer, for one entity or device."""
+def _activation_review(fields: dict[str, Any]) -> dict[str, Any]:
+    """_activation's answer in an approval preview, with the sentence the administrator reads."""
+    note = (review_text("activation.restart") if fields.get("needs_restart")
+            else review_text("activation.reload", seconds=fields.get("reload_in_seconds")))
+    return {"activation": fields, **review_fields(note=note)}
+
+
+def _activation_note(fields: dict[str, Any]) -> str:
+    """The sentence beside _activation's answer to the agent, for one entity or device."""
     if fields.get("needs_restart"):
         return ("Its integration cannot reload by itself, so it starts only after Home Assistant "
                 "restarts.")
-    return (f"Home Assistant {'will reload' if planned else 'reloads'} its integration by itself about "
+    return ("Home Assistant reloads its integration by itself about "
             f"{fields.get('reload_in_seconds')} seconds after the change; do not call reload_integration "
             "or ask for a restart.")
 
@@ -1662,11 +1683,14 @@ async def _build_diff_set_devices(
                             if not isinstance(add, str) and not isinstance(remove, str) else None)
             row["labels"] = {"before": sorted(device.labels), "after": after_labels}
         rows.append(row)
-    held = [{"device_id": device_id, "decision": decision.decision, "warnings": decision.admin_warnings,
-             "reason": "; ".join(dict.fromkeys(str(row.get("admin_reason", row.get("reason")))
-                                               for row in decision.entities if row.get("reason")))}
-            for device_id, decision in decisions.items()
-            if decision.decision == "confirm" or decision.warnings]
+    held: list[dict[str, Any]] = []
+    for device_id, decision in decisions.items():
+        if decision.decision != "confirm" and not decision.warnings:
+            continue
+        confirmed = list(dict.fromkeys(row["entity_id"] for row in decision.entities if row["decision"] == "confirm"))
+        held.append({"device_id": device_id, "decision": decision.decision, **review_fields(
+            warnings=decision.admin_warnings,
+            reason=review_text("guardrail.confirm.entities", entities=confirmed) if confirmed else None)})
     confirm = next((decision for decision in decisions.values() if decision.decision == "confirm"), None)
     preview: dict[str, Any] = {**_approval_reason(access_key, "cap_registry_write", confirm), "devices": rows}
     if held:
@@ -1971,6 +1995,7 @@ def _device_removal_context(
         != Permission.WRITE
         for part_id in part_device_ids
     ):
+        report_refused_devices(hass, access_key, part_device_ids)
         return (
             _tool_error(
                 "Removing this device would also remove child devices that are "
@@ -2099,10 +2124,7 @@ async def _build_diff_remove_device(
         ),
         "device_rule": data.rules.own_rule("devices", context.device.id),
         "rules": _device_rule_preview(rule_decision, admin=True),
-        "warning": (
-            "The owning integration will decide whether removal is accepted. "
-            "Known consumers are not rewritten, and this operation cannot be restored."
-        ),
+        **review_fields(warning=review_text("device.remove")),
     }
     label = context.device.name_by_user or context.device.name or context.device.id
     return {
@@ -2427,8 +2449,7 @@ async def _build_diff_set_entity(
             "after": args["enabled"],
         }
         if entry is not None and args["enabled"] is True and entry.disabled_by is not None:
-            planned = _activation(hass, [entry])
-            preview["activation"] = {**planned, "note": _activation_note(planned, planned=True)}
+            preview.update(_activation_review(_activation(hass, [entry])))
     if "hidden" in args:
         fields.append("hidden")
         preview["hidden"] = {
@@ -2499,10 +2520,7 @@ async def _build_diff_set_entity(
             preview["phoenix_configuration"] = _entity_identity_references(
                 data, entry.entity_id
             )
-        preview["warning"] = (
-            "Home Assistant does not rewrite consumers of the old entity ID. "
-            "Update every relationship listed here separately."
-        )
+        preview.update(review_fields(warning=review_text("entity.rename")))
     if rule_decision is not None:
         preview["rules"] = _rule_preview(rule_decision)
     return {
@@ -2532,7 +2550,7 @@ async def _build_diff_delete_entity(
         **_approval_reason(access_key, "cap_registry_write", rule_decision),
         "name": snap.get("name"),
         "area_id": snap.get("area_id"),
-        "warning": "Removes the entity's registry entry. A live entity's integration may re-create it; an orphan stays gone. Not re-creatable through Phoenix MCP.",
+        **review_fields(warning=review_text("delete.entity")),
         "relationships": relationships,
         "phoenix_configuration": (
             _entity_identity_references(data, entity_id) if data is not None else []
@@ -2644,7 +2662,7 @@ def _commit_set_entity(
     if not entity_id:
         return _tool_error("entity_id is required."), "invalid_request", "set_entity"
     err = _registry_write_perm_error(
-        resolve_registry_access(entity_id, access_key, hass), entity_id
+        resolve_registry_access(entity_id, access_key, hass), entity_id, access_key, hass
     )
     if err is not None:
         return err
@@ -3047,7 +3065,7 @@ async def _build_diff_set_entities(
     # Per entity, without the full rule each would repeat: a batch can carry hundreds.
     held = [
         {"entity_id": entity_id, "decision": decision.decision, "rule": decision.rule,
-         "reason": decision.admin_reason, "warnings": decision.admin_warnings}
+         **review_fields(reason=decision.admin_reason, warnings=decision.admin_warnings)}
         for entity_id, decision in decisions.items()
         if entity_id in listed and (decision.decision == "confirm" or decision.warnings)
     ]
@@ -3259,15 +3277,14 @@ async def _build_diff_delete_entities(
                     if entry is not None else {"entity_id": entity_id})
     held = [
         {"entity_id": entity_id, "decision": decision.decision, "rule": decision.rule,
-         "reason": decision.admin_reason, "warnings": decision.admin_warnings}
+         **review_fields(reason=decision.admin_reason, warnings=decision.admin_warnings)}
         for entity_id, decision in decisions.items()
         if entity_id in set(entity_ids) and (decision.decision == "confirm" or decision.warnings)
     ]
     confirm = next((decision for decision in decisions.values() if decision.decision == "confirm"), None)
     preview: dict[str, Any] = {
         **_approval_reason(access_key, "cap_registry_write", confirm),
-        "warning": ("Removes each entity's registry entry. A live entity's integration may re-create it; "
-                    "an orphan stays gone. Not re-creatable through Phoenix MCP."),
+        **review_fields(warning=review_text("delete.entities")),
         "entities": rows,
     }
     if held:
@@ -3442,7 +3459,7 @@ def _commit_delete_entity(
     if not entity_id:
         return _tool_error("entity_id is required."), "invalid_request", "delete_entity"
     err = _registry_write_perm_error(
-        resolve_registry_access(entity_id, access_key, hass), entity_id
+        resolve_registry_access(entity_id, access_key, hass), entity_id, access_key, hass
     )
     if err is not None:
         return err

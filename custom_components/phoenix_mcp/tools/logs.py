@@ -33,7 +33,7 @@ from ..debug_capture import (
 from ..fault_log import async_fault_log_query
 from ..helpers import parse_time_param as _parse_time_param
 from ..tool_input import str_arg
-from ..catalog_text import diff_summary_fields as _summary
+from ..catalog_text import diff_summary_fields as _summary, review_fields, review_text
 from ..conversation_log import offer_operator_copy, operator_copy_wanted
 from ..capability import effective_cap
 from ..log_read import (
@@ -855,17 +855,10 @@ def _log_control_warnings(level: str, capturing_all: bool = False) -> list[str]:
     if level not in ("DEBUG", "INFO"):
         return []
     if capturing_all:
-        reader = ("This access key can read the captured INFO and DEBUG records until the level is lowered, "
-                  "the override ends or the key is revoked. While Phoenix captures every integration, keys "
-                  "allowed to read all debug logs can read them too.")
+        reader = review_text("log.reader.all")
     else:
-        reader = ("Only this access key can read the captured INFO and DEBUG records, until the level is "
-                  "lowered, the override ends or the key is revoked.")
-    return [
-        "Verbose logging can increase disk use.",
-        "Third-party integration logs may contain sensitive output outside Phoenix's control.",
-        reader,
-    ]
+        reader = review_text("log.reader")
+    return [review_text("log.disk"), review_text("log.thirdParty"), reader]
 
 
 def _build_diff_set_integration_log_level(
@@ -878,7 +871,7 @@ def _build_diff_set_integration_log_level(
 ) -> dict[str, Any]:
     warnings = _log_control_warnings(after.level if after else "NOTSET", capturing_all)
     if duration is None and after is not None and before == after:
-        warnings.append("The level stays the same; Phoenix captures this integration's INFO and DEBUG records again.")
+        warnings.append(review_text("log.captureAgain"))
     return {
         "kind": "system_action",
         **_summary("integration.log_level", label=domain),
@@ -893,7 +886,7 @@ def _build_diff_set_integration_log_level(
                 else "one-restart" if after and after.persistence == "once"
                 else "permanent" if after else "cleared"
             ),
-            "warnings": warnings,
+            **review_fields(warnings=warnings),
         },
     }
 

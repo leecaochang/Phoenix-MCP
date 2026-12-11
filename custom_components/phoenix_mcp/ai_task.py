@@ -38,7 +38,7 @@ import time
 from .agent_chat import AiTaskError, async_run_ai_task
 from .agent_turn import _current_dispatch_access_key
 from .audit import Outcome, generate_request_id
-from .const import AI_TASK_CLIENT_IP, DOMAIN
+from .const import AI_TASK_CLIENT_IP, AI_TASK_GENERATED_IMAGES_KEPT, DOMAIN, PERSONA_HOME_COMPANION
 from .catalog_text import LocalizedReason
 from .picture_header import image_kind_and_size
 from .component_guard import require_component
@@ -360,6 +360,38 @@ def _picture_sources(attachments: list[Any] | None) -> list[str]:
     return sources
 
 
+def _matching_pictures(attachments: list[Any], digests: list[bytes]) -> list[str]:
+    """The media IDs of the attached files whose bytes match one of ``digests``. Executor only."""
+    matching: list[str] = []
+    for item in attachments:
+        try:
+            with item.path.open("rb") as file:
+                raw = file.read(AGENT_CHAT_ATTACHMENT_MAX_BYTES + 1)
+        except OSError:
+            continue
+        if hashlib.sha256(raw).digest() in digests:
+            matching.append(item.media_content_id)
+    return matching
+
+
+async def _remember_own_pictures(hass: HomeAssistant, data: Any, access_key: Any, attachments: list[Any]) -> None:
+    """Remember the attached files that this key's Image Generation entity made, so the key may attach them.
+
+    Home Assistant names the file after the entity returns the picture, so only its bytes identify it.
+    A Home Companion key attaches no picture, its own included.
+    """
+    if access_key.persona == PERSONA_HOME_COMPANION:
+        return
+    digests = data.generated_image_digests.get(access_key.id)
+    candidates = [item for item in attachments if getattr(item, "path", None) is not None
+                  and str(getattr(item, "media_content_id", "")).startswith("media-source://ai_task/")]
+    if not digests or not candidates or len(candidates) > AGENT_CHAT_ATTACHMENT_MAX_COUNT:
+        return
+    own = await hass.async_add_executor_job(_matching_pictures, candidates, list(digests))
+    kept = [item for item in data.generated_images.get(access_key.id, []) if item not in own]
+    data.generated_images[access_key.id] = [*kept, *own][-AI_TASK_GENERATED_IMAGES_KEPT:]
+
+
 async def _task_pictures(hass: HomeAssistant, data: Any, access_key: Any, attachments: list[Any] | None,
                          *, entity_id: str | None, method: str) -> list[dict[str, str]]:
     """The task's pictures, once the bound key may read each one; refusals raise _PictureRefusal.
@@ -388,6 +420,7 @@ async def _task_pictures(hass: HomeAssistant, data: Any, access_key: Any, attach
         log_request(data, access_key, request_id=request_id, method=method, resource=entity_id or "",
                     outcome=outcome, client_ip=AI_TASK_CLIENT_IP, payload=payload)
 
+    await _remember_own_pictures(hass, data, access_key, attachments)
     service_data = {"attachments": [{"media_content_id": getattr(item, "media_content_id", None)}
                                     for item in attachments]}
     if (refusal := media_read_refusal("ai_task", service_data, access_key, hass, data)) is not None:
@@ -854,6 +887,9 @@ async def _async_generate_ai_image(
         raise AuthorityChangedError()
     if image.revised_prompt:
         record_current("revised_prompt", {"text": image.revised_prompt})
+    data.generated_image_digests[access_key.id] = [
+        *data.generated_image_digests.get(access_key.id, []), hashlib.sha256(image.data).digest(),
+    ][-AI_TASK_GENERATED_IMAGES_KEPT:]
     return image
 
 

@@ -15,7 +15,7 @@ import { AuditOutcome, accessLabel, auditEntryKey, formatAccessKeyName, formatAc
 import { Loading, RefreshIcon, ResultCount } from "../components/common";
 import { displayedLanguage, localeDateTime, localeDateTimeShort, localeNumber, t } from "../i18n";
 import { friendlyResource, resourceFilterValue } from "../utils";
-import { auditSourceFilterValue, auditSourceLabel, isNamedAuditSource } from "../utils/audit_source";
+import { auditSourceLabel, auditSourceQuery, isNamedAuditSource } from "../utils/audit_source";
 import { useLatestRequest } from "../utils/latest_request";
 import { AuditFocusContext, useLogSelection } from "../shell/logDetails";
 import { useOnToolbar, useToolbarTools } from "../shell/tools";
@@ -99,10 +99,9 @@ export function AuditView({ accessKeys }: Props) {
     access_key_id: accessKeyFilter || undefined,
     // The window itself, not a fixed start: each load counts back from its own moment.
     windowMs: timeWindow ? TIME_WINDOW_MS[timeWindow] : undefined,
-    method: debouncedMethod || undefined,
     // Typed against the shown text; the server matches the stored one.
     resource: debouncedResource ? resourceFilterValue(debouncedResource) : undefined,
-    ip: debouncedIp ? auditSourceFilterValue(debouncedIp) : undefined,
+    ...auditSourceQuery(debouncedIp, debouncedMethod),
     request_id: requestFilter || undefined,
   } : {}), [filtersApply, outcomeFilter, accessKeyFilter, timeWindow, debouncedMethod, debouncedResource, debouncedIp, requestFilter]);
 

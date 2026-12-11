@@ -254,12 +254,15 @@ async def test_a_named_listed_model_is_checked_and_stored_under_its_own_name(has
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("body", [{"model": "unlisted"}, {"model": 3}, {"model": "listed", "extra": 1}])
-async def test_only_a_model_the_account_listed_is_checked(hass, body):
-    # The check spends the account's credit, so a request cannot point it at any model id.
+@pytest.mark.parametrize(("body", "key"), [
+    ({"model": "unlisted"}, "providerModelNotListed"), ({"model": 3}, "providerModelNotListed"),
+    ({"model": "listed", "extra": 1}, "unknownFields"), ({"modle": "listed"}, "unknownFields"),
+])
+async def test_only_a_model_the_account_listed_is_checked(hass, body, key):
+    # The check spends the account's credit, so neither any model id nor a misspelled field starts one.
     response, store, _check = await _probe_endpoint(hass, vision=True, body=body)
 
-    assert response["message_key"] == "adminError.providerModelNotListed"
+    assert response["message_key"] == f"adminError.{key}"
     store.resolve.assert_not_called()
     store.set_capabilities.assert_not_called()
 

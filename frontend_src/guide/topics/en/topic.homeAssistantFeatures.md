@@ -3,15 +3,15 @@
 ---
 Phoenix can work with Home Assistant's AI features in three ways. The difference is whose model answers, and what the access key controls.
 
-## Voice Agent {#voice-agent}
+## {{label:settings.voiceCard}} {#voice-agent}
 
 Phoenix answers Home Assistant conversations itself, with your account and model. What it can do is limited by its access key, and by the permissions of the person speaking.
 
-If you want Phoenix's own model and tools behind voice and Assist, use the Voice Agent.
+If you want Phoenix's own model and tools behind voice and Assist, use the {{label:settings.voiceCard}}.
 
 A reply stops at 8,000 characters and says it was cut. Assist shows the same text.
 
-In the Voice Agent and {{label:settings.aiTaskCard}}, a model reply that asks for more than 64 actions runs none of them.
+In the {{label:settings.voiceCard}} and {{label:settings.aiTaskCard}}, a model reply that asks for more than 64 actions runs none of them.
 
 ## {{label:settings.aiTaskCard}} {#ai-task}
 
@@ -33,7 +33,7 @@ If the {{label:settings.aiTaskCard}} model sends nothing new for 3 minutes, the 
 
 If the {{label:settings.aiImageCard}} model sends no picture within 5 minutes, the task fails.
 
-## Assist Tool Provider {#assist-tool-provider}
+## {{label:settings.assistCard}} {#assist-tool-provider}
 
 Another integration's model answers, and Phoenix only lends it tools. The bound access key decides which tools that model gets, and the Home Assistant user who asked limits them further. Phoenix runs no model here, and uses none of your credit.
 

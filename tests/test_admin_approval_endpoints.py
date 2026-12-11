@@ -670,7 +670,7 @@ class TestApprovalApprove:
         assert "appr_a" not in data.approvals_in_progress
 
     @pytest.mark.asyncio
-    async def test_approve_conflicts_if_record_resolved_during_execution(self):
+    async def test_approve_says_the_action_ran_if_the_record_resolved_during_execution(self):
         access_key = _make_access_key("tok-1", cap_restart="confirm")
         store = _make_store(pending=[_make_pending("appr_a", access_key_id="tok-1")], access_keys=[access_key])
         data = _make_data(store)
@@ -685,7 +685,8 @@ class TestApprovalApprove:
         with patch("custom_components.phoenix_mcp.admin.approvals.async_execute_approved_tool", side_effect=_executor_that_resolves_elsewhere):
             resp = await view.post(request, approval_id="appr_a")
 
-        assert resp.status == 409
+        assert resp.status == 500
+        assert json.loads(resp.text)["message_key"] == "adminError.approvalOutcomeNotSaved"
         assert store.get_pending_approvals()[0]["status"] == STATUS_REJECTED
         assert [call.kwargs["method"] for call in data.audit.record.call_args_list] == [
             "approval/approved",

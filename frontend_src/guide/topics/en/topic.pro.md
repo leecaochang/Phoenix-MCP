@@ -5,7 +5,7 @@ Phoenix MCP Pro is the edition of Phoenix MCP you add to the Marketplace from it
 
 ## What Pro adds {#adds}
 
-Each Pro tool needs a Pro capability, except `reinstall_integration`, which needs [{{label:caps.cap_restart.label}}](guide:window.capabilities#restart). Pass-through never allows a Pro tool. After you switch and Home Assistant restarts, keys that use [a persona with Pro capabilities](guide:window.persona#pro) get them, each set to {{label:caps.modeConfirm}}. Every other Pro capability stays at {{label:caps.modeDeny}} until you change it in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities).
+Each Pro tool needs a Pro capability, except `reinstall_integration`, which needs [{{label:caps.cap_restart.label}}](guide:window.capabilities#restart). Pass-through never allows a Pro tool. A key that uses [a persona with Pro capabilities](guide:window.persona#pro) gets them, each set to {{label:caps.modeConfirm}}. Every other Pro capability stays at {{label:caps.modeDeny}} until you change it in [{{label:accessKeys.cardCapabilities}}](guide:window.capabilities).
 
 Each of these Pro capabilities covers one kind of change:
 
@@ -16,7 +16,7 @@ Each of these Pro capabilities covers one kind of change:
 
 In Pro, Health can repair findings that need a YAML edit, such as [excluding a noisy entity from the Recorder](guide:topic.healthChecks#database) or [removing trusted networks](guide:topic.healthSecurity#repairs). It can also fix automations, scripts, and scenes in files that `configuration.yaml` includes. Each repair waits for your approval.
 
-Pro also keeps an [{{label:agentchat.title}}](guide:topic.agentChatStorage#keep-connected) reply running while its page is hidden. This and the Health repairs work after the restart, with no setup.
+Pro also keeps an [{{label:agentchat.title}}](guide:topic.agentChatStorage#keep-connected) reply running while its page is hidden. This and the Health repairs work without a setting or a capability.
 
 For debug logs from every integration except Phoenix MCP, enable [{{label:settings.debugCaptureAllLabel}}](guide:window.settingsLogs#debug-capture-all) and set {{label:caps.cap_debug_read.label}} to {{label:caps.modeAllow}} for each key that reads them.
 
@@ -26,7 +26,7 @@ A {{label:guide.proBadge}} badge in the Guide marks the sections that only Pro h
 
 Home Assistant can't have both editions installed. You can uninstall Phoenix MCP in the Marketplace only after you delete its integration.
 
-Deleting the integration revokes your access keys and removes your AI provider accounts. Guardrails, settings, logs, and change history stay, and Pro uses them. [Removing Phoenix MCP](guide:topic.install#removing) lists everything that goes.
+Deleting the integration revokes your access keys and removes your AI provider accounts. It also clears the settings for the {{label:settings.healthLabel}}, {{label:settings.voiceCard}}, Assist, AI tasks, and decision provider. Guardrails, other settings, logs, and change history stay, and Pro uses them. [Removing Phoenix MCP](guide:topic.install#removing) lists everything that goes.
 
 1. Go to **Settings** > **Devices & services**, open Phoenix MCP, and delete it.
 2. In the Marketplace, uninstall Phoenix MCP.

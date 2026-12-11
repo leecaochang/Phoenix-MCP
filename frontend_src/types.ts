@@ -623,6 +623,8 @@ export interface ApprovalDiff {
   kind?: "yaml_diff" | "config_diff" | "service_preview" | "system_action";
   /** What sent this change to a person whatever its capability allows. */
   reviewed_actions?: string[];
+  /** Catalog keys beside them, where the sentence is Phoenix's own. */
+  reviewed_actions_key?: ({ key: string; params?: Record<string, unknown> } | null)[];
   summary?: string;
   /** Catalog key + params for `summary`, so the panel can render it localized.
    *  Absent on older records and on any key this bundle does not know; both fall

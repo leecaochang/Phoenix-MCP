@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import re
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from types import MappingProxyType
 
 from .const import (
-    CAP_CONFIRM, CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, PERSONA_CUSTOM,
-    PERSONA_HOME_COMPANION, PERSONA_NAMES, VERSIONED_RESOURCE_TYPES,
+    CAP_CONFIRM, CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, HEALTH_FINDING_TOOL,
+    HEALTH_SECURITY_FIX_CAP, HEALTH_SECURITY_FIX_TOOL, PERSONA_CUSTOM, PERSONA_HOME_COMPANION, PERSONA_NAMES,
+    VERSIONED_RESOURCE_TYPES,
 )
 from .edition_active import EDITION_SPEC
 from .esphome_constants import builder_command_never_allowed
@@ -26,7 +27,13 @@ from .edition_types import EDITION_NAMES, EditionSpec, HealthRepair, RecoveryAda
 _WS_NEVER_ALLOWED = frozenset({
     "auth", "config", "config_entries", "person", "hassio", "supervisor", "cloud", "onboarding",
     "call_service", "execute_script", "render_template", "subscribe_events", "subscribe_trigger",
+    # Families the core admits command by command (ws_dispatch), where what it leaves out stays out:
+    # blueprint/import fetches any address, backup/restore replaces the home, matter opens commissioning.
+    "backup", "blueprint", "energy", "http", "logbook", "logger", "lovelace", "matter", "persistent_notification",
+    "recorder", "search", "thread", "update", "zha", "zwave_js",
 })
+# Tools and a capability the core keeps outside its catalog, which an edition could otherwise take.
+_RESERVED_TOOLS = frozenset({"home_request", HEALTH_FINDING_TOOL, HEALTH_SECURITY_FIX_TOOL})
 
 
 def ws_command_never_allowed(command: str) -> bool:
@@ -38,22 +45,54 @@ def ws_command_never_allowed(command: str) -> bool:
 _EDITION_TIERS = frozenset({"config_write", "system", "irreversible"})
 
 
+def _tool_caps(definition: Mapping[str, object]) -> list[object]:
+    """Every capability a tool definition declares."""
+    declared = [definition.get("cap"), *(definition.get("caps") or ()), *(definition.get("caps_any") or ())]  # type: ignore[misc]
+    return [cap for cap in declared if cap is not None]
+
+
+def _explained(entries: Mapping[str, str], names: Iterable[str]) -> bool:
+    """Whether each exemption is for one of these names and gives a reason."""
+    return set(entries) <= set(names) and all(len(reason.split()) > 1 for reason in entries.values())
+
+
+def _validate_tools(spec: EditionSpec, capabilities: set[str]) -> None:
+    """Refuse a tool the core could not gate, or an exemption that reaches past the edition's own code."""
+    names = [definition["name"] for definition in spec.tool_defs]
+    if any(name.startswith(("Hass", "llm__")) or name in _RESERVED_TOOLS for name in names):
+        raise ValueError("edition tools may not use a reserved prefix or name")
+    if len(set(names)) != len(names) or set(names) != set(spec.tool_annotations):
+        raise ValueError("edition tool definitions and annotations disagree")
+    for definition in spec.tool_defs:
+        caps = _tool_caps(definition)
+        if not caps or not set(caps) <= capabilities | set(CAPABILITY_NAMES):
+            raise ValueError(f"edition tool {definition['name']!r} must declare capabilities this build knows")
+    if not _explained(spec.rule_exempt_tools, names) or not _explained(spec.approval_sweep_exempt, names):
+        raise ValueError("an edition may exempt only its own tools, each with a reason")
+    package = (spec.registration_module or "").rpartition(".")[0]
+    if not _explained(spec.rule_exempt_actuators,
+                      (site for site in spec.rule_exempt_actuators if package and site.startswith(f"{package}/"))):
+        raise ValueError("an edition may exempt only its own call sites, each with a reason")
+    writers = {".".join(site): reason for site, reason in spec.file_writers.items()}
+    if not _explained(writers, (site for site in writers if package and site.startswith(f"{package}."))):
+        raise ValueError("an edition may declare only its own file writers, each with a reason")
+    if bool(spec.hand_written_text) != (spec.authoring is not None):
+        raise ValueError("an authoring hook needs the sentence the authoring tools' descriptions say for it")
+
+
 def _validated(spec: EditionSpec) -> EditionSpec:
-    """Return the spec, refusing an unknown name, a reused or malformed capability, or a tool without hints."""
+    """Return the spec, refusing an unknown name, a reused or malformed capability, or a tool the core cannot gate."""
     if spec.name not in EDITION_NAMES:
         raise ValueError(f"unknown edition {spec.name!r}")
     seen: set[str] = set()
     for capability in spec.capabilities:
-        if not capability.name.startswith("cap_") or capability.name in CAPABILITY_NAMES or capability.name in seen:
+        if (not re.fullmatch(r"cap_[a-z_]+", capability.name) or capability.name in seen
+                or capability.name in CAPABILITY_NAMES or capability.name == HEALTH_SECURITY_FIX_CAP):
             raise ValueError(f"edition capability {capability.name!r} is malformed or reused")
         if capability.tier not in _EDITION_TIERS:
             raise ValueError(f"edition capability {capability.name!r} has tier {capability.tier!r}")
         seen.add(capability.name)
-    names = [definition["name"] for definition in spec.tool_defs]
-    if any(name.startswith(("Hass", "llm__")) for name in names):
-        raise ValueError("edition tools may not use a reserved prefix")
-    if len(set(names)) != len(names) or set(names) != set(spec.tool_annotations):
-        raise ValueError("edition tool definitions and annotations disagree")
+    _validate_tools(spec, seen)
     if spec.versioned_resource_types & VERSIONED_RESOURCE_TYPES:
         raise ValueError("edition resource types reuse core ones")
     if any(builder_command_never_allowed(command) for command in spec.builder_commands):

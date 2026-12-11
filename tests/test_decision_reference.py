@@ -296,3 +296,50 @@ async def test_a_local_followup_family_plans_and_runs_its_reference_follow_up(ha
                                               'http://ha.local', '127.0.0.1', asyncio.Event(), language='en')
     assert reply.outcome != 'unauthorized', reply
     assert service_calls == [sent_call('light', 'turn_off', {'entity_id': [entity_id]})]
+
+
+async def chat_context(hass, home, sentence='turn it off'):
+    """The follow-up route Agent Chat takes after local recognition missed."""
+    from custom_components.phoenix_mcp.routing.decision_context import async_prepare_chat_context
+    data, access_key, *_ = home
+    return await async_prepare_chat_context(hass, data, access_key, sentence, 'en', HISTORY, MISS, asyncio.Event())
+
+
+@pytest.mark.parametrize('kind,model,requests,reason', [
+    ('local_decision', 'clef', 1, 'plan_ready'), ('local_decision', 'library/clef:27b', 1, 'plan_ready'),
+    # Outside the follow-up families, nothing is sent.
+    ('local_decision', 'clef-flash', 0, 'context_unverified'),
+])
+async def test_a_local_account_reviews_a_follow_up_only_for_its_family(hass, reference_home, kind, model, requests, reason):
+    """A local account takes no joint request, so its reference review must not wait for one."""
+    from custom_components.phoenix_mcp.routing.plan_currency import plan_is_current
+    data, access_key, store, _account, entity_id = reference_home
+    hass.states.async_set(entity_id, 'on', {'friendly_name': 'Desk lamp'})
+    local = await store.add(kind, {'base_url': 'http://192.168.1.5:11434/v1', 'model': model})
+    await data.store.async_patch_settings(decision_provider_id=local, agentcli_routing_mode='auto')
+    with patch.object(DecisionProvider, '_request', AsyncMock(return_value={**wire(), 'model': model})) as request:
+        result = await chat_context(hass, reference_home)
+    assert (result['reason'], request.await_count) == (reason, requests)
+    if reason == 'plan_ready':
+        assert set(request.await_args.args[4]['questions']) == set(DECISION_REFERENCE_CHECKS)
+        assert result['_plan']['proposal'] == {'intent': 'HassTurnOff', 'entity_ids': [entity_id]}
+        assert plan_is_current(result['_plan'], hass, data, access_key)
+    else:
+        assert '_plan' not in result
+
+
+@pytest.mark.parametrize('sentence,checks,reason', [
+    ('turn on the kitchen light', {'reference': 'unresolved'}, 'provider_fallback'),
+    ('turn it off tomorrow', {'route': 'provider'}, 'provider_fallback'),
+    ('turn it off', {'constraints': 'restricted'}, 'provider_fallback'),
+    ('turn it off', {'probability': .89}, 'low_probability'),
+])
+async def test_a_local_follow_up_the_review_declines_goes_to_the_conversation_model(hass, reference_home, sentence, checks, reason):
+    """With no joint request before it, the review alone has to turn away what is not a clear reference."""
+    data, _access_key, store, _account, _entity_id = reference_home
+    local = await store.add('local_decision', {'base_url': 'http://192.168.1.5:11434/v1', 'model': 'clef'})
+    await data.store.async_patch_settings(decision_provider_id=local, agentcli_routing_mode='hybrid')
+    with patch.object(DecisionProvider, '_request', AsyncMock(return_value={**wire(**checks), 'model': 'clef'})) as request:
+        result = await chat_context(hass, reference_home, sentence)
+    assert result['reason'] == reason and '_plan' not in result
+    assert request.await_count == 1

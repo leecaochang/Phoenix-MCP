@@ -426,6 +426,23 @@ it("sends the current panel language with chat using live HA authentication", as
   setLanguagePreference("auto");
 });
 
+it.each([
+  // Command routing reads these, though the panel has no catalog for them.
+  ["auto", "pt-BR", "pt-BR"], ["auto", "cs", "cs"], ["auto", "nn", "nn"],
+  ["auto", "es-419", "es"], ["auto", "zh-HK", "zh-Hant"], ["auto", "no", "nb"], ["auto", undefined, "en"],
+  // A chosen panel language wins over the profile's.
+  ["en", "pt-BR", "en"], ["de", "cs", "de"],
+])("with the panel set to %s, a chat message from a %s profile is sent as %s", async (preference, language, sent) => {
+  const fetchWithAuth = vi.fn().mockResolvedValue({
+    ok: true, body: { getReader: () => ({ read: async () => ({ done: true }) }) },
+  });
+  setLanguagePreference(preference);
+  setHass({ language, fetchWithAuth });
+  await agentCliChat({ access_key_id: "t", instance_id: "i", messages: [], user: "Acende a luz da cozinha" }, vi.fn());
+  expect(JSON.parse(fetchWithAuth.mock.calls[0][1].body).language).toBe(sent);
+  setLanguagePreference("auto");
+});
+
 describe("api.previewCommandRoute", () => {
   it.each(["en", "zh-Hans", "es"])("sends the chosen %s preview language without execution flags", async language => {
     globalThis.fetch = mockFetchResponse(200, { executed: false });
@@ -520,3 +537,20 @@ it("accepts the access key audit endpoint's list envelope", async () => {
   expect(await api.getAccessKeyAudit("access_key")).toEqual([{ request_id: "request" }]);
 });
 
+
+it.each([["Forbidden"], [""]])("says why a chat turn was refused by its status when a proxy answers with a page (reason phrase %j)", async (statusText) => {
+  globalThis.fetch = vi.fn(async () => new Response("<html>no</html>", { status: 403, statusText })) as unknown as typeof fetch;
+  const body = { access_key_id: "a", instance_id: "i", messages: [] };
+  const answer = "The server answered with HTTP 403. Refresh and try again.";
+  await expect(agentCliChat(body, () => {})).rejects.toMatchObject({ status: 403, message: answer });
+  // A JSON refusal without a message reads the same way, from either request path.
+  globalThis.fetch = vi.fn(async () => new Response("{}", { status: 403, statusText })) as unknown as typeof fetch;
+  await expect(agentCliChat(body, () => {})).rejects.toMatchObject({ message: answer });
+  await expect(api.listAccessKeys()).rejects.toMatchObject({ message: answer });
+});
+
+it("keeps Phoenix's own words for a refused chat turn", async () => {
+  globalThis.fetch = mockFetchResponse(403, { error: "kill_switch", message: "Stopped.", message_key: "common.noSession" });
+  await expect(agentCliChat({ access_key_id: "a", instance_id: "i", messages: [] }, () => {}))
+    .rejects.toMatchObject({ code: "kill_switch", message: localizedApiMessage("Stopped.", "common.noSession") });
+});

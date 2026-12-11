@@ -37,7 +37,7 @@ Related: [{{label:accessKeys.cardRateLimiting}}](guide:window.keySettings#rate-l
 
 ### {{label:accessKeys.passThroughMode}} {#key-pass-through}
 
-Gives the key access to every entity except Phoenix's own, whatever the permissions tree says. Use it only for an agent you fully trust. Off by default. Before you create the key, turn on **{{label:accessKeys.createPtUnderstand}}**.
+Gives the key access to every entity except Phoenix's own and those that [guardrails](guide:workspace.guardrails) restrict, whatever the permissions tree says. Use it only for an agent you fully trust. Off by default. Before you create the key, turn on **{{label:accessKeys.createPtUnderstand}}**.
 
 Related: [What pass-through opens](guide:topic.passThrough)
 

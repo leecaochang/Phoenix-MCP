@@ -17,7 +17,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import homeassistant
 import pytest
 import yaml
-from homeassistant.const import STATE_HOME, STATE_NOT_HOME, STATE_OFF, STATE_ON
+from homeassistant.const import STATE_HOME, STATE_NOT_HOME, STATE_OFF, STATE_ON, Platform
 from homeassistant.setup import async_setup_component
 
 from custom_components.phoenix_mcp.const import (
@@ -46,6 +46,7 @@ from custom_components.phoenix_mcp.routing.routing_tables import (
     COMMAND_ROUTING_READ_PERCENT_SCALES,
     COMMAND_SUMMARY_STATES,
 )
+from custom_components.phoenix_mcp.stored_steps import _HELPER_DRIVES, _TRANSMITTER_ATTRIBUTES
 from custom_components.phoenix_mcp.ws_dispatch import WsDispatchError, async_ws_command
 
 _CORE = Path(homeassistant.__file__).parent
@@ -324,6 +325,52 @@ def test_announce_bit_is_cores_satellite_feature() -> None:
     from homeassistant.components.assist_satellite import AssistSatelliteEntityFeature
 
     assert ANNOUNCE_BIT == AssistSatelliteEntityFeature.ANNOUNCE
+
+
+# Core integrations with an entity that calls a service or runs actions, and why the guardrails need no entry for it.
+_DRIVES_JUDGED_ELSEWHERE = {
+    "alert": "calls the notify services an administrator named; the notify guardrail governs those",
+    "demo": "its vacuum only writes a notification in the panel",
+    "group": "members, read by policy_engine.group_member_ids",
+    "lifx": "its effects call a service on the light itself",
+    "script": "its stored steps are read",
+    "switch_as_x": "one member, read by policy_engine.group_member_ids",
+    "tts": "its speakers are targets of the call (service_targets.merge_speech_players)",
+}
+_DRIVING_CALL = re.compile(r"services\.async_call\(|async_call_from_config\(|\bScript\(|\basync_send_command\(\s*self\.hass")
+_ENTITY_FILES = {platform.value for platform in Platform} | {"entity"}
+
+
+def _driving_integrations() -> set[str]:
+    found = set()
+    for path in _COMPONENTS.glob("*/*.py"):
+        source = path.read_text()
+        if path.stem in _ENTITY_FILES and "Entity" in source and _DRIVING_CALL.search(source):
+            found.add(path.parent.name)
+    return found
+
+
+def test_every_core_entity_that_drives_others_has_been_judged() -> None:
+    """A new platform whose entity commands other entities would pass a guardrail set on those."""
+    listed = {key.rpartition(".")[2] for key in _HELPER_DRIVES}
+    assert listed - {"panasonic_viera"} <= _driving_integrations()  # its action sits in a class of its own
+    assert _driving_integrations() - listed - set(_DRIVES_JUDGED_ELSEWHERE) == set()
+
+
+@pytest.mark.parametrize("key", sorted(_HELPER_DRIVES))
+def test_core_still_names_what_a_driving_entity_holds(key) -> None:
+    """Several of these need a library the test stack lacks, so the attribute is looked up in the source."""
+    name = _HELPER_DRIVES[key].rpartition(".")[2]
+    sources = "".join(path.read_text() for path in (_COMPONENTS / key.rpartition(".")[2]).glob("*.py"))
+    assert re.search(rf"self\.{name}\b[^=\n]*=", sources)
+
+
+@pytest.mark.parametrize("integration", ["infrared", "radio_frequency"])
+def test_devices_behind_a_transmitter_share_cores_base_entity(integration) -> None:
+    """Each integration that sends through a transmitter names it as the base entity does, or has its own entry."""
+    helpers = (_COMPONENTS / integration / "helpers.py").read_text()
+    [name] = [name for name in _TRANSMITTER_ATTRIBUTES if re.search(rf"^    {name}: str$", helpers, re.M)]
+    assert f"self.{name}" in helpers
 
 
 def test_dashboard_resource_types_are_cores_less_html() -> None:

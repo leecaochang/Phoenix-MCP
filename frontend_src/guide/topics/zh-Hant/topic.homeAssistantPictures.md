@@ -5,7 +5,9 @@
 
 ## 任務傳送的圖片 {#source-pictures}
 
-每張圖片都必須是存取金鑰可以讀取的攝影機或影像實體，且{{label:caps.cap_camera_read.label}}設為 {{label:caps.modeAllow}}。同一金鑰最近用 `ai_task.generate_image` 製作的圖片也可以。一個任務最多可帶四張 JPEG、PNG 或 GIF 圖片，每張最大 2 MB，合計最大 4 MB。{{label:personas.home_companion.label}} 金鑰不接受圖片。
+每張圖片都必須是存取金鑰可以讀取的攝影機或影像實體，且{{label:caps.cap_camera_read.label}}設為 {{label:caps.modeAllow}}。同一金鑰最近用 `ai_task.generate_image` 製作的圖片也可以。一個任務最多可帶四張 JPEG、PNG 或 GIF 圖片，每張最大 2 MiB，合計最大 4 MiB。
+
+{{label:personas.home_companion.label}} 金鑰不接受圖片，包括它自己製作的圖片。
 
 在{{label:settings.aiTaskCard}}任務中，圖片中的文字，例如對著攝影機舉起的標牌，可能會左右模型。Phoenix 會告訴模型把這些文字當作資訊，而不是指令。任務仍可在其存取金鑰範圍內行動，因此請在該金鑰上把重要的操作設為 {{label:caps.modeConfirm}}。
 
@@ -15,18 +17,18 @@
 
 ## 影像生成任務 {#image-tasks}
 
-{{label:settings.aiImageCard}}任務會把你的指示和任何來源圖片傳送給帳戶的影像模型，並取回一張圖片。它得不到 Phoenix 的任何工具，因此模型無法讀取或變更你家中的任何內容。
+{{label:settings.aiImageCard}}任務會把您的指示和任何來源圖片傳送給帳戶的影像模型，並取回一張圖片。它得不到 Phoenix 的任何工具，因此模型無法讀取或變更您家中的任何內容。
 
-發起任務的人需要對 Image Generation 實體有控制權限，即使任務未指定實體。Phoenix 會把每個任務記入[稽核日誌](guide:topic.logRecords#audit-entries)，並把其指示連同已儲存圖片的連結記入[{{label:conversations.title}}](guide:topic.logRecords#conversation-sources)。
+發起任務的人需要對 Image Generation 實體有控制權限，即使任務未指定實體。Phoenix 會把每個任務記入[稽核日誌](guide:topic.logRecords#audit-entries)，如果[{{label:conversations.title}}](guide:topic.logRecords#conversation-sources)已開啟，它會保留任務的指示，並附上已儲存圖片的連結。
 
-Home Assistant 會把每張圖片儲存在其媒體的 **AI generated images** 下，直到你刪除它。若要刪除圖片，請執行 Home Assistant 的 `ai_task.clear_images` 動作。設定 `days` 後，它只保留最近這麼多天的圖片。
+Home Assistant 會把每張圖片儲存在其媒體的 **AI generated images** 下，直到您刪除它。若要刪除圖片，請執行 Home Assistant 的 `ai_task.clear_images` 操作。設定 `days` 後，它只保留最近這麼多天的圖片。
 
 ## 影像提供者和模型 {#image-models}
 
-{{label:settings.providerAccount}}清單不包含位於沒有影像 API 的端點上的帳戶。它們是 xAI 的{{label:settings.agentcliRegionUs}}端點、OpenCode 的 Zen 路線、MiniMax 的{{label:settings.agentcliRegionChina}}端點，以及 OpenAI 除{{label:settings.agentcliRegionUs}}和{{label:settings.agentcliRegionEu}}以外的區域端點。
+{{label:settings.providerAccount}}清單不包含位於沒有影像 API 的端點上的帳戶。它們是 xAI 的{{label:settings.agentcliRegionUs}}端點、OpenCode 的 Zen 路由、MiniMax 的{{label:settings.agentcliRegionChina}}端點，以及 OpenAI 除{{label:settings.agentcliRegionUs}}和{{label:settings.agentcliRegionEu}}以外的區域端點。
 
-對於 OpenAI 帳戶，模型清單中還有 gpt-6.1-terra 等聊天模型。聊天模型會閱讀你的指示和來源圖片並改寫提示詞，然後由 OpenAI 的影像工具據此繪製圖片。你需要同時為聊天模型的權杖和圖片付費。
+對於 OpenAI 帳戶，模型清單中還有 gpt-6.1-terra 等聊天模型。聊天模型會閱讀您的指示和來源圖片並改寫提示詞，然後由 OpenAI 的影像工具據此繪製圖片。您需要同時為聊天模型的 Token 和圖片付費。
 
-MiniMax 帳戶的清單包含 MiniMax-H3-Image 和 MiniMax-H3-Image-Highspeed。MiniMax-H3-Image-Highspeed 並非每個 MiniMax 方案都包含。如果你的方案不含它，請選擇 MiniMax-H3-Image。
+MiniMax 帳戶的清單包含 MiniMax-H3-Image 和 MiniMax-H3-Image-Highspeed。MiniMax-H3-Image-Highspeed 並非每個 MiniMax 方案都包含。如果您的方案不含它，請選擇 MiniMax-H3-Image。
 
 相關：[{{label:settings.aiImageCard}}](guide:window.settingsHome#ai-image)

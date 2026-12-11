@@ -265,8 +265,8 @@ async def host_boot(ctx: ScanContext) -> datetime | None:
     return None
 
 
-async def _heaviest_apps(ctx: ScanContext) -> list[dict[str, Any]]:
-    """The running apps, and Home Assistant itself, using the most memory now, from the Supervisor."""
+async def _app_use(ctx: ScanContext) -> list[dict[str, Any]]:
+    """The memory and processor each running app, and Home Assistant itself, uses now, from the Supervisor."""
     client = supervisor_client(ctx.hass)
     if client is None:
         return []
@@ -278,8 +278,7 @@ async def _heaviest_apps(ctx: ScanContext) -> list[dict[str, Any]]:
     except Exception:  # only a hint beside a finding
         _LOGGER.debug("The Supervisor's app use could not be read", exc_info=True)
         return []
-    rows.sort(key=lambda row: -float(row["memory_percent"]))
-    return rows[:HEAVIEST_SHOWN]
+    return rows
 
 
 def _usage(stats: Any) -> dict[str, float]:
@@ -338,10 +337,12 @@ async def host_findings(ctx: ScanContext) -> list[Finding]:
     found = [finding for finding in findings if finding is not None]
     # Which app weighs most, beside a memory or processor finding: a hint for the step to take.
     if any(finding.problem in ("memory_low", "memory_low_now", "cpu_busy") for finding in found):
-        if heaviest := await _heaviest_apps(ctx):
+        if apps := await _app_use(ctx):
             for finding in found:
                 if finding.problem in ("memory_low", "memory_low_now", "cpu_busy"):
-                    finding.evidence["heaviest_apps"] = heaviest
+                    # By what the finding is about: an app can fill the processor with little memory.
+                    use = "cpu_percent" if finding.problem == "cpu_busy" else "memory_percent"
+                    finding.evidence["heaviest_apps"] = sorted(apps, key=lambda row: -float(row[use]))[:HEAVIEST_SHOWN]
     if files:
         cover.checked += len(files)
     found += _open_files({process: rows.get(entity_id) or [] for process, entity_id in files.items()})

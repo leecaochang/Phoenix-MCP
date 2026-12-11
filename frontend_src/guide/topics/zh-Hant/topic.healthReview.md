@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthReview", "title": "健康檢查審閱如何運作", "parent": "workspace.health", "order": 8, "keywords": ["審閱", "分類", "健康模型", "審閱模型"], "sectionKeywords": { "verdicts": ["判斷", "可能正常", "理由", "嚴重程度", "安全裝置"], "long-lists": ["未審閱", "長清單", "四次請求"], "fallback": ["決策提供者", "決策模型", "30 個發現", "只按掃描規則"], "automations": ["自動化", "相互抵銷", "彼此重複", "已略過"] } }
+{ "id": "topic.healthReview", "title": "健康檢查審閱如何運作", "parent": "workspace.health", "order": 8, "keywords": ["審閱", "分類", "健康模型", "審閱模型"], "sectionKeywords": { "verdicts": ["判斷", "可能正常", "理由", "嚴重程度", "安全裝置"], "long-lists": ["未審閱", "長清單", "四次請求"], "fallback": ["決策提供者", "決策模型", "30 個發現", "只依掃描規則"], "automations": ["自動化", "相互抵銷", "彼此重複", "已略過"] } }
 ---
 每次掃描結束後，健康模型會審閱這些發現。掃描規則只知道某個讀數對房間來說不可能，但模型能看出它來自烤箱。
 
@@ -17,7 +17,9 @@
 
 ## 審閱失敗時 {#fallback}
 
-如果 Phoenix 無法讀取健康模型的審閱，[決策提供者](guide:window.settingsProviders#decision-provider)會為最多 30 個發現提供不附理由的判斷，最嚴重的優先。如果也沒有決策提供者，只按掃描規則排序發現，視窗會說明這一點。
+如果 AI 提供者傳回錯誤，[掃描會停止](guide:window.healthSummary#scan)，您先前的結果會保留。
+
+如果 Phoenix 無法讀取健康模型的審閱，[決策提供者](guide:window.settingsProviders#decision-provider)會為最多 30 個發現提供不附理由的判斷，最嚴重的優先。如果也沒有決策提供者，就只依掃描規則排序發現，視窗會說明這一點。
 
 ## 相互抵銷的自動化 {#automations}
 

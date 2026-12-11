@@ -510,7 +510,7 @@ async def silent(ctx: ScanContext) -> list[Finding]:
         if quiet is not None:
             findings.append(Finding(
                 "silent", "device_silent", "high" if quiet.quiet_for > _DAY else "medium", "device", object_id,
-                name, params={"hours": _hours(quiet.quiet_for), "usual_minutes": int(quiet.usual.total_seconds() // 60)},
+                name, params={"hours": _hours(quiet.quiet_for), "usual_minutes": max(1, int(quiet.usual.total_seconds() // 60))},
                 area=area, since=state.last_reported.isoformat(), manual="device_visit",
                 evidence={"entity_id": entity_id, "value": state.state},
             ))
@@ -1940,7 +1940,10 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
     for state in states:
         since = (_state_since(_history_rows(history.get(state.entity_id, [])), STATE_UNAVAILABLE, state.last_changed)
                  if state.state == STATE_UNAVAILABLE else state.last_changed)
-        if state.state == STATE_UNAVAILABLE and ctx.now - since > grace:
+        entry = ctx.entry(state.entity_id)
+        # A device with a battery reports seldom, so it gets the same longer wait as any other (devices).
+        limit = grace * 4 if entry is not None and entry.device_id and _device_has_battery(ctx, entry.device_id) else grace
+        if state.state == STATE_UNAVAILABLE and ctx.now - since > limit:
             findings.append(Finding(
                 "devices", "protected_offline", "high", "entity", state.entity_id, state.name,
                 params={"hours": _hours(ctx.now - since)}, area=ctx.area_name(state.entity_id),

@@ -14,7 +14,7 @@ from custom_components.phoenix_mcp.admin.settings import PhoenixAdminInfoView
 from custom_components.phoenix_mcp.capability import effective_cap, effective_caps
 from custom_components.phoenix_mcp.const import CAP_ALLOW, CAP_DENY, GITHUB_URL, PRO_GITHUB_URL
 from custom_components.phoenix_mcp.edition_types import (
-    EDITION_MARKETPLACE, EDITION_PRO, EditionCapability, EditionSpec,
+    EDITION_MARKETPLACE, EDITION_PRO, HAND_WRITTEN_REFUSED, EditionCapability, EditionSpec,
 )
 from tests.runtime_fixtures import make_admin_data, make_admin_request, prepare_admin_hass
 
@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PANEL_EDITION = ROOT / "frontend_src" / "edition" / "active.ts"
 
 
-def _tool(name: str) -> dict:
-    return {"name": name, "description": "x", "inputSchema": {"type": "object", "properties": {}}}
+def _tool(name: str, **extra) -> dict:
+    return {"name": name, "description": "x", "cap": "cap_x", "inputSchema": {"type": "object", "properties": {}}, **extra}
 
 
 _HINTS = {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}
@@ -45,9 +45,107 @@ def test_an_edition_can_only_add_well_formed_entries(spec):
         edition._validated(spec)
 
 
+_CAP_X = (EditionCapability("cap_x", "system"),)
+
+
+def _one_tool(name: str = "extra", tool: dict | None = None, **extra) -> EditionSpec:
+    """A well-formed edition with one tool, changed by ``extra``."""
+    return EditionSpec(**{
+        "name": EDITION_PRO, "capabilities": _CAP_X, "tool_defs": (tool or _tool(name),), "tool_annotations": {name: _HINTS},
+        "registration_module": "pro.registration", **extra})
+
+
+@pytest.mark.parametrize("spec", [
+    _one_tool("fix_security_finding"), _one_tool("get_health_finding"), _one_tool("home_request"),
+    _one_tool(capabilities=(EditionCapability("cap_security_repair", "system"),), tool=_tool("extra", cap="cap_security_repair")),
+    _one_tool(capabilities=(EditionCapability("cap_X y", "system"),), tool=_tool("extra", cap="cap_X y")),
+], ids=["health_fix", "health_read", "home_request", "health_capability", "malformed_capability"])
+def test_an_edition_cannot_take_a_name_the_core_keeps_outside_its_catalog(spec):
+    with pytest.raises(ValueError):
+        edition._validated(spec)
+
+
+@pytest.mark.parametrize("caps,accepted", [
+    ({"cap": "cap_x"}, True), ({"cap": "cap_restart"}, True), ({"cap": None, "caps": ["cap_x", "cap_yaml_edit"]}, True),
+    ({"cap": None}, False), ({"cap": "cap_other"}, False), ({"cap": None, "caps": ["cap_x", "cap_other"]}, False),
+])
+def test_an_edition_tool_declares_capabilities_this_build_knows(caps, accepted):
+    """The core gates a tool by what it declares, so one that declares nothing would never be refused."""
+    spec = _one_tool(tool=_tool("extra", **caps))
+    if accepted:
+        assert edition._validated(spec) is spec
+    else:
+        with pytest.raises(ValueError):
+            edition._validated(spec)
+
+
+@pytest.mark.parametrize("extra,accepted", [
+    ({"rule_exempt_tools": {"extra": "writes a file only"}}, True),
+    ({"rule_exempt_tools": {"call_service": "writes a file only"}}, False),
+    ({"rule_exempt_tools": {"extra": ""}}, False),
+    ({"approval_sweep_exempt": {"extra": "needs a builder"}}, True),
+    ({"approval_sweep_exempt": {"restart_ha": "needs a builder"}}, False),
+    ({"rule_exempt_actuators": {"pro/files.py::_write": "reloads the themes"}}, True),
+    ({"rule_exempt_actuators": {"tools/service.py::_call": "reloads the themes"}}, False),
+    ({"file_writers": {("pro.files", "_write"): "writes one file"}}, True),
+    ({"file_writers": {("tools.service", "_write"): "writes one file"}}, False),
+    ({"file_writers": {("pro.files", "_write"): ""}}, False),
+])
+def test_an_edition_exempts_only_its_own_code_and_says_why(extra, accepted):
+    """An exemption for a core tool would switch off the core's own guard tests for it."""
+    spec = _one_tool(**extra)
+    if accepted:
+        assert edition._validated(spec) is spec
+    else:
+        with pytest.raises(ValueError):
+            edition._validated(spec)
+
+
+@pytest.mark.parametrize("authoring,text,accepted", [
+    (None, "", True), (object(), "a key with Write YAML can change those", True),
+    (object(), "", False), (None, "a key with Write YAML can change those", False),
+])
+def test_an_authoring_hook_and_what_the_descriptions_say_of_it_go_together(authoring, text, accepted):
+    spec = _one_tool(authoring=authoring, hand_written_text=text)
+    if accepted:
+        assert edition._validated(spec) is spec
+    else:
+        with pytest.raises(ValueError):
+            edition._validated(spec)
+
+
+def test_the_authoring_descriptions_say_what_this_edition_does_with_hand_written_yaml():
+    """An agent that reads that a change is refused never asks for it, so the sentence follows the edition's hook."""
+    from custom_components.phoenix_mcp.tool_catalog import _TOOL_DEFS_BY_NAME
+
+    for operation in ("edit", "delete"):
+        for kind in ("automation", "script", "scene"):
+            description = _TOOL_DEFS_BY_NAME[f"{operation}_{kind}"]["description"]
+            assert (HAND_WRITTEN_REFUSED in description) is (edition.EDITION.authoring is None)
+            assert (edition.EDITION.hand_written_text or HAND_WRITTEN_REFUSED) in description
+
+
+def test_every_edition_tool_has_a_handler():
+    from custom_components.phoenix_mcp.tool_catalog import _TOOL_HANDLERS
+
+    assert {definition["name"] for definition in edition.EDITION.tool_defs} <= set(_TOOL_HANDLERS)
+
+
+def test_every_command_family_the_core_curates_is_closed_to_an_edition():
+    """What the core leaves out of such a family (blueprint/import, backup/restore) an edition cannot add."""
+    from custom_components.phoenix_mcp.const import STORAGE_HELPER_TYPES
+    from custom_components.phoenix_mcp.ws_dispatch import ALLOWED_WS_COMMANDS
+
+    core = ALLOWED_WS_COMMANDS - edition.EDITION.ws_commands
+    families = {command.split("/", 1)[0] for command in core} - set(STORAGE_HELPER_TYPES)
+    assert len(families) > 10
+    assert [family for family in sorted(families) if not edition.ws_command_never_allowed(f"{family}/anything")] == []
+
+
 @pytest.mark.parametrize("command", [
     "Marketplace/Install", "marketplace", "marketplace/", "a b/c", "x/y; z", "../esc",
     "auth/delete", "config/auth/create", "config_entries/flow/init", "hassio/api", "call_service", "person/create",
+    "blueprint/import", "backup/restore", "http/configure", "http/promote", "matter/open_commissioning_window",
 ])
 def test_an_edition_websocket_command_must_be_a_plain_command_name_outside_the_forbidden_families(command):
     """The dispatcher runs a handler as an administrator, so the names an edition adds are checked."""

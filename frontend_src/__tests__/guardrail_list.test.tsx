@@ -172,5 +172,7 @@ describe("Your Guardrails", () => {
     render(<GuardrailListWindow />);
     const alerts = await screen.findAllByRole("alert");
     expect(alerts.some((a) => /can't read the guardrails file/.test(a.textContent ?? ""))).toBe(true);
+    // Nothing under it says that no guardrails are set.
+    expect(screen.queryByText(/No guardrails are set/)).toBeNull();
   });
 });

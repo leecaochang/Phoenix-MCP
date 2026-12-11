@@ -1099,6 +1099,8 @@ async def _statistics_page(args: dict, access_key: AccessKeyRecord, hass: HomeAs
             )
         else:
             warnings.append("No statistics were returned for this window.")
+    if not has_more and ":" not in entity_id:
+        # Once, on the last page: the check validates every statistic, and an agent needs it to choose a repair.
         warnings += await statistic_issue_warnings(instance, hass, entity_id)
     body = recorder_envelope(
         entity_id=entity_id,

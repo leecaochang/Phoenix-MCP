@@ -1,25 +1,25 @@
 ---
-{ "id": "window.settingsHome", "title": "{{label:workspace.homeAssistant}}", "parent": "workspace.settings", "order": 3, "keywords": ["語音", "Assist", "助理"], "sectionKeywords": { "ai-decisions": ["評估", "ai_task.evaluate"], "voice-agent": ["對話智慧體", "管線"], "voice-assistant": ["管線"], "ai-task": ["產生資料", "資料生成", "ai_task.generate_data", "AI 任務"], "ai-task-pictures": ["附件", "圖片", "攝影機", "快照", "視覺"], "ai-image": ["生成影像", "影像生成", "ai_task.generate_image", "圖片", "影像模型", "OpenAI", "Gemini", "Grok", "OpenRouter"], "assist-tool-provider": ["LLM API", "AI 工具", "控制 Home Assistant"] } }
+{ "id": "window.settingsHome", "title": "{{label:workspace.homeAssistant}}", "parent": "workspace.settings", "order": 3, "keywords": ["語音", "Assist", "助理"], "sectionKeywords": { "ai-decisions": ["評估", "ai_task.evaluate"], "voice-agent": ["對話助理", "管線"], "voice-assistant": ["管線"], "ai-task": ["產生資料", "資料生成", "ai_task.generate_data", "AI 任務"], "ai-task-pictures": ["附件", "圖片", "攝影機", "快照", "視覺"], "ai-image": ["生成影像", "影像生成", "ai_task.generate_image", "圖片", "影像模型", "OpenAI", "Gemini", "Grok", "OpenRouter"], "assist-tool-provider": ["LLM API", "AI 工具", "控制 Home Assistant"] } }
 ---
-把 Phoenix 連接到 Home Assistant 自己的 AI 功能。每個分頁設定一個功能，每個功能中都有一個存取金鑰決定 Phoenix 可以做什麼。
+把 Phoenix 連線到 Home Assistant 自己的 AI 功能。每個分頁設定一個功能，每個功能中都有一個存取金鑰決定 Phoenix 可以做什麼。
 
-- {{label:settings.voiceCard}}：Phoenix 使用你的帳戶和模型回答 Home Assistant 的語音和 Assist 對話。
-- {{label:settings.aiTaskCard}}：Phoenix 使用你的帳戶和模型執行 Home Assistant 的資料生成任務。
-- {{label:settings.aiImageCard}}：Phoenix 使用你帳戶的影像模型，為 Home Assistant 的影像生成任務製作圖片。
-- {{label:settings.aiDecisionsHeading}}：自動化和腳本提出是非、選擇和評分問題，由你的決策提供者回答。
+- {{label:settings.voiceCard}}：Phoenix 使用您的帳戶和模型回答 Home Assistant 的語音和助理對話。
+- {{label:settings.aiTaskCard}}：Phoenix 使用您的帳戶和模型執行 Home Assistant 的資料生成任務。
+- {{label:settings.aiImageCard}}：Phoenix 使用您帳戶的影像模型，為 Home Assistant 的影像生成任務製作圖片。
+- {{label:settings.aiDecisionsHeading}}：自動化和腳本提出是非、選擇和評分問題，由您的決策提供者回答。
 - {{label:settings.assistCard}}：另一個整合的模型使用 Phoenix 的工具。Phoenix 不執行自己的模型。
 
 相關：[使用哪一個](guide:topic.homeAssistantFeatures)
 
 ## {{label:settings.voiceCard}} {#voice-agent}
 
-讓 Phoenix 成為 Home Assistant 的對話智慧體：一個名為 Phoenix MCP 的實體。只有在{{label:settings.voiceCard}}啟用，且存取金鑰、帳戶和模型都設定好時，這個實體才存在。
+讓 Phoenix 成為 Home Assistant 的對話助理：一個名為 Phoenix MCP 的實體。只有在{{label:settings.voiceCard}}啟用，且存取金鑰、帳戶和模型都設定好時，這個實體才存在。
 
-如果你停用智慧體，或清除存取金鑰、帳戶或模型，Phoenix 會移除實體。你在 Home Assistant 中對它所做的任何變更都會遺失。
+如果您停用智慧體，或清除存取金鑰、帳戶或模型，Phoenix 會移除實體。您在 Home Assistant 中對它所做的任何變更都會遺失。
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
-將智慧體加入 Home Assistant。預設為關閉。停用它還會移除 Phoenix 建立的語音助理。若要保留智慧體而只移除助理，請改為停用 **{{label:settings.voiceAssistSetup}}**。
+將智慧體加入 Home Assistant。預設為關閉。停用它還會移除 Phoenix 建立的語音助理，除非它是 Home Assistant 唯一的助理。若要保留智慧體而只移除助理，請改為停用 **{{label:settings.voiceAssistSetup}}**。
 
 {{label:settings.killSwitchCard}}開啟時，智慧體仍會保留，但只會回覆它無法使用。
 
@@ -29,35 +29,35 @@
 
 停用它會刪除助理。Home Assistant 始終保留至少一個助理，因此如果它是唯一的助理，它會保留，但 Phoenix 會停止管理它。
 
-如果你清除存取金鑰、帳戶或模型，或撤銷金鑰，Phoenix 也會移除其助理。當它是唯一助理時，Home Assistant 會保留它，Phoenix 不會顯示通知。新增另一個助理後，請在 Home Assistant 中移除它。
+如果您清除存取金鑰、帳戶或模型，或撤銷金鑰，Phoenix 也會移除其助理。當它是唯一助理時，Home Assistant 會保留它，Phoenix 不會顯示通知。新增另一個助理後，請在 Home Assistant 中移除它。
 
 ### {{label:settings.voicePreferredLabel}} {#voice-preferred}
 
-讓 Phoenix 的助理成為 Home Assistant 預設使用的助理。停用它會把這個角色交給 Home Assistant 清單中的第一個助理，它可能不是你之前使用的助理。
+讓 Phoenix 的助理成為 Home Assistant 預設使用的助理。停用它會把這個角色交給 Home Assistant 清單中的第一個助理，它可能不是您之前使用的助理。
 
 ### {{label:settings.accessKey}} {#voice-access-key}
 
-決定智慧體可以做什麼的存取金鑰。你只能選擇有效的金鑰。建立或撤銷金鑰後，清單會隨之更新。如果金鑰已撤銷或過期，它會在此處被清除。
+決定智慧體可以做什麼的存取金鑰。您只能選擇有效的金鑰。建立或撤銷金鑰後，清單會隨之更新。如果金鑰已撤銷或過期，它會在此處被清除。
 
 選擇其他金鑰或停用智慧體，也會停止仍在使用舊金鑰執行的對話。
 
-{{label:personas.home_companion.label}} 金鑰會把對話交給 Home Companion 處理，並隱藏{{label:routing.enableVoice}}。
+{{label:personas.home_companion.label}} 金鑰會把對話交給 {{label:personas.home_companion.label}} 處理，並隱藏{{label:routing.enableVoice}}。
 
 ### {{label:settings.providerAccount}} {#voice-provider}
 
 其模型負責回答的帳戶。決策提供者帳戶不會列出。請先在[{{label:workspace.aiProviders}}](guide:window.settingsProviders)中新增帳戶。
 
-如果你在智慧體回答時刪除或編輯該帳戶，智慧體會停止，並說明模型無法回答。
+如果您在智慧體回答時刪除或編輯該帳戶，智慧體會停止，並說明模型無法回答。
 
 ### {{label:settings.model}} {#voice-model}
 
-負責回答的模型。請先選擇帳戶。如果提供者停用該模型，Phoenix 會切換到其[後續模型](guide:window.settingsProviders#change-model)。
+負責回答的模型。請先選擇帳戶。如果提供者停用該模型，Phoenix 會切換到其[後續模型](guide:window.settingsProviders#change-model)（如果有）。
 
 相關：[時間限制](guide:topic.homeAssistantFeatures#time-limits)
 
 ### {{label:routing.enableVoice}} {#voice-commands}
 
-像在{{label:agentchat.title}}中一樣，在不使用你的 AI 模型的情況下執行簡單命令。預設為關閉。
+像在 {{label:agentchat.title}} 中一樣，在不使用您的 AI 模型的情況下執行簡單命令。預設為關閉。
 
 相關：[命令如何路由](guide:topic.commandRouting)
 
@@ -69,11 +69,11 @@
 
 ### {{label:settings.detailLevel}} {#voice-detail}
 
-回覆說多少內容，選項與 [{{label:agentchat.title}}](guide:window.settingsChat#chat-detail) 相同。預設：{{label:settings.detailConcise}}。
+回覆說多少內容，選項與 [{{label:shell.agentChat}}](guide:window.settingsChat#chat-detail) 相同。預設：{{label:settings.detailConcise}}。
 
 ### {{label:settings.homeFocused}} {#voice-home-focused}
 
-要求模型只談論你的家，並拒絕其他話題，與在 [{{label:agentchat.title}}](guide:window.settingsChat#chat-home-focused) 中相同。預設為關閉。不要依賴它來保障安全，因為模型可能忽略它。
+要求模型只談論您的家，並拒絕其他話題，與在 [{{label:shell.agentChat}}](guide:window.settingsChat#chat-home-focused) 中相同。預設為關閉。不要依賴它來保障安全，因為模型可能忽略它。
 
 ### {{label:routingStats.title}} {#voice-statistics}
 
@@ -83,17 +83,17 @@
 
 ## {{label:settings.aiTaskCard}} {#ai-task}
 
-為 Home Assistant 提供一個名為 Phoenix MCP Data Generation 的實體，自動化和腳本用它產生文字或資料。Home Assistant 把它列在**資料生成任務**下。它在自己的存取金鑰範圍內代表整個家庭行動。如果 Home Assistant 告知任務由誰發起，任務只擁有該使用者的權限。
+為 Home Assistant 提供一個名為 Phoenix MCP Data Generation 的實體，自動化和腳本用它產生文字或資料。Home Assistant 把它列在**資料生成任務**下。它在自己的存取金鑰範圍內代表整個家庭執行操作。如果 Home Assistant 告知任務由誰發起，任務只擁有該使用者的權限。
 
 ### {{label:settings.aiTaskEnableLabel}} {#ai-task-enable}
 
 將實體加入 Home Assistant。預設為關閉。只有當存取金鑰、帳戶和模型都已設定時，實體才會存在。
 
-如果你清除了其中任何一項，Phoenix 會移除實體，你在 Home Assistant 中對它所做的任何變更都會遺失。
+如果您清除了其中任何一項，Phoenix 會移除實體，您在 Home Assistant 中對它所做的任何變更都會遺失。
 
 ### {{label:settings.aiTaskDefaultLabel}} {#ai-task-default}
 
-讓 Phoenix 的實體成為 Home Assistant 資料生成任務的預設實體。這會立即替換任何目前預設項目，無需詢問。{{label:help.title}}會顯示它替換了哪一個。
+讓 Phoenix 的實體成為 Home Assistant 資料生成任務的預設實體。這會立即取代目前的任何預設項目，不會先詢問您。Phoenix 會顯示一則訊息，寫明它取代了哪個預設項目。
 
 停用它會讓 Home Assistant 沒有預設項目。先前的預設項目不會恢復。
 
@@ -103,7 +103,7 @@
 
 ### {{label:settings.providerAccount}} {#ai-task-provider}
 
-其模型執行任務的帳戶。如果你在任務執行時刪除或編輯該帳戶，任務會停止並失敗。
+其模型執行任務的帳戶。如果您在任務執行時刪除或編輯該帳戶，任務會停止並失敗。
 
 ### {{label:settings.model}} {#ai-task-model}
 
@@ -133,7 +133,7 @@ Phoenix 得知[模型](guide:#ai-task-model)能辨識影像後，任務就可以
 
 為 Home Assistant 提供一個名為 Phoenix MCP Image Generation 的實體，自動化和腳本用它製作圖片。Home Assistant 把它列在**影像生成任務**下，並把每張圖片儲存在它的媒體中。
 
-任務會把你的指示和任何來源圖片傳送給帳戶的影像模型，並取回一張圖片。
+任務會把您的指示和任何來源圖片傳送給帳戶的影像模型，並取回一張圖片。
 
 相關：[影像生成任務](guide:topic.homeAssistantPictures#image-tasks)
 
@@ -141,19 +141,19 @@ Phoenix 得知[模型](guide:#ai-task-model)能辨識影像後，任務就可以
 
 將實體加入 Home Assistant。預設為關閉。只有當存取金鑰、帳戶和模型都已設定時，實體才會存在。
 
-如果你清除了其中任何一項，或撤銷了金鑰，Phoenix 會移除實體，你在 Home Assistant 中對它所做的任何變更都會遺失。{{label:settings.killSwitchCard}}開啟時，實體無法使用。
+如果您清除了其中任何一項，或撤銷了金鑰，Phoenix 會移除實體，您在 Home Assistant 中對它所做的任何變更都會遺失。{{label:settings.killSwitchCard}}開啟時，實體無法使用。
 
 ### {{label:settings.aiImageDefaultLabel}} {#ai-image-default}
 
-讓 Phoenix 的實體成為 Home Assistant 影像生成任務的預設實體。這會立即替換任何目前預設項目。停用它會讓 Home Assistant 沒有預設項目。
+讓 Phoenix 的實體成為 Home Assistant 影像生成任務的預設實體。這會立即取代目前的任何預設項目。停用它會讓 Home Assistant 沒有預設項目。
 
 ### {{label:settings.accessKey}} {#ai-image-access-key}
 
-影像任務使用其權限的金鑰，包括它們可以作為來源圖片傳送的攝影機和影像。如果你撤銷金鑰或金鑰過期，影像任務會停止。
+影像任務使用其權限的金鑰，包括它們可以作為來源圖片傳送的攝影機和影像。如果您撤銷金鑰或金鑰過期，影像任務會停止。
 
 ### {{label:settings.providerAccount}} {#ai-image-provider}
 
-OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 帳戶。Phoenix 呼叫該提供者的影像 API，提供者會為它製作的圖片向你收費。如果你在模型製作圖片時刪除或編輯該帳戶，任務會失敗。
+OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或 OpenRouter 帳戶。Phoenix 呼叫該提供者的影像 API，提供者會為它製作的圖片向您收費。如果您在模型製作圖片時刪除或編輯該帳戶，任務會失敗。
 
 清單不包含位於沒有影像 API 的端點上的帳戶。
 
@@ -167,31 +167,31 @@ OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或
 
 ## {{label:settings.aiDecisionsHeading}} {#ai-decisions}
 
-為 Home Assistant 提供一個名為 Phoenix MCP Decisions 的實體，用於「評估」動作。自動化和腳本可以用它對傳入的文字或資料提出是非題、選擇題和評分題。決策提供者負責回答，每個回答都附帶機率。
+為 Home Assistant 提供一個名為 Phoenix MCP Decisions 的實體，用於「評估」操作。自動化和腳本可以用它對傳入的文字或資料提出是非題、選擇題和評分題。決策提供者負責回答，每個回答都附帶機率。
 
-每次回答後，該實體的 `answering_model` 屬性會寫明給出回答的模型，例如 `jev-1.13.0`。用閾值比較機率的自動化可以檢查它，因為 `jev-latest` 會隨每個新的 JEV 版本而變化。
+每次回答後，該實體的 `answering_model` 屬性會寫明給出回答的模型，例如 `jev-1.13.0`。用臨界值比較機率的自動化可以檢查它，因為 `jev-latest` 會隨每個新的 JEV 版本而變化。
 
 這些設定需要決策提供者。若要新增或選擇決策提供者，請前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
 
-問題和傳入的資料會傳送到你的決策提供者，每次傳送的請求都計入[請求限額](guide:window.settingsProviders#decision-request-limit)。依回答執行動作的自動化以 Home Assistant 的身分執行，不受 Phoenix 檢查。
+問題和傳入的資料會傳送到您的決策提供者，每次傳送的請求都計入[請求限額](guide:window.settingsProviders#decision-request-limit)。依回答執行操作的自動化以 Home Assistant 的身分執行，不受 Phoenix 檢查。
 
-發起「評估」動作的人需要對 Decisions 實體有控制權限，即使動作未指定實體。不是由人發起的自動化不需要。每次呼叫和拒絕都會寫入[稽核日誌](guide:topic.logRecords#audit-entries)。
+發起「評估」操作的人需要對 Decisions 實體有控制權限，即使操作未指定實體。不是由人發起的自動化不需要。每次呼叫和拒絕都會寫入[稽核日誌](guide:topic.logRecords#audit-entries)。
 
 ### {{label:settings.aiDecisionsEnableLabel}} {#ai-decisions-enable}
 
 將實體加入 Home Assistant。預設為關閉。只有在此開關啟用且已選擇存取金鑰時，實體才存在。
 
-撤銷存取金鑰或移除決策提供者會停用此功能並移除實體，你在 Home Assistant 中對它所做的變更也會遺失。
+撤銷存取金鑰或移除決策提供者會停用此功能並移除實體，您在 Home Assistant 中對它所做的變更也會遺失。
 
 ### {{label:settings.aiDecisionsDefaultLabel}} {#ai-decisions-default}
 
-將其設為 Home Assistant 中未指定實體的「評估」動作的預設實體，並立即取代目前的預設實體。停用它會讓 Home Assistant 沒有預設項目。
+將其設為 Home Assistant 中未指定實體的「評估」操作的預設實體，並立即取代目前的預設實體。停用它會讓 Home Assistant 沒有預設項目。
 
 ### {{label:settings.accessKey}} {#ai-decisions-access-key}
 
-允許「評估」動作執行的存取金鑰。它與{{label:settings.aiTaskCard}}的金鑰彼此獨立。它必須處於有效狀態，並將{{label:caps.cap_service_response.label}}設為 {{label:caps.modeAllow}}。直通金鑰視為已有此設定。
+允許「評估」操作執行的存取金鑰。它與{{label:settings.aiTaskCard}}的金鑰彼此獨立。它必須處於有效狀態，並將{{label:caps.cap_service_response.label}}設為 {{label:caps.modeAllow}}。直通金鑰視為已有此設定。
 
-實體權限和護欄不適用於「評估」動作，因為這些動作沒有目標實體，也不會變更任何內容。
+此金鑰的實體權限不適用於「評估」操作，護欄也不適用，因為該操作不會讀取或變更您家中的任何內容。
 
 ### {{label:routingStats.aiTaskTitle}} {#ai-decisions-statistics}
 
@@ -199,12 +199,14 @@ OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或
 
 ## {{label:settings.assistCard}} {#assist-tool-provider}
 
-把 Phoenix 的工具借給在別處執行的模型，例如 **AI 工具**設定為 **Phoenix MCP (scoped)** 的對話智慧體。不要在那裡選擇其他選項，否則模型會得到不受 Phoenix 檢查的工具。Phoenix 在這裡不執行自己的模型。
+把 Phoenix 的工具借給在別處執行的模型，例如 **AI 工具**設定為 **Phoenix MCP (scoped)** 的對話助理。不要在那裡選擇其他選項，否則模型會得到不受 Phoenix 檢查的工具。Phoenix 在這裡不執行自己的模型。
 
 ### {{label:settings.assistBoundAccessKey}} {#assist-access-key}
 
 另一個模型取得其工具的存取金鑰。使用 **{{label:settings.assistNotBound}}**（預設）時，不提供任何工具。{{label:settings.killSwitchCard}}開啟時也是如此。
 
-如果你變更金鑰，Phoenix 會拒絕先前輪次的工具呼叫，因此對話無法保留舊金鑰的權限。Home Assistant 的 Model Context Protocol 整合也使用此金鑰，但不受金鑰的速率限制。
+如果您變更金鑰，Phoenix 會拒絕先前輪次的工具呼叫，因此對話無法保留舊金鑰的權限。
+
+Home Assistant 的 Model Context Protocol 整合也使用此金鑰，但金鑰的速率限制不適用於該整合。
 
 相關：[透過 Home Assistant 的 Model Context Protocol 整合](guide:topic.connecting#ha-mcp-server)

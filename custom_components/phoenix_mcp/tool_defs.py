@@ -13,6 +13,7 @@ from __future__ import annotations
 from copy import deepcopy
 
 from .edition import EDITION
+from .edition_types import HAND_WRITTEN_REFUSED
 from .const import BACKUP_COMPLETION_WAIT_SECONDS, FLOW_PROGRESS_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, STATISTIC_SEARCH_DEFAULT_LIMIT, STATISTIC_SEARCH_MAX_LIMIT, SERVICE_TARGET_MAX_IDS, SENSOR_DISPLAY_PRECISION_MAX, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH, SET_DEVICE_MAX_BATCH
 
 _SYSTEM_LOG_DETAIL_PROPERTIES = {
@@ -589,7 +590,8 @@ _ENTITY_TOOL_DEFS: list[dict] = [
             "without media_content_id it lists the media sources; open an item by its media_content_id and "
             "play one with can_play by that ID. Named script services "
             "require the exact script entity target and wait for completion; their inputs go directly "
-            "in data. An entity named in a script or automation input needs the same access as a target. Use create/edit tools for configuration and set_entity for registry disabling. "
+            "in data. An action still running after 30 seconds is answered as partial and goes on, so check its result "
+            "before sending it again. An entity named in a script or automation input needs the same access as a target. Use create/edit tools for configuration and set_entity for registry disabling. "
             "The result's targets reports how many entities were called, each one's state right after the call, "
             "and any that were unavailable, which Home Assistant skips without failing the call. Use "
             "find_available_actions with include_fields to learn a service's data fields first."
@@ -866,7 +868,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "create_automation",
         "description": (
             "Create a new Home Assistant automation in automations.yaml, which configuration.yaml must load "
-            "with a plain !include; any other layout is refused. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, a camera or image snapshot or recording, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. Do not include an 'id' (Phoenix MCP "
+            "with a plain !include; any other layout is refused unless this key may also change hand-written YAML. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, an action that saves a file on the host, such as a camera snapshot, or changes the file a Local File camera shows, a templated action name, a target that is a template or all, a step Phoenix MCP cannot read, or a blueprint always needs an administrator's approval, even with this capability on Allow. Do not include an 'id' (Phoenix MCP "
             "assigns and returns it unless automation_id is supplied). Creation refuses an occupied ID, "
             "even with the same alias; use get_automation then edit_automation for replacement. "
             "HA validates before saving; invalid configs are rejected with an "
@@ -889,7 +891,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Replace the configuration of an existing Home Assistant automation. "
             "The 'config' object ENTIRELY replaces the current automation configuration, so call "
             "get_automation first and resend every part you want to keep; anything you omit is "
-            "destroyed. Only entries written inline in automations.yaml can be changed; one defined in hand-written YAML, an included file or a package is refused. A config holding !secret or !include text cannot be written. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, a camera or image snapshot or recording, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. "
+            "destroyed. Only entries written inline in automations.yaml can be changed; one defined in hand-written YAML, an included file or a package is refused. A config holding !secret or !include text cannot be written. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, an action that saves a file on the host, such as a camera snapshot, or changes the file a Local File camera shows, a templated action name, a target that is a template or all, a step Phoenix MCP cannot read, or a blueprint always needs an administrator's approval, even with this capability on Allow. "
             "The automation_id is preserved - do not include it in 'config'. "
             "Pass get_automation's content_hash as expected_hash (required): if the automation changed since "
             "that read, the edit is refused; read it again and reapply your change. "
@@ -959,7 +961,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     {
         "name": "create_script",
         "description": (
-            "Create a new Home Assistant script in scripts.yaml, which configuration.yaml must load with a plain !include; any other layout is refused. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, a camera or image snapshot or recording, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. Provide a unique script_id slug (e.g. "
+            "Create a new Home Assistant script in scripts.yaml, which configuration.yaml must load with a plain !include; any other layout is refused unless this key may also change hand-written YAML. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, an action that saves a file on the host, such as a camera snapshot, or changes the file a Local File camera shows, a templated action name, a target that is a template or all, a step Phoenix MCP cannot read, or a blueprint always needs an administrator's approval, even with this capability on Allow. Provide a unique script_id slug (e.g. "
             "'morning_routine'). HA validates before saving; invalid "
             "configs are rejected with an error. To build from a blueprint instead, pass 'use_blueprint' "
             "({'path': ..., 'input': {...}}) in place of 'sequence'; see list_blueprints."
@@ -982,7 +984,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Replace the configuration of an existing Home Assistant script. "
             "The 'config' object ENTIRELY replaces the current script configuration, so call "
             "get_script first and resend every part you want to keep; anything you omit is "
-            "destroyed. Only entries written inline in scripts.yaml can be changed; one defined in hand-written YAML, an included file or a package is refused. A config holding !secret or !include text cannot be written. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, a camera or image snapshot or recording, a templated action name, or a blueprint always needs an administrator's approval, even with this capability on Allow. "
+            "destroyed. Only entries written inline in scripts.yaml can be changed; one defined in hand-written YAML, an included file or a package is refused. A config holding !secret or !include text cannot be written. Adding a call to shell_command, python_script, pyscript, hassio or rest_command, a restart, stop or update.install, a change to the home location or the default log level, an action that saves a file on the host, such as a camera snapshot, or changes the file a Local File camera shows, a templated action name, a target that is a template or all, a step Phoenix MCP cannot read, or a blueprint always needs an administrator's approval, even with this capability on Allow. "
             "Returns the updated configuration. "
             "The config is validated by HA before saving - invalid configs are rejected with an error. "
             "Use the script_id storage key from list_scripts; a renamed entity_id may have a different suffix. "
@@ -1562,7 +1564,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "clear deletes the statistic and set_unit relabels its stored values with the entity's new unit, "
             "both only when Home Assistant's statistics check reports an issue that fix applies to; "
             "get_statistics names those issues. Requires cap_statistics_write and WRITE on the entity; a "
-            "statistic whose entity no longer exists needs a pass-through key. Governed by the entity's "
+            "statistic whose entity no longer exists needs a pass-through key that is not limited to Assist-exposed "
+            "entities, and no guardrail on Read-only or Hide. Governed by the entity's "
             "guardrail. Captured in version history: an administrator can restore the previous state from "
             "Changes, and a cleared statistic's hourly rows are kept so they can be imported again."
         ),
@@ -1595,9 +1598,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "working routes go through, and the controller's own message drops. Returns an empty list when "
             "no radio network is present; absent names zigbee, thread, matter or zwave when there is none of "
             "it. Network keys and other credentials are never included, and device addresses are left out "
-            "except the Zigbee coordinator's own. A key with full pass-through also gets the Bluetooth "
+            "except the Zigbee coordinator's own. A pass-through key also gets the Bluetooth "
             "network (each scanner, and the devices heard nearby with their addresses) and the serial "
-            "port inventory."
+            "port inventory, unless it is limited to Assist-exposed entities or any guardrail is Read-only or Hide."
         ),
         "cap": "cap_diagnostics",
         "inputSchema": {"type": "object", "properties": {}},
@@ -3216,7 +3219,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     {
         "name": "create_scene",
         "description": (
-            "Create a Home Assistant scene in scenes.yaml, which configuration.yaml must load with a plain !include; any other layout is refused. Provide a config with 'name' and 'entities' "
+            "Create a Home Assistant scene in scenes.yaml, which configuration.yaml must load with a plain !include; any other layout is refused unless this key may also change hand-written YAML. Provide a config with 'name' and 'entities' "
             "(a map of entity_id to desired state). Every referenced entity must be writable by this access key, "
             "and a lock, cover, valve or alarm panel among them also needs physical control. "
             "Phoenix MCP assigns the scene id and returns the saved config."
@@ -3313,7 +3316,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                     "(required list), initial; input_datetime name, has_date and/or has_time, initial; input_button name; "
                     "counter name, initial, step, minimum, maximum, restore; timer name, duration (HH:MM:SS), restore; "
                     "schedule name plus monday..sunday lists of {from, to}. Every type except tag and person accepts icon. Setting initial makes "
-                    "the helper start at that value after every restart instead of restoring its last state.")},
+                    "the helper start at that value after every restart instead of restoring its last state; a counter "
+                    "does so only with restore false.")},
                 "flow_steps": {
                     "type": "array",
                     "maxItems": 8,
@@ -3587,7 +3591,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "URLs, credentials, or network identity. Use entry_id with integration management tools. The first "
             "page also lists, under discovered, devices Home Assistant discovered that nobody has added yet: each "
             "one's integration domain and discovery source, and for a pass-through key its title placeholders "
-            "without host or IP placeholders, and the Bluetooth address or USB identifiers the discovery saw. "
+            "without host or IP placeholders, and the Bluetooth address or USB identifiers the discovery saw, unless "
+            "that key is limited to Assist-exposed entities or any guardrail is Read-only or Hide. "
             "Filter by domain or a title query; results are paged (total, "
             "has_more, next_offset)."
         ),
@@ -4702,6 +4707,9 @@ _SYSTEM_TOOL_DEFS.extend(deepcopy(list(EDITION.tool_defs)))
 for _definition in _SYSTEM_TOOL_DEFS:
     if _definition["name"] == "restore_configuration":
         _definition["caps_any"] = [*_definition["caps_any"], *EDITION.recovery_caps]
+    # An edition that changes hand-written files says so where the core says it refuses them.
+    if EDITION.hand_written_text:
+        _definition["description"] = _definition["description"].replace(HAND_WRITTEN_REFUSED, EDITION.hand_written_text)
 _TOOL_ANNOTATIONS.update({name: dict(hints) for name, hints in EDITION.tool_annotations.items()})
 
 

@@ -19,6 +19,6 @@ Home Assistant closes the connection of a page left hidden for 5 minutes. This c
 
 ### Keeping a reply connected {{pro}} {#keep-connected}
 
-Phoenix MCP Pro turns off Suspend background connections while a reply runs, so a page you hide during the reply stays connected. When the reply ends, Phoenix turns the option on again. If the page crashes, Phoenix does this about 3 minutes later, after it loads again in this browser.
+Phoenix MCP Pro turns off Suspend background connections while a reply runs, so a page you hide during the reply stays connected. When the reply ends, Phoenix turns the option on again. If the page crashes, the option stays off until Phoenix loads again in this browser, and for at least 3 minutes.
 
 A reply can still be cut off if the main page was already hidden when you sent the message.

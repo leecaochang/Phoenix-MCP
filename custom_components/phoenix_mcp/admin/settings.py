@@ -67,7 +67,7 @@ from ..voice_agent import (
 from ..ws_dispatch import async_lovelace_resources
 from .audit_payload import action, changes, created, deleted, fields_of
 from .common import (
-    _audit_admin, _in_menu, _ok, _read_body, require_admin, require_admin_before_ready,
+    _audit_admin, _in_menu, _ok, _read_body, _unknown_fields, require_admin, require_admin_before_ready,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -252,17 +252,8 @@ async def _validated_settings_patch(
 
     Returns (patchable, None), or ({}, error_response) on the first rejection. Never writes.
     """
-    unknown = sorted(set(body) - _PATCHABLE_SETTINGS)
-    if unknown:
-        fields = ", ".join(unknown)
-        return {}, _err(
-            "invalid_request",
-            f"The request contains fields Phoenix does not recognize: {fields}.",
-            400,
-            rid,
-            key="unknownFields",
-            params={"fields": fields},
-        )
+    if (refused := _unknown_fields(body, _PATCHABLE_SETTINGS, rid)) is not None:
+        return {}, refused
 
     patchable = {k: v for k, v in body.items() if k in _PATCHABLE_SETTINGS}
 
@@ -439,7 +430,7 @@ async def _validated_settings_patch(
         provider_store = await _get_secret_store(hass)
         account = patchable.get("decision_provider_id", data.store.get_settings().decision_provider_id)
         if not qualified_languages(provider_store.resolve(account or "", purpose="decision")):
-            return {}, _err("invalid_request", "This decision model has not qualified for tool advice.",
+            return {}, _err("invalid_request", "Tool routing advice isn't available for this decision model.",
                             400, rid, key="toolRoutingUnqualified")
     if "decision_provider_id" in patchable and patchable["decision_provider_id"] is None:
         patchable["decision_shadow_enabled"] = False

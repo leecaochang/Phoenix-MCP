@@ -5,6 +5,7 @@ Covers ai_task.py (features, picture reading, the image run path) and llm/image_
 """
 from __future__ import annotations
 
+import hashlib
 import base64
 import io
 import json
@@ -51,7 +52,7 @@ def _data(**settings_over):
     store = MagicMock()
     store.get_settings.return_value = GlobalSettings(**settings_over)
     return SimpleNamespace(store=store, ready=True, shutting_down=False, agent_recovery=AgentRecovery(),
-                           audit=MagicMock(), generated_images={})
+                           audit=MagicMock(), generated_images={}, generated_image_digests={})
 
 
 def _attachment(path: Path, mime_type: str = "image/png", content_id: str = "media-source://camera/camera.door"):
@@ -554,6 +555,55 @@ async def test_an_image_task_returns_the_picture_and_audits_the_key(hass):
     assert image is picture
     assert logged.call_args.kwargs["outcome"] == "allowed"
     assert logged.call_args.kwargs["method"] == "ai_task/generate_image"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("maker", "taken"), [("tok-1", True), ("tok-2", False)])
+async def test_a_data_task_takes_a_picture_its_own_key_made(hass, tmp_path, maker, taken):
+    """Home Assistant names the file after the entity returns, so its bytes say which key made it."""
+    made_id = "media-source://ai_task/image/2026-12-03_223238_door.png"
+    path = tmp_path / "door.png"
+    path.write_bytes(_encoded("PNG"))
+    data = _data(**{**_IMAGE_FULL, "ai_image_access_key_id": maker})
+    made_by = _key()
+    made_by.id = maker
+    picture = image_generation.GeneratedImage(path.read_bytes(), "image/png", 40, 20)
+    with patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=made_by), \
+            _image_reader(_cfg("chatgpt")), patch.object(ai_task, "async_generate_image", AsyncMock(return_value=picture)), \
+            patch.object(ai_task, "log_request"):
+        data.store.get_access_key_by_id.return_value = made_by
+        await ai_task.async_generate_ai_image(hass, data, "a door", None, entity_id="ai_task.img")
+    data.store.get_settings.return_value = GlobalSettings(**_DATA_FULL)
+    cfg = ProviderConfig(kind="claude", model="m", base_url="https://x", api_key="k", vision=True)
+    other = tmp_path / "other.png"
+    other.write_bytes(_encoded("PNG", (41, 20)))
+    for file, content_id, accepted in ((path, made_id, taken), (other, f"{made_id}.png", False)):
+        run = AsyncMock(return_value="A door.")
+        with patch_readers("custom_components.phoenix_mcp.agent_turn._current_dispatch_access_key", return_value=_key()), \
+                patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store",
+                              AsyncMock(return_value=_store(cfg))), \
+                patch.object(ai_task, "log_request"), patch.object(ai_task, "async_run_ai_task", run):
+            task = ai_task.async_generate_ai_task_data(
+                hass, data, "describe", None, attachments=[_attachment(file, content_id=content_id)], entity_id="ai_task.data")
+            if accepted:
+                assert await task == "A door."
+            else:
+                with pytest.raises(HomeAssistantError, match="Attach a camera or image entity"):
+                    await task
+        assert run.await_count == accepted
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("persona", "remembered"), [("custom", True), ("home_companion", False)])
+async def test_a_home_companion_key_never_comes_to_own_a_picture(hass, tmp_path, persona, remembered):
+    path = tmp_path / "door.png"
+    path.write_bytes(_encoded("PNG"))
+    content_id = "media-source://ai_task/image/door.png"
+    data, key = _data(**_DATA_FULL), _key()
+    key.persona = persona
+    data.generated_images, data.generated_image_digests = {}, {key.id: [hashlib.sha256(path.read_bytes()).digest()]}
+    await ai_task._remember_own_pictures(hass, data, key, [_attachment(path, content_id=content_id)])
+    assert data.generated_images.get(key.id, []) == ([content_id] if remembered else [])
 
 
 @pytest.mark.asyncio

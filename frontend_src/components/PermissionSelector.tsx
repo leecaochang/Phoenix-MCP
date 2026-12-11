@@ -120,7 +120,7 @@ export const PermissionSelector = React.memo(function PermissionSelector({ value
           }}
           disabled={disabled}
           aria-pressed={value === state}
-          aria-label={`${label}: ${title}`}
+          aria-label={t("common.labelValue", { label, value: title })}
           tabIndex={value === state ? 0 : -1}
         >
           {t(letterKey)}

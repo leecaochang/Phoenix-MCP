@@ -47,6 +47,7 @@ from ..authoring_validation import (
     native_form_findings,
 )
 from ..const import RULE_ALLOW, RULE_CONFIRM, RULE_READ_ONLY, UPDATE_INSTALL_SERVICE, CAPABILITY_DENIED_REASONS, CAP_ALLOW, CAP_CONFIRM, CAP_DENY, DEVICE_LIST_DEFAULT_LIMIT, DEVICE_LIST_MAX_LIMIT, DUAL_GATE_SERVICES, MAX_COMPARE_LIST_VALUES, MAX_COMPARE_VALUE_CHARS, MAX_DANGLING_PATHS, MAX_CONFIG_CHECK_MESSAGES, MAX_SEARCH_QUERY_LEN, MAX_SEARCH_MEMBERS, MAX_SEARCH_MEMBER_CHECKS, MAX_SEARCH_MEMBER_ID_LEN, MUSIC_ASSISTANT_LIBRARY_SERVICES, STORAGE_HELPER_TYPES, NO_TARGET_SERVICES, RUNTIME_SERVICE_GUIDANCE, SCRIPT_ENTITY_SERVICES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_FUZZY_MATCH_CUTOFF, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_FIELDS_MAX, SYSTEM_HEALTH_MAX_APPS, SERVICE_FIELD_MAX_DESCRIPTION, SERVICE_FIELD_MAX_OPTIONS, SERVICE_FIELD_VALUE_MAX_DEPTH, REDACTION_SENTINEL, REFERENCE_WARNING_MAX
+from ..catalog_text import review_fields, review_text
 from ..consumer_identity import ConsumerIdentityIndex, IDENTITY_COVERAGE
 from ..audit import MAX_QUERY_LIMIT
 from ..data import PhoenixData
@@ -71,8 +72,9 @@ from ..capability import effective_cap
 from ..redaction import (
     entity_hint_for_agent, redact_diagnostics as _redact_diagnostics, redact_inaccessible_entity_ids_in_text,
 )
-from .camera import media_read_refusal, picture_file_refusal
+from .camera import media_read_refusal
 from .esphome import _ESPHOME_DOMAIN, _esphome_action_signature, _esphome_actions_for_entity, esphome_availability
+from .host_files import host_file_refusal
 from ..tool_common import _project_state, _resolve_area_id, _tool_error, _tool_success, fitted_offset_page, longest_fitting, offset_page
 from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
 from ..approval_targets import target_binding
@@ -116,7 +118,7 @@ def _domain_entries(hass: HomeAssistant, domain: str) -> tuple[Any, list[dict]]:
     # through !include_dir_list as empty and its entities as unused, the worst answer here. A
     # package tree or broken leaf is returned so a caller can say so.
     found = yaml_includes.read_all_entries(hass.config.config_dir, domain)
-    return found.entries, [{"kind": domain, "reason": r} for r in found.unreadable]
+    return found.entries, [{"kind": domain, "reason": review_text("unsearched.yaml", detail=r)} for r in found.unreadable]
 
 
 def _mentions(config: Any, entity_id: str) -> bool:
@@ -234,8 +236,7 @@ _ANY_CASE_ENTITY_ID_RE = re.compile(r"[A-Za-z0-9_]+\.[A-Za-z0-9_]+")
 
 TEMPLATE_COVERAGE = {
     "kind": "template",
-    "reason": "An entity ID that a template builds while it runs, such as states('sensor.' ~ name), "
-              "cannot be found.",
+    "reason": review_text("unsearched.template"),
 }
 
 
@@ -463,16 +464,14 @@ async def _relationship_graph_hits(
             _LOGGER.debug("get_relationships could not consult search/related", exc_info=True)
             _gap(
                 "reference_graph",
-                "Home Assistant's reference graph is unavailable, so UI-loaded "
-                "and integration-managed consumers may be missing.",
+                review_text("unsearched.graphUnavailable"),
             )
             break
 
         if not isinstance(raw, dict):
             _gap(
                 "reference_graph",
-                "Home Assistant's reference graph returned an unreadable result, so "
-                "UI-loaded and integration-managed consumers may be missing.",
+                review_text("unsearched.graphUnreadable"),
             )
             continue
 
@@ -484,8 +483,7 @@ async def _relationship_graph_hits(
             ):
                 _gap(
                     "reference_graph",
-                    "Home Assistant's reference graph returned an unreadable result, so "
-                    "UI-loaded and integration-managed consumers may be missing.",
+                    review_text("unsearched.graphUnreadable"),
                 )
                 continue
             ids = set(raw_ids)
@@ -494,8 +492,7 @@ async def _relationship_graph_hits(
             elif kind not in _GRAPH_NON_CONSUMER_KINDS and ids:
                 _gap(
                     kind,
-                    "Home Assistant's reference graph returned a related type Phoenix "
-                    "does not model, so this consumer type is not included.",
+                    review_text("unsearched.graphUnknownType"),
                 )
 
     return hits, gaps, graph_read
@@ -2572,7 +2569,7 @@ async def _relationship_dashboards(
     except WsDispatchError as exc:
         _LOGGER.debug("get_relationships could not list dashboards", exc_info=True)
         skipped.append({"kind": "dashboard",
-                        "reason": f"could not list dashboards, so none were searched: {exc}"})
+                        "reason": review_text("unsearched.dashboards", detail=exc)})
     # None is the default dashboard, which the list command does not report. It
     # is skipped quietly when absent (an auto-generated default has no stored
     # config, and reporting that on every call is noise), whereas a NAMED
@@ -2585,13 +2582,13 @@ async def _relationship_dashboards(
         except WsDispatchError as exc:
             if url_path is not None:
                 skipped.append({"kind": "dashboard", "id": url_path,
-                                "reason": f"not readable: {exc}"})
+                                "reason": review_text("unsearched.dashboard", dashboard=url_path, detail=exc)})
             continue
         if isinstance(config, dict):
             out.append((url_path or "lovelace", title, config))
         elif url_path is not None:
             skipped.append({"kind": "dashboard", "id": url_path,
-                            "reason": "no stored configuration to search (auto-generated)"})
+                            "reason": review_text("unsearched.dashboardGenerated", dashboard=url_path)})
     return out, skipped
 
 
@@ -2642,7 +2639,8 @@ async def _registry_relationships_preview(
     identity_index = ConsumerIdentityIndex(hass)
     identity_index.bind(consumers)
     _merge_graph_hits(hass, consumers, graph_hits)
-    incomplete = [*graph_gaps, *skipped, *unreadable, IDENTITY_COVERAGE, TEMPLATE_COVERAGE]
+    # No consumer is left out for its identity here, unlike in an answer scoped to a key.
+    incomplete = [*graph_gaps, *skipped, *unreadable, TEMPLATE_COVERAGE]
     preview: dict[str, Any] = {
         "consumers": consumers,
         "consumer_count": len(consumers),
@@ -2657,7 +2655,7 @@ async def _registry_relationships_preview(
         ],
     }
     if incomplete:
-        preview["not_searched"] = incomplete
+        preview["not_searched"] = [{**gap, **review_fields(reason=gap["reason"])} for gap in incomplete]
     return preview
 
 
@@ -3581,10 +3579,9 @@ async def _tool_dry_run_service(
     )
     if selecting := await script_input_selectors(hass, domain, service, args.get("service_data"), permitted):
         return _tool_error(script_input_selector_error(selecting)), "invalid_request", "dry_run_service"
-    # A picture saved to a file is refused before anything else, as call_service refuses it.
-    if picture := await picture_file_refusal(domain, service, args.get("service_data"), permitted,
-                                             access_key, hass):
-        return _tool_error(picture[0]), picture[1], "dry_run_service"
+    # A host file is refused before anything else, as call_service refuses it.
+    if file := await host_file_refusal(domain, service, args.get("service_data"), permitted, access_key, hass):
+        return _tool_error(file[0]), file[1], "dry_run_service"
 
     target_args: dict[str, Any] = {
         "entity_id": gate_entity_ids(domain, service, service_data, args.get("entity_id"), hass),

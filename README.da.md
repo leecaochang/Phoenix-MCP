@@ -11,11 +11,11 @@
 
 Phoenix MCP fungerer anderledes end andre MCP-servere til Home Assistant. I stedet for at starte med fuld adgang starter det helt uden. Du opretter en adgangsnøgle til hver opgave, og nøglen kan kun nå de værktøjer og entiteter, du vælger. For en agent ser en entitet, den ikke kan nå, ud som en, der ikke findes.
 
-Rækværker kan gøre en entitet, enhed, et område eller en integration bekræftelseskrævende, skrivebeskyttet eller skjult for alle agenter, uanset hvad en adgangsnøgle tillader. Agenter har aldrig brug for et langtidsgyldigt adgangstoken (LLAT), som ville give dem fuld adgang til din konto.
+Rækværker kan gøre en entitet, enhed, et område eller en integration bekræftelseskrævende, skrivebeskyttet eller skjult for alle agenter, uanset hvad en adgangsnøgle tillader. Agenter har aldrig brug for et langlivet adgangstoken (LLAT), som ville give dem fuld adgang til din konto.
 
 - Ændringer kan forhåndsvises og godkendes først, og de fleste kan fortrydes.
 - Designet til at minimere værktøjskald, så komplekse forespørgsler bliver færdige hurtigere.
-- Administrer ESPHome-, Zigbee-, Matter-, Z-Wave- og Music Assistant-enheder.
+- Administrér ESPHome-, Zigbee-, Matter-, Z-Wave- og Music Assistant-enheder.
 - Hver handling logges som standard, og loggene vises i et letforståeligt samtaleformat.
 - Tilføj din udbyders API-nøgle, og chat med dit hjem i Home Assistant. Ingen ekstern app nødvendig.
 - Forbind dine apps med OAuth-login eller en adgangsnøgle. Phoenix viser den præcise opsætningskommando til Claude Code, Codex, Cursor og andre.
@@ -61,10 +61,10 @@ Vælg denne knap for at åbne Phoenix MCP i din Home Assistant:
 
 [![Open Phoenix MCP in your Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=leecaochang&repository=Phoenix-MCP&category=integration)
 
-Eller installer det selv.
+Eller installér det selv.
 
-1. Gå til **Indstillinger > Markedspladsen**, vælg **Gennemse**, og søg efter `Phoenix MCP`.
-2. Åbn Phoenix MCP, og vælg **Installer**. Genstart kun Home Assistant, hvis det beder dig om det.
+1. Gå til **Indstillinger > Marketplace**, vælg **Gennemsé**, og søg efter `Phoenix MCP`.
+2. Åbn Phoenix MCP, og vælg **Installér**. Genstart kun Home Assistant, hvis det beder dig om det.
 
 **Manuel installation**
 
@@ -73,9 +73,9 @@ Eller installer det selv.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro er en anden udgave, som du tilføjer til Markedspladsen fra [dens GitHub-link](https://github.com/leecaochang/Phoenix-MCP-Pro). Den tilføjer det, Markedspladsen ikke tillader, som at ændre din YAML-konfiguration, filer og ESPHome-enhedsfiler, og flere reparationer i Sundhedstjek. Nøgler, hvis persona omfatter Pro-funktioner, får dem på Bekræft, og alle andre Pro-funktioner starter på Nægt.
+Phoenix MCP Pro er en anden udgave, som du tilføjer til Marketplace fra [dens GitHub-link](https://github.com/leecaochang/Phoenix-MCP-Pro). Den tilføjer det, Marketplace ikke tillader, som at ændre din YAML-konfiguration, filer og ESPHome-enhedsfiler, og flere reparationer i Sundhedstjek. Nøgler, hvis persona omfatter Pro-funktioner, får dem på Bekræft, og alle andre Pro-funktioner starter på Nægt.
 
-Pro erstatter denne udgave, og dine adgangsnøgler og indstillinger bevares. Siden **Phoenix MCP Pro** i guiden forklarer, hvordan du skifter, og hvordan du skifter tilbage.
+Pro erstatter denne udgave. Når du skifter, tilbagekaldes dine adgangsnøgler, dine AI-udbyderkonti fjernes, og nogle indstillinger ryddes. Rækværker, andre indstillinger, logge og ændringshistorik bevares. Siden **Phoenix MCP Pro** i guiden forklarer, hvordan du skifter, og hvordan du skifter tilbage.
 <!-- ha-marketplace:exclude-end -->
 
 ## Kom godt i gang
@@ -84,7 +84,7 @@ Vælg efter installationen denne knap for at føje Phoenix MCP til Home Assistan
 
 [![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
 
-Eller gå til **Indstillinger > Enheder og tjenester > Tilføj integration**, og søg efter **Phoenix MCP**. Gennemfør opsætningen med ét trin, åbn derefter panelet **Phoenix MCP** i sidepanelet, og vælg **Opsæt en agent**. En opsætningsguide fører dig gennem oprettelsen af en adgangsnøgle, valget af, hvad den må, og forbindelsen af Agent Chat eller en ekstern app.
+Eller gå til **Indstillinger > Enheder & tjenester > Tilføj integration**, og søg efter **Phoenix MCP**. Gennemfør opsætningen med ét trin, åbn derefter panelet **Phoenix MCP** i sidepanelet, og vælg **Opsæt en agent**. En opsætningsguide fører dig gennem oprettelsen af en adgangsnøgle, valget af, hvad den må, og forbindelsen af Agent Chat eller en ekstern app.
 
 ## Problemer og feedback
 

@@ -11,7 +11,7 @@
 
 Phoenix MCP działa inaczej niż inne serwery MCP dla Home Assistant. Zamiast zaczynać z pełnym dostępem, zaczyna bez żadnego. Dla każdego zadania tworzysz klucz dostępu, a klucz może sięgać tylko po narzędzia i encje, które wybierzesz. Dla agenta encja, do której nie ma dostępu, wygląda tak samo jak encja, która nie istnieje.
 
-Bariery ochronne mogą sprawić, że encja, urządzenie, obszar lub integracja będą wymagać potwierdzenia, będą tylko do odczytu albo zostaną ukryte przed wszystkimi agentami, niezależnie od tego, na co pozwala klucz dostępu. Agenci nigdy nie potrzebują długoterminowego tokena dostępu (LLAT), który dałby im pełny dostęp do Twojego konta.
+Bariery ochronne mogą sprawić, że encja, urządzenie, obszar lub integracja będą wymagać potwierdzenia, będą tylko do odczytu albo zostaną ukryte przed wszystkimi agentami, niezależnie od tego, na co pozwala klucz dostępu. Agenci nigdy nie potrzebują długotrwałego tokena dostępu (LLAT), który dałby im pełny dostęp do Twojego konta.
 
 - Zmiany można najpierw obejrzeć w podglądzie i zatwierdzić, a większość z nich da się cofnąć.
 - Zaprojektowany tak, by ograniczać liczbę wywołań narzędzi, dzięki czemu złożone zapytania kończą się szybciej.
@@ -20,7 +20,7 @@ Bariery ochronne mogą sprawić, że encja, urządzenie, obszar lub integracja b
 - Dodaj klucz API swojego dostawcy i rozmawiaj ze swoim domem w Home Assistant. Nie potrzeba zewnętrznej aplikacji.
 - Połącz swoje aplikacje przez logowanie OAuth lub klucz dostępu. Phoenix pokazuje dokładne polecenie konfiguracji dla Claude Code, Codex, Cursor i innych.
 - Dostawca decyzji pozwala modelowi chmurowemu lub lokalnemu wykonywać proste polecenia, więc Twój główny model AI jest używany rzadziej.
-- Zintegruj się z własnymi funkcjami Home Assistant (Agent głosowy, Generowanie danych, Generowanie obrazu, Dostawca narzędzi Assist i dostawca decyzji), aby korzystały z pełnych zabezpieczeń Phoenix z wybranym przez Ciebie modelem.
+- Zintegruj się z własnymi funkcjami Home Assistant (Agent głosowy, Generowanie danych, Generowanie obrazu, Dostawca narzędzi Asystenta i dostawca decyzji), aby korzystały z pełnych zabezpieczeń Phoenix z wybranym przez Ciebie modelem.
 - Przeprowadź kompleksowy audyt stanu Home Assistant z pomocą swojego modelu AI, a Phoenix poprowadzi Cię przez naprawy, które wykonasz samodzielnie lub za pośrednictwem agenta.
 
 Phoenix MCP działa w całości wewnątrz Home Assistant, bez osobnej usługi do wdrożenia. Współpracuje z 27 dostawcami API, w tym z lokalnymi serwerami, takimi jak Ollama, llama.cpp i vLLM, a panel jest dostępny w 16 językach.
@@ -63,7 +63,7 @@ Wybierz ten przycisk, aby otworzyć Phoenix MCP w Twoim Home Assistant:
 
 Albo zainstaluj go samodzielnie.
 
-1. Przejdź do **Ustawienia > Katalog społeczności**, wybierz **Przeglądaj** i wyszukaj `Phoenix MCP`.
+1. Przejdź do **Ustawienia > Marketplace**, wybierz **Przeglądaj** i wyszukaj `Phoenix MCP`.
 2. Otwórz Phoenix MCP i wybierz **Zainstaluj**. Uruchom ponownie Home Assistant tylko wtedy, gdy o to poprosi.
 
 **Instalacja ręczna**
@@ -73,9 +73,9 @@ Albo zainstaluj go samodzielnie.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro to drugie wydanie, które dodajesz do Katalogu społeczności przez [jego link do GitHub](https://github.com/leecaochang/Phoenix-MCP-Pro). Dodaje to, na co Katalog społeczności nie pozwala, na przykład zmiany w Twojej konfiguracji YAML, plikach i plikach urządzeń ESPHome, oraz więcej napraw w Przeglądzie stanu. Klucze, których persona obejmuje możliwości Pro, otrzymują je z ustawieniem Potwierdź, a każda inna możliwość Pro ma na początku ustawienie Odmów.
+Phoenix MCP Pro to drugie wydanie, które dodajesz do Marketplace przez [jego link do GitHub](https://github.com/leecaochang/Phoenix-MCP-Pro). Dodaje to, na co Marketplace nie pozwala, na przykład zmiany w Twojej konfiguracji YAML, plikach i plikach urządzeń ESPHome, oraz więcej napraw w Przeglądzie stanu. Klucze, których persona obejmuje możliwości Pro, otrzymują je z ustawieniem Potwierdź, a każda inna możliwość Pro ma na początku ustawienie Odmów.
 
-Pro zastępuje to wydanie, a Twoje klucze dostępu i ustawienia pozostają. Strona **Phoenix MCP Pro** w Przewodniku wyjaśnia, jak przejść na Pro i jak wrócić.
+Pro zastępuje to wydanie. Przejście na Pro unieważnia klucze dostępu, usuwa konta dostawców AI i czyści część ustawień. Bariery ochronne, pozostałe ustawienia, dzienniki i historia zmian zostają zachowane. Strona **Phoenix MCP Pro** w Przewodniku wyjaśnia, jak przejść na Pro i jak wrócić.
 <!-- ha-marketplace:exclude-end -->
 
 ## Pierwsze kroki
@@ -84,7 +84,7 @@ Po instalacji wybierz ten przycisk, aby dodać Phoenix MCP do Home Assistant:
 
 [![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
 
-Albo przejdź do **Ustawienia > Urządzenia i usługi > Dodaj integrację** i wyszukaj **Phoenix MCP**. Zakończ jednoetapową konfigurację, a następnie otwórz panel **Phoenix MCP** na pasku bocznym i wybierz **Skonfiguruj agenta**. Kreator przeprowadzi Cię przez utworzenie klucza dostępu, wybór tego, co może robić, i połączenie Agent Chat lub zewnętrznej aplikacji.
+Albo przejdź do **Ustawienia > Urządzenia oraz usługi > Dodaj integrację** i wyszukaj **Phoenix MCP**. Zakończ jednoetapową konfigurację, a następnie otwórz panel **Phoenix MCP** na pasku bocznym i wybierz **Skonfiguruj agenta**. Kreator przeprowadzi Cię przez utworzenie klucza dostępu, wybór tego, co może robić, i połączenie Agent Chat lub zewnętrznej aplikacji.
 
 ## Problemy i opinie
 

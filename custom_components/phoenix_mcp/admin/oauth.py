@@ -278,7 +278,9 @@ class PhoenixAdminAccessKeyOAuthWindowView(PhoenixView):
         access_key = data.store.get_access_key_by_id(access_key_id)
         if access_key is None:
             return _err("not_found", "Access key not found.", 404, rid, key="accessKeyNotFound")
-        if not access_key.oauth_enabled or not access_key.is_valid():
+        if not access_key.is_valid():
+            return _err("invalid_request", "This access key is revoked or expired.", 400, rid, key="accessKeyInactive")
+        if not access_key.oauth_enabled:
             return _err(
                 "invalid_request", "Enable OAuth sign-in for this access key first.", 400, rid,
                 key="oauthNotEnabled",

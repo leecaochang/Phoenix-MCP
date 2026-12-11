@@ -16,6 +16,7 @@ import pytest
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.edition import EDITION
+from custom_components.phoenix_mcp.edition_types import HAND_WRITTEN_REFUSED
 from custom_components.phoenix_mcp import const, provider_constants, tool_catalog, tool_defs, tool_dispatch
 from custom_components.phoenix_mcp.llm import accounts as llm_accounts
 from custom_components.phoenix_mcp.llm import provider_claude as llm_provider_claude
@@ -213,24 +214,28 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
     if edition_tools:
         announced = metrics.pop("announce_all")
         assert announced["tool_count"] == len(_static_defs()) == 178 + edition_tools
+    if EDITION.hand_written_text:
+        # The edition's own words in edit_automation and delete_automation, which the write-capable key sees.
+        for name in ("canonical_bytes", "claude_bytes", "openai_bytes"):
+            metrics["write_capable"][name] -= 2 * (len(EDITION.hand_written_text) - len(HAND_WRITTEN_REFUSED))
     assert metrics == {
         "read_only": {
             "tool_count": 57,
-            "canonical_bytes": 72527,
-            "claude_bytes": 66882,
-            "openai_bytes": 68535,
+            "canonical_bytes": 72604,
+            "claude_bytes": 66959,
+            "openai_bytes": 68612,
         },
         "write_capable": {
             "tool_count": 103,
-            "canonical_bytes": 141013,
-            "claude_bytes": 130043,
-            "openai_bytes": 133030,
+            "canonical_bytes": 141589,
+            "claude_bytes": 130619,
+            "openai_bytes": 133606,
         },
         **({} if edition_tools else {"announce_all": {
             "tool_count": 178,
-            "canonical_bytes": 230206,
-            "claude_bytes": 211574,
-            "openai_bytes": 216736,
+            "canonical_bytes": 231345,
+            "claude_bytes": 212713,
+            "openai_bytes": 217875,
         }}),
     }
     if not edition_tools:

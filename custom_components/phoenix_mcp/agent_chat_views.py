@@ -23,7 +23,7 @@ from homeassistant.util.dt import utcnow
 
 from .access_key_store import is_health
 from .admin import audit_payload as audit_row
-from .admin.common import _audit_admin, _ok, _read_body, require_admin
+from .admin.common import _audit_admin, _ok, _read_body, _unknown_fields, require_admin
 from .view_base import _err
 from .agent_chat import async_run_agent_turn
 from .agent_turn import (
@@ -492,7 +492,7 @@ async def _probe_config(kind: str, body: dict) -> ProviderConfig | ProbeConfigEr
         raw_key = body.get("api_key", "")
         if (not isinstance(raw_key, str) or len(raw_key) > PROVIDER_API_KEY_MAX_LENGTH
                 or any(ord(char) < 32 or ord(char) == 127 for char in raw_key)):
-            return ProbeConfigError("Enter your API key.", "providerApiKeyRequired")
+            return ProbeConfigError("This is not a valid API key.", "providerApiKeyInvalid")
         api_key = raw_key.strip()
         if not api_key and any(field.id == "api_key" and field.required for field in definition.fields):
             return ProbeConfigError("Enter your API key.", "providerApiKeyRequired")
@@ -502,7 +502,7 @@ async def _probe_config(kind: str, body: dict) -> ProviderConfig | ProbeConfigEr
         endpoint_id = str(body.get("endpoint_id") or definition.endpoints[0].value)
         if endpoint_id not in {choice.value for choice in definition.endpoints}:
             return ProbeConfigError(
-                "Choose a valid provider plan.", "providerEndpointInvalid",
+                "Choose a region, site, route, or plan from the list.", "providerEndpointInvalid",
             )
 
     if any(field.id == "account_id" for field in definition.fields):
@@ -542,7 +542,7 @@ async def _probe_config(kind: str, body: dict) -> ProviderConfig | ProbeConfigEr
         base_url = _default_base_url(kind, endpoint_id)
     model = str(body.get("model") or "").strip()
     if definition.purpose == "decision" and len(model) > 200:
-        return ProbeConfigError("Invalid provider configuration.", "providerUrlInvalid")
+        return ProbeConfigError("Choose a model returned by this provider.", "providerModelNotListed")
     return ProviderConfig(kind=kind, model=model or _default_model(kind),
                           base_url=base_url.rstrip("/"), api_key=api_key,
                           endpoint_id=endpoint_id)
@@ -572,8 +572,11 @@ def _build_setup_provider(cfg: ProviderConfig):
 async def _checked_decision_models(provider, session, model: object, rid: str) -> tuple[list[str], web.Response | None]:
     """Require a real advertised model before persisting a decision account."""
 
-    if not isinstance(model, str) or not model.strip() or len(model) > 200:
+    if not isinstance(model, str) or not model.strip():
         return [], _err("invalid_request", "A model is required.", 400, rid, key="providerModelRequired")
+    if len(model) > 200:
+        return [], _err("invalid_request", "Choose a model returned by this provider.", 400, rid,
+                       key="providerModelNotListed")
     try:
         models = provider.selectable(await provider.list_models(session))
     except DecisionError as error:
@@ -722,10 +725,8 @@ class PhoenixAgentCliProviderView(PhoenixView):
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
             return body
-        if unknown := set(body) - {"model", "auto", "tool_loading", "decision_threshold"}:
-            fields = ", ".join(sorted(unknown))
-            return _err("invalid_request", f"The request contains fields Phoenix does not recognize: {fields}.", 400, rid,
-                        key="unknownFields", params={"fields": fields})
+        if (refused := _unknown_fields(body, {"model", "auto", "tool_loading", "decision_threshold"}, rid)) is not None:
+            return refused
         if "decision_threshold" in body:
             if set(body) != {"decision_threshold"}:
                 return _err("invalid_request", "Send decision_threshold on its own.", 400, rid,
@@ -1087,11 +1088,14 @@ class PhoenixAgentCliProbeCapsView(PhoenixView):
         body = await _read_body(request, rid)
         if isinstance(body, web.Response):
             return body
+        # The check spends the account's credit, so a misspelled "model" never checks the account's own.
+        if (refused := _unknown_fields(body, {"model"}, rid)) is not None:
+            return refused
         store = await _get_secret_store(self.hass)
         stored = store.get(instance_id) or {}
         named = body.get("model")
         if named is not None and (
-                not isinstance(named, str) or set(body) - {"model"}
+                not isinstance(named, str)
                 or (named != stored.get("model") and named not in (_catalog_of(stored).get("models") or []))):
             # Only a model the provider listed for this account: the check spends the account's credit.
             return _err(

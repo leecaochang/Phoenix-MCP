@@ -11,7 +11,7 @@ Shows the request's access key, tool, capability, and status. It also shows when
 
 ## {{label:approvals.detailTabArgs}} {#raw-args}
 
-The arguments the agent sent. Phoenix hides values that look like secrets, and its own internal arguments. Folded by default.
+The arguments the agent sent. Phoenix hides only what signs someone in, such as access tokens and API keys, and its own internal arguments. Folded by default.
 
 ## {{label:approvals.detailTabResult}} {#result}
 

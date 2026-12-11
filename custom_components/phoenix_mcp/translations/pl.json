@@ -30,7 +30,7 @@
         "name": "Liczba odmów"
       },
       "rate_limit_hits": {
-        "name": "Przekroczenia ograniczenia szybkości"
+        "name": "Przekroczenia limitu szybkości"
       },
       "last_access": {
         "name": "Ostatni dostęp"
@@ -43,7 +43,7 @@
   "issues": {
     "marketplace_owns_folder": {
       "title": "Następna aktualizacja w Marketplace zastąpiłaby Phoenix MCP Pro",
-      "description": "Marketplace nadal pokazuje Phoenix MCP (wydanie Marketplace) jako zainstalowane. Aby zachować Phoenix MCP Pro, usuń integrację Phoenix MCP w Ustawienia > Urządzenia i usługi, a następnie odinstaluj Phoenix MCP w Marketplace. Dodaj repozytorium Phoenix MCP Pro, zainstaluj je, uruchom ponownie Home Assistant i dodaj integrację ponownie. Usunięcie integracji unieważnia klucze dostępu i usuwa konta AI. Bariery ochronne, ustawienia i historia zostaną zachowane."
+      "description": "Marketplace nadal pokazuje Phoenix MCP (wydanie z Marketplace) jako zainstalowane. Aby zachować Phoenix MCP Pro, usuń integrację Phoenix MCP w Ustawienia > Urządzenia oraz usługi, a następnie odinstaluj Phoenix MCP w Marketplace. Dodaj repozytorium Phoenix MCP Pro, zainstaluj je, uruchom ponownie Home Assistant i dodaj integrację ponownie. Usunięcie integracji unieważnia klucze dostępu i usuwa konta dostawców AI. Czyści też ustawienia przeglądu stanu, agenta głosowego, Asystenta, zadań AI i dostawcy decyzji. Bariery ochronne, pozostałe ustawienia i historia zostaną zachowane."
     }
   }
 }

@@ -35,7 +35,7 @@ The agent can also wait for an entity to change, check how Assist understands a 
 
 Takes still images from cameras and image entities the key can reach, such as a vacuum map or a doorbell snapshot. No persona allows it, and pass-through doesn't either.
 
-Actions that use a camera, an image entity, or a camera recording as a media source need it too. One example is a picture attached to a {{label:settings.aiTaskCard}} or {{label:settings.aiImageCard}} task. Actions that use a private photo, file, or capture library need it as well.
+Actions that use a camera, an image entity, or a camera recording as a media source need it too. One example is a {{label:settings.aiTaskCard}} or {{label:settings.aiImageCard}} task with a picture. So do actions that save a camera picture or clip, or use a private photo, file, or capture library.
 
 {{tools:cap_camera_read}}
 
@@ -113,7 +113,9 @@ Pass-through doesn't allow any of these, so each keeps the mode you set.
 
 Reads, creates, edits, and deletes automations. The [{{label:accessKeys.permissionsTree}}](guide:window.permissions) doesn't limit them, so an automation can act on entities the key can't reach.
 
-[Guardrails](guide:window.guardrails#which-rule) still apply when an agent saves or starts an automation. Phoenix refuses an automation that acts on an entity set to {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}. If it acts on one set to {{label:rules.modeConfirm}}, it waits for your approval. An agent reads an automation as written, so the text can name an entity the key can't see.
+[Guardrails](guide:window.guardrails#which-rule) still apply when an agent saves or starts an automation. Phoenix refuses to start one that acts on an entity set to {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, and refuses a save that adds such an entity. If the entity is set to {{label:rules.modeConfirm}}, the start or the save waits for your approval.
+
+An agent reads an automation as written, so the text can name an entity the key can't see.
 
 Even on {{label:caps.modeAllow}}, [some additions need your approval](guide:topic.approvalOnAllow#automations), such as a blueprint or a call that runs code on the host.
 
@@ -121,7 +123,7 @@ Even on {{label:caps.modeAllow}}, [some additions need your approval](guide:topi
 
 ### {{label:caps.cap_script_write.label}} {#script-write}
 
-Reads, creates, edits, and deletes scripts. As with automations, a script can act on entities the key can't reach. The same guardrails apply when an agent saves a script. A read returns a script as written. Even on {{label:caps.modeAllow}}, [some additions need your approval](guide:topic.approvalOnAllow#automations).
+Reads, creates, edits, and deletes scripts. As with automations, a script can act on entities the key can't reach, and a read returns it as written. The same guardrails apply when an agent saves or starts one, and [some additions need your approval](guide:topic.approvalOnAllow#automations) even on {{label:caps.modeAllow}}.
 
 {{tools:cap_script_write}}
 
@@ -129,7 +131,9 @@ Reads, creates, edits, and deletes scripts. As with automations, a script can ac
 
 Creates, edits, and deletes blueprints. To write a blueprint, the key also needs {{label:caps.cap_automation_write.label}} or {{label:caps.cap_script_write.label}}, to match its kind. If that capability or {{label:caps.cap_blueprint_write.label}} is {{label:caps.modeDeny}}, Phoenix refuses the write. If either is {{label:caps.modeConfirm}}, the write waits for your approval.
 
-As with [{{label:caps.cap_automation_write.label}}](guide:#automation-write), some additions always need your approval. Phoenix refuses YAML tags other than `!input` in a blueprint, such as `!include` or `!env_var`, because they read files and environment variables on the host.
+As with [{{label:caps.cap_automation_write.label}}](guide:#automation-write), [some additions](guide:topic.approvalOnAllow#automations) always need your approval. [Guardrails don't apply](guide:window.guardrails#which-rule) when an agent saves a blueprint, so a blueprint can act on an entity that a guardrail restricts.
+
+Phoenix refuses YAML tags other than `!input` in a blueprint, such as `!include` or `!env_var`, because they read files and environment variables on the host.
 
 {{tools:cap_blueprint_write}}
 
@@ -143,13 +147,13 @@ Reads, creates, edits, and deletes scenes. The key needs {{label:perms.letterGre
 
 Creates, edits, and deletes helpers, such as input helpers, timers, zones, and Template helpers, and changes their settings. The {{label:accessKeys.permissionsTree}} doesn't limit which input, counter, timer, or schedule helpers the agent edits or deletes.
 
-The key needs {{label:perms.letterGreen}} on zones, tags, and people, and on every entity a helper is set to use. Deleting a Template helper also needs {{label:caps.cap_integration_write.label}}.
+The key needs {{label:perms.letterGreen}} on zones, tags, and people, and on every entity a helper is set to use. Deleting a Template helper also needs {{label:caps.cap_integration_write.label}}, and {{label:perms.letterGreen}} on every entity the helper owns.
 
 {{tools:cap_helper_write}}
 
 ### {{label:caps.cap_calendar_write.label}} {#calendar-write}
 
-Creates, changes, and deletes events on calendars the key has {{label:perms.letterGreen}} on, if the calendar's integration supports it. A deleted event can't be restored.
+Creates, changes, and deletes events on calendars where the key has {{label:perms.letterGreen}}, if the calendar's integration supports it. A deleted event can't be restored.
 
 {{tools:cap_calendar_write}}
 
@@ -163,7 +167,7 @@ Controls locks, alarm panels, covers, and valves, through their own actions or a
 
 A switch you turned into a lock, cover, or valve in Home Assistant needs it too. One turned into a light, fan, or siren doesn't.
 
-The key also needs {{label:perms.letterGreen}} on those entities in the {{label:accessKeys.permissionsTree}}. A raw command or an ESPHome action needs {{label:perms.letterGreen}} on everything its device can operate, buttons included. Radio tools that change Zigbee devices also need {{label:caps.cap_physical_control.label}}.
+The key also needs {{label:perms.letterGreen}} on those entities in the {{label:accessKeys.permissionsTree}}. A raw command or an ESPHome action needs {{label:perms.letterGreen}} on everything its device can operate, buttons included. Radio tools that change a Zigbee device's properties, bindings, or groups also need {{label:caps.cap_physical_control.label}}.
 
 Creating or editing a scene that includes a lock, alarm panel, cover, or valve needs this capability too.
 
@@ -225,7 +229,7 @@ Renames and deletes entities, and changes their area, device class, labels, and 
 
 ### {{label:caps.cap_radio_write.label}} {#radio-write}
 
-Manages Zigbee, Thread, Matter, and Z-Wave networks and their devices. Scanning the network also needs {{label:caps.cap_diagnostics.label}}. Changing devices, bindings, and groups also needs {{label:caps.cap_physical_control.label}}.
+Manages Zigbee, Thread, Matter, and Z-Wave networks and their devices. Scanning the network also needs {{label:caps.cap_diagnostics.label}}. Changing a Zigbee device's properties, bindings, or groups also needs {{label:caps.cap_physical_control.label}}.
 
 {{tools:cap_radio_write}}
 
@@ -239,7 +243,7 @@ Changes the Energy dashboard's grid, solar, battery, gas, and water sources, the
 
 Repairs Recorder statistics, the data the Energy dashboard and history graphs read. An agent can adjust a sum after a meter is replaced or reset. When Home Assistant reports an issue for a statistic, the agent can also delete it or give it the entity's new unit.
 
-To repair a statistic whose entity no longer exists, the agent needs a pass-through key.
+To repair a statistic whose entity no longer exists, the agent needs a pass-through key that isn't limited to Assist-exposed entities. If any guardrail is set to {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses this repair.
 
 Restore any repair from {{label:shell.tabChanges}}. Phoenix keeps a safety copy of a deleted statistic's hourly data for up to 30 days.
 
@@ -276,23 +280,34 @@ Phoenix refuses changes to these settings:
 - Sign-in and multi-factor settings
 - Packages
 - The folders that actions can read and write, and media folders
-- Extra frontend modules
+- Extra frontend modules, and a development build of the frontend
 - YAML dashboards and their resources
 - Under `http:`, the proxy, cross-origin, and IP ban settings
+- Customized attributes that Phoenix's checks rely on, such as `entity_id` and `group_entities`
 
-A change to an automation, script, or scene also needs the matching capability: {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}}. An intent script needs {{label:caps.cap_script_write.label}}, and a template that runs an action needs {{label:caps.cap_automation_write.label}}. Phoenix applies the same checks as the automation, script, and scene tools. If {{label:caps.cap_yaml_write.label}} or that capability is {{label:caps.modeConfirm}}, the change waits for your approval.
+Phoenix also refuses a change it can't check, such as one that adds `!env_var` or puts a YAML tag on a key. A value can still use `!secret`.
 
-Even on {{label:caps.modeAllow}}, [some YAML changes need your approval](guide:topic.approvalOnAllow#yaml), such as a new shell command.
+A change to an automation, script, or scene also needs the matching capability: {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}}. An intent script needs {{label:caps.cap_script_write.label}}, and anything else that runs an action, such as a template button, needs {{label:caps.cap_automation_write.label}}. If {{label:caps.cap_yaml_write.label}} or that capability is {{label:caps.modeConfirm}}, the change waits for your approval.
 
-With this capability, the automation, script, and scene tools can also change entries in files that `configuration.yaml` includes. If {{label:caps.cap_yaml_write.label}} is {{label:caps.modeConfirm}}, each of those changes waits for your approval, even when {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}} is {{label:caps.modeAllow}}. Entries in a package, or written directly in `configuration.yaml`, stay read-only.
+Phoenix applies the same checks as the automation, script, and scene tools. In any other configuration, each entity the change names must exist, and the key needs {{label:perms.letterGreen}} on it. Guardrails apply to those entities too.
 
-A {{label:settings.healthLabel}} fix you approve can change entries in those files too.
+Even on {{label:caps.modeAllow}}, [some YAML changes need your approval](guide:topic.approvalOnAllow#yaml), such as a new shell command or a change to the home location.
+
+With this capability, the automation, script, and scene tools can also change entries in files that `configuration.yaml` includes. If {{label:caps.cap_yaml_write.label}} is {{label:caps.modeConfirm}}, each of those changes waits for your approval, even when {{label:caps.cap_automation_write.label}}, {{label:caps.cap_script_write.label}}, or {{label:caps.cap_scene_write.label}} is {{label:caps.modeAllow}}.
+
+Entries in a package stay read-only. The YAML tools can change entries written directly in `configuration.yaml`, but the automation, script, and scene tools can't.
+
+A {{label:settings.healthLabel}} fix that you approve can also change entries in files that `configuration.yaml` includes.
 
 {{tools:cap_yaml_write}}
 
 ### {{label:caps.cap_esphome_write.label}} {{pro}} {#esphome-write}
 
 Edits, creates, restores, archives, and renames ESPHome device files through the Device Builder, and stores values in the ESPHome `secrets.yaml`. It also needs {{label:caps.cap_esphome_yaml.label}}, and renaming a device needs {{label:caps.cap_esphome_flash.label}} as well, because it installs firmware. [{{label:personas.esphome.label}} and {{label:personas.home_admin.label}}](guide:window.persona#pro) set it to {{label:caps.modeConfirm}}.
+
+If a change makes the device show a Home Assistant entity, the key must be able to read that entity. If the device controls it, the key needs {{label:perms.letterGreen}} on it, and guardrails apply.
+
+Phoenix refuses a change that adds `!env_var`, or that includes a secrets file, a hidden file, or a file outside the ESPHome folder. Even on {{label:caps.modeAllow}}, [some changes need your approval](guide:topic.approvalOnAllow#esphome), such as adding an external component.
 
 Storing a secret always waits for your approval, whatever the mode, because you type the value when you approve, and the agent never sees it. A replaced value can't be restored.
 
@@ -303,6 +318,8 @@ Storing a secret always waits for your approval, whatever the mode, because you 
 Changes Home Assistant's home location, time zone, country, currency, language, and unit system. Every change needs your approval, so {{label:caps.modeAllow}} isn't available. Only the [{{label:personas.home_admin.label}}](guide:window.persona#pro) persona sets it to {{label:caps.modeConfirm}}.
 
 {{label:workspace.review}} shows you the old and new values. The agent never sees the stored location, but it can still set a new one. Phoenix keeps no earlier version, so {{label:shell.tabChanges}} can't put a change back.
+
+A key with {{label:caps.cap_yaml_write.label}} can change the same settings under `homeassistant:` in `configuration.yaml`, and also the internal and external addresses. Each of these changes always needs your approval too.
 
 {{tools:cap_core_config}}
 
@@ -326,7 +343,7 @@ Lists backups and creates new ones, with the contents and encryption set in Home
 
 Adds, changes, and removes dashboard resources, the JavaScript and CSS files that dashboards load, including custom cards. Every change needs your approval, so {{label:caps.modeAllow}} isn't available. Files must come from `/local/` or `/hacsfiles/`. Phoenix changes and removes only the resources it added itself.
 
-Every browser that opens a dashboard runs the JavaScript files with that person's Home Assistant access. An administrator's browser also runs the JavaScript modules when it opens the Phoenix MCP panel, because the panel reads the custom cards they add.
+Every browser that opens a dashboard runs the JavaScript files with that person's Home Assistant access. An administrator's browser also runs the JavaScript modules when it opens the Phoenix MCP panel, because the panel reads the custom cards those modules add.
 
 {{tools:cap_dashboard_resources}}
 

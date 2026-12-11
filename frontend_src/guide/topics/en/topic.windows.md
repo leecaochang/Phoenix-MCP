@@ -5,7 +5,7 @@ Each workspace is a set of windows you can arrange as you like. Phoenix remember
 
 ## The toolbar {#toolbar}
 
-The first row has a button for each workspace. **{{label:shell.tabApprovals}}** shows how many requests are waiting. **{{label:shell.agentChat}}** opens the chat, and **{{label:shell.help}}** turns {{label:help.title}} and the Guide on or off.
+The first row has a button for each workspace. **{{label:shell.tabApprovals}}** shows how many requests are waiting. **{{label:shell.agentChat}}** opens the chat, and **{{label:shell.help}}** shows or hides {{label:help.title}} and the Guide.
 
 The second row holds the tools of the windows you have open, such as {{label:logs.filters}} or {{label:common.refresh}}. A tool that several windows share appears once and acts on all of them.
 
@@ -57,7 +57,7 @@ It stays popped out only while the Phoenix panel is open. After a reload it's ba
 
 Drop a window on another window's edge to put it beside, above, or below it. Up to four windows fit side by side. Drag the border between two windows to resize them.
 
-The {{label:shell.tabAccessKeys}} and {{label:shell.tabSettings}} workspaces scroll, and each of their windows is as tall as its content. The other workspaces fit the screen, so their windows share its height.
+The {{label:shell.tabAccessKeys}} and {{label:shell.tabSettings}} workspaces scroll, and each of their windows is as tall as its content. The other workspaces fit the screen, so their windows share its height. Only {{label:workspace.myWorkspace}} can scroll instead, if you enable [{{label:workspace.verticalScrolling}}](guide:workspace.my#scrolling).
 
 ## Table columns {#columns}
 
@@ -81,7 +81,7 @@ Right-clicking an empty part of the workspace also opens **{{label:workspace.opt
 
 Phoenix saves your arrangement as you work, for your Home Assistant user. Another computer picks it up the next time it loads Phoenix, but phones keep an arrangement of their own. A maximized window is saved at its place in the arrangement, not maximized.
 
-While the browser tab stays open, each window also keeps the row you selected. If you follow a link to a Home Assistant page and come back, the same finding, request, change, record, or profile is still selected. Filters you turned on stay on with their values, even when you reload the page.
+While the browser tab stays open, each window also keeps the row you selected. If you follow a link to a Home Assistant page and come back, the same finding, request, change, or record is still selected. Filters you opened stay open with their values, even when you reload the page.
 
 ## On a phone {#phones}
 
@@ -111,9 +111,9 @@ If the control you're on goes away, focus moves to its window or to the window i
 
 The panel works with a screen reader. Windows, fields, and buttons have names in your language, including the ones that show only an icon.
 
-Phoenix announces changes that happen away from your focus, such as a finished batch approval or an import.
+Phoenix announces changes that happen away from your focus, such as a finished batch approval or a restored change.
 
-Once you stop typing, Phoenix says how many rows match your filter or search. It announces errors straight away, and they stay until you dismiss them. In **{{label:approvals.selectMultiple}}**, your screen reader reads the number of selected requests each time you select one.
+Once you stop typing, Phoenix says how many rows match your filter or search. It announces errors straight away. An error shown as a message stays until you dismiss it. In **{{label:approvals.selectMultiple}}**, your screen reader reads the number of selected requests each time you select one.
 
 When you press F6 to move to {{label:help.title}}, it keeps showing the text for the control you just left.
 

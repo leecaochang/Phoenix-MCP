@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
+import pytest
+
 from custom_components.phoenix_mcp.rate_limiter import (
     WINDOW_SECONDS,
     RateLimitResult,
@@ -506,6 +508,35 @@ class TestChargeBatch:
         assert result.retry_after >= 1
         # Refused means not charged: the window still holds only the request.
         assert len(limiter._windows["t1"]) == 1
+
+    @pytest.mark.parametrize(("earlier", "items"), [(30, 40), (59, 2), (10, 60)])
+    def test_the_wait_a_refused_batch_is_given_is_long_enough(self, earlier, items):
+        """One request at 0 s and more at 50 s: waiting for the oldest alone would refuse the batch again."""
+        limiter = RateLimiter()
+        with patch("custom_components.phoenix_mcp.rate_limiter.time.monotonic") as now:
+            now.return_value = 1000.0
+            assert limiter.check("t1", 60, 0).allowed
+            now.return_value = 1050.0
+            for _ in range(earlier - 1):
+                assert limiter.check("t1", 60, 0).allowed
+            assert limiter.check("t1", 60, 0).allowed  # the batch's own request
+            refused = limiter.charge_batch("t1", 60, 0, items - 1)
+            assert not refused.allowed
+            now.return_value += refused.retry_after
+            assert limiter.check("t1", 60, 0).allowed
+            assert limiter.charge_batch("t1", 60, 0, items - 1).allowed
+
+    def test_a_batch_needing_one_place_waits_for_the_oldest_request_only(self):
+        limiter = RateLimiter()
+        with patch("custom_components.phoenix_mcp.rate_limiter.time.monotonic") as now:
+            now.return_value = 1000.0
+            assert limiter.check("t1", 10, 0).allowed
+            assert limiter.check("t1", 10, 0).allowed
+            now.return_value = 1050.0
+            for _ in range(7):
+                assert limiter.check("t1", 10, 0).allowed
+            refused = limiter.charge_batch("t1", 10, 0, 2)
+        assert not refused.allowed and refused.retry_after == 10
 
     def test_a_batch_that_exactly_fits_is_allowed(self):
         # Boundary: the request plus its items equal the limit precisely.

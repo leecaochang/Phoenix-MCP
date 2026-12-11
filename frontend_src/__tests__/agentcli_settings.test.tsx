@@ -1170,7 +1170,7 @@ describe("AgentCliSettings probe could not run", () => {
     await openAccount();
     fireEvent.click(await screen.findByRole("button", { name: "Check Options" }));
     fireEvent.click(await screen.findByText("Check Now"));
-    expect(await screen.findByText(/did not accept it/)).toBeTruthy();
+    expect(await screen.findByText(/did not accept them/)).toBeTruthy();
     expect(screen.queryByText(/no levels to check/)).toBeNull();
   });
 

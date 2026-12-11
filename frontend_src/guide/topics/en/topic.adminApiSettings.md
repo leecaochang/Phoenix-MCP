@@ -35,12 +35,12 @@ Phoenix checks every value before writing anything. If any value fails validatio
 An accepted change has these effects:
 
 - Phoenix cancels any decision work in progress and drops routing results it hasn't used yet. A routed command still waiting for approval fails if you approve it.
-- Turning `access_key_presets_enabled` on gives each key without presets a Default preset.
+- Enabling `access_key_presets_enabled` gives each key without presets a Default preset.
 - Turning `kill_switch` on drops open OAuth sign-in periods and sign-ins waiting for approval. Approved sign-ins stay, paused.
 - Turning `kill_switch` on also cancels a running Health scan and ends all Health access.
 - Turning `kill_switch` off opens the agent routes again.
-- While `kill_switch` is on, the {{label:settings.voiceCard}} only replies that it's unavailable, the {{label:settings.aiTaskCard}} entities are unavailable, and {{label:settings.assistCard}} offers no tools.
-- A change to a `voice_agent_`, `ai_task_`, or `ai_image_` setting applies to that feature straight away. A change to `decision_provider_id` also applies to {{label:settings.aiTaskCard}}.
+- While `kill_switch` is on, the {{label:settings.voiceCard}} only replies that it's unavailable, and {{label:settings.assistCard}} offers no tools. The {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and {{label:settings.aiDecisionsHeading}} entities are unavailable.
+- A change to a `voice_agent_`, `ai_task_`, or `ai_image_` setting applies to that feature straight away. A change to `decision_provider_id` also applies to {{label:settings.aiDecisionsHeading}}.
 - `rule_buttons_enabled` and `agentcli_global` take effect on the next full page load.
 
 The audit log records the change with each changed setting's old and new value. The response is the same as for a read.
@@ -56,7 +56,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` isn't a list, repeats a language, or names one other than an installed Assist language, `zh-Hans`, or `zh-Hant`. |
 | 400 | `invalid_request` | `adminError.conversationLimitInvalid` | A Conversation Log limit, `command_routing_timeout_ms`, `decision_timeout_ms`, or `decision_request_budget` isn't a JSON integer or is out of range. `message_params` has `field`, `min`, and `max`. |
 | 400 | `invalid_request` | `adminError.accessKeyIdOrNull` | `assist_bound_access_key_id` isn't a string or `null`. `message_params` has `field`. |
-| 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | An access key setting doesn't name an active key. `message_params` has `field`. |
+| 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | An access key setting doesn't name an active key. |
 | 400 | `invalid_request` | `adminError.stringOrNull` | Another access key setting, or a provider, decision account, or model setting, isn't a string or `null`. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | A provider setting names no existing account. `message_params` has `field`. |
 | 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` names an account on an endpoint with no image API, or one whose kind isn't `chatgpt`, `gemini`, `grok`, `meta`, `minimax`, `opencode`, `openrouter`, or `qwen`. |
@@ -84,6 +84,7 @@ If the {{label:settings.voiceCard}} is no longer fully set up but Home Assistant
 | `conversation_log_max_entries` | integer, 1 to 2,000 | 100 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-entries). |
 | `conversation_log_max_days` | integer, 1 to 365 | 7 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-days). |
 | `conversation_log_max_mb` | integer, 1 to 250 (decimal MB) | 25 | Rejected. Needs a JSON integer. See [{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size). |
+| `debug_capture_all` | boolean | `false` | [Phoenix MCP Pro](guide:topic.pro) only. See [{{label:workspace.logs}}](guide:window.settingsLogs#debug-capture-all). |
 | `rule_buttons_enabled` | boolean | `false` | Takes effect on the next full page load. See [{{label:workspace.general}}](guide:window.settingsGeneral#inject). |
 | `hide_empty_my_workspace` | boolean | `false` | See [{{label:workspace.general}}](guide:window.settingsGeneral#hide-empty-my). |
 | `access_key_presets_enabled` | boolean | `false` | Enabling it gives each key without presets a Default preset. See [{{label:workspace.general}}](guide:window.settingsGeneral#presets). |
@@ -174,17 +175,17 @@ A missing flag, or one that isn't a boolean, uses its default. So `{"confirm": "
 
 - Access keys, archived keys, entity hints, and every setting, which goes back to its default.
 - Every OAuth sign-in, with open sign-in periods and sign-ins waiting for approval.
-- Pending approvals. Phoenix dismisses their notifications and reports them resolved.
+- Every approval, pending or ended. Phoenix dismisses the notifications of the pending ones and reports them resolved.
 - The audit log, the Conversation Log, version history, and the agent writes with an unknown outcome that {{label:attention.title}} lists.
 - Routing statistics, the decision request count, the card catalog cache, and routing clarifications.
 - Rate limit counts, request counters, and notification markers.
 - Per-key sensors and expiry timers. Phoenix also puts back any integration log level an agent changed for a limited time.
 - {{label:settings.healthLabel}} data: reports, settings, exclusions, ignored findings, verdicts, Health access, and {{label:health.placesTitle}}. A running scan stops.
-- The Phoenix Assist pipeline.
+- The Phoenix Assist pipeline, unless it's Home Assistant's only one.
 
 Afterward, Phoenix applies the restored defaults, for example to the {{label:settings.voiceCard}}, to {{label:settings.aiTaskCard}}, and to what it adds to Home Assistant's pages. If the agent routes were off, Phoenix opens them.
 
-`wipe_providers` clears every conversation and decision account with their API keys, along with the settings that use them. Those are the provider and model of the {{label:settings.voiceCard}} and {{label:settings.aiTaskCard}}, plus the decision account in use and its default. Shadow observation, tool review, and every `hybrid` mode are disabled too.
+`wipe_providers` clears every conversation and decision account with their API keys, along with the settings that use them. Those are the provider and model of the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}}, plus the decision account in use and its default. {{label:settings.aiDecisionsHeading}}, shadow observation, tool review, and every `hybrid` mode are disabled too.
 
 `wipe_rules` deletes every guardrail. The starter guardrails don't come back, so no guardrail applies afterward. It also repairs a guardrails file that Phoenix can't read.
 
@@ -250,7 +251,7 @@ The response is `{"language": "<code>", "resources": {...}}`, with flat dotted k
 GET    /api/phoenix-mcp/admin/audit
 ```
 
-Pages through the log of agent requests, newest first.
+Pages through the audit log, newest first. It holds agent requests, approval decisions, and administrator changes.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -301,7 +302,7 @@ Related: [Conversation Log](guide:window.conversationLog)
 | `limit` | integer | Default 25, at most 100. |
 | `offset` | integer | See [Request bodies](guide:topic.adminApi#bodies). |
 | `search` | string | Matches recorded content, ignoring case. Phoenix uses only the first 512 characters. |
-| `source` | string | `mcp`, `agentcli`, `assist`, `voice`, `ai_task`, `ai_image`, or `home_companion`. Phoenix uses only the first 64 characters. |
+| `source` | string | `mcp`, `agentcli`, `assist`, `voice`, `ai_task`, `ai_image`, `home_companion`, or `health`. Phoenix uses only the first 64 characters. |
 | `outcome` | string | A status value, such as `completed`, `failed`, `denied`, `pending_approval`, `cancelled`, `interrupted`, `unknown`, or `running`. `failed` and `denied` also match turns with mixed results. Phoenix uses only the first 64 characters. |
 | `since` | string | An ISO time. A time without a zone counts as local time. |
 | `grouped` | string | Set to `true` for grouped rows. |
@@ -309,7 +310,7 @@ Related: [Conversation Log](guide:window.conversationLog)
 
 The response has `entries`, `total`, `enabled`, `available`, `bytes`, and `max_bytes`. Entries are newest first.
 
-Each entry has `id`, `source`, `started_at`, `updated_at`, `finished_at`, `coverage`, `status`, and `execution_status`. It also has `response_status`, `tool_count`, `change_count`, `omissions`, `omitted_events`, `first_tool`, `excerpt`, and `prompt_attachments`.
+Each entry has `id`, `source`, `started_at`, `updated_at`, `finished_at`, `coverage`, `status`, and `execution_status`. It also has `response_status`, `tool_count`, `change_count`, `omissions`, `omitted_events`, `first_tool`, `excerpt`, `prompt_attachments`, and `health_step`.
 
 Grouped entries also have `latest_at`. {{label:agentchat.title}} threads add `turns`, oldest first, and `history_missing`.
 
@@ -441,7 +442,7 @@ Related: [How a command is routed](guide:topic.commandRouting), [Reading routing
 
 ### Live counters {#routing-counters}
 
-`GET /api/phoenix-mcp/admin/command-routing/preview` returns live counters. They start again from zero when Phoenix restarts.
+`GET /api/phoenix-mcp/admin/command-routing/preview` returns live counters. Except for `request_budget`, they start again from zero when Phoenix restarts.
 
 | Field | Notes |
 |---|---|
@@ -474,7 +475,7 @@ If the key or the settings change during the test, the result is `route: provide
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.routingPreviewInvalid` | A field is missing, too long, of the wrong type, not allowed, or in a combination that isn't allowed. |
-| 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | `access_key_id` doesn't name an active key. `message_params` has `field`. |
+| 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | `access_key_id` doesn't name an active key. |
 
 ### Routing statistics {#routing-statistics}
 

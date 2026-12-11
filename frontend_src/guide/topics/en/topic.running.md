@@ -9,7 +9,7 @@ Each active access key appears in Home Assistant as a device, named "Phoenix MCP
 
 - Status: reads active while the key works. When it expires or you revoke it, Phoenix removes its sensors, so use an [event](guide:#events) to react.
 - Request count: requests made with the key, from any app or from Phoenix itself.
-- Denied count: actions refused by permissions, or aimed at entities that don't exist.
+- Denied count: requests refused by a capability, permissions, or a guardrail, or aimed at something that doesn't exist.
 - Rate limit hits: requests Phoenix refused because of the rate limit.
 - Last access: when an external app last sent a request, to the minute. {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and Assist don't change it.
 - Expires in: days until the key expires, or unknown if it never does.
@@ -81,9 +81,11 @@ Related: [How an Approval Works](guide:topic.approvalLifecycle), [Safety copies]
 
 ### Guardrails {#rule-events}
 
-- `phoenix_mcp_rule_blocked`: a guardrail refused an action. Phoenix fires one event for each refused entity. Data: `access_key_id`, `access_key_name`, `entity_id`, `rule_applied`, `timestamp`.
+- `phoenix_mcp_rule_blocked`: a guardrail refused an action. Phoenix fires one event for each refused entity in a request. Data: `access_key_id`, `access_key_name`, `entity_id`, `rule_applied`, `timestamp`.
 
 `rule_applied` is `rule:hide` or `rule:read_only` for the guardrail that applies to the entity, or `rule:confirm_unbound` for a {{label:rules.modeConfirm}} entity with no registry entry. For a device or integration with no entities, it is `rule:unresolved_device` or `rule:unresolved_config_entry`, and `entity_id` holds the device ID or the integration's entry ID.
+
+When an action targets something that controls other entities, such as a group, scene, script, or helper, `entity_id` names that target. `rule_applied` can then come from an entity it controls.
 
 ## Notifications {#notifications}
 

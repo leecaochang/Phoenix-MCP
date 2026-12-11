@@ -1,8 +1,8 @@
 """Remember which players could not start a stream, and say so instead of dispatching it again.
 
 Some players (an Apple HomePod behind Home Assistant's Apple TV integration is one) take a play_media
-stream call and never start playing, or refuse the stream outright. The call then hangs until the
-proxy timeout cancels it. A cancelled play changes nothing lasting, so it is reported as a plain
+stream call and never start playing, or refuse the stream outright. The call then hangs, so it is
+cancelled when the wait for it ends. A cancelled play changes nothing lasting, so it is reported as a plain
 failure rather than an unknown outcome, and the player is remembered for an hour so the next try
 says why it is refused before anything is sent.
 """
@@ -62,17 +62,20 @@ def refusal(hass: HomeAssistant, domain: str, service: str, service_data: Any, e
             "Nothing was played; offer the user another player.")
 
 
-def settle_timeout(hass: HomeAssistant, domain: str, service: str, service_data: Any,
-                   entity_ids: list[str]) -> str | None:
-    """After a play_media call hit the timeout: a sentence when the player never started, else None.
+def never_started(hass: HomeAssistant, domain: str, service: str, entity_ids: list[str]) -> bool:
+    """Whether a play_media call reached no player: none of them plays or buffers.
 
-    None leaves the usual "dispatched" answer, for a player that is playing.
+    Such a call is cancelled when the wait for it ends. One that plays is left alone, because some
+    players answer only when the stream ends, and cancelling them would stop the music.
     """
     if (domain, service) != ("media_player", "play_media"):
-        return None
+        return False
     states = [hass.states.get(entity_id) for entity_id in entity_ids]
-    if any(state is not None and state.state in _PLAYING for state in states):
-        return None
+    return not any(state is not None and state.state in _PLAYING for state in states)
+
+
+def stopped_play(hass: HomeAssistant, domain: str, service: str, service_data: Any, entity_ids: list[str]) -> str:
+    """The sentence for a play cancelled because it never started; remembers a player that failed a stream."""
     if is_stream_play(domain, service, service_data):
         remember_failure(hass, entity_ids)
     return ("The player did not start playing within the time limit, so the call was cancelled and "

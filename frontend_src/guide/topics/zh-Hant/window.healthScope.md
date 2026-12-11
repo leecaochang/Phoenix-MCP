@@ -1,10 +1,10 @@
 ---
-{ "id": "window.healthScope", "title": "{{label:health.scopeTitle}}", "parent": "workspace.health", "order": 6, "keywords": ["範圍", "略過", "排除", "關閉", "區域", "標籤", "整合"] }
+{ "id": "window.healthScope", "title": "{{label:health.scopeTitle}}", "parent": "workspace.health", "order": 6, "keywords": ["範圍", "略過", "排除", "關閉", "分區", "分類", "整合"] }
 ---
-選擇檢查要查看的內容。每個區域、標籤、整合、裝置和實體在這裡都有一個開關，預設全部啟用。開關關閉期間，每次掃描都會略過該項目。
+選擇檢查要查看的內容。這裡列出的每個分區、分類、整合、裝置和實體都有一個開關，預設全部啟用。開關關閉期間，每次掃描都會略過該項目。
 
-用下拉選單選擇清單顯示的內容。選擇一種類型，例如 **{{label:health.excludeAreas}}** 或 **{{label:health.excludeDevices}}**，只查看該類型。選擇 **{{label:health.excludeAll}}** 會把所有類型一起列出，一次搜尋就能找到任何項目。
+沒有實體的裝置不會列出。如果掃描回報了您想保留的這類裝置，請在它的發現上選擇 **{{label:health.ignore}}**。
 
-**{{label:health.scopeEnabled}}** 只顯示已啟用的項目，**{{label:health.scopeDisabled}}** 只顯示已停用的項目及其數量。
+用下拉選單選擇清單顯示的內容。選擇一種類型，例如 **{{label:health.excludeAreas}}** 或 **{{label:health.excludeDevices}}**，只查看該類型。選擇 **{{label:health.excludeAll}}** 會把所有類型一起列出，一次搜尋就能找到任何項目。**{{label:health.scopeEnabled}}** 只顯示已啟用的項目，**{{label:health.scopeDisabled}}** 只顯示已停用的項目及其數量。
 
-停用一個項目後，每次掃描也會略過其中包含的所有內容。如果你之後把裝置加入已停用的區域，或為裝置加上已停用的標籤，掃描也會略過它。
+停用一個項目後，每次掃描也會略過其中包含的所有內容。如果您之後把裝置加入已停用的分區，或為裝置加上已停用的分類，掃描也會略過它。

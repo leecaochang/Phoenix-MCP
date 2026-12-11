@@ -1,9 +1,11 @@
 ---
 { "id": "window.settingsProviders", "title": "{{label:workspace.aiProviders}}", "parent": "workspace.settings", "order": 1, "keywords": ["API key", "model", "LLM", "account", "credit", "TypeSafe", "JEV", "Clef", "Gemini Decision"], "sectionKeywords": { "provider-add": ["new account", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "offline", "local model", "price", "pricing", "billing", "free tier", "tokens per minute"], "decision-threshold": ["threshold", "confidence", "probability", "0.90"], "decision-provider": ["TypeSafe", "JEV", "fast path", "OpenCode", "Cloudflare"], "tool-loading": ["load_tools", "deferred tools", "tool search", "tokens", "too many tools", "context"] }, "covers": ["frontend_src/components/LlmProviderSettings.tsx", "frontend_src/components/ProviderAddForm.tsx", "frontend_src/components/DecisionProviderSettings.tsx", "custom_components/phoenix_mcp/tool_loading.py", "custom_components/phoenix_mcp/model_selection.py", "custom_components/phoenix_mcp/routing/decision_budget.py"] }
 ---
-Add the AI accounts Phoenix uses. Each account needs an API key or, for a local model, a server address.
+Add the AI provider accounts Phoenix uses. Each account needs an API key or, for a local model, a server address.
 
 {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}} each use one of these accounts, with a model you choose. They send the conversation and tool results to that provider. {{label:settings.aiImageCard}} also uses an account, with its image model. It sends the provider only the task's instructions and any source pictures.
+
+The {{label:settings.healthLabel}} uses an account too, and sends its findings to that provider for review.
 
 Related: [What leaves your home](guide:topic.security#leaves-home)
 
@@ -19,19 +21,19 @@ Select one of the models the provider offers. Models that can't use tools are gr
 
 **{{label:settings.agentcliModelAuto}}** uses a current model suited to agent work. Phoenix keeps a model you pick yourself until the provider retires it, then switches to a replacement. If there's none, Phoenix keeps the retired model and warns you to select another.
 
-When **{{label:settings.agentcliVerifyOptions}}** is on, saving also checks which options the model supports. This uses a little API credit.
+When **{{label:settings.agentcliVerifyOptions}}** is on, saving also checks which options the model supports. This might use a little API credit.
 
 Related: [How Phoenix picks a model](guide:topic.modelChoice)
 
 ### {{label:settings.accountRefreshModels}} {#refresh-models}
 
-Reloads the provider's list of models. This uses no tokens. On a local Ollama server, Phoenix asks about each model in turn.
+Reloads the provider's list of models. This uses no tokens. On a local Ollama server, Phoenix also asks about each model separately.
 
 ### {{label:settings.accountCheckOptions}} {#check-options}
 
 Finds out which thinking levels the model supports and whether it can read images, by sending it a few very short requests.
 
-This uses a little credit, so Phoenix asks first. Hover over the button to see when it last ran.
+This might use a little API credit, so Phoenix asks first. Hover over the button to see when it last ran.
 
 Microsoft Azure, Amazon Bedrock, Infron, NVIDIA NIM, OpenCode, and Tencent Cloud TokenHub show no thinking levels for a model until it's checked. When you select such a model in the {{label:shell.agentChat}} dropdown, {{label:shell.agentChat}} checks it once without asking.
 
@@ -49,7 +51,7 @@ Sets whether {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{
 
 **{{label:settings.toolLoadingAuto}}** (default) loads tools in parts when the access key has many or large tools, or more tools than the provider accepts. Otherwise, Phoenix sends every tool at once.
 
-**{{label:settings.toolLoadingAlways}}** loads in parts however few tools the key has. **{{label:settings.toolLoadingNever}}** sends every tool each time, except to [providers that accept only 128 tools](guide:topic.aiProviders#tool-limits).
+**{{label:settings.toolLoadingAlways}}** loads in parts however few tools the key has. **{{label:settings.toolLoadingNever}}** sends every tool each time, unless the key has more tools than [the provider accepts](guide:topic.aiProviders#tool-limits).
 
 The {{label:settings.toolLoadingLabel}} setting doesn't affect {{label:personas.home_companion.label}} keys.
 
@@ -70,7 +72,7 @@ Related: [AI Provider Requirements](guide:topic.aiProviders)
 
 ## {{label:settings.catalogChecks}} {#catalog-checks}
 
-Phoenix reloads each AI account's model list on a schedule. This keeps the lists up to date, so **{{label:settings.agentcliModelAuto}}** can move to a newer model.
+Phoenix reloads the model list of each AI provider account on a schedule. This keeps the lists up to date, so **{{label:settings.agentcliModelAuto}}** can move to a newer model.
 
 ### {{label:settings.providerChecksLabel}} {#provider-checks}
 
@@ -94,9 +96,9 @@ Add an account and select its model, which shows beside the account's name. Phoe
 
 A decision account is separate from any AI provider account from the same company. If you already use that key for an AI provider account, add it here again.
 
-To use a decision provider, select its account. To rely on sentence matching alone, select **{{label:routing.noProvider}}**.
+To use a decision provider, select its account. Phoenix uses a new account as soon as you add it. To rely on sentence matching alone, select **{{label:routing.noProvider}}**.
 
-Select an account to show its options for changing its model, setting its threshold, or removing it. Select it again to hide them.
+Selecting an account also shows options to change its model, set its threshold, or remove it. Select it again to hide them.
 
 Removing the account in use leaves Phoenix without a decision provider. Commands fall back to sentence matching, and {{label:settings.aiDecisionsHeading}} is disabled.
 

@@ -132,7 +132,8 @@ async def test_the_approval_preview_says_the_same(hass: HomeAssistant, flows) ->
     light = _disabled_light(hass, entry, "hall")
     preview = (await _build_diff_set_entity({"entity_id": light, "enabled": True}, _key(cap="confirm"), hass))["preview"]
     assert preview["activation"]["reload_in_seconds"] == RELOAD_AFTER_UPDATE_DELAY
-    assert "will reload" in preview["activation"]["note"]
+    assert preview["note_key"] == "reviewText.activation.reload"
+    assert preview["note_params"] == {"seconds": RELOAD_AFTER_UPDATE_DELAY}
     # Disabling, or enabling an entity that is already enabled, says nothing about activation.
     er.async_get(hass).async_update_entity(light, disabled_by=None)
     assert "activation" not in (await _build_diff_set_entity({"entity_id": light, "enabled": True}, _key(), hass))["preview"]

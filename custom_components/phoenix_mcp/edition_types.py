@@ -29,7 +29,7 @@ PRO_TOOLS: frozenset[str] = frozenset({
 })
 # Approval and history summary templates only Pro's tools use (catalog_templates.py).
 PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
-    "file.create", "file.write", "restore.file",
+    "file.create", "file.write", "restore.file", "restore.file.delete",
     "yaml.set", "yaml.set.removing", "yaml.set.removing_entry", "yaml.set.removing_entries",
     "yaml.patch.set", "yaml.patch.append", "yaml.patch.remove", "restore.yaml_file",
     "esphome_yaml.set", "esphome_yaml.set.device", "esphome_yaml.archive", "esphome_yaml.archive.device",
@@ -42,6 +42,11 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
     "health_repair.core_country", "health_repair.core_currency", "health_repair.core_unit_system",
     "integration.reinstall", "health_repair.reinstall_integration",
 })
+
+
+# What the authoring tools' descriptions say of an automation, script or scene outside Home Assistant's
+# editor files. An edition that changes some of those replaces it with its own words (hand_written_text).
+HAND_WRITTEN_REFUSED = "one defined in hand-written YAML, an included file or a package is refused"
 
 
 @dataclass(frozen=True)
@@ -146,6 +151,8 @@ class EditionSpec:
     # admit or refuse a located entry, choose where a new one goes, and rewrite, remove or create a
     # hand-written file, inside the write's own executor job. Import-light, like the rest of the spec.
     authoring: Any = None
+    # With that hook, what the authoring tools' descriptions say in place of HAND_WRITTEN_REFUSED.
+    hand_written_text: str = ""
     # Actions the edition adds to the Health-only repair tool (fix_security_finding), each fixing one
     # open finding after an administrator approves, and the sentence the tool's description gains for
     # them. Their handlers, and the scan hook that offers them on findings, are registered.

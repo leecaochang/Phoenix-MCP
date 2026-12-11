@@ -37,9 +37,9 @@ If an automation, a dashboard card, or anything else points at an entity that no
 
 For each missing entity, the [review](guide:topic.healthReview) proposes the entity that now does the same job, or says it can't tell. It picks from entities of the same or a related kind whose IDs share words with the old ID, such as `switch.garden_pump_zb` for `switch.garden_pump`.
 
-If Phoenix can't read the Health model's review, a decision account picks the entity instead, but only for the 30 most severe findings.
+If Phoenix can't read the Health model's review, the [decision provider](guide:window.settingsProviders#decision-provider) picks the entity instead, but only for the 30 most severe findings.
 
-Without a review, the finding suggests only a close match. That's an entity that keeps every word of the old ID and adds only a word such as `zb` or a number. If more than one fits, or none does, the agent asks you what to use.
+If neither gives an answer, the finding suggests only a close match. That's an entity that keeps every word of the old ID and adds only a word such as `zb` or a number. If more than one fits, or none does, the agent asks you what to use.
 
 Phoenix can't be sure a reference inside a custom card is broken, because a custom card's fields aren't always entity IDs.
 
@@ -90,15 +90,17 @@ If every trigger is a working sensor that still reports, the automation is waiti
 
 Home Assistant marks an automation as triggered only when its conditions pass. So if its conditions stop it each time a scheduled trigger fires, such as at sunset or a set time, it's waiting too. For example, an automation might check at sunset whether a door was left open.
 
-If a trigger sensor is unavailable, the automation can't run, and the finding names that sensor.
+If a trigger sensor is unavailable, that trigger can't fire, and the finding names the sensor.
+
+If an automation has never run, Phoenix reports it once it's more than 30 days old, whatever its triggers are. Setting **{{label:health.setAutomationIdle}}** to 0 doesn't stop that.
 
 If an automation fails because a script it runs failed, the finding names that script and links to the script's own finding. Fix the script, not the automation. If you select **{{label:health.toolAsk}}** on either finding, the Health agent can propose a fix for the script.
 
 ## Integrations that can't start {#integration-failed}
 
-Phoenix reports an integration that can't set up. Most get a fix that reloads the integration after you approve. For one that needs you to sign in again, the finding asks you to do that in Home Assistant.
+Phoenix reports an integration that fails to start. Most get a fix that reloads the integration after you approve. For one that needs you to sign in again, the finding asks you to do that in Home Assistant.
 
-If Home Assistant can't find or read an integration's files, reloading can't help. In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.reinstallIntegration}}** downloads the installed version again, but only for an integration the Marketplace installed. Select it and approve the fix. {{label:agentchat.title}} then offers a restart. Home Assistant loads the reinstalled files when it restarts.
+If Home Assistant can't find or read an integration's files, reloading can't help. In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.reinstallIntegration}}** downloads the installed version again, but only for an integration the Marketplace installed. Select it and approve the fix. {{label:agentchat.title}} then offers a restart, and Home Assistant loads the reinstalled files when it restarts.
 
 ## Slow starts {#slow-start}
 
@@ -143,7 +145,7 @@ Phoenix counts the hours of each condition separately over the past week. It rep
 - Hot processor: 80 °C or more for at least 6 hours.
 - Slow disk: the disk holding everything up for at least 10% of an hour.
 
-A memory or processor finding lists the apps using the most memory at the time of the checkup.
+A memory finding lists the apps that used the most memory during the checkup. A busy processor finding lists those that used the processor most.
 
 On Home Assistant OS with an eMMC or NVMe system disk, Phoenix also checks how much of its rated life the disk has used. At 80% or more, the finding ranks {{label:health.severityMedium}}, and at 100% it ranks {{label:health.severityHigh}}.
 
@@ -158,6 +160,8 @@ If System Monitor counts a process's open files, Phoenix reports a count that gr
 A battery's chart has a dashed line that extends its trend to the level you set in [{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds). If the battery starts draining faster, the line uses only the last week of readings.
 
 A battery that charges and drains gets no dashed line. A battery that reports in large steps gets one only if its level never goes up.
+
+Related: [Finding Charts](guide:topic.healthCharts#battery)
 
 ## {{label:health.sectionProblems}} {#reported-problems}
 

@@ -640,7 +640,7 @@ async def _wide_proxies(ctx: ScanContext) -> Finding | None:
         return None
     return Finding(EXPOSURE, "exposure_wide_proxies", "high" if public else "low", "system", "http_proxies",
                    "Home Assistant", evidence={"proxies": [str(net) for net in (public or wide)][:_NAMES_SHOWN]},
-                   manual="network_settings")
+                   manual="limit_proxies")
 
 
 async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
@@ -695,7 +695,7 @@ async def _open_webhooks(ctx: ScanContext) -> list[Finding]:
                 # The ID, for the administrator's panel only.
                 panel={"evidence": {"webhook_ids": hooks}} if hooks else {},
                 **({"fix": {"kind": "webhook_local_only", "tool": "edit_automation", "target": automation_id}}
-                   if editable else {"manual": "yaml_edit"})))
+                   if editable else {"manual": "webhook_local_only"})))
     return findings
 
 
@@ -713,7 +713,7 @@ def _plain_http(ctx: ScanContext) -> Finding | None:
     if local:
         return None
     return Finding(EXPOSURE, "exposure_plain_http", "high", "system", "external_url", "Home Assistant",
-                   evidence={"url": f"{parts.scheme}://{host}"}, manual="network_settings")
+                   evidence={"url": f"{parts.scheme}://{host}"}, manual="use_https")
 
 
 async def _config_files(ctx: ScanContext) -> ConfigFiles:
@@ -861,15 +861,15 @@ async def secrets(ctx: ScanContext) -> list[Finding]:
     cover.not_checked += files.not_checked
     findings: list[Finding] = []
     for spots in files.secrets:
-        # The lines with their values go only to the administrator's panel; the agent and the review
-        # model read the line numbers and key names.
+        # The lines with their values go only to the administrator's panel; the agent reads the line
+        # numbers and key names, and the review model reads no security finding.
         if spots.keys:
             findings.append(Finding(SECRETS, "secret_in_yaml", "medium", "file", spots.path, spots.path,
-                                    params={"count": len(spots.keys)}, evidence={"lines": spots.keys},
+                                    params={"count": spots.key_total}, evidence={"lines": spots.keys},
                                     manual="use_secrets", panel={"evidence": {"lines": spots.key_lines}}))
         if spots.urls:
             findings.append(Finding(SECRETS, "secret_in_url", "medium", "file", f"{spots.path}:url", spots.path,
-                                    params={"count": len(spots.urls)}, evidence={"lines": spots.urls},
+                                    params={"count": spots.url_total}, evidence={"lines": spots.urls},
                                     manual="use_secrets", panel={"evidence": {"lines": spots.url_lines}}))
     return findings
 

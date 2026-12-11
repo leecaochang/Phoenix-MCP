@@ -11,7 +11,7 @@
 
 Phoenix MCP werkt anders dan andere MCP-servers voor Home Assistant. In plaats van met volledige toegang te beginnen, begint het zonder toegang. Je maakt voor elke taak een toegangssleutel, en die sleutel kan alleen bij de tools en entiteiten die je kiest. Voor een agent ziet een entiteit die hij niet kan bereiken er hetzelfde uit als een entiteit die niet bestaat.
 
-Vangrails kunnen een entiteit, apparaat, ruimte of integratie alleen met bevestiging toegankelijk maken, alleen-lezen maken of verbergen voor alle agents, wat een toegangssleutel ook toestaat. Agenten hebben nooit een langlevend toegangstoken (LLAT) nodig, dat hun volledige toegang tot je account zou geven.
+Vangrails kunnen een entiteit, apparaat, ruimte of integratie alleen met bevestiging toegankelijk maken, alleen-lezen maken of verbergen voor alle agents, wat een toegangssleutel ook toestaat. Agents hebben nooit een toegangstoken met lange levensduur (LLAT) nodig, dat hun volledige toegang tot je account zou geven.
 
 - Wijzigingen kun je vooraf bekijken en goedkeuren, en de meeste kunnen ongedaan worden gemaakt.
 - Ontworpen om het aantal toolaanroepen te beperken, zodat complexe vragen sneller klaar zijn.
@@ -21,7 +21,7 @@ Vangrails kunnen een entiteit, apparaat, ruimte of integratie alleen met bevesti
 - Koppel je apps met OAuth-aanmelding of een toegangssleutel. Phoenix toont de exacte installatieopdracht voor Claude Code, Codex, Cursor en andere.
 - Een beslissingsprovider laat een cloud- of lokaal model eenvoudige opdrachten uitvoeren, zodat je hoofd-AI-model minder wordt gebruikt.
 - Sluit aan op de eigen functies van Home Assistant (Spraakagent, Gegevensgeneratie, Afbeeldingsgeneratie, Assist-toolprovider en beslissingsprovider), zodat ze het volledige beveiligingsraamwerk van Phoenix krijgen met het model van jouw keuze.
-- Voer met hulp van je AI-model een uitgebreide gezondheidscontrole van Home Assistant uit, en Phoenix helpt je de reparaties zelf of via een agent te beheren.
+- Voer met hulp van je AI-model een uitgebreide gezondheidscheck van Home Assistant uit, en Phoenix helpt je de reparaties zelf of via een agent te beheren.
 
 Phoenix MCP draait volledig binnen Home Assistant, zonder aparte service om te implementeren. Het werkt met 27 API-providers, waaronder lokale servers zoals Ollama, llama.cpp en vLLM, en het paneel is beschikbaar in 16 talen.
 
@@ -63,7 +63,7 @@ Selecteer deze knop om Phoenix MCP te openen in je Home Assistant:
 
 Of installeer het zelf.
 
-1. Ga naar **Instellingen > Marktplaats**, selecteer **Bladeren** en zoek naar `Phoenix MCP`.
+1. Ga naar **Instellingen > Marketplace**, selecteer **Bladeren** en zoek naar `Phoenix MCP`.
 2. Open Phoenix MCP en selecteer **Installeren**. Herstart Home Assistant alleen als daarom wordt gevraagd.
 
 **Handmatig installeren**
@@ -73,9 +73,9 @@ Of installeer het zelf.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro is een tweede editie, die je via [de GitHub-link](https://github.com/leecaochang/Phoenix-MCP-Pro) aan de Marktplaats toevoegt. Het voegt toe wat de Marktplaats niet toestaat, zoals het wijzigen van je YAML-configuratie, bestanden en ESPHome-apparaatbestanden, en meer reparaties in Gezondheid. Sleutels waarvan de persona Pro-mogelijkheden bevat, krijgen die op Bevestigen, en elke andere Pro-mogelijkheid begint op Weigeren.
+Phoenix MCP Pro is een tweede editie, die je via [de GitHub-link](https://github.com/leecaochang/Phoenix-MCP-Pro) aan de Marketplace toevoegt. Het voegt toe wat de Marketplace niet toestaat, zoals het wijzigen van je YAML-configuratie, bestanden en ESPHome-apparaatbestanden, en meer reparaties in Gezondheid. Sleutels waarvan de persona Pro-mogelijkheden bevat, krijgen die op Bevestigen, en elke andere Pro-mogelijkheid begint op Weigeren.
 
-Pro vervangt deze editie, en je toegangssleutels en instellingen blijven behouden. De pagina **Phoenix MCP Pro** in de Gids legt uit hoe je overstapt en hoe je teruggaat.
+Pro vervangt deze editie. Bij het overstappen worden je toegangssleutels ingetrokken, je AI-provideraccounts verwijderd en enkele instellingen gewist. Vangrails, andere instellingen, logboeken en wijzigingsgeschiedenis blijven behouden. De pagina **Phoenix MCP Pro** in de Gids legt uit hoe je overstapt en hoe je teruggaat.
 <!-- ha-marketplace:exclude-end -->
 
 ## Aan de slag
@@ -84,7 +84,7 @@ Selecteer na de installatie deze knop om Phoenix MCP aan Home Assistant toe te v
 
 [![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
 
-Of ga naar **Instellingen > Apparaten en services > Integratie toevoegen** en zoek naar **Phoenix MCP**. Rond de configuratie in één stap af, open vervolgens het **Phoenix MCP**-paneel in de zijbalk en kies **Een agent instellen**. Een wizard begeleidt je bij het maken van een toegangssleutel, het kiezen van wat die mag doen en het koppelen van Agent Chat of een externe app.
+Of ga naar **Instellingen > Apparaten en diensten > Integratie toevoegen** en zoek naar **Phoenix MCP**. Rond de configuratie in één stap af, open vervolgens het **Phoenix MCP**-paneel in de zijbalk en kies **Een agent instellen**. Een wizard begeleidt je bij het maken van een toegangssleutel, het kiezen van wat die mag doen en het koppelen van Agent Chat of een externe app.
 
 ## Problemen en feedback
 

@@ -3,8 +3,12 @@
 // a small catalog and asserts the rendered words, not just that a key exists.
 
 import { describe, it, expect, afterEach } from "vitest";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { render } from "@testing-library/react";
 import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
-import { foldForSearch, primeTranslations, rawMessage, registerLanguageRoot, t, tn, tnKey } from "../i18n";
+import { RuleSelector } from "../components/RuleSelector";
+import { foldForSearch, labelPrefix, primeTranslations, rawMessage, registerLanguageRoot, t, tn, tnKey } from "../i18n";
 import { chatNoticeText, failureDetailText } from "../utils/chat_notice";
 import { dashboardDisplayName, withCardLocation, withDashboardLabel, withLocaleSizes } from "../utils/dashboard_names";
 import { approvalParams } from "../utils/approval_summary";
@@ -117,5 +121,27 @@ describe("search folding", () => {
     expect(matchesListSearch("Übersicht Küche", "ubersicht kuche")).toBe(true);
     expect(foldForSearch("が")).not.toBe(foldForSearch("か"));
     expect(foldForSearch("거실")).toBe("거실");
+  });
+});
+
+describe("a label and its value", () => {
+  it("are joined as the language writes them, also when the value is drawn on its own", () => {
+    const common = { labelValue: "{label}\uff1a{value}" };
+    primeTranslations({ common, rules: { modeHide: "\u9690\u85cf" } }, "zh-Hans");
+    expect(labelPrefix("\u4f60")).toBe("\u4f60\uff1a");
+    const view = render(<RuleSelector value={null} onChange={() => {}} label={"\u706f"} />);
+    expect(view.getByRole("button", { name: "\u706f\uff1a\u9690\u85cf" })).toBeTruthy();
+  });
+
+  it("never carry a colon written into the source", () => {
+    const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      return entry.isDirectory() ? files(path) : /\.tsx$/.test(entry.name) ? [path] : [];
+    });
+    const root = join(process.cwd(), "frontend_src");
+    const found = ["components", "views", "shell", "inject", "ui"].flatMap((dir) => files(join(root, dir))).flatMap((path) =>
+      readFileSync(path, "utf8").split("\n").flatMap((line, i) =>
+        (/\bt\([^`]*\)\}: ?</.test(line) || /\$\{label\}: \$\{/.test(line) ? [`${path.slice(root.length + 1)}:${i + 1}`] : [])));
+    expect(found).toEqual([]);
   });
 });

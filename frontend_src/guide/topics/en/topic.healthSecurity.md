@@ -16,7 +16,7 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 
 {{label:health.sectionSignin}} also checks wall panels, tablets, and the MQTT integration's sign-in to the Mosquitto app. It reports any that sign in as an administrator, or as a user who can sign in from outside your home network.
 
-A webhook finding shows the webhook ID, and a secrets finding shows each line as written. The agent and the review model don't see the webhook ID or the line. They get only the line numbers and key names.
+A webhook finding shows the webhook ID, and a secrets finding shows each line as written. The agent doesn't see the webhook ID or the lines, only the line numbers and key names. The review gets no security findings.
 
 {{label:health.sectionExposure}} also checks the `www` folder, because anyone can download its files without signing in. It reports risky files there, such as configuration files, databases, backups, and keys.
 
@@ -38,7 +38,7 @@ With protection mode off, an app can use whichever of these it asks for: full ha
 
 Installations without the Supervisor have no apps, so the scan skips {{label:health.sectionApps}}.
 
-If a custom integration replaces a built-in one, you usually chose that on purpose. The finding links to the built-in integration's page. It also says whether the two share a code owner, which tells you whether it's the same project.
+If a custom integration replaces a built-in one, the finding links to the built-in integration's page. It also says whether the two share a code owner, which tells you whether it's the same project.
 
 While the replacement is installed, Home Assistant's fixes for the built-in integration no longer reach you. To keep the replacement, turn off its switch in [{{label:health.scopeTitle}}](guide:window.healthScope). Every scan then skips the integration and everything in it.
 
@@ -52,7 +52,7 @@ While the Security Checkup is on, store removals and alerts show under {{label:h
 
 The first scan learns where each user signs in from without reporting it, and keeps those public addresses as that user's usual sign-in places. After that, Phoenix reports a sign-in from any other public address as a new place once, and it becomes a usual place too.
 
-If you don't recognize a new place, select **{{label:health.placesForgetPlace}}**. Phoenix reports it again whenever a scan finds a session that uses it.
+If you don't recognize a new place, select **{{label:health.placesForgetPlace}}**. The next scan that finds a session using that address reports it again.
 
 With [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on, each public address shows its country and network owner. Phoenix never looks up addresses inside your home network or a Tailscale network. IP geolocation by [DB-IP](https://db-ip.com).
 

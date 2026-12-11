@@ -86,7 +86,7 @@ export const RuleSelector = React.memo(function RuleSelector({ value, onChange, 
             }}
             // The keyboard (and assistive technology) path: a pointer press already set it above.
             onClick={(e) => { if (!disabled && e.detail === 0) onChange(active ? null : mode); }}
-            disabled={disabled} aria-pressed={active} aria-label={`${label}: ${title}`}
+            disabled={disabled} aria-pressed={active} aria-label={t("common.labelValue", { label, value: title })}
             tabIndex={active ? 0 : -1}>
             {t(letterKey)}
           </button>

@@ -599,6 +599,42 @@ async def test_permission_change_is_rechecked_for_approved_execution(
     assert dr.async_get(hass).async_get(device_id).name_by_user is None
 
 
+@pytest.mark.parametrize("level", ["devices", "entities"])
+@pytest.mark.parametrize(("mode", "expected"), [
+    ("allow", "allowed"), ("confirm", "allowed"), ("read_only", "denied"), ("hide", "denied")])
+async def test_an_administrators_restore_passes_confirm_and_no_refusal(
+    hass: HomeAssistant, device_env: dict, level, mode, expected
+):
+    """The restore is the confirmation, whether the guardrail sits on the device or on an entity of it."""
+    device_id = device_env["device_id"]
+    data = await _data(hass)
+    _, outcome, _ = await _call_tool(
+        "set_device", {"device_id": device_id, "changes": {"name": "Renamed"}}, _access_key(device_id), hass, data)
+    assert outcome == "allowed"
+    record = data.versions.list_for("device", device_id)[0]
+    [first, *_] = er.async_entries_for_device(er.async_get(hass), device_id)
+    await data.rules.async_set(hass, level, device_id if level == "devices" else first.entity_id, mode)
+    content, outcome, _ = await async_restore_version(record, "admin", hass, data, side="before")
+    assert outcome == expected, content["content"][0]["text"]
+    assert (dr.async_get(hass).async_get(device_id).name_by_user == "Renamed") is (expected == "denied")
+
+
+@pytest.mark.parametrize(("mode", "expected"), [("confirm", "allowed"), ("read_only", "denied"), ("hide", "denied")])
+async def test_a_restore_of_a_device_with_no_entity_passes_confirm_and_no_refusal(hass: HomeAssistant, mode, expected):
+    owner = MockConfigEntry(domain="test_integration", entry_id="entityless-owner")
+    owner.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=owner.entry_id, identifiers={("test_integration", "entityless-device")})
+    data = await _data(hass)
+    _, outcome, _ = await _call_tool(
+        "set_device", {"device_id": device.id, "changes": {"name": "Renamed"}}, _access_key(device.id), hass, data)
+    assert outcome == "allowed"
+    record = data.versions.list_for("device", device.id)[0]
+    await data.rules.async_set(hass, "devices", device.id, mode)
+    content, outcome, _ = await async_restore_version(record, "admin", hass, data, side="before")
+    assert outcome == expected, content["content"][0]["text"]
+
+
 async def test_entityless_guarded_device_fails_closed_only_for_rule_actions(
     hass: HomeAssistant
 ):

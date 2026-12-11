@@ -27,6 +27,8 @@ It only applies to plain text messages. Messages sent with a {{label:personas.ho
 
 Later messages in a conversation can go to the decision provider too. Phoenix first checks each one against the conversation to see whether it's a real request and whether an earlier instruction rules it out. If that check isn't sure, the message goes to your AI model.
 
+Without a decision provider that handles follow-ups, {{label:agentchat.title}} tries sentence matching on a later message only if sentence matching also handled every earlier one. Otherwise, the message goes to your AI model.
+
 A follow-up that says "it" instead of naming the device, such as "Now turn it off", works for one light. It can turn the light on or off, or ask whether it's on.
 
 ## Actions the decision provider runs {#risky-actions}
@@ -46,6 +48,8 @@ The decision provider picks the action from your words. When that action targets
 - Setting text you put in quotes, or a select option you name
 - Setting a date or time you say, on a date or time entity or helper
 - Starting a timer for a length of time you say
+
+{{label:settings.providerLocalSystemOne}} and Microsoft / Decision run only a few of these actions. See [what each provider runs](guide:topic.decisionProviders#differences).
 
 Clearing a playlist or resetting a counter loses what was there before.
 

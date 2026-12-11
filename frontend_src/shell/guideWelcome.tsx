@@ -143,7 +143,7 @@ function SearchTry({ guide, onType }: { guide: Guide; onType: () => void }) {
           {hits.map(({ section }) => (
             <li key={`${section.topic}#${section.anchor ?? ""}`}>
               <a href="#" className="phx-guide-link" data-help="help.guideLink" onClick={(e) => { e.preventDefault(); guide.open(section.topic, section.anchor); }}>
-                {section.heading ? `${section.title}: ${section.heading}` : section.title}
+                {section.heading ? t("common.labelValue", { label: section.title, value: section.heading }) : section.title}
               </a>
             </li>
           ))}

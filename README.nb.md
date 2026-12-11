@@ -11,7 +11,7 @@
 
 Phoenix MCP fungerer annerledes enn andre MCP-servere for Home Assistant. I stedet for å starte med full tilgang starter det helt uten. Du oppretter en tilgangsnøkkel for hver oppgave, og nøkkelen kan bare nå verktøyene og entitetene du velger. For en agent ser en entitet den ikke kommer til, lik ut som en som ikke finnes.
 
-Rekkverk kan gjøre en entitet, enhet, et område eller en integrasjon bekreftelseskrevende, skrivebeskyttet eller skjult for alle agenter, uansett hva en tilgangsnøkkel tillater. Agenter trenger aldri et langtidstoken (LLAT), som ville gitt dem full tilgang til kontoen din.
+Rekkverk kan gjøre en entitet, enhet, et område eller en integrasjon bekreftelseskrevende, skrivebeskyttet eller skjult for alle agenter, uansett hva en tilgangsnøkkel tillater. Agenter trenger aldri et langvarig tilgangstoken (LLAT), som ville gitt dem full tilgang til kontoen din.
 
 - Endringer kan forhåndsvises og godkjennes først, og de fleste kan angres.
 - Utformet for å minimere verktøykall, slik at komplekse spørringer blir ferdige raskere.
@@ -47,7 +47,7 @@ I **Godkjenninger** forhåndsviser du et dashbordkort før det legges til. Her b
 
 ## Dokumentasjon
 
-En interaktiv veiledning er innebygd: åpne panelet **Phoenix MCP** og velg **Veiledning** i menyen **Hjelp**. Den forklarer hvert vindu og hver innstilling, tillatelser, funksjoner og sikkerhet. Mens du jobber, følger veiledningen det du har valgt, og den kan søkes i.
+En interaktiv veiledning er innebygd: åpne panelet **Phoenix MCP** og velg **Veiledning** i menyen **Hjelp**. Den forklarer hvert vindu og hver innstilling, tillatelser, kapabiliteter og sikkerhet. Mens du jobber, følger veiledningen det du har valgt, og den kan søkes i.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -63,7 +63,7 @@ Velg denne knappen for å åpne Phoenix MCP i din Home Assistant:
 
 Eller installer det selv.
 
-1. Gå til **Innstillinger > Markedsplassen**, velg **Bla gjennom**, og søk etter `Phoenix MCP`.
+1. Gå til **Innstillinger > Marketplace**, velg **Bla gjennom**, og søk etter `Phoenix MCP`.
 2. Åpne Phoenix MCP og velg **Installer**. Start Home Assistant på nytt bare hvis det ber deg om det.
 
 **Manuell installasjon**
@@ -73,9 +73,9 @@ Eller installer det selv.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro er en annen utgave, som du legger til i Markedsplassen fra [GitHub-lenken sin](https://github.com/leecaochang/Phoenix-MCP-Pro). Den legger til det Markedsplassen ikke tillater, som å endre YAML-konfigurasjonen din, filer og ESPHome-enhetsfiler, og flere reparasjoner i Helsesjekk. Nøkler med en persona som inkluderer Pro-kapabiliteter, får dem på Bekreft, og alle andre Pro-kapabiliteter starter på Nekt.
+Phoenix MCP Pro er en annen utgave, som du legger til i Marketplace fra [GitHub-lenken sin](https://github.com/leecaochang/Phoenix-MCP-Pro). Den legger til det Marketplace ikke tillater, som å endre YAML-konfigurasjonen din, filer og ESPHome-enhetsfiler, og flere reparasjoner i Helsesjekk. Nøkler med en persona som inkluderer Pro-kapabiliteter, får dem på Bekreft, og alle andre Pro-kapabiliteter starter på Nekt.
 
-Pro erstatter denne utgaven, og tilgangsnøklene og innstillingene dine beholdes. Siden **Phoenix MCP Pro** i veiledningen forklarer hvordan du bytter, og hvordan du går tilbake.
+Pro erstatter denne utgaven. Når du bytter, tilbakekalles tilgangsnøklene dine, AI-leverandørkontoene fjernes, og noen innstillinger tømmes. Rekkverk, andre innstillinger, logger og endringshistorikk beholdes. Siden **Phoenix MCP Pro** i veiledningen forklarer hvordan du bytter, og hvordan du går tilbake.
 <!-- ha-marketplace:exclude-end -->
 
 ## Kom i gang

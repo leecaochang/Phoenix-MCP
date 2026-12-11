@@ -1031,6 +1031,12 @@ class AgentCliStore:
                 "capabilities": _with_learned(inst),
                 "capabilities_checked_at": inst.get("capabilities_checked_at") or None,
             })
+        # Two keys on one endpoint share everything a name is made of, so the ID tells them apart.
+        names = Counter(row["name"] for row in out)
+        for row in out:
+            if names[row["name"]] > 1:
+                base = row["name"].removesuffix(")")
+                row["name"] = f"{base}{', ' if base != row['name'] else ' ('}{row['id'][:8]})"
         # Sort by the DISPLAY name, not the kind key: the panel dropdowns show
         # names, and the two diverge (kind "claude" displays as "Anthropic",
         # "chatgpt" as "OpenAI"), so keying on kind lists them out of order.

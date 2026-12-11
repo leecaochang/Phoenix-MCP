@@ -5,7 +5,9 @@ import pytest
 
 from custom_components.phoenix_mcp.const import MAX_SEARCH_QUERY_LEN
 from custom_components.phoenix_mcp.routing.command_routing import routing_language
-from custom_components.phoenix_mcp.routing.numeric_evidence import read_explicit_percentage, read_explicit_scalar, compare_percentage
+from custom_components.phoenix_mcp.routing.numeric_evidence import (
+    compare_percentage, has_percentage_unit, has_spelled_number, read_explicit_percentage, read_explicit_scalar,
+)
 
 
 @pytest.mark.parametrize('language,text', [('en', 'two'), ('de', 'zwei'), ('es', 'dos'),
@@ -350,3 +352,82 @@ def test_a_minus_look_alike_is_no_evidence_rather_than_a_positive_number(minus, 
 def test_the_two_minus_signs_still_read_as_negative():
     assert read_explicit_scalar("set the freezer offset to -18", "en") == -18
     assert read_explicit_scalar("set the freezer offset to −18", "en") == -18
+
+
+@pytest.mark.parametrize('language,sentence,value', [
+    ('ja', '照明を50%にして', 50), ('ja', '明るさを50パーセントにして', 50), ('ja', '照明を五十パーセントにして', 50),
+    ('ja', '照明を５０％にして', 50), ('ja', 'リビングの照明を５０パーセントでつけて。', 50),
+    ('ko', '밝기를 50%로 해 줘', 50), ('ko', '밝기를 50퍼센트로 해 줘', 50), ('ko', '밝기를 오십퍼센트로 해 줘', 50),
+    ('ko', '거실 조명을 오십프로로 켜 줘.', 50), ('ko', '밝기를 50프로까지 올려 줘', 50),
+    # A sign, a fraction, a second number or a number over 100 stays unread.
+    ('ja', '照明を-50%にして', None), ('ja', '照明を－５０％にして', None), ('ja', '照明を５０．５％にして', None),
+    ('ja', '照明を50%か60%にして', None), ('ja', '照明２を５０％にして', None), ('ja', '照明を150%にして', None),
+    ('ko', '밝기를 마이너스 오십퍼센트로', None), ('ko', '밝기를 50.5퍼센트로', None), ('ko', '조명2를 50퍼센트로', None),
+    ('ko', '밝기를 백오십퍼센트로', None),
+])
+def test_japanese_and_korean_percentages_are_read_as_they_are_written(language, sentence, value):
+    assert read_explicit_percentage(sentence, language) == value
+
+
+@pytest.mark.parametrize('language,sentence,seen', [
+    ('ko', '거실 조명을 오십퍼센트로 켜 줘.', True), ('ko', '거실 조명을 오십으로 켜 줘.', True),
+    ('ko', '거실 조명을 백오십퍼센트로 켜 줘.', True), ('ja', 'リビングの照明を５０パーセントでつけて。', True),
+    ('ja', 'リビングの照明を５０でつけて。', True), ('zh-CN', '把客厅灯开到５０。', True),
+    ('zh-CN', '把客厅灯开到一百。', True), ('en', 'turn on the lamp at one hundred', True),
+    ('ar', 'اضبط الضوء على ٥٠', True),
+    # Words that only start or end like a number or a unit.
+    ('ko', '프로젝터 켜 줘.', False), ('ko', '거실 조명을 켜 줘.', False), ('ko', '백색 조명 켜 줘.', False),
+    ('ja', 'リビングの照明をつけて。', False), ('zh-CN', '打开客厅的百叶窗。', False), ('zh-TW', '打開客廳的百葉窗。', False),
+])
+def test_a_spoken_level_is_seen_even_where_it_cannot_be_read(language, sentence, seen):
+    """What the joint request asks before a plain on or off answer may stand."""
+    assert seen is (read_explicit_percentage(sentence, language) is not None or read_explicit_scalar(sentence, language) is not None
+                    or has_percentage_unit(sentence) or has_spelled_number(sentence, language))
+
+
+@pytest.mark.parametrize('language,sentence,value', [
+    ('en', 'set the lamp to a hundred percent', 100), ('en', 'set the lamp to two hundred percent', None),
+    ('en', 'set a lamp to 50 percent', 50),
+    ('de', 'Stell die Lampe auf hundert Prozent', 100), ('de', 'Stell die Lampe auf zweihundert Prozent', None),
+    ('de-CH', 'Stell die Lampe auf dreissig Prozent', 30),
+    ('es', 'Pon la lámpara al veintitres por ciento', 23), ('es', 'Pon la lámpara al menos veintitres por ciento', None),
+    ('fr', 'Mets la lampe à quatre-vingt pour cent', 80), ('fr', 'Mets la lampe à moins quatre-vingt pour cent', None),
+    ('it', 'Metti la lampada al trentatre per cento', 33), ('it', 'Metti la lampada al trentatre virgola due per cento', None),
+    ('nl', 'Zet de lamp op drieentwintig procent', 23), ('nl', 'Zet de lamp op min drieentwintig procent', None),
+    ('sv', 'Ställ lampan på hundra procent', 100), ('sv', 'Ställ lampan på ett hundra procent', 100),
+    ('sv', 'Ställ lampan på två hundra procent', None),
+    ('da', 'Sæt lampen til et hundrede procent', 100), ('da', 'Sæt lampen til to hundrede procent', None),
+    ('nb', 'Sett lampen til ett hundre prosent', 100), ('nb', 'Sett lampen til tjuesyv prosent', 27),
+    ('nb', 'Sett lampen til tredve prosent', 30), ('nb', 'Sett lampen til minus syv prosent', None),
+    # Neither the Norwegian article nor the counted-one word may read as a second number.
+    ('nb', 'Sett et lys til 50 prosent', 50), ('nb', 'Sett en lampe til 50 prosent', 50),
+    ('ja', '照明をゼロパーセントにして', 0), ('ko', '밝기를 삼십 오 퍼센트로 해 줘', 35), ('ko', '밝기를 삼십 오 점 오 퍼센트로 해 줘', None),
+    ('zh-CN', '把亮度调到百分之百', 100), ('zh-CN', '把亮度调到百分之二百', None),
+    ('zh-CN', '把百叶窗开到50%', 50), ('zh-TW', '把百葉窗開到五十趴', 50), ('zh-CN', '把百叶窗开到百分之百五', None),
+])
+def test_everyday_number_words_are_read_and_still_refused_beside_another_number(language, sentence, value):
+    assert read_explicit_percentage(sentence, language) == value
+
+
+@pytest.mark.parametrize('language,answer,value', [
+    ('nl', 'één', 1), ('nb', 'en', 1), ('nb', 'et', 1), ('ja', '2番', 2), ('ja', '２', 2), ('ja', '二番目', 2), ('ja', '2つ目', 2),
+    ('ko', '2번', 2), ('ko', '두 번째', 2), ('ko', '첫 번째', 1), ('zh-CN', '2号', 2), ('zh-CN', '第二个', 2), ('zh-TW', '2號', 2),
+    # A counter inside a command or a number past the list selects nothing.
+    ('ja', '2番の照明', None), ('ko', '2번 조명', None), ('zh-CN', '二号灯', None), ('nb', 'en lampe', None), ('ja', '7番', None),
+    ('zh-CN', '第', None), ('ko', '번', None),
+])
+def test_a_numbered_choice_may_be_given_with_its_everyday_counter(language, answer, value):
+    from custom_components.phoenix_mcp.routing.numeric_evidence import read_choice_number
+    assert read_choice_number(answer, language, 5) == value
+
+
+def test_everyday_spellings_never_change_the_value_of_another_spelling():
+    """A variant joins a spelling to its own value only, and brings no article into the number words."""
+    from custom_components.phoenix_mcp.routing.numeric_evidence import _number_words
+    from custom_components.phoenix_mcp.routing.routing_tables import DECISION_NUMBER_WORD_VARIANTS
+    for language in DECISION_NUMBER_WORD_VARIANTS:
+        values, words = _number_words(language)
+        with patch.dict('custom_components.phoenix_mcp.routing.numeric_evidence.__dict__', {'DECISION_NUMBER_WORD_VARIANTS': {}}):
+            plain, plain_words = _number_words.__wrapped__(language)
+        assert plain == {spelling: values[spelling] for spelling in plain} and len(values) > len(plain), language
+        assert not (words - plain_words) & {'a', 'an', 'et', 'en'}, language

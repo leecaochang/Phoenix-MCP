@@ -8,10 +8,9 @@ import re
 import threading
 from datetime import datetime, timedelta
 from enum import Enum
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from typing import Any, NamedTuple
 
-from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, State, SupportsResponse, valid_entity_id
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import floor_registry as fr
@@ -119,6 +118,53 @@ def _apply_rules(permission: Permission, rules: GlobalRules | None,
     if mode == RULE_READ_ONLY and permission == Permission.WRITE:
         return Permission.READ
     return permission
+
+
+def entities_only_rules_refuse(
+    entity_ids: Iterable[str], access_key: AccessKeyRecord, hass: HomeAssistant,
+) -> list[str]:
+    """The entities this key, and its household user, could change if no Hide or Read-only rule held them.
+
+    Never shown to an agent: it names hidden entities.
+    """
+    rules = rules_of(hass)
+    if rules is None or not rules.restricts():
+        return []
+    household = household_authority.get()
+    return [
+        entity_id for entity_id in dict.fromkeys(canonical_entity_id(item, hass) for item in entity_ids if isinstance(item, str))
+        if rules.effective(hass, entity_id).mode in (RULE_HIDE, RULE_READ_ONLY)
+        and _resolve_access_key_access(entity_id, access_key, hass) == Permission.WRITE
+        and (household is None or all(household.entity_access(entity_id)))
+    ]
+
+
+def devices_only_rules_refuse(
+    device_ids: Iterable[str], access_key: AccessKeyRecord, hass: HomeAssistant,
+) -> tuple[list[str], list[str]]:
+    """What a write to whole devices would reach but for a Hide or Read-only rule: (entities, devices with none).
+
+    A scoped key without the device grant such a write needs is refused for that, so it has neither.
+    Never shown to an agent.
+    """
+    rules = rules_of(hass)
+    if rules is None or not rules.restricts():
+        return [], []
+    snapshot = device_registry_snapshot(hass)
+    entities: list[str] = []
+    bare: list[str] = []
+    for device_id in dict.fromkeys(device_ids):
+        device = snapshot.get(device_id)
+        if device is None or _phoenix_owned_device(device, hass) or (
+                not access_key.pass_through
+                and _device_registry_write(device_id, device, access_key, hass) != Permission.WRITE):
+            continue
+        members = device_cascade_entity_ids(hass, device_id, snapshot=snapshot)
+        entities += entities_only_rules_refuse(members, access_key, hass)
+        if (not members and rules.effective_for_device(hass, device_id).mode in (RULE_HIDE, RULE_READ_ONLY)
+                and household_admin_access() and assist_expose_check(access_key, hass) is None):
+            bare.append(device_id)
+    return entities, bare
 
 
 def _resolve_access_key_access(entity_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> Permission:
@@ -983,14 +1029,46 @@ def resolve_service_targets(
     return permitted, visible
 
 
-def loaded_group_members(hass: HomeAssistant, entity_id: str) -> list[object]:
-    """Read the members a group entity holds; an unavailable state drops them, the entity not."""
+def service_targets_only_rules_refuse(
+    *, entity_id: str | list[str] | None, device_id: str | list[str] | None, area_id: str | list[str] | None,
+    service_domain: str, access_key: AccessKeyRecord, hass: HomeAssistant,
+) -> list[str]:
+    """The targets resolve_service_targets leaves out for their own Hide or Read-only rule alone."""
+    if entity_id is None and device_id is None and area_id is None:
+        return []
+    candidates, explicit_ids = expand_service_targets(
+        entity_id=entity_id, device_id=device_id, area_id=area_id, service_domain=service_domain, hass=hass)
+    return entities_only_rules_refuse([*explicit_ids, *sorted(candidates)], access_key, hass)
+
+
+_MEMBER_ATTRIBUTES = ("group_entities", "entity_id")
+_UNREADABLE_MEMBERS = object()
+
+
+def group_member_lists(hass: HomeAssistant, entity_id: str) -> list[object]:
+    """Return every member list an entity holds, unchecked: those of its state and those of the loaded entity.
+
+    ``homeassistant: customize:`` can overwrite the list a state shows while the entity still commands its
+    own, and an unavailable state drops it. The state still counts, since Home Assistant expands an
+    old-style group from it. An entity that fails to answer adds ``_UNREADABLE_MEMBERS``, which is no list.
+    """
+    state = hass.states.get(entity_id)
+    listed: list[object] = [] if state is None else [
+        state.attributes[key] for key in _MEMBER_ATTRIBUTES if key in state.attributes]
     component = hass.data.get(DATA_INSTANCES, {}).get(entity_id.split(".", 1)[0])
     entity = component.get_entity(entity_id) if component is not None else None
-    if entity is None or getattr(entity.platform, "platform_name", None) != "group":
-        return []
-    configured = (entity.extra_state_attributes or {}).get("entity_id")
-    return [] if configured is None else [configured]
+    if entity is None:
+        return listed
+    try:
+        own = [group.member_entity_ids] if (group := getattr(entity, "group", None)) is not None else []
+        # An integration's own attributes may not be readable while its device is away, so they are read only when needed.
+        if listed or getattr(entity.platform, "platform_name", None) == "group":
+            attributes = entity.extra_state_attributes or {}
+            own += [attributes[key] for key in _MEMBER_ATTRIBUTES if key in attributes]
+    except Exception:  # noqa: BLE001 - an entity that cannot say leaves its members unread, never unjudged
+        _LOGGER.debug("An entity could not list its members", exc_info=True)
+        own = [_UNREADABLE_MEMBERS]
+    return listed + [value for value in own if value not in listed]
 
 
 def _switch_wrapper_source(hass: HomeAssistant, entry: er.RegistryEntry) -> str | None:
@@ -1009,11 +1087,10 @@ def _switch_wrapper_source(hass: HomeAssistant, entry: er.RegistryEntry) -> str 
 def group_member_ids(entity_id: str, hass: HomeAssistant) -> frozenset[str] | None:
     """Return every member of a group helper, nested groups included.
 
-    A state listing members counts whatever the registry says, as a YAML group has no entry,
-    and an unavailable group answers from its loaded entity. A Switch as X wrapper has its
-    source as its one member. Empty for anything else; scenes, scripts and automations stay
-    governed by their primary entity. None when membership cannot be read, which callers
-    treat as a refusal.
+    An entity listing members counts whatever the registry says, as a YAML group has no entry.
+    A Switch as X wrapper has its source as its one member. Empty for anything else; scenes,
+    scripts and automations stay governed by their primary entity. None when membership cannot
+    be read, which callers treat as a refusal.
     """
     registry = er.async_get(hass)
     members: set[str] = set()
@@ -1036,11 +1113,8 @@ def group_member_ids(entity_id: str, hass: HomeAssistant) -> frozenset[str] | No
         state = hass.states.get(current)
         attributes = state.attributes if state is not None else {}
         helper = current.startswith("group.") or (entry is not None and entry.platform == "group")
-        listed = [attributes[key] for key in ("group_entities", "entity_id") if key in attributes]
-        lists_members = isinstance(attributes.get("entity_id"), (list, tuple, set, frozenset))
-        if not (listed or state is None or state.state != STATE_UNAVAILABLE):
-            listed = loaded_group_members(hass, current)
-            lists_members = bool(listed)
+        listed = group_member_lists(hass, current)
+        lists_members = any(isinstance(value, (list, tuple, set, frozenset)) or value is _UNREADABLE_MEMBERS for value in listed)
         if not (helper or "group_entities" in attributes or lists_members):
             continue
         if not listed or depth >= APPROVAL_TARGET_DEPTH:
@@ -1549,6 +1623,42 @@ def resolve_intent_entities(
     read when ``read_only`` serves a preview. Returns an empty list when nothing matches. A
     native tool call's checked device area settles duplicate names, as in HA's intent tools.
     """
+    allowed = (Permission.READ, Permission.WRITE) if read_only else (Permission.WRITE,)
+    return _match_intent_entities(
+        hass, access_key, lambda states: [s for s in states if resolve(s.entity_id, access_key, hass) in allowed],
+        domains=domains, device_classes=device_classes, name=name, area=area, floor=floor,
+        allow_duplicate_names=allow_duplicate_names,
+    )
+
+
+def intent_entities_only_rules_refuse(
+    hass: HomeAssistant, access_key: AccessKeyRecord, *, domains: list[str] | None = None,
+    device_classes: list[str] | None = None, name: str | None = None, area: str | None = None,
+    floor: str | None = None,
+) -> list[str]:
+    """The entities resolve_intent_entities would have matched but for their own Hide or Read-only rule."""
+    def refused(states: list[State]) -> list[State]:
+        kept = set(entities_only_rules_refuse([s.entity_id for s in states], access_key, hass))
+        return [s for s in states if s.entity_id in kept]
+    return _match_intent_entities(
+        hass, access_key, refused, domains=domains, device_classes=device_classes, name=name, area=area, floor=floor,
+        allow_duplicate_names=True,
+    )
+
+
+def _match_intent_entities(
+    hass: HomeAssistant,
+    access_key: AccessKeyRecord,
+    admit: Callable[[list[State]], list[State]],
+    *,
+    domains: list[str] | None,
+    device_classes: list[str] | None,
+    name: str | None,
+    area: str | None,
+    floor: str | None,
+    allow_duplicate_names: bool,
+) -> list[str]:
+    """The entity IDs the selectors match among the states ``admit`` keeps."""
     # Local: not part of the recorded Home Assistant import floor.
     from homeassistant.helpers.intent import MatchTargetsConstraints, MatchTargetsPreferences
     from homeassistant.helpers.intent import async_match_targets
@@ -1586,11 +1696,8 @@ def resolve_intent_entities(
         return entry is None or _eligible_for_indirect_expansion(entry)
 
     permitted: list[State] = [
-        s for s in hass.states.async_all()
-        if resolve(s.entity_id, access_key, hass) in (
-            (Permission.READ, Permission.WRITE) if read_only else (Permission.WRITE,)
-        )
-        and (expose is None or expose(s.entity_id))
+        s for s in admit(hass.states.async_all())
+        if (expose is None or expose(s.entity_id))
         and _intent_eligible(s.entity_id)
     ]
 

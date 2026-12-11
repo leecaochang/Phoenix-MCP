@@ -7,9 +7,9 @@ Phoenix MCP 是一个 Home Assistant 集成。安装它，添加一次，它的�
 
 Home Assistant 2026.11.0 或更高版本。Phoenix 不需要安装其他东西。
 
-## 通过市场安装 {#marketplace}
+## 通过 Marketplace 安装 {#marketplace}
 
-前往设置中的市场，选择“浏览”，然后搜索 `Phoenix MCP`。选择 Phoenix MCP，然后选择“安装”。如果 Home Assistant 需要重启，市场会告诉你。
+前往设置中的 Marketplace，选择“浏览”，然后搜索 `Phoenix MCP`。选择 Phoenix MCP，然后选择“安装”。如果 Home Assistant 需要重启，Marketplace 会告诉您。
 
 ## 手动安装 {#manual}
 
@@ -21,20 +21,20 @@ Home Assistant 2026.11.0 或更高版本。Phoenix 不需要安装其他东西�
 
 ## 面板 {#panel}
 
-**Phoenix MCP** 会出现在管理员的侧边栏中。其他所有内容都在那里设置，首先是访问密钥。
+**Phoenix MCP** 只会出现在管理员的侧边栏中。其他所有内容都在那里设置，首先是访问密钥。
 
 每个访问密钥在 Home Assistant 中还有一个设备，其传感器显示状态、请求、拒绝、速率限制命中、上次使用和过期时间。智能体看不到这些传感器。
 
 ## 语言 {#language}
 
-面板支持 16 种语言。默认情况下它跟随你的 Home Assistant 个人资料；可在[{{label:settings.languageLabel}}](guide:window.settingsGeneral#language)中选择其他语言。此选择仅对当前浏览器有效。指南会以你的语言显示已翻译的页面，其余页面以英文显示。
+面板支持 16 种语言。默认情况下它跟随您的 Home Assistant 个人资料；可在[{{label:settings.languageLabel}}](guide:window.settingsGeneral#language)中选择其他语言。此选择仅对当前浏览器有效。指南会以您的语言显示已翻译的页面，其余页面以英文显示。
 
 ## 移除 Phoenix MCP {#removing}
 
-删除集成会吊销所有访问密钥、取消等待审批的请求，并清除所有 AI 提供商账户及其 API 密钥。它还会解除 Phoenix 与 Assist、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和决策提供商的关联。智能体限时调高的日志级别会立即恢复。
+删除集成会吊销所有访问密钥、取消等待审批的请求，并清除所有 AI 提供商账户及其 API 密钥。它还会解除 Phoenix 与语音助手、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和决策提供商的关联。智能体限时调高的日志级别会立即恢复。
 
 删除集成还会移除所有 OAuth 登录，以及安全检查下载的位置数据。{{label:settings.healthLabel}}会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。
 
-其他所有内容都保留在 Home Assistant 的存储中，包括审计日志、{{label:conversations.title}}、护栏、变更历史、安全副本，以及紧急停止开关等设置。如果你再次添加 Phoenix，它会读取这些内容，已吊销的密钥会出现在{{label:accessKeys.archivedTitle}}中。
+其他所有内容都保留在 Home Assistant 的存储中。这包括审计日志、{{label:conversations.title}}、护栏、变更历史和安全副本，以及紧急停止开关等其他设置。如果您再次添加 Phoenix，它会读取这些内容，已吊销的密钥会出现在{{label:accessKeys.archivedTitle}}中。
 
 要同时移除 Phoenix 的数据，请在删除集成前使用[{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core)中的 **{{label:settings.wipeCoreLabel}}**。[有少量内容会保留](guide:topic.security#removing)，包括安全副本。

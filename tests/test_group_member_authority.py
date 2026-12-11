@@ -14,7 +14,10 @@ from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from homeassistant.const import EVENT_CALL_SERVICE
+from homeassistant.core_config import DATA_CUSTOMIZE
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.entity_values import EntityValues
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry, async_mock_service
@@ -26,6 +29,7 @@ from custom_components.phoenix_mcp.access_key_store import (
     PermissionNode,
     PermissionTree,
 )
+from custom_components.phoenix_mcp.approval_targets import target_binding
 from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
@@ -525,3 +529,47 @@ async def test_unreadable_membership_is_refused(hass, attributes):
 async def test_a_group_with_no_state_is_refused(hass):
     entity_id = er.async_get(hass).async_get_or_create("light", "group", "g", suggested_object_id="g").entity_id
     assert group_member_ids(entity_id, hass) is None
+
+
+@pytest.mark.parametrize("shown", [["light.porch"], "light.porch", None], ids=["list", "text", "nothing"])
+@pytest.mark.parametrize("kind", ["platform", "old style"])
+async def test_a_customized_state_does_not_replace_a_groups_members(hass, kind, shown):
+    """homeassistant.customize overwrites the list the state shows; the group still commands its own members."""
+    group = "light.all" if kind == "platform" else "group.rooms"
+    hass.data[DATA_CUSTOMIZE] = EntityValues({group: {"entity_id": shown}})
+    await _light_group(hass)
+    if kind == "old style":
+        await hass.services.async_call("group", "set", {
+            "object_id": "rooms", "entities": ["light.bedroom", "light.kitchen"]}, blocking=True)
+    hass.states.async_set("light.bedroom", "on", {"supported_color_modes": ["onoff"], "color_mode": "onoff"})
+    await hass.async_block_till_done()
+    assert hass.states.get(group).attributes["entity_id"] == shown
+    data, _ = _data(hass)
+    await _set_rule(hass, data, "light.bedroom", "read_only")
+    verdict = evaluate_service_call(hass, _key(domains={"light": "GREEN", "group": "GREEN"}), [group])
+    assert verdict.allowed == [] and verdict.blocked[0][0] == group
+    if isinstance(shown, list):
+        assert group_member_ids(group, hass) == frozenset({"light.bedroom", "light.kitchen", "light.porch"})
+
+
+async def test_a_customized_entity_that_is_no_group_keeps_its_state_list(hass):
+    """The entity holds no list of its own, so only what its state shows is judged."""
+    hass.data[DATA_CUSTOMIZE] = EntityValues({"light.wrapper": {"entity_id": ["light.porch"]}})
+    await _light_group(hass)
+    await hass.data[DATA_INSTANCES]["light"].async_setup({"light": [
+        {"platform": "switch", "name": "Wrapper", "entity_id": "switch.vault"}]})
+    await hass.async_block_till_done()
+    assert group_member_ids("light.wrapper", hass) == frozenset({"light.porch"})
+
+
+async def test_an_approval_binds_the_members_a_group_holds(hass):
+    """A member the customized state no longer shows, once gone, still leaves the approval unbound."""
+    await _light_group(hass)
+    before = target_binding(["light.all"], hass)
+    assert before["fingerprint"]
+    hass.data[DATA_CUSTOMIZE] = EntityValues({"light.all": {"entity_id": ["light.porch"]}})
+    hass.states.async_set("light.bedroom", "on", {"supported_color_modes": ["onoff"], "color_mode": "onoff"})
+    await hass.async_block_till_done()
+    assert hass.states.get("light.all").attributes["entity_id"] == ["light.porch"]
+    er.async_get(hass).async_update_entity("light.bedroom", new_entity_id="light.renamed")
+    assert target_binding(["light.all"], hass)["fingerprint"] is None

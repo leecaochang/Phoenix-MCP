@@ -46,10 +46,10 @@ from ..entity_registration import async_observe_registration
 from ..helpers import log_fail_open
 from ..helpers import content_hash
 from ..tool_input import dict_arg, str_arg, str_list_arg
-from ..catalog_text import diff_summary_fields as _summary
+from ..catalog_text import diff_summary_fields as _summary, review_fields, review_text
 from ..conversation_log import offer_operator_copy, operator_copy_wanted
 from ..capability import effective_cap, reviewed_actions, strictest_capability
-from ..rules_gate import authored_guardrails, item_guardrail
+from ..rules_gate import authored_guardrails, item_guardrail, report_refused_entities
 from ..stored_steps import stored_item_entity
 from ..log_read import _strict_phoenix_log_text
 from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text, service_not_entity
@@ -1938,6 +1938,15 @@ def _unowned_scene_members(config: Any, access_key: AccessKeyRecord, hass: HomeA
             if resolve(entity_id, access_key, hass) != Permission.NOT_FOUND]
 
 
+def _may_change_scene(current: Any, access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
+    """Whether a write may change this stored scene; the owner is told of a member only a guardrail holds."""
+    if current is None:
+        return False
+    unowned = _unowned_scene_members(current, access_key, hass)
+    report_refused_entities(hass, access_key, unowned)
+    return not unowned
+
+
 def _scene_physical_members(config: Any, hass: HomeAssistant) -> list[str]:
     """Scene members the physical gate covers, looking through groups: activation will actuate them."""
     return sorted(
@@ -2053,6 +2062,7 @@ async def _scene_write(
         return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", tool_name
     bad = _unwritable_scene_members(config, access_key, hass)
     if bad:
+        report_refused_entities(hass, access_key, bad)
         return _tool_error("Scene references entities this access key cannot write: " + ", ".join(bad)), "denied", tool_name
 
     config = {k: v for k, v in config.items() if k != "id"}
@@ -2065,7 +2075,7 @@ async def _scene_write(
             # The key must already own the scene it replaces: every CURRENT member writable. A
             # missing scene and an out-of-scope one answer alike, so the id is no existence oracle.
             current = await _read_config_entry(hass, "scene", scene_id)
-            if current is None or _unowned_scene_members(current, access_key, hass):
+            if not _may_change_scene(current, access_key, hass):
                 return _tool_error(f"No scene found with id '{scene_id}', or it controls entities outside your write scope."), "denied", tool_name
             write_checks = (*checks, (content_hash(current), yaml_includes.MSG_CHANGED_WHILE_WRITING))
         op = await hass.async_add_executor_job(_in_request_context(partial(
@@ -2177,7 +2187,7 @@ async def _tool_edit_scene(
     current = await _read_config_entry(hass, "scene", scene_id)
     # Only a scene this key may already edit is located, so the refusal is no
     # existence oracle; anything else meets the executor's not-found answer.
-    if current is not None and not _unowned_scene_members(current, access_key, hass):
+    if _may_change_scene(current, access_key, hass):
         refused = await _editor_file_refusal(hass, "scene", scene_id, "edit_scene", create=False)
         if refused is not None:
             return refused
@@ -2230,7 +2240,7 @@ async def _tool_delete_scene(
     if not scene_id:
         return _tool_error("scene_id is required."), "invalid_request", "delete_scene"
     args, current = await _bind_delete_args(args, hass, "scene", scene_id)
-    if current is None or _unowned_scene_members(current, access_key, hass):
+    if not _may_change_scene(current, access_key, hass):
         return _tool_error(f"No scene found with id '{scene_id}', or it controls entities outside your write scope."), "denied", "delete_scene"
     refused = await _editor_file_refusal(hass, "scene", scene_id, "delete_scene", create=False)
     if refused is not None:
@@ -2262,7 +2272,7 @@ async def _execute_delete_scene(
     # Missing and out-of-scope return the same error.
     refused = await _locked_delete(
         args, access_key, hass, data, domain="scene", item_id=scene_id, tool_name="delete_scene", label_key="name",
-        in_scope=lambda current: current is not None and not _unowned_scene_members(current, access_key, hass),
+        in_scope=lambda current: _may_change_scene(current, access_key, hass),
         missing=f"No scene found with id '{scene_id}', or it controls entities outside your write scope.",
     )
     if refused is not None:
@@ -2376,12 +2386,6 @@ async def _authoring_consumers(hass: HomeAssistant, domain: str, item_id: str) -
     return await _registry_relationship_preview(hass, entity_id)
 
 
-def _deleted_warning(kind: str) -> str:
-    """The delete preview's note: Changes recreates the item, except from a version holding YAML tags."""
-    return (f"This {kind} will be deleted. Changes can restore it unless its configuration uses "
-            "YAML tags such as !secret or !include.")
-
-
 async def _build_diff_delete_automation(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, reviewed: Any = _ENTRY_NOT_CAPTURED
 ) -> dict:
@@ -2395,7 +2399,7 @@ async def _build_diff_delete_automation(
         **_summary("delete_automation", automation_id=automation_id),
         "target": {"type": "automation", "id": automation_id, "label": label},
         "before": before,
-        "preview": {"warning": _deleted_warning("automation"),
+        "preview": {**review_fields(warning=review_text("delete.automation")),
                     "relationships": await _authoring_consumers(hass, "automation", automation_id)},
     }
 
@@ -2485,7 +2489,7 @@ async def _build_diff_delete_scene(
         **_summary("delete_scene", scene_id=scene_id),
         "target": {"type": "scene", "id": scene_id, "label": label},
         "before": before,
-        "preview": {"warning": _deleted_warning("scene"),
+        "preview": {**review_fields(warning=review_text("delete.scene")),
                     "relationships": await _authoring_consumers(hass, "scene", scene_id)},
     }
 
@@ -2536,6 +2540,6 @@ async def _build_diff_delete_script(
         **_summary("delete_script", script_id=script_id),
         "target": {"type": "script", "id": script_id, "label": label},
         "before": before,
-        "preview": {"warning": _deleted_warning("script"),
+        "preview": {**review_fields(warning=review_text("delete.script")),
                     "relationships": await _authoring_consumers(hass, "script", script_id)},
     }

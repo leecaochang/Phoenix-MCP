@@ -61,7 +61,7 @@ export function ConversationSettings({ settings, saving, onChange }: Props) {
     window.clearTimeout(timers.current[index]);
     if (valid(index, raw)) timers.current[index] = window.setTimeout(() => commit(index, raw), SAVE_DELAY_MS);
   };
-  // With all logging off nothing is recorded, so recording and its limits are greyed and say why in Help.
+  // With all logging off nothing is recorded, so recording and its limits are greyed; Help says what they are for.
   const off = !!settings.disable_all_logging;
   const recordHelp = t(off ? "conversations.loggingDisabled" : "conversations.enableHelp");
   return <div className="phx-settings-form">

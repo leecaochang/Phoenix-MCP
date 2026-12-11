@@ -391,7 +391,7 @@ def _zha(ctx: ScanContext, devices: dict[tuple[str, str], Any], kept: Mapping[st
         findings.append(Finding(
             SECTION, "zigbee_backup_old" if newest else "zigbee_backup_none", "medium", "system", "zha_backup",
             "ZHA", params={"days": (ctx.now - newest).days if newest else None},
-            evidence={"last_backup": newest.isoformat()} if newest else {}, manual="check_backups"))
+            evidence={"last_backup": newest.isoformat()} if newest else {}, manual="zha_backup"))
     return findings
 
 

@@ -216,7 +216,7 @@ export function decimalSeparator(): string {
 export function localeNumber(value: number): string {
   // Preserve numeric evidence in interpolated summaries; Intl's default of
   // three fractional digits can otherwise turn a small nonzero value into 0.
-  return value.toLocaleString(numberLocale, { useGrouping: numberGrouping, maximumSignificantDigits: 21 });
+  return value.toLocaleString(numberLocale, { useGrouping: numberGrouping ? undefined : false, maximumSignificantDigits: 21 });
 }
 
 /**
@@ -225,7 +225,10 @@ export function localeNumber(value: number): string {
  * from the panel's language and the separators are taken from that stand-in.
  */
 function wordFormatter(options: Intl.NumberFormatOptions): (value: number) => string {
-  const words = new Intl.NumberFormat(pluralLocale ?? dateLocale, { ...options, useGrouping: numberGrouping });
+  // Languages such as Spanish leave a four-digit number ungrouped; the stand-in decides that too.
+  const useGrouping = !numberGrouping ? false
+    : new Intl.NumberFormat(numberLocale).formatToParts(1111).some((p) => p.type === "group") ? "always" : "min2";
+  const words = new Intl.NumberFormat(pluralLocale ?? dateLocale, { ...options, useGrouping: useGrouping as boolean }); // This TypeScript library knows only the booleans.
   const sample = new Intl.NumberFormat(numberLocale, { useGrouping: true }).formatToParts(11111.1);
   const separator = new Map(sample.filter((p) => p.type === "group" || p.type === "decimal").map((p) => [p.type, p.value]));
   return (value) => words.formatToParts(value).map((p) => separator.get(p.type) ?? p.value).join("");
@@ -250,6 +253,16 @@ export function localeMonthDay(ts: number): string {
 function wallClock(formatter: Intl.DateTimeFormat, at: number): number {
   const parts = new Map(formatter.formatToParts(at).map((p) => [p.type, Number(p.value)]));
   return Date.UTC(parts.get("year")!, parts.get("month")! - 1, parts.get("day")!, parts.get("hour"), parts.get("minute"), parts.get("second"));
+}
+
+/** An instant as a spreadsheet sorts it, "YYYY-MM-DD HH:MM" in the selected zone; "" when it is not one. */
+export function sortableDateTime(iso: string | number | Date): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const clock = new Intl.DateTimeFormat("en-US", {
+    year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric", hourCycle: "h23", timeZone,
+  });
+  return new Date(wallClock(clock, date.getTime())).toISOString().slice(0, 16).replace("T", " ");
 }
 
 /** Each midnight in the selected zone, from the one that begins `start`'s day to the last before `end`. */

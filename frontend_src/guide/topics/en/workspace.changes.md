@@ -7,4 +7,4 @@
 - [{{label:workspace.comparison}}](guide:window.comparison): the item before and after the selected change, and **{{label:changes.restore}}**
 - [{{label:workspace.itemHistory}}](guide:window.itemHistory): the other changes to the same item
 
-Related: [What Changes records](guide:topic.configurationHistory), [{{label:shell.tabApprovals}}](guide:workspace.approvals)
+Related: [What {{label:shell.tabChanges}} Records](guide:topic.configurationHistory), [{{label:shell.tabApprovals}}](guide:workspace.approvals)

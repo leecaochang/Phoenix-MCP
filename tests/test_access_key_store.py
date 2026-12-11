@@ -1608,3 +1608,46 @@ async def test_choosing_custom_stays_custom_when_a_preset_matches(access_key_sto
     updated = await store.async_patch_access_key(access_key.id, **caps)
     assert updated.persona == "power_user"
 
+
+def _stored(persona: str, **over) -> dict:
+    """A stored key on Home Admin's core capabilities, naming a capability this build does not know."""
+    from custom_components.phoenix_mcp.personas import get_persona_caps
+
+    record = AccessKeyRecord(id="k1", name="crossed", access_key_hash="a" * 64, created_at=utcnow(),
+                             created_by="u", persona=persona)
+    for cap, mode in (get_persona_caps("home_admin") or {}).items():
+        record.set_cap_mode(cap, mode)
+    return {**record.to_storage_dict(), "cap_of_another_edition": "deny", **over}
+
+
+async def _loaded(hass, stored: dict) -> tuple[AccessKeyStore, AsyncMock]:
+    storage = AsyncMock()
+    storage.async_load.return_value = {"version": STORAGE_VERSION, "access_keys": [stored]}
+    store = AccessKeyStore(hass, storage)
+    await store.async_load()
+    return store, storage
+
+
+async def test_a_custom_key_from_another_edition_stays_marked_until_a_persona_is_chosen(hass):
+    """Without that edition's capabilities the rest can match a persona, whose grants must not come back with the label."""
+    store, storage = await _loaded(hass, _stored("custom"))
+    key = store.get_access_key_by_id("k1")
+    assert key.edition_caps_declined is True
+    assert _saved(storage)["access_keys"][0]["edition_caps_declined"] is True
+    caps = key.caps_dict()
+    await store.async_patch_access_key("k1", cap_search="deny")
+    await store.async_patch_access_key("k1", cap_search=caps["cap_search"])
+    assert (key.persona, key.edition_caps_declined) == ("home_admin", True)
+    reloaded, _ = await _loaded(hass, key.to_storage_dict())
+    assert reloaded.get_access_key_by_id("k1").edition_caps_declined is True
+    await store.async_add_preset("k1", "Home")
+    assert key.presets[0].edition_caps_declined is True
+    assert key.to_storage_dict()["presets"][0]["edition_caps_declined"] is True
+    assert "edition_caps_declined" not in json.dumps(key.to_dict())
+    await store.async_patch_access_key("k1", persona="home_admin", **caps)
+    assert key.edition_caps_declined is False and "edition_caps_declined" not in key.to_storage_dict()
+
+
+async def test_a_persona_key_from_another_edition_is_not_marked(hass):
+    store, _ = await _loaded(hass, _stored("home_admin"))
+    assert store.get_access_key_by_id("k1").edition_caps_declined is False

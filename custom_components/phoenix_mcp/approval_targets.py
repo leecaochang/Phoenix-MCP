@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 
-from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import entity_registry as er
 
@@ -14,7 +13,7 @@ from .const import (
     APPROVAL_TARGETS_VERSION,
 )
 from .device_semantics import device_registry_snapshot
-from .policy_engine import loaded_group_members
+from .policy_engine import group_member_lists
 from .request_authority import _approved_exec_ctx
 from .service_targets import todo_items_in_review
 
@@ -44,12 +43,8 @@ def target_binding(entities: list[str], hass: HomeAssistant) -> dict:
         entry = registry.async_get(entity_id)
         if entry is None:
             raise ValueError
-        state = hass.states.get(entity_id)
         members: set[str] = set()
-        attributes = state.attributes if state is not None else {}
-        listed = [attributes[key] for key in ("group_entities", "entity_id") if key in attributes]
-        if not listed and state is not None and state.state == STATE_UNAVAILABLE:
-            listed = loaded_group_members(hass, entity_id)
+        listed = group_member_lists(hass, entity_id)
         for value in listed:
             if not isinstance(value, (list, tuple, set, frozenset)) or len(value) > APPROVAL_TARGET_LIMIT:
                 raise ValueError
@@ -110,6 +105,13 @@ def bind_targets(args: dict, entities: list[str], hass: HomeAssistant) -> dict:
 def targets_bound(args: dict) -> bool:
     """Whether bound arguments can pass at execution; one with no fingerprint never can."""
     return args[APPROVAL_TARGETS_KEY]["fingerprint"] is not None
+
+
+def reviewed_targets(args: dict, entities: list[str]) -> list[str]:
+    """Those of ``entities`` the approval of these arguments was bound to."""
+    binding = args.get(APPROVAL_TARGETS_KEY)
+    bound = binding.get("entity_ids") if isinstance(binding, dict) else None
+    return [entity_id for entity_id in entities if isinstance(bound, list) and entity_id in bound]
 
 
 def targets_current(args: dict, entities: list[str], hass: HomeAssistant) -> bool:

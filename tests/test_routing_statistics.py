@@ -5,6 +5,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from custom_components.phoenix_mcp.routing.command_execution import LocalCommandReply
 from custom_components.phoenix_mcp.routing.routing_statistics import (
     RoutingStatistics, TurnStatistics, decision_usage, local_result, provider_events, tracked_turn, voice_result,
 )
@@ -25,7 +26,7 @@ async def test_completed_local_reply_and_preview_exclusion(route):
     @tracked_turn('chat')
     async def turn(*,data,emit):
         decision_usage('preview', {'usage':{'input_tokens':999,'output_tokens':999}})
-        local_result(SimpleNamespace(pending=None,statistics_completed=True,outcome='ok'),route)
+        local_result(LocalCommandReply('done',statistics_completed=True),route)
         await emit('done',{'stop_reason':'end_turn'})
     await turn(data=d,emit=AsyncMock())
     r=d.routing_statistics.summary()['chat']
@@ -44,11 +45,26 @@ async def test_failed_or_queued_local_reply_is_not_completed(pending,complete,ou
     d=data()
     @tracked_turn('chat')
     async def turn(*,data,emit):
-        local_result(SimpleNamespace(pending=pending,statistics_completed=complete,outcome=outcome),'decision')
+        local_result(LocalCommandReply('done',outcome,pending,statistics_completed=complete),'decision')
         await emit('done',{'stop_reason':'end_turn'})
     await turn(data=d,emit=AsyncMock())
     assert d.routing_statistics.summary()['chat']['outcomes'][expected]==1
     assert 'private' not in str(d.routing_statistics.summary())
+
+
+@pytest.mark.parametrize('ending,expected', [(None,None),('cancelled','cancelled'),('outcome_unknown','failed')])
+async def test_a_question_about_the_target_has_no_outcome_unless_it_fails_to_arrive(ending,expected):
+    d=data()
+    @tracked_turn('chat')
+    async def turn(*,data,emit):
+        decision_usage('chat', {'usage':{'input_tokens':3,'output_tokens':1}})
+        local_result(LocalCommandReply('Which one?',asks_target=True),'local')
+        if ending:
+            await emit('error',{'code':ending})
+    await turn(data=d,emit=AsyncMock())
+    r=d.routing_statistics.summary()['chat']
+    assert {name for name,count in r['outcomes'].items() if count}==({expected} if expected else set())
+    assert r['decision_usage']=={'requests':1,'reports':1,'input_tokens':3,'output_tokens':1}
 
 
 async def test_cumulative_usage_replaced_per_request_and_unknown_not_zero_report():
@@ -145,7 +161,7 @@ async def test_late_decision_after_timeout_stays_missing_not_zero_and_nested_ai_
         nonlocal handle
         handle=begin_decision('chat')
         await ai_task()
-        local_result(SimpleNamespace(pending=None,statistics_completed=True,outcome='ok'),'local')
+        local_result(LocalCommandReply('done',statistics_completed=True),'local')
     await turn(data=d,emit=AsyncMock())
     end_decision(handle,{'usage':{'input_tokens':5,'output_tokens':1}})
     r=d.routing_statistics.summary()['chat']

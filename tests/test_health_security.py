@@ -485,7 +485,7 @@ async def test_an_open_webhook_is_found_in_every_loaded_automation(hass: HomeAss
     ctx = _scan_ctx(hass)
     found = {f.object_id: f for f in await security.exposure(ctx) if f.problem == "exposure_webhook_open"}
     assert set(found) == {"automation.by_hand", "made"}
-    assert all(f.manual == "yaml_edit" and f.fix is None for f in found.values())
+    assert all(f.manual == "webhook_local_only" and f.fix is None for f in found.values())
     assert found["made"].panel == {"evidence": {"webhook_ids": ["from-blueprint"]}}
     assert ctx.read_everything("exposure")
 

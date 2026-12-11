@@ -11,7 +11,7 @@
 
 被[审阅](guide:topic.healthReview#verdicts)判断为对这个家来说正常的发现（例如过季后拔掉的装饰灯）会合并为末尾的一行 **{{label:health.verdictExpected}}**。它们仍留在列表中，但严重程度计数和工具栏徽章不计入它们。展开该行并选择一个发现，即可查看其理由。
 
-原因相同的问题合并为一个发现。当集线器或集成停止工作时，它的发现会列出其背后的设备。
+当集线器或集成停止工作时，会由一个发现涵盖它，并列出其背后的设备。
 
 ## {{label:common.loadMore}} {#load-more}
 
@@ -21,20 +21,20 @@
 
 按类别或严重程度筛选列表，或只显示“{{label:health.verdictExpected}}”的发现。按名称、问题或区域搜索。被忽略的发现会离开列表，并显示在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
-从工具栏可以打开 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 设置。你忽略某个发现后，工具栏会显示 {{label:health.ignoredTitle}}。
+从工具栏可以打开 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 设置。您忽略某个发现后，工具栏会显示 {{label:health.ignoredTitle}}。
 
 ## {{label:health.exportFindings}} {#export}
 
 把列表保存为 CSV 文件，每个发现占一行，包括折叠在同一行中的发现。要选择放入哪些发现，请先筛选列表。
 
-文件把最严重的发现排在最前，“{{label:health.verdictExpected}}”的发现排在最后。各列为{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。文件不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中显示的证据。
+文件把最严重的发现排在最前，“{{label:health.verdictExpected}}”的发现排在最后。各列为{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。文件不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中显示的依据。
 
-如果列表中有安全检查的发现，Phoenix 会询问是否把它们放入文件。如果你打算分享文件，请选择“{{label:health.exportExclude}}”。
+如果列表中有安全检查的发现，Phoenix 会询问是否把它们放入文件。如果您打算分享文件，请选择“{{label:health.exportExclude}}”。
 
-Excel 可以直接打开该文件。如果你的 Home Assistant 数字格式使用小数逗号（例如德语或法语），文件会按 Excel 的要求用分号分隔各列。
+Excel 可以直接打开该文件。如果您的 Home Assistant 数字格式使用小数逗号（例如德语或法语），文件会按 Excel 的要求用分号分隔各列。
 
 ## 询问智能体 {#ask}
 
 要让健康检查智能体查看某个发现，请先选择它，然后在 [{{label:health.detailsTitle}}](guide:window.healthDetails#actions) 中选择 **{{label:health.toolAsk}}**。对于包含多个同类发现的行，智能体会一次收到全部发现。
 
-{{label:shell.agentChat}} 会打开，并把这些发现发送给健康检查智能体。智能体会解释每个发现，并为有修复方式的发现提出修复。每项修复都在 [{{label:shell.tabApprovals}}](guide:workspace.approvals) 中等待你的批准，一起提出的修复会组成[一个计划](guide:window.review#health-plan)。
+{{label:shell.agentChat}} 会打开，并把这些发现发送给健康检查智能体。智能体会解释每个发现，并为有修复方式的发现提出修复。每项修复都在 [{{label:shell.tabApprovals}}](guide:workspace.approvals) 中等待您的审批，一起提出的修复会组成[一个计划](guide:window.review#health-plan)。

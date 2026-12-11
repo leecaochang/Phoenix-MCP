@@ -2,8 +2,8 @@
 // sign-in window with its countdown, and the apps signed in. Shared by Key Settings and
 // the OAuth side of the connect instructions. The window's end time comes from the
 // server, which also decides it; this only shows it. Every copy on the page reloads when
-// another one changes the key's sign-in, and polls while a window is open so an approval
-// made in another tab shows up.
+// another one changes the key's sign-in, and polls while a window is open, and for a minute
+// after, so an approval made in another tab shows up.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { t, tn } from "../i18n";
@@ -18,6 +18,8 @@ import { BusyInput } from "./BusyButton";
 import { CopyCodeBox } from "./ConnectInstructions";
 
 const POLL_MS = 3000;
+/** An approval ends the sign-in window at once; the app then has a minute to collect its sign-in. */
+const COLLECT_MS = 60_000 + POLL_MS;
 const CHANGED = "phx-oauth-changed";
 
 /** Tell every OAuth view on the page that a key's sign-in changed (no key: any key). */
@@ -79,6 +81,9 @@ export function AccessKeyOAuth({ accessKeyId, version, onUpdate, compact = false
   const removeBox = useRef<HTMLDivElement | null>(null);
   useClickAway(removeBox, () => setConfirmRemove(null), confirmRemove !== null && !saving);
   const previous = useRef<AccessKeyOAuthStatus | null>(null);
+  // The sign-ins from before a window ended, while an approved app may still be collecting its own.
+  const awaited = useRef<{ known: Set<string>; until: number } | null>(null);
+  const [collecting, setCollecting] = useState(false);
   const onAddressRef = useRef(onAddress);
   onAddressRef.current = onAddress;
 
@@ -88,12 +93,18 @@ export function AccessKeyOAuth({ accessKeyId, version, onUpdate, compact = false
 
   const absorb = useCallback((next: AccessKeyOAuthStatus) => {
     const before = previous.current;
-    if (before?.window_open_until && !next.window_open_until && !next.kill_switch) {
-      const added = next.sign_ins.find((s) => !before.sign_ins.some((b) => b.id === s.id));
-      setOutcome(added ? { kind: "signedIn", app: added.client_name || t("oauth.unnamedApp") } : null);
-    } else if (next.window_open_until) {
+    if (next.window_open_until || next.kill_switch || !next.oauth_enabled) {
+      awaited.current = null;
+      if (next.window_open_until) setOutcome(null);
+    } else if (before?.window_open_until) {
+      awaited.current = { known: new Set(before.sign_ins.map((s) => s.id)), until: Date.now() + COLLECT_MS };
       setOutcome(null);
     }
+    const waiting = awaited.current;
+    const added = waiting && next.sign_ins.find((s) => !waiting.known.has(s.id));
+    if (added) setOutcome({ kind: "signedIn", app: added.client_name || t("oauth.unnamedApp") });
+    if (added || (waiting && waiting.until <= Date.now())) awaited.current = null;
+    setCollecting(awaited.current !== null);
     previous.current = next;
     setStatus(next);
     onAddressRef.current?.(next.public_url);
@@ -122,10 +133,10 @@ export function AccessKeyOAuth({ accessKeyId, version, onUpdate, compact = false
     };
   }, [load]);
   useEffect(() => {
-    if (!status?.window_open_until) return;
+    if (!status?.window_open_until && !collecting) return;
     const timer = window.setInterval(() => void load(), POLL_MS);
     return () => window.clearInterval(timer);
-  }, [status?.window_open_until, load]);
+  }, [status?.window_open_until, collecting, load]);
   // When the countdown reaches zero, ask the server once rather than waiting for a poll.
   useEffect(() => {
     if (until !== null && until <= now) void load();
@@ -189,10 +200,10 @@ export function AccessKeyOAuth({ accessKeyId, version, onUpdate, compact = false
   const httpsOrigin = status.public_url ? new URL(status.public_url).origin : "";
   const panelOnHttp = !noHttps && window.location.protocol === "http:";
   const unavailable = noHttps || panelOnHttp;
-  // Under the kill switch the switch can still go off, which only takes access away.
-  const blocked = unavailable || (killed && !enabled);
-  const switchHelp = noHttps ? "oauth.noHttpsHelp" : panelOnHttp ? "oauth.httpPanelHelp"
-    : killed && !enabled ? "oauth.stoppedHelp" : "oauth.switchHelp";
+  // A switch that is on can always go off, which only takes access away.
+  const blocked = !enabled && (unavailable || killed);
+  const switchHelp = !blocked ? "oauth.switchHelp"
+    : noHttps ? "oauth.noHttpsHelp" : panelOnHttp ? "oauth.httpPanelHelp" : "oauth.stoppedHelp";
 
   return (
     <div className="phx-oauth" data-guide="window.keySettings#oauth-sign-in">

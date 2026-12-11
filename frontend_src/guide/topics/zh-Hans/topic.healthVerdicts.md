@@ -1,11 +1,11 @@
 ---
 { "id": "topic.healthVerdicts", "title": "发现的判断", "parent": "window.healthDetails", "order": 11, "keywords": ["判断", "审阅", "推翻"], "sectionKeywords": { "shown": ["需要处理", "可能正常", "无法判断", "严重程度", "理由", "共同原因"], "yours": ["推翻", "管理员判断", "标为"] } }
 ---
-[审阅](guide:topic.healthReview#verdicts)会为它判断的每个发现给出判断。[{{label:health.detailsTitle}}](guide:window.healthDetails#judgement)会显示这个判断，你也可以在那里推翻它。
+[审阅](guide:topic.healthReview#verdicts)会为它判断的每个发现给出判断。[{{label:health.detailsTitle}}](guide:window.healthDetails#judgement)会显示这个判断，您也可以在那里推翻它。
 
 ## 判断带来的变化 {#shown}
 
-如果审阅判断该发现确有问题，顶部一行会显示“{{label:health.verdictReal}}”。如果审阅改变了严重程度，你看到的就是审阅给出的严重程度。
+如果审阅判断该发现确有问题，顶部一行会显示“{{label:health.verdictReal}}”。如果审阅改变了严重程度，您看到的就是审阅给出的严重程度。
 
 判断为“{{label:health.verdictExpected}}”时，它会取代严重程度。判断为“{{label:health.verdictUnsure}}”时，它会显示在严重程度旁边。如果审阅给出了理由，“{{label:health.sectionWhy}}”部分会显示它。
 
@@ -17,8 +17,8 @@
 
 审阅从不判断安全发现。
 
-## 你的判断 {#yours}
+## 您的判断 {#yours}
 
-你的判断会为所有管理员取代审阅的判断，并在该发现存在期间一直有效。只要你的判断还在，之后的审阅都会跳过这个发现。
+您的判断会为所有管理员取代审阅的判断，并在该发现存在期间一直有效。只要您的判断还在，之后的审阅都会跳过这个发现。
 
 一个发现只保留一位管理员的判断，以最后设定的人为准。

@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "应用", "加载项", "保护模式", "Docker API", "AppArmor", "端口", "自定义集成", "取代", "WebSocket 命令", "中间件", "登录提供方", "已移除", "Marketplace", "HACS", "警报"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["撤销密钥", "删除登录", "删除令牌", "仅限本地", "开启保护", "修复", "移除受信任网络", "移到机密", "移除地址", "Pro"] } }
+{ "id": "topic.healthSecurity", "title": "安全检查", "parent": "workspace.health", "order": 12, "keywords": ["安全", "安全检查"], "sectionKeywords": { "checks": ["登录失败", "封禁", "多重身份验证", "管理员", "访问令牌", "新用户", "受信任网络", "受信任代理", "Webhook", "未加密 HTTP", "在线监控", "secrets.yaml", "YAML 中的密码", "直通模式", "OAuth", "应用", "加载项", "保护模式", "Docker API", "AppArmor", "端口", "自定义集成", "取代", "WebSocket 命令", "中间件", "登录提供方", "已移除", "Marketplace", "HACS", "警报"], "sign-in-places": ["位置", "国家", "网络所有者", "DB-IP", "新地点", "数据中心", "VPN", "Tailscale", "代理", "隧道", "转发头", "反向代理", "X-Forwarded-For", "忘记地点"], "repairs": ["吊销密钥", "撤销密钥", "删除登录", "删除令牌", "仅限本地", "开启保护", "修复", "移除受信任网络", "移到机密", "移除地址", "Pro"] } }
 ---
 开启[安全检查](guide:window.settingsHealth#security)后，每次扫描还会检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。智能体可以解释安全发现，但[审阅](guide:topic.healthReview#verdicts)从不对安全发现给出判断。
 
@@ -11,16 +11,16 @@
 - {{label:health.sectionSecrets}}：直接写在 YAML 文件中的密码、密钥和令牌，以及包含用户名和密码的网址。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 自身密钥和 OAuth 登录，以及没有到期日期的直通模式密钥。
 - {{label:health.sectionApps}}：关闭了保护模式或 AppArmor 的应用，以及能管理 Supervisor 和其他应用的应用。它还报告在家庭网络上开放、但不使用 Home Assistant 登录的应用端口。
-- {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
-- {{label:health.sectionNotices}}：Marketplace 已从其商店移除的集成、仪表板卡片和主题，以及 Home Assistant 关于你所用集成的警报。
+- {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录功能的代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
+- {{label:health.sectionNotices}}：Marketplace 已从其商店移除的集成、仪表盘卡片和主题，以及 Home Assistant 关于您所用集成的警报。
 
 {{label:health.sectionSignin}}还会检查壁挂面板、平板电脑，以及 MQTT 集成登录 Mosquitto 应用所用的账户。凡是以管理员身份，或以可从家庭网络外登录的用户身份登录的，都会报告。
 
-Webhook 发现会显示 Webhook ID，机密发现会按原样显示每一行。智能体和审查模型都看不到这些，只能看到行号和键名。
+Webhook 发现会显示 Webhook ID，机密发现会按原样显示每一行。智能体看不到 Webhook ID 和这些行，只能看到行号和键名。审阅不会收到任何安全发现。
 
 {{label:health.sectionExposure}}还会检查 `www` 文件夹，因为任何人无需登录就能下载其中的文件。它会报告其中的高风险文件，例如配置文件、数据库、备份和密钥。
 
-它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容链接到的文件，例如自动化保存的摄像头快照，每个文件夹一项发现。如果安装了 Spook，Phoenix 会把这些文件留给 Spook，它的修复显示在{{label:health.sectionRepairs}}中。
+它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容链接到的文件，例如自动化保存的摄像头快照，每个文件夹一项发现。如果安装了 Spook，Phoenix 会把这些文件留给 Spook，Spook 的修复项会显示在{{label:health.sectionRepairs}}中。
 
 如果整台机器重新启动过（例如停电后），“{{label:health.sectionAccess}}”中该次重启的条目会显示“{{label:health.runHostRestarted}}”。
 
@@ -30,7 +30,7 @@ Home Assistant 2026.12 及更高版本会记录长期访问令牌的每次使用
 
 如果地址没有指定固定版本，或使用普通 HTTP，即使家里没有人改动，代码也可能发生变化。这样的发现级别为{{label:health.severityMedium}}；地址通过 HTTPS 指定了固定版本的，级别为{{label:health.severityLow}}。发现中显示的地址不含任何用户名、密码或查询字符串。
 
-Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用的监控服务在两处都没有出现，请在有关在线监控的发现上选择 **{{label:health.ignore}}**。
+Phoenix 只在您的集成和配置文件中查找在线监控。如果您使用的监控服务在两处都没有出现，请在有关在线监控的发现上选择 **{{label:health.ignore}}**。
 
 ## 应用和自定义集成 {#apps}
 
@@ -38,9 +38,9 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 
 没有 Supervisor 的安装没有应用，因此扫描会跳过“{{label:health.sectionApps}}”。
 
-如果自定义集成取代了内置集成，这通常是你有意的选择。发现会链接到内置集成的页面，并说明两者是否有共同的代码所有者，让你判断它们是否属于同一个项目。
+如果自定义集成取代了内置集成，发现会链接到内置集成的页面。它还会说明两者是否有共同的代码负责人，让您判断它们是否属于同一个项目。
 
-只要取代它的集成还装着，Home Assistant 对内置集成的修复就不会到达你这里。要保留这个取代，请在[{{label:health.scopeTitle}}](guide:window.healthScope)中关闭它的开关。之后每次扫描都会跳过该集成及其包含的所有内容。
+只要取代它的集成还装着，Home Assistant 对内置集成的修复就不会到达您这里。要保留这个取代，请在[{{label:health.scopeTitle}}](guide:window.healthScope)中关闭它的开关。之后每次扫描都会跳过该集成及其包含的所有内容。
 
 作者不再维护某个存储库，或它违反商店规则时，商店会将其移除。它仍然装着，但不再获得修复，因此该发现列为“{{label:health.severityMedium}}”，并给出商店的理由。
 
@@ -52,13 +52,13 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 
 第一次扫描只学习每位用户从哪里登录而不报告，并把这些公网地址保存为该用户的常用登录地点。此后，来自任何其他公网地址的登录，Phoenix 会作为新地点报告一次，它也随之成为常用地点。
 
-如果你不认识某个新地点，请选择 **{{label:health.placesForgetPlace}}**。之后只要扫描发现有会话在使用它，Phoenix 就会再次报告。
+如果您不认识某个新地点，请选择 **{{label:health.placesForgetPlace}}**。下一次发现有会话使用该地址的扫描会再次报告它。
 
-开启[{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)后，每个公网地址都会显示所在国家和网络所有者。Phoenix 从不查询你家庭网络或 Tailscale 网络内部的地址。IP 地理位置数据由 [DB-IP](https://db-ip.com) 提供。
+开启[{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)后，每个公网地址都会显示所在国家和网络所有者。Phoenix 从不查询您家庭网络或 Tailscale 网络内部的地址。IP 地理位置数据由 [DB-IP](https://db-ip.com) 提供。
 
 新的登录地点，或从家庭网络外使用的令牌，在以下任一情况下列为“{{label:health.severityHigh}}”：
 
-- 它位于你家所在国家以外的国家，且没有任何常用登录地点位于该国家。
+- 它位于您家所在国家以外的国家，且没有任何常用登录地点位于该国家。
 - 它位于数据中心、云或 VPN 网络上，且没有任何常用登录地点使用该网络。
 
 两种情况都需要开启 [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)，因为它们使用 DB-IP 位置数据。
@@ -69,7 +69,7 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 
 ## 修复 {#repairs}
 
-部分安全发现带有修复，修复会等待你的批准：
+部分安全发现带有修复，修复会等待您的审批：
 
 - **{{label:health.revokeKey}}**：用于未使用的 Phoenix 访问密钥
 - **{{label:health.removeSignIn}}**：用于未使用的 OAuth 登录
@@ -79,11 +79,11 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 
 如果应用正在运行，**{{label:health.protectApp}}** 会重启它，因为 Supervisor 在应用启动时才应用保护模式。
 
-[Phoenix MCP Pro](guide:topic.pro) 新增了三项会更改你的 YAML 配置的修复：
+[Phoenix MCP Pro](guide:topic.pro) 新增了三项会更改您的 YAML 配置的修复：
 
 - **{{label:health.removeTrustedNetworks}}**：用于通过受信任网络登录
 - **{{label:health.moveToSecrets}}**：用于写在 YAML 文件中的密码或密钥
-- **{{label:health.removeAddress}}**：用于在你的 YAML 配置中从其他网站加载的代码
+- **{{label:health.removeAddress}}**：用于在您的 YAML 配置中从其他网站加载的代码
 
 在 Pro 中，**{{label:health.makeLocalOnly}}** 也适用于 `configuration.yaml` 所包含文件中的自动化。
 
@@ -91,6 +91,6 @@ Phoenix 只在你的集成和配置文件中查找在线监控。如果你使用
 
 修复运行前，Phoenix 会再次确认其发现仍然成立，如果不再成立，就跳过这次修复。
 
-Phoenix 从不为 Assist、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}实体使用的密钥提供修复。
+Phoenix 从不为语音助手、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}实体使用的密钥提供修复。
 
-没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建后无法更改。请改为创建一个带到期日期的新密钥，并把它交给使用旧密钥的客户端。然后撤销旧密钥。
+没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建后无法更改。请改为创建一个带到期日期的新密钥，并把它交给使用旧密钥的客户端。然后吊销旧密钥。

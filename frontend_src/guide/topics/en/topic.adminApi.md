@@ -18,14 +18,18 @@ While the kill switch is on, the admin API keeps working. Phoenix refuses only t
 
 - {{label:agentchat.title}} turns
 - Enabling OAuth sign-in for a key, opening a sign-in period, and reading or approving an app's sign-in request
-- [{{label:settings.healthLabel}} calls](guide:topic.adminApiHealth) that start or extend Health access, start a scan, check or fix findings, translate the review, or read update notes
-- Approving a waiting request, which also cancels it. Configuration recovery reviews are the exception.
+- [{{label:settings.healthLabel}} calls](guide:topic.adminApiHealth) that start or extend Health access, start a scan, check or fix findings, queue a restart, translate the review, or read update notes
+- Approving a waiting request, except a configuration recovery review
+
+When Phoenix refuses an approval this way, it also cancels the request.
 
 Related: [The administrator side](guide:topic.security#admin)
 
 ## Responses {#responses}
 
-A successful call answers `200` or `201` with a JSON body, or `204` with no body. Every response from Phoenix carries `X-Phoenix-Request-ID`. Phoenix writes it to Home Assistant's log at the info level, and to the audit entry of a change. Responses with a body add `Cache-Control: no-store`, except the {{label:agentchat.title}} stream, which sends `no-cache`.
+A successful call answers `200` or `201` with a JSON body, or `204` with no body.
+
+Every admin API response that Phoenix sends carries `X-Phoenix-Request-ID`. Phoenix writes it to Home Assistant's log at the info level, and to the audit entry of a change. Responses with a body add `Cache-Control: no-store`, except the {{label:agentchat.title}} stream, which sends `no-cache`.
 
 While logging is enabled and {{label:settings.logAllowedLabel}} is on, Phoenix records API changes in the audit log under the administrator who made them. Phoenix doesn't record reads, but it records approval decisions even while {{label:settings.logAllowedLabel}} is off.
 
@@ -50,24 +54,24 @@ When a call fails, Phoenix returns a status code and this body:
 |---|---|---|
 | `invalid_request` | 400 | The request is malformed or a value is out of range. |
 | `unauthorized` | 401 | Not signed in. Home Assistant normally answers first, as [Signing in](guide:#auth) describes. If Phoenix answers, `message_key` is `adminError.authRequired`. |
-| `forbidden` | 403 | Signed in, but not an administrator. |
+| `forbidden` | 403 | You're not an administrator, presets are disabled, or the access key no longer has the capability. |
 | `not_found` | 404 | The item doesn't exist. |
-| `conflict` | 409 | The item's current state doesn't allow this, such as a name already taken. |
+| `conflict` | 409 | The current state doesn't allow this, such as a name already taken or a disabled {{label:settings.healthLabel}}. |
 | `already_exists` | 409 | The item already exists. |
 | `stale_version` | 409 | Another change landed first. Read again and retry. |
 | `restore_unverified` | 409 | A restore was sent, but the result doesn't match. Check before retrying. |
-| `oauth_busy` | 404 | Too many sign-in requests from the app's address are already waiting. See [OAuth sign-in](guide:topic.adminApiKeys#oauth). |
-| `request_too_large` | 413 | The body is over 1 MiB. |
+| `oauth_busy` | 404 | Too many sign-in requests from the same IP address are already waiting. See [OAuth sign-in](guide:topic.adminApiKeys#oauth). |
+| `request_too_large` | 413 | The body is over its size limit. |
 | `internal_error` | 500 | Something failed inside Phoenix. |
-| `service_unavailable` | 503 | Phoenix is starting, or the feature is disabled. |
+| `service_unavailable` | 503 | Phoenix is starting, the kill switch is on, or something the call needs isn't available, such as a file Phoenix can't save. |
 
 ## Request bodies {#bodies}
 
-Send a JSON object of up to 1 MiB. An empty body counts as `{}`. Phoenix reads the body as JSON whatever the Content-Type says.
+Send a JSON object of up to 1 MiB. An {{label:agentchat.title}} turn can be larger, because [its images](guide:topic.adminApiChat#chat-images) have their own limits. An empty body counts as `{}`. Phoenix reads the body as JSON whatever the Content-Type says.
 
 | Problem | Status | `message_key` |
 |---|---|---|
-| Body over 1 MiB | 413 | `adminError.bodyTooLarge` |
+| Body over its size limit | 413 | `adminError.bodyTooLarge` |
 | Body can't be read, or hasn't finished arriving after 2 minutes | 400 | `adminError.bodyUnreadable` |
 | Not valid JSON | 400 | `adminError.badJson` |
 | JSON that isn't an object | 400 | `adminError.bodyNotObject` |
@@ -79,7 +83,7 @@ Most paged lists take `limit` and `offset`, both whole numbers of 0 or more. If 
 - A domain is lowercase letters, digits, and underscores, starting with a letter, such as `light`.
 - An entity ID is a domain, a dot, and lowercase letters, digits, and underscores, such as `light.kitchen`.
 - A device ID is Home Assistant's device registry ID.
-- Any ID is at most 255 characters and can't contain `<`, `>`, `"`, `'`, `&`, or `;`.
+- These IDs are at most 255 characters and can't contain `<`, `>`, `"`, `'`, `&`, or `;`.
 
 ## Permission states {#states}
 

@@ -9,7 +9,7 @@ Carries out simple commands, such as turning on a light, without your AI model. 
 
 If a decision provider is in use, it handles the commands sentence matching misses. Everything else goes to your AI model as usual.
 
-This doesn't apply to {{label:personas.home_companion.label}} keys, or to messages that aren't plain text.
+This doesn't apply to {{label:personas.home_companion.label}} keys, to Health mode chats, or to messages that aren't plain text.
 
 Related: [{{label:routing.providerSection}}](guide:window.settingsProviders#decision-provider), [How a command is routed](guide:topic.commandRouting)
 
@@ -35,7 +35,7 @@ Related: [Long messages](guide:window.agentChat#memory-warning)
 
 ## {{label:settings.agentcliStepsLabel}} {#chat-steps}
 
-The maximum tool steps the model can take for one message: 3 to 100 (default 20). Steps spent fixing a malformed tool call count too.
+The maximum tool steps the model can take for one message: 3 to 100 (default 20). Steps spent fixing a malformed tool call count too. In {{label:agentchat.title}}, the count starts again after you approve or reject a request.
 
 At the limit, {{label:agentchat.title}} asks whether to continue. The {{label:settings.voiceCard}} and {{label:settings.aiTaskCard}} use the same limit but stop without asking.
 

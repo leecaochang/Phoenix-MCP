@@ -7,13 +7,13 @@
 
 ## 啟用記錄 {#recording}
 
-在你於[{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log)中啟用 **{{label:conversations.enable}}** 之前，日誌是空的。選擇工具列上的 **{{label:logs.logSettings}}** 可在日誌上方開啟該視窗。記錄預設為關閉。
+在您於[{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log)中啟用 **{{label:conversations.enable}}** 之前，日誌是空的。選擇工具列上的 **{{label:logs.logSettings}}** 可在日誌上方開啟該視窗。記錄功能預設為關閉。
 
 ## 清單 {#list}
 
 每一列顯示最先詢問的內容、結果、來源，以及它包含多少輪次、工具呼叫和變更。選擇一列，即可在[{{label:workspace.logDetails}}](guide:window.logDetails)中閱讀它。
 
-顯示工具名稱而不是提示的列，是來自 MCP 用戶端、Assist 或 Home Companion 的工具呼叫。這些用戶端不會傳送使用者說的話。
+顯示工具名稱而不是提示詞的列，是來自 MCP 用戶端、助理或 {{label:personas.home_companion.label}} 的工具呼叫。這些用戶端不會傳送使用者說的話。
 
 {{label:conversations.source.health}}列顯示向模型提問的檢查步驟，例如{{label:conversations.healthStep.summary}}。在{{label:workspace.logDetails}}中開啟該列，可查看 Phoenix 傳送給模型的內容。
 
@@ -21,9 +21,9 @@
 
 ## {{label:logs.filters}} {#filters}
 
-依來源、結果和日期縮小清單範圍。搜尋會尋找任何已記錄文字：說過的話、工具名稱和參數以及結果。對話中任意位置符合，都會顯示整個對話。
+依來源、結果和日期縮小清單範圍。搜尋會查看說過的話、工具名稱和參數，以及 AI 收到的結果。對話中任何位置符合，都會顯示整個對話。
 
-隱藏篩選會停止套用它們，直到你再次顯示。
+隱藏篩選會停止套用它們，直到您再次顯示。
 
 ## 即時更新 {#updates}
 
@@ -31,4 +31,4 @@
 
 ## {{label:conversations.clear}} {#clear}
 
-刪除所有已記錄的對話，包括被篩選隱藏的對話。Phoenix 會先請你確認，刪除後無法復原。稽核日誌會記錄此操作。進行中的對話會停止記錄，現有備份仍保留其副本。
+刪除所有已記錄的對話，包括被篩選隱藏的對話。Phoenix 會先請您確認，刪除後無法復原。稽核日誌會記錄此操作。進行中的對話會停止記錄，現有備份仍保留其副本。

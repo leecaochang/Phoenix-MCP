@@ -21,7 +21,7 @@ Phoenix MCP는 Home Assistant용 다른 MCP 서버와 다르게 작동합니다.
 - OAuth 로그인 또는 액세스 키로 앱을 연결하세요. Phoenix가 Claude Code, Codex, Cursor 등에 맞는 정확한 설정 명령을 보여 줍니다.
 - 결정 제공업체를 사용하면 클라우드 또는 로컬 모델이 간단한 명령을 실행하므로 주 AI 모델을 덜 사용합니다.
 - Home Assistant 자체의 음성 에이전트, 데이터 생성, 이미지 생성, Assist 도구 제공업체, 결정 제공업체 기능과 연동하여 원하는 모델로 Phoenix의 전체 보안 프레임워크를 활용하세요.
-- AI 모델의 도움으로 Home Assistant 상태를 종합적으로 점검하면, Phoenix가 직접 또는 에이전트를 통해 수리를 관리하도록 안내합니다.
+- AI 모델의 도움으로 Home Assistant 상태를 종합적으로 점검하면, Phoenix가 문제를 직접 또는 에이전트를 통해 해결하도록 안내합니다.
 
 Phoenix MCP는 Home Assistant 안에서 완전히 실행되며 배포할 별도 서비스가 없습니다. 27개의 API 제공업체를 지원하며, Ollama, llama.cpp, vLLM 같은 로컬 서버도 포함됩니다. 패널은 16개 언어로 제공됩니다.
 
@@ -41,7 +41,7 @@ Phoenix MCP는 Home Assistant 안에서 완전히 실행되며 배포할 별도 
 
 **Agent Chat**은 Home Assistant 어디에서나 사용할 수 있습니다. 여기서는 카드를 만든 다음 변경하기 전에 승인을 기다립니다.
 
-![상태 점검은 시스템의 문제를 검사하고 수리를 도와줍니다](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-health.png)
+![상태 점검은 시스템의 문제를 스캔하고 해결을 도와줍니다](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-health.png)
 
 **상태 점검**은 로컬 또는 클라우드 AI 모델에 설치 내용을 검토하고 개선 사항을 제안하도록 요청합니다.
 
@@ -63,7 +63,7 @@ Phoenix MCP는 Home Assistant 안에서 완전히 실행되며 배포할 별도 
 
 또는 직접 설치하세요.
 
-1. **설정 > 마켓플레이스**로 이동하여 **둘러보기**를 선택하고 `Phoenix MCP`를 검색합니다.
+1. **설정 > Marketplace**로 이동하여 **둘러보기**를 선택하고 `Phoenix MCP`를 검색합니다.
 2. Phoenix MCP를 열고 **설치**를 선택합니다. Home Assistant를 다시 시작하라는 요청이 있을 때만 다시 시작하세요.
 
 **수동 설치**
@@ -73,9 +73,9 @@ Phoenix MCP는 Home Assistant 안에서 완전히 실행되며 배포할 별도 
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro는 또 하나의 에디션으로, [GitHub 링크](https://github.com/leecaochang/Phoenix-MCP-Pro)로 마켓플레이스에 추가합니다. YAML 구성, 파일, ESPHome 기기 파일 변경처럼 마켓플레이스에서 허용하지 않는 기능과 더 많은 상태 점검 수리 항목을 추가합니다. Pro 기능을 포함한 페르소나를 사용하는 키는 해당 기능을 확인으로 받고, 그 밖의 모든 Pro 기능은 접근 거부로 시작합니다.
+Phoenix MCP Pro는 또 하나의 에디션으로, [GitHub 링크](https://github.com/leecaochang/Phoenix-MCP-Pro)로 Marketplace에 추가합니다. YAML 구성, 파일, ESPHome 기기 파일 변경처럼 Marketplace에서 허용하지 않는 기능과 더 많은 상태 점검 수정을 추가합니다. Pro 기능을 포함한 페르소나를 사용하는 키는 해당 기능을 확인으로 받고, 그 밖의 모든 Pro 기능은 접근 거부로 시작합니다.
 
-Pro는 이 에디션을 대체하며, 액세스 키와 설정은 그대로 유지됩니다. 전환하는 방법과 되돌리는 방법은 가이드의 **Phoenix MCP Pro** 페이지에서 설명합니다.
+Pro는 이 에디션을 대체합니다. 전환하면 액세스 키가 철회되고, AI 제공업체 계정이 제거되며, 일부 설정이 지워집니다. 가드레일, 기타 설정, 로그, 변경 내역은 유지됩니다. 전환하는 방법과 되돌리는 방법은 가이드의 **Phoenix MCP Pro** 페이지에서 설명합니다.
 <!-- ha-marketplace:exclude-end -->
 
 ## 시작하기

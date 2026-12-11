@@ -57,7 +57,7 @@ import {
   notifyAgentChatReviewDecided,
 } from "../utils/agentchat_review";
 import type { AgentCliInstance, AccessKeyRecord } from "../types";
-import { setFormatLocale } from "../i18n";
+import { setFormatLocale, t } from "../i18n";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -1414,6 +1414,20 @@ describe("AgentCliWindow streaming", () => {
     const image = screen.getByRole("img", { name: "Image returned by get_entity_image" });
     expect(image).toHaveAttribute("src", "data:image/jpeg;base64,aW1hZ2U=");
     expect(image.closest("figure")).toHaveClass("agentcli-tool-image");
+  });
+
+  it("names an action a guardrail held by what it is, not by Phoenix's internal tool", async () => {
+    agentCliChat.mockImplementation(async (_body, onEvent: (n: string, p: unknown) => void) => {
+      onEvent("approval_required", { approval_id: "ap1", tool_name: "call_service_rule_approved", review_url: "/x" });
+      onEvent("done", { stop_reason: "end_turn" });
+    });
+    render(<AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000} initialAccessKeyId="t1" onClose={() => {}} />);
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    const textarea = screen.getByPlaceholderText(/Message Agent Chat/i);
+    fireEvent.change(textarea, { target: { value: "unlock the door" } });
+    fireEvent.keyDown(textarea, { key: "Enter" });
+    expect(await screen.findByText(t("common.ruleGatedAction"))).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("call_service_rule_approved");
   });
 
   it("offers Review but no Approve for a request that asks for a typed value", async () => {

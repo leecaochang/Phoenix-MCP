@@ -553,6 +553,10 @@
   transform: translateX(-50%);
   z-index: var(--phx-z-toast);
   max-width: min(520px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
 }
 .phx-toast {

@@ -11,7 +11,7 @@
 
 Phoenix MCP toimii eri tavalla kuin muut Home Assistant -järjestelmän MCP-palvelimet. Täyden käyttöoikeuden sijaan se aloittaa ilman mitään oikeuksia. Luot käyttöavaimen jokaista tehtävää varten, ja avain yltää vain valitsemiisi työkaluihin ja entiteetteihin. Agentin kannalta entiteetti, johon se ei pääse, näyttää samalta kuin entiteetti, jota ei ole olemassa.
 
-Suojakaiteet voivat tehdä entiteetistä, laitteesta, alueesta tai integraatiosta vahvistusta vaativan, vain luku -tilaisen tai kaikilta agenteilta piilotetun riippumatta siitä, mitä käyttöavain sallii. Agentit eivät koskaan tarvitse pitkäaikaista käyttötunnusta (LLAT), joka antaisi niille täydet oikeudet tiliisi.
+Suojakaiteet voivat tehdä entiteetistä, laitteesta, huoneesta tai integraatiosta vahvistusta vaativan, vain luku -tilaisen tai kaikilta agenteilta piilotetun riippumatta siitä, mitä käyttöavain sallii. Agentit eivät koskaan tarvitse pitkäaikaista käyttötunnusta (LLAT), joka antaisi niille täydet oikeudet tiliisi.
 
 - Muutokset voi esikatsella ja hyväksyä ensin, ja useimmat voi perua.
 - Suunniteltu minimoimaan työkalukutsut, jotta monimutkaiset kyselyt valmistuvat nopeammin.
@@ -63,7 +63,7 @@ Valitse tämä painike avataksesi Phoenix MCP:n Home Assistant -järjestelmäss�
 
 Tai asenna se itse.
 
-1. Avaa **Asetukset > Markkinapaikka**, valitse **Selaa** ja hae `Phoenix MCP`.
+1. Avaa **Asetukset > Marketplace**, valitse **Selaa** ja hae `Phoenix MCP`.
 2. Avaa Phoenix MCP ja valitse **Asenna**. Käynnistä Home Assistant uudelleen vain, jos sitä pyydetään.
 
 **Manuaalinen asennus**
@@ -73,9 +73,9 @@ Tai asenna se itse.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro on toinen painos, jonka lisäät Markkinapaikkaan [sen GitHub-linkistä](https://github.com/leecaochang/Phoenix-MCP-Pro). Se lisää sen, mitä Markkinapaikka ei salli, kuten YAML-konfiguraation, tiedostojen ja ESPHome-laitetiedostojen muuttamisen, sekä lisää korjauksia Kuntotarkastukseen. Avaimet, joiden personaan Pro-ominaisuudet kuuluvat, saavat ne Vahvista-tilassa, ja jokainen muu Pro-ominaisuus on aluksi Kiellä-tilassa.
+Phoenix MCP Pro on toinen painos, jonka lisäät Marketplaceen [sen GitHub-linkistä](https://github.com/leecaochang/Phoenix-MCP-Pro). Se lisää sen, mitä Marketplace ei salli, kuten YAML-konfiguraation, tiedostojen ja ESPHome-laitetiedostojen muuttamisen, sekä lisää ratkaisuja Kuntotarkastukseen. Avaimet, joiden personaan Pro-ominaisuudet kuuluvat, saavat ne Vahvista-tilassa, ja jokainen muu Pro-ominaisuus on aluksi Kiellä-tilassa.
 
-Pro korvaa tämän painoksen, ja käyttöavaimesi ja asetuksesi säilyvät. Oppaan **Phoenix MCP Pro** -sivu kertoo, miten vaihdat ja miten palaat takaisin.
+Pro korvaa tämän painoksen. Vaihtaminen mitätöi käyttöavaimesi, poistaa tekoälypalveluntarjoajien tilisi ja tyhjentää osan asetuksista. Suojakaiteet, muut asetukset, lokit ja muutoshistoria säilyvät. Oppaan **Phoenix MCP Pro** -sivu kertoo, miten vaihdat ja miten palaat takaisin.
 <!-- ha-marketplace:exclude-end -->
 
 ## Aloittaminen
@@ -84,7 +84,7 @@ Valitse asennuksen jälkeen tämä painike lisätäksesi Phoenix MCP:n Home Assi
 
 [![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
 
-Tai siirry kohtaan **Asetukset > Laitteet ja palvelut > Lisää integraatio** ja etsi **Phoenix MCP**. Viimeistele yksivaiheinen käyttöönotto, avaa sitten **Phoenix MCP** -paneeli sivupalkista ja valitse **Määritä agentti**. Ohjattu toiminto opastaa sinut käyttöavaimen luomisessa, sen oikeuksien valinnassa sekä Agent Chatin tai ulkoisen sovelluksen yhdistämisessä.
+Tai siirry kohtaan **Asetukset > Laitteet & palvelut > Lisää integraatio** ja etsi **Phoenix MCP**. Viimeistele yksivaiheinen käyttöönotto, avaa sitten **Phoenix MCP** -paneeli sivupalkista ja valitse **Määritä agentti**. Ohjattu toiminto opastaa sinut käyttöavaimen luomisessa, sen oikeuksien valinnassa sekä Agent Chatin tai ulkoisen sovelluksen yhdistämisessä.
 
 ## Ongelmat ja palaute
 

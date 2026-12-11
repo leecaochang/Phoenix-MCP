@@ -30,20 +30,20 @@
         "name": "Número de denegaciones"
       },
       "rate_limit_hits": {
-        "name": "Límite de velocidad alcanzado"
+        "name": "Veces que se alcanzó el límite de velocidad"
       },
       "last_access": {
         "name": "Último acceso"
       },
       "expires_in": {
-        "name": "Caduca en"
+        "name": "Expira en"
       }
     }
   },
   "issues": {
     "marketplace_owns_folder": {
       "title": "La próxima actualización del Marketplace reemplazaría Phoenix MCP Pro",
-      "description": "El Marketplace todavía muestra Phoenix MCP (la edición Marketplace) como instalado. Para conservar Phoenix MCP Pro, elimina la integración Phoenix MCP en Configuración > Dispositivos y servicios y después desinstala Phoenix MCP en el Marketplace. Añade el repositorio de Phoenix MCP Pro, instálalo, reinicia Home Assistant y vuelve a añadir la integración. Al eliminar la integración se revocan tus claves de acceso y se quitan tus cuentas de IA. Las barreras de protección, los ajustes y el historial se conservan."
+      "description": "El Marketplace todavía muestra Phoenix MCP (la edición Marketplace) como instalado. Para conservar Phoenix MCP Pro, elimina la integración Phoenix MCP en Configuración > Dispositivos y servicios y después desinstala Phoenix MCP en el Marketplace. Añade el repositorio de Phoenix MCP Pro, instálalo, reinicia Home Assistant y vuelve a añadir la integración. Al eliminar la integración se revocan tus claves de acceso y se quitan tus cuentas de proveedores de IA. También se borran los ajustes de la revisión de salud, el agente de voz, Assist, las tareas de IA y el proveedor de decisiones. Las barreras de protección, los demás ajustes y el historial se conservan."
     }
   }
 }

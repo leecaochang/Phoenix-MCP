@@ -1,9 +1,9 @@
 ---
-{ "id": "topic.adminApiSettings", "title": "设置与系统端点", "parent": "topic.adminApi", "order": 50, "keywords": ["设置", "配置", "系统", "清除", "重置", "信息", "版本", "目录", "翻译"], "sectionKeywords": { "settings": ["PATCH", "设置对象"], "settings-read": ["计算字段", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["校验", "副作用"], "writable-settings": ["默认", "范围", "钳制", "kill_switch", "rule_buttons_enabled"], "api-only": ["shadow", "工具审核", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["删除全部", "恢复出厂设置", "WIPE", "wipe_core", "wipe_providers", "wipe_rules"], "confirmations": ["确认", "确认字段"], "info": ["版本", "工具数量", "home_companion_reach"], "catalog": ["语言", "区域设置", "字符串", "翻译"], "audit": ["请求日志", "审计日志", "筛选"], "conversations": ["对话日志", "转录", "历史"], "voice-pipeline": ["Assist 管道", "语音助手", "首选助手"], "ai-task": ["AI 任务", "数据生成", "图像生成", "默认实体", "image_preferred"], "routing": ["命令路由", "识别", "预览", "统计", "请求预算", "决策提供商"] } }
+{ "id": "topic.adminApiSettings", "title": "设置与系统端点", "parent": "topic.adminApi", "order": 50, "keywords": ["设置", "配置", "系统", "清除", "重置", "信息", "版本", "目录", "翻译"], "sectionKeywords": { "settings": ["PATCH", "设置对象"], "settings-read": ["计算字段", "tool_routing_qualified_languages", "esphome_builder"], "settings-change": ["验证", "校验", "副作用"], "writable-settings": ["默认", "范围", "钳制", "kill_switch", "rule_buttons_enabled"], "api-only": ["shadow", "工具审核", "observe", "advise", "local_shadow", "hybrid", "command_routing_languages", "command_routing_timeout_ms", "decision_shadow_enabled"], "wipe": ["删除全部", "恢复出厂设置", "WIPE", "wipe_core", "wipe_providers", "wipe_rules"], "confirmations": ["确认", "确认字段"], "info": ["版本", "工具数量", "home_companion_reach"], "catalog": ["语言", "区域设置", "字符串", "翻译"], "audit": ["请求日志", "审计日志", "筛选"], "conversations": ["对话日志", "转录", "历史"], "voice-pipeline": ["Assist 管道", "语音助手", "首选助手"], "ai-task": ["AI 任务", "数据生成", "图像生成", "默认实体", "image_preferred"], "routing": ["命令路由", "识别", "预览", "统计", "请求预算", "决策提供商"] } }
 ---
 使用这些端点读取和更改 Phoenix 的全局设置、清除其数据，以及读取其日志、版本和路由计数。每个端点都遵循[管理 API](guide:topic.adminApi)概述中的规则。
 
-相关：[错误](guide:topic.adminApi#errors)、[AI 提供商账户端点](guide:topic.adminApiProviders)、[Agent Chat 端点](guide:topic.adminApiChat)
+相关：[错误](guide:topic.adminApi#errors)、[AI 提供商账户端点](guide:topic.adminApiProviders)、[{{label:agentchat.title}} 端点](guide:topic.adminApiChat)
 
 ## 设置 {#settings}
 
@@ -34,13 +34,13 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 
 接受的更改会产生这些效果：
 
-- Phoenix 会取消正在进行的决策工作，并丢弃尚未使用的路由结果。仍在等待审批的路由命令在你批准时会失败。
-- 启用 `access_key_presets_enabled` 会给每个没有预设的密钥一个“默认”预设。
+- Phoenix 会取消正在进行的决策工作，并丢弃尚未使用的路由结果。仍在等待审批的路由命令在您批准时会失败。
+- 启用 `access_key_presets_enabled` 会给每个没有预设的密钥一个名为“Default preset”的预设。
 - 开启 `kill_switch` 会丢弃开放中的 OAuth 登录时段和等待批准的登录。已批准的登录会保留并暂停。
-- 开启 `kill_switch` 还会取消正在运行的健康扫描，并结束所有健康检查访问。
+- 开启 `kill_switch` 还会取消正在运行的健康扫描，并结束所有健康访问。
 - 关闭 `kill_switch` 会重新打开智能体路由。
-- `kill_switch` 开启时，{{label:settings.voiceCard}}只回复自己不可用，{{label:settings.aiTaskCard}}实体不可用，{{label:settings.assistCard}}不提供任何工具。
-- 更改 `voice_agent_`、`ai_task_` 或 `ai_image_` 设置会立即应用到该功能。更改 `decision_provider_id` 还会应用到 {{label:settings.aiTaskCard}}。
+- `kill_switch` 开启时，{{label:settings.voiceCard}}只回复自己不可用，{{label:settings.assistCard}}不提供任何工具。{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:settings.aiDecisionsHeading}}实体不可用。
+- 更改 `voice_agent_`、`ai_task_` 或 `ai_image_` 设置会立即应用到该功能。更改 `decision_provider_id` 还会应用到{{label:settings.aiDecisionsHeading}}。
 - `rule_buttons_enabled` 和 `agentcli_global` 会在页面下次完整加载时生效。
 
 审计日志会记录更改，包含每个已更改设置的旧值和新值。响应与读取相同。如果{{label:settings.voiceCard}}不再完全设置好，但 Home Assistant 保留了 Phoenix 的助手，响应会添加 `voice_agent_pipeline_kept: true`。它是唯一助手或删除失败时，Home Assistant 会保留它。
@@ -51,10 +51,10 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | 400 | `invalid_request` | `adminError.booleanRequired` | 某个布尔设置收到了其他类型。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.valueAllowed` | `audit_flush_interval`、`audit_log_maxlen`，或某个风格、详细级别或路由模式设置的值不被允许。`message_params` 包含 `field` 和 `values`。 |
 | 400 | `invalid_request` | `adminError.integerRequired` | `audit_flush_interval`、`audit_log_maxlen`、`agentcli_memory_chars`、`agentcli_max_iterations` 或 `provider_catalog_refresh_hours` 无法读作整数。`message_params` 包含 `field`。 |
-| 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` 不是列表、重复了某种语言，或指定了已安装的 Assist 语言、`zh-Hans` 和 `zh-Hant` 以外的语言。 |
-| 400 | `invalid_request` | `adminError.conversationLimitInvalid` | 对话日志限制、`command_routing_timeout_ms`、`decision_timeout_ms` 或 `decision_request_budget` 不是 JSON 整数或超出范围。`message_params` 包含 `field`、`min` 和 `max`。 |
+| 400 | `invalid_request` | `adminError.routingLanguagesInvalid` | `command_routing_languages` 不是列表、重复了某种语言，或指定了已安装的语音助手语言、`zh-Hans` 和 `zh-Hant` 以外的语言。 |
+| 400 | `invalid_request` | `adminError.conversationLimitInvalid` | {{label:conversations.title}}限制、`command_routing_timeout_ms`、`decision_timeout_ms` 或 `decision_request_budget` 不是 JSON 整数或超出范围。`message_params` 包含 `field`、`min` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.accessKeyIdOrNull` | `assist_bound_access_key_id` 不是字符串或 `null`。`message_params` 包含 `field`。 |
-| 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | 某个访问密钥设置指定的不是活动密钥。`message_params` 包含 `field`。 |
+| 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | 某个访问密钥设置指定的不是活动密钥。 |
 | 400 | `invalid_request` | `adminError.stringOrNull` | 其他访问密钥设置，或某个提供商、决策账户或模型设置，不是字符串或 `null`。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.configuredProviderRequired` | 某个提供商设置指定的账户不存在。`message_params` 包含 `field`。 |
 | 400 | `invalid_request` | `adminError.imageProviderRequired` | `ai_image_provider_id` 指定的账户类型不是 `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 或 `qwen`，或其端点没有图像 API。 |
@@ -82,11 +82,12 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 | `conversation_log_max_entries` | integer，1 到 2000 | 100 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-entries)。 |
 | `conversation_log_max_days` | integer，1 到 365 | 7 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-days)。 |
 | `conversation_log_max_mb` | integer，1 到 250（十进制 MB） | 25 | 拒绝。需要 JSON 整数。参见[{{label:workspace.logs}}](guide:window.settingsLogs#conversation-size)。 |
+| `debug_capture_all` | boolean | `false` | 仅限 [Phoenix MCP Pro](guide:topic.pro)。参见[{{label:workspace.logs}}](guide:window.settingsLogs#debug-capture-all)。 |
 | `rule_buttons_enabled` | boolean | `false` | 在页面下次完整加载时生效。参见[{{label:workspace.general}}](guide:window.settingsGeneral#inject)。 |
 | `hide_empty_my_workspace` | boolean | `false` | 参见[{{label:workspace.general}}](guide:window.settingsGeneral#hide-empty-my)。 |
-| `access_key_presets_enabled` | boolean | `false` | 启用会给每个没有预设的密钥一个“默认”预设。参见[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
+| `access_key_presets_enabled` | boolean | `false` | 启用会给每个没有预设的密钥一个名为“Default preset”的预设。参见[{{label:workspace.general}}](guide:window.settingsGeneral#presets)。 |
 | `agentcli_global` | boolean | `true` | 在页面下次完整加载时生效。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-global)。 |
-| `health_enabled` | boolean | `true` | 禁用它会结束每位管理员的健康检查访问，并停止正在运行的扫描。参见[健康检查端点](guide:topic.adminApiHealth)。 |
+| `health_enabled` | boolean | `true` | 禁用它会结束每位管理员的健康访问，并停止正在运行的扫描。参见[健康检查端点](guide:topic.adminApiHealth)。 |
 | `agentcli_memory_chars` | integer，0 到 960000 | 200000 | 钳制。接受数字字符串。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-memory)。 |
 | `agentcli_max_iterations` | integer，3 到 100 | 20 | 钳制。接受数字字符串。参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-steps)。 |
 | `agentcli_conversation_style` | `direct`、`warm`、`calm_guide`、`lively`、`technical`、`explanatory`、`sarcastic`、`caveman`、`pirate`、`butler`、`shakespearean`、`drama_queen`、`grumpy_teenager`、`nature_documentary`、`starship_computer` 或 `noir_detective` | `direct` | 参见[{{label:settings.agentcliCard}}](guide:window.settingsChat#chat-style)。 |
@@ -135,7 +136,7 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 - `agentcli_routing_mode` 的 `local` 和 `hybrid`：面板都显示为启用。`hybrid` 需要决策账户。
 - `voice_agent_routing_mode` 的 `local_shadow`、`local` 和 `hybrid`。使用决策账户时，面板设置的 `auto` 值按 `hybrid` 工作；否则按 `local` 工作。
 - `agentcli_routing_shadow_enabled`：在聊天路由关闭时，运行 {{label:agentchat.title}} 命令识别但不据此执行操作。任何把任一路由模式设为 `off` 或 `auto` 的 `PATCH` 都会禁用它。
-- `command_routing_languages`：用于 `local_shadow`、`local`、`hybrid` 和后台观察的语言，来自已安装的 Assist 句子语言加上 `zh-Hans` 和 `zh-Hant`。`auto` 则使用每个已安装的 Assist 语言。
+- `command_routing_languages`：用于 `local_shadow`、`local`、`hybrid` 和后台观察的语言，来自已安装的语音助手句子语言加上 `zh-Hans` 和 `zh-Hant`。`auto` 则使用每个已安装的语音助手语言。
 - `command_routing_timeout_ms`：本地识别可以花费的时间，以毫秒为单位。
 - `decision_shadow_enabled`：把识别遗漏的{{label:settings.voiceCard}}命令发送给决策提供商，仅作为观察，在 `voice_agent_routing_mode` 为 `local` 或 `local_shadow` 时生效。任一路由模式设为 `off` 或 `auto` 会禁用它。
 
@@ -170,19 +171,19 @@ DELETE /api/phoenix-mcp/admin/wipe
 
 `wipe_core` 会清除：
 
-- 访问密钥、已归档密钥、实体提示，以及所有重置为默认值的设置。
+- 访问密钥、已归档密钥、实体提示，以及每项设置（都会恢复为默认值）。
 - 所有 OAuth 登录，以及开放中的登录时段和等待批准的登录。
-- 待处理审批。Phoenix 会消除其通知并报告它们已解决。
-- 审计日志、对话日志、版本历史，以及{{label:attention.title}}列出的结果未知的智能体写入。
+- 所有审批，无论待处理还是已结束。Phoenix 会消除待处理审批的通知，并报告它们已解决。
+- 审计日志、{{label:conversations.title}}、版本历史，以及{{label:attention.title}}列出的结果未知的智能体写入。
 - 路由统计、决策请求计数、卡片目录缓存和路由澄清。
 - 速率限制计数、请求计数和通知标记。
-- 每个密钥的传感器和过期计时器。Phoenix 还会恢复智能体限时更改的集成日志级别。
-- {{label:settings.healthLabel}}数据：报告、设置、排除项、已忽略的发现、判断、健康检查访问和{{label:health.placesTitle}}。正在运行的扫描会停止。
-- Phoenix Assist 管道。
+- 每个密钥的传感器和过期计时器。智能体限时更改的集成日志级别也会恢复为原先的级别。
+- {{label:settings.healthLabel}}数据：报告、设置、排除项、已忽略的发现、判断、健康访问和{{label:health.placesTitle}}。正在运行的扫描会停止。
+- Phoenix 的语音助手管道，除非它是 Home Assistant 唯一的管道。
 
-之后，Phoenix 会应用恢复的默认值，例如应用到{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它添加到 Home Assistant 页面的内容。如果智能体路由已关闭，它会打开它们。
+之后，Phoenix 会应用重置后的默认值，例如应用到{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它添加到 Home Assistant 页面的内容。如果智能体路由已关闭，Phoenix 会打开它们。
 
-`wipe_providers` 会清除每个对话账户和决策账户及其 API 密钥。它还会清除使用它们的设置。即{{label:settings.voiceCard}}和 {{label:settings.aiTaskCard}}的提供商与模型，以及正在使用的决策账户及其默认值。影子观察、工具审核和每个 `hybrid` 模式也会禁用。
+`wipe_providers` 会清除每个对话账户和决策账户及其 API 密钥。它还会清除使用它们的设置，即{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和{{label:settings.aiImageCard}}的提供商与模型，以及正在使用的决策账户及其默认值。{{label:settings.aiDecisionsHeading}}、影子观察、工具审核和每个 `hybrid` 模式也会禁用。
 
 `wipe_rules` 会删除每条护栏。初始护栏不会恢复，因此之后不会有任何护栏适用。它还会修复 Phoenix 无法读取的护栏文件。
 
@@ -207,7 +208,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 | 路由 | 正文 |
 |---|---|
 | [清除数据](guide:#wipe) | `{"confirm": "WIPE"}` 加上可选的范围标志 |
-| [清除对话日志](guide:#clear-conversations) | 完全为 `{"confirm": true}` |
+| [清除{{label:conversations.title}}](guide:#clear-conversations) | 完全为 `{"confirm": true}` |
 | [重置路由统计](guide:#reset-statistics) | 完全为 `{"surface": "voice", "confirm": true}`，或 `"chat"`、`"ai_task"` |
 
 ## 版本和工具 {#info}
@@ -223,8 +224,8 @@ GET    /api/phoenix-mcp/admin/info
 | `version` | Phoenix 的版本。 |
 | `min_ha_version` | Phoenix 支持的最旧 Home Assistant 版本。 |
 | `edition` | `marketplace` 或 `pro`：正在运行的发行版。 |
-| `github_url` | 正在运行的发行版的仓库 URL。 |
-| `marketplace_url`、`pro_url` | `marketplace` 和 `pro` 发行版的仓库 URL。 |
+| `github_url` | 正在运行的发行版的存储库 URL。 |
+| `marketplace_url`、`pro_url` | `marketplace` 和 `pro` 发行版的存储库 URL。 |
 | `tool_count` | `total`、`native` 和 `additional`，按完整工具目录计数，与启用了哪些功能无关。 |
 | `home_companion_reach` | {{label:personas.home_companion.label}} 密钥的 `control_domains`、`read_domains` 和 `sensor_classes`。 |
 
@@ -248,7 +249,7 @@ GET    /api/phoenix-mcp/admin/catalog/{language}
 GET    /api/phoenix-mcp/admin/audit
 ```
 
-分页读取智能体请求日志，最新的在前。
+分页读取审计日志，最新的在前。它包含智能体请求、审批决定和管理员更改。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -278,7 +279,7 @@ GET    /api/phoenix-mcp/admin/audit
 
 相关：[{{label:shell.tabAudit}}](guide:window.auditLog)、[日志记录](guide:topic.logRecords)
 
-## 对话日志 {#conversations}
+## {{label:conversations.title}} {#conversations}
 
 ```
 GET    /api/phoenix-mcp/admin/conversations
@@ -288,7 +289,7 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 
 读取和清除已记录的对话。使用 `conversation_log_enabled` 启用记录。
 
-相关：[对话日志](guide:window.conversationLog)
+相关：[{{label:conversations.title}}](guide:window.conversationLog)
 
 ### 列出对话 {#list-conversations}
 
@@ -299,7 +300,7 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 | `limit` | integer | 默认 25，最多 100。 |
 | `offset` | integer | 参见[请求体](guide:topic.adminApi#bodies)。 |
 | `search` | string | 匹配已记录内容，不区分大小写。Phoenix 只使用前 512 个字符。 |
-| `source` | string | `mcp`、`agentcli`、`assist`、`voice`、`ai_task`、`ai_image` 或 `home_companion`。Phoenix 只使用前 64 个字符。 |
+| `source` | string | `mcp`、`agentcli`、`assist`、`voice`、`ai_task`、`ai_image`、`home_companion` 或 `health`。Phoenix 只使用前 64 个字符。 |
 | `outcome` | string | 一个状态值，例如 `completed`、`failed`、`denied`、`pending_approval`、`cancelled`、`interrupted`、`unknown` 或 `running`。`failed` 和 `denied` 也匹配结果混合的轮次。Phoenix 只使用前 64 个字符。 |
 | `since` | string | ISO 时间。没有时区的时间按本地时间计算。 |
 | `grouped` | string | 为分组行设为 `true`。 |
@@ -307,9 +308,9 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 
 响应包含 `entries`、`total`、`enabled`、`available`、`bytes` 和 `max_bytes`。条目最新的在前。
 
-每个条目有 `id`、`source`、`started_at`、`updated_at`、`finished_at`、`coverage`、`status` 和 `execution_status`。它还有 `response_status`、`tool_count`、`change_count`、`omissions`、`omitted_events`、`first_tool`、`excerpt` 和 `prompt_attachments`。
+每个条目有 `id`、`source`、`started_at`、`updated_at`、`finished_at`、`coverage`、`status` 和 `execution_status`。它还有 `response_status`、`tool_count`、`change_count`、`omissions`、`omitted_events`、`first_tool`、`excerpt`、`prompt_attachments` 和 `health_step`。
 
-分组条目还有 `latest_at`。{{label:agentchat.title}} 线程会添加 `turns`（最早的在前）和 `history_missing`。
+分组条目还有 `latest_at`。{{label:agentchat.title}} 对话会添加 `turns`（最早的在前）和 `history_missing`。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
@@ -324,7 +325,7 @@ GET    /api/phoenix-mcp/admin/conversations/{entry_id}
 |---|---|---|---|
 | 404 | `not_found` | `adminError.conversationNotFound` | 没有对话具有此 ID，或它已过期。 |
 
-### 清除对话日志 {#clear-conversations}
+### 清除{{label:conversations.title}} {#clear-conversations}
 
 `DELETE /api/phoenix-mcp/admin/conversations` 只接受 `{"confirm": true}`，并返回 `{"cleared": true}`。
 
@@ -439,7 +440,7 @@ DELETE /api/phoenix-mcp/admin/command-routing/statistics
 
 ### 实时计数器 {#routing-counters}
 
-`GET /api/phoenix-mcp/admin/command-routing/preview` 返回实时计数器。Phoenix 重启时它们从零开始。
+`GET /api/phoenix-mcp/admin/command-routing/preview` 返回实时计数器。除 `request_budget` 外，它们在 Phoenix 重启时重新从零开始。
 
 | 字段 | 说明 |
 |---|---|
@@ -455,7 +456,7 @@ DELETE /api/phoenix-mcp/admin/command-routing/statistics
 |---|---|---|
 | `access_key_id` | string | 必填。一个活动访问密钥。 |
 | `sentence` | string | 必填。不能为空，最多 512 个字符。 |
-| `language` | string | 默认 `en`。任何已安装的 Assist 语言，包括地区和中文文字变体。 |
+| `language` | string | 默认 `en`。任何已安装的语音助手语言，包括地区和中文文字变体。 |
 | `decision` | boolean | 还会询问决策提供商。 |
 | `targets` | boolean | 需要 `decision`。 |
 | `batch` | boolean | 需要 `decision` 和 `targets`，且不能有 `messages`。 |
@@ -472,11 +473,11 @@ Phoenix 会拒绝任何其他字段。使用 `decision` 时，测试可能向决
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.routingPreviewInvalid` | 某个字段缺失、过长、类型错误、不允许，或组合不允许。 |
-| 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | `access_key_id` 指定的不是活动密钥。`message_params` 包含 `field`。 |
+| 400 | `invalid_request` | `adminError.activeAccessKeyRequired` | `access_key_id` 指定的不是活动密钥。 |
 
 ### 路由统计 {#routing-statistics}
 
-`GET /api/phoenix-mcp/admin/command-routing/statistics` 返回已保存的总量，跨重启保留。响应包含 `voice`、`chat` 和 `ai_task`（“评估”操作），各含：
+`GET /api/phoenix-mcp/admin/command-routing/statistics` 返回已保存的总量，跨重启保留。响应包含 `voice`、`chat` 和 `ai_task`（“评估”动作），各含：
 
 - `since`
 - `outcomes`：`local`、`decision`、`provider`、`pending`、`failed`、`cancelled` 和 `refused`

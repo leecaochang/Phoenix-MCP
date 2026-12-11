@@ -632,6 +632,21 @@ async def test_chat_cancellation_stops_inner_planner(hass,companion,monkeypatch)
     await task
     assert not data.home_companion_active and len(catalogs)==1
     assert any(name=='error' and value['code']=='cancelled' for name,value in events)
+    assert events[-1]==('done',{'stop_reason':'error'})
+
+
+@pytest.mark.parametrize(('status','stop_reason'),[('completed','end_turn'),('provider_error','error')])
+async def test_a_chat_request_that_failed_ends_as_an_error(hass,companion,monkeypatch,status,stop_reason):
+    data,access_key,_,_=companion
+    report={'status':status,'message':'Said.','review_urls':[]}
+    monkeypatch.setattr(agent_chat,'async_delegate',AsyncMock(return_value=report))
+    events=[]
+    async def emit(name,value):events.append((name,value))
+    await agent_chat.async_run_agent_turn(hass=hass,data=data,access_key=access_key,
+        provider=None,session=None,messages=[{'role':'user','content':'Read temperature'}],
+        options={},client_ip='test',base_url='',emit=emit,cancel=asyncio.Event())
+    assert [name=='error' for name,_ in events].count(True)==(stop_reason=='error')
+    assert events[-1]==('done',{'stop_reason':stop_reason})
 
 
 async def test_a_stopped_chinese_chat_joins_its_two_sentences_without_a_space(hass,companion,monkeypatch):
@@ -1468,3 +1483,116 @@ async def test_an_ordinary_request_is_not_read_as_pointing_back(hass, companion,
 @pytest.mark.parametrize("declared", ["en", "fr", "xx"])
 def test_a_pronoun_points_back_whatever_language_is_declared(utterance, declared):
     assert home_companion.refers_to_context(utterance.casefold(), declared)
+
+
+# "Turn it off" as people say it, beside ordinary commands whose words only look like a pronoun.
+_REFERENCES = {
+    "en": ("Turn it off.", "Turn them off please.", "Dim that."),
+    "de": ("Mach sie aus.", "Mach ihn an.", "Schalte sie bitte wieder ein.", "Kannst du sie ausschalten?",
+           "Schalten Sie sie aus.", "Stell sie auf 50 Prozent.", "Mach dieses aus."),
+    "es": ("Apágala.", "Apagala", "Apagála.", "Enciéndelo, por favor.", "¿Puedes apagarla?", "Ponlas al 50%.",
+           "Apaga ese.", "¿Me la apagas?"),
+    "fr": ("Éteins-la.", "Allume-le.", "Éteins les", "Peux-tu l'éteindre ?", "Tu peux les fermer ?", "Mets-la à 50 %.",
+           "Éteins cette lampe.", "Ferme ce volet."),
+    "it": ("Spegnila.", "Accendili.", "Puoi spegnerla?", "Abbassale.", "Spegni quella.", "La puoi spegnere?"),
+    "nl": ("Zet hem uit.", "Doe ze aan.", "Zet het zachter.", "Kun je hem even uitzetten?", "Zet ze op 50 procent."),
+    "pl": ("Wyłącz ją.", "Wyłącz go.", "Włącz je.", "Możesz go wyłączyć?", "Wyłącz ten."),
+    "ru": ("Выключи его.", "Выключи её.", "Выключи ее.", "Включи их."),
+    "sv": ("Släck den.", "Gör den ljusare.", "Stäng av dem."),
+    "da": ("Sluk den.", "Gør den lysere.", "Tænd dem igen."),
+    "nb": ("Slå den av.", "Gjør den lysere.", "Skru det ned."),
+    "fi": ("Sammuta se.", "Sammuta ne."),
+    "ja": ("それを消して。", "これ消して"),
+    "ko": ("그거 꺼 줘.", "이거 꺼 줘.", "그걸 꺼 줘.", "그 불 꺼 줘."),
+    "zh-Hans": ("把它关掉。",), "zh-Hant": ("把它關掉。", "把它們打開。"),
+}
+_ORDINARY = {
+    "en": ("Turn off the desk lamp.", "Open the blinds in the bedroom."),
+    "de": ("Schalten Sie die Schreibtischlampe aus.", "Schalten Sie bitte das Licht aus.", "Schalten Sie ein Licht ein.",
+           "Schalten Sie bitte 2 Lampen ein.", "Machen Sie lauter.", "Schalte das große Licht ein."),
+    "es": ("Apaga la lámpara del escritorio.", "Enciende la luz de la cocina.", "Cierra la válvula del jardín.",
+           "Pon la película en la tele.", "Enciende las luces esta noche.", "Enciende la luz de Ángela."),
+    "fr": ("Éteins la lampe du bureau.", "Allume les lumières de la cuisine.", "Ferme les volets ce soir.",
+           "Mets la lampe là-bas à 50 %.", "Allume la lampe de Saint-Germain-les-Bains.", "Baisse le son cette nuit."),
+    "it": ("Spegni la lampada della scrivania.", "Chiudi le tapparelle ad aprile.", "Apri le tende questa sera.",
+           "Salta questa canzone."),
+    "nl": ("Zet de bureaulamp uit.", "Zet het licht in de keuken aan.", "Doe het grote licht uit."),
+    "pl": ("Wyłącz lampę na biurku.", "Zamknij rolety ze strony ogrodu.", "Włącz telewizor."),
+    "ru": ("Выключи настольную лампу.", "Закрой шторы в спальне."),
+    "sv": ("Släck skrivbordslampan.", "Tänd lampan när jag kommer hem.", "Ta ner persiennen."),
+    "da": ("Sluk skrivebordslampen.", "Tænd det store lys i stuen.", "Ta' persiennen ned."),
+    "nb": ("Slå av skrivebordslampen.", "La lyset være på.", "Ta ned persiennen."),
+    "fi": ("Sammuta työpöydän lamppu.", "Sytytä keittiön valo."),
+    "ja": ("デスクライトを消して。", "これから寝るので寝室の電気を消して。", "暖房があればつけて。"),
+    "ko": ("책상 조명을 꺼 줘.", "밝기를 높이거나 줄이거나 해 줘.", "그 다음 거실 조명을 켜 줘."),
+    "zh-Hans": ("关掉书桌灯。", "关掉其它灯。"), "zh-Hant": ("關掉書桌燈。",),
+    # Not shipped, but Home Companion answers in it: here the particle "le" is "off".
+    "hu": ("A lámpát kapcsold le.",),
+}
+
+
+def test_every_shipped_language_has_reference_and_ordinary_sentences():
+    from custom_components.phoenix_mcp.locales import SHIPPED_LOCALES
+    assert set(_REFERENCES) == SHIPPED_LOCALES == set(_ORDINARY) - {"hu"}
+
+
+@pytest.mark.parametrize("language,utterance", [(language, text) for language, texts in _REFERENCES.items() for text in texts])
+async def test_turn_it_off_points_back_in_every_shipped_language(hass, companion, language, utterance):
+    """Also when the caller declares no language, which reads as English."""
+    _, access_key, _, _ = companion
+    for declared in (language, "en"):
+        ctx = home_companion._turn.set(home_companion.CompanionTurn(access_key.id, request=utterance, language=declared))
+        try:
+            assert home_companion.ambiguous_control(access_key, hass, "intent__HassTurnOff") is True, declared
+        finally:
+            home_companion._turn.reset(ctx)
+
+
+@pytest.mark.parametrize("language,utterance", [(language, text) for language, texts in _ORDINARY.items() for text in texts])
+def test_an_article_or_a_polite_you_is_not_a_pronoun_in_any_language(language, utterance):
+    for declared in (language, "en"):
+        assert not home_companion.refers_to_context(utterance.casefold(), declared), declared
+
+
+@pytest.mark.parametrize("language,several,one,names", [
+    ("en", "Close the office curtains.", "Close the office curtain.", ("Office curtain left", "Office curtain right")),
+    ("de", "Schließe die Vorhänge im Wohnzimmer.", "Schließe den Vorhang im Wohnzimmer.",
+     ("Vorhang Vorhänge Wohnzimmer links", "Vorhang Vorhänge Wohnzimmer rechts")),
+    ("es", "Baja las persianas del salón.", "Baja la persiana del salón.", ("Persiana salón izquierda", "Persiana salón derecha")),
+    ("fr", "Ferme les volets du salon.", "Ferme le volet du salon.", ("Volet salon gauche", "Volet salon droite")),
+    ("it", "Chiudi le tende del salotto.", "Chiudi la tenda del salotto.",
+     ("Tenda tende salotto sinistra", "Tenda tende salotto destra")),
+    ("nl", "Sluit de gordijnen in de woonkamer.", "Sluit het gordijn in de woonkamer.",
+     ("Gordijn gordijnen woonkamer links", "Gordijn gordijnen woonkamer rechts")),
+    ("pl", "Zamknij rolety w salonie.", "Ustaw pozycję rolety w salonie na 50.", ("Rolety w salonie lewe", "Rolety w salonie prawe")),
+    ("ru", "Закрой шторы в гостиной.", "Установи положение шторы в гостиной на 50.",
+     ("Шторы в гостиной слева", "Шторы в гостиной справа")),
+    ("sv", "Stäng gardinerna i köket.", "Stäng gardinen i köket.", ("Gardinen gardinerna köket vänster", "Gardinen gardinerna köket höger")),
+    ("da", "Luk gardinerne i stuen.", "Luk gardinen i stuen.", ("Gardinen gardinerne stuen venstre", "Gardinen gardinerne stuen højre")),
+    ("nb", "Lukk gardinene i stuen.", "Lukk gardinen i stuen.", ("Gardinen gardinene stuen venstre", "Gardinen gardinene stuen høyre")),
+    ("fi", "Sulje olohuoneen verhot.", "Sulje olohuoneen verho.", ("Olohuoneen verho verhot vasen", "Olohuoneen verho verhot oikea")),
+    ("ko", "거실 커튼 모두 닫아 줘.", "거실 커튼 닫아 줘.", ("거실 커튼 왼쪽", "거실 커튼 오른쪽")),
+    ("ko", "거실 커튼 다 닫아 줘.", "거실 커튼 닫아 줘.", ("거실 커튼 왼쪽", "거실 커튼 오른쪽")),
+    # Chinese and Japanese run words together, so these names carry the spaces the comparison needs.
+    ("zh-Hans", "把 客厅 窗帘 都关上。", "把 客厅 窗帘 关上。", ("客厅 窗帘 左", "客厅 窗帘 右")),
+    ("zh-Hant", "把 客廳 窗簾 都關上。", "把 客廳 窗簾 關上。", ("客廳 窗簾 左", "客廳 窗簾 右")),
+    ("ja", "リビング カーテン 両方 閉めて。", "リビング カーテン 閉めて。", ("リビング カーテン 左", "リビング カーテン 右")),
+])
+async def test_a_request_for_several_devices_is_no_tie_and_one_for_one_is(hass, companion, language, several, one, names):
+    _, access_key, _, _ = companion
+    access_key.cap_physical_control = "allow"
+    for index, name in enumerate(names):
+        eid = f"cover.c{index}"
+        hass.states.async_set(eid, "open", {"friendly_name": name})
+        access_key.permissions.entities[eid] = PermissionNode("GREEN")
+    for utterance, held in ((several, False), (one, True)):
+        ctx = home_companion._turn.set(home_companion.CompanionTurn(access_key.id, request=utterance, language=language))
+        try:
+            assert home_companion.ambiguous_control(access_key, hass, "intent__HassSetPosition") is held, utterance
+        finally:
+            home_companion._turn.reset(ctx)
+
+
+@pytest.mark.parametrize("language,held", [("da", True), ("nb", True), ("nl", False), ("de", False)])
+def test_a_word_that_is_one_lamp_here_and_several_there_follows_the_declared_language(language, held):
+    assert home_companion.names_a_group("sluk lampen i stuen", language) is not held

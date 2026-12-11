@@ -11,6 +11,6 @@ Pointing at the {{label:help.title}} window itself keeps its text, so you can re
 
 Enable or disable it for every workspace with **{{label:help.title}}** in the **{{label:shell.help}}** menu. It's on by default.
 
-Closing {{label:help.title}} in one workspace hides it there only. To show it in every workspace again, select **{{label:help.title}}** in the **{{label:shell.help}}** menu.
+Closing {{label:help.title}} in one workspace hides it there only. To show it in every workspace again, go to that workspace and select **{{label:help.title}}** in the **{{label:shell.help}}** menu.
 
 {{label:help.title}} isn't available on a phone.

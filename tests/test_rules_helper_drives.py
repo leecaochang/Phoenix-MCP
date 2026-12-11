@@ -1,19 +1,23 @@
 """A helper that drives another device is judged by what it drives, as a script is by its steps.
 
-A template entity, a generic thermostat or hygrostat and a universal media player command their devices as
-Home Assistant, past every check, so a guardrail on the device would otherwise be open through the helper.
-Real helpers, registries and the real dispatcher.
+A template entity, a generic thermostat, a light over a switch, a universal media player and a device behind
+an infrared or radio transmitter command other entities as Home Assistant, past every check, so a guardrail on
+those would otherwise be open through the helper. Real helpers, registries and the real dispatcher.
 """
 
 from __future__ import annotations
 
 import json
+import sys
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
 from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core_config import DATA_CUSTOMIZE
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.entity_values import EntityValues
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -195,6 +199,76 @@ async def test_a_thermostat_set_up_in_yaml_is_read_too(hass, home):
         "platform": "generic_thermostat", "name": "Loft", "heater": REAL, "target_sensor": "sensor.t"}]})
     await hass.async_block_till_done()
     assert list((await async_items_reach(hass, ["climate.loft"])).entities) == [REAL]
+
+
+# Platforms set up in YAML: the entity each makes, what it drives, and a command for it.
+YAML_WRAPPERS = {
+    "light over a switch": ({"light": {"platform": "switch", "name": "Wrapper", "entity_id": REAL}},
+                            "light.wrapper", REAL, "light"),
+    "flux": ({"switch": {"platform": "flux", "name": "Wrapper", "unique_id": "flux", "lights": ["light.lamp"]}},
+             "switch.wrapper", "light.lamp", "switch"),
+    "wake on lan off action": ({"switch": {
+        "platform": "wake_on_lan", "name": "Wrapper", "mac": "00-01-02-03-04-05", "turn_off": TURN["turn_off"]}},
+        "switch.wrapper", REAL, "switch"),
+}
+
+
+async def _yaml_wrapper(hass, monkeypatch, name: str) -> tuple[str, str, str]:
+    config, made, driven, domain = YAML_WRAPPERS[name]
+    # The packet library is not in the test stack; nothing here sends a packet.
+    monkeypatch.setitem(sys.modules, "wakeonlan", SimpleNamespace(send_magic_packet=lambda *args, **kwargs: None))
+    er.async_get(hass).async_get_or_create("light", "demo", "lamp", suggested_object_id="lamp")
+    hass.states.async_set("light.lamp", "on")
+    await hass.data[DATA_INSTANCES][domain].async_setup({key: [item] for key, item in config.items()})
+    await hass.async_block_till_done()
+    assert hass.states.get(made) is not None
+    return made, driven, domain
+
+
+@pytest.mark.parametrize("name", YAML_WRAPPERS)
+async def test_a_yaml_entity_is_held_to_what_it_drives(hass, home, monkeypatch, name):
+    made, driven, domain = await _yaml_wrapper(hass, monkeypatch, name)
+    assert list((await async_items_reach(hass, [made])).entities) == [driven]
+    assert (await home.call(domain, "turn_off", made))[0] == "allowed"
+    for mode, outcome in ((RULE_HIDE, "denied"), (RULE_READ_ONLY, "denied"), (RULE_CONFIRM, "pending_approval")):
+        await home.rules.async_set(hass, "entities", driven, mode)
+        assert (await home.call(domain, "turn_off", made))[0] == outcome, mode
+
+
+async def test_a_wake_on_lan_switch_with_no_off_action_drives_nothing(hass, home, monkeypatch):
+    monkeypatch.setitem(YAML_WRAPPERS, "plain", ({"switch": {
+        "platform": "wake_on_lan", "name": "Wrapper", "mac": "00-01-02-03-04-05"}}, "switch.wrapper", "", "switch"))
+    made, _driven, domain = await _yaml_wrapper(hass, monkeypatch, "plain")
+    reach = await async_items_reach(hass, [made])
+    assert not reach.entities and not reach.unread
+    await home.rules.async_set(hass, "entities", REAL, RULE_HIDE)
+    assert (await home.call(domain, "turn_off", made))[0] == "allowed"
+
+
+async def test_a_device_behind_a_transmitter_is_held_to_the_transmitter(hass, home):
+    """Core's base entity for a radio device, through an integration that uses it."""
+    blaster = er.async_get(hass).async_get_or_create(
+        "radio_frequency", "demo", "blaster", suggested_object_id="blaster").entity_id
+    hass.states.async_set(blaster, "unknown")
+    entry = MockConfigEntry(domain="honeywell_string_lights", title="String", version=1, minor_version=2,
+                            data={"transmitter": blaster})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    [light] = [item.entity_id for item in er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)]
+    assert list((await async_items_reach(hass, [light])).entities) == [blaster]
+    await home.rules.async_set(hass, "entities", blaster, RULE_READ_ONLY)
+    assert (await home.call("light", "turn_on", light))[0] == "denied"
+
+
+async def test_a_scene_is_read_from_the_scene_and_not_from_a_customized_state(hass, home):
+    """homeassistant.customize can overwrite the member list a scene shows."""
+    hass.data[DATA_CUSTOMIZE] = EntityValues({"scene.den": {"entity_id": ["switch.other"]}})
+    assert await async_setup_component(hass, "scene", {"scene": [{"name": "Den", "entities": {REAL: "on"}}]})
+    await hass.async_block_till_done()
+    assert hass.states.get("scene.den").attributes["entity_id"] == ["switch.other"]
+    await home.rules.async_set(hass, "entities", REAL, RULE_READ_ONLY)
+    assert (await home.call("scene", "turn_on", "scene.den"))[0] == "denied"
 
 
 async def test_a_helper_that_no_longer_says_what_it_drives_needs_a_person(hass, home, monkeypatch):

@@ -16,7 +16,7 @@ If the key already allows OAuth sign-in, the instructions open on **{{label:wiza
 
 Phoenix shows the exact command or configuration for Claude Code, Gemini CLI, Antigravity CLI, Codex, Cursor, and DeepSeek Harness. A general one covers any other MCP app. Claude Code is on the Claude tab, and Codex on the ChatGPT tab.
 
-The Codex setup also raises its tool timeout to 330 seconds, so a long ESPHome build or a wait for approval isn't cut off.
+Codex ends a tool call at its own time limit, which can cut off a long ESPHome build or a wait for approval. The configuration file Phoenix shows raises that limit to 330 seconds. If you use the command or the app settings, add `tool_timeout_sec = 330` yourself, as the instructions say.
 
 Under **{{label:wizard.methodOAuth}}**, Phoenix shows sign-in steps for Claude, ChatGPT, and VS Code. The Claude tab covers Claude Code too, and the ChatGPT tab covers the ChatGPT desktop app and the Codex CLI.
 
@@ -58,7 +58,7 @@ ChatGPT, Claude, and their phone apps can't send an access key. They take only a
 
 Claude, ChatGPT, and VS Code can sign in this way, including Claude Code and the Codex CLI 0.148 or later. Antigravity, Cursor, Gemini CLI, and DeepSeek Harness can't. Give them the key instead.
 
-VS Code takes at most 128 tools in one request. If your key offers more, turn off some Phoenix tools in VS Code's tools picker.
+VS Code's Local chat takes at most 128 tools in one request. If your key offers more, turn off some Phoenix tools in VS Code's tools picker.
 
 The app then uses the key you approved it for, with the key's permissions, capabilities, approvals, and rate limit. Its requests show in the audit log under that key.
 
@@ -94,7 +94,7 @@ Related: [Reconnecting an agent](guide:window.accessKeys#reconnect)
 
 ## What the agent is told {#primer}
 
-When an app connects, Phoenix sends it short instructions for working safely. They cover how approvals and dry runs work, which actions need your approval, and the key's notes. A Home Companion key gets a shorter fixed version.
+When an app connects, Phoenix sends it short instructions for working safely. They cover how approvals and dry runs work, which actions need your approval, and the key's notes. A {{label:personas.home_companion.label}} key gets a shorter fixed version.
 
 Phoenix also has a longer guide, the Phoenix MCP skill, which contains nothing about your home. Apps that support MCP skills, such as Claude and Claude Code, get it through the connection, trimmed to the tools the key can use. For other apps, or when the skill doesn't appear, see {{label:wizard.skillSectionTitle}} in the [connect instructions](guide:#commands) to install the whole guide.
 

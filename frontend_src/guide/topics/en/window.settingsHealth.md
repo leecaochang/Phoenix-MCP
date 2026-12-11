@@ -25,9 +25,9 @@ An AI model in the cloud sees these findings with IP addresses and the names of 
 
 ## The model {#health-model}
 
-Select the AI account in **{{label:health.setAccount}}**. The Health agent uses it in {{label:shell.agentChat}}, and Phoenix uses it to [review](guide:topic.healthReview) and summarize each scan. **{{label:health.setAccountChat}}** (default) follows the account and model that {{label:shell.agentChat}} uses. With any other account, select its model in **{{label:health.setModel}}**.
+Select the AI provider account in **{{label:health.setAccount}}**. The Health agent uses it in {{label:shell.agentChat}}, and Phoenix uses it to [review](guide:topic.healthReview) and summarize each scan. **{{label:health.setAccountChat}}** (default) follows the account and model that {{label:shell.agentChat}} uses. With any other account, select its model in **{{label:health.setModel}}**.
 
-The review sends many findings in each request and asks for a verdict on every one. Select a model that handles long requests and long answers.
+The review sends many findings in each request and asks for a verdict on each finding or group of similar findings. Select a model that handles long requests and long answers.
 
 ## Thresholds {#thresholds}
 
@@ -47,7 +47,7 @@ Under {{label:health.setChecksTitle}}:
 
 To skip a category in every scan, turn off its switch in **{{label:health.setSections}}**. {{label:health.coverage}} then shows it as {{label:health.coverageOff}}.
 
-Apart from calls to your AI accounts, a scan contacts services outside your home only for the {{label:health.sectionOutside}} category, which is off by default. That category sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities.
+Apart from calls to your AI provider accounts, a scan contacts services outside your home only for the {{label:health.sectionOutside}} category, which is off by default. That category sends the names and versions of the packages your custom integrations use to OSV, a public database of known vulnerabilities.
 
 It also reads the release notes on the Home Assistant website to see whether an update breaks an integration you use. To check the custom integrations you installed by hand, it downloads the HACS list of removed repositories from GitHub. Neither request sends anything about your home.
 

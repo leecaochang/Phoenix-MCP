@@ -426,6 +426,33 @@ async def test_inline_approved_effect_keeps_receipt_after_policy_edit(lifecycle_
     assert not data.agent_recovery.blocks(access_key.id)
 
 
+async def test_an_approved_action_that_outlives_the_wait_is_approved_and_goes_on(lifecycle_http, hass, hass_access_token):
+    """Approval records what it started, which then finishes in Home Assistant."""
+    client, data, access_key, _ = lifecycle_http
+    access_key.cap_physical_control = "confirm"
+    er.async_get(hass).async_get_or_create("cover", "test", "lifecycle", suggested_object_id="lifecycle")
+    hass.states.async_set("cover.lifecycle", "closed")
+    finish, finished = asyncio.Event(), asyncio.Event()
+
+    async def slow(_call):
+        await finish.wait()
+        finished.set()
+    hass.services.async_register("cover", "open_cover", slow)
+    _, outcome, _ = await tool_dispatch._call_tool(
+        "call_service", {"service": {"domain": "cover", "name": "open_cover"},
+                         "targets": [{"kind": "entity", "ids": ["cover.lifecycle"]}]}, access_key, hass, data)
+    assert outcome == "pending_approval"
+    approval_id = data.store.get_pending_approvals()[0]["id"]
+    with patch.object(service_tools, "PROXY_TIMEOUT_SECONDS", 0.05):
+        accepted = await client.post(f"/api/phoenix-mcp/admin/approvals/{approval_id}/approve",
+            headers={"Authorization": f"Bearer {hass_access_token}"}, json={})
+    assert accepted.status == 200 and "continues" in await accepted.text()
+    assert get_approval(data.store, approval_id).status == "approved"
+    finish.set()
+    async with asyncio.timeout(3):
+        await finished.wait()
+
+
 async def test_cancel_before_approval_emission_cleans_saved_review(hass):
     data, access_key, _ = await _environment(hass)
     pending_created = asyncio.Event()

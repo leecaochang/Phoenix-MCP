@@ -104,6 +104,8 @@ class PhoenixData:
     oauth: OAuthRuntime = field(default_factory=OAuthRuntime)
     # Media-source IDs of the images each access key generated, by key id: memory only.
     generated_images: dict[str, list[str]] = field(default_factory=dict)
+    # SHA-256 of the pictures each key's Image Generation entity made, by key id: memory only.
+    generated_image_digests: dict[str, list[bytes]] = field(default_factory=dict)
     # The global rules every access key is held to. __init__ supplies the persistent
     # rules; direct constructions start with none, in memory.
     rules: GlobalRules = field(default_factory=GlobalRules)

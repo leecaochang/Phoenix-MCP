@@ -35,7 +35,7 @@ from custom_components.phoenix_mcp.tools.native import (
     _tool_hass_vacuum_clean_area,
     _tool_hass_vacuum_return_to_base,
     _tool_hass_vacuum_start,
-    _vacuums_supporting,
+    _vacuum_supports,
 )
 
 NATIVE = "custom_components.phoenix_mcp.tools.native"
@@ -73,8 +73,8 @@ async def test_vacuums_supporting_keeps_only_capable_entities(hass):
         "vacuum.dock_only": VACUUM_RETURN_HOME_BIT,
     })
     entities = ["vacuum.capable", "vacuum.dock_only"]
-    assert _vacuums_supporting(entities, hass, VACUUM_START_BIT) == ["vacuum.capable"]
-    assert _vacuums_supporting(entities, hass, VACUUM_RETURN_HOME_BIT) == entities
+    assert [item for item in entities if _vacuum_supports(item, hass, VACUUM_START_BIT)] == ["vacuum.capable"]
+    assert all(_vacuum_supports(item, hass, VACUUM_RETURN_HOME_BIT) for item in entities)
 
 
 async def test_vacuums_supporting_drops_unknown_and_malformed_states(hass):
@@ -82,7 +82,7 @@ async def test_vacuums_supporting_drops_unknown_and_malformed_states(hass):
     # supports this", and the filter must fail closed rather than pass it through
     # to a service call that would error.
     _features(hass, {"vacuum.weird": "8192"})
-    assert _vacuums_supporting(["vacuum.weird", "vacuum.ghost"], hass, VACUUM_START_BIT) == []
+    assert not any(_vacuum_supports(item, hass, VACUUM_START_BIT) for item in ("vacuum.weird", "vacuum.ghost"))
 
 
 # ---------------------------------------------------------------------------

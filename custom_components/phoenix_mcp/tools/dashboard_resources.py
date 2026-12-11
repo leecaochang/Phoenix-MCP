@@ -19,7 +19,7 @@ from urllib.parse import unquote, urlsplit
 from homeassistant.core import HomeAssistant
 
 from ..access_key_store import AccessKeyRecord
-from ..config_recovery import ConfigurationRecoveryError, safe_snapshot
+from ..config_recovery import ConfigurationRecoveryError, restore_deletes, safe_snapshot
 from ..const import (
     CAP_CONFIRM,
     CAP_DENY,
@@ -31,7 +31,7 @@ from ..const import (
 )
 from ..data import PhoenixData
 from ..helpers import content_hash, log_internal_failure
-from ..catalog_text import diff_summary_fields
+from ..catalog_text import ReviewText, diff_summary_fields, review_fields, review_text
 from ..capability import effective_cap
 from ..redaction import redact_structure
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary
@@ -285,9 +285,11 @@ def _prepare(args: dict, access_key: AccessKeyRecord, items: list[dict[str, Any]
                 f"This URL is already registered as resource {clash.get('id')}; change that one instead.")
         duplicate = next((item for item in others if _same_file(item["url"]) == _same_file(proposed["url"])), None)
         if duplicate is not None:
-            warnings.append(
+            # The agent reads these words in its answer; Review shows the catalog's.
+            shown = review_text("dashboard_resource.duplicate", resource=duplicate.get("id"))
+            warnings.append(ReviewText(
                 f"Resource {duplicate.get('id')} already loads the same file; a card loaded twice can fail "
-                "to register. Remove one of them.")
+                "to register. Remove one of them.", shown.key, shown.params))
     try:
         validate_ws_payload(hass, f"lovelace/resources/{operation}", payload)
         before = resource_snapshot(items, lookup, key)
@@ -306,14 +308,11 @@ def _preview(plan: ResourcePlan) -> dict:
     preview: dict[str, Any] = {"operation": plan.operation, "current": plan.current, "proposed": plan.proposed}
     # The panel imports module resources only (frontend_src/utils/card_harvest.ts).
     if plan.proposed is not None and plan.proposed.get("type") == "module":
-        preview["warning"] = ("This JavaScript file runs in every browser that opens a dashboard, and in an "
-                              "administrator's browser that opens the Phoenix MCP panel, with the Home "
-                              "Assistant access of whoever loads it.")
+        preview.update(review_fields(warning=review_text("dashboard_resource.module")))
     elif plan.proposed is not None and plan.proposed.get("type") == "js":
-        preview["warning"] = ("This JavaScript file runs in every browser that opens a dashboard, with the "
-                              "Home Assistant access of whoever loads it.")
+        preview.update(review_fields(warning=review_text("dashboard_resource.js")))
     if plan.warnings:
-        preview["warnings"] = plan.warnings
+        preview.update(review_fields(warnings=plan.warnings))
     return {
         "kind": "config_diff",
         **diff_summary_fields(f"dashboard_resource.{plan.operation}", url=plan.label),
@@ -498,7 +497,9 @@ def restore_receipt_diff(target: dict, snapshot: dict) -> dict:
     """The review diff for restoring one resource snapshot."""
     label = str((snapshot.get("resource") or target.get("resource") or {}).get("url") or snapshot.get("resource_id"))
     return {
-        "kind": "config_diff", **diff_summary_fields("restore.dashboard_resource", url=label),
+        "kind": "config_diff",
+        **diff_summary_fields("restore.dashboard_resource.delete" if restore_deletes(snapshot, target)
+                              else "restore.dashboard_resource", url=label),
         "target": {"type": "dashboard_resource", "id": (target.get("resource") or {}).get("id"), "label": label},
         "before": json.dumps(target.get("resource"), indent=2) if target.get("exists") else None,
         "after": json.dumps(snapshot.get("resource"), indent=2) if snapshot.get("exists") else None,

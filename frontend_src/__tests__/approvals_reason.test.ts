@@ -104,7 +104,7 @@ describe("localizedResultErrorText", () => {
     const error = "The integration's state, resource membership, permissions, or guardrails changed after approval. Review it again.";
     expect(localizedResultErrorText({
       tool_result: { content: [{ type: "text", text: error }], isError: true },
-    })).toBe("承認後に統合の状態または権限が変更されました。現在のリクエストの詳細を確認して、もう一度お試しください。");
+    })).toBe("承認後に統合が変更されました。現在のリクエストの詳細を確認して、もう一度お試しください。");
   });
 
   it("uses a localized fallback instead of leaking an unknown diagnostic", () => {

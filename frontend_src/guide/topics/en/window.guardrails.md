@@ -9,7 +9,7 @@ Each row has five buttons:
 
 - **{{label:rules.modeInherit}}**: no guardrail of its own. The row follows a less specific guardrail, as [Which guardrail applies](guide:#which-rule) explains.
 - **{{label:rules.modeAllow}}**: agents can change it, even when a less specific guardrail is stricter. The access key still decides whether an agent can reach it.
-- **{{label:rules.modeConfirm}}**: commands to it wait in [{{label:shell.tabApprovals}}](guide:workspace.approvals) until you approve them. Deleting it or changing its entity ID waits too. Changing an entity's name, icon, or labels doesn't.
+- **{{label:rules.modeConfirm}}**: commands to it wait in [{{label:shell.tabApprovals}}](guide:workspace.approvals) until you approve them. Deleting it, enabling or disabling it, or changing its entity ID waits too. Changing an entity's name, icon, or labels doesn't.
 - **{{label:rules.modeReadOnly}}**: agents can read it but not change it.
 - **{{label:rules.modeHide}}**: agents can't see it or change it. It doesn't appear in searches or lists, and agents can't read a camera's pictures.
 
@@ -31,19 +31,29 @@ An entity with no guardrail at any level is allowed.
 
 Home Assistant's "Change device type of a switch" helper turns a switch into a light, fan, lock, cover, siren, or valve. The switch stays. If the new entity's guardrail is stricter, the switch follows it too. To make an exception, set a guardrail on the switch itself.
 
-A helper is also held to the guardrails of what it controls. That covers groups, template entities, generic thermostats, and generic hygrostats. For example, if you hide a switch, agents can't use a template fan that turns it on.
+An entity that controls other entities is also held to their guardrails. For example, if you hide a switch, agents can't use a template fan that turns it on. This covers:
 
-To let agents use a template entity, generic thermostat, or generic hygrostat anyway, set {{label:rules.modeAllow}} on it.
+- Groups, and entities converted from a switch
+- Template entities, generic thermostats, generic hygrostats, and universal media players
+- YAML lights that control a switch, and Flux switches
+- Wake on LAN switches and Panasonic Viera TVs that run an action
+- Devices that Home Assistant controls through an infrared or radio transmitter entity
+
+To let agents use one of these anyway, set {{label:rules.modeAllow}} on it. That doesn't work for a group or an entity converted from a switch, so change the guardrail on what it controls instead.
 
 When an agent starts a scene, script, or automation, Phoenix checks its guardrail and the guardrails of everything its steps act on. That includes the scripts and scenes those steps start.
 
-If any of those guardrails is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses to start it. If any is {{label:rules.modeConfirm}}, or Phoenix can't read the steps, the start waits for your approval. Changing or deleting a scene, script, or automation follows its own guardrail.
+If any of those guardrails is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, Phoenix refuses to start it. If any is {{label:rules.modeConfirm}}, or Phoenix can't read the steps, the start waits for your approval.
 
-When an agent saves a script or automation, Phoenix checks its steps in the same way.
+Changing or deleting a scene, script, or automation follows its own guardrail. Phoenix also refuses to change or delete a scene that contains an entity set to {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}.
+
+When an agent saves a script or automation, Phoenix checks what the change adds to its steps in the same way.
 
 Home Assistant resolves a template or `all` target only when the action runs, so Phoenix can't check it in advance. Saving a script or automation that adds or changes such an action needs your approval. When an agent later starts that script or automation, Phoenix doesn't check the target.
 
 Guardrails don't apply when a trigger or schedule runs an automation, because no agent is involved.
+
+They don't apply when an agent saves a blueprint either. Phoenix checks a blueprint's steps when the agent saves or starts an automation or script made from it. After an edit, automations that already use the blueprint run the new steps on their own triggers without that check. To review every edit, set [{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write) to {{label:caps.modeConfirm}}.
 
 For example, set the Garage area to {{label:rules.modeConfirm}} and the garage light to {{label:rules.modeAllow}}. Agents then need your approval for everything in the garage except that light.
 
@@ -53,7 +63,7 @@ If you rename an entity, its guardrail stays with it. If you delete an entity an
 
 When an agent sends a notification through an action with no entity, such as a phone's notify action, the guardrail on the notify domain applies.
 
-If any guardrail is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, a pass-through key can't change anything that has no entity, such as an integration with no entities.
+If any guardrail is {{label:rules.modeReadOnly}} or {{label:rules.modeHide}}, a pass-through key can't create areas, floors, labels, or categories. It also can't change an integration, device, area, or floor that has no entities, or a label or category that nothing uses.
 
 Phoenix checks a change to a device as a whole, such as renaming it or changing a Zigbee setting, against every entity of the device. If a device has no entities, a change to it can't wait for approval, so Phoenix refuses it under any guardrail other than {{label:rules.modeAllow}}.
 
@@ -71,7 +81,7 @@ Enter text in the filter box to find a group, device, or entity by name or ID. T
 
 ## The list {#tree}
 
-Select a group or device to show what's in it. A line under each name shows the guardrail that applies to the row. For a row with no guardrail of its own, it says where the guardrail comes from, such as "Inherits Confirm from the lock domain".
+Select a group or device to show what's in it. The text after each name shows the guardrail that applies to the row. For a row with no guardrail of its own, it says where the guardrail comes from, such as "Inherits Confirm from the lock domain".
 
 The same rows can also be set from Home Assistant's own pages. See [{{label:settings.injectLabel}}](guide:window.settingsGeneral#inject).
 

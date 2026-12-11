@@ -3,15 +3,15 @@
 ---
 {{label:workspace.review}} 中所选请求的技术记录。它随工作区在 {{label:workspace.review}} 下方打开；如果关闭了它，可从 **{{label:workspace.options}}** 重新打开。
 
-每个部分都可以折叠，并会为你选择的下一个请求保持折叠或展开状态。
+每个部分都可以折叠，并会为您选择的下一个请求保持折叠或展开状态。
 
 ## {{label:approvals.colRequest}} {#request}
 
-访问密钥、通过 OAuth 登录的应用发出请求时的该应用、工具、能力、请求发出以及过期或决定的时间，以及其状态。已决定的请求还会显示结束原因。
+显示请求的访问密钥、工具、能力和状态，以及请求发出的时间、过期或决定的时间。如果请求由通过 OAuth 登录的应用发出，也会显示该应用。已决定的请求还会显示结束原因。
 
 ## {{label:approvals.detailTabArgs}} {#raw-args}
 
-智能体发送的参数。看起来像机密的值会被隐藏，Phoenix 自己的内部参数也会隐藏。默认折叠。
+智能体发送的参数。Phoenix 只隐藏用于登录的内容（例如访问令牌和 API 密钥），以及它自己的内部参数。默认折叠。
 
 ## {{label:approvals.detailTabResult}} {#result}
 
@@ -19,4 +19,4 @@
 
 ## 一小时之后 {#pruned}
 
-请求决定一小时后，Phoenix 会清除其参数、更改和结果。操作被中断的请求会把这些内容保留七天。已清除的请求会连同结果保留在历史中。{{label:workspace.review}} 不再显示其更改，{{label:approvals.detailTabArgs}}和{{label:approvals.detailTabResult}}为空。
+请求决定一小时后，Phoenix 会清除其参数、更改和结果。操作被中断的请求会把这些内容保留七天。已清除的请求仍保留在历史中，并显示其最终状态。{{label:workspace.review}} 不再显示其更改，{{label:approvals.detailTabArgs}}和{{label:approvals.detailTabResult}}为空。

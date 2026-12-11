@@ -18,7 +18,7 @@ from ..const import (
 )
 from ..data import PhoenixData
 from ..helpers import log_internal_failure
-from ..catalog_text import diff_summary_fields as _summary
+from ..catalog_text import diff_summary_fields as _summary, review_fields, review_text
 from ..capability import effective_cap
 from ..redaction import scrub_error_text
 from ..request_authority import check_request_authority, mark_dispatch_started, write_boundary
@@ -437,7 +437,7 @@ def _build_diff_create_backup(args: dict, access_key: AccessKeyRecord, hass: Hom
         preview.update(_backup_plan(manager, args).preview())
     except _BackupRefused as refused:
         preview["refused"] = str(refused)
-    preview["note"] = "Creates a backup; Phoenix MCP cannot restore backups."
+    preview.update(review_fields(note=review_text("backup.create")))
     return {
         "kind": "system_action",
         **(_summary("create_backup.named", name=name) if name else _summary("create_backup")),

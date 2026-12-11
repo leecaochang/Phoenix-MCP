@@ -136,6 +136,20 @@ async def test_core_statistics_issues_for_the_statistic_are_reported(recorder_mo
     assert "statistic_id=" not in issues[0]
 
 
+@pytest.mark.parametrize(("unit", "issue"), [("kWh", None), ("cats", "units_changed")])
+async def test_a_page_with_rows_names_the_issue_a_repair_needs(recorder_mock, hass, unit, issue):
+    """repair_statistic's set_unit applies to a statistic that still has rows, so its reader hears of the issue."""
+    await _meter(hass, {**_METER, "unit_of_measurement": unit})
+    window = {"entity_id": "sensor.meter", "start_time": _ago(1), "period": "hour"}
+
+    body = await _body(hass, "get_statistics", window)
+    issues = [warning for warning in body["warnings"] if warning.startswith("Home Assistant's statistics check")]
+    assert body["count"] == 4 and [issue in warning for warning in issues] == ([] if issue is None else [True])
+
+    first_page = await _body(hass, "get_statistics", {**window, "limit": 1})
+    assert first_page["has_more"] and not any("statistics check" in warning for warning in first_page["warnings"])
+
+
 async def test_an_entity_without_statistics_is_told_apart_from_an_empty_window(recorder_mock, hass):
     hass.states.async_set("sensor.plain", "1")
     await async_wait_recording_done(hass)

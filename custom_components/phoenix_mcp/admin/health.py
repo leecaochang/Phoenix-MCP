@@ -20,10 +20,12 @@ from homeassistant.util.dt import utcnow
 
 from ..locales import canonical_language
 from ..repair_text import async_panel_repair_text, valid_language
-from ..const import DOMAIN
+from ..approvals import STATUS_PENDING, list_approvals
+from ..const import DOMAIN, MAX_PENDING_APPROVALS_PER_ACCESS_KEY
 from ..data import PhoenixData
 from ..health.battery import estimate_battery
 from ..health.control import judge_control
+from ..health.fixes import FIX_KINDS
 from ..health.geo import locate
 from ..health.manager import HealthGrantError, HealthManager, waiting_fix_approvals
 from ..health.model import HealthModelError, chat_accounts, first_review_seconds, health_model, serves_one_at_a_time
@@ -34,7 +36,7 @@ from ..health.series import finding_series
 from ..health.store import IGNORE_MODES, HealthSettings
 from ..health.summary import summarize
 from ..tools.service import update_reviews
-from ..health.translate import translate_scan
+from ..health.translate import translate_scan, written_texts
 from ..health.triage import OVERRIDE_VERDICTS, triage
 from ..view_base import PhoenixView, _err
 from .audit_payload import action as action_row, changes
@@ -366,6 +368,33 @@ class PhoenixAdminHealthCheckView(PhoenixView):
         return _ok({"ref": ref, "status": status}, request_id=rid)
 
 
+def _no_direct_fix(finding: dict[str, Any] | None, rid: str) -> web.Response:
+    """Why Phoenix queued nothing itself: the finding is hidden, has no such fix, or no longer matches the home."""
+    finding = finding or {}
+    if finding.get("agent_hidden"):
+        return _err("conflict", "A guardrail hides this finding's device or entity, so Phoenix can't fix it.", 409, rid,
+                    key="healthFixHidden")
+    fix = finding.get("fix") or {}
+    kind = FIX_KINDS.get(str(fix.get("kind")))
+    if kind is None or not fix.get("target") or (kind.direct is None and not kind.built):
+        return _err("conflict", "Phoenix can't queue a fix for this finding without the Health agent.", 409, rid,
+                    key="healthFixNeedsAgent")
+    return _err("conflict", "Phoenix couldn't prepare this fix. The problem might have changed since the scan.", 409, rid,
+                key="healthFixChanged")
+
+
+def _fix_refused(data: PhoenixData, manager: HealthManager, user_id: str, rid: str) -> web.Response:
+    """The answer for a fix the dispatch refused, naming a full approval queue when that is in the way."""
+    key = manager.grant_for(user_id)
+    if key is not None and len(list_approvals(data.store, status=STATUS_PENDING, access_key_id=key.id)
+                               ) >= MAX_PENDING_APPROVALS_PER_ACCESS_KEY:
+        return _err("conflict", "Too many requests from your Health access are waiting in Approvals, "
+                    "so Phoenix didn't queue this fix.", 409, rid, key="healthFixQueueFull",
+                    params={"max": MAX_PENDING_APPROVALS_PER_ACCESS_KEY})
+    return _err("conflict", "Phoenix didn't queue this fix, so nothing was changed. A guardrail or the finding's "
+                "current state might be the cause.", 409, rid, key="healthFixRefused")
+
+
 class PhoenixAdminHealthFixView(PhoenixView):
     """POST: queue a finding's fix that has nothing to choose (mapping the Zigbee mesh) for approval."""
 
@@ -386,12 +415,11 @@ class PhoenixAdminHealthFixView(PhoenixView):
         except HealthGrantError as error:
             return _refused(error, rid)
         if queued is None:
-            return _err("conflict", "This finding's fix needs the agent.", 409, rid, key="healthFixNeedsAgent")
+            return _no_direct_fix(_finding(found[0], ref), rid)
         outcome, approval_id = queued
         # Refused on the way (a guardrail, the fix's own check): said, so the button does not seem to do nothing.
         if outcome not in ("pending_approval", "allowed"):
-            return _err("conflict", "Phoenix didn't queue this fix: a guardrail or the finding's current state refuses it. "
-                        "Nothing was changed.", 409, rid, key="healthFixRefused")
+            return _fix_refused(*found, request[KEY_HASS_USER].id, rid)
         return _ok({"ref": ref, "outcome": outcome, "approval_id": approval_id}, request_id=rid)
 
 
@@ -416,8 +444,7 @@ class PhoenixAdminHealthRestartView(PhoenixView):
             return _err("conflict", "No fix is waiting for a restart.", 409, rid, key="healthNoRestartPending")
         outcome, approval_id = queued
         if outcome not in ("pending_approval", "allowed"):
-            return _err("conflict", "Phoenix didn't queue this fix: a guardrail or the finding's current state refuses it. "
-                        "Nothing was changed.", 409, rid, key="healthFixRefused")
+            return _fix_refused(*found, request[KEY_HASS_USER].id, rid)
         return _ok({"outcome": outcome, "approval_id": approval_id}, request_id=rid)
 
 
@@ -778,6 +805,8 @@ class PhoenixAdminHealthTranslateView(PhoenixView):
         kept = (scan.get("translations") or {}).get(language)
         if language == scan_language(scan) or kept is not None:
             return _ok({"language": language, "translation": kept}, request_id=rid)
+        if not written_texts(scan):
+            return _err("conflict", "The last scan has no text to translate.", 409, rid, key="healthNoTextToTranslate")
         chat_model = body.get("model") if isinstance(body.get("model"), str) else None
         found_model = await health_model(self.hass, data, str(body.get("instance_id") or ""), chat_model)
         if found_model is None:

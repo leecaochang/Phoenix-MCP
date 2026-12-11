@@ -118,7 +118,7 @@ async def async_route_chat_command(hass: HomeAssistant, data: Any, access_key: A
     data.command_routing.observe(result, chat=True)
     if execute and not contextual and result.get('_clarification') is not None:
         request = result['_clarification']
-        await finish(LocalCommandReply(clarification_prompt(language, request)), route='local')
+        await finish(LocalCommandReply(clarification_prompt(language, request), asks_target=True), route='local')
         if not cancel.is_set() and authority.current(hass) is not None:
             data.command_routing.clarifications.remember(['chat', plain], clarification_scope, request)
         return False

@@ -53,7 +53,7 @@ from .device_semantics import (
 from .rules_gate import confirm_preview
 from .redaction import _scrub_log_text, redact_diagnostics, redact_inaccessible_entity_ids_in_text
 from .helpers import content_hash, log_fail_open, log_internal_failure
-from .catalog_text import version_summary_fields as _version_summary
+from .catalog_text import review_fields, review_text, version_summary_fields as _version_summary
 from .approvals import DiffSource, _resolve_diff, async_evaluate_capability
 from .access_key_store import AccessKeyRecord
 from .schema_compat import schema_engine
@@ -339,7 +339,9 @@ def _review_outline(approval: Any, *, decided: bool = False) -> dict:
     diff: dict = stored if isinstance(stored, dict) else {}
     preview: dict = diff["preview"] if isinstance(diff.get("preview"), dict) else {}
     reason = preview.get("approval_reason")
-    if not isinstance(reason, str):
+    if not isinstance(reason, str) and diff.get("always_reviewed") is True:
+        reason = "An administrator must always review this action, whatever this access key's capability is set to."
+    elif not isinstance(reason, str):
         cap = getattr(approval, "cap_name", "")
         reason = (f"This access key's {cap} capability is set to Confirm."
                   if isinstance(cap, str) and cap.startswith("cap_") else "Phoenix MCP requires approval for this action.")
@@ -1093,10 +1095,7 @@ def _rule_confirm_annotation(
         return {
             "confirm_entities": confirm,
             "allowed_entities": rest,
-            "warnings": [
-                "Approving also satisfies the Confirm guardrail of the entities listed under Confirm; "
-                "no separate approval will be queued."
-            ],
+            **review_fields(warnings=[review_text("guardrail.approvalCoversConfirm")]),
         }
     except Exception as exc:  # annotation only; never block the gate diff
         log_fail_open(_LOGGER, "the approval diff does not name the entities a Confirm guardrail would hold", exc)

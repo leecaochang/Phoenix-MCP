@@ -56,6 +56,13 @@ def test_a_link_out_of_the_folder_is_not_read(tmp_path):
     assert found.secrets == [] and (found.checked, found.not_checked) == (2, 1)
 
 
+def test_a_file_with_many_secrets_lists_the_first_and_counts_them_all(tmp_path):
+    (tmp_path / "many.yaml").write_text("password: hunter2\n" * 25 + "url: http://user:pa55@example.com\n" * 3)
+    many = next(spots for spots in scan_config_files(str(tmp_path)).secrets if spots.path == "many.yaml")
+    assert len(many.keys) == len(many.key_lines) == security_files.MAX_SPOTS < many.key_total == 25
+    assert (len(many.urls), many.url_total) == (3, 3)
+
+
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes here")
 def test_a_pipe_is_not_read_and_counts_as_not_checked(tmp_path):
     os.mkfifo(tmp_path / "pipe.yaml")

@@ -94,6 +94,12 @@ class PhoenixPanelElement extends HTMLElement {
   set hass(hass: unknown) {
     this._hass = hass;
     setHass(hass);
+    // A choice made in another tab is in storage, and the picker shows it.
+    const language = getLanguagePreference();
+    if (language !== this._language) {
+      this._language = language;
+      this._render();
+    }
     if (!this._i18nStarted) {
       this._i18nStarted = true;
       loadTranslations(hass, resolveLanguage(hass)).then((committed) => {

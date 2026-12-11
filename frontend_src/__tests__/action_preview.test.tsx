@@ -3,9 +3,12 @@
  * what uses the item and which Phoenix settings name it, with the guardrails' verdict and the whole
  * preview as YAML each in a fold. The previews below follow the backend's real shapes.
  */
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { ApprovalChange } from "../components/ApprovalChange";
+import { primeTranslations } from "../i18n";
+import { storedText, storedTexts } from "../utils/stored_text";
+import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
 import type { ApprovalDiff, ApprovalRecord } from "../types";
 
 function record(diff: ApprovalDiff, tool = "delete_entity"): ApprovalRecord {
@@ -295,10 +298,10 @@ describe("system action review", () => {
   it("keeps the Removing pane of a delete that carries its definition", () => {
     render(<ApprovalChange record={record({
       kind: "system_action", summary: "Delete script", before: "{\"alias\": \"Movie time\"}",
-      preview: { warning: "This script will be deleted. Changes can restore it unless its configuration uses YAML tags such as !secret or !include." },
+      preview: { warning: "Approving deletes this script. Changes can restore it unless its configuration uses YAML tags such as !secret or !include." },
     }, "delete_script")} />);
     expect(screen.getByText("Removing")).toBeTruthy();
-    expect(screen.getByRole("note").textContent).toBe("This script will be deleted. Changes can restore it unless its configuration uses YAML tags such as !secret or !include.");
+    expect(screen.getByRole("note").textContent).toBe("Approving deletes this script. Changes can restore it unless its configuration uses YAML tags such as !secret or !include.");
   });
 });
 
@@ -318,5 +321,64 @@ describe("other change kinds", () => {
     expect(container.querySelector(".action-preview")).toBeNull();
     expect(screen.getByText("domain")).toBeTruthy();
     expect(screen.getByText("approval_reason")).toBeTruthy();
+  });
+});
+
+describe("sentences stored with their catalog key", () => {
+  const use = (strings: Record<string, string>) => primeTranslations({
+    ...en.panel, x: { gate: "Freigabe, weil {capability} auf Bestätigen steht.", restart: "Home Assistant startet neu.", gap: "keine Kennung",
+      held: "{entity} braucht eine Freigabe.", note: "Nur ein Hinweis.", scripts: { one: "{count} Skript nutzt es.", other: "{count} Skripte nutzen es." },
+      ...strings },
+    caps: { ...en.panel.caps, cap_restart: { ...en.panel.caps.cap_restart, label: "Neustart" } },
+  }, "de");
+  afterEach(() => primeTranslations(en.panel, "en"));
+
+  it("read in the reader's language, beside rows that never show the key or its parameters", () => {
+    use({});
+    const { container } = render(<ApprovalChange record={record({ kind: "system_action", summary: "s", preview: {
+      approval_reason: "English reason.", approval_reason_key: "x.gate", approval_reason_params: { capability: { key: "caps.cap_restart.label" } },
+      warning: "English warning.", warning_key: "x.restart",
+      warnings: ["English one.", "English two."], warnings_key: [{ key: "x.scripts", params: { count: 1 } }, null],
+      note: "English note.", note_key: "x.note",
+      relationships: { consumers: [], searched: [], not_searched: [{ kind: "k", reason: "English gap.", reason_key: "x.gap" }] },
+      rules: { decision: "confirm", rule: "rule:confirm", reason: "English held.", reason_key: "x.held", reason_params: { entity: "lock.door" },
+        warnings: ["English rule warning."], warnings_key: [{ key: "x.scripts", params: { count: 2 } }] },
+    } })} />);
+    const said = [...container.querySelectorAll("p.action-preview-text")].map((p) => p.textContent);
+    expect(said).toEqual(expect.arrayContaining([
+      "Freigabe, weil Neustart auf Bestätigen steht.", "Home Assistant startet neu.", "1 Skript nutzt es.", "English two.",
+      "lock.door braucht eine Freigabe.", "2 Skripte nutzen es.",
+    ]));
+    expect(within(container as HTMLElement).getByText("Nur ein Hinweis.")).toBeTruthy();
+    expect(within(container as HTMLElement).getByText(/keine Kennung/)).toBeTruthy();
+    expect([...container.querySelectorAll(".action-preview-facts *")].filter((el) => /_(key|params)$/.test(el.textContent ?? ""))).toEqual([]);
+  });
+
+  it("translate the warning of a service call", () => {
+    use({});
+    render(<ApprovalChange record={record({ kind: "service_preview", preview: {
+      domain: "homeassistant", service: "restart", warning: "English warning.", warning_key: "x.restart",
+      rules: { confirm_entities: [], allowed_entities: [], blocked: [{ entity_id: "light.a", rule: "rule:read_only" }] },
+    } }, "call_service")} />);
+    expect(screen.getByText("Home Assistant startet neu.")).toBeTruthy();
+    expect(screen.queryByText("warning_key")).toBeNull();
+    // A blocking guardrail goes by its button's name.
+    expect(screen.getByText("light.a (Read-Only)")).toBeTruthy();
+  });
+
+  it("stay English for an older record, an unknown key, a missing parameter or a list that does not match", () => {
+    use({});
+    expect(storedText({ warning: "English." }, "warning")).toBe("English.");
+    expect(storedText({ warning: "English.", warning_key: "x.unknown" }, "warning")).toBe("English.");
+    expect(storedText({ warning: "English.", warning_key: "x.held", warning_params: {} }, "warning")).toBe("English.");
+    expect(storedText({ warning: "English.", warning_key: "x.gate", warning_params: { capability: { key: "caps.gone.label" } } }, "warning")).toBe("English.");
+    expect(storedText({ warning: 3, warning_key: "x.restart" }, "warning")).toBe("");
+    expect(storedTexts({ warnings: ["A.", "B."], warnings_key: [{ key: "x.restart" }] }, "warnings")).toEqual(["A.", "B."]);
+  });
+
+  it("join a list of parameters as the language does, numbers in its digits", () => {
+    use({ many: "Betrifft {names}; {size} Byte." });
+    expect(storedText({ reason: "English.", reason_key: "x.many",
+      reason_params: { names: ["a", { key: "caps.cap_restart.label" }], size: 12345 } }, "reason")).toBe("Betrifft a, Neustart; 12.345 Byte.");
   });
 });

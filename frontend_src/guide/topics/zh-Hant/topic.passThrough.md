@@ -5,22 +5,22 @@
 
 ## 會啟用什麼 {#allows}
 
-直通模式還會啟用以下能力。直通模式啟用期間，即使你把某項設為{{label:caps.modeDeny}}，它仍按{{label:caps.modeAllow}}計算，並且它們都不提供{{label:caps.modeConfirm}}：
+直通模式還會啟用以下能力。直通模式啟用期間，即使您把某項設為{{label:caps.modeDeny}}，它仍視為{{label:caps.modeAllow}}，而且這些能力都不提供{{label:caps.modeConfirm}}：
 
 - {{label:caps.cap_config_read.label}}、{{label:caps.cap_template_render.label}}、{{label:caps.cap_search.label}} 和 {{label:caps.cap_registry_read.label}}
 - {{label:caps.cap_traces.label}}、{{label:caps.cap_diagnostics.label}}、{{label:caps.cap_broadcast.label}} 和 {{label:caps.cap_service_response.label}}
 
 {{label:caps.cap_diagnostics.label}} 和 {{label:caps.cap_service_response.label}} 可能暴露系統的敏感詳細資料。
 
-## 什麼仍由你控制 {#keeps}
+## 什麼仍由您控制 {#keeps}
 
-其他所有能力都保留各自的設定。包括{{label:caps.cap_physical_control.label}}、{{label:caps.cap_restart.label}}、{{label:caps.cap_notify.label}}、{{label:caps.cap_camera_read.label}}、{{label:caps.cap_log_read.label}}、{{label:caps.cap_filesystem.label}}、{{label:caps.cap_esphome_yaml.label}}以及所有設定變更。設為{{label:caps.modeConfirm}}的能力仍會請求你的核准。
+其他所有能力都保留各自的設定。包括{{label:caps.cap_physical_control.label}}、{{label:caps.cap_restart.label}}、{{label:caps.cap_notify.label}}、{{label:caps.cap_camera_read.label}}、{{label:caps.cap_log_read.label}}、{{label:caps.cap_filesystem.label}}、{{label:caps.cap_esphome_yaml.label}}以及所有設定變更。設為{{label:caps.modeConfirm}}的能力仍會請求您的核准。
 
 門鎖、警報控制面板、捲簾和閥門仍然需要 {{label:caps.cap_physical_control.label}}。Phoenix 仍會移除敏感屬性，例如攝影機串流位址。
 
 ## 縮小範圍 {#limit}
 
-若要把直通金鑰縮小到你向 Assist 公開的實體，請在[{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure)中啟用 **{{label:accessKeys.assistExposureLabel}}**。{{label:personas.home_companion.label}} 金鑰不能使用直通模式。
+若要把直通金鑰縮小到您向助理公開的實體，請在[{{label:workspace.keySettings}}](guide:window.keySettings#assist-exposure)中啟用 **{{label:accessKeys.assistExposureLabel}}**。{{label:personas.home_companion.label}} 金鑰不能使用直通模式。
 
 ## 停用它 {#off}
 

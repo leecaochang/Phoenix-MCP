@@ -35,6 +35,6 @@ Deleting the integration revokes every access key, cancels requests waiting for 
 
 Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The {{label:settings.healthLabel}} loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
 
-Everything else stays in Home Assistant's storage, including the audit log, the {{label:conversations.title}}, guardrails, change history, safety copies, and your settings, such as the kill switch. If you add Phoenix again, it picks them up, and the revoked keys appear in {{label:accessKeys.archivedTitle}}.
+Everything else stays in Home Assistant's storage, including the audit log, the {{label:conversations.title}}, guardrails, change history, safety copies, and your other settings, such as the kill switch. If you add Phoenix again, it picks them up, and the revoked keys appear in {{label:accessKeys.archivedTitle}}.
 
 To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** in [{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core) before deleting the integration. [A few things stay](guide:topic.security#removing), including safety copies.

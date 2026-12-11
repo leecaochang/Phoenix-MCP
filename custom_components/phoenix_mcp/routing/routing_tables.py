@@ -614,6 +614,35 @@ DECISION_PERCENTAGE_HYPHEN_LANGUAGES = frozenset({"en", "fr"})
 # it is not a routable Phoenix language. Swedish, Danish and Finnish have their
 # own rulesets and need no alias.
 DECISION_NUMBER_LANGUAGE_ALIASES = MappingProxyType({"zh-CN": "zh", "zh-TW": "zh_Hant", "zh-HK": "zh_Hant", "de-CH": "de", "nb": "no", "pt-BR": "pt", "sr-Latn": "sr_Latn"})
+# Everyday spellings RBNF leaves out, as (pattern, replacement) over its 0 to 100: "hundert" for
+# "einhundert", "tjuesyv" for "tjuesju", "삼십 오" for "삼십오". A rule adds a spelling of the same value.
+# Never add one that brings an article into the number words (English "a", Norwegian "et"): the
+# article would then read as a second number in an ordinary command.
+DECISION_NUMBER_WORD_VARIANTS = MappingProxyType({
+    "en": ((r"^one hundred$", "hundred"),),
+    "de": ((r"^einhundert$", "hundert"), (r"^einhundert$", "ein hundert"), ("ß", "ss")),
+    "de-CH": ((r"^einhundert$", "hundert"), (r"^einhundert$", "ein hundert"), ("ß", "ss")),
+    "es": (("é", "e"), ("ó", "o"), ("ú", "u")),
+    "fr": ((r"^quatre vingts$", "quatre vingt"),),
+    "it": (("é", "e"),),
+    "nl": (("ë", "e"),),
+    "sv": ((r"^etthundra$", "hundra"), (r"^etthundra$", "ett hundra")),
+    "da": ((r"^hundrede$", "et hundrede"),),
+    "nb": ((r"^hundre$", "ett hundre"), (r"sju$", "syv"), (r"^tretti$", "tredve"), (r"^tjue$", "tyve")),
+    "ja": ((r"^〇$", "零"), (r"^〇$", "ゼロ")),
+    "ko": ((r"십(?=\S)", "십 "), (r"^(스물|서른|마흔|쉰|예순|일흔|여든|아흔)(?=\S)", r"\1 ")),
+    "zh-CN": ((r"^一 百$", "百"),), "zh-TW": ((r"^一 百$", "百"),), "zh-HK": ((r"^一 百$", "百"),),
+})
+# A bare reply to a numbered question may also say "one" as RBNF's article, or put a counter after the
+# number ("2番", "두 번째", "2号"). Read there only: in a command these words are not numbers.
+DECISION_CHOICE_ONE_WORDS = MappingProxyType({
+    "nl": frozenset({"één"}), "nb": frozenset({"en", "et"}), "ko": frozenset({"첫 번째", "첫번째"}),
+})
+_CHINESE_CHOICE_COUNTER = r"第?(.+?)(?:个|個|号|號)?"
+DECISION_CHOICE_COUNTERS = MappingProxyType({
+    "ja": r"(.+?)(?:番目?|つ目?|個目)?", "ko": r"(.+?)\s*(?:번째?|번)?",
+    "zh-CN": _CHINESE_CHOICE_COUNTER, "zh-TW": _CHINESE_CHOICE_COUNTER, "zh-HK": _CHINESE_CHOICE_COUNTER,
+})
 
 _DECISION_PERCENTAGE_EVIDENCE_MODIFIERS = {
     "en": frozenset({"negative", "minus", "plus", "point", "dot", "half", "halves", "quarter", "quarters",

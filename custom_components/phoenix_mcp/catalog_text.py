@@ -10,7 +10,7 @@ import string
 from homeassistant.core import HomeAssistant
 
 from .catalog_templates import (
-    DIFF_SUMMARY_TEMPLATES, NOTIFICATION_TEMPLATES, VERSION_SUMMARY_TEMPLATES, VOICE_TEMPLATES,
+    DIFF_SUMMARY_TEMPLATES, NOTIFICATION_TEMPLATES, REVIEW_TEMPLATES, VERSION_SUMMARY_TEMPLATES, VOICE_TEMPLATES,
 )
 from .const import CATALOGS_DIR
 from .locales import canonical_language
@@ -34,6 +34,78 @@ def _summary_fields(
         "summary_key": f"{namespace}.{key}",
         "summary_params": params,
     }
+
+
+class ReviewText(str):
+    """English text that also names the panel's catalog key and parameters for the same words.
+
+    A str, so whatever logs, hashes or returns it to an agent sees only the English;
+    review_fields stores the key beside it for Review.
+    """
+
+    key: str
+    params: dict[str, object]
+
+    def __new__(cls, text: str, key: str = "", params: Mapping[str, object] | None = None) -> ReviewText:
+        sentence = super().__new__(cls, text)
+        sentence.key = key
+        sentence.params = dict(params or {})
+        return sentence
+
+    def __getnewargs__(self) -> tuple[str, str, dict[str, object]]:  # type: ignore[override]
+        # Copied with its key: a record's diff is deep-copied before it is stored.
+        return str(self), self.key, self.params
+
+    def entry(self) -> dict[str, object]:
+        """The key and parameters as stored, each nested catalog text as an entry of its own."""
+        return {"key": self.key, **({"params": {name: _stored_param(value) for name, value in self.params.items()}}
+                                    if self.params else {})}
+
+
+def _stored_param(value: object) -> object:
+    if isinstance(value, ReviewText):
+        return value.entry()
+    if isinstance(value, (list, tuple)):
+        return [_stored_param(item) for item in value]
+    return value if isinstance(value, (int, float)) else str(value)
+
+
+def review_text(key: str, **params: object) -> ReviewText:
+    """One of REVIEW_TEMPLATES' sentences, formatted; KeyError if unknown.
+
+    A parameter may be another ReviewText, such as a capability's label, or a list, which the
+    panel joins in the reader's language.
+    """
+    english = {name: ", ".join(map(str, value)) if isinstance(value, (list, tuple)) else value
+               for name, value in params.items()}
+    return ReviewText(REVIEW_TEMPLATES[key].format(**english), f"reviewText.{key}", params)
+
+
+def review_fields(**sentences: str | Iterable[str] | None) -> dict[str, object]:
+    """Preview fields holding sentences, each with the catalog key the panel translates it by.
+
+    ``warning=review_text(...)`` gives ``warning``, ``warning_key`` and, when it has any,
+    ``warning_params``. A list gives a parallel ``<name>_key`` list of entries, with None where an
+    item is not from the catalog. Text without a key is stored alone, and None is left out.
+    """
+    fields: dict[str, object] = {}
+    for name, value in sentences.items():
+        if value is None:
+            continue
+        if isinstance(value, str):
+            fields[name] = str(value)
+            if isinstance(value, ReviewText) and value.key:
+                entry = value.entry()
+                fields[f"{name}_key"] = entry["key"]
+                if "params" in entry:
+                    fields[f"{name}_params"] = entry["params"]
+            continue
+        items = list(value)
+        fields[name] = [str(item) for item in items]
+        entries = [item.entry() if isinstance(item, ReviewText) and item.key else None for item in items]
+        if any(entries):
+            fields[f"{name}_key"] = entries
+    return fields
 
 
 def notification_text(hass: object, key: str, **params: object) -> str:

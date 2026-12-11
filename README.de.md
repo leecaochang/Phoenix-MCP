@@ -23,9 +23,9 @@ Leitplanken können eine Entität, ein Gerät, einen Bereich oder eine Integrati
 - Binde dich in die eigenen Funktionen von Home Assistant ein (Sprachagent, Datengenerierung, Bildgenerierung, Assist-Tool-Anbieter und Entscheidungsanbieter), damit sie das komplette Sicherheitsframework von Phoenix mit dem Modell deiner Wahl erhalten.
 - Führe mit Unterstützung deines KI-Modells einen umfassenden Gesundheitscheck von Home Assistant durch, und Phoenix führt dich dabei, Reparaturen selbst oder über einen Agenten zu erledigen.
 
-Phoenix MCP läuft vollständig in Home Assistant, ganz ohne separaten Dienst, den du bereitstellen müsstest. Es funktioniert mit 27 API-Anbietern, darunter lokale Server wie Ollama, llama.cpp und vLLM, und das Bedienfeld ist in 16 Sprachen verfügbar.
+Phoenix MCP läuft vollständig in Home Assistant, ganz ohne separaten Dienst, den du bereitstellen müsstest. Es funktioniert mit 27 API-Anbietern, darunter lokale Server wie Ollama, llama.cpp und vLLM, und das Panel ist in 16 Sprachen verfügbar.
 
-Eine geführte Einrichtung bringt dich in wenigen Minuten von der Installation zu einem funktionierenden Agenten. Dahinter stehen 178 Tools zum Lesen, Steuern und Erstellen deiner Konfiguration. Das Bedienfeld nutzt eine vertraute Fensteroberfläche. Die vollständige Dokumentation ist integriert.
+Eine geführte Einrichtung bringt dich in wenigen Minuten von der Installation zu einem funktionierenden Agenten. Dahinter stehen 178 Tools zum Lesen, Steuern und Erstellen deiner Konfiguration. Das Panel nutzt eine vertraute Fensteroberfläche. Die vollständige Dokumentation ist integriert.
 
 ## Screenshots
 
@@ -47,7 +47,7 @@ In **Genehmigungen** siehst du eine Dashboard-Karte in der Vorschau, bevor sie h
 
 ## Dokumentation
 
-Ein interaktiver Leitfaden ist integriert: Öffne das **Phoenix MCP**-Bedienfeld und wähle **Leitfaden** im Menü **Hilfe**. Er erklärt jedes Fenster und jede Einstellung, Berechtigungen, Fähigkeiten und Sicherheit. Während du arbeitest, folgt der Leitfaden deiner Auswahl und ist vollständig durchsuchbar.
+Ein interaktiver Leitfaden ist integriert: Öffne das **Phoenix MCP**-Panel und wähle **Leitfaden** im Menü **Hilfe**. Er erklärt jedes Fenster und jede Einstellung, Berechtigungen, Fähigkeiten und Sicherheit. Während du arbeitest, folgt der Leitfaden deiner Auswahl und ist vollständig durchsuchbar.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -75,7 +75,7 @@ Oder installiere es selbst.
 
 Phoenix MCP Pro ist eine zweite Ausgabe, die du über [ihren GitHub-Link](https://github.com/leecaochang/Phoenix-MCP-Pro) zum Marketplace hinzufügst. Sie ergänzt, was der Marketplace nicht erlaubt, etwa Änderungen an deiner YAML-Konfiguration, an Dateien und an ESPHome-Gerätedateien, sowie weitere Reparaturen im Gesundheitscheck. Schlüssel, deren Persona Pro-Fähigkeiten enthält, erhalten sie auf Bestätigen, und jede andere Pro-Fähigkeit steht zunächst auf Verweigern.
 
-Pro ersetzt diese Ausgabe, und deine Zugriffsschlüssel und Einstellungen bleiben erhalten. Die Seite **Phoenix MCP Pro** im Leitfaden erklärt, wie du wechselst und wie du zurückwechselst.
+Pro ersetzt diese Ausgabe. Beim Wechsel werden deine Zugriffsschlüssel widerrufen, deine KI-Anbieterkonten entfernt und einige Einstellungen gelöscht. Leitplanken, andere Einstellungen, Protokolle und der Änderungsverlauf bleiben erhalten. Die Seite **Phoenix MCP Pro** im Leitfaden erklärt, wie du wechselst und wie du zurückwechselst.
 <!-- ha-marketplace:exclude-end -->
 
 ## Erste Schritte
@@ -84,7 +84,7 @@ Wähle nach der Installation diese Schaltfläche, um Phoenix MCP zu Home Assista
 
 [![Add Phoenix MCP to your Home Assistant](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=phoenix_mcp)
 
-Oder öffne **Einstellungen > Geräte & Dienste > Integration hinzufügen** und suche nach **Phoenix MCP**. Schließe die einstufige Einrichtung ab, öffne anschließend das **Phoenix MCP**-Bedienfeld in der Seitenleiste und wähle **Agenten einrichten**. Ein Assistent führt dich durch das Erstellen eines Zugriffsschlüssels, die Auswahl seiner Möglichkeiten und das Verbinden von Agent Chat oder einer externen App.
+Oder öffne **Einstellungen > Geräte & Dienste > Integration hinzufügen** und suche nach **Phoenix MCP**. Schließe die einstufige Einrichtung ab, öffne anschließend das **Phoenix MCP**-Panel in der Seitenleiste und wähle **Agenten einrichten**. Ein Assistent führt dich durch das Erstellen eines Zugriffsschlüssels, die Auswahl seiner Möglichkeiten und das Verbinden von Agent Chat oder einer externen App.
 
 ## Probleme und Feedback
 

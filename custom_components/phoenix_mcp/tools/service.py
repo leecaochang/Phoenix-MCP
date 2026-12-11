@@ -7,6 +7,7 @@ import html
 import re
 import json
 import logging
+from collections.abc import Iterable
 from typing import Any
 import voluptuous as vol
 
@@ -16,7 +17,7 @@ from homeassistant.exceptions import (
 )
 
 from ..access_key_store import AccessKeyRecord
-from ..approval_targets import target_binding, TARGETS_CHANGED, targets_current
+from ..approval_targets import reviewed_targets, target_binding, TARGETS_CHANGED, targets_current
 from ..audit import Outcome
 from ..const import (
     CAP_CONFIRM, CAP_DENY, DUAL_GATE_SERVICES, HIGH_RISK_DOMAINS, MUSIC_ASSISTANT_LIBRARY_SERVICES,
@@ -26,6 +27,7 @@ from ..const import (
     UPDATE_MESSAGE_MAX_CHARS, UPDATE_MESSAGES_MAX_ENTITIES, UPDATE_MESSAGES_SECONDS, UPDATE_NOTES_MAX_CHARS,
 )
 from ..data import PhoenixData
+from .detached_call import async_call_action, CallStillRunning, STILL_RUNNING
 from . import media_streams
 from ..helpers import (
     service_not_found_hint as _service_not_found_hint, validation_error_message as _validation_error_message,
@@ -36,11 +38,11 @@ from ..web_links import web_link
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..household_authority import household_service_kwargs
-from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, stored_body
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, report_refused_entities, stored_body
 from ..policy_engine import (
     call_needs_physical_gate, esphome_entry_entities, esphome_entry_refusal, filter_service_response, group_member_ids,
     music_assistant_readable_entries, Permission, required_service_cap, resolve, resolve_read,
-    resolve_esphome_user_service, resolve_service_targets, service_target_binding_valid,
+    resolve_esphome_user_service, resolve_service_targets, service_target_binding_valid, service_targets_only_rules_refuse,
     unreadable_group_targets, unregistered_targets,
 )
 from ..request_authority import check_request_authority, mark_dispatch_started, RequestAuthority, write_boundary
@@ -49,7 +51,7 @@ from ..routing.command_verification import async_verify_command_state
 from ..routing.routing_tables import COMMAND_ROUTING_PLAN_KEY
 from ..service_targets import (
     call_reach, CallReach, dedicated_tool_refusal, entity_id_argument, gate_entity_ids, merge_speech_players,
-    named_script_refusal, script_input_selector_error, script_input_selectors, secondary_target_error,
+    named_script_refusal, script_input_entities, script_input_selector_error, script_input_selectors, secondary_target_error,
     speech_engines, speech_players, speech_target_refusal, template_fields, template_fields_error,
     todo_removal_review, unbound_service_targets, unbound_target_error, unreadable_group_error,
     unregistered_target_error,
@@ -64,8 +66,9 @@ from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..request_authority import AuthorityChangedError, _approved_exec_ctx
 from ..tool_contracts import normalize_tool_args, service_name_error
 from .media_listing import media_listing_response
-from .camera import media_read_refusal, picture_file_refusal, remember_generated_image
+from .camera import media_read_refusal, remember_generated_image
 from .esphome import _ESPHOME_DOMAIN
+from .host_files import host_file_refusal
 from .system import _execute_restart_ha
 
 
@@ -171,11 +174,11 @@ async def _tool_call_service(
         if unbound := await unbound_service_targets(hass, targets, domain=domain, service=service):
             return _tool_refused_before_write(unbound_target_error(domain, service, unbound)), "denied", "call_service"
         if refusal := speech_target_refusal(domain, service, args.get("entity_id"), targets):
+            _report_refused_targets(args, access_key, hass)
             return _tool_refused_before_write(refusal), "denied", "call_service"
         reach = call_reach(domain, service, args.get("service_data"), targets, access_key, hass)
-        if picture := await picture_file_refusal(domain, service, args.get("service_data"), targets,
-                                                 access_key, hass):
-            return _tool_refused_before_write(picture[0]), picture[1], "call_service"
+        if file := await host_file_refusal(domain, service, args.get("service_data"), targets, access_key, hass):
+            return _tool_refused_before_write(file[0]), file[1], "call_service"
 
     bound_args = bind_service_plan(args, hass, data, access_key)
     if bound_args is None:
@@ -185,9 +188,11 @@ async def _tool_call_service(
     required_cap = _service_required_cap(args, domain, service, access_key, hass)
     denied = required_cap is not None and effective_cap(access_key, required_cap) == CAP_DENY
     if reach.refusal and not denied:
+        _report_refused_targets(args, access_key, hass, reach.entities)
         return _tool_refused_before_write(reach.refusal), "denied", "call_service"
     if esphome_device is not None and not denied and (
             refusal := esphome_entry_refusal(hass, esphome_device, access_key, service)):
+        report_refused_entities(hass, access_key, reach.entities)
         return _tool_refused_before_write(refusal), "denied", "call_service"
     if not targetless and not targets and not denied and (
             unregistered := unregistered_targets(args.get("entity_id"), access_key, hass)):
@@ -197,6 +202,7 @@ async def _tool_call_service(
         # queues nothing. A denied capability refuses without resolving.
         bind_targets = (not targetless or esphome_device is not None) and not denied
         if bind_targets and not (targets or esphome_device is not None):
+            _report_refused_targets(args, access_key, hass)
             return _tool_error(_no_target_refusal(args, access_key, hass)), "denied", "call_service"
         # An update replaces running code, so a person reviews it whatever the mode.
         review = service_key == UPDATE_INSTALL_SERVICE
@@ -219,10 +225,31 @@ async def _tool_call_service(
             target_entities=bound if bind_targets else None, review=review,
         )
         if blocked is not None:
+            if bind_targets and esphome_device is None:
+                _report_refused_targets(args, access_key, hass)
             return blocked
     return await _execute_call_service(
         args, access_key, hass, data, request_id=request_id, client_ip=client_ip, approve_as=approve_as,
     )
+
+
+def _report_refused_targets(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, also: Iterable[str] = (),
+) -> None:
+    """Tell the owner which targets, or entities named in a script's inputs, a guardrail alone kept from this call.
+
+    An approved run reports only what it was reviewed with; the rest was reported when it was requested.
+    """
+    domain, service = str_arg(args.get("domain")), str_arg(args.get("service"))
+    refused = [
+        *service_targets_only_rules_refuse(
+            entity_id=args.get("entity_id"), device_id=args.get("device_id"), area_id=args.get("area_id"),
+            service_domain=domain, access_key=access_key, hass=hass),
+        *script_input_entities(domain, service, args.get("service_data"), hass), *also,
+    ]
+    if _approved_exec_ctx.get():
+        refused = reviewed_targets(args, refused)
+    report_refused_entities(hass, access_key, refused)
 
 
 def _no_target_refusal(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> str:
@@ -274,9 +301,7 @@ async def _dispatch_no_target_tool_call(
     service: str,
     service_data: dict,
     resource: str,
-    timeout_noun: str,
     surface_validation_errors: bool,
-
 ) -> tuple[dict, Outcome, str]:
     """Call a service that takes no entity target, and map the outcome; it authorizes nothing.
 
@@ -292,25 +317,13 @@ async def _dispatch_no_target_tool_call(
             domain, service, access_key.name,
         )
     try:
-        async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
-            service_context = household_service_kwargs(hass, domain, service)
-            mark_dispatch_started()
-            await hass.services.async_call(
-                domain, service, service_data, blocking=True, return_response=False,
-                **service_context,
-            )
-    except asyncio.TimeoutError:
-        subject = "the device" if timeout_noun == "Action" else "HA"
-        return (
-            _tool_success(json.dumps({
-                "success": True,
-                "partial": True,
-                "verified": None,
-                "message": f"{timeout_noun} dispatched but {subject} did not respond within the timeout window.",
-            })),
-            "allowed",
-            resource,
-        )
+        service_context = household_service_kwargs(hass, domain, service)
+        mark_dispatch_started()
+        await async_call_action(
+            hass, domain, service, service_data, timeout=PROXY_TIMEOUT_SECONDS, **service_context)
+    except CallStillRunning:
+        body: dict[str, Any] = {"success": True, "partial": True, "verified": None, "message": STILL_RUNNING}
+        return _tool_success(json.dumps(body)), "allowed", resource
     except ServiceNotFound:
         # Generic: never confirm or deny service existence.
         return _tool_error("Forbidden."), "denied", resource
@@ -330,7 +343,7 @@ async def _dispatch_no_target_tool_call(
         failure = _service_failure(err, domain, service, access_key, hass, detail=surface_validation_errors)
         return failure, "invalid_request", resource
     # Nothing to read back: such an action changes no entity's state.
-    body: dict[str, Any] = {
+    body = {
         "success": True, "verified": None,
         "note": "Home Assistant accepted the action; an action without a target has no state to read back.",
     }
@@ -470,8 +483,7 @@ async def _execute_call_service(
     if service_key in DUAL_GATE_SERVICES:
         return await _dispatch_no_target_tool_call(
             hass, access_key, domain=domain, service=service, service_data=service_data,
-            resource=resource, timeout_noun="Service",
-            surface_validation_errors=False,
+            resource=resource, surface_validation_errors=False,
         )
 
     # NO_TARGET_SERVICES are domain-wide config reloads that take no entity target.
@@ -486,8 +498,7 @@ async def _execute_call_service(
         # config, not hidden state.
         return await _dispatch_no_target_tool_call(
             hass, access_key, domain=domain, service=service, service_data=service_data,
-            resource=resource, timeout_noun="Service",
-            surface_validation_errors=True,
+            resource=resource, surface_validation_errors=True,
         )
 
     if service_key in MUSIC_ASSISTANT_LIBRARY_SERVICES:
@@ -509,6 +520,7 @@ async def _execute_call_service(
         esphome_entry = resolve_esphome_user_service(hass, service)
         if esphome_entry is not None:
             if refusal := esphome_entry_refusal(hass, esphome_entry, access_key, service):
+                report_refused_entities(hass, access_key, esphome_entry_entities(hass, esphome_entry))
                 return _tool_refused_before_write(refusal), "denied", resource
             device_entities = esphome_entry_entities(hass, esphome_entry)
             # An approval binds the device's entities; one that binds none was never shown them.
@@ -537,8 +549,7 @@ async def _execute_call_service(
             # failure, and the caller can fix it, so validation errors surface.
             return await _dispatch_no_target_tool_call(
                 hass, access_key, domain=domain, service=service, service_data=service_data,
-                resource=resource, timeout_noun="Action",
-                surface_validation_errors=True,
+                resource=resource, surface_validation_errors=True,
             )
 
     if not any((entity_id, device_id, area_id)):
@@ -560,6 +571,7 @@ async def _execute_call_service(
     if not permitted_entities and (unreadable := unreadable_group_targets(entity_id, access_key, hass)):
         return _tool_refused_before_write(unreadable_group_error(unreadable)), "denied", resource
     if not permitted_entities:
+        _report_refused_targets(args, access_key, hass)
         return _tool_error(_no_target_refusal(args, access_key, hass)), "denied", resource
     if not service_target_binding_valid(domain, service, permitted_entities, hass):
         return _tool_error("Forbidden."), "denied", resource
@@ -571,18 +583,21 @@ async def _execute_call_service(
     if unbound := await unbound_service_targets(hass, permitted_entities, domain=domain, service=service):
         return _tool_refused_before_write(unbound_target_error(domain, service, unbound)), "denied", resource
     if refusal := speech_target_refusal(domain, service, entity_id, permitted_entities):
+        _report_refused_targets(args, access_key, hass)
         return _tool_refused_before_write(refusal), "denied", resource
     reach = call_reach(domain, service, service_data, permitted_entities, access_key, hass)
     if reach.refusal:
+        _report_refused_targets(args, access_key, hass, reach.entities)
         return _tool_refused_before_write(reach.refusal), "denied", resource
     # Rechecked for a saved approval: the file may exist by now, and access may have changed.
-    if picture := await picture_file_refusal(domain, service, service_data, permitted_entities,
-                                             access_key, hass):
-        return _tool_refused_before_write(picture[0]), picture[1], resource
+    if file := await host_file_refusal(domain, service, service_data, permitted_entities, access_key, hass):
+        return _tool_refused_before_write(file[0]), file[1], resource
 
     if stream_refusal := media_streams.refusal(hass, domain, service, service_data, permitted_entities):
         return _tool_refused_before_write(stream_refusal), "invalid_request", resource
 
+    # A target its own guardrail refuses is gone from the list by now; the call goes on without it.
+    _report_refused_targets(args, access_key, hass)
     # A stored script, automation or scene runs as Home Assistant, so the guardrails judge what its
     # steps call now, beside the targets: all or nothing, and an approval binds both.
     started = await stored_body(hass, domain, service, permitted_entities)
@@ -678,25 +693,22 @@ async def _execute_call_service(
     # wake-up step is what the person needs while it waits.
     install_messages = await update_messages(hass, permitted_entities) if service_key == UPDATE_INSTALL_SERVICE else []
     try:
-        async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
-            service_context = household_service_kwargs(hass, domain, service)
-            mark_dispatch_started()
-            svc_response = await hass.services.async_call(
-                domain,
-                service,
-                call_data,
-                blocking=True,
-                return_response=use_return_response,
-                **service_context,
-            )
-    except asyncio.TimeoutError:
-        if never_started := media_streams.settle_timeout(hass, domain, service, service_data, permitted_entities):
-            return _tool_refused_before_write(never_started), "invalid_request", resource
+        service_context = household_service_kwargs(hass, domain, service)
+        mark_dispatch_started()
+        svc_response = await async_call_action(
+            hass, domain, service, call_data, timeout=PROXY_TIMEOUT_SECONDS, return_response=use_return_response,
+            stop_if=lambda: media_streams.never_started(hass, domain, service, permitted_entities),
+            **service_context,
+        )
+    except CallStillRunning as late:
+        if late.stopped:
+            stopped = media_streams.stopped_play(hass, domain, service, service_data, permitted_entities)
+            return _tool_refused_before_write(stopped), "invalid_request", resource
         return (
             _tool_success(json.dumps({
                 "success": True,
                 "partial": True,
-                "message": "Service dispatched but HA did not respond within the timeout window.",
+                "message": STILL_RUNNING,
                 **({"update_messages": install_messages} if install_messages else {}),
             })),
             "allowed",

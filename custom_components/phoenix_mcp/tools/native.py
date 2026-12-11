@@ -15,6 +15,7 @@ import json
 import logging
 import math
 import re
+from collections.abc import Callable
 from types import SimpleNamespace
 from typing import Any, NamedTuple
 
@@ -24,7 +25,7 @@ from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
 
-from ..approval_targets import TARGETS_CHANGED, targets_current
+from ..approval_targets import reviewed_targets, TARGETS_CHANGED, targets_current
 from ..audit import generate_request_id
 from ..const import (
     ANNOUNCE_BIT, CAP_CONFIRM, CAP_DENY, DOMAIN, MUSIC_ASSISTANT_DOMAIN,
@@ -33,10 +34,11 @@ from ..const import (
     APPROVAL_TARGETS_KEY,
 )
 from ..data import PhoenixData
+from .detached_call import async_call_action, CallStillRunning, STILL_RUNNING
 from . import media_streams
 from ..device_semantics import device_registry_snapshot, effective_entity_area_id, readable_entity_aliases
 from ..household_authority import household_service_kwargs
-from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, report_refused_entities
 from ..request_authority import AuthorityChangedError, check_request_authority, dispatch_request_id, write_boundary, mark_dispatch_started
 from ..helpers import log_fail_open
 from ..helpers import validation_error_message as _validation_error_message
@@ -50,8 +52,8 @@ from ..tool_common import (
 )
 from ..request_authority import _approved_exec_ctx
 from ..policy_engine import (
-    Permission, device_read_check, group_member_denied, group_member_ids, is_physical, normalize_intent_selectors, resolve,
-    resolve_intent_entities,
+    Permission, device_read_check, group_member_denied, group_member_ids, intent_entities_only_rules_refuse, is_physical,
+    normalize_intent_selectors, resolve, resolve_intent_entities,
 )
 from ..access_key_store import AccessKeyRecord
 
@@ -404,22 +406,19 @@ async def _tool_intent_action(
     call_data = dict(service_data)
     call_data["entity_id"] = entities
     try:
-        async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
-            check_request_authority()
-            mark_dispatch_started()
-            await hass.services.async_call(
-                service_domain,
-                service_name,
-                call_data,
-                blocking=True,
-                return_response=False,
-                **household_service_kwargs(hass, service_domain, service_name),
-            )
-    except asyncio.TimeoutError:
-        if never_started := media_streams.settle_timeout(hass, service_domain, service_name, service_data, entities):
-            return _tool_refused_before_write(never_started), "invalid_request", tool_name
+        check_request_authority()
+        mark_dispatch_started()
+        await async_call_action(
+            hass, service_domain, service_name, call_data, timeout=PROXY_TIMEOUT_SECONDS,
+            stop_if=lambda: media_streams.never_started(hass, service_domain, service_name, entities),
+            **household_service_kwargs(hass, service_domain, service_name),
+        )
+    except CallStillRunning as late:
+        if late.stopped:
+            stopped = media_streams.stopped_play(hass, service_domain, service_name, service_data, entities)
+            return _tool_refused_before_write(stopped), "invalid_request", tool_name
         return (
-            _tool_success(json.dumps({"success": True, "partial": True, "message": "Action dispatched."})),
+            _tool_success(json.dumps({"success": True, "partial": True, "message": STILL_RUNNING})),
             "allowed",
             tool_name,
         )
@@ -467,15 +466,49 @@ async def _tool_intent_action(
     })), "allowed", tool_name
 
 
+def _report_refused_targets(
+    hass: HomeAssistant, access_key: AccessKeyRecord, args: dict, found: list[str],
+    applies: Callable[[str], bool] | None, selectors: dict[str, Any],
+) -> None:
+    """Tell the owner which entities an action's selectors name that only their own guardrail refuses.
+
+    The caller is not told: to it they read as entities that do not exist. An approved run reports only
+    what it was reviewed with, and a name that found its entity reports no other of that name.
+    """
+    if found and selectors.get("name"):
+        return
+    refused = intent_entities_only_rules_refuse(hass, access_key, **selectors)
+    if _approved_exec_ctx.get():
+        refused = reviewed_targets(args, refused)
+    report_refused_entities(hass, access_key, [item for item in refused if applies is None or applies(item)])
+
+
+def _action_targets(
+    hass: HomeAssistant, access_key: AccessKeyRecord, args: dict, *,
+    applies: Callable[[str], bool] | None = None, allow_duplicate_names: bool = False, **selectors: Any,
+) -> list[str]:
+    """The writable entities an action's selectors name, kept to those it ``applies`` to."""
+    entities = resolve_intent_entities(hass, access_key, allow_duplicate_names=allow_duplicate_names, **selectors)
+    _report_refused_targets(hass, access_key, args, entities, applies, selectors)
+    return entities if applies is None else [item for item in entities if applies(item)]
+
+
+def _turn_selectors(args: dict) -> dict[str, Any]:
+    return {"domains": args.get("domain"), "device_classes": args.get("device_class"), "name": args.get("name"),
+            "area": args.get("area"), "floor": args.get("floor")}
+
+
 def _resolve_turn_entities(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> list[str]:
-    return resolve_intent_entities(
-        hass, access_key,
-        domains=args.get("domain"),
-        device_classes=args.get("device_class"),
-        name=args.get("name"),
-        area=args.get("area"),
-        floor=args.get("floor"),
-    )
+    return resolve_intent_entities(hass, access_key, **_turn_selectors(args))
+
+
+def _turn_targets(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> list[str]:
+    """The entities HassTurnOn or HassTurnOff acts on. A physical one a denied capability refuses anyway is not reported."""
+    entities = _resolve_turn_entities(args, access_key, hass)
+    denied = effective_cap(access_key, "cap_physical_control") == CAP_DENY
+    _report_refused_targets(hass, access_key, args, entities,
+                            (lambda item: not _turns_physical(item, hass)) if denied else None, _turn_selectors(args))
+    return entities
 
 
 def _native_targets_current(tool_name: str, args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> bool:
@@ -624,7 +657,7 @@ async def _hass_turn_gate(
     refusal = _no_selector_refusal(args, tool_name)
     if refusal is not None:
         return refusal
-    entities = _resolve_turn_entities(args, access_key, hass)
+    entities = _turn_targets(args, access_key, hass)
     physical = [e for e in entities if _turns_physical(e, hass)]
     if physical and effective_cap(access_key, "cap_physical_control") == CAP_CONFIRM:
         blocked = await _gate(
@@ -677,7 +710,7 @@ async def _hass_turn_execute(
     refusal = _no_selector_refusal(args, tool_name)
     if refusal is not None:
         return refusal
-    entities = _resolve_turn_entities(args, access_key, hass)
+    entities = _turn_targets(args, access_key, hass)
     if not targets_current(args, entities, hass):
         return _tool_error(TARGETS_CHANGED), "denied", tool_name
     # Drop physical entities only when cap_physical_control is deny. Under allow
@@ -853,8 +886,8 @@ async def _tool_hass_light_set(
         return refusal
 
     domains = ["light"]
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=domains,
         name=args.get("name"),
         area=args.get("area"),
@@ -902,8 +935,8 @@ async def _tool_hass_fan_set_speed(
     if refusal is not None:
         return refusal
 
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["fan"],
         name=args.get("name"),
         area=args.get("area"),
@@ -1029,8 +1062,8 @@ async def _tool_hass_climate_set_temperature(
     if refusal is not None:
         return refusal
 
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["climate"],
         name=args.get("name"),
         area=args.get("area"),
@@ -1057,8 +1090,8 @@ async def _tool_hass_set_position(
         "cap_physical_control", access_key, hass, data,
         tool_name="HassSetPosition", args=args, request_id=request_id,
         client_ip=client_ip, diff=lambda: _build_diff_hass_set_position(args, access_key, hass),
-        target_entities=(resolve_intent_entities(
-            hass, access_key, domains=args.get("domain") or list(_POSITION_DOMAIN_SERVICES),
+        target_entities=(_action_targets(
+            hass, access_key, args, domains=args.get("domain") or list(_POSITION_DOMAIN_SERVICES),
             device_classes=args.get("device_class"), name=args.get("name"),
             area=args.get("area"), floor=args.get("floor"))
             if effective_cap(access_key, "cap_physical_control") == CAP_CONFIRM else None),
@@ -1102,8 +1135,8 @@ async def _execute_hass_set_position(
     if refusal is not None:
         return refusal
 
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=args.get("domain") or list(_POSITION_DOMAIN_SERVICES),
         device_classes=args.get("device_class"),
         name=args.get("name"),
@@ -1134,8 +1167,8 @@ async def _tool_hass_set_volume(
     if refusal is not None:
         return refusal
 
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["media_player"],
         device_classes=args.get("device_class"),
         name=args.get("name"),
@@ -1418,8 +1451,8 @@ async def _tool_hass_set_volume_relative(
     if refusal is not None:
         return refusal
 
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["media_player"],
         name=args.get("name"),
         area=args.get("area"),
@@ -1485,15 +1518,15 @@ async def _media_transport_action(
     refusal = _fixed_domain_refusal(args, intent, "media_player")
     if refusal is not None:
         return refusal
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["media_player"],
         device_classes=args.get("device_class"),
         name=args.get("name"),
         area=args.get("area"),
         floor=args.get("floor"),
+        applies=lambda entity_id: (s := hass.states.get(entity_id)) is not None and s.state == from_state,
     )
-    entities = [e for e in entities if (s := hass.states.get(e)) and s.state == from_state]
     return await _tool_intent_action(intent, "media_player", service, {}, entities, hass, access_key, args=args)
 
 
@@ -1521,15 +1554,15 @@ async def _tool_hass_media_previous(
     refusal = _fixed_domain_refusal(args, "HassMediaPrevious", "media_player")
     if refusal is not None:
         return refusal
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["media_player"],
         device_classes=args.get("device_class"),
         name=args.get("name"),
         area=args.get("area"),
         floor=args.get("floor"),
+        applies=lambda entity_id: (s := hass.states.get(entity_id)) is not None and s.state in ("playing", "paused"),
     )
-    entities = [e for e in entities if (s := hass.states.get(e)) and s.state in ("playing", "paused")]
     return await _tool_intent_action("HassMediaPrevious", "media_player", "media_previous_track", {}, entities, hass, access_key, args=args)
 
 
@@ -1546,8 +1579,8 @@ async def _tool_hass_media_search_and_play(
             "invalid_request",
             "HassMediaSearchAndPlay",
         )
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["media_player"],
         name=args.get("name"),
         area=args.get("area"),
@@ -1758,8 +1791,8 @@ async def _tool_hass_media_player_mute(
     refusal = _fixed_domain_refusal(args, "HassMediaPlayerMute", "media_player")
     if refusal is not None:
         return refusal
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["media_player"],
         device_classes=args.get("device_class"),
         name=args.get("name"),
@@ -1775,8 +1808,8 @@ async def _tool_hass_media_player_unmute(
     refusal = _fixed_domain_refusal(args, "HassMediaPlayerUnmute", "media_player")
     if refusal is not None:
         return refusal
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["media_player"],
         device_classes=args.get("device_class"),
         name=args.get("name"),
@@ -1792,8 +1825,8 @@ async def _tool_hass_cancel_all_timers(
     # No area is a legitimate "every timer"; a malformed area is not.
     if normalize_intent_selectors(area=args.get("area")).malformed:
         return _tool_error("Input validation error: area must be a single string."), "invalid_request", "HassCancelAllTimers"
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["timer"],
         area=args.get("area"),
     )
@@ -1812,15 +1845,13 @@ async def _tool_hass_cancel_all_timers(
     canceled = len(entities)
     if entities:
         try:
-            async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
-                check_request_authority()
-                mark_dispatch_started()
-                await hass.services.async_call(
-                    "timer", "cancel", {"entity_id": entities},
-                    blocking=True, return_response=False,
-                    **household_service_kwargs(hass, "timer", "cancel"),
-                )
-        except asyncio.TimeoutError:
+            check_request_authority()
+            mark_dispatch_started()
+            await async_call_action(
+                hass, "timer", "cancel", {"entity_id": entities}, timeout=PROXY_TIMEOUT_SECONDS,
+                **household_service_kwargs(hass, "timer", "cancel"),
+            )
+        except CallStillRunning:
             pass
         except ServiceNotFound:
             return _tool_error("Service call failed."), "denied", "HassCancelAllTimers"
@@ -1849,8 +1880,8 @@ async def _tool_hass_stop_moving(
         "cap_physical_control", access_key, hass, data,
         tool_name="HassStopMoving", args=args, request_id=request_id,
         client_ip=client_ip, diff=lambda: _build_diff_hass_stop_moving(args, access_key, hass),
-        target_entities=(resolve_intent_entities(
-            hass, access_key, domains=args.get("domain") or ["cover"],
+        target_entities=(_action_targets(
+            hass, access_key, args, domains=args.get("domain") or ["cover"],
             device_classes=args.get("device_class"), name=args.get("name"),
             area=args.get("area"), floor=args.get("floor"))
             if effective_cap(access_key, "cap_physical_control") == CAP_CONFIRM else None),
@@ -1867,8 +1898,8 @@ async def _execute_hass_stop_moving(
     refusal = _no_selector_refusal(args, "HassStopMoving")
     if refusal is not None:
         return refusal
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=args.get("domain") or ["cover"],
         device_classes=args.get("device_class"),
         name=args.get("name"),
@@ -1880,19 +1911,15 @@ async def _execute_hass_stop_moving(
     return await _tool_intent_action("HassStopMoving", "cover", "stop_cover", {}, entities, hass, access_key, args=args)
 
 
-def _vacuums_supporting(entities: list[str], hass: HomeAssistant, feature_bit: int) -> list[str]:
-    """Keep only the entities whose supported_features carry feature_bit.
+def _vacuum_supports(entity_id: str, hass: HomeAssistant, feature_bit: int) -> bool:
+    """Whether the vacuum's supported_features carry feature_bit.
 
     Mirrors the required_features of HA's vacuum intents; otherwise the tool would report success
     for a vacuum that could not act.
     """
-    kept: list[str] = []
-    for entity_id in entities:
-        state = hass.states.get(entity_id)
-        features = state.attributes.get("supported_features", 0) if state else 0
-        if isinstance(features, int) and features & feature_bit:
-            kept.append(entity_id)
-    return kept
+    state = hass.states.get(entity_id)
+    features = state.attributes.get("supported_features", 0) if state else 0
+    return isinstance(features, int) and bool(features & feature_bit)
 
 
 async def _vacuum_action(
@@ -1913,14 +1940,14 @@ async def _vacuum_action(
     )
     if refusal is not None:
         return refusal
-    entities = resolve_intent_entities(
-        hass, access_key,
+    entities = _action_targets(
+        hass, access_key, args,
         domains=["vacuum"],
         name=args.get("name"),
         area=args.get("area"),
         floor=args.get("floor"),
+        applies=lambda entity_id: _vacuum_supports(entity_id, hass, feature_bit),
     )
-    entities = _vacuums_supporting(entities, hass, feature_bit)
     return await _tool_intent_action(tool_name, "vacuum", service, {}, entities, hass, access_key, args=args)
 
 
@@ -1977,8 +2004,9 @@ async def _tool_hass_vacuum_clean_area(
         # treats an area name that resolves to nothing.
         return _tool_error("No accessible entities matched your request."), "denied", "HassVacuumCleanArea"
 
-    entities = resolve_intent_entities(hass, access_key, domains=["vacuum"], name=args.get("name"))
-    entities = _vacuums_supporting(entities, hass, VACUUM_CLEAN_AREA_BIT)
+    entities = _action_targets(
+        hass, access_key, args, domains=["vacuum"], name=args.get("name"),
+        applies=lambda entity_id: _vacuum_supports(entity_id, hass, VACUUM_CLEAN_AREA_BIT))
     return await _tool_intent_action(
         "HassVacuumCleanArea", "vacuum", "clean_area",
         {"cleaning_area_id": [area.id for area in matched_areas]},
@@ -1997,15 +2025,13 @@ async def _tool_hass_broadcast(
     if not message:
         return _tool_error("Missing required argument: message"), "invalid_request", "HassBroadcast"
 
-    targets: list[str] = []
-    for state in hass.states.async_all():
-        if state.entity_id.split(".")[0] != "assist_satellite":
-            continue
-        features = state.attributes.get("supported_features", 0)
-        if isinstance(features, int) and (features & ANNOUNCE_BIT):
-            # resolve() covers pass-through too, with its Assist filter and the household check.
-            if resolve(state.entity_id, access_key, hass) == Permission.WRITE:
-                targets.append(state.entity_id)
+    satellites = [
+        state.entity_id for state in hass.states.async_all("assist_satellite")
+        if isinstance(features := state.attributes.get("supported_features", 0), int) and features & ANNOUNCE_BIT
+    ]
+    # resolve() covers pass-through too, with its Assist filter and the household check.
+    targets = [entity_id for entity_id in satellites if resolve(entity_id, access_key, hass) == Permission.WRITE]
+    report_refused_entities(hass, access_key, satellites)
 
     if not targets:
         return _tool_error("No accessible broadcast devices found."), "denied", "HassBroadcast"
@@ -2024,20 +2050,15 @@ async def _tool_hass_broadcast(
         return _tool_error("No accessible broadcast devices found."), "denied", "HassBroadcast"
 
     try:
-        async with asyncio.timeout(PROXY_TIMEOUT_SECONDS):
-            check_request_authority()
-            mark_dispatch_started()
-            await hass.services.async_call(
-                "assist_satellite",
-                "announce",
-                {"message": message, "entity_id": targets},
-                blocking=True,
-                return_response=False,
-                **household_service_kwargs(hass, "assist_satellite", "announce"),
-            )
-    except asyncio.TimeoutError:
+        check_request_authority()
+        mark_dispatch_started()
+        await async_call_action(
+            hass, "assist_satellite", "announce", {"message": message, "entity_id": targets},
+            timeout=PROXY_TIMEOUT_SECONDS, **household_service_kwargs(hass, "assist_satellite", "announce"),
+        )
+    except CallStillRunning:
         return (
-            _tool_success(json.dumps({"success": True, "partial": True, "message": "Broadcast dispatched."})),
+            _tool_success(json.dumps({"success": True, "partial": True, "message": STILL_RUNNING})),
             "allowed",
             "HassBroadcast",
         )
@@ -2045,6 +2066,9 @@ async def _tool_hass_broadcast(
         return _tool_error("Broadcast failed."), "denied", "HassBroadcast"
     except HomeAssistantError:
         return _tool_error("Broadcast failed. No compatible satellite devices found."), "denied", "HassBroadcast"
+    except TimeoutError as err:  # the satellite's own, not the end of the wait
+        failure = _service_failure(err, "assist_satellite", "announce", access_key, hass, detail=False)
+        return failure, "invalid_request", "HassBroadcast"
 
     return _tool_success(json.dumps({"success": True})), "allowed", "HassBroadcast"
 

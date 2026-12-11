@@ -11,7 +11,7 @@ When more than eight findings report the same problem, such as statistics whose 
 
 Findings the [review](guide:topic.healthReview#verdicts) judged normal for this home, such as decorations unplugged out of season, fold into one **{{label:health.verdictExpected}}** row at the end. They stay in the list, but the severity counts and the toolbar badge leave them out. Expand the row and select a finding to see its reason.
 
-Problems that share a cause are one finding. When a hub or an integration is down, its finding lists the devices behind it.
+When a hub or an integration is down, one finding covers it and lists the devices behind it.
 
 ## {{label:common.loadMore}} {#load-more}
 

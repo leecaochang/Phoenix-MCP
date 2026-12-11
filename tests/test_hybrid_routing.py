@@ -314,11 +314,12 @@ async def test_uncertain_effect_blocks_replay_and_next_write(hass, hybrid_home, 
     data, access_key, *_ = hybrid_home
     # Exercise service recovery even when HA sentence loading is cold.
     await data.store.async_patch_settings(command_routing_timeout_ms=5000)
-    async def timed_out(call):
-        raise TimeoutError
-    # The light's own service times out, so Core raises from the blocking call.
-    hass.services.async_register("light", "turn_on", timed_out)
-    with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
+    async def slow(call):
+        await asyncio.sleep(5)
+    # The light is still working when Phoenix stops waiting for it.
+    hass.services.async_register("light", "turn_on", slow)
+    with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
+          patch.object(service_tools, "PROXY_TIMEOUT_SECONDS", 0.05)):
         first, _, provider = await run_voice(hass, hybrid_home)
         second, _, fallback = await run_voice(hass, hybrid_home)
     assert "This action might have run" in first and "This action might have run" in second

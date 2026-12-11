@@ -7,7 +7,7 @@
 
 Phoenix sends a small set of everyday tools and lists the rest by group. The model loads more when a request needs them.
 
-Some providers accept at most 128 tools per request, and Phoenix applies the same limit to a few others. For them, Phoenix loads in parts whenever the key has more, whatever the setting.
+Some providers accept at most 128 tools per request, and Phoenix applies the same limit to several others. For all of these, Phoenix loads tools in parts when the key has more than 128, whatever the setting.
 
 Related: [Tool limits](guide:topic.aiProviders#tool-limits)
 

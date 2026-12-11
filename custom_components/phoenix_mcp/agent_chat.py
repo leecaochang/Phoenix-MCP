@@ -120,6 +120,7 @@ async def async_run_agent_turn(
                                                    style=conversation_style, detail=detail_level, usage=usage,
                                                    account=account))
         stopped = asyncio.create_task(cancel.wait())
+        failed = True
         try:
             done, _ = await asyncio.wait({task, stopped}, return_when=asyncio.FIRST_COMPLETED)
             if stopped in done:
@@ -142,7 +143,8 @@ async def async_run_agent_turn(
                             "approval_id": record.id, "review_url": url, "tool_name": record.tool_name,
                             "expires_at": record.expires_at, "diff": record.diff,
                         })
-                if report["status"] not in HOME_COMPANION_REPORT_STATUSES:
+                failed = report["status"] not in HOME_COMPANION_REPORT_STATUSES
+                if failed:
                     await emit("error", {"code": report["status"], "message": report["message"], "retryable": False})
         finally:
             for waiter in (task, stopped):
@@ -150,7 +152,7 @@ async def async_run_agent_turn(
                     waiter.cancel()
             await asyncio.gather(task, stopped, return_exceptions=True)
         await emit("messages", {"messages": messages})
-        await emit("done", {"stop_reason": "end_turn"})
+        await emit("done", {"stop_reason": "error" if failed else "end_turn"})
         return messages
 
     review_state = create_review_state(data, access_key, "chat")
@@ -260,6 +262,7 @@ async def async_run_agent_turn(
         iterations += 1
         if cancel.is_set():
             await emit("error", {"code": "cancelled", "message": "Cancelled."})
+            stop_reason = "error"
             break
         if (stopped_by := stop_error()) is not None:
             # Checked before every model call, so the kill switch, a revoked key or a removed
@@ -332,6 +335,7 @@ async def async_run_agent_turn(
                 await emit("error", {"code": "output_limit", "message": (
                     "The provider produced too much output this turn, so Phoenix ended the turn.")})
                 turn_errored = True
+                stop_reason = "error"
                 break
             provider.append_assistant(messages, assistant_msg)
             turn_output_bytes = prospective
@@ -366,6 +370,7 @@ async def async_run_agent_turn(
             if review.action == "stop":
                 await emit("error", _review_stop_error(review.reason, data))
                 turn_errored = True
+                stop_reason = "error"
                 break
             continue
         dispatch_started = True
@@ -399,12 +404,15 @@ async def async_run_agent_turn(
         if authority_lost:
             # The kill switch is not the key's fault; say which one stopped the turn.
             await emit("error", _authority_stop(data))
+            turn_errored = True
+            stop_reason = "error"
             break
         if stop_turn:
             # Defence in depth: every path setting stop_turn is already handled, and this
             # keeps the turn's exit explicit where the batch decided to stop.
             if cancel.is_set():
                 await emit("error", {"code": "cancelled", "message": "Cancelled."})
+                stop_reason = "error"
             break
 
     # Make an ambiguous ending explain itself, so a reply the model truncated at

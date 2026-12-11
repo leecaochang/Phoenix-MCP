@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.agentEndpoints", "title": "Agent Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP endpoint", "JSON-RPC", "agent API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "trailing slash", "kill switch"], "oauth": ["OAuth", "PKCE", "well-known", "token endpoint", "refresh token", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "unauthorized", "suggestions"], "origin": ["Origin", "browser", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "batch", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "protocol version", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "legacy", "session limit", "initialize"], "end-session": ["DELETE", "close session"], "context": ["context document", "format=json", "entities"], "skill": ["SKILL.md", "skill guide", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "Skills extension", "digest", "sha256"], "device": ["Home-Assistant-Device-Id", "io.home-assistant/device_id", "device ID", "_meta", "area"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "burst"] }, "covers": ["custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/skills.py", "custom_components/phoenix_mcp/rate_limiter.py", "custom_components/phoenix_mcp/oauth_views.py", "custom_components/phoenix_mcp/oauth_flow.py", "custom_components/phoenix_mcp/oauth_client_metadata.py", "custom_components/phoenix_mcp/access_key_auth.py", "custom_components/phoenix_mcp/device_hint.py"] }
+{ "id": "topic.agentEndpoints", "title": "Agent Endpoints", "parent": "topic.adminApi", "order": 60, "keywords": ["MCP endpoint", "JSON-RPC", "agent API", "phx_", "Streamable HTTP"], "sectionKeywords": { "routes": ["405", "trailing slash", "kill switch"], "oauth": ["OAuth", "PKCE", "well-known", "token endpoint", "refresh token", "phxo_", "phxr_", "Client ID Metadata Document"], "bearer": ["Authorization", "Bearer", "401", "WWW-Authenticate", "unauthorized"], "origin": ["Origin", "browser", "403", "CORS"], "mcp": ["POST", "JSON-RPC", "batch", "-32700", "-32600", "-32601", "SSE", "text/event-stream", "protocol version", "2026-07-28", "2025-03-26"], "sessions": ["Mcp-Session-Id", "legacy", "session limit", "initialize"], "end-session": ["DELETE", "close session"], "context": ["context document", "format=json", "entities"], "skill": ["SKILL.md", "skill guide", "Markdown"], "skill-mcp": ["skills/list", "skills/get", "resources/read", "skill://", "io.modelcontextprotocol/skills", "Skills extension", "digest", "sha256"], "device": ["Home-Assistant-Device-Id", "io.home-assistant/device_id", "device ID", "_meta", "area"], "rate-limit": ["X-RateLimit-Limit", "X-RateLimit-Remaining", "X-RateLimit-Reset", "Retry-After", "429", "rate_limited", "burst"] }, "covers": ["custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/skills.py", "custom_components/phoenix_mcp/rate_limiter.py", "custom_components/phoenix_mcp/oauth_views.py", "custom_components/phoenix_mcp/oauth_flow.py", "custom_components/phoenix_mcp/oauth_client_metadata.py", "custom_components/phoenix_mcp/access_key_auth.py", "custom_components/phoenix_mcp/device_hint.py"] }
 ---
 Agents reach Phoenix through these routes with a Phoenix access key (`phx_...`) or an OAuth sign-in, never a Home Assistant token. The [skill guide](guide:#skill) needs neither.
 
@@ -18,12 +18,12 @@ Agents send MCP requests to `POST /api/phoenix-mcp`, close legacy sessions with 
 
 - POST and DELETE also work with a trailing slash, `/api/phoenix-mcp/`.
 - `GET /api/phoenix-mcp` answers `405`.
-- While the kill switch is on, these routes don't serve agents.
+- If you turn on the kill switch while Home Assistant is running, these routes answer `503`.
 - If Home Assistant started with the kill switch on, these routes and [the sign-in routes](guide:#oauth) answer `404` until you turn it off.
 
 ## Sending the key {#bearer}
 
-Send the key in the `Authorization` header as `Bearer phx_...`. The key is `phx_` followed by 64 characters. Never put it in the URL. Phoenix refuses a `token` or `access_token` query parameter, or any other parameter that holds a key or an OAuth token, even if the header is right.
+Send the key in the `Authorization` header as `Bearer phx_...`. The key is `phx_` followed by 64 characters. Never put it in the URL. Phoenix refuses a `token` or `access_token` query parameter, and any other parameter that holds a key or an OAuth token, even with a correct header.
 
 An app that signed in with OAuth sends its access token the same way, as `Bearer phxo_...`. The token stands for the key that the sign-in was approved for. Every key check in this section applies to that key.
 
@@ -33,14 +33,14 @@ Every route but the skill checks the key, in this order:
 |---|---|---|
 | 503 | `service_unavailable` | Phoenix is starting or shutting down. |
 | 503 | `service_unavailable` | The kill switch is on. |
-| 401 | `unauthorized` | The URL has a `token` or `access_token` query parameter. |
+| 401 | `unauthorized` | The URL has a `token` or `access_token` query parameter, or another one that holds a key or an OAuth token. |
 | 401 | `unauthorized` | The `Authorization` header doesn't start with `Bearer `. |
-| 401 | `unauthorized` | The value isn't `phx_` followed by 64 characters. |
+| 401 | `unauthorized` | The value isn't a complete key or OAuth access token. |
 | 401 | `unauthorized` | No key has this value. |
 | 401 | `unauthorized` | The key is revoked or has expired. An expired key moves to the archive. |
 | 429 | `rate_limited` | The key is over its rate limit. See [Rate limits](guide:#rate-limit). |
 
-Every `401` carries `WWW-Authenticate: Bearer realm="Phoenix MCP"`. If any key allows OAuth sign-in and the request arrives over HTTPS, the header also names `resource_metadata`. In that case, an ended OAuth token also adds `error="invalid_token"` to the header.
+Every `401` carries `WWW-Authenticate: Bearer realm="Phoenix MCP"`. If any key allows OAuth sign-in and the request arrives over HTTPS at one of Home Assistant's own URLs, the header also names `resource_metadata`. In that case, the header also includes `error="invalid_token"` for an ended OAuth token.
 
 Phoenix updates the `last_used_at` of a key that passes these checks, even when the rate limit then refuses the request.
 
@@ -48,7 +48,7 @@ When a `phx_` key is unknown, revoked, or expired, Home Assistant's log gets a w
 
 Phoenix doesn't log a missing or malformed key. Apps send requests without a key on purpose to find the sign-in page.
 
-Errors on these routes have a simpler body than the admin API's: `error` and `message`, sometimes with a `suggestions` array. They carry `X-Phoenix-Request-ID` but no `message_key` and no `Cache-Control`.
+When one of these checks fails, the body is simpler than the admin API's, with only `error` and `message`. These errors carry `X-Phoenix-Request-ID` but no `message_key` and no `Cache-Control`.
 
 ```json
 { "error": "unauthorized", "message": "Unauthorized." }
@@ -72,13 +72,14 @@ POST   /api/phoenix-mcp/oauth/revoke
 - Apps name themselves with a Client ID Metadata Document, where `client_id` is an HTTPS address. There's no dynamic registration.
 - Phoenix accepts only S256 PKCE. If an app sends `resource`, it must be your address followed by `/api/phoenix-mcp`.
 - Authorize sends the browser to the Phoenix panel, where an administrator approves the sign-in for one key. It answers the same way whether or not a sign-in period is open. Authorization responses carry `iss`.
-- A code works once, within 60 seconds. A wrong client, redirect, resource, or PKCE verifier uses it up. Using a code again ends the sign-in it produced.
-- Access tokens (`phxo_`) last one hour, but a tool call already running when the hour ends still finishes and answers. Each refresh replaces the refresh token (`phxr_`).
+- A code works once, within 60 seconds. A wrong client, redirect, resource, or PKCE verifier uses it up. Using a code again within 60 seconds of its first use ends the sign-in it produced.
+- Access tokens (`phxo_`) last one hour, but a tool call already running when the hour ends still finishes and answers.
+- Each refresh replaces the refresh token (`phxr_`), and earlier access tokens stop working within 60 seconds.
 - Within 60 seconds, an app can use a replaced refresh token twice more, in case an answer got lost or it refreshed several times at once.
 - A fourth use, any later use, or reuse of an older refresh token ends the sign-in.
 - Revoke takes either token and ends the whole sign-in.
 
-If no key allows OAuth sign-in, or a request didn't arrive over HTTPS, these routes answer `404`, even while the kill switch is on. Otherwise, while the kill switch is on, they answer `503`.
+These routes answer `404` if no key allows OAuth sign-in, or if a request didn't arrive over HTTPS at one of Home Assistant's own URLs. The kill switch doesn't change that. Otherwise, if you turn on the kill switch while Home Assistant is running, they answer `503`.
 
 Each address can make 30 requests a minute to them. IPv6 addresses count by their /64 block.
 
@@ -92,7 +93,7 @@ Desktop and command-line apps don't send `Origin`, so this check doesn't affect 
 
 ## The MCP endpoint {#mcp}
 
-`POST /api/phoenix-mcp` takes one JSON-RPC message, or a batch, of up to 1 MiB. Phoenix supports protocol revisions `2026-07-28` and `2025-03-26` (legacy).
+`POST /api/phoenix-mcp` takes one JSON-RPC message or a batch. The body can be up to 1 MiB. Phoenix supports protocol revisions `2026-07-28` and `2025-03-26` (legacy).
 
 | Status | Body | When |
 |---|---|---|
@@ -101,14 +102,15 @@ Desktop and command-line apps don't send `Origin`, so this check doesn't affect 
 | 400 | JSON-RPC error `-32700` | The body is empty or isn't valid JSON. |
 | 400 | JSON-RPC error `-32600` | The body isn't a JSON object or batch. |
 | 200 | JSON-RPC error `-32601` | Legacy: the method doesn't exist. |
-| 404 | Error | `2026-07-28`: the method doesn't exist. |
-| 400 | JSON-RPC error `-32600` | A batch under `2026-07-28`, a legacy batch that's too big or empty, or a legacy batch with no request where a message was refused. |
+| 404 | JSON-RPC error `-32601` | `2026-07-28`: the method doesn't exist. |
+| 400 | JSON-RPC error `-32600` | A batch under `2026-07-28`, or a legacy batch that's empty, too big, or contains `initialize`. |
+| 400 | JSON-RPC errors, or none | A legacy batch with no request in it, where Phoenix refused a message. |
 | 400 | None | A request has no `id`. |
 | 400 | JSON-RPC error `-32020` or `-32600` | The request repeats a protocol header or the session header. `2026-07-28` answers `-32020`, and legacy answers `-32600`. |
 | 413 | `request_too_large` | The body is over 1 MiB. |
 | 400 | `invalid_request` | The body can't be read, or hasn't finished arriving after 30 seconds. |
 | 403 | `forbidden` | The `Origin` isn't allowed. |
-| 503 | `service_unavailable` | Phoenix isn't ready yet. |
+| 503 | `service_unavailable` | Phoenix is starting or shutting down, or the kill switch is on. |
 
 A protocol header that doesn't match the request answers JSON-RPC error `-32020`. An unsupported protocol version answers `-32022`.
 
@@ -120,7 +122,7 @@ Only legacy requests can be batches. When a batch has more than 50 items, more t
 
 Phoenix charges the whole batch against the rate limit before running it. When too little of the limit is left, the batch answers `429` with `rate_limited` and `Retry-After`, and nothing in it runs.
 
-If the key stops being valid while a streamed batch runs, each request in it gets a `-32000` reply. The reply says the result was withheld and the action might have run.
+If the key stops being valid or its permissions change while a batch runs, Phoenix withholds the results and answers the requests with `-32000`. A write that Phoenix already sent might instead get a normal result that says the action was sent and its result withheld. Check Home Assistant before you repeat an action.
 
 ### Legacy sessions {#sessions}
 
@@ -136,7 +138,7 @@ When the key's own sessions are all busy, `Retry-After` is 5 seconds. Otherwise 
 
 ### Ending a session {#end-session}
 
-`DELETE /api/phoenix-mcp` closes a legacy session. It runs the same readiness, origin, and key checks as POST, including the rate limit. The response is `204` with no body.
+`DELETE /api/phoenix-mcp` closes a legacy session. It runs the same readiness, origin, and key checks as POST, but applies only the per-minute rate limit. The response is `204` with no body.
 
 | Status | `error` | When |
 |---|---|---|
@@ -151,7 +153,7 @@ An app can name the Home Assistant device it speaks for, as it does with Home As
 If the key can read the device, Phoenix uses its area in two ways:
 
 - If a built-in command such as `intent__HassTurnOn` uses a name that two entities share, it acts on the one in that area. If the command waits for your approval, it still uses that area when you approve it.
-- The replies to `initialize`, `server/discover`, and `prompts/get` tell the agent to use the device's area when a command names no area, such as "turn on the lights".
+- Some commands name no area, such as "turn on the lights". For those, the replies to `initialize`, `server/discover`, and `prompts/get` tell the agent to use the device's area.
 
 If the device is unknown, the key can't read it, or the ID is malformed, Phoenix acts as if no device was sent.
 
@@ -169,13 +171,13 @@ If the device is unknown, the key can't read it, or the ID is malformed, Phoenix
 | `capability_flags` | object | The capability values that apply to the agent. |
 | `rate_limit` | object | `requests_per_minute` and `burst_per_second`. |
 
-A Home Companion key gets only `access_key_name`, `persona`, an empty `entities`, `capability_flags`, and `message`.
+A {{label:personas.home_companion.label}} key gets only `access_key_name`, `persona`, an empty `entities`, `capability_flags`, and `message`.
 
 ## Skill {#skill}
 
 `GET /api/phoenix-mcp/skill` answers with the whole Phoenix MCP skill guide as Markdown (`text/markdown`). The route needs no key and has no rate limit. The guide contains nothing about your home and is the same for everyone.
 
-While Phoenix is starting or shutting down, or the kill switch is on, it answers `503` with the plain text "Service unavailable." Its responses carry no `X-Phoenix-Request-ID`.
+While Phoenix is starting or shutting down, or the kill switch is on, this route answers `503` with the plain text "Service unavailable." Its responses carry no `X-Phoenix-Request-ID`.
 
 ### Skill over MCP {#skill-mcp}
 
@@ -187,11 +189,11 @@ skills/get       uri: skill://phoenix/SKILL.md
 resources/read   uri: skill://phoenix/SKILL.md
 ```
 
-- Phoenix checks the key or OAuth token for these methods, as for any other MCP request, and records each call in the audit log.
+- Phoenix checks the key or OAuth token for these methods, as for any other MCP request. It records each call in the audit log, unless your log settings leave it out.
 - Phoenix trims each key's guide to the tools that `tools/list` offers that key. For example, a read-only key gets no advice on writing automations or dashboards. When the key's tools change, its guide changes too.
+- A {{label:personas.home_companion.label}} key is the exception and gets no guide. `skills/list` answers it with an empty list, and `skills/get` and `resources/read` with `-32602`.
 - Each `skills/list` entry gives the skill's name and description, and the `sha256:` digest and size in bytes of `SKILL.md`. The digest and size match the bytes that `resources/read` returns to the same key.
-- All three methods mark their results with `cacheScope` set to `private`, which tells a shared cache not to give one key's guide to another key.
-- A Home Companion key gets an empty list, and `skills/get` and `resources/read` answer it with `-32602`, because the guide describes tools that key doesn't have.
+- All three methods mark their results with `cacheScope` set to `private`. That tells a shared cache not to give one key's guide to another key.
 - `skills/get` with any other `uri` answers `-32602`.
 
 Related: [What the agent is told](guide:topic.connecting#primer)

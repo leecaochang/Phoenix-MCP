@@ -49,7 +49,7 @@ import type {
 
 import { validApiResponse } from "./api_response";
 
-import { displayedLanguage, hasMessage, resolveLanguage, t } from "./i18n";
+import { displayedLanguage, hasMessage, messageLanguage, t } from "./i18n";
 import { ConnectionLostError, noteConnection } from "./utils/connection";
 
 import { setAgentCliOwner } from "./utils/agentcli_state";
@@ -117,6 +117,12 @@ function proxyAnswered(status: number, body: unknown): boolean {
   return status === 503 && (body === null || typeof body !== "object" || Array.isArray(body));
 }
 
+/** What a refusal says: the body's own message, else its status in the reader's language. The reason phrase
+ *  stays out, as a proxy's error page has it in English and HTTP/2 has none. */
+function refusalText(message: unknown, status: number): string {
+  return typeof message === "string" && message ? message : t("common.httpStatus", { status: String(status) });
+}
+
 /** Record the server as away and report it the way a request that never arrived is reported. */
 function serverAway(): ApiError {
   noteConnection(false);
@@ -154,15 +160,14 @@ async function _doReq<T>(method: string, path: string, body?: unknown, extraHead
   if (proxyAnswered(res.status, parsed ? json : null)) throw serverAway();
   noteConnection(true);
   if (!parsed) {
-    // A proxy's HTML error page: its reason phrase is English, the status is not.
-    if (!res.ok) throw new ApiError(res.status, "parse_error", t("common.httpStatus", { status: String(res.status) }));
+    if (!res.ok) throw new ApiError(res.status, "parse_error", refusalText(undefined, res.status));
     throw new ApiError(502, "invalid_response", t("common.invalidResponse"));
   }
   const error = json !== null && typeof json === "object" && !Array.isArray(json)
     ? json as Record<string, unknown> : {};
 
   if (!res.ok) {
-    throw new ApiError(res.status, typeof error.error === "string" ? error.error : "unknown", typeof error.message === "string" ? error.message : res.statusText,
+    throw new ApiError(res.status, typeof error.error === "string" ? error.error : "unknown", refusalText(error.message, res.status),
                        typeof error.message_key === "string" ? error.message_key : undefined,
                        error.message_params as Record<string, string | number> | undefined);
   }
@@ -539,7 +544,7 @@ export async function agentCliChat(
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ ...body, language: resolveLanguage(hass) }, wellFormedText),
+      body: JSON.stringify({ ...body, language: messageLanguage(hass) }, wellFormedText),
       signal,
     });
   } catch (e: unknown) {
@@ -553,7 +558,7 @@ export async function agentCliChat(
     noteConnection(true);
     const error = (j !== null && typeof j === "object" ? j : { error: "stream_error" }) as
       { error?: string; message?: string; message_key?: string; message_params?: Record<string, string | number> };
-    throw new ApiError(res.status, error.error ?? "unknown", error.message ?? res.statusText,
+    throw new ApiError(res.status, error.error ?? "unknown", refusalText(error.message, res.status),
                        error.message_key, error.message_params);
   }
   noteConnection(true);

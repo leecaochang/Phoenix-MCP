@@ -27,7 +27,9 @@ from custom_components.phoenix_mcp import yaml_includes
 from custom_components.phoenix_mcp.health import security, security_fix, webhook_fix
 from custom_components.phoenix_mcp.health.agent import run_get_finding
 from custom_components.phoenix_mcp.health.context import Coverage
-from custom_components.phoenix_mcp.health.fixes import FIX_KINDS, health_call_refusal, matching_bindings, security_fix as fix_record
+from custom_components.phoenix_mcp.health.fixes import (
+    FIX_KINDS, health_call_refusal, matching_bindings, resolve_security_call, security_fix as fix_record,
+)
 from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.tool_catalog import build_mcp_tool_list
@@ -96,7 +98,7 @@ async def test_an_open_webhook_is_fixable_only_in_the_editor_file(hass: HomeAssi
     assert found.fix == {"kind": "webhook_local_only", "tool": "edit_automation", "target": "door"}
     monkeypatch.setattr(yaml_includes, "write_target_refusal", lambda *_a, **_k: object())
     found = next(f for f in await security.exposure(_ctx(hass, data)) if f.problem == "exposure_webhook_open")
-    assert found.fix is None and found.manual == "yaml_edit"
+    assert found.fix is None and found.manual == "webhook_local_only"
 
 
 # Who may call it -------------------------------------------------------------------------------
@@ -147,14 +149,48 @@ def test_every_action_has_a_direct_fix_kind_that_runs_alone():
 
 
 async def test_the_agent_reads_the_call_to_make():
-    finding = {"ref": "hf_s", "section": "phoenix", "problem": "phoenix_key_unused", "object_kind": "access_key",
+    """The call names the finding's ref, and the grant accepts exactly that call."""
+    finding = {"ref": "hf_1", "section": "phoenix", "problem": "phoenix_key_unused", "object_kind": "access_key",
                "object_id": "k1", "name": "Old laptop", "fix": fix_record("revoke_key", "k1")}
     data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [finding]}))
-    content, outcome, _ = await run_get_finding({"ref": "hf_s"}, _grant(_bound("security_revoke_key", "revoke_key:k1")),
-                                                object(), data)
+    scope = _bound("security_revoke_key", "revoke_key:k1")
+    content, outcome, _ = await run_get_finding({"ref": "hf_1"}, _grant(scope), object(), data)
     body = json.loads(content["content"][0]["text"])
-    assert outcome == "allowed" and body["fix"]["open"] is True
-    assert body["fix"]["arguments"] == {"action": "revoke_key", "target": "k1"}
+    assert outcome == "allowed" and body["fix"]["open"] is True and body["fix"]["target"] == "hf_1"
+    assert body["fix"]["arguments"] == {"action": "revoke_key", "target": "hf_1"}
+    assert health_call_refusal(scope, HEALTH_SECURITY_FIX_TOOL, body["fix"]["arguments"]) is None
+
+
+@pytest.mark.parametrize("arguments", [
+    {"action": "delete_token", "target": "hf_1"},  # another action on that finding
+    {"action": "revoke_key", "target": "hf_2"},  # no open finding
+    {"action": "revoke_key", "target": "hf_3"},  # a finding another tool fixes
+])
+def test_a_ref_stands_only_for_its_own_open_repair(arguments):
+    scope = HealthScope(bindings=(FixBinding("hf_1", "security_revoke_key", HEALTH_SECURITY_FIX_TOOL, "revoke_key:k1"),
+                                  FixBinding("hf_3", "entity_remove", "delete_entity", "sensor.x")))
+    assert health_call_refusal(scope, HEALTH_SECURITY_FIX_TOOL, arguments) is not None
+    assert resolve_security_call(scope, arguments) == arguments
+
+
+async def test_a_repair_queued_by_ref_changes_the_object_its_finding_names(hass: HomeAssistant):
+    """The approval and what the agent reads of it keep the ref; the approved run revokes the key behind it."""
+    idle = _idle_key("Old laptop")
+    data = make_admin_data([idle])
+    data.store.get_access_key_by_id.side_effect = {idle.id: idle}.get
+    data.store.get_settings.return_value = GlobalSettings()
+    grant = _grant(_bound("security_revoke_key", f"revoke_key:{idle.id}"))
+    call = {"action": "revoke_key", "target": "hf_1"}
+    gate = AsyncMock(return_value=({"content": []}, "pending_approval", "approval:x"))
+    with patch.object(security_fix, "_gate", gate):
+        _result, outcome, _ = await security_fix.run_security_fix(call, grant, hass, data)
+    assert outcome == "pending_approval" and gate.await_args.kwargs["args"] == call
+    # Review names the key itself.
+    assert gate.await_args.kwargs["diff"]()["target"] == {"type": "access_key", "id": idle.id, "label": "Old laptop"}
+    revoke = AsyncMock(return_value="Old laptop")
+    with patch.object(security_fix, "async_revoke_access_key", revoke):
+        _result, outcome, _ = await security_fix.execute_security_fix(call, grant, hass, data)
+    assert outcome == "allowed" and revoke.await_args.args[2] == idle.id
 
 
 # What each repair does when approved -------------------------------------------------------------

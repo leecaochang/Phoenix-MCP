@@ -13,7 +13,7 @@ Applies the selected preset once you confirm. Phoenix first shows you what chang
 
 Before it switches, Phoenix saves the key's current settings into the active preset. If you don't want to keep your changes in that preset, select **{{label:accessKeys.presetRevertToSaved}}** before you switch.
 
-Switching tells connected agents that their tools changed, and restarts the key's rate limit count.
+Switching tells connected agents that the key's settings changed, and resets the key's rate limit count.
 
 ## {{label:accessKeys.presetRevertToSaved}} {#revert}
 

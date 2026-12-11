@@ -39,7 +39,7 @@ export interface ToolbarState {
   /** The tools join the workspaces in one row (one column when upright), back to two while they do not fit. */
   singleRow: boolean;
 }
-/** Docked at the top, icons only, tools shown: the accepted starting point. */
+/** Docked at the top, icons with text, tools shown: the accepted starting point. */
 export const DEFAULT_TOOLBAR: ToolbarState = { dock: "top", x: 16, y: 12, collapsed: false, mode: "icon-text", vertical: false, singleRow: false };
 
 /** Whether the toolbar stands upright: docked at a side, or floating upright. */

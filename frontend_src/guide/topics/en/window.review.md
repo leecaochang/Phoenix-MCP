@@ -1,5 +1,5 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "value": ["password", "secret", "typed value"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DetailParts.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx", "custom_components/phoenix_mcp/approval_secret.py"] }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["diff", "compare", "decide"], "sectionKeywords": { "health-plan": ["plan", "Health Checkup", "several fixes", "switch", "divider"], "value": ["password", "secret", "typed value"], "reject": ["reason", "deny request"], "change": ["before", "after", "preview", "code editor", "side by side", "used by", "relationships", "delete"] }, "covers": ["frontend_src/views/ApprovalsView.tsx", "frontend_src/components/ApprovalChange.tsx", "frontend_src/components/ActionPreview.tsx", "frontend_src/components/DetailParts.tsx", "frontend_src/components/DiffView.tsx", "custom_components/phoenix_mcp/admin/approvals.py", "frontend_src/components/DashboardPreview.tsx", "frontend_src/utils/approval_reason.ts", "frontend_src/utils/approval_reason_draft.ts", "frontend_src/utils/approval_summary.ts", "frontend_src/utils/approval_text.ts", "frontend_src/utils/stored_text.ts", "frontend_src/utils.ts", "frontend_src/ui/split.tsx", "custom_components/phoenix_mcp/approval_secret.py"] }
 ---
 See what the selected request would change, so you can decide. A decided request stays in {{label:workspace.review}}, with its outcome.
 
@@ -43,16 +43,16 @@ Some fixes never join a plan, such as a firmware update or a restart. Each waits
 
 How the change is shown depends on what the request does:
 
-- Configuration and YAML: {{label:common.before}} and {{label:common.after}} side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides.
+- Configuration and YAML: {{label:common.before}} and {{label:common.after}} side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides. In Pro, {{label:common.after}} also shows each file that a YAML change newly loads.
 - Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**. **{{label:common.preview}}** runs your cards with your access, but you can't click them. Requests open on whichever you last chose, and on **{{label:common.preview}}** at first.
 - Actions on devices: the action, its targets, and what the guardrails allow, hold, or refuse.
-- Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval, what happens, what uses the item, and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
+- Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval and what happens. {{label:workspace.review}} also lists what uses the item and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
 - One registry change on many entities: each entity with its own before and after, and the verdict of any guardrail that holds it. When you approve, Phoenix checks each entity again and skips any that no longer pass.
 - Removing to-do items: each item with its status, and a warning that removal is permanent.
 
 If guardrails checked the request, their verdict appears as a collapsed line, such as **{{label:approvals.rulesFold}}: {{label:approvals.rulesAllowed}}**. Unfold it to see why.
 
-Before a dashboard change reaches you, Phoenix tests its new templates. If one crashes, takes too long, or goes over a limit, the change never reaches you. The preview never draws a card that contains a Jinja template, and shows its configuration as text instead.
+Before a dashboard change reaches you, Phoenix tests its new templates. If a template takes too long or goes over a limit, or the test itself fails, Phoenix refuses the change. The preview never draws a card that contains a Jinja template, and shows its configuration as text instead.
 
 Phoenix remembers your choices in this browser: {{label:changes.codeEditorShort}} or {{label:changes.lineViewShort}}, stacked or side by side, and {{label:common.diff}} or {{label:common.preview}}. {{label:shell.tabChanges}} uses the same choices.
 

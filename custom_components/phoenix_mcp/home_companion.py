@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import logging
 
+from collections.abc import Mapping
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 import json
 import re
 from typing import Any
+import unicodedata
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar, entity_registry as er
@@ -17,7 +19,9 @@ from .const import (
     PERSONA_HOME_COMPANION, HOME_COMPANION_TOOLS, HOME_COMPANION_CONTROL_TOOLS,
     HOME_COMPANION_MAX_CALLS, HOME_COMPANION_MAX_REQUEST_BYTES, HOME_COMPANION_MAX_CONTEXT_BYTES,
     HOME_COMPANION_AFTER_PRONOUN_WORDS, HOME_COMPANION_ARTICLE_CONTEXT_WORDS, HOME_COMPANION_SHARED_CONTEXT_WORDS,
+    HOME_COMPANION_CLAUSE_CONJUNCTIONS, HOME_COMPANION_CLAUSE_END_WORDS, HOME_COMPANION_CLAUSE_PRONOUN_PATTERNS,
     HOME_COMPANION_GROUP_WORDS, HOME_COMPANION_GROUP_PHRASES, HOME_COMPANION_CONTEXT_PATTERNS,
+    HOME_COMPANION_ONE_DEVICE_PATTERNS, HOME_COMPANION_PRONOUN_PATTERNS, HOME_COMPANION_VALUE_PREPOSITIONS,
     HOME_COMPANION_GENERIC_TARGET_WORDS, HOME_COMPANION_TYPO_MIN_LENGTH,
     HOME_COMPANION_CONTROL_DOMAINS, HOME_COMPANION_TOOL_DOMAINS,
 )
@@ -40,21 +44,41 @@ def _any_word(words: frozenset[str]) -> str:
 # Context words of every language at once: the request's language is the caller's claim, so the
 # veto never depends on it alone. A word another language uses as an article or a preposition
 # counts only in a pronoun's place.
-_CONTEXT_REFERENCE = re.compile("|".join(f"(?:{pattern})" for pattern in HOME_COMPANION_CONTEXT_PATTERNS.values()))
+_CONTEXT_REFERENCE = re.compile("|".join(f"(?:{pattern})" for pattern in (
+    *HOME_COMPANION_CONTEXT_PATTERNS.values(), *HOME_COMPANION_PRONOUN_PATTERNS.values())))
 _SHARED_PRONOUN = re.compile(
     rf"\b(?:{_any_word(HOME_COMPANION_SHARED_CONTEXT_WORDS)})\b"
     rf"(?=\s*(?:$|[.,;:!?]|(?:{_any_word(HOME_COMPANION_AFTER_PRONOUN_WORDS)})\b))")
+_CLAUSE_PRONOUN = re.compile(
+    rf"\b(?:{'|'.join(HOME_COMPANION_CLAUSE_PRONOUN_PATTERNS)})\b(?:"
+    rf"(?:\s+(?:{_any_word(HOME_COMPANION_CLAUSE_END_WORDS)})\b)*"
+    rf"(?:\s*(?:$|[.,;:!?…])|\s+(?:{_any_word(HOME_COMPANION_VALUE_PREPOSITIONS)})\s*\d)"
+    rf"|(?:\s+(?:{_any_word(HOME_COMPANION_CLAUSE_END_WORDS)})\b)+\s+(?:{_any_word(HOME_COMPANION_CLAUSE_CONJUNCTIONS)})\b)")
+
+
+def _declared(patterns: Mapping[str, str], language: str) -> str | None:
+    return patterns.get(canonical_language(language).split("-")[0])
 
 
 def refers_to_context(request: str, language: str) -> bool:
     """Whether a casefolded request points at something said earlier ("turn it off") in any shipped language."""
     if any(match[0] not in HOME_COMPANION_SHARED_CONTEXT_WORDS for match in _CONTEXT_REFERENCE.finditer(request)):
         return True
-    if _SHARED_PRONOUN.search(request):
+    if _SHARED_PRONOUN.search(request) or _CLAUSE_PRONOUN.search(request):
         return True
-    declared = HOME_COMPANION_CONTEXT_PATTERNS.get(canonical_language(language).split("-")[0])
+    declared = _declared(HOME_COMPANION_CONTEXT_PATTERNS, language)
     return declared is not None and any(
         match[0] not in HOME_COMPANION_ARTICLE_CONTEXT_WORDS for match in re.finditer(declared, request))
+
+
+def names_a_group(request: str, language: str) -> bool:
+    """Whether a casefolded request asks for several devices ("all", "the blinds") in any shipped language."""
+    if any(phrase in request for phrase in HOME_COMPANION_GROUP_PHRASES):
+        return True
+    one_device = _declared(HOME_COMPANION_ONE_DEVICE_PATTERNS, language)
+    if one_device is not None:
+        request = re.sub(one_device, " ", request)
+    return not HOME_COMPANION_GROUP_WORDS.isdisjoint(re.findall(r"[^\W_]+", request))
 
 
 @dataclass
@@ -267,7 +291,8 @@ def ambiguous_control(access_key: Any, hass: HomeAssistant, name: str, arguments
     if not internal_turn(access_key) or turn is None or name not in HOME_COMPANION_CONTROL_TOOLS:
         return False
     check_request_authority()
-    request = turn.request.casefold()
+    # Some keyboards and speech services send an accent as its own character.
+    request = unicodedata.normalize("NFC", turn.request).casefold()
     words = set(re.findall(r"[^\W_]+", request))
     domains = list(HOME_COMPANION_TOOL_DOMAINS.get(name, sorted(HOME_COMPANION_CONTROL_DOMAINS)))
     states = [hass.states.get(eid) for eid in resolve_intent_entities(hass, access_key, domains=domains)]
@@ -287,6 +312,7 @@ def ambiguous_control(access_key: Any, hass: HomeAssistant, name: str, arguments
         area_id = effective_entity_area_id(entry, devices)
         if area_id and (area := areas.async_get_area(area_id)):
             labels.extend([area.name, *area.aliases])
+        labels = [unicodedata.normalize("NFC", text) for text in labels]
         terms = {term for text in labels for term in re.findall(r"[^\W_]+", text.casefold())}
         grounded |= any(text.casefold() in request for text in labels if text)
         grounded |= bool(request_words & {term.removesuffix('s') for term in terms - HOME_COMPANION_GENERIC_TARGET_WORDS})
@@ -295,7 +321,7 @@ def ambiguous_control(access_key: Any, hass: HomeAssistant, name: str, arguments
         candidates.append((state.entity_id, normalized))
     if not grounded and refers_to_context(request, turn.language):
         return True
-    if words & HOME_COMPANION_GROUP_WORDS or any(p in request for p in HOME_COMPANION_GROUP_PHRASES):
+    if names_a_group(request, turn.language):
         return False
     best = max(scores, default=0)
     if best < 2 or scores.count(best) <= 1:

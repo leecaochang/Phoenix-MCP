@@ -9,13 +9,13 @@
 
 - **{{label:rules.modeInherit}}**：自己没有护栏。该行遵循更宽泛的护栏，详见[适用哪条护栏](guide:#which-rule)。
 - **{{label:rules.modeAllow}}**：智能体可以更改它，即使更宽泛的护栏更严格。访问密钥仍决定智能体能否触及它。
-- **{{label:rules.modeConfirm}}**：对它的命令，以及删除它或更改其实体 ID 等更改，会在[{{label:shell.tabApprovals}}](guide:workspace.approvals)中等待，直到你批准。对其名称、图标或标签的更改不用等待。
+- **{{label:rules.modeConfirm}}**：发给它的命令会在[{{label:shell.tabApprovals}}](guide:workspace.approvals)中等待，直到您批准。删除、启用或禁用它，或更改其实体 ID，也会等待。更改实体的名称、图标或标签则不用等待。
 - **{{label:rules.modeReadOnly}}**：智能体可以读取它，但不能更改它。
 - **{{label:rules.modeHide}}**：智能体看不到它，也不能更改它。它不会出现在搜索或列表中，智能体也无法读取摄像头的图像。
 
 再次选择当前按钮，即可回到{{label:rules.modeInherit}}。在多行上拖动，可一次设置多行。
 
-用键盘操作时，一行的按钮是一个 Tab 停靠点。用方向键在按钮之间移动，按 Enter 或空格键设置当前所在的按钮。
+使用键盘时，一行的按钮只占一个 Tab 位置。用方向键在按钮之间移动，按 Enter 或空格键设置当前所在的按钮。
 
 ## 适用哪条护栏 {#which-rule}
 
@@ -31,29 +31,39 @@
 
 Home Assistant 的“更改开关的设备类型”辅助元素可以改变开关的类型。它可以变成灯、风扇、门锁、卷帘、警报器或阀门，原来的开关仍会保留。如果新实体的护栏更严格，开关也会遵循它。如需例外，请为开关本身设置护栏。
 
-辅助元素还受其所控制对象的护栏约束。这适用于组、模板实体、通用恒温器和通用恒湿器。例如，隐藏某个开关后，智能体就不能使用会打开它的模板风扇。
+控制其他实体的实体还受这些实体的护栏约束。例如，隐藏某个开关后，智能体就不能使用会打开它的模板风扇。这适用于：
 
-如果仍想让智能体使用某个模板实体、通用恒温器或通用恒湿器，请为它设置{{label:rules.modeAllow}}。
+- 群组，以及由开关转换而来的实体
+- 模板实体、通用恒温器、通用恒湿器和通用媒体播放器
+- 控制开关的 YAML 灯，以及 Flux 开关
+- 会运行动作的 Wake on LAN 开关和 Panasonic Viera 电视
+- Home Assistant 通过红外或无线电发射器实体控制的设备
 
-智能体启动场景、脚本或自动化时，Phoenix 会检查该项自己的护栏，以及它的步骤所操作对象的护栏。这些步骤启动的脚本和场景也会检查。
+如果仍想让智能体使用其中某一项，请为它设置{{label:rules.modeAllow}}。这对群组或由开关转换而来的实体无效，请改为更改它所控制对象的护栏。
 
-其中任何一个设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒绝启动。任何一个设为{{label:rules.modeConfirm}}，或 Phoenix 读不到步骤时，启动会等待你批准。智能体更改或删除该项时，适用它自己的护栏。
+智能体启动场景、脚本或自动化时，Phoenix 会检查该项自己的护栏，以及它的步骤所作用的所有对象的护栏。这包括这些步骤启动的脚本和场景。
 
-智能体保存脚本或自动化时，Phoenix 以同样的方式检查它的步骤。
+其中任何一个设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，Phoenix 就拒绝启动。任何一个设为{{label:rules.modeConfirm}}，或 Phoenix 读不到步骤时，启动会等待您的审批。
 
-如果目标是模板或 `all`，Home Assistant 要到动作运行时才确定目标，Phoenix 无法检查。智能体保存时，添加或更改这类动作需要你的批准。智能体之后启动该项时，Phoenix 不会再检查这个目标。
+更改或删除场景、脚本或自动化时，适用它自己的护栏。如果场景包含设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}的实体，Phoenix 还会拒绝更改或删除该场景。
+
+智能体保存脚本或自动化时，Phoenix 以同样的方式检查这次更改为其步骤添加的内容。
+
+如果目标是模板或 `all`，Home Assistant 要到动作运行时才确定目标，Phoenix 无法检查。保存添加或更改了这类动作的脚本或自动化时，需要您的审批。智能体之后启动该脚本或自动化时，Phoenix 不会检查这个目标。
 
 触发器或计划运行自动化时没有智能体参与，因此护栏不适用。
 
-例如，把“车库”区域设为{{label:rules.modeConfirm}}，把车库灯设为{{label:rules.modeAllow}}。这样，除这盏灯外，车库里的一切都需要你的批准。
+智能体保存蓝图时，护栏也不适用。智能体保存或启动由该蓝图创建的自动化或脚本时，Phoenix 才会检查蓝图的步骤。蓝图被编辑后，已在使用它的自动化会由自己的触发器运行新步骤，而不经过这项检查。要审核每次编辑，请把[{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)设为{{label:caps.modeConfirm}}。
 
-把实体或设备移到另一个区域，可能改变它的护栏。如果移动会让实体得到更宽松的护栏，Phoenix 会对这次移动应用实体当前的护栏。智能体无法把灯移出{{label:rules.modeReadOnly}}区域，把灯移出{{label:rules.modeConfirm}}区域则需要你的批准。
+例如，把“车库”区域设为{{label:rules.modeConfirm}}，把车库灯设为{{label:rules.modeAllow}}。这样，除这盏灯外，车库里的一切都需要您的审批。
 
-如果你重命名实体，它的护栏会跟着它。如果你删除实体后又用同一实体 ID 重新添加，它的护栏会适用于新实体。
+把实体或设备移到另一个区域，可能改变它的护栏。如果移动会让实体得到更宽松的护栏，Phoenix 会对这次移动应用实体当前的护栏。智能体无法把灯移出{{label:rules.modeReadOnly}}区域，把灯移出{{label:rules.modeConfirm}}区域则需要您的审批。
 
-智能体通过没有实体的操作发送通知，例如手机的通知操作，适用 notify 域上的护栏。
+如果您重命名实体，它的护栏会跟着它。如果您删除实体后又用同一实体 ID 重新添加，它的护栏会适用于新实体。
 
-如果有任何护栏设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，直通密钥就不能更改任何没有实体的内容，例如没有实体的集成。
+智能体通过没有实体的动作发送通知时，例如手机的通知动作，适用 notify 域上的护栏。
+
+如果有任何护栏设为{{label:rules.modeReadOnly}}或{{label:rules.modeHide}}，直通密钥就不能创建区域、楼层、标签或类别。它也不能更改没有实体的集成、设备、区域或楼层，以及没有任何内容使用的标签或类别。
 
 对设备的更改，例如重命名它或更改 Zigbee 设置，Phoenix 会把它当作整体，对照该设备的每个实体检查。没有实体的设备，对它的更改无法等待审批，因此除{{label:rules.modeAllow}}外，任何护栏下 Phoenix 都会拒绝。
 
@@ -71,12 +81,12 @@ Home Assistant 的“更改开关的设备类型”辅助元素可以改变开�
 
 ## 列表 {#tree}
 
-选择分组或设备，显示其中的内容。每个名称下的一行显示适用于该行的护栏。自己没有护栏的行会说明护栏来自哪里，例如“确认，继承自锁域”。
+选择分组或设备，显示其中的内容。每个名称后的文字显示适用于该行的护栏。自己没有护栏的行会说明护栏来自哪里，例如：“确认”，继承自域 lock。
 
 同样的行也可以在 Home Assistant 自己的页面中设置。参见[{{label:settings.injectLabel}}](guide:window.settingsGeneral#inject)。
 
 ## Phoenix 无法读取护栏时 {#unreadable}
 
-如果 Phoenix 无法读取护栏文件，列表上方会显示横幅，[{{label:attention.title}}](guide:window.attention)中也会出现一项。在你修复文件之前，所有实体对智能体都保持隐藏，期间你也无法更改护栏。请查看 Home Assistant 日志了解原因。要清空护栏重新开始，请使用[{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules)。
+如果 Phoenix 无法读取护栏文件，列表上方会显示横幅，[{{label:attention.title}}](guide:window.attention)中也会出现一项。在您修复文件之前，所有实体对智能体都保持隐藏，期间您也无法更改护栏。请查看 Home Assistant 日志了解原因。要清空护栏重新开始，请使用[{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules)。
 
 相关：[权限如何判定](guide:topic.permissionResolution)、[规则端点](guide:topic.adminApiRules)

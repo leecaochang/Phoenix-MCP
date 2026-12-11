@@ -11,7 +11,7 @@
 
 Phoenix MCP funziona in modo diverso dagli altri server MCP per Home Assistant. Invece di partire con accesso completo, parte senza alcun accesso. Crei una chiave di accesso per ogni attività, e quella chiave raggiunge solo gli strumenti e le entità che scegli. Per un agente, un'entità che non può raggiungere appare uguale a una che non esiste.
 
-I guardrail possono rendere un'entità, un dispositivo, un'area o un'integrazione accessibile solo con conferma, in sola lettura o nascosta a tutti gli agenti, qualunque cosa consenta una chiave di accesso. Gli agenti non hanno mai bisogno di un token di accesso a lunga durata (LLAT), che darebbe loro pieno accesso al tuo account.
+I guardrail possono rendere un'entità, un dispositivo, un'area o un'integrazione accessibile solo con conferma, in sola lettura o nascosta a tutti gli agenti, qualunque cosa consenta una chiave di accesso. Gli agenti non hanno mai bisogno di un token di accesso a lungo termine (LLAT), che darebbe loro pieno accesso al tuo account.
 
 - Le modifiche possono essere visualizzate in anteprima e approvate prima, e la maggior parte può essere annullata.
 - Progettato per ridurre al minimo le chiamate agli strumenti, così le richieste complesse si completano più in fretta.
@@ -47,7 +47,7 @@ In **Approvazioni** vedi l'anteprima di una scheda della plancia prima che venga
 
 ## Documentazione
 
-Una guida interattiva è integrata: apri il pannello **Phoenix MCP** e scegli **Guida** dal menu **Aiuto**. Spiega ogni finestra e ogni impostazione, i permessi, le capacità e la sicurezza. Mentre lavori, la Guida segue ciò che hai selezionato e permette di cercare in tutto il suo contenuto.
+Una guida interattiva è integrata: apri il pannello **Phoenix MCP** e scegli **Guida** dal menu **Aiuto**. Spiega ogni finestra e ogni impostazione, le autorizzazioni, le capacità e la sicurezza. Mentre lavori, la Guida segue ciò che hai selezionato e permette di cercare in tutto il suo contenuto.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -75,7 +75,7 @@ Oppure installalo da solo.
 
 Phoenix MCP Pro è una seconda edizione, che si aggiunge al Marketplace dal [suo collegamento GitHub](https://github.com/leecaochang/Phoenix-MCP-Pro). Aggiunge ciò che il Marketplace non consente, come modificare la configurazione YAML, i file e i file dei dispositivi ESPHome, e più riparazioni in Salute. Le chiavi la cui persona include capacità Pro le ricevono su Conferma, e ogni altra capacità Pro parte da Nega.
 
-Pro sostituisce questa edizione, e le tue chiavi di accesso e impostazioni restano. La pagina **Phoenix MCP Pro** della Guida spiega come passare a Pro e come tornare indietro.
+Pro sostituisce questa edizione. Il passaggio revoca le tue chiavi di accesso, rimuove i tuoi account dei provider di IA e cancella alcune impostazioni. I guardrail, le altre impostazioni, i registri e la cronologia delle modifiche restano. La pagina **Phoenix MCP Pro** della Guida spiega come passare a Pro e come tornare indietro.
 <!-- ha-marketplace:exclude-end -->
 
 ## Per iniziare

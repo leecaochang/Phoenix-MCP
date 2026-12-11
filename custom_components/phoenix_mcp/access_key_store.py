@@ -11,7 +11,7 @@ import hmac
 import logging
 import secrets
 import uuid
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, TypeGuard, cast
@@ -99,29 +99,53 @@ def _clamp_inline_wait(value: Any) -> int:
 
 
 def _adopt_edition_persona_caps(records: Iterable[AccessKeyRecord]) -> bool:
-    """Give each key still on a named persona the edition capabilities that persona grants; True if any changed.
+    """Give each key and preset still on a named persona the edition capabilities that persona grants; True if any changed.
 
-    Only a key whose core capabilities still match its persona and whose edition capabilities are
-    all Deny: one coming from the Marketplace edition, or on a persona the edition has extended
-    since. Custom, Home Companion and a key whose edition capabilities were set by hand stay as
-    they are. A changed key's tool list changes, so its connected clients are told.
+    Only one whose core capabilities still match its persona and whose edition capabilities are
+    all Deny: coming from the Marketplace edition, or on a persona the edition has extended
+    since. Custom, Home Companion and edition capabilities set by hand stay as they are, and one
+    marked ``edition_caps_declined`` reads Custom, since it lacks what the persona grants. A
+    changed key's tool list changes, so its connected clients are told.
     """
     changed = False
     for record in records:
-        persona = record.persona
-        core = PERSONA_DEFINITIONS.get(persona) if persona != PERSONA_HOME_COMPANION else None
-        if core is None or not EDITION.persona_caps.get(persona):
-            continue
-        caps = record.caps_dict()
-        if any(caps.get(cap) != mode for cap, mode in core.items()):
-            continue
-        if any(mode != CAP_DENY for mode in record.edition_caps.values()):
-            continue
-        for cap, mode in persona_edition_caps(persona).items():
-            record.set_cap_mode(cap, mode)
-        record.settings_version += 1
-        changed = True
+        if (granted := _edition_caps_to_adopt(record.persona, record.caps_dict())) is not None:
+            if record.edition_caps_declined:
+                record.persona = PERSONA_CUSTOM
+            else:
+                for cap, mode in granted.items():
+                    record.set_cap_mode(cap, mode)
+                record.settings_version += 1
+            changed = True
+        for preset in record.presets:
+            if (granted := _edition_caps_to_adopt(preset.persona, preset.caps)) is not None:
+                if preset.edition_caps_declined:
+                    preset.persona = PERSONA_CUSTOM
+                else:
+                    preset.caps.update(granted)
+                changed = True
     return changed
+
+
+def _edition_caps_to_adopt(persona: str, caps: Mapping[str, str]) -> dict[str, str] | None:
+    """The edition capabilities a persona grants to settings that match it and hold none, else None."""
+    core = PERSONA_DEFINITIONS.get(persona) if persona != PERSONA_HOME_COMPANION else None
+    if core is None or not EDITION.persona_caps.get(persona):
+        return None
+    if (any(caps.get(cap) != mode for cap, mode in core.items())
+            or any(caps.get(cap, CAP_DENY) != CAP_DENY for cap in EDITION_CAPABILITY_NAMES)):
+        return None
+    return persona_edition_caps(persona)
+
+
+def _declines_edition_caps(data: dict, caps: dict) -> bool:
+    """Whether stored settings were Custom under another edition, whose capabilities this build drops.
+
+    Dropping them can make the rest match a persona, so the label alone must not hand them back.
+    """
+    return _load_bool(data.get("edition_caps_declined")) or (
+        data.get("persona", PERSONA_CUSTOM) == PERSONA_CUSTOM
+        and any(isinstance(name, str) and name.startswith("cap_") and name not in ALL_CAPABILITY_NAMES for name in caps))
 
 
 def _holds_unknown_capability(value: Any, _depth: int = 0) -> bool:
@@ -274,6 +298,8 @@ class AccessKeyPreset:
     confirm_inline_wait_seconds: int
     rate_limit_requests: int
     rate_limit_burst: int
+    # As on the key it was taken from.
+    edition_caps_declined: bool = False
 
     def to_dict(self) -> dict:
         return {
@@ -290,6 +316,10 @@ class AccessKeyPreset:
             "rate_limit_requests": self.rate_limit_requests,
             "rate_limit_burst": self.rate_limit_burst,
         }
+
+    def to_storage_dict(self) -> dict:
+        """The preset as stored: to_dict() plus bookkeeping the admin API never shows."""
+        return {**self.to_dict(), **({"edition_caps_declined": True} if self.edition_caps_declined else {})}
 
     @classmethod
     def from_dict(cls, data: dict) -> AccessKeyPreset:
@@ -314,6 +344,7 @@ class AccessKeyPreset:
             confirm_inline_wait_seconds=_clamp_inline_wait(data.get("confirm_inline_wait_seconds", DEFAULT_CONFIRM_INLINE_WAIT_SECONDS)),
             rate_limit_requests=_load_rate(data.get("rate_limit_requests", DEFAULT_RATE_LIMIT_REQUESTS), DEFAULT_RATE_LIMIT_REQUESTS),
             rate_limit_burst=_load_rate(data.get("rate_limit_burst", DEFAULT_RATE_LIMIT_BURST), DEFAULT_RATE_LIMIT_BURST),
+            edition_caps_declined=_declines_edition_caps(data, raw_caps),
         )
 
 
@@ -332,6 +363,7 @@ def snapshot_preset(access_key: AccessKeyRecord, name: str, preset_id: str | Non
         confirm_inline_wait_seconds=access_key.confirm_inline_wait_seconds,
         rate_limit_requests=access_key.rate_limit_requests,
         rate_limit_burst=access_key.rate_limit_burst,
+        edition_caps_declined=access_key.edition_caps_declined,
     )
 
 
@@ -416,6 +448,9 @@ class AccessKeyRecord:
     # core ones; read and written only through cap_mode and set_cap_mode.
     edition_caps: dict[str, str] = field(default_factory=dict)
     persona: str = PERSONA_CUSTOM
+    # Storage only: the key was Custom under another edition, so a persona label its remaining
+    # capabilities come to match never brings that edition's grants. Choosing a persona clears it.
+    edition_caps_declined: bool = False
     # Administrator notes: advisory prose for the agents using this access key.
     # Key-level like the name, so presets never carry or replace them.
     notes: str | None = None
@@ -513,6 +548,7 @@ class AccessKeyRecord:
     def to_storage_dict(self) -> dict:
         d = self.to_dict()
         d["access_key_hash"] = self.access_key_hash
+        d["presets"] = [p.to_storage_dict() for p in self.presets]
         # use_assist_exposure is only meaningful for pass_through access keys.
         # to_dict() already conditionally includes it; storage mirrors that behavior
         # so scoped access keys do not accumulate a stale field over their lifetime.
@@ -525,6 +561,8 @@ class AccessKeyRecord:
         d["notes_version"] = self.notes_version
         d["notes_delivered_version"] = self.notes_delivered_version
         d["oauth_generation"] = self.oauth_generation
+        if self.edition_caps_declined:
+            d["edition_caps_declined"] = True
         return d
 
     @classmethod
@@ -573,6 +611,7 @@ class AccessKeyRecord:
             rate_limit_requests=_load_rate(data.get("rate_limit_requests", DEFAULT_RATE_LIMIT_REQUESTS), DEFAULT_RATE_LIMIT_REQUESTS),
             rate_limit_burst=_load_rate(data.get("rate_limit_burst", DEFAULT_RATE_LIMIT_BURST), DEFAULT_RATE_LIMIT_BURST),
             persona=persona,
+            edition_caps_declined=_declines_edition_caps(data, data),
             notes=_load_notes(data.get("notes"), data.get("id", "?")),
             oauth_enabled=_load_bool(data.get("oauth_enabled")),
             oauth_generation=_load_generation(data.get("oauth_generation")),
@@ -1421,6 +1460,8 @@ class AccessKeyStore:
         # when a preset happens to match its settings.
         if cap_changed and kwargs.get("persona") != "custom" and access_key.persona != PERSONA_HOME_COMPANION:
             access_key.persona = detect_persona(access_key.caps_dict())
+        if kwargs.get("persona", PERSONA_CUSTOM) != PERSONA_CUSTOM:
+            access_key.edition_caps_declined = False
         # Anything beyond a bare rename or an inline-wait tweak changes what the
         # connected agent may see or do, so advance the staleness counter (drives
         # the in-band advisory). confirm_inline_wait_seconds changes neither the

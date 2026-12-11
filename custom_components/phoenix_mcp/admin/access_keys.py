@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections.abc import Set
 import logging
 from typing import Any
 
@@ -37,7 +36,7 @@ from ..view_base import PhoenixView, _err
 from ..access_key_revoke import async_revoke_access_key
 from .audit_payload import action, changes, created, deleted, target_of
 from .common import (
-    _INJECTION_CHARS, _audit_admin, _in_menu, _ok, _read_body, _request_time, require_admin,
+    _INJECTION_CHARS, _audit_admin, _in_menu, _ok, _read_body, _request_time, _unknown_fields, require_admin,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -260,22 +259,6 @@ _CREATE_ACCESS_KEY_FIELDS = frozenset({
     "name", "pass_through", "confirm_pass_through", "use_assist_exposure", "oauth_enabled",
     "expires_at", "rate_limit_requests", "rate_limit_burst",
 })
-
-
-def _unknown_fields(body: dict, allowed: Set[str], rid: str) -> web.Response | None:
-    """The 400 refusing fields a mutation does not read, so a misspelt setting is never dropped."""
-    unknown = sorted(set(body) - allowed)
-    if not unknown:
-        return None
-    fields = ", ".join(unknown)
-    return _err(
-        "invalid_request",
-        f"The request contains fields Phoenix does not recognize: {fields}.",
-        400,
-        rid,
-        key="unknownFields",
-        params={"fields": fields},
-    )
 
 
 def _validated_access_key_patch(
@@ -732,6 +715,7 @@ class PhoenixAdminAccessKeyPresetApplyView(PhoenixView):
                 access_key_id, PermissionTree.from_dict(preset.permissions.to_dict()),
             )
             access_key.active_preset_id = preset.id
+            access_key.edition_caps_declined = preset.edition_caps_declined
             await data.store.async_save()
 
         # New limits take effect cleanly rather than inheriting the old window.

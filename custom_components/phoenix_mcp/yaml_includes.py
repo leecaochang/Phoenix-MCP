@@ -27,6 +27,7 @@ import yaml
 
 from homeassistant.util.file import WriteError, write_utf8_file_atomic
 
+from .catalog_text import review_text
 from .helpers import content_hash
 from .const import MAX_FILE_BYTES, YAML_MAX_DEPTH, YAML_MAX_EXPANDED_NODES
 from .edition import EDITION
@@ -90,7 +91,7 @@ MSG_DUPLICATE = (
 )
 MSG_AMBIGUOUS = (
     "{domain} '{entry_id}' was not found in the {domain} include files. It may be "
-    "defined in a package or inline in configuration.yaml, which Phoenix MCP does not edit."
+    "defined in a package or inline in configuration.yaml, which this tool does not change."
 )
 MSG_CREATE_UNPROVABLE = (
     "Phoenix MCP cannot confirm that {domain} id '{entry_id}' is unused, because {domain} "
@@ -689,19 +690,19 @@ def read_all_entries(config_dir: str, domain: str) -> DomainEntries:
         if target.flavor == "!include":
             loaded = _load_branch(target.path)
             if loaded is _UNREADABLE:
-                unreadable.append(f"{os.path.basename(target.path)} could not be read")
+                unreadable.append(review_text("yamlGap.unreadable", file=os.path.basename(target.path)))
             elif shape == "list" and isinstance(loaded, list):
                 entries.extend(loaded)
             elif shape == "named" and isinstance(loaded, dict):
                 entries.update(loaded)
             continue
         if not os.path.isdir(target.path):
-            unreadable.append(f"{target.config_key} points at a directory that does not exist")
+            unreadable.append(review_text("yamlGap.noFolder", name=target.config_key))
             continue
         for leaf in _iter_dir_files(target.path):
             loaded = _load_branch(leaf, config_dir)
             if loaded is _UNREADABLE:
-                unreadable.append(f"{os.path.basename(leaf)} could not be read")
+                unreadable.append(review_text("yamlGap.unreadable", file=os.path.basename(leaf)))
                 continue
             if loaded is None:
                 continue
@@ -761,27 +762,27 @@ class _PackageWalker:
         """(document, file it came from, chain) after any whole-file !include chain; _UNREADABLE on failure."""
         real = os.path.realpath(path)
         if real != self.base and not real.startswith(self.base + os.sep):
-            self.unreadable.append("a package include points outside the configuration directory")
+            self.unreadable.append(review_text("yamlGap.outside"))
             return _UNREADABLE, real, chain
         name = self._name(real)
         if is_secrets_file(real):
-            self.unreadable.append(f"{name} is not read")
+            self.unreadable.append(review_text("yamlGap.notRead", file=name))
             return _UNREADABLE, real, chain
         if real in chain:
-            self.unreadable.append(f"{name} is included in a cycle")
+            self.unreadable.append(review_text("yamlGap.cycle", file=name))
             return _UNREADABLE, real, chain
         if len(chain) >= MAX_INCLUDE_DEPTH:
-            self.unreadable.append(f"{name} is more than {MAX_INCLUDE_DEPTH} levels of includes deep")
+            self.unreadable.append(review_text("yamlGap.tooDeep", file=name, levels=MAX_INCLUDE_DEPTH))
             return _UNREADABLE, real, chain
         doc = _load_branch(real)
         if doc is _UNREADABLE:
-            self.unreadable.append(f"{name} could not be read")
+            self.unreadable.append(review_text("yamlGap.unreadable", file=name))
             return _UNREADABLE, real, chain
         chain = chain + (real,)
         if isinstance(doc, TaggedValue) and doc.tag == "!include":
             target = _resolve_include_path(real, doc.value, self.config_dir)
             if target is None:
-                self.unreadable.append("a package include points outside the configuration directory")
+                self.unreadable.append(review_text("yamlGap.outside"))
                 return _UNREADABLE, real, chain
             return self.load(target, chain)
         return doc, real, chain
@@ -792,13 +793,13 @@ class _PackageWalker:
             return [(value, file, chain)]
         target = _resolve_include_path(file, value.value, self.config_dir)
         if target is None:
-            self.unreadable.append("a package include points outside the configuration directory")
+            self.unreadable.append(review_text("yamlGap.outside"))
             return []
         if value.tag == "!include":
             doc, source, after = self.load(target, chain)
             return [] if doc is _UNREADABLE else [(doc, source, after)]
         if not os.path.isdir(target):
-            self.unreadable.append(f"{self._name(target)} is not a directory")
+            self.unreadable.append(review_text("yamlGap.notFolder", file=self._name(target)))
             return []
         found: list[tuple[Any, str, tuple[str, ...]]] = []
         for leaf in _iter_dir_files(target):
@@ -842,14 +843,14 @@ def read_package_entries(config_dir: str, domain: str) -> tuple[list[PackageEntr
         for packages, packages_file, packages_chain in walker.pieces(core["packages"], core_file, core_chain):
             if not isinstance(packages, dict):
                 if packages is not None:
-                    walker.unreadable.append(f"{walker._name(packages_file)} does not hold a mapping of packages")
+                    walker.unreadable.append(review_text("yamlGap.notPackages", file=walker._name(packages_file)))
                 continue
             for name, package in packages.items():
                 for body, body_file, body_chain in walker.pieces(package, packages_file, packages_chain):
                     if body is None:
                         continue
                     if not isinstance(body, dict):
-                        walker.unreadable.append(f"package {name} is not a mapping")
+                        walker.unreadable.append(review_text("yamlGap.notPackage", name=name))
                         continue
                     for key, value in body.items():
                         if not _is_domain_key(key, domain):

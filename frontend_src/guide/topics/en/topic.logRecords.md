@@ -6,13 +6,13 @@ Phoenix keeps two logs. The audit log is a short record of actions and their out
 ## What makes an audit entry {#audit-entries}
 
 - Agent actions: each tool call from an MCP client, {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, Assist, {{label:settings.aiTaskCard}}, or {{label:personas.home_companion.label}}. The entry holds the tool's name and arguments, never its result.
-- Phoenix's AI models: entries for actions from {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:personas.home_companion.label}}, or the decision provider also name the provider and model that asked. See both names in [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry).
+- Phoenix's AI models: entries for actions from {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, {{label:personas.home_companion.label}}, or the decision provider also name the provider and model that asked. See both names in [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry).
 - Other MCP requests: listing tools, starting and ending a session, and requests a key wasn't allowed to make. If an app disconnects during a change, an entry named `request/cancelled` records it.
 - Evaluate actions: each `ai_task/evaluate` call and refusal, under the access key that {{label:settings.aiDecisionsHeading}} uses. A refusal's entry gives the reason, but no entry holds the questions or data.
 - Image generation: each `ai_task/generate_image` task and refusal, under the access key that {{label:settings.aiImageCard}} uses. Each entry names the cameras and images the task sent, but holds neither the instructions nor the picture.
 - Pictures for {{label:settings.aiTaskCard}}: an `ai_task/generate_data` entry names the cameras and images a task sends to its provider, or that Phoenix refuses to send. The entry doesn't hold them.
 - OAuth sign-ins: each sign-in an app completes, and each refused code or token that belongs to a key. In [{{label:workspace.logDetails}}](guide:window.logDetails#audit-entry), entries for a signed-in app's requests also name the app.
-- Health Checkup: a `health/scan` entry for each scan, and a `health/check` entry each time **{{label:health.checkAgain}}** runs a section that is on. Both count findings and items checked, but name no entity. Tool calls the scan makes get their own entries.
+- {{label:settings.healthLabel}}: a `health/scan` entry for each scan, and a `health/check` entry each time **{{label:health.checkAgain}}** runs a section that is on. Both count findings and items checked, but name no entity. Tool calls the scan makes get their own entries.
 - Approvals: each request queued for approval, and what happened to it: approved, carried out, rejected, cancelled, or failed. The entry for a cancellation gives the reason, such as a rotated key or a removed sign-in.
 - Your changes in the panel: access keys, permissions, settings, guardrails, restores, wipes, Health scans, and other administrator actions. Each names the administrator, not an access key, and shows [what you changed](guide:#admin-entries).
 
@@ -63,7 +63,7 @@ For each key, only the first 30 malformed, unsupported, or rate-limited requests
 
 The panel has no button that clears only the audit log, and removing Phoenix keeps it. To clear it, wipe Phoenix's data with **{{label:settings.wipeCoreLabel}}** selected in [{{label:workspace.safety}}](guide:window.settingsSafety#wipe-core).
 
-## What the Conversation Log records {#conversation-sources}
+## What the {{label:conversations.title}} records {#conversation-sources}
 
 - {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, and {{label:settings.aiTaskCard}}: each turn, with your words, the reply, and every tool call.
 - {{label:settings.aiImageCard}}: each task's instructions, the cameras and images it sent, the prompt the model rewrote, and the picture's type and size.
@@ -72,7 +72,7 @@ The panel has no button that clears only the audit log, and removing Phoenix kee
 
 Soon after an image task finishes, its entry links to the saved picture. The entry shows a small preview and the picture's location in the Home Assistant Media panel. If you delete the picture, the preview shows it as removed.
 
-Work done inside a turn, such as an approved action carried out later, joins that turn. Agent Chat turns in one chat are grouped together.
+Work done inside a turn, such as an approved action carried out later, joins that turn. {{label:shell.agentChat}} turns in one chat are grouped together.
 
 ## What a conversation holds {#conversation-contents}
 
@@ -88,7 +88,7 @@ Phoenix notes that an image or file was included but doesn't store it. It also l
 
 ## How long conversations are kept {#conversation-keeping}
 
-By default, Phoenix keeps the newest 100 conversations, up to 25 MB, for up to 7 days. Change the limits in [{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log). An entry that's too large keeps its outcome but drops some detail.
+By default, Phoenix keeps the newest 100 entries, up to 25 MB, for up to 7 days. Each turn of a chat is one entry, and so is each tool call from an MCP client or Assist. Change the limits in [{{label:workspace.logsNotifications}}](guide:window.settingsLogs#conversation-log). An entry that's too large keeps its outcome but drops some detail.
 
 Phoenix saves new conversations about every 30 seconds. A crash or power loss might lose the last 30 seconds.
 
@@ -98,4 +98,4 @@ Clear the log with **{{label:conversations.clear}}** in the {{label:conversation
 
 Both logs use the same request ID for a tool call and the same ID for an approval. The same goes for {{label:settings.aiImageCard}} tasks, Evaluate actions, and the pictures a {{label:settings.aiTaskCard}} task sends. Filter the audit log by **{{label:audit.rowRequestId}}** or **{{label:audit.rowResource}}**, or search the {{label:conversations.title}} for the ID.
 
-When Phoenix carries out an approval, it logs it under the ID of the request that asked for it. It does the same for one it cancels, unless the cancellation happens as you try to approve it. Approval entries also hold the approval's ID, even when entity names are hidden.
+When Phoenix carries out or cancels an approval, it logs it under the ID of the request that asked for it. Approval entries also hold the approval's ID, even when entity names are hidden.

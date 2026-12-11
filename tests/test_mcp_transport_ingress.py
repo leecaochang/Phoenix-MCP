@@ -469,18 +469,15 @@ async def _disconnect_mid_call(client: TestClient, headers: dict, body: dict, st
 
 @pytest.mark.parametrize("sse", [False, True])
 async def test_a_modern_disconnect_during_a_write_leaves_its_record(env, hass, sse):
-    """The write may have run, so the audit says so and the key's next write waits for review."""
+    """The write goes on without its caller, the audit says its outcome is unknown, and the key's next write waits for review."""
     client, data = env
     _, raw = await _key(data, allow_all=True)
-    started, cancelled = asyncio.Event(), asyncio.Event()
+    started, finish, finished = asyncio.Event(), asyncio.Event(), asyncio.Event()
 
     async def slow(_call):
         started.set()
-        try:
-            await asyncio.sleep(30)
-        except asyncio.CancelledError:
-            cancelled.set()
-            raise
+        await finish.wait()
+        finished.set()
 
     entity_id = await _light(hass, slow)
     arguments = _service_call(entity_id)
@@ -488,7 +485,10 @@ async def test_a_modern_disconnect_during_a_write_leaves_its_record(env, hass, s
     headers["Accept"] = "application/json, text/event-stream" if sse else "application/json"
     await _disconnect_mid_call(client, headers, _modern("tools/call", name="call_service", arguments=arguments), started)
     async with asyncio.timeout(3):
-        await cancelled.wait()
+        while not any(row.method == "request/cancelled" for row in data.audit.query()):
+            await asyncio.sleep(0.01)
+        finish.set()
+        await finished.wait()
     await hass.async_block_till_done()
 
     row = next(row for row in data.audit.query() if row.method == "request/cancelled")
@@ -534,7 +534,7 @@ async def test_a_legacy_disconnect_still_finishes_and_audits_the_write(env, hass
     await _disconnect_mid_call(client, headers, body, started)
     await asyncio.sleep(0.05)
     finish.set()
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert next(row for row in data.audit.query() if row.method == "call_service").outcome == "allowed"
     assert not any(row.method == "request/cancelled" for row in data.audit.query())
 

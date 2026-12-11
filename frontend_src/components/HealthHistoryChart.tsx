@@ -48,10 +48,12 @@ export function ticks(low: number, high: number): number[] {
   const power = 10 ** Math.floor(Math.log10(raw));
   const step = [1, 2, 2.5, 5, 10].map((m) => m * power).find((s) => s >= raw) ?? raw;
   const first = Math.floor(low / step) * step;
+  // The step's own decimals: multiplying by a step such as 0.2 leaves 0.6000000000000001.
+  const digits = Math.min(Math.max(1 - Math.floor(Math.log10(raw)), 0), 100);
   const out: number[] = [];
   // Up to the first step at or above the highest value, so every value sits inside the axis.
   for (let v = first; out.length < 12; v += step) {
-    out.push(Math.round(v / step) * step);
+    out.push(Number((Math.round(v / step) * step).toFixed(digits)));
     if (v >= high - step * 0.001) break;
   }
   return out;
@@ -270,7 +272,7 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
   return (
     <ChartFrame title={t("health.chartAvailabilityTitle", { days: localeNumber(days) })}
       summary={spells.length ? [tn("health.chartAvailabilitySummary", spells.length, { count: localeCount(spells.length), days: localeNumber(days), duration: durationText(total) }),
-        ...(counted ? [tn("health.chartDropOutsCounted", counted, { count: localeCount(counted) })] : [])].join(" ")
+        ...(counted ? [tn("health.chartDropOutsCounted", counted, { count: localeCount(counted) })] : [])].join(t("common.sentenceSeparator"))
         : t("health.chartAlwaysOnline", { days: localeNumber(days) })}
       height={HEIGHT} wide={wide} onToggleWide={onToggleWide}
       focus={shown ? { x: left(shown) + width(shown) / 2, y: y(shown.row) + rowH / 2, title: formatDateTime(new Date(shown.spell.start).toISOString()),

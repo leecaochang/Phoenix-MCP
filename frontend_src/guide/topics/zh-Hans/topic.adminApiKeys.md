@@ -46,7 +46,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `name` | string | 密钥的名称。 |
 | `created_at` | string | ISO 8601 时间。 |
 | `created_by` | string | 创建它的管理员的 Home Assistant 用户 ID。 |
-| `expires_at` | string 或 null | ISO 8601 时间，或 `null` 表示无有效期。 |
+| `expires_at` | string 或 null | ISO 8601 时间，或 `null` 表示永不过期。 |
 | `revoked` | boolean | |
 | `last_used_at` | string 或 null | 智能体上次使用密钥的时间。 |
 | `updated_at` | string | 密钥的最后更改。 |
@@ -61,7 +61,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `oauth_enabled` | boolean | 应用是否可以通过 OAuth 登录来使用此密钥。参见[OAuth 登录](guide:#oauth)。 |
 | `permissions` | object | 权限树，如[权限](guide:#permissions)所述。 |
 | `presets` | array | 已保存的预设，如[预设](guide:#presets)所述。 |
-| `active_preset_id` | string 或 null | 密钥匹配的预设。 |
+| `active_preset_id` | string 或 null | 当前预设。密钥的设置更改后，它仍是当前预设。 |
 | `cap_*` | string | 每项能力一个字段：`deny`、`allow` 或 `confirm`。 |
 
 ### 能力字段 {#capability-fields}
@@ -122,7 +122,7 @@ Pro 增加 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 | `pass_through` | boolean | 默认 `false`。 |
 | `confirm_pass_through` | boolean | 当 `pass_through` 为 `true` 时必须为 `true`。 |
 | `use_assist_exposure` | boolean | 默认 `false`。仅在 `pass_through` 为 `true` 时保留。 |
-| `expires_at` | string | 可选。未来的 ISO 8601 时间。没有时区时，Phoenix 按 Home Assistant 的本地时间读取，并以 UTC 存储。省略该字段表示无有效期；`null` 会被拒绝。 |
+| `expires_at` | string | 可选。未来的 ISO 8601 时间。没有时区时，Phoenix 按 Home Assistant 的本地时间读取，并以 UTC 存储。省略该字段表示永不过期；`null` 会被拒绝。 |
 | `rate_limit_requests` | integer | 0 到 100000（默认 60）。设为 0 可禁用速率限制。 |
 | `rate_limit_burst` | integer | 0 到 100000（默认 10）。当 `rate_limit_requests` 为 0 时存为 0。 |
 | `oauth_enabled` | boolean | 默认 `false`。`true` 还会打开密钥的登录时段。 |
@@ -195,13 +195,13 @@ PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改
 | 400 | `invalid_request` | `adminError.nonNegativeRequired` | 速率限制为负数。`message_params` 指明 `field`。 |
 | 400 | `invalid_request` | `adminError.maximumRequired` | 速率限制超过 100000。`message_params` 给出 `field` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.unknownPersona` | `persona` 不是列出的值之一。 |
-| 400 | `invalid_request` | `adminError.companionSettingRefused` | 请求为{{label:personas.home_companion.label}}密钥启用 `pass_through` 或 `announce_all_tools`。 |
+| 400 | `invalid_request` | `adminError.companionSettingRefused` | 请求为 {{label:personas.home_companion.label}} 密钥启用 `pass_through` 或 `announce_all_tools`。 |
 | 400 | `invalid_request` | `adminError.notesString` | `notes` 不是字符串或 `null`。 |
 | 400 | `invalid_request` | `adminError.notesTooLong` | `notes` 超过 `max` 个字符。 |
 | 400 | `invalid_request` | `adminError.notesInvalidCharacters` | `notes` 包含被拒绝的字符。 |
 | 400 | `invalid_request` | `adminError.capabilityModeInvalid` | 某个 `cap_*` 值不是 `deny`、`allow` 或 `confirm`。`message_params` 指明 `capability`。 |
 | 400 | `invalid_request` | `adminError.capabilityConfirmUnsupported` | 对不接受 `confirm` 的能力使用了 `confirm`。`message_params` 指明 `capability`。 |
-| 400 | `invalid_request` | `adminError.capabilityAllowUnsupported` | 对始终需要审批的 `cap_dashboard_resources` 使用了 `allow`。`message_params` 指明 `capability`。 |
+| 400 | `invalid_request` | `adminError.capabilityAllowUnsupported` | 对始终需要审批的 `cap_dashboard_resources` 或 Pro 的 `cap_core_config` 使用了 `allow`。`message_params` 指明 `capability`。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 没有活动密钥具有此 ID。 |
 
 ### 吊销密钥 {#key-revoke}
@@ -209,7 +209,7 @@ PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改
 `DELETE /access-keys/{id}` 立即吊销密钥并将其移到归档。响应为 `204`，没有正文。Phoenix 还会：
 
 - 解除密钥与{{label:settings.assistCard}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:settings.aiDecisionsHeading}}的关联。
-- 移除 Phoenix 为该密钥创建的 Assist 管道，以及{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}实体。
+- 移除 Phoenix 为该密钥创建的语音助手管道，以及{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}实体。如果某个管道是 Home Assistant 唯一的管道，它会保留。
 - 取消该密钥排队的审批。
 - 丢弃其速率限制状态和请求计数，并移除其传感器。
 - 结束该密钥的每个 OAuth 登录。
@@ -221,7 +221,7 @@ PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改
 
 `POST /access-keys/{id}/rotate` 为密钥提供新值，不接受正文。旧值以及该密钥的每个 OAuth 登录都会立即失效。密钥保留其速率限制状态和计数。
 
-轮换还会取消该密钥下等待中的审批，原因为 `access_key_rotated`，因为持有旧值的人可能排队了这些请求。来自{{label:settings.voiceCard}}、Assist 和{{label:settings.aiTaskCard}}的请求是例外，会保留。
+轮换还会取消该密钥下等待中的审批，原因为 `access_key_rotated`，因为持有旧值的人可能排队了这些请求。来自{{label:settings.voiceCard}}、语音助手和{{label:settings.aiTaskCard}}的请求是例外，会保留。
 
 响应为 `200`，包含记录以及 `access_key`，即新值。与创建时一样，Phoenix 只显示一次。Phoenix 触发 `phoenix_mcp_access_key_rotated` 事件，包含 `access_key_id`、`access_key_name`、`rotated_by` 和 `timestamp`。
 
@@ -236,14 +236,16 @@ PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改
 | `access_key_id` | string | |
 | `access_key_name` | string | |
 | `request_count` | integer | 自重启以来的请求数。 |
-| `denied_count` | integer | 自重启以来被拒绝访问的请求数。 |
+| `denied_count` | integer | 自重启以来结果为 `denied` 或 `not_found` 的请求数。 |
 | `rate_limit_hits` | integer | 自重启以来因速率限制被拒绝的请求数。 |
 | `last_used_at` | string 或 null | |
 | `status` | string | `active` 或 `expired`。 |
 
 ### 密钥工具 {#key-tools}
 
-`GET /access-keys/{id}/tools` 列出使用此密钥的智能体可以使用的工具。它与此密钥的 MCP 客户端从 `tools/list` 获得的列表相同，由密钥的角色、能力以及它能否控制任何实体决定。{{label:agentchat.title}} 不包含日期工具，因为它已经随每条消息向模型提供日期和时间。
+`GET /access-keys/{id}/tools` 列出 Phoenix 提供给使用此密钥的智能体的工具。它与此密钥的 MCP 客户端从 `tools/list` 获得的列表相同。它取决于密钥的角色和能力、密钥能否控制任何实体，以及 ESPHome 是否可用。如果 `announce_all_tools` 已启用，它会列出每个工具。
+
+{{label:agentchat.title}} 不包含日期工具，因为它已经随每条消息向模型提供日期和时间。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -254,9 +256,9 @@ PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改
 | `loads_in_parts` | boolean | {{label:agentchat.title}} 在{{label:settings.toolLoadingLabel}}为{{label:settings.toolLoadingAuto}}时是否分批加载此目录。 |
 | `tools` | array | 每个工具一个对象：`name`、`read_only`（工具是否只读取）和 `group`（{{label:agentchat.title}} 分批加载工具时该工具所在的分组；{{label:agentchat.title}} 始终发送给模型的工具为 `null`）。 |
 
-| 状态 | `error` | `message_key` | 何时 |
+| 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
-| 404 | `not_found` | `adminError.accessKeyNotFound` | 没有使用此 ID 的有效密钥。 |
+| 404 | `not_found` | `adminError.accessKeyNotFound` | 没有活动密钥具有此 ID。 |
 
 ### 连接检查 {#key-connection}
 
@@ -304,11 +306,12 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 |---|---|---|---|
 | 503 | `service_unavailable` | `adminError.oauthKillSwitch` | 紧急停止开关已开启。读取登录状态、拒绝请求、关闭登录时段和移除登录仍然可用。 |
 | 404 | `not_found` | `adminError.oauthRequestExpired` | 请求已结束、已得到答复或从未存在。 |
-| 404 | `oauth_busy` | `adminError.oauthBusy` | 仅限 `GET`：该应用的地址已有过多等待中的请求，因此此请求从未被保留。应用不会得知这一点。 |
+| 404 | `oauth_busy` | `adminError.oauthBusy` | 仅限 `GET`：来自同一 IP 地址的等待中请求已经太多，因此 Phoenix 没有添加此请求，也没有告诉应用任何内容。 |
 | 400 | `invalid_request` | `adminError.oauthClientNotVerified` | 批准一个应用未经验证的请求。 |
-| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 密钥不存在或已失效、已禁用 OAuth，或没有开放的登录时段。 |
+| 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 密钥不存在或不活动、已禁用 OAuth，或没有开放的登录时段。 |
 | 409 | `conflict` | `adminError.oauthSignInLimit` | 密钥已有 `max` 个登录。 |
-| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已失效或已禁用 OAuth 的密钥上打开登录时段。 |
+| 400 | `invalid_request` | `adminError.accessKeyInactive` | 在已过期的密钥上打开登录时段。 |
+| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已禁用 OAuth 的密钥上打开登录时段。 |
 | 400 | `invalid_request` | `adminError.oauthNoHttps` | 在 Home Assistant 没有 HTTPS 地址时打开登录时段。 |
 | 404 | `not_found` | `adminError.oauthSignInNotFound` | 此密钥没有使用此 ID 的登录。 |
 | 503 | `service_unavailable` | `adminError.oauthSaveFailed` | 无法移除该登录。 |
@@ -360,7 +363,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}
 POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 ```
 
-预设保存密钥的设置，以便你之后切回。`{pid}` 是预设的 ID。每个预设端点都返回密钥的记录。
+预设保存密钥的设置，以便您之后切回。`{pid}` 是预设的 ID。每个预设端点都返回密钥的记录。
 
 预设默认关闭。请先启用 `access_key_presets_enabled` 设置。在此之前，每个预设端点都会在查找密钥之前返回 `403`。
 
@@ -419,9 +422,9 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 |---|---|---|
 | `confirm_pass_through` | boolean | 可选。当预设为已禁用直通模式的密钥启用直通模式时，必须为 `true`。 |
 
-在切换到不同预设之前，Phoenix 会把密钥的当前设置保存到当前预设中。再次应用当前预设，会把密钥恢复为该预设保存的状态。
+在切换到不同预设之前，Phoenix 会把密钥的当前设置保存到当前预设中。再次应用当前预设，会把密钥还原为该预设保存的状态。
 
-应用会设置角色、直通模式、Assist 公开范围、工具声明、同步等待审批、速率限制、能力和权限树。它还会重新开始密钥的速率限制计数。
+应用会设置角色、直通模式、语音助手公开范围、工具声明、同步等待审批、速率限制、能力和权限树。它还会重新开始密钥的速率限制计数。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
@@ -513,7 +516,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/permissions/bulk-select
 
 `GET /access-keys/{id}/permissions/integration-options` 列出可与[批量选择](guide:#bulk-select)一起使用的集成。响应为 `{"integrations": [...]}`，按标题、域和条目 ID 排序。
 
-每个至少拥有一个设备或一个无设备的活动实体的配置条目对应一行：
+每个至少拥有一个设备或一个无设备且有当前状态的实体的配置条目，都对应一行：
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
@@ -523,8 +526,8 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/permissions/bulk-select
 | `device_count` | integer | |
 | `deviceless_entity_count` | integer | |
 | `device_ids` | array | |
-| `entity_ids` | array | 没有设备的活动、已启用实体。 |
-| `registry_only_deviceless_count` | integer | 没有设备且没有活动状态的实体。 |
+| `entity_ids` | array | 没有设备、已启用且有当前状态的实体。 |
+| `registry_only_deviceless_count` | integer | 没有设备，且已禁用或没有当前状态的实体。 |
 | `required_domain_ids` | array | |
 | `shared_device_count` | integer | |
 
@@ -609,7 +612,7 @@ GET    /api/phoenix-mcp/admin/access-keys/{id}/resolve/{entity_id}
 GET    /api/phoenix-mcp/admin/access-keys/{id}/scope
 ```
 
-这些端点显示{{label:accessKeys.permissionsTree}}所看到的你的家，以及一个密钥可以访问什么。
+这些端点显示{{label:accessKeys.permissionsTree}}所看到的您的家，以及一个密钥可以访问什么。
 
 ### 实体树 {#entity-tree}
 
@@ -628,19 +631,20 @@ GET    /api/phoenix-mcp/admin/access-keys/{id}/scope
     "entity_details": {
       "light.desk": {
         "entity_id": "light.desk", "friendly_name": "...", "device_id": "...",
-        "area_id": "...", "area_name": "...", "labels": [{"id": "...", "name": "..."}]
+        "area_id": "...", "area_name": "...", "labels": [{"id": "...", "name": "..."}],
+        "platform": "..."
       }
     }
   }
 }
 ```
 
-- 已禁用的实体、`phoenix_mcp` 域和 Phoenix 自己的传感器会被排除。
+- Phoenix 会排除已禁用的实体、`phoenix_mcp` 域和它自己的实体。
 - 有状态但没有注册表条目的实体会出现在 `deviceless_entities` 中。
 - 子设备的主设备会出现在子设备所在的每个域中。
 - `person`、`tag` 和 `zone` 始终存在，即使为空。
 - 实体的 `labels` 包括其设备的标签。
-- 被 Home Assistant 变成其他类型的开关还有 `converted_to`，列出新实体。每项给出其 `entity_id`、`device_id`、`platform` 和 `area_id`。
+- 被 Home Assistant 转换为其他类型的开关还有 `converted_to`，列出新实体。每项给出其 `entity_id`、`device_id`、`platform` 和 `area_id`。
 
 ### 解释一项权限 {#resolve}
 

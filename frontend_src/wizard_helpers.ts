@@ -96,8 +96,8 @@ export function buildGeminiCommand(url: string, accessKey: string, serverName: s
 }
 
 // Antigravity CLI reads ~/.gemini/config/mcp_config.json (serverUrl + headers).
-// Its 180 s per-call default would cut off Phoenix's longest holds (an ESPHome
-// build wait of up to 230 s), so the entry raises it.
+// Its 180 s per-call default would cut off Phoenix's longest holds (a Zigbee
+// network map of up to 300 s), so the entry raises it.
 export function buildAntigravityJson(url: string, accessKey: string, serverName: string): string {
   return JSON.stringify({
     mcpServers: {
@@ -121,7 +121,7 @@ export function buildCodexCommand(url: string, serverName: string, envVar: strin
 }
 export function buildCodexConfig(url: string, serverName: string, envVar: string): string {
   // Codex ends a tool call at its tool timeout whatever progress arrives; 330 s outlasts
-  // the longest hold Phoenix makes (an ESPHome build wait of up to 230 s).
+  // the longest hold Phoenix makes (a Zigbee network map of up to 300 s).
   return `[mcp_servers.${serverName}]\nurl = ${JSON.stringify(url)}\nbearer_token_env_var = ${JSON.stringify(envVar)}\ntool_timeout_sec = 330`;
 }
 
@@ -250,8 +250,8 @@ export function buildAgentTabs(url: string, accessKey: string, accessKeyName: st
 
 // Apps that sign in with OAuth: nothing secret is pasted. `url` is the instance's HTTPS
 // address, the one apps must use. Only clients that identify themselves with a Client ID
-// Metadata Document can sign in, since Phoenix has no dynamic registration; the Codex CLI,
-// Cursor, Gemini CLI and DeepSeek Harness can't, so they appear only with the key.
+// Metadata Document can sign in, since Phoenix has no dynamic registration; Cursor, Gemini CLI
+// and DeepSeek Harness can't, so they appear only with the key.
 export function buildOAuthTabs(url: string, accessKeyName?: string): AgentTab[] {
   const approve = t("wizard.oauthStepApprove");
   // The key's own server name, as in its key setup, so an app can hold several keys side by side.

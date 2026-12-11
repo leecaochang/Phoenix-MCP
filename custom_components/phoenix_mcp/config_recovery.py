@@ -45,9 +45,10 @@ class ConfigurationRecoveryError(ValueError):
 # failing location adds it after this sentence.
 SNAPSHOT_UNSAFE_MESSAGE = "A complete secret-safe recovery snapshot is unavailable; nothing was dispatched."
 
+RECOVERY_GENERAL_KEY = "recoveryBlocked"
 # The refusals an administrator can act on, by their exact agent text, with the
 # adminError key that says the same in the reader's language. Any other refusal
-# is a rare adapter-specific case and gets the general recoveryBlocked text.
+# is a rare adapter-specific case and gets the general text.
 _OPERATOR_KEYS = {
     "Configuration recovery storage could not be loaded.": "recoveryStorageUnavailable",
     "A configuration operation is already running for this resource.": "recoveryOperationActive",
@@ -72,7 +73,7 @@ def recovery_error_key(message: str) -> str:
     """The adminError key for a recovery refusal's agent text."""
     if message.startswith(SNAPSHOT_UNSAFE_MESSAGE):
         return "recoverySnapshotUnsafeAt" if recovery_error_params(message) else "recoverySnapshotUnsafe"
-    return _OPERATOR_KEYS.get(message, "recoveryBlocked")
+    return _OPERATOR_KEYS.get(message, RECOVERY_GENERAL_KEY)
 
 
 def recovery_error_params(message: str) -> dict[str, str] | None:
@@ -171,6 +172,15 @@ def safe_snapshot(value: dict | None) -> dict | None:
     except Exception:
         raise ConfigurationRecoveryError(SNAPSHOT_UNSAFE_MESSAGE) from None
     return snapshot
+
+
+def restore_deletes(snapshot: dict, current: dict) -> bool:
+    """Whether restoring this snapshot deletes the item: it did not exist then, and it does now.
+
+    Both are snapshots of the same family, with its ``exists`` flag. The review of such a restore
+    names the deletion.
+    """
+    return snapshot.get("exists") is False and bool(current.get("exists"))
 
 
 class ConfigurationRecovery:

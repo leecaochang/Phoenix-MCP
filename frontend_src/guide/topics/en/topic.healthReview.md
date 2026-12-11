@@ -17,6 +17,8 @@ If the list is long, Phoenix sends it in up to four requests. A hosted provider 
 
 ## When the review fails {#fallback}
 
+If the AI provider returns an error, [the scan stops](guide:window.healthSummary#scan) and your previous results stay.
+
 If Phoenix can't read the Health model's review, the [decision provider](guide:window.settingsProviders#decision-provider) gives verdicts without reasons for up to 30 findings, the most severe first. If there's no decision provider either, the scan's rules alone rank the findings, and the window says so.
 
 ## Automations that work against each other {#automations}

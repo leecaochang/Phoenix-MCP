@@ -46,7 +46,8 @@ def _key_error(level: str, key: str, rid: str, rules: GlobalRules) -> web.Respon
     entry id, which is no entity id; that key stays valid so the rule can still be changed or removed.
     """
     if level not in RULE_LEVELS:
-        return _err("invalid_request", "Unknown rule level.", 400, rid, key="ruleLevelInvalid")
+        return _err("invalid_request", "Guardrails are set on a domain, integration, area, device, or entity.",
+                    400, rid, key="ruleLevelInvalid")
     if level == "entities" and rules.own_rule(level, key.lower()) is not None:
         return None
     if level == "integrations" and not _DOMAIN_RE.match(key):
@@ -63,7 +64,7 @@ def _rule_fields(rule: EffectiveRule) -> dict:
 def _change_refused(err: Exception, rid: str) -> web.Response:
     if isinstance(err, RulesUnreadableError):
         return _err("service_unavailable", str(err), 503, rid, key="rulesUnreadable")
-    return _err("service_unavailable", "The rule could not be saved, so the previous rules still apply.",
+    return _err("service_unavailable", "The guardrails could not be saved, so the previous ones still apply.",
                 503, rid, key="rulesSaveFailed")
 
 
@@ -110,7 +111,7 @@ class PhoenixAdminRuleView(PhoenixView):
             return body
         mode = body.get("mode")
         if not isinstance(mode, str) or mode not in RULE_MODES:
-            return _err("invalid_request", "Choose Allow, Confirm, Read-Only or Hide.", 400, rid, key="ruleModeInvalid")
+            return _err("invalid_request", "Choose Allow, Confirm, Read-Only, or Hide.", 400, rid, key="ruleModeInvalid")
         return await self._change(request, rid, level, key, mode)
 
     @require_admin

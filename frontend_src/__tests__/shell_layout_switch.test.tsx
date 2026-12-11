@@ -150,3 +150,32 @@ describe("resizing the panel across the phone width", () => {
     expect(JSON.parse(localStorage.getItem("phx-ui:u1:mobile")!).toolbar.dock).toBe("right");
   });
 });
+
+describe("opening a link while another browser saved a newer layout", () => {
+  const stored = { schema: 1, rev: 7, savedAt: 2, workspaces: {}, lastWorkspace: "settings" };
+  const open = (path: string) => {
+    window.history.replaceState(null, "", path);
+    localStorage.setItem("phx-ui:u1:desktop", JSON.stringify({ schema: 1, savedAt: 1, workspaces: {}, lastWorkspace: "approvals" }));
+    const el = document.createElement("phoenix-mcp-panel") as Panel;
+    document.body.appendChild(el);
+    el.hass = { user: { id: "u1" }, connection: {
+      sendMessagePromise: vi.fn(async () => undefined),
+      subscribeMessage: vi.fn(async (cb: (event: { value: unknown }) => void) => { cb({ value: stored }); return () => undefined; }),
+    } };
+    return el;
+  };
+  const adopted = () => waitFor(() => expect(JSON.parse(localStorage.getItem("phx-ui:u1:desktop")!).rev).toBeGreaterThanOrEqual(7));
+
+  it("keeps the linked request's workspace", async () => {
+    const el = open("/phoenix-mcp/approvals/ap-9");
+    await adopted();
+    await act(async () => { await new Promise((done) => setTimeout(done, 50)); });
+    expect(desktopFrame(el)).toHaveAttribute("data-workspace", "approvals");
+  });
+
+  it("shows the saved workspace without a link", async () => {
+    const el = open("/phoenix-mcp");
+    await adopted();
+    await waitFor(() => expect(desktopFrame(el)).toHaveAttribute("data-workspace", "settings"));
+  });
+});

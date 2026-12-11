@@ -94,8 +94,9 @@ function GuardrailList({ data }: { data: GuardrailsData }) {
     <div className="guardrail-list" data-guide="window.guardrailList">
       {unreadable && <div className="banner banner-error" role="alert">{t("rules.unreadableBanner")}</div>}
       {saveError && <ErrorMsg msg={saveError} />}
-      {/* Empty, the table says so in its own row, as the other lists do. */}
-      <ConfigTable
+      {/* Empty, the table says so in its own row, as the other lists do. An unreadable file reads as empty
+          too, though its guardrails still hide everything, so only the banner shows. */}
+      {(!unreadable || rows.length > 0) && <ConfigTable
         id="guardrailList"
         label={t("workspace.guardrailList")}
         defaultSort={BY_TYPE}
@@ -110,7 +111,7 @@ function GuardrailList({ data }: { data: GuardrailsData }) {
           reveal(row.level, row.key);
           ensureOpen("guardrails");
         }}
-      />
+      />}
     </div>
   );
 }

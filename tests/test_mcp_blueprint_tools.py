@@ -905,6 +905,35 @@ async def test_a_yml_blueprint_snapshot_is_not_restored_under_a_second_name(hass
     dispatch.assert_not_awaited()
 
 
+@pytest.mark.parametrize(("exists", "present", "key"), [
+    (True, True, "diff.restore.blueprint"),
+    (False, True, "diff.restore.blueprint.delete"),
+    (False, False, "diff.restore.blueprint"),  # gone already: nothing to delete
+])
+@pytest.mark.parametrize("cap", ["allow", "confirm"])
+async def test_the_review_of_a_blueprint_restore_says_when_it_deletes(hass, tmp_path, exists, present, key, cap):
+    """The receipt and the approval an administrator decides on carry the same summary."""
+    from custom_components.phoenix_mcp.tools import recovery
+    hass.config.config_dir = str(tmp_path)
+    if present:
+        _write_existing(tmp_path)
+    access_key, data = await _real_blueprint_env(hass, tmp_path)
+    access_key = await data.store.async_patch_access_key(access_key.id, cap_blueprint_write=cap)
+    record = {"id": "r1", "before": {"schema": 1, "domain": "automation", "path": "author/existing.yaml",
+                                     "exists": exists, "content": VALID if exists else None}}
+    receipt, outcome, _ = await recovery._tool_restore_blueprint_configuration(
+        {}, record, "before", access_key, hass, data, "", None)
+    assert outcome == "allowed", _text(receipt)
+    body = json.loads(_text(receipt))
+    assert body["diff"]["summary_key"] == key
+    if cap == "confirm":
+        args = {field: body[field] for field in ("snapshot_digest", "target_fingerprint")}
+        _, outcome, _ = await recovery._tool_restore_blueprint_configuration(
+            args, record, "before", access_key, hass, data, "", None)
+        [approval] = data.store.get_pending_approvals()
+        assert outcome == "pending_approval" and approval["diff"]["summary_key"] == key
+
+
 @pytest.mark.parametrize("seen_in_use", [True, False])
 async def test_a_restore_that_would_delete_a_blueprint_in_use_changes_nothing(hass, tmp_path, seen_in_use):
     """Refused before approval, and through Core when the blueprint came into use after the check."""

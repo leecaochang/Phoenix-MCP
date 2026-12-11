@@ -577,7 +577,8 @@ class TestRelationshipCoverage:
             "automation", "script", "scene", "group",
         }
         gap = next(n for n in body["not_searched"] if n["kind"] == "reference_graph")
-        assert "UI-loaded" in gap["reason"]
+        assert "loaded in the UI" in gap["reason"]
+        assert "reason_key" not in gap  # An agent's answer holds the sentence alone.
 
     async def test_reference_graph_queries_every_entity_in_a_broad_scope(
         self, hass, rel_env, monkeypatch,
@@ -616,7 +617,7 @@ class TestRelationshipCoverage:
             item for item in _json(content)["not_searched"]
             if item["kind"] == "future_consumer"
         )
-        assert "does not model" in gap["reason"]
+        assert "doesn't know" in gap["reason"]
 
     async def test_registry_write_preview_uses_the_same_reference_graph(
         self, hass, rel_env, monkeypatch,
@@ -698,7 +699,7 @@ class TestRelationshipCoverage:
             _access_key(cap_lovelace_write="allow"), hass)
         body = _json(content)
         skipped = [n for n in body["not_searched"] if n.get("id") == "yamlmode"]
-        assert skipped and "not readable" in skipped[0]["reason"]
+        assert skipped and "couldn't read dashboard yamlmode" in skipped[0]["reason"]
 
     async def test_a_failed_dashboard_list_says_none_were_searched(self, hass, rel_env, monkeypatch):
         import custom_components.phoenix_mcp.tools.discovery as disc
@@ -716,7 +717,7 @@ class TestRelationshipCoverage:
             "get_relationships", {"entity_id": "light.kitchen"},
             _access_key(cap_lovelace_write="allow"), hass)
         reasons = [n["reason"] for n in _json(content)["not_searched"]]
-        assert any("none were searched" in r for r in reasons)
+        assert any("searched none of them" in r for r in reasons)
 
     async def test_an_absent_default_dashboard_is_not_reported_as_a_gap(self, hass, rel_env, monkeypatch):
         """An auto-generated default has nothing stored to search, and saying so

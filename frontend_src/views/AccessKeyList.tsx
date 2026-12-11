@@ -27,10 +27,10 @@ function relativeTime(iso: string | null): string {
   const s = Math.floor(diff / 1000);
   if (s < 60) return t("accessKeys.justNow");
   const m = Math.floor(s / 60);
-  if (m < 60) return t("accessKeys.minutesAgo", { m });
+  if (m < 60) return tn("accessKeys.minutesAgo", m);
   const h = Math.floor(m / 60);
-  if (h < 24) return t("accessKeys.hoursAgo", { h });
-  return t("accessKeys.daysAgo", { d: Math.floor(h / 24) });
+  if (h < 24) return tn("accessKeys.hoursAgo", h);
+  return tn("accessKeys.daysAgo", Math.floor(h / 24));
 }
 
 /** Scoped in plain words; Pass-Through marked, since it skips the Permissions tree. */

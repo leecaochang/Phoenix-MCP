@@ -882,7 +882,7 @@ async def test_selected_language_local_chat_executes_without_a_model(hass, execu
 
 @pytest.mark.parametrize('language,sentence,pending_text', [
     ('zh-Hans', '请打开台灯', '此指令需要在 Phoenix MCP 面板中审批。'),
-    ('es', 'enciende la lámpara', 'Esta orden requiere aprobación en el panel de Phoenix MCP.'),
+    ('es', 'enciende la lámpara', 'Este comando requiere aprobación en el panel de Phoenix MCP.'),
 ])
 @pytest.mark.parametrize('remove_language', [False, True])
 async def test_multilingual_hybrid_chat_approval_and_language_revalidation(hass, hybrid_chat, language, sentence, pending_text, remove_language, service_calls):

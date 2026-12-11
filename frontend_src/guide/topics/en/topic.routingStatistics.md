@@ -11,6 +11,8 @@ The percentage at the top is the share of messages handled by sentence matching 
 
 Phoenix counts each message by how it ended. The {{label:routingStats.provider}} row is the exception, because it counts every message that used your AI model at any point.
 
+If sentence matching asks which device you meant, Phoenix counts your answer, not the message that led to the question.
+
 - {{label:routingStats.local}}: Home Assistant's sentence matching carried it out.
 - {{label:routingStats.decision}}: Phoenix carried it out through the decision provider.
 - {{label:routingStats.provider}}: your AI model took part, whatever happened next.

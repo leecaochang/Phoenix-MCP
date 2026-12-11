@@ -12,7 +12,7 @@ from homeassistant.components.http.const import KEY_HASS_USER
 
 from ..audit import Outcome
 from ..config_recovery import (
-    ConfigurationRecoveryError, recovery_error_key, recovery_error_params, runtime_identity,
+    RECOVERY_GENERAL_KEY, ConfigurationRecoveryError, recovery_error_key, recovery_error_params, runtime_identity,
 )
 from ..const import DOMAIN
 from ..data import PhoenixData
@@ -51,11 +51,14 @@ def _unverified_restore(tool_result: dict) -> bool:
 
 
 def _recovery_refusal(detail: str) -> str | None:
-    """Return the refusal text inside a recovery executor's JSON error, or None."""
+    """Return a recovery refusal from an executor's error, plain or inside its JSON, or None.
+
+    Plain text counts only when it is a refusal with words of its own in the panel.
+    """
     try:
         body = json.loads(detail)
     except (TypeError, ValueError):
-        return None
+        return detail if recovery_error_key(detail) != RECOVERY_GENERAL_KEY else None
     if isinstance(body, dict) and isinstance(body.get("error"), str) and body["error"]:
         return body["error"]
     return None

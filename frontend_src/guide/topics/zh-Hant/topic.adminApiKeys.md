@@ -1,9 +1,9 @@
 ---
-{ "id": "topic.adminApiKeys", "title": "存取金鑰端點", "parent": "topic.adminApi", "order": 10, "keywords": ["存取金鑰 API", "權杖 API", "phx_", "建立金鑰", "權限 API", "能力 API"], "sectionKeywords": { "access-keys": ["存取金鑰記錄", "金鑰清單"], "capability-fields": ["cap_", "deny", "allow", "confirm", "能力欄位"], "oauth": ["OAuth", "登入", "連接器", "登入時段"], "key-create": ["新金鑰", "access_key", "原始值", "201"], "key-change": ["PATCH", "角色", "備註", "重新命名", "unknownFields"], "key-revoke": ["刪除金鑰", "撤銷", "phoenix_mcp_access_key_revoked"], "key-rotate": ["輪換", "新值", "phoenix_mcp_access_key_rotated"], "key-stats": ["request_count", "denied_count", "rate_limit_hits"], "key-tools": ["tools/list", "工具目錄", "catalog_bytes", "loads_in_parts"], "key-audit": ["稽核列", "結果篩選", "用戶端 IP"], "key-archived": ["已歸檔金鑰", "已過期金鑰", "已撤銷金鑰"], "presets": ["預設", "已儲存設定", "access_key_presets_enabled"], "permissions": ["權限樹", "節點", "域", "裝置", "實體"], "permissions-replace": ["PUT", "替換樹", "清除全部"], "permissions-node": ["單一節點", "設定狀態"], "bulk-select": ["分區", "分類", "整合", "選擇器"], "integration-options": ["設定條目", "整合清單"], "entity-hints": ["提示", "全域提示", "entity_hints"], "entities": ["實體樹", "範圍", "解析", "force_reload"], "resolve": ["resolution_path", "有效權限", "NO_ACCESS", "NOT_FOUND"], "scope": ["readable", "writable", "capability_flags"] } }
+{ "id": "topic.adminApiKeys", "title": "存取金鑰端點", "parent": "topic.adminApi", "order": 10, "keywords": ["存取金鑰 API", "權杖 API", "phx_", "建立金鑰", "權限 API", "能力 API"], "sectionKeywords": { "access-keys": ["存取金鑰記錄", "金鑰清單"], "capability-fields": ["cap_", "deny", "allow", "confirm", "能力欄位"], "oauth": ["OAuth", "登入", "連接器", "登入時段"], "key-create": ["新金鑰", "access_key", "原始值", "201"], "key-change": ["PATCH", "角色", "備註", "重新命名", "unknownFields"], "key-revoke": ["刪除金鑰", "撤銷", "phoenix_mcp_access_key_revoked"], "key-rotate": ["輪換", "新值", "phoenix_mcp_access_key_rotated"], "key-stats": ["request_count", "denied_count", "rate_limit_hits"], "key-tools": ["tools/list", "工具目錄", "catalog_bytes", "loads_in_parts"], "key-audit": ["稽核列", "結果篩選", "用戶端 IP"], "key-archived": ["已封存金鑰", "已過期金鑰", "已撤銷金鑰"], "presets": ["預置", "已儲存設定", "access_key_presets_enabled"], "permissions": ["權限樹", "節點", "域", "裝置", "實體"], "permissions-replace": ["PUT", "取代權限樹", "清除全部"], "permissions-node": ["單一節點", "設定狀態"], "bulk-select": ["分區", "分類", "整合", "選擇器"], "integration-options": ["設定條目", "整合清單"], "entity-hints": ["提示", "全域提示", "entity_hints"], "entities": ["實體樹", "範圍", "解析", "force_reload"], "resolve": ["resolution_path", "有效權限", "NO_ACCESS", "NOT_FOUND"], "scope": ["readable", "writable", "capability_flags"] } }
 ---
 這些端點管理存取金鑰：建立金鑰、變更其設定和能力，以及設定每個金鑰可以讀取和控制什麼。每個路徑都以 `/api/phoenix-mcp/admin` 開頭，並且需要管理員。
 
-請求體、錯誤信封和 ID 規則如[管理 API](guide:topic.adminApi)所述。下方的錯誤表列出每個端點自己的錯誤。來自[請求體](guide:topic.adminApi#bodies)的本文錯誤適用於每個接受本文的端點。
+請求主體、錯誤信封和 ID 規則如[管理 API](guide:topic.adminApi)所述。下方的錯誤表列出每個端點自己的錯誤。來自[請求主體](guide:topic.adminApi#bodies)的本文錯誤適用於每個接受本文的端點。
 
 相關：[錯誤](guide:topic.adminApi#errors)、[路徑中的 ID](guide:topic.adminApi#ids)、[權限狀態](guide:topic.adminApi#states)
 
@@ -46,7 +46,7 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `name` | string | 金鑰的名稱。 |
 | `created_at` | string | ISO 8601 時間。 |
 | `created_by` | string | 建立它的管理員的 Home Assistant 使用者 ID。 |
-| `expires_at` | string 或 null | ISO 8601 時間，或 `null` 表示無有效期。 |
+| `expires_at` | string 或 null | ISO 8601 時間，或 `null` 表示永不過期。 |
 | `revoked` | boolean | |
 | `last_used_at` | string 或 null | 智慧體上次使用金鑰的時間。 |
 | `updated_at` | string | 金鑰的最後變更。 |
@@ -60,13 +60,13 @@ DELETE /api/phoenix-mcp/admin/access-keys/archived/{id}
 | `notes` | string 或 null | 給智慧體的備註。 |
 | `oauth_enabled` | boolean | 應用程式是否可以透過 OAuth 登入來使用此金鑰。參見[OAuth 登入](guide:#oauth)。 |
 | `permissions` | object | 權限樹，如[權限](guide:#permissions)所述。 |
-| `presets` | array | 已儲存的預設，如[預設](guide:#presets)所述。 |
-| `active_preset_id` | string 或 null | 金鑰符合的預設。 |
+| `presets` | array | 已儲存的預置，如[預置](guide:#presets)所述。 |
+| `active_preset_id` | string 或 null | 目前的預置。金鑰的設定變更後，它仍為目前預置。 |
 | `cap_*` | string | 每項能力一個欄位：`deny`、`allow` 或 `confirm`。 |
 
 ### 能力欄位 {#capability-fields}
 
-每個金鑰都有這 33 個欄位，在 [Phoenix MCP Pro](guide:topic.pro) 中還多 5 個。每個欄位接受 `deny` 或 `allow`，標記為「是」的欄位還接受 `confirm`。`cap_dashboard_resources` 和 Pro 的 `cap_core_config` 拒絕 `allow`。
+每個金鑰都有這 33 個欄位，在 [Phoenix MCP Pro](guide:topic.pro) 中還多五個。每個欄位接受 `deny` 或 `allow`，標記為「是」的欄位還接受 `confirm`。`cap_dashboard_resources` 和 Pro 的 `cap_core_config` 拒絕 `allow`。
 
 | 欄位 | 接受 `confirm` | 能力 |
 |---|---|---|
@@ -110,7 +110,7 @@ Pro 新增 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 
 ### 列出金鑰 {#key-list}
 
-`GET /access-keys` 傳回有效金鑰記錄的裸 JSON 陣列。已撤銷和已過期的金鑰在[歸檔](guide:#key-archived)中。
+`GET /access-keys` 傳回有效金鑰記錄的裸 JSON 陣列。已撤銷和已過期的金鑰在[封存](guide:#key-archived)中。
 
 ### 建立金鑰 {#key-create}
 
@@ -118,16 +118,16 @@ Pro 新增 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
-| `name` | string | 必填。3 到 32 個字母、數字、`-` 或 `_`。它必須不同於每個有效金鑰的名稱，忽略大小寫，並把 `-` 和 `_` 視為相同。已歸檔金鑰的名稱可以重複使用。 |
+| `name` | string | 必填。3 到 32 個字母、數字、`-` 或 `_`。它必須不同於每個有效金鑰的名稱，忽略大小寫，並把 `-` 和 `_` 視為相同。已封存金鑰的名稱可以重複使用。 |
 | `pass_through` | boolean | 預設 `false`。 |
 | `confirm_pass_through` | boolean | 當 `pass_through` 為 `true` 時必須為 `true`。 |
 | `use_assist_exposure` | boolean | 預設 `false`。僅在 `pass_through` 為 `true` 時保留。 |
-| `expires_at` | string | 選填。未來的 ISO 8601 時間。沒有時區時，Phoenix 依 Home Assistant 的本地時間讀取，並以 UTC 儲存。省略該欄位表示無有效期；`null` 會被拒絕。 |
-| `rate_limit_requests` | integer | 0 到 100000（預設 60）。設為 0 可停用速率限制。 |
-| `rate_limit_burst` | integer | 0 到 100000（預設 10）。當 `rate_limit_requests` 為 0 時存為 0。 |
+| `expires_at` | string | 選填。未來的 ISO 8601 時間。沒有時區時，Phoenix 依 Home Assistant 的本地時間讀取，並以 UTC 儲存。省略該欄位表示永不過期；`null` 會被拒絕。 |
+| `rate_limit_requests` | integer | 0 到 100,000（預設 60）。設為 0 可停用速率限制。 |
+| `rate_limit_burst` | integer | 0 到 100,000（預設 10）。當 `rate_limit_requests` 為 0 時存為 0。 |
 | `oauth_enabled` | boolean | 預設 `false`。`true` 還會開啟金鑰的登入時段。 |
 
-建立會拒絕其他任何欄位。新金鑰從角色 `custom`、每項能力 `deny`、空權限樹、`confirm_inline_wait_seconds` 為 0、`announce_all_tools` 停用開始。之後用 [PATCH](guide:#key-change) 設定其餘內容。
+`POST /access-keys` 會拒絕其他任何欄位。新金鑰一開始的角色為 `custom`，每項能力為 `deny`，權限樹為空。它的 `confirm_inline_wait_seconds` 為 0，`announce_all_tools` 為停用。之後用 [PATCH](guide:#key-change) 設定其餘內容。
 
 回應為 `201`，包含新記錄以及 `access_key`，即金鑰本身：`phx_` 後接 64 個字元。Phoenix 僅在此回應中顯示它，請立即儲存。
 
@@ -143,7 +143,7 @@ Pro 新增 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 | 400 | `invalid_request` | `adminError.expiresInPast` | `expires_at` 不在未來。 |
 | 400 | `invalid_request` | `adminError.rateLimitsInteger` | 速率限制不是整數。 |
 | 400 | `invalid_request` | `adminError.rateLimitsNonNegative` | 速率限制為負數。 |
-| 400 | `invalid_request` | `adminError.rateLimitsMaximum` | 速率限制超過 `max`（100000）。 |
+| 400 | `invalid_request` | `adminError.rateLimitsMaximum` | 速率限制超過 `max`（100,000）。 |
 | 400 | `invalid_request` | `adminError.unknownFields` | 本文包含該端點不接受的欄位。`message_params` 以 `fields` 列出它們。 |
 | 409 | `conflict` | `adminError.accessKeyNameTaken` | 已有有效金鑰使用此名稱。 |
 
@@ -163,10 +163,10 @@ Pro 新增 `cap_file_write`、`cap_yaml_write`、`cap_esphome_write`、`cap_core
 | `use_assist_exposure` | boolean | 僅當金鑰最終啟用 `pass_through` 時允許。 |
 | `announce_all_tools` | boolean | |
 | `confirm_inline_wait_seconds` | integer | 0（關閉）或 30 到 180。 |
-| `rate_limit_requests` | integer | 0 到 100000。設為 0 也會把 `rate_limit_burst` 設為 0。 |
-| `rate_limit_burst` | integer | 0 到 100000。 |
+| `rate_limit_requests` | integer | 0 到 100,000。設為 0 也會把 `rate_limit_burst` 設為 0。 |
+| `rate_limit_burst` | integer | 0 到 100,000。 |
 | `persona` | string | 以下之一：`home_companion`、`read_only`、`voice_assistant`、`automation_builder`、`power_user`、`home_admin`、`new_user`、`dashboard_designer`、`maintenance`、`esphome`、`custom`。 |
-| `notes` | string 或 null | 最多 2000 個字元，在行尾變成 LF 並去除首尾空白之後。控制字元、雙向覆寫字元和標籤字元會被拒絕。`null` 或 `""` 會清除備註。 |
+| `notes` | string 或 null | 最多 2,000 個字元，以 Phoenix 把行尾轉換為 LF 並去除首尾空白後計算。Phoenix 會拒絕控制字元、雙向覆寫字元和標籤字元。`null` 或 `""` 會清除備註。 |
 | `oauth_enabled` | boolean | 啟用它會開啟登入時段。停用它會結束該金鑰的每個 OAuth 登入，並取消這些登入排隊的核准，原因為 `oauth_turned_off`。 |
 | `cap_*` | string | 任意[能力欄位](guide:#capability-fields)：`deny`、`allow` 或 `confirm`。 |
 
@@ -193,23 +193,23 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 | 400 | `invalid_request` | `adminError.inlineWaitRange` | `confirm_inline_wait_seconds` 超出範圍。`message_params` 給出 `min` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.integerRequired` | 速率限制不是整數。`message_params` 指明 `field`。 |
 | 400 | `invalid_request` | `adminError.nonNegativeRequired` | 速率限制為負數。`message_params` 指明 `field`。 |
-| 400 | `invalid_request` | `adminError.maximumRequired` | 速率限制超過 100000。`message_params` 給出 `field` 和 `max`。 |
+| 400 | `invalid_request` | `adminError.maximumRequired` | 速率限制超過 100,000。`message_params` 給出 `field` 和 `max`。 |
 | 400 | `invalid_request` | `adminError.unknownPersona` | `persona` 不是列出的值之一。 |
-| 400 | `invalid_request` | `adminError.companionSettingRefused` | 請求為{{label:personas.home_companion.label}}金鑰啟用 `pass_through` 或 `announce_all_tools`。 |
+| 400 | `invalid_request` | `adminError.companionSettingRefused` | 請求為 {{label:personas.home_companion.label}} 金鑰啟用 `pass_through` 或 `announce_all_tools`。 |
 | 400 | `invalid_request` | `adminError.notesString` | `notes` 不是字串或 `null`。 |
 | 400 | `invalid_request` | `adminError.notesTooLong` | `notes` 超過 `max` 個字元。 |
 | 400 | `invalid_request` | `adminError.notesInvalidCharacters` | `notes` 包含被拒絕的字元。 |
 | 400 | `invalid_request` | `adminError.capabilityModeInvalid` | 某個 `cap_*` 值不是 `deny`、`allow` 或 `confirm`。`message_params` 指明 `capability`。 |
 | 400 | `invalid_request` | `adminError.capabilityConfirmUnsupported` | 對不接受 `confirm` 的能力使用了 `confirm`。`message_params` 指明 `capability`。 |
-| 400 | `invalid_request` | `adminError.capabilityAllowUnsupported` | 對一律需要核准的 `cap_dashboard_resources` 使用了 `allow`。`message_params` 指明 `capability`。 |
+| 400 | `invalid_request` | `adminError.capabilityAllowUnsupported` | 對一律需要核准的 `cap_dashboard_resources` 或 Pro 的 `cap_core_config` 使用了 `allow`。`message_params` 指明 `capability`。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有有效金鑰具有此 ID。 |
 
 ### 撤銷金鑰 {#key-revoke}
 
-`DELETE /access-keys/{id}` 立即撤銷金鑰並將它移到歸檔。回應為 `204`，沒有本文。Phoenix 還會：
+`DELETE /access-keys/{id}` 立即撤銷金鑰並將它移到封存。回應為 `204`，沒有本文。Phoenix 還會：
 
 - 解除金鑰與{{label:settings.assistCard}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:settings.aiDecisionsHeading}}的關聯。
-- 移除 Phoenix 為該金鑰建立的任何 Assist 管線，以及任何{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}實體。
+- 移除 Phoenix 為該金鑰建立的任何助理設定，以及任何{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}實體。如果該助理設定是 Home Assistant 唯一的一個，則會保留。
 - 取消該金鑰排隊的核准。
 - 捨棄其速率限制狀態和請求計數，並移除其感測器。
 - 結束該金鑰的每個 OAuth 登入。
@@ -221,7 +221,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 
 `POST /access-keys/{id}/rotate` 為金鑰提供新值，不接受本文。舊值以及該金鑰的每個 OAuth 登入都會立即失效。金鑰保留其速率限制狀態和計數。
 
-輪換還會取消該金鑰下等待中的核准，原因為 `access_key_rotated`，因為持有舊值的人可能排隊了這些請求。來自{{label:settings.voiceCard}}、Assist 和{{label:settings.aiTaskCard}}的請求是例外，會保留。
+輪換還會取消該金鑰下等待中的核准，原因為 `access_key_rotated`，因為持有舊值的人可能排隊了這些請求。來自{{label:settings.voiceCard}}、助理和{{label:settings.aiTaskCard}}的請求是例外，會保留。
 
 回應為 `200`，包含記錄以及 `access_key`，即新值。與建立時一樣，Phoenix 只顯示一次。Phoenix 觸發 `phoenix_mcp_access_key_rotated` 事件，包含 `access_key_id`、`access_key_name`、`rotated_by` 和 `timestamp`。
 
@@ -229,21 +229,23 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 
 ### 金鑰統計 {#key-stats}
 
-`GET /access-keys/{id}/stats` 傳回金鑰的請求計數。每次 Home Assistant 重新啟動後，計數器從零開始。
+`GET /access-keys/{id}/stats` 傳回金鑰的請求計數。每次 Home Assistant 重新啟動後，計數會從 0 開始。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
 | `access_key_id` | string | |
 | `access_key_name` | string | |
 | `request_count` | integer | 自重新啟動以來的請求數。 |
-| `denied_count` | integer | 自重新啟動以來被拒絕存取的請求數。 |
+| `denied_count` | integer | 自重新啟動以來結果為 `denied` 或 `not_found` 的請求數。 |
 | `rate_limit_hits` | integer | 自重新啟動以來因速率限制被拒絕的請求數。 |
 | `last_used_at` | string 或 null | |
 | `status` | string | `active` 或 `expired`。 |
 
 ### 金鑰工具 {#key-tools}
 
-`GET /access-keys/{id}/tools` 列出使用此金鑰的智慧體可以使用的工具。它與此金鑰的 MCP 用戶端從 `tools/list` 取得的清單相同，由金鑰的角色、能力以及它能否控制任何實體決定。{{label:agentchat.title}} 不包含日期工具，因為它已經隨每則訊息向模型提供日期和時間。
+`GET /access-keys/{id}/tools` 列出 Phoenix 向使用此金鑰的智慧體提供的工具。它與此金鑰的 MCP 用戶端從 `tools/list` 取得的清單相同，取決於金鑰的角色和能力、金鑰能否控制任何實體，以及 ESPHome 是否可用。如果 `announce_all_tools` 已啟用，它會列出每個工具。
+
+{{label:agentchat.title}} 不包含日期工具，因為它已經隨每則訊息向模型提供日期和時間。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
@@ -252,11 +254,11 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 | `count` | integer | 提供的工具數量。 |
 | `catalog_bytes` | integer | 工具定義作為精簡 JSON 的大小。 |
 | `loads_in_parts` | boolean | {{label:agentchat.title}} 在{{label:settings.toolLoadingLabel}}為{{label:settings.toolLoadingAuto}}時是否分批載入此目錄。 |
-| `tools` | array | 每個工具一個物件：`name`、`read_only`（工具是否只讀取）和 `group`（{{label:agentchat.title}} 分批載入工具時該工具所在的分組；{{label:agentchat.title}} 始終傳送給模型的工具為 `null`）。 |
+| `tools` | array | 每個工具一個物件，包含 `name`、`read_only` 和 `group`。`read_only` 說明工具是否只讀取。`group` 是 {{label:agentchat.title}} 分批載入工具時該工具所在的群組。對於 {{label:agentchat.title}} 一律傳送給模型的工具，它為 `null`。 |
 
-| 狀態 | `error` | `message_key` | 何時 |
+| 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
-| 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有使用此 ID 的有效金鑰。 |
+| 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有有效金鑰具有此 ID。 |
 
 ### 連線檢查 {#key-connection}
 
@@ -303,12 +305,13 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
 | 503 | `service_unavailable` | `adminError.oauthKillSwitch` | 緊急停止開關已開啟。讀取登入狀態、拒絕請求、關閉登入時段和移除登入仍然可用。 |
-| 404 | `not_found` | `adminError.oauthRequestExpired` | 請求已結束、已得到答覆或從未存在。 |
-| 404 | `oauth_busy` | `adminError.oauthBusy` | 僅限 `GET`：該應用程式的位址已有過多等待中的請求，因此此請求從未被保留。應用程式不會得知這一點。 |
+| 404 | `not_found` | `adminError.oauthRequestExpired` | 請求已結束、已獲回覆或從未存在。 |
+| 404 | `oauth_busy` | `adminError.oauthBusy` | 僅限 `GET`：來自同一 IP 位址的等待中請求已經太多，因此 Phoenix 沒有加入此請求，也沒有告知應用程式。 |
 | 400 | `invalid_request` | `adminError.oauthClientNotVerified` | 核准一個應用程式未經驗證的請求。 |
 | 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | 金鑰不存在或已失效、已停用 OAuth，或沒有開放的登入時段。 |
 | 409 | `conflict` | `adminError.oauthSignInLimit` | 金鑰已有 `max` 個登入。 |
-| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已失效或已停用 OAuth 的金鑰上開啟登入時段。 |
+| 400 | `invalid_request` | `adminError.accessKeyInactive` | 在已過期的金鑰上開啟登入時段。 |
+| 400 | `invalid_request` | `adminError.oauthNotEnabled` | 在已停用 OAuth 的金鑰上開啟登入時段。 |
 | 400 | `invalid_request` | `adminError.oauthNoHttps` | 在 Home Assistant 沒有 HTTPS 位址時開啟登入時段。 |
 | 404 | `not_found` | `adminError.oauthSignInNotFound` | 此金鑰沒有使用此 ID 的登入。 |
 | 503 | `service_unavailable` | `adminError.oauthSaveFailed` | 無法移除該登入。 |
@@ -341,17 +344,17 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 | 400 | `invalid_request` | `adminError.outcomeFilterUnknown` | `outcome` 不是列出的值之一。`message_params` 給出 `value`。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有有效金鑰具有此 ID。 |
 
-### 已歸檔金鑰 {#key-archived}
+### 已封存金鑰 {#key-archived}
 
 `GET /access-keys/archived` 傳回已撤銷和已過期金鑰的裸陣列。每個條目有 `id`、`name`、`created_at`、`created_by`、`revoked_at`、`revoked`、`expires_at` 和 `last_used_at`。已過期的金鑰顯示 `revoked: false`。
 
-`DELETE /access-keys/archived/{id}` 永久刪除已歸檔記錄。回應為 `204`，沒有本文。
+`DELETE /access-keys/archived/{id}` 永久刪除已封存記錄。回應為 `204`，沒有本文。
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
-| 404 | `not_found` | `adminError.archivedAccessKeyNotFound` | 沒有已歸檔記錄具有此 ID。 |
+| 404 | `not_found` | `adminError.archivedAccessKeyNotFound` | 沒有已封存記錄具有此 ID。 |
 
-## 預設 {#presets}
+## 預置 {#presets}
 
 ```
 POST   /api/phoenix-mcp/admin/access-keys/{id}/presets
@@ -360,74 +363,76 @@ DELETE /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}
 POST   /api/phoenix-mcp/admin/access-keys/{id}/presets/{pid}/apply
 ```
 
-預設會儲存金鑰的設定，以便你之後切回。`{pid}` 是預設的 ID。每個預設端點都傳回金鑰的記錄。
+預置會儲存金鑰的設定，以便您之後切回。`{pid}` 是預置的 ID。每個預置端點都傳回金鑰的記錄。
 
-預設預設為關閉。請先啟用 `access_key_presets_enabled` 設定。在此之前，每個預設端點都會在尋找金鑰之前傳回 `403`。
+預置預設為關閉。請先啟用 `access_key_presets_enabled` 設定。在此之前，每個預置端點都會在尋找金鑰之前傳回 `403`。
 
-預設會儲存金鑰的設定：`caps`（每一項能力）、`persona`、`permissions`、`pass_through`、`use_assist_exposure` 和 `announce_all_tools`。它還儲存 `confirm_inline_wait_seconds`、`rate_limit_requests` 和 `rate_limit_burst`，以及自己的 `id`、`name` 和 `created_at`。金鑰的名稱和備註不屬於其中。
+預置會儲存金鑰的設定：`caps`（每一項能力）、`persona`、`permissions`、`pass_through`、`use_assist_exposure` 和 `announce_all_tools`。
 
-每個金鑰最多儲存 8 個預設。預設名稱去除首尾空白後為 1 到 40 個字元，不能包含 `<`、`>`、`"`、`'`、`&` 或 `;`。同一金鑰內的名稱必須不同，忽略大小寫。
+它還儲存 `confirm_inline_wait_seconds`、`rate_limit_requests` 和 `rate_limit_burst`，以及自己的 `id`、`name` 和 `created_at`。金鑰的名稱和備註不屬於其中。
 
-每個預設端點還可能傳回：
+每個金鑰最多儲存八個預置。預置名稱去除首尾空白後為 1 到 40 個字元，不能包含 `<`、`>`、`"`、`'`、`&` 或 `;`。同一金鑰內的名稱必須不同，忽略大小寫。
+
+每個預置端點還可能傳回：
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
 | 403 | `forbidden` | `adminError.presetsDisabled` | `access_key_presets_enabled` 已停用。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有有效金鑰具有此 ID。 |
 
-### 儲存預設 {#preset-create}
+### 儲存預置 {#preset-create}
 
-`POST /access-keys/{id}/presets` 把金鑰的目前設定儲存為新預設，並使其成為目前預設。回應為 `201`。
+`POST /access-keys/{id}/presets` 把金鑰的目前設定儲存為新預置，並使其成為目前預置。回應為 `201`。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
-| `name` | string | 必填。遵循[預設](guide:#presets)中的預設名稱規則。 |
+| `name` | string | 必填。遵循[預置](guide:#presets)中的預置名稱規則。 |
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.nameRequired` | 缺少 `name`。 |
 | 400 | `invalid_request` | `adminError.presetNameTooLong` | `name` 超過 `max` 個字元。 |
 | 400 | `invalid_request` | `adminError.presetNameInvalidCharacters` | `name` 包含被拒絕的字元。 |
-| 400 | `invalid_request` | `adminError.presetNameTaken` | 金鑰已有使用此名稱的預設。 |
-| 400 | `invalid_request` | `adminError.presetLimitReached` | 金鑰已有 8 個預設。`message_params` 包含 `max`。 |
-| 400 | `invalid_request` | `adminError.presetSaveRejected` | Phoenix 拒絕了傳送的預設。 |
+| 400 | `invalid_request` | `adminError.presetNameTaken` | 金鑰已有使用此名稱的預置。 |
+| 400 | `invalid_request` | `adminError.presetLimitReached` | 金鑰已有 8 個預置。`message_params` 包含 `max`。 |
+| 400 | `invalid_request` | `adminError.presetSaveRejected` | Phoenix 拒絕了傳送的預置。 |
 | 400 | `invalid_request` | `adminError.unknownFields` | 本文包含該端點不接受的欄位。`message_params` 以 `fields` 列出它們。 |
 
-### 重新命名預設 {#preset-rename}
+### 重新命名預置 {#preset-rename}
 
-`PATCH /access-keys/{id}/presets/{pid}` 重新命名預設。本文和名稱錯誤與儲存時相同。回應為 `200`。
-
-| 狀態 | `error` | `message_key` | 條件 |
-|---|---|---|---|
-| 400 | `invalid_request` | `adminError.presetRenameRejected` | 此金鑰的另一個預設使用了該名稱。 |
-| 404 | `not_found` | `adminError.presetNotFound` | 金鑰沒有此 ID 的預設。 |
-
-### 刪除預設 {#preset-delete}
-
-`DELETE /access-keys/{id}/presets/{pid}` 刪除非目前預設。它不接受本文，並傳回 `200` 和記錄，而不是 `204`。
+`PATCH /access-keys/{id}/presets/{pid}` 重新命名預置。本文和名稱錯誤與儲存時相同。回應為 `200`。
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
-| 400 | `invalid_request` | `adminError.presetDeleteRejected` | 該預設是目前預設。 |
-| 404 | `not_found` | `adminError.presetNotFound` | 金鑰沒有此 ID 的預設。 |
+| 400 | `invalid_request` | `adminError.presetRenameRejected` | 此金鑰的另一個預置使用了該名稱。 |
+| 404 | `not_found` | `adminError.presetNotFound` | 金鑰沒有此 ID 的預置。 |
 
-### 套用預設 {#preset-apply}
+### 刪除預置 {#preset-delete}
 
-`POST /access-keys/{id}/presets/{pid}/apply` 讓金鑰符合預設，並將其標記為目前。回應為 `200`。
+`DELETE /access-keys/{id}/presets/{pid}` 刪除目前未使用的預置。它不接受本文，並傳回 `200` 和記錄，而不是 `204`。
+
+| 狀態 | `error` | `message_key` | 條件 |
+|---|---|---|---|
+| 400 | `invalid_request` | `adminError.presetDeleteRejected` | 該預置是目前預置。 |
+| 404 | `not_found` | `adminError.presetNotFound` | 金鑰沒有此 ID 的預置。 |
+
+### 套用預置 {#preset-apply}
+
+`POST /access-keys/{id}/presets/{pid}/apply` 讓金鑰符合預置，並將其標記為目前預置。回應為 `200`。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
-| `confirm_pass_through` | boolean | 選填。當預設為已停用直通模式的金鑰啟用直通模式時，必須為 `true`。 |
+| `confirm_pass_through` | boolean | 選填。當預置為已停用直通模式的金鑰啟用直通模式時，必須為 `true`。 |
 
-在切換到不同預設之前，Phoenix 會把金鑰的目前設定儲存到目前預設中。再次套用目前預設會把金鑰恢復為該預設儲存的狀態。
+在切換到不同預置之前，Phoenix 會把金鑰的目前設定儲存到目前預置中。再次套用目前預置，會把金鑰恢復為該預置儲存的狀態。
 
-套用會設定角色、直通模式、Assist 公開範圍、工具宣告、同步等待核准、速率限制、能力和權限樹。它還會重新開始金鑰的速率限制計數。
+套用會設定角色、直通模式、助理公開範圍、工具宣告、同步等待核准、速率限制、能力和權限樹。它還會重設金鑰的速率限制計數。
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|
-| 400 | `invalid_request` | `adminError.presetPassThroughConfirmationRequired` | 預設開啟直通模式，但本文缺少 `confirm_pass_through: true`。 |
+| 400 | `invalid_request` | `adminError.presetPassThroughConfirmationRequired` | 預置啟用直通模式，但本文缺少 `confirm_pass_through: true`。 |
 | 400 | `invalid_request` | `adminError.unknownFields` | 本文包含該端點不接受的欄位。`message_params` 以 `fields` 列出它們。 |
-| 404 | `not_found` | `adminError.presetNotFound` | 金鑰沒有此 ID 的預設。 |
+| 404 | `not_found` | `adminError.presetNotFound` | 金鑰沒有此 ID 的預置。 |
 
 ## 權限 {#permissions}
 
@@ -459,15 +464,15 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/permissions/bulk-select
 
 `GET /access-keys/{id}/permissions` 傳回權限樹。
 
-### 替換權限樹 {#permissions-replace}
+### 取代權限樹 {#permissions-replace}
 
-`PUT /access-keys/{id}/permissions` 用本文替換整個權限樹。回應為 `200`，包含新權限樹。
+`PUT /access-keys/{id}/permissions` 用本文取代整個權限樹。回應為 `200`，包含新權限樹。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
-| `domains`、`devices`、`entities` | object | 每個都把節點 ID 映射到節點物件。Phoenix 忽略其他頂層欄位。 |
+| `domains`、`devices`、`entities` | object | 每個都把節點 ID 對應到節點物件。Phoenix 忽略其他頂層欄位。 |
 | `state` | string | 在每個節點中。預設為 `GREY`。 |
-| `hint` | string 或 null | 在每個節點中。最多 200 個字元，按傳送內容原樣保留。 |
+| `hint` | string 或 null | 在每個節點中。最多 200 個字元，依傳送內容原樣保留。 |
 
 要清除所有權限，請傳送 `{"domains": {}, "devices": {}, "entities": {}}`。
 
@@ -484,7 +489,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/permissions/bulk-select
 | 400 | `invalid_request` | `adminError.permissionStateInvalidDomain`、`adminError.permissionStateInvalidDevice` 或 `adminError.permissionStateInvalidEntity` | 節點的 `state` 不是四種之一。`message_key` 指明節點類型；`message_params` 給出 `state`、`node` 和 `states`。 |
 | 400 | `invalid_request` | `adminError.permissionHintString` | 節點的 `hint` 不是字串或 `null`。 |
 | 400 | `invalid_request` | `adminError.permissionHintTooLong` | 節點的 `hint` 超過 `max` 個字元。 |
-| 400 | `invalid_request` | `adminError.permissionTreeInvalid` | 權限樹無法按傳送內容儲存。 |
+| 400 | `invalid_request` | `adminError.permissionTreeInvalid` | 權限樹無法依傳送內容儲存。 |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | 沒有有效金鑰具有此 ID。 |
 
 ### 設定一個節點 {#permissions-node}
@@ -513,7 +518,7 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/permissions/bulk-select
 
 `GET /access-keys/{id}/permissions/integration-options` 列出可與[批次選取](guide:#bulk-select)一起使用的整合。回應為 `{"integrations": [...]}`，依標題、域和條目 ID 排序。
 
-每個至少擁有一個裝置或一個無裝置的線上實體的設定條目對應一列：
+每個至少擁有一個裝置或一個無裝置且有目前狀態之實體的設定條目，都對應一列：
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
@@ -523,8 +528,8 @@ POST   /api/phoenix-mcp/admin/access-keys/{id}/permissions/bulk-select
 | `device_count` | integer | |
 | `deviceless_entity_count` | integer | |
 | `device_ids` | array | |
-| `entity_ids` | array | 沒有裝置的線上、已啟用實體。 |
-| `registry_only_deviceless_count` | integer | 沒有裝置且沒有線上狀態的實體。 |
+| `entity_ids` | array | 沒有裝置、已啟用且有目前狀態的實體。 |
+| `registry_only_deviceless_count` | integer | 沒有裝置，且已停用或沒有目前狀態的實體。 |
 | `required_domain_ids` | array | |
 | `shared_device_count` | integer | |
 
@@ -575,7 +580,7 @@ PUT    /api/phoenix-mcp/admin/entity-hints/{entity_id}
 
 全域提示會向金鑰能看到該實體的每個智慧體描述這個實體。
 
-智慧體會先看到金鑰實體節點上的提示，然後是裝置節點，再是域節點，最後才是全域提示。Phoenix 會移除看起來像機密的文字，並把金鑰無法存取的實體 ID 替換為 `<redacted-entity>`。
+智慧體會先看到金鑰實體節點上的提示，然後是裝置節點，再是域節點，最後才是全域提示。Phoenix 會移除看起來像機密的文字，並把金鑰無法存取的實體 ID 取代為 `<redacted-entity>`。
 
 相關：[實體提示](guide:window.permissions#hints)
 
@@ -589,7 +594,7 @@ PUT    /api/phoenix-mcp/admin/entity-hints/{entity_id}
 
 ### 設定全域提示 {#hints-set}
 
-`PUT /entity-hints/{entity_id}` 設定或清除一個提示。回應為整個 `entity_hints` 映射。Phoenix 只檢查實體 ID 的格式，不檢查實體是否存在。
+`PUT /entity-hints/{entity_id}` 設定或清除一個提示。回應為整個 `entity_hints` 對應表。Phoenix 只檢查實體 ID 的格式，不檢查實體是否存在。
 
 | 欄位 | 類型 | 說明 |
 |---|---|---|
@@ -609,7 +614,7 @@ GET    /api/phoenix-mcp/admin/access-keys/{id}/resolve/{entity_id}
 GET    /api/phoenix-mcp/admin/access-keys/{id}/scope
 ```
 
-這些端點顯示{{label:accessKeys.permissionsTree}}所看到的你的家，以及一個金鑰可以存取什麼。
+這些端點顯示{{label:accessKeys.permissionsTree}}所看到的您的家，以及一個金鑰可以存取什麼。
 
 ### 實體樹 {#entity-tree}
 
@@ -628,14 +633,15 @@ GET    /api/phoenix-mcp/admin/access-keys/{id}/scope
     "entity_details": {
       "light.desk": {
         "entity_id": "light.desk", "friendly_name": "...", "device_id": "...",
-        "area_id": "...", "area_name": "...", "labels": [{"id": "...", "name": "..."}]
+        "area_id": "...", "area_name": "...", "labels": [{"id": "...", "name": "..."}],
+        "platform": "..."
       }
     }
   }
 }
 ```
 
-- 已停用的實體、`phoenix_mcp` 域和 Phoenix 自己的感測器會被排除。
+- Phoenix 會排除已停用的實體、`phoenix_mcp` 域和它自己的實體。
 - 有狀態但沒有登錄檔條目的實體會出現在 `deviceless_entities` 中。
 - 子裝置的主裝置會出現在子裝置所在的每個域中。
 - `person`、`tag` 和 `zone` 一律存在，即使為空。
@@ -653,7 +659,7 @@ GET    /api/phoenix-mcp/admin/access-keys/{id}/scope
 | `effective` | string | `WRITE`、`READ`、`DENY`、`NO_ACCESS` 或 `NOT_FOUND`。 |
 | `effective_hint` | string 或 null | 智慧體看到的提示，順序見[實體提示](guide:#entity-hints)。 |
 
-`level` 的取值依次為 `global`（始終為 `GREY`）、`domain:<domain>`，然後是對實體之上每個裝置的 `device:<name>`（主裝置在前），最後是 `entity:<entity_id>`。裝置層級顯示裝置名稱，而不是其 ID。
+`level` 的取值依次為 `global`（一律為 `GREY`）、`domain:<domain>`，然後是對實體之上每個裝置的 `device:<name>`（主裝置在前），最後是 `entity:<entity_id>`。裝置層級顯示裝置名稱，而不是其 ID。
 
 | 狀態 | `error` | `message_key` | 條件 |
 |---|---|---|---|

@@ -1,7 +1,7 @@
 ---
-{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差異", "比較", "決定"], "sectionKeywords": { "health-plan": ["計畫", "健康檢查", "多項修復"], "value": ["密碼", "機密", "輸入值"], "reject": ["原因", "拒絕請求"], "change": ["更改前", "更改後", "預覽", "程式碼編輯器", "並排", "使用方", "關聯", "刪除"] } }
+{ "id": "window.review", "title": "{{label:workspace.review}}", "parent": "workspace.approvals", "order": 2, "keywords": ["差異", "比較", "決定"], "sectionKeywords": { "health-plan": ["計畫", "健康檢查", "多項修復"], "value": ["密碼", "機密", "輸入值"], "reject": ["原因", "拒絕請求"], "change": ["變更前", "變更後", "預覽", "程式碼編輯器", "並排", "使用方", "關聯", "刪除"] } }
 ---
-準確顯示所選請求會變更什麼，並讓你做出決定。已決定的請求會保留在{{label:workspace.review}}中，並顯示其結果。
+準確顯示所選請求會變更什麼，並讓您做出決定。已決定的請求會保留在{{label:workspace.review}}中，並顯示其結果。
 
 ## 剩餘時間 {#context}
 
@@ -13,23 +13,23 @@
 
 立即執行請求，不再詢問。Phoenix 會先檢查它是否仍被允許：金鑰以及請求背後的登入必須仍然有效，其能力不能設為{{label:caps.modeDeny}}，緊急停止開關必須關閉。如果某項檢查未通過，請求會在未執行的情況下關閉。
 
-如果操作失敗，請求會以失敗結束，你也無法再次核准它。如果你仍然想要該變更，請讓智慧體重試。
+如果操作失敗，請求會以失敗結束，您也無法再次核准它。如果您仍然想要該變更，請讓智慧體重試。
 
 對裝置的操作無法復原。若要復原大多數設定變更，請從[{{label:shell.tabChanges}}](guide:topic.configurationHistory#restore)還原較早的版本。
 
-相關：[你核准後會發生什麼](guide:topic.approvalLifecycle#approve)
+相關：[您核准後會發生什麼](guide:topic.approvalLifecycle#approve)
 
 ### 需要輸入值的請求 {{pro}} {#value}
 
 有些請求需要一個智慧體永遠看不到的值，例如密碼。在框中輸入它，然後選擇 **{{label:approvals.approve}}**。Phoenix 不會保留這個值，因此新的請求會再次要求輸入。
 
-需要輸入值的請求只能在此視窗中單獨核准。你不能把它加入批次操作，也不能從 [{{label:agentchat.title}}](guide:window.agentChat#approvals) 核准它。
+需要輸入值的請求只能在此視窗中單獨核准。您不能把它加入批次操作，也不能從 [{{label:agentchat.title}}](guide:window.agentChat#approvals) 核准它。
 
 ## {{label:approvals.reject}} {#reject}
 
-拒絕請求。**{{label:approvals.reject}}** 會在{{label:approvals.approve}}和{{label:approvals.reject}}按鈕的位置開啟一個用於填寫選填原因的方塊。智慧體會收到該原因，並可以據此調整下一次提議。按 Enter 或選擇 **{{label:approvals.confirmReject}}** 拒絕，或選擇 **{{label:common.cancel}}** 退出。
+拒絕請求。會在{{label:approvals.approve}}和{{label:approvals.reject}}按鈕的位置開啟一個用於填寫選填原因的方塊。智慧體會收到該原因，並可以據此調整下一次提議。按 Enter 或選擇 **{{label:approvals.confirmReject}}** 拒絕，或選擇 **{{label:common.cancel}}** 退出。
 
-如果你在 {{label:agentchat.title}} 中為此請求選擇 **{{label:agentchat.reject}}**，Phoenix 會傳送你在這裡輸入的原因。
+如果您在 {{label:agentchat.title}} 中為此請求選擇 **{{label:agentchat.reject}}**，Phoenix 會傳送您在這裡輸入的原因。
 
 ## 健康檢查計畫 {#health-plan}
 
@@ -43,18 +43,18 @@
 
 變更的顯示方式取決於請求做什麼：
 
-- 設定和 YAML：{{label:common.before}} 和 {{label:common.after}} 並排顯示。在 **{{label:changes.lineViewShort}}** 和 **{{label:changes.codeEditorShort}}** 之間切換，或把兩側上下堆疊。
-- 儀表板、卡片和能源儀表板：**{{label:common.diff}}** 或 **{{label:common.preview}}**。**{{label:common.preview}}** 會以你的權限執行卡片，但你無法點選卡片。請求會開啟你上次選擇的那個，首次為 **{{label:common.preview}}**。
+- 設定和 YAML：{{label:common.before}} 和 {{label:common.after}} 並排顯示。在 **{{label:changes.lineViewShort}}** 和 **{{label:changes.codeEditorShort}}** 之間切換，或把兩側上下堆疊。在 Pro 中，{{label:common.after}}還會顯示 YAML 變更新載入的每個檔案。
+- 儀表板、卡片和能源儀表板：**{{label:common.diff}}** 或 **{{label:common.preview}}**。**{{label:common.preview}}** 會以您的權限執行卡片，但您無法點選卡片。請求會以您上次選擇的檢視開啟，首次為 **{{label:common.preview}}**。
 - 對裝置的操作：操作、其目標，以及護欄允許、暫緩或拒絕的內容。
-- 刪除、重新命名、輔助項目、整合等系統操作：請求為何需要核准、將發生什麼、誰在使用它、哪些 Phoenix 設定提及它。展開 **{{label:approvals.previewAllDetails}}** 查看全部。
+- 刪除、重新命名、輔助項目、整合等系統操作：需要核准的原因，以及會發生什麼。{{label:workspace.review}}還會列出哪些東西使用該項目，以及提及它的 Phoenix 設定。展開 **{{label:approvals.previewAllDetails}}** 查看全部。
 - 對多個實體做同一項登錄檔變更：每個實體的變更前後，以及暫緩它的任何護欄的判斷。核准時，Phoenix 會再次檢查每個實體，跳過不再通過的實體。
 - 刪除待辦事項：每個事項及其狀態，並提示刪除後無法復原。
 
 護欄檢查過的請求會把判斷摺疊成一列，例如 **{{label:approvals.rulesFold}}: {{label:approvals.rulesAllowed}}**。展開即可查看原因。
 
-Phoenix 會先試執行儀表板變更中的所有新範本。如果某個範本當機、執行太久或超出限制，該變更就不會送到你這裡。預覽從不繪製含 Jinja 範本的卡片，而是以文字顯示其設定。
+儀表板變更送到您這裡之前，Phoenix 會測試其中的新模板。如果某個模板執行太久或超出限制，或者測試本身失敗，Phoenix 會拒絕該變更。預覽從不繪製含 Jinja 模板的卡片，而是以文字顯示其設定。
 
-Phoenix 會在此瀏覽器中記住你的選擇：{{label:changes.codeEditorShort}} 還是 {{label:changes.lineViewShort}}、兩側是否上下堆疊，以及 {{label:common.diff}} 還是 {{label:common.preview}}。{{label:shell.tabChanges}}使用相同的選擇。
+Phoenix 會在此瀏覽器中記住您的選擇：{{label:changes.codeEditorShort}} 還是 {{label:changes.lineViewShort}}、兩側是否上下堆疊，以及 {{label:common.diff}} 還是 {{label:common.preview}}。{{label:shell.tabChanges}}使用相同的選擇。
 
 ## 在請求間切換 {#step}
 

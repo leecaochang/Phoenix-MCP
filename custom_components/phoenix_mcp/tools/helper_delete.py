@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from ..access_key_store import AccessKeyRecord
 from ..const import CAP_DENY, TEMPLATE_RECOVERY_TYPES
 from ..data import PhoenixData
-from ..catalog_text import diff_summary_fields as _summary
+from ..catalog_text import diff_summary_fields as _summary, review_fields, review_text
 from ..capability import effective_cap
 from ..tool_common import _CAP_FORBIDDEN_MESSAGE, _tool_error
 from .discovery import _registry_relationship_preview
@@ -84,10 +84,8 @@ async def _tool_delete_helper(
 # What Changes cannot bring back of a deleted person or tag (tools/restore.py keeps
 # only their authorable fields).
 _DELETE_HELPER_WARNINGS = {
-    "person": ("This helper will be deleted. Changes can restore it, but the restored person is not "
-               "linked to a user and has no picture."),
-    "tag": ("This helper will be deleted. Changes can restore its name and description, but not "
-            "its scan history."),
+    "person": review_text("delete.helper.person"),
+    "tag": review_text("delete.helper.tag"),
 }
 
 
@@ -107,8 +105,8 @@ async def _build_diff_delete_helper(args: dict, access_key: AccessKeyRecord, has
         "target": {"type": "helper", "id": helper_id, "label": label},
         "before": None,
         "preview": {
-            "helper_type": helper_type, "warning": _DELETE_HELPER_WARNINGS.get(
-                str(helper_type), "This helper will be deleted. Changes can restore it."),
+            "helper_type": helper_type,
+            **review_fields(warning=_DELETE_HELPER_WARNINGS.get(str(helper_type), review_text("delete.helper"))),
             "relationships": (await _registry_relationship_preview(hass, entity_id) if entity_id is not None
                               else {"consumers": [], "consumer_count": 0, "searched": []}),
         },

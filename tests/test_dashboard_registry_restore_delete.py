@@ -8,15 +8,18 @@ say the dashboard and its views will be deleted. The administrator restore path 
 
 from __future__ import annotations
 
+import asyncio
 import json
 import uuid
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 import pytest
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionTree
+from custom_components.phoenix_mcp.config_reconciliation import _queue_recovery
+from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tools.lovelace import _execute_create_dashboard
 from custom_components.phoenix_mcp.tools.recovery import _tool_restore_configuration
@@ -70,6 +73,7 @@ async def test_key_restore_to_absent_keeps_a_layout_copy_and_says_it_deletes(has
     diff = receipt["diff"]
     assert diff["kind"] == "system_action" and diff["summary_key"] == "diff.dashboard.delete"
     assert "deletes the dashboard with all its views" in diff["preview"]["warning"]
+    assert diff["preview"]["warning_key"] == "reviewText.delete.dashboard.beforeItExisted"
     assert diff["preview"]["views"] == 1
     args.update({k: receipt[k] for k in ("snapshot_digest", "target_fingerprint")})
     restored = await _tool_restore_configuration(args, key, hass, data)
@@ -78,6 +82,24 @@ async def test_key_restore_to_absent_keeps_a_layout_copy_and_says_it_deletes(has
     assert await _gone(hass)
     copies = _layout_copies(data)
     assert len(copies) == 1 and copies[0]["phase"] == "verified"
+
+
+async def test_the_review_of_an_unverified_create_names_the_dashboard_it_deletes(hass, board):
+    """Its own summary gives way to the interrupted change's, which still says delete and keeps the warning."""
+    _, data, record_id = board
+    record = data.config_recovery.get(record_id)
+    with patch("custom_components.phoenix_mcp.config_reconciliation.async_create_pending_approval") as create:
+        create.side_effect = RuntimeError("reviewed")
+        hass.data[DOMAIN] = data
+        data.ready = True
+        data.store.async_lock = asyncio.Lock()
+        data.store.get_pending_approvals.return_value = []
+        data.config_recovery._records[record_id]["phase"] = "unknown"
+        with pytest.raises(RuntimeError, match="reviewed"):
+            await _queue_recovery(hass, data, data.config_recovery.get(record_id), record["source"])
+    diff = create.call_args.kwargs["diff"]
+    assert diff["summary_key"] == "diff.configuration_recovery.delete" and diff["summary_params"] == {"label": "Board"}
+    assert "deletes the dashboard with all its views" in diff["preview"]["warning"]
 
 
 async def test_admin_restore_to_absent_keeps_a_layout_copy(hass, board, hass_admin_user):

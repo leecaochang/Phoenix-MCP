@@ -1,20 +1,20 @@
 ---
-{ "id": "topic.running", "title": "執行 Phoenix", "parent": "topic.about", "order": 50, "keywords": ["維運", "日常", "監控", "自動化"], "sectionKeywords": { "sensors": ["感測器", "遙測", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "狀態", "實體 ID", "裝置", "統計"], "events": ["事件", "自動化觸發器", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "事件資料"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "手機通知", "行動應用程式", "通知核准"], "rule-events": ["phoenix_mcp_rule_blocked", "護欄", "rule_applied"], "notifications": ["notification_id", "持續性通知", "關閉"], "storage": [".storage", "檔案", "備份", "phoenix_mcp_audit", "phoenix_mcp_conversations"] } }
+{ "id": "topic.running", "title": "執行 Phoenix", "parent": "topic.about", "order": 50, "keywords": ["維運", "日常", "監控", "自動化"], "sectionKeywords": { "sensors": ["感測器", "遙測", "Request Count", "Denied Count", "Rate Limit Hits", "Last Access", "Expires In", "狀態", "實體 ID", "裝置", "統計"], "events": ["事件", "自動化觸發", "phoenix_mcp_access_key_revoked", "phoenix_mcp_access_key_rotated", "phoenix_mcp_access_key_expired", "phoenix_mcp_rate_limited", "事件資料"], "approval-events": ["phoenix_mcp_approval_requested", "phoenix_mcp_approval_resolved", "phoenix_mcp_approval_claimed", "phoenix_mcp_config_changed", "手機通知", "行動應用程式", "通知核准"], "rule-events": ["phoenix_mcp_rule_blocked", "護欄", "rule_applied"], "notifications": ["notification_id", "持續性通知", "關閉"], "storage": [".storage", "檔案", "備份", "phoenix_mcp_audit", "phoenix_mcp_conversations"] } }
 ---
-Phoenix 會向 Home Assistant 新增一些內容，幫助你觀察它並圍繞它實現自動化。每個存取金鑰都會取得感測器，Phoenix 會觸發事件並顯示通知。
+Phoenix 會向 Home Assistant 新增一些內容，幫助您監看它，並據此建立自動化。每個存取金鑰都會取得感測器，Phoenix 會觸發事件並顯示通知。
 
 ## 每個金鑰的感測器 {#sensors}
 
 每個有效的存取金鑰都會在 Home Assistant 中顯示為一個裝置，名稱為 "Phoenix MCP Access key:" 後接金鑰名稱。它有六個診斷感測器：
 
-- Status：金鑰可用時顯示為有效。金鑰過期或你撤銷它時，Phoenix 會移除它的感測器，因此請用[事件](guide:#events)作出反應。
+- Status：金鑰可用時顯示為有效。金鑰過期或您撤銷它時，Phoenix 會移除它的感測器，因此請改用[事件](guide:#events)來觸發回應。
 - Request count：用該金鑰發出的請求數，來自任何應用程式或 Phoenix 本身。
-- Denied count：被權限拒絕存取，或鎖定不存在實體的操作數。
+- Denied count：被能力、權限或護欄拒絕，或指向不存在對象的請求數。
 - Rate limit hits：因速率限制被拒絕的請求數。
-- Last access：來自外部應用程式的最後一個請求，精確到分鐘。{{label:agentchat.title}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和 Assist 不會改變它。
+- Last access：來自外部應用程式的最後一個請求，精確到分鐘。{{label:agentchat.title}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和助理不會改變它。
 - Expires in：金鑰過期前的天數，永遠不過期時為未知。
 
-每個感測器的實體 ID 是 `sensor.phoenix_mcp_access_key_`，然後是金鑰名稱和感測器名稱。無論你使用什麼語言，這些 ID 都保持英文。對於名為 `my_access_key` 的金鑰，它們是：
+每個感測器的實體 ID 是 `sensor.phoenix_mcp_access_key_`，然後是金鑰名稱和感測器名稱。無論您使用什麼語言，這些 ID 都保持英文。對於名為 `my_access_key` 的金鑰，它們是：
 
 ```text
 sensor.phoenix_mcp_access_key_my_access_key_status
@@ -33,11 +33,11 @@ Home Assistant 重新啟動或 Phoenix 重新載入時，這三個計數會從 0
 
 ## 自動化事件 {#events}
 
-Phoenix 會在 Home Assistant 的事件匯流排上觸發這些事件。將它們用作自動化觸發器，例如在金鑰過期時傳送訊息。所有時間戳均為 UTC。
+Phoenix 會在 Home Assistant 的事件匯流排上觸發這些事件。可將它們用作自動化觸發，例如在金鑰過期時傳送訊息。所有時間戳均為 UTC。
 
-- `phoenix_mcp_access_key_revoked`：你撤銷了金鑰。資料：`access_key_id`、`access_key_name`、`revoked_by`、`timestamp`。
-- `phoenix_mcp_access_key_rotated`：你輪換了金鑰。資料：`access_key_id`、`access_key_name`、`rotated_by`、`timestamp`。
-- `phoenix_mcp_access_key_expired`：金鑰超過其有效期並被歸檔。資料：`access_key_id`、`access_key_name`、`timestamp`。
+- `phoenix_mcp_access_key_revoked`：您撤銷了金鑰。資料：`access_key_id`、`access_key_name`、`revoked_by`、`timestamp`。
+- `phoenix_mcp_access_key_rotated`：您輪換了金鑰。資料：`access_key_id`、`access_key_name`、`rotated_by`、`timestamp`。
+- `phoenix_mcp_access_key_expired`：金鑰超過其有效期並被封存。資料：`access_key_id`、`access_key_name`、`timestamp`。
 - `phoenix_mcp_rate_limited`：金鑰達到其速率限制，每個金鑰每分鐘最多一次。資料：`access_key_id`、`access_key_name`、`timestamp`。
 
 刪除核心資料或移除整合不會為其移除的金鑰觸發已撤銷或已過期事件。
@@ -49,9 +49,9 @@ Phoenix 會在 Home Assistant 的事件匯流排上觸發這些事件。將它�
 - `phoenix_mcp_approval_claimed`：已核准的請求開始執行（`claimed` 為 true），或在啟動失敗後被釋放（`claimed` 為 false）。資料：`approval_id`、`claimed`、`timestamp`。
 - `phoenix_mcp_config_changed`：{{label:shell.tabChanges}}中記錄了一次變更。資料：`resource_type`、`resource_id`、`action`。
 
-`status` 為 approved 表示你核准了它，而不是操作成功。設定復原審核使用存取金鑰 ID `__configuration_recovery__`。
+`status` 為 `approved` 表示您核准了它，而不是操作成功。設定復原審核使用存取金鑰 ID `__configuration_recovery__`。
 
-若要取得開啟請求的手機通知，請使用如下自動化，把其中 `notify.mobile_app_your_device` 替換為你手機的 notify 操作。條件會確保連結確實指向此請求的審核頁面。
+若要取得開啟請求的手機通知，請使用如下自動化，把其中 `notify.mobile_app_your_device` 換成您手機的 notify 操作。判斷式會確保連結確實指向此請求的審核頁面。
 
 ```yaml
 alias: Phoenix approval notifications
@@ -81,7 +81,9 @@ mode: queued
 
 ### 護欄 {#rule-events}
 
-- `phoenix_mcp_rule_blocked`：護欄拒絕了一項操作。每個被拒絕的實體觸發一次事件。資料：`access_key_id`、`access_key_name`、`entity_id`、`rule_applied`、`timestamp`。
+- `phoenix_mcp_rule_blocked`：護欄拒絕了一項操作。請求中每個被拒絕的實體觸發一次事件。資料：`access_key_id`、`access_key_name`、`entity_id`、`rule_applied`、`timestamp`。
+
+當操作的目標會控制其他實體時（例如群組、場景、腳本或輔助項目），`entity_id` 指的是該目標。這時 `rule_applied` 可能來自它所控制的實體。
 
 對於適用於該實體的護欄，`rule_applied` 為 `rule:hide` 或 `rule:read_only`；對於沒有登錄檔條目的{{label:rules.modeConfirm}}實體，則為 `rule:confirm_unbound`。對於沒有實體的裝置或整合，它為 `rule:unresolved_device` 或 `rule:unresolved_config_entry`，`entity_id` 則為裝置 ID 或整合的條目 ID。
 
@@ -96,7 +98,7 @@ Phoenix 可以顯示 Home Assistant 通知，自動化也可以關閉它們：
 
 Phoenix 會把資料儲存在 Home Assistant 的 `.storage` 資料夾中，檔名以 `phoenix_mcp` 開頭。它們儲存存取金鑰、設定、AI 提供者帳戶、OAuth 登入、護欄、稽核日誌、{{label:conversations.title}}、變更歷史、安全副本和路由統計。
 
-{{label:settings.healthLabel}}也在這裡儲存它的結果、設定、排除項目、已忽略的發現、{{label:health.placesTitle}}，以及目前有效的健康檢查存取。安全檢查下載的位置資料則放在設定資料夾中的 `.cache/phoenix_mcp` 裡。
+{{label:settings.healthLabel}}也在這裡儲存它的結果、設定、排除項目、已忽略的發現、{{label:health.placesTitle}}，以及目前有效的健康存取。安全檢查下載的位置資料則放在設定資料夾中的 `.cache/phoenix_mcp` 裡。
 
 Home Assistant 備份會包含這些 `.storage` 檔案，因此請把備份視為機密。
 

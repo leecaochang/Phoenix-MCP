@@ -6,7 +6,8 @@
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { HISTORY_LIMIT, Notifications, NotificationsContext, TOAST_MS, Toasts, toastMs } from "../ui/notify";
+import { ERROR_LIMIT, HISTORY_LIMIT, Notifications, NotificationsContext, TOAST_MS, Toasts, toastMs } from "../ui/notify";
+import { setFormatLocale } from "../i18n";
 import { NotificationsWindow } from "../shell/notifications";
 import { ToolRegistry, ToolRegistryContext, WindowPlaceContext } from "../shell/tools";
 
@@ -84,6 +85,44 @@ describe("toasts", () => {
   });
 });
 
+describe("a failure among other notices", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const onScreen = () => [...document.querySelectorAll(".phx-toast-text")].map((el) => el.textContent);
+
+  it("stays until it is dismissed, while a later notice comes and goes", () => {
+    const center = new Notifications();
+    render(<Toasts center={center} />);
+    act(() => center.notify("Restore failed.", "error"));
+    act(() => center.notify("Saved."));
+    expect(onScreen()).toEqual(["Restore failed.", "Saved."]);
+    act(() => { vi.advanceTimersByTime(TOAST_MS + 100); });
+    expect(onScreen()).toEqual(["Restore failed."]);
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    expect(onScreen()).toEqual([]);
+  });
+
+  it("is spoken once: not again when a later failure is dismissed", () => {
+    const center = new Notifications();
+    render(<Toasts center={center} />);
+    act(() => center.notify("First failure.", "error"));
+    act(() => center.notify("Second failure.", "error"));
+    expect(screen.getByRole("alert").textContent).toBe("Second failure.");
+    act(() => center.dismissToast());
+    expect(onScreen()).toEqual(["First failure."]);
+    expect(screen.getByRole("alert").textContent).toBe("");
+  });
+
+  it("shows a repeated failure once, and only the latest few", () => {
+    const center = new Notifications();
+    render(<Toasts center={center} />);
+    act(() => { center.notify("Offline.", "error"); center.notify("Offline.", "error"); });
+    expect(onScreen()).toEqual(["Offline."]);
+    act(() => { for (let i = 1; i <= ERROR_LIMIT; i++) center.notify(`Failure ${i}.`, "error"); });
+    expect(onScreen()).toEqual(Array.from({ length: ERROR_LIMIT }, (_, i) => `Failure ${i + 1}.`));
+  });
+});
+
 describe("the Notifications window", () => {
   it("lists notices with their time, clears one, and adds nothing to the toolbar", () => {
     const center = new Notifications();
@@ -107,6 +146,30 @@ describe("the Notifications window", () => {
     expect(registry.groupsFor("logs", ["notifications"]).flatMap((g) => g.tools)).toEqual([]);
     fireEvent.click(screen.getByRole("button", { name: "Clear Notification" }));
     expect(screen.getByText("No notifications in this session.")).toBeTruthy();
+  });
+
+  it("tells days apart in the time zone the panel shows", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const server = { language: "en", locale: { language: "en", time_format: "24", time_zone: "server" } };
+    try {
+      setFormatLocale({ ...server, config: { time_zone: "Pacific/Kiritimati" } }, "en", "en");
+      // Midnight in Kiritimati (UTC+14) passes between the two.
+      vi.setSystemTime(new Date("2026-12-11T09:58:00Z"));
+      const center = new Notifications();
+      center.notify("Saved.");
+      const time = () => {
+        const view = render(<NotificationsContext.Provider value={center}><NotificationsWindow /></NotificationsContext.Provider>);
+        const text = view.container.querySelector("time")!.textContent;
+        view.unmount();
+        return text;
+      };
+      expect(time()).toBe("23:58");
+      vi.setSystemTime(new Date("2026-12-11T10:05:00Z"));
+      expect(time()).toContain("12/11");
+    } finally {
+      vi.useRealTimers();
+      setFormatLocale({}, "en", "en");
+    }
   });
 
   it("dates a notice from another day", () => {

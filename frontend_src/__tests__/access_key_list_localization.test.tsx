@@ -148,3 +148,11 @@ describe("access key dates", () => {
     expect(screen.getByText("2026/3/5")).toHaveAttribute("title", "2026/3/5, 07:05:06");
   });
 });
+
+it("says how long ago a key was used in the singular where the language has one", () => {
+  primeTranslations({ ...flattenCatalog(en.panel), "accessKeys.hoursAgo.one": "vor {count} Stunde", "accessKeys.hoursAgo.other": "vor {count} Stunden" }, "de");
+  const used = (hours: number) => new Date(Date.now() - hours * 3_600_000 - 1000).toISOString();
+  renderList([accessKey({ last_used_at: used(1) }), accessKey({ id: "b", name: "Other", last_used_at: used(2) })]);
+  expect(screen.getAllByText("vor 1 Stunde").length).toBeGreaterThan(0);
+  expect(screen.getAllByText("vor 2 Stunden").length).toBeGreaterThan(0);
+});

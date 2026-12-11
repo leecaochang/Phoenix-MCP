@@ -1008,6 +1008,9 @@ async def async_evaluate_capability(
     resolved_diff = await _resolve_diff(diff)
     if target_entities is not None:
         resolved_diff = bound_preview(resolved_diff, args)
+    if mode == CAP_ALLOW:
+        # The action itself needs a person, so the agent is not told that the capability does.
+        resolved_diff = {**(resolved_diff or {}), "always_reviewed": True}
     async with data.store.async_lock:
         check_request_authority()
         approval = await async_create_pending_approval(

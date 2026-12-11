@@ -188,6 +188,13 @@ def test_event_reference_covers_runtime_events_and_rate_limit_coalescing() -> No
 
 
 EXEMPT = ROOT / "tests" / "contract" / "guide_exempt_sources.json"
+# Phoenix MCP Pro's files are in its own repository, which brings their exemptions with its tests.
+PRO_EXEMPT = ROOT / "tests" / "pro" / "guide_exempt_sources.json"
+
+
+def _exemptions() -> dict[str, str]:
+    return {path: reason for listed in (EXEMPT, PRO_EXEMPT) if listed.is_file()
+            for path, reason in json.loads(listed.read_text(encoding="utf-8")).items()}
 
 
 def _source_files() -> list[str]:
@@ -234,7 +241,7 @@ def test_every_source_file_is_covered_by_a_page_or_exempt() -> None:
     """
     files = _source_files()
     assert len(files) > 200, f"source listing broke: {len(files)}"
-    covers, exempt = _covers(), json.loads(EXEMPT.read_text(encoding="utf-8"))
+    covers, exempt = _covers(), _exemptions()
     unclaimed = [path for path in files if not _is_covered(path, covers) and path not in exempt]
     assert unclaimed == [], (
         "add each file to the covers list of the Guide page that describes it, or to "
@@ -244,7 +251,7 @@ def test_every_source_file_is_covered_by_a_page_or_exempt() -> None:
 
 def test_exemptions_are_current_and_give_a_reason() -> None:
     files, covers = set(_source_files()), _covers()
-    exempt = json.loads(EXEMPT.read_text(encoding="utf-8"))
+    exempt = _exemptions()
     assert sorted(path for path in exempt if path not in files) == [], "exempt files that no longer exist"
     assert sorted(path for path in exempt if _is_covered(path, covers)) == [], "exempt files a page now covers"
     assert sorted(path for path, reason in exempt.items() if len(reason.split()) < 2) == [], "exemptions need a reason"

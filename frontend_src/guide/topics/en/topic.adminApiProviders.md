@@ -72,7 +72,7 @@ Adding an account and checking a setup take the same body.
 | `base_url` | string | Required for `ollama`, `local_openai`, `local_decision`, `qwen`, `azure`, and `azure_decision`. Every other kind uses a fixed endpoint and ignores this field. |
 | `endpoint_id` | string | Only for kinds with endpoints. Leave it out for the default. |
 | `account_id` | string | Required for `cloudflare` and `cloudflare_decision`: the 32-character Cloudflare account ID. Phoenix builds the endpoint from it. |
-| `model` | string | Optional for conversation kinds. Leave it empty to follow the provider automatically. Required for decision kinds: at most 200 characters, and in the provider's current list. |
+| `model` | string | Optional for conversation kinds. Leave it empty to follow the provider automatically. Required for decision kinds: at most 200 characters, and either in the provider's current list or a reviewed fixed version such as `jev-1.13.0`. |
 
 Some kinds treat `base_url` differently:
 
@@ -90,7 +90,9 @@ Some kinds treat `base_url` differently:
 
 The response has `instances`, the accounts, and `provider_types`, the setup forms. `instances` is sorted by `name`, and `provider_types` by `label`.
 
-Each entry in `provider_types` has `kind`, `label`, `label_key`, and `fields`. Each field has `id`, `type` (`secret`, `url`, `text`, or `choice`), `label_key`, and `required`. It might also have `placeholder` and `choices`, each choice with `value`, `label`, and `label_key`.
+Each entry in `provider_types` has `kind`, `label`, and `fields`, and might have `label_key`. Each field has `id`, `type` (`secret`, `url`, `text`, or `choice`), `label_key`, and `required`.
+
+A field might also have `placeholder` and `choices`. Each choice has `value` and `label`, and might have `label_key` and `note_key`.
 
 Each account in `instances` has these fields. The API key is never among them.
 
@@ -114,7 +116,7 @@ Each account in `instances` has these fields. The API key is never among them.
 
 `POST /api/phoenix-mcp/admin/agentcli/providers` takes the [setup fields](guide:#setup-fields).
 
-For a conversation kind, Phoenix runs the provider's credential check. A decision kind's `model` must be in the provider's list. For `typesafe` and `azure_decision`, reading that list also checks the key.
+For a conversation kind, Phoenix runs the provider's credential check. A decision kind's `model` must be in the provider's list or be a reviewed fixed version such as `jev-1.13.0`. For `typesafe` and `azure_decision`, reading that list also checks the key.
 
 For `local_decision`, Phoenix also asks the model one or two short test questions. For `opencode_decision`, `gemini_decision`, `cloudflare_decision`, and `openai_decision`, it also sends one small decision request, which costs a few tokens.
 
@@ -125,14 +127,15 @@ The response is `201` with `{"instance": {...}}`, holding the account fields lis
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.providerUnknown` | `kind` isn't a known kind. |
-| 400 | `invalid_request` | `adminError.providerApiKeyRequired` | `api_key` is missing, isn't a string, is over 4,096 characters, or has a control character. |
+| 400 | `invalid_request` | `adminError.providerApiKeyRequired` | `api_key` is missing. |
+| 400 | `invalid_request` | `adminError.providerApiKeyInvalid` | `api_key` isn't a string, is over 4,096 characters, or has a control character. |
 | 400 | `invalid_request` | `adminError.providerEndpointInvalid` | `endpoint_id` isn't one of the kind's values. |
 | 400 | `invalid_request` | `adminError.providerAccountIdInvalid` | `account_id` isn't 32 hexadecimal characters. |
 | 400 | `invalid_request` | `adminError.ollamaUrlRequired`, `adminError.providerServerUrlRequired`, `adminError.providerBaseUrlRequired` | A required `base_url` is missing. |
-| 400 | `invalid_request` | `adminError.providerUrlInvalid`, `adminError.providerUrlScheme`, `adminError.providerRemoteUrlScheme`, `adminError.providerUrlHostRequired`, `adminError.providerUrlCredentialsForbidden`, `adminError.providerUrlFragmentForbidden`, `adminError.providerUrlAddressForbidden`, `adminError.providerUrlResolutionForbidden`, `adminError.providerRemoteUrlAddressForbidden`, `adminError.providerRemoteUrlResolutionForbidden`, `adminError.providerRemoteUrlResolutionFailed`, `adminError.providerAzureEndpointInvalid` | `base_url` isn't an acceptable URL, has a query, or uses an invalid port. For a decision kind, a `model` over 200 characters also causes this error. |
-| 400 | `invalid_request` | `adminError.providerConnectionFailed`, or a key for the provider's own failure | The credential check failed. `adminError.providerConnectionFailed` comes with a `detail`. |
+| 400 | `invalid_request` | `adminError.providerUrlInvalid`, `adminError.providerUrlScheme`, `adminError.providerRemoteUrlScheme`, `adminError.providerUrlHostRequired`, `adminError.providerUrlCredentialsForbidden`, `adminError.providerUrlFragmentForbidden`, `adminError.providerUrlAddressForbidden`, `adminError.providerUrlResolutionForbidden`, `adminError.providerRemoteUrlAddressForbidden`, `adminError.providerRemoteUrlResolutionForbidden`, `adminError.providerRemoteUrlResolutionFailed`, `adminError.providerAzureEndpointInvalid` | `base_url` isn't an acceptable URL, has a query, or uses an invalid port. |
+| 400 | `invalid_request` | `adminError.providerKeyRejected`, `adminError.providerHttpStatus`, `adminError.providerNamedHttpStatus`, `adminError.providerUnreachable`, `adminError.providerOllamaUnreachable`, `adminError.providerOllamaCloudUnreachable`, `adminError.providerLocalServerUnreachable`, `adminError.providerMimoKeyRouteMismatch`, `adminError.providerQwenWrongEndpoint`, `adminError.providerFireworksInactive`, `adminError.providerSettingsInvalid`, `adminError.providerConnectionFailed` | The credential check failed: the provider rejected the key, answered with an HTTP error, or couldn't be reached, or the setup doesn't fit the provider. `adminError.providerConnectionFailed` covers any other failure and comes with a `detail`. |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | A decision kind has no `model`. |
-| 400 | `invalid_request` | `adminError.providerModelNotListed` | The model isn't in the provider's list. |
+| 400 | `invalid_request` | `adminError.providerModelNotListed` | The model isn't in the provider's list and isn't a reviewed fixed version. |
 | 400 | `invalid_request` | `adminError.decisionProviderRateLimited`, `adminError.decisionProviderTimeout`, `adminError.decisionProviderUnreachable`, `adminError.decisionProviderUnreadable`, `adminError.providerKeyRejected`, `adminError.decisionProviderCheckFailed` | The decision provider check failed: rate limited, timed out, unreachable, unreadable, key rejected, or another failure. |
 | 409 | `already_exists` | `adminError.providerAlreadyConfigured` | An account with this setup already exists. |
 
@@ -142,7 +145,7 @@ The response is `201` with `{"instance": {...}}`, holding the account fields lis
 
 | Field | Type | Notes |
 |---|---|---|
-| `model` | string | The model to use. Conversation accounts accept any model ID. Decision accounts need one the provider lists now. |
+| `model` | string | The model to use. Conversation accounts accept any model ID. Decision accounts need one the provider lists now, or a reviewed fixed version such as `jev-1.13.0`. |
 | `auto` | boolean | `true` follows the provider's model automatically. Decision accounts refuse it. |
 | `tool_loading` | string | `auto`, `always`, or `never`: how the account's turns get the access key's tools. Decision accounts refuse it. |
 | `decision_threshold` | number | Decision accounts only: how sure an answer must be before the account acts, from 0.70 to 1.00 in hundredths. Send it alone. |
@@ -170,13 +173,16 @@ The response is `200` with `{"instance": {"id": ..., "model": ..., "model_mode":
 
 ### Remove an account {#remove-provider}
 
-`DELETE /api/phoenix-mcp/admin/agentcli/providers/{instance_id}` takes no body. It removes the account and clears every setting that points at it:
+`DELETE /api/phoenix-mcp/admin/agentcli/providers/{instance_id}` takes no body. It removes the account and clears these settings if they point at it:
 
 - The {{label:settings.voiceCard}}'s provider and model, with the Phoenix Assist pipeline
 - {{label:settings.aiTaskCard}}'s provider and model, with its entity
 - {{label:settings.aiImageCard}}'s provider and model, with its entity
-- For the active decision account: `decision_provider_id`, `decision_shadow_enabled`, `ai_task_decisions_enabled`, and the three tool review modes
-- Also for the active decision account: any `hybrid` routing mode, set to `off`, which disables `agentcli_routing_shadow_enabled` too
+- For the active decision account: `decision_provider_id`, `decision_shadow_enabled`, and `ai_task_decisions_enabled`
+- Also for that account, the tool review modes: `agentcli_tool_routing_mode`, `voice_agent_tool_routing_mode`, and `ai_task_tool_routing_mode`
+- Also for that account: any `hybrid` routing mode (set to `off`), and `agentcli_routing_shadow_enabled` with it
+
+The {{label:settings.healthLabel}} settings keep the ID of a removed account, but scans ignore an account that no longer exists.
 
 If you remove the default decision account, another decision account becomes the default. The response is `200` with `{"deleted": "<instance_id>"}`, even for an ID that doesn't exist.
 
@@ -186,7 +192,7 @@ Related: [Settings and System Endpoints](guide:topic.adminApiSettings#settings)
 
 `GET /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/models` asks the provider for its models once. The response is `{"models": [...]}`.
 
-With `?purpose=image`, it lists the account's image generation models instead, as the provider reports them. For `chatgpt`, that's the GPT Image models plus the chat models OpenAI documents for its Responses image tool.
+With `?purpose=image`, it lists the account's image generation models instead. For `minimax`, it returns Phoenix's own list of MiniMax image models. For `chatgpt`, it returns the GPT Image models plus the chat models OpenAI documents for its Responses image tool.
 
 Only `chatgpt`, `gemini`, `grok`, `meta`, `minimax`, `opencode`, `openrouter`, and `qwen` accounts can list image models. Any other kind returns an empty list. So does an account on an endpoint with no image API, or a request that fails.
 
@@ -218,9 +224,10 @@ The response has `model`, `probed`, `calls`, `checked_at`, `effort_checkable`, `
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
-| 404 | `not_found` | `adminError.providerNotConfigured`, `adminError.providerAccountNotFound` | No account has this ID. |
+| 404 | `not_found` | `adminError.providerNotConfigured`, `adminError.providerAccountNotFound` | No account has this ID, or it's a decision account. |
 | 400 | `invalid_request` | `adminError.providerChooseModel` | The account has no model selected. |
-| 400 | `invalid_request` | `adminError.providerModelNotListed` | The body names a model that isn't in the account's list, or has fields other than `model`. |
+| 400 | `invalid_request` | `adminError.unknownFields` | The body has fields other than `model`. |
+| 400 | `invalid_request` | `adminError.providerModelNotListed` | The body names a model that isn't in the account's list. |
 
 ### Check a setup {#check-setup}
 
@@ -229,7 +236,7 @@ The response has `model`, `probed`, `calls`, `checked_at`, `effort_checkable`, `
 A setup or connection failure still answers `200`, with the failure in the body:
 
 ```json
-{ "ok": false, "error": "English description.", "message_key": "adminError.providerConnectionFailed", "message_params": {}, "models": [] }
+{ "ok": false, "error": "English description.", "message_key": "adminError.providerConnectionFailedNoDetail", "models": [] }
 ```
 
 On success the body is `{"ok": true, "models": [...]}`. When the text came from the provider, a failure carries `message_passthrough: true` instead of `message_key`. `message_params` appears only when the message has values.

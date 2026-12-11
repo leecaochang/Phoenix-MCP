@@ -101,8 +101,8 @@ async def review_updates(hass: HomeAssistant, data: Any, findings: list[Finding]
         return
     reviews = data.health_store.update_reviews
     # Scores kept before notes were checked may come from empty notes: they are dropped, once.
-    for key in [key for key in reviews if not key.startswith(CACHE_PREFIX)]:
-        reviews.pop(key, None)
+    for old in [name for name in reviews if not name.startswith(CACHE_PREFIX)]:
+        reviews.pop(old, None)
     pending = [item for item in findings if item.section == "updates"][:MAX_REVIEWS]
     outside_on = data.health_store.settings.sections.get(OUTSIDE, False) is True
     to_ask: list[tuple[Finding, str, str]] = []

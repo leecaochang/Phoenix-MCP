@@ -1,19 +1,19 @@
 ---
-{ "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["聊天", "智能体", "助手", "对话", "Shift+A"], "sectionKeywords": { "opening": ["打开", "快捷键", "Shift+A", "每个页面", "弹出"], "window": ["最小化", "最大化", "移动", "调整大小", "停靠", "关闭"], "options": ["详细", "时间戳", "页脚", "文字大小"], "connection": ["访问密钥", "提供商", "模型", "思考", "温度", "账户", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌"], "conversation": ["发送", "停止", "步骤", "处理中", "复制", "token", "用量"], "memory-warning": ["长消息", "上下文", "截断", "仍然发送", "新聊天", "记忆"], "check-in": ["暂停", "继续", "签到前步骤"], "images": ["附加", "图像", "照片", "粘贴", "图片"], "approvals": ["批准", "拒绝", "审核", "等待"], "health": ["健康检查", "健康模式", "询问智能体"], "clear": ["清除聊天记录", "/clear", "新对话"], "privacy": ["存储", "浏览器", "发送给提供商", "历史"] } }
+{ "id": "window.agentChat", "title": "{{label:agentchat.title}}", "parent": "workspace.my", "order": 5, "keywords": ["聊天", "智能体", "助手", "对话", "Shift+A"], "sectionKeywords": { "opening": ["打开", "快捷键", "Shift+A", "每个页面", "弹出"], "window": ["最小化", "最大化", "移动", "调整大小", "停靠", "关闭"], "options": ["详细", "时间戳", "页脚", "文字大小"], "connection": ["访问密钥", "提供商", "模型", "思考", "温度", "账户", "Anthropic", "Claude", "DeepSeek", "OpenAI", "ChatGPT", "GPT", "Gemini", "Google", "Grok", "xAI", "Groq", "Kimi", "Moonshot", "Meta", "Muse", "MiniMax", "Mistral AI", "NVIDIA NIM", "Xiaomi MiMo", "Tencent Cloud TokenHub", "OpenCode", "Ollama", "OpenAI-Compatible", "llama.cpp", "Bionic", "LM Studio", "vLLM", "LocalAI", "OpenRouter", "Infron", "Together AI", "Cerebras", "Cloudflare Workers AI", "Amazon Bedrock", "Bedrock", "AWS", "Microsoft Azure", "Azure", "Azure AI Foundry", "Foundry", "Azure OpenAI", "Workers AI", "Fireworks AI", "Alibaba Cloud Model Studio", "Qwen", "DashScope", "Z.ai", "Zhipu", "GLM", "深度求索", "通义千问", "千问", "阿里云百炼", "百炼", "智谱", "月之暗面", "腾讯云", "小米", "谷歌"], "conversation": ["发送", "停止", "步骤", "处理中", "复制", "Token", "用量"], "memory-warning": ["长消息", "上下文", "截断", "仍然发送", "新聊天", "记忆"], "check-in": ["暂停", "继续", "询问前的工具轮次"], "images": ["附加", "图像", "照片", "粘贴", "图片"], "approvals": ["批准", "拒绝", "审核", "等待"], "health": ["健康检查", "健康模式", "询问智能体"], "clear": ["清除聊天记录", "/clear", "新对话"], "privacy": ["存储", "浏览器", "发送给提供商", "历史"] } }
 ---
-与 AI 智能体谈论你的家。只有管理员可以使用 {{label:agentchat.title}}，智能体通过你的某个访问密钥行动，因此只能做该密钥允许的事。Phoenix 检查和记录它的操作，方式与对其他智能体的操作相同。
+与 AI 智能体谈论您的家。只有管理员可以使用 {{label:agentchat.title}}，智能体通过您的某个访问密钥行动，因此只能做该密钥允许的事。Phoenix 检查和记录它的操作，方式与对其他智能体的操作相同。
 
 相关：[{{label:settings.agentcliCard}} 设置](guide:window.settingsChat)、[{{label:workspace.aiProviders}}](guide:window.settingsProviders)
 
 ## 打开 {{label:agentchat.title}} {#opening}
 
-选择工具栏上的 **{{label:shell.agentChat}}**。在你有一个访问密钥和一个 AI 提供商账户后，它会出现。Shift+A 也可以打开和关闭它，除非你正在字段中输入。它需要你的 Home Assistant 个人资料中启用键盘快捷键。
+选择工具栏上的 **{{label:shell.agentChat}}**。在您有一个访问密钥和一个 AI 提供商账户后，它会出现。Shift+A 也可以打开和关闭它，除非您正在字段中输入。它需要您的 Home Assistant 个人资料中启用键盘快捷键。
 
-{{label:settings.agentcliGlobalLabel}} 启用时（默认），你在 Home Assistant 中移动时 {{label:agentchat.title}} 会保持打开。禁用时，{{label:agentchat.title}} 只在 Phoenix 面板中打开。这种情况下，离开面板会结束正在进行的回复。
+{{label:settings.agentcliGlobalLabel}} 启用时（默认），您在 Home Assistant 中移动时 {{label:agentchat.title}} 会保持打开。禁用时，{{label:agentchat.title}} 只在 Phoenix 面板中打开。这种情况下，离开面板会结束正在进行的回复。
 
 如果浮动聊天无法加载，例如 Home Assistant 正在重启时，它会说明原因。选择 **{{label:conversations.retry}}** 可重新加载。
 
-紧急停止开关开启时，{{label:agentchat.title}} 会关闭且无法打开。当你退出登录，或你的账户被删除、停用或不再是管理员时，正在运行的请求也会停止。当你删除或编辑它使用的 AI 提供商账户时，请求也会停止。
+紧急停止开关开启时，{{label:agentchat.title}} 会关闭且无法打开。当您退出登录，或您的账户被删除、停用或不再是管理员时，正在运行的请求也会停止。当您删除或编辑它使用的 AI 提供商账户时，请求也会停止。
 
 ## 窗口 {#window}
 
@@ -23,7 +23,7 @@
 
 **{{label:agentchat.popOut}}** 会把 {{label:agentchat.title}} 移到它自己的浏览器窗口，对话会在那里继续。在手机上，{{label:agentchat.title}} 会全屏打开。
 
-在电脑上，你还可以把 {{label:agentchat.title}} 停靠到[{{label:workspace.myWorkspace}}](guide:workspace.my#chat)。
+在电脑上，您还可以把 {{label:agentchat.title}} 停靠到[{{label:workspace.myWorkspace}}](guide:workspace.my#chat)。
 
 关闭 {{label:agentchat.title}} 不会清除对话。
 
@@ -32,9 +32,9 @@
 标题栏中的菜单按钮：
 
 - **{{label:agentchat.connection}}** 显示[连接字段](guide:#connection)。
-- **{{label:agentchat.verbose}}** 显示智能体调用的每个工具、其结果，以及模型分享的推理过程，让你看到它如何得出回复。默认关闭。
+- **{{label:agentchat.verbose}}** 显示智能体调用的每个工具、其结果，以及模型分享的推理过程，让您看到它如何得出回复。默认关闭。
 - **{{label:agentchat.showTimestamps}}** 显示每条消息的发送时间，便于将长对话与日志核对。默认关闭。
-- **{{label:agentchat.showFooter}}** 显示消息框下方带有文字大小按钮和 token 用量的栏。禁用它可为对话腾出更多空间。默认开启。
+- **{{label:agentchat.showFooter}}** 显示消息框下方带有文字大小按钮和 Token 用量的栏。禁用它可为对话腾出更多空间。默认开启。
 - **{{label:agentchat.decreaseTextSize}}** 和 **{{label:agentchat.increaseTextSize}}** 更改对话文字的大小。
 
 这些选择会保存在此浏览器中。
@@ -50,35 +50,35 @@
 
 有些提供商要在检查模型选项后才知道它的思考级别，因此选择从未检查过的模型时，会[检查](guide:window.settingsProviders#check-options)一次。
 
-更改访问密钥或提供商会开始新对话。回复运行期间，你无法更改密钥、提供商或模型。
+更改访问密钥或提供商会开始新对话。回复运行期间，您无法更改密钥、提供商或模型。
 
 ## 与智能体交谈 {#conversation}
 
-按 Enter 发送，按 Shift+Enter 换行。智能体工作时，状态行会显示它在做什么，以及它等待提供商了多久。**{{label:agentchat.stop}}** 会结束回复，并把你的消息放回输入框。
+按 Enter 发送，按 Shift+Enter 换行。智能体工作时，状态行会显示它在做什么，以及它等待提供商了多久。**{{label:agentchat.stop}}** 会结束回复，并把您的消息放回输入框。已经开始的操作会继续运行，因此请先检查结果，再重新发送消息。
 
 如果模型在一次回复中要求超过 64 个操作，这些操作都不会运行，回复也会停止。
 
-如果回复期间连接中断，灰色提示会告诉你。如果尚未收到任何内容，你的消息会放回输入框。否则不会放回，因为智能体可能已经执行了操作。
+如果回复期间连接中断，灰色提示会告诉您。如果尚未收到任何内容，您的消息会放回输入框。否则不会放回，因为智能体可能已经执行了操作。
 
-如果提供商返回速率限制错误并告知何时重试，{{label:agentchat.title}} 会等待并重试，最长一分钟。状态行会显示正在重试，**{{label:agentchat.stop}}** 仍然可用。{{label:personas.home_companion.label}} 角色和{{label:settings.voiceCard}}不会等待：它们会说明已达到提供商的速率限制，你可以一分钟后再试。
+如果提供商返回速率限制错误并告知何时重试，{{label:agentchat.title}} 会等待并重试，最长一分钟。状态行会显示正在重试，**{{label:agentchat.stop}}** 仍然可用。{{label:personas.home_companion.label}} 角色和{{label:settings.voiceCard}}不会等待：它们会说明已达到提供商的速率限制，您可以一分钟后再试。
 
-用消息的复制按钮复制它。页脚显示此对话使用的 token，以及上一次请求占用了模型上下文的多大比例。
+用消息的复制按钮复制它。页脚显示此对话使用的 Token，以及上一次请求占用了模型上下文的多大比例。
 
 ## 暂停确认 {#check-in}
 
-在没有你输入的若干步骤后，智能体会暂停并询问是否继续。一个步骤是一次对模型的请求加上它请求的工具。选择 **{{label:agentchat.continue}}** 让它继续。
+在没有您输入的若干步骤后，智能体会暂停并询问是否继续。一个步骤是一次对模型的请求加上它请求的工具。选择 **{{label:agentchat.continue}}** 让它继续。
 
 批准或拒绝操作会重置计数。在[{{label:settings.agentcliStepsLabel}}](guide:window.settingsChat#chat-steps)中设置数量。
 
 ## 长消息 {#memory-warning}
 
-当发送一条消息会把你较早的消息挤出[{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory)时，Phoenix 会先询问，并说明模型将看不到多少条消息。
+当发送一条消息会把您较早的消息挤出[{{label:settings.agentcliMemoryLabel}}](guide:window.settingsChat#chat-memory)时，Phoenix 会先询问，并说明模型将看不到多少条消息。
 
 - **{{label:agentchat.sendAnyway}}** 发送消息。最早的消息仍留在屏幕上，但模型不再看到它们。
 - **{{label:agentchat.sendInNewChat}}** 清除当前对话，并把这条消息作为新对话的第一条发送。
-- **{{label:agentchat.editMessage}}** 关闭警告，以便你缩短消息。修改消息也会关闭它。
+- **{{label:agentchat.editMessage}}** 关闭警告，以便您缩短消息。修改消息也会关闭它。
 
-对话慢慢超出上限时不会询问。会有一条通知告诉你一次，最早的消息已不再发送。
+对话慢慢超出上限时不会询问。会有一条通知告诉您一次，最早的消息已不再发送。
 
 ## 图像 {#images}
 
@@ -88,9 +88,9 @@
 
 ## 聊天中的审批 {#approvals}
 
-操作需要你的审批时，对话中会出现一张卡片。选择 **{{label:agentchat.approve}}** 或 **{{label:agentchat.reject}}**，或选择 **{{label:agentchat.review}}** 先在{{label:shell.tabApprovals}}中查看完整更改。
+操作需要您的审批时，对话中会出现一张卡片。选择 **{{label:agentchat.approve}}** 或 **{{label:agentchat.reject}}**，或选择 **{{label:agentchat.review}}** 先在{{label:shell.tabApprovals}}中查看完整更改。
 
-如果操作需要你输入一个值，例如密码，卡片上没有 **{{label:agentchat.approve}}**。选择 **{{label:agentchat.review}}**，在那里批准。
+如果操作需要您输入一个值，例如密码，卡片上没有 **{{label:agentchat.approve}}**。选择 **{{label:agentchat.review}}**，在那里批准。
 
 智能体最多等待 15 分钟。在{{label:shell.tabApprovals}}中或从通知中批准也会更新卡片。停止、关闭 {{label:agentchat.title}} 或重新加载会取消仍在等待的操作。
 
@@ -98,7 +98,7 @@
 
 ## {{label:agentchat.clearHistory}} {#clear}
 
-立即开始新对话，无需询问。输入 `/clear` 也会如此。{{label:conversations.title}}会保留已记录的内容。
+立即开始新对话，不会先询问您。输入 `/clear` 也会如此。{{label:conversations.title}}会保留已记录的内容。
 
 ## {{label:settings.healthLabel}} {#health}
 
@@ -112,4 +112,4 @@
 
 每个 Home Assistant 用户在每个浏览器中有一个对话，各标签页共用它。除非{{label:conversations.title}}启用，否则 Phoenix 不在服务器上保留副本。
 
-相关：[{{label:agentchat.title}} 在哪里保存对话](guide:topic.agentChatStorage)、[隐藏的页面](guide:topic.agentChatStorage#hidden-page)、[哪些数据会离开你的家](guide:topic.security#leaves-home)
+相关：[{{label:agentchat.title}} 在哪里保存对话](guide:topic.agentChatStorage)、[隐藏的页面](guide:topic.agentChatStorage#hidden-page)、[哪些数据会离开您的家](guide:topic.security#leaves-home)

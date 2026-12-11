@@ -28,7 +28,7 @@ from ..helpers import content_hash, log_internal_failure, parse_time_param as _p
 from ..catalog_text import diff_summary_fields
 from ..capability import effective_cap
 from ..redaction import redact_inaccessible_entity_ids_in_text, redact_structure
-from ..rules_gate import async_apply_rules_to_call
+from ..rules_gate import async_apply_rules_to_call, report_refused_entities
 from ..policy_engine import Permission, resolve, resolve_read
 from ..request_authority import AuthorityChangedError, check_request_authority, dispatch_request_id, mark_dispatch_started
 from ..access_key_store import AccessKeyRecord
@@ -157,6 +157,8 @@ def _calendar_entity(entity_id: Any, access_key: AccessKeyRecord, hass: HomeAssi
     permission = resolve(entity_id, access_key, hass) if write else resolve_read(entity_id, access_key, hass)
     allowed = (Permission.WRITE,) if write else (Permission.READ, Permission.WRITE)
     if permission not in allowed:
+        if write:
+            report_refused_entities(hass, access_key, [entity_id])
         raise PermissionError("Calendar not found.")
     if not entity_id.startswith("calendar."):
         raise ValueError("entity_id must be a calendar entity ID.")

@@ -90,7 +90,7 @@ class PhoenixAdminConversationsView(PhoenixView):
         log = recorder(self.hass.data[DOMAIN])
         await log.async_clear()
         if not log.available:
-            return _err("service_unavailable", "Conversation history could not be saved.", 503, rid,
+            return _err("service_unavailable", "Conversation history could not be cleared from storage.", 503, rid,
                         key="conversationStorageUnavailable")
         _audit_admin(self.hass, request, rid, request.path, action("clear_conversations"))
         return _ok({"cleared": True}, request_id=rid)

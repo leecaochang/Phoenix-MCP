@@ -261,3 +261,20 @@ describe("a chart's days", () => {
     expect(days.map((at) => new Date(at).toISOString())).toEqual(["2026-03-07T05:00:00.000Z", "2026-03-08T05:00:00.000Z", "2026-03-09T04:00:00.000Z"]);
   });
 });
+
+describe("four-digit numbers", () => {
+  it.each(["es", "it", "pl"])("stay ungrouped in %s, as the language and Home Assistant write them", (language) => {
+    setFormatLocale(profile({ language }), language);
+    expect(localeNumber(1234.5)).toBe("1234,5");
+    expect(localeNumber(12345.5)).toBe(new Intl.NumberFormat(language).format(12345.5));
+    expect(localeDuration(1234, "day").startsWith("1234")).toBe(true);
+  });
+
+  it("follow the chosen number format, not the language of the words around them", () => {
+    setFormatLocale(profile({ language: "es", number_format: "comma_decimal" }), "es");
+    expect(localeNumber(1234.5)).toBe("1,234.5");
+    expect(localeDuration(1234, "day").startsWith("1,234")).toBe(true);
+    setFormatLocale(profile({ language: "en", number_format: "none" }), "en");
+    expect(localeDuration(1234, "day").startsWith("1234")).toBe(true);
+  });
+});

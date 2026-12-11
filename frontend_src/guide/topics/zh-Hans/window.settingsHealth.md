@@ -7,15 +7,15 @@
 
 显示[健康工作区](guide:workspace.health)。默认开启。
 
-禁用后会隐藏该工作区，停止正在运行的扫描，并结束每位管理员的健康检查访问。上次的报告、被忽略的发现和这些设置会保留，供你再次启用时使用。
+禁用后会隐藏该工作区，停止正在运行的扫描，并结束每位管理员的健康访问。上次的报告、被忽略的发现和这些设置会保留，供您再次启用时使用。
 
 ## {{label:health.securityEnableLabel}} {#security}
 
 让每次扫描都包含[安全检查](guide:topic.healthSecurity#checks)。默认开启。
 
-它检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。它还会检查你的应用，以及取代 Home Assistant 部分功能的自定义集成。
+它检查谁能登录 Home Assistant、从哪里登录，以及能通过什么方式访问它。它还会检查您的应用，以及取代 Home Assistant 部分功能的自定义集成。
 
-如果秘密写在文件中，发现会向你显示原样写出的那一行。智能体只看到秘密所在的位置，从不看到它的值。
+如果机密写在文件中，发现会向您显示原样写出的那一行。智能体只看到机密所在的位置，从不看到它的值。
 
 在 **{{label:health.setSections}}** 中的“{{label:health.securityTitle}}”下启用或禁用它的各个类别。禁用此开关会跳过这些类别，并隐藏“{{label:health.placesTitle}}”。
 
@@ -25,9 +25,9 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 
 ## 模型 {#health-model}
 
-在 **{{label:health.setAccount}}** 中选择 AI 账户。健康检查智能体在{{label:shell.agentChat}}中使用它，Phoenix 也用它来[审阅](guide:topic.healthReview)并总结每次扫描。**{{label:health.setAccountChat}}**（默认）跟随{{label:shell.agentChat}}使用的账户和模型。选择其他账户时，请在 **{{label:health.setModel}}** 中选择它的模型。
+在 **{{label:health.setAccount}}** 中选择 AI 提供商账户。健康检查智能体在{{label:shell.agentChat}}中使用它，Phoenix 也用它来[审阅](guide:topic.healthReview)并总结每次扫描。**{{label:health.setAccountChat}}**（默认）跟随{{label:shell.agentChat}}使用的账户和模型。选择其他账户时，请在 **{{label:health.setModel}}** 中选择它的模型。
 
-审阅会在每个请求中发送许多发现，并要求对每一个给出判断。请选择能处理长请求和长回答的模型。
+审阅会在每个请求中发送许多发现，并要求对每个发现或每组类似的发现给出判断。请选择能处理长请求和长回答的模型。
 
 ## 阈值 {#thresholds}
 
@@ -47,15 +47,15 @@ AI 模型可以解释这些发现，但从不审阅它们，也不会把它们�
 
 要在每次扫描中跳过某个类别，请在 **{{label:health.setSections}}** 中关闭它的开关。{{label:health.coverage}} 随后会把它显示为“{{label:health.coverageOff}}”。
 
-除了调用你的 AI 账户之外，扫描只在 {{label:health.sectionOutside}} 类别中联系家外的服务，该类别默认关闭。该类别把自定义集成所用软件包的名称和版本发送给 OSV（一个公开的已知漏洞数据库）。
+除了调用您的 AI 提供商账户之外，扫描只在 {{label:health.sectionOutside}} 类别中联系家外的服务，该类别默认关闭。该类别把自定义集成所用软件包的名称和版本发送给 OSV（一个公开的已知漏洞数据库）。
 
-它还会读取 Home Assistant 网站上的发行说明，看更新是否会破坏你使用的集成。为检查你手动安装的自定义集成，它会从 GitHub 下载 HACS 已移除存储库列表。这两个请求都不发送任何关于你家的信息。
+它还会读取 Home Assistant 网站上的发行说明，看更新是否会破坏您使用的集成。为检查您手动安装的自定义集成，它会从 GitHub 下载 HACS 已移除存储库列表。这两个请求都不发送任何关于您家的信息。
 
-另有两个类别会向 Home Assistant 获取它可能从家外取得的信息。对于“{{label:health.sectionUpdates}}”，Phoenix 会获取每个待处理更新的发行说明，Home Assistant 可能会从 GitHub 或更新的发布者那里下载。对于“{{label:health.sectionSystem}}”，Phoenix 会获取你的备份列表，Home Assistant 会读取每个备份位置（例如 Home Assistant Cloud）来生成该列表。
+另有两个类别会向 Home Assistant 获取它可能从家外取得的信息。对于“{{label:health.sectionUpdates}}”，Phoenix 会获取每个待安装更新的发行说明，Home Assistant 可能会从 GitHub 或更新的发布者那里下载。对于“{{label:health.sectionSystem}}”，Phoenix 会获取您的备份列表，Home Assistant 会读取每个备份位置（例如 Home Assistant Cloud）来生成该列表。
 
 当 {{label:health.sectionOutside}} 和安全检查都启用时，Phoenix 最多每月下载一次 DB-IP 的位置数据。如果下载失败，Phoenix 会在第二天重试。它只在扫描或 {{label:health.placesTitle}} 列表有地址需要查询时才下载。
 
-它在家中用这份副本查询这些地址，因此没有任何地址离开你的网络。
+它在家中用这份副本查询这些地址，因此没有任何地址离开您的网络。
 
 相关：[Phoenix 安装和连接的内容](guide:topic.footprint#contacts)
 

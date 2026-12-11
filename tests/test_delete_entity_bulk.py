@@ -123,7 +123,7 @@ async def test_a_confirm_key_gets_one_approval_that_lists_every_entity_it_remove
     diff = await gate.await_args.kwargs["diff"]()
     assert diff["summary_key"] == "diff.delete_entity.bulk" and diff["summary_params"]["count"] == 2
     assert [row["entity_id"] for row in diff["preview"]["entities"]] == [one, two]
-    assert "orphan stays gone" in diff["preview"]["warning"]
+    assert diff["preview"]["warning_key"] == "reviewText.delete.entities"
     refused = json.loads(content["content"][-1]["text"])
     assert [row["entity_id"] for row in refused["refused_before_approval"]] == [sensor]
     assert er.async_get(hass).async_get(one) is not None

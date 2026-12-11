@@ -3,9 +3,9 @@
 Home Assistant runs stored steps itself, past every check a service call makes, so what they reach is
 read from the configuration: when an agent saves it, and when an agent starts the stored item. Every
 step form Home Assistant accepts is read, and a script, automation or scene the steps start is
-followed. So is a helper entity that drives other devices: a template entity's actions, a generic
-thermostat's or hygrostat's switch, a universal media player's children. What cannot be read is
-reported, never left out in silence.
+followed. So is an entity that drives other entities: a template entity's actions, a generic
+thermostat's switch, a light over a switch, a universal media player's children, the transmitter of an
+infrared remote. What cannot be read is reported, never left out in silence.
 """
 
 from __future__ import annotations
@@ -15,11 +15,13 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 import json
 import logging
+from operator import attrgetter
 from typing import Any
 
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.script import Script
 from homeassistant.helpers.template import Template
 from homeassistant.util import slugify
 
@@ -32,7 +34,7 @@ from .component_guard import require_component
 from .const import NON_ACTUATING_SERVICES, RULE_ALLOW, SCRIPT_ENTITY_SERVICES, WHOLE_DEVICE_SERVICES
 from .esphome_constants import ESPHOME_DOMAIN
 from .policy_engine import (
-    esphome_entry_entities, group_member_ids, resolve_esphome_user_service, whole_device_entities,
+    esphome_entry_entities, group_member_ids, group_member_lists, resolve_esphome_user_service, whole_device_entities,
 )
 from .rules import rules_of
 
@@ -56,14 +58,25 @@ def runs_steps(domain: str, service: str, entity_id: str) -> bool:
     return item in _DOES_NOT_RUN and f"{domain}/{service}" not in _DOES_NOT_RUN[item]
 
 
-# Helper integrations whose entity commands other devices as Home Assistant, by platform, and the attribute of
-# the loaded entity that says which (HA-COUPLING POINT: the attributes are Core's own). Groups and Switch as X have members instead (policy_engine.group_member_ids).
+# Platforms (domain.platform where another domain of it drives nothing) whose entity commands other entities as
+# Home Assistant, and the attribute of the loaded entity that holds which entities, or which actions
+# (HA-COUPLING POINT: the attributes are Core's own). Groups and Switch as X have members instead
+# (policy_engine.group_member_ids).
 _HELPER_DRIVES = {
     "template": "_action_scripts",
     "generic_thermostat": "heater_entity_id",
     "generic_hygrostat": "_switch_entity_id",
     "universal": "_children",
+    "light.switch": "_switch_entity_id",
+    "switch.flux": "_lights",
+    "switch.wake_on_lan": "_off_script",
+    "panasonic_viera": "_remote._on_action",
+    "switch.klik_aan_klik_uit": "_transmitter",
 }
+# Core's base entities for a device operated through an infrared or radio transmitter entity, on any platform.
+_TRANSMITTER_ATTRIBUTES = ("_infrared_emitter_entity_id", "_rf_transmitter_entity_id")
+# The actions here are optional; None means that the entity has none to run.
+_OPTIONAL_ACTIONS = frozenset({"_off_script", "_remote._on_action"})
 # Unlike a lock's, a helper's own turn services actuate.
 _HELPER_IDLE_SERVICES = NON_ACTUATING_SERVICES - {"homeassistant/turn_on", "homeassistant/turn_off"}
 
@@ -73,10 +86,14 @@ def _loaded_entity(hass: HomeAssistant, entity_id: str) -> Any:
     return component.get_entity(entity_id) if component is not None else None
 
 
-def _helper_platform(entity: Any) -> str | None:
-    """The helper platform of a loaded entity that can drive others, or None."""
-    platform = getattr(getattr(entity, "platform", None), "platform_name", None)
-    return platform if platform in _HELPER_DRIVES else None
+def _drives_attribute(entity: Any) -> str | None:
+    """The attribute that says what a loaded entity drives, or None for an entity that drives no other."""
+    platform = getattr(entity, "platform", None)
+    name = getattr(platform, "platform_name", None)
+    for key in (name, f"{getattr(platform, 'domain', None)}.{name}"):
+        if key in _HELPER_DRIVES:
+            return _HELPER_DRIVES[key]
+    return next((name for name in _TRANSMITTER_ATTRIBUTES if getattr(entity, name, None) is not None), None)
 
 
 def _drives_others(hass: HomeAssistant, entity_id: str) -> bool:
@@ -85,7 +102,7 @@ def _drives_others(hass: HomeAssistant, entity_id: str) -> bool:
     An Allow set on the helper itself is the administrator's word that agents may use it whatever is
     behind it. One that is not loaded commands nothing.
     """
-    if _helper_platform(_loaded_entity(hass, entity_id)) is None:
+    if _drives_attribute(_loaded_entity(hass, entity_id)) is None:
         return False
     rules = rules_of(hass)
     own = rules.effective(hass, entity_id) if rules is not None else None
@@ -111,19 +128,27 @@ def _as_authored(value: Any) -> Any:
     return value
 
 
-def _helper_steps(entity: Any, platform: str) -> tuple[list[str], Any] | None:
+def _helper_steps(entity: Any, attribute: str) -> tuple[list[str], Any] | None:
     """(entities a loaded helper drives, the actions it runs), or None when it does not say."""
-    drives = getattr(entity, _HELPER_DRIVES[platform], None)
-    if platform == "template":
-        if not isinstance(drives, Mapping):
-            return None
-        return [], {"sequence": [_as_authored(getattr(script, "sequence", None)) for script in drives.values()]}
-    if platform == "universal":
+    try:
+        drives = attrgetter(attribute)(entity)
+    except AttributeError:
+        return None
+    if drives is None and attribute in _OPTIONAL_ACTIONS:
+        return [], {}
+    if isinstance(drives, str):
+        return [drives], {}
+    scripts = [drives] if isinstance(drives, Script) else list(drives.values()) if isinstance(drives, Mapping) else None
+    if scripts is not None:
+        return [], {"sequence": [_as_authored(getattr(script, "sequence", None)) for script in scripts]}
+    if not isinstance(drives, (list, tuple)):
+        return None
+    commands: Any = {}
+    if attribute == _HELPER_DRIVES["universal"]:
         commands = getattr(entity, "_cmds", None)
-        if not isinstance(drives, (list, tuple)) or not isinstance(commands, Mapping):
+        if not isinstance(commands, Mapping):
             return None
-        return [str(child) for child in drives], {"sequence": _as_authored(list(commands.values()))}
-    return ([drives], {}) if isinstance(drives, str) else None
+    return [str(item) for item in drives], {"sequence": _as_authored(list(commands.values()))}
 
 
 @dataclass
@@ -286,10 +311,10 @@ class _Reader:
 
     async def _read_helper(self, entity_id: str) -> None:
         entity = _loaded_entity(self.hass, entity_id)
-        platform = _helper_platform(entity)
-        if platform is None:
+        attribute = _drives_attribute(entity)
+        if attribute is None:
             return
-        if (read := _helper_steps(entity, platform)) is None:
+        if (read := _helper_steps(entity, attribute)) is None:
             self.reach.unread.add(entity_id)
             return
         driven, steps = read
@@ -312,9 +337,11 @@ class _Reader:
         state = self.hass.states.get(entity_id)
         if domain == "scene":
             # Only a scene Home Assistant stores lists its members; a hub's own scene is the hub's entity.
-            members = state.attributes.get("entity_id") if state is not None else None
-            for member in members or ():
-                self.reach.entities[str(member).lower()] = None
+            for members in group_member_lists(self.hass, entity_id) if state is not None else ():
+                if not isinstance(members, (list, tuple, set, frozenset)):
+                    self.reach.unread.add(entity_id)
+                    continue
+                self.reach.entities.update(dict.fromkeys(str(member).lower() for member in members))
             return
         config = loaded_config(self.hass, entity_id)
         if config is None and (stored := _stored_id(self.hass, entity_id)) is not None:

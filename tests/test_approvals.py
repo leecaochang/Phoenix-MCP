@@ -45,6 +45,7 @@ from custom_components.phoenix_mcp.const import (
     CONFIG_RECOVERY_APPROVAL_ACCESS_KEY, DOMAIN, MAX_PENDING_APPROVALS_PER_ACCESS_KEY,
 )
 from custom_components.phoenix_mcp.access_key_store import GlobalSettings
+from tests.runtime_fixtures import patch_readers
 
 
 class _FakeStore:
@@ -181,14 +182,14 @@ class TestCreateRechecksAuthorityUnderTheLock:
         hass.data[DOMAIN] = data
         return key, data, hass
 
-    async def _evaluate(self, key, data, hass):
+    async def _evaluate(self, key, data, hass, review=False):
         from custom_components.phoenix_mcp.approvals import async_evaluate_capability
         from custom_components.phoenix_mcp.request_authority import RequestAuthority, request_authority
 
         token = request_authority.set(RequestAuthority(hass, data, key.id, key.access_key_hash))
         try:
             return await async_evaluate_capability(
-                "cap_restart", key, hass, data, tool_name="restart_ha", args={}, request_id="rid",
+                "cap_restart", key, hass, data, tool_name="restart_ha", args={}, request_id="rid", review=review,
             )
         finally:
             request_authority.reset(token)
@@ -220,6 +221,22 @@ class TestCreateRechecksAuthorityUnderTheLock:
             result = await self._evaluate(key, data, hass)
         assert result.approval is not None
         assert [entry["id"] for entry in store.get_pending_approvals()] == [result.approval.id]
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize(("mode", "reason"), [
+        ("confirm", "This access key's cap_restart capability is set to Confirm."),
+        ("allow", "An administrator must always review this action, whatever this access key's capability is set to."),
+    ])
+    async def test_the_agent_is_told_what_really_asked_for_the_review(self, hass: HomeAssistant, store, mode, reason):
+        """An action reviewed for its content says so; the capability is blamed only when it is on Confirm."""
+        from custom_components.phoenix_mcp.tool_common import _review_outline
+
+        key, data, hass = self._setup(hass, store)
+        key.cap_restart = mode
+        with patch_readers("custom_components.phoenix_mcp.approvals.create_approval_notification"), \
+                patch_readers("custom_components.phoenix_mcp.approvals.fire_approval_requested_event"):
+            result = await self._evaluate(key, data, hass, review=True)
+        assert _review_outline(result.approval)["why_approval"] == reason
 
 
 # --- get / list ---------------------------------------------------------------

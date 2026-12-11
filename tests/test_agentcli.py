@@ -21,6 +21,7 @@ from custom_components.phoenix_mcp.llm import provider_claude as llm_provider_cl
 from custom_components.phoenix_mcp.llm import provider_openai as llm_provider_openai
 from custom_components.phoenix_mcp.llm import provider_responses as llm_provider_responses
 from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_MINIMAX_MODELS
+from custom_components.phoenix_mcp.routing.tool_routing import ToolReview
 from custom_components.phoenix_mcp.llm.provider_claude import ClaudeProvider
 from custom_components.phoenix_mcp.llm.provider_openai import OpenAICompatProvider
 from custom_components.phoenix_mcp.llm.accounts import ProviderConfig
@@ -2766,6 +2767,43 @@ async def test_unknown_outcome_answers_every_call_in_the_round(hass):
     assert answers["tu3"]["content"][0]["text"] == agent_turn._NOT_RUN_AFTER_UNKNOWN
     assert answers["tu2"]["is_error"] is answers["tu3"]["is_error"] is True
     assert events[-1] == ("done", {"stop_reason": "error"})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("ending", "code"), [
+    ("output_limit", "output_limit"), ("review", "review_changed"), ("authority", "unauthorized"), (None, None),
+])
+async def test_a_failed_turn_ends_with_an_error_stop_reason(hass, ending, code):
+    """A turn that sent an error says so in ``done`` too, not the model's own stop reason."""
+    call = [{"type": llm_base.EV_TOOL, "id": "tu1", "name": "get_state", "input": {}}, _tool_use_done(("tu1", "get_state"))]
+    provider = _ClaudeShapedProvider([call, [{"type": llm_base.EV_TEXT, "text": "Done."}, _done("end_turn")]])
+    data = _loop_data()
+    allowed = {"result": {"content": [{"type": "text", "text": "on"}]}}
+
+    async def dispatch(*_args, **_kwargs):
+        if ending == "authority":
+            data.store.get_access_key_by_id.return_value = None
+        return allowed, "m", "r", "allowed"
+
+    review = AsyncMock(return_value=ToolReview("stop", "context_changed") if ending == "review" else ToolReview())
+    events: list = []
+
+    async def emit(name, payload):
+        events.append((name, payload))
+
+    with patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
+        patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="sys"), \
+        patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp", AsyncMock(side_effect=dispatch)), \
+        patch.object(agent_chat, "async_review_tools", review), \
+        patch.object(agent_chat, "AGENT_CHAT_MAX_TURN_OUTPUT_BYTES", 1 if ending == "output_limit" else 1_000_000):
+        await async_run_agent_turn(
+            hass=hass, data=data, access_key=MagicMock(), provider=provider,
+            session=MagicMock(), messages=[{"role": "user", "content": "go"}], options={},
+            client_ip="agentcli", base_url="http://h", emit=emit, cancel=asyncio.Event(),
+        )
+
+    assert [p["code"] for n, p in events if n == "error"] == ([code] if code else [])
+    assert events[-1] == ("done", {"stop_reason": "error" if code else "end_turn"})
 
 
 @pytest.mark.asyncio
@@ -5543,6 +5581,13 @@ async def test_tencent_site_validation_and_duplicate_identity():
     await store.add("tencent", {"api_key": "key", "endpoint_id": "guangzhou"})
     assert {row["name"] for row in store.list_instances()} == {
         "Tencent Cloud TokenHub (Singapore)", "Tencent Cloud TokenHub (Guangzhou)",
+    }
+    # A second key on one site shares kind and site, so its ID tells the two apart.
+    first = next(row["id"] for row in store.list_instances() if row["endpoint_id"] is None)
+    second = await store.add("tencent", {"api_key": "other", "endpoint_id": "singapore"})
+    assert {row["name"] for row in store.list_instances()} == {
+        f"Tencent Cloud TokenHub (Singapore, {first[:8]})", f"Tencent Cloud TokenHub (Singapore, {second[:8]})",
+        "Tencent Cloud TokenHub (Guangzhou)",
     }
 
 

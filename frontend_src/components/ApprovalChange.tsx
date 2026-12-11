@@ -13,7 +13,8 @@ import { ActionPreview, RulesFold } from "./ActionPreview";
 import { DetailFacts } from "./DetailParts";
 import { approvalListTitle, diffSummary } from "../utils/approval_text";
 import { ENERGY_SOURCE_LABEL_KEYS } from "../utils/approval_summary";
-import { t } from "../i18n";
+import { labelPrefix, t } from "../i18n";
+import { isSentenceSibling, storedText, storedTexts } from "../utils/stored_text";
 import { renderMarkdown } from "../utils/markdown";
 
 const CARD_OP_TOOLS = new Set(["add_dashboard_card", "edit_dashboard_card", "delete_dashboard_card"]);
@@ -96,6 +97,7 @@ export function ApprovalChange({ record }: {
   const previewConfig = isWholeLayout ? wholeConfig : (previewSide === "before" ? beforeCardConfig : afterCardConfig);
 
   if (kind === "yaml_diff" || kind === "config_diff") {
+    const reviewed = storedTexts({ ...diff }, "reviewed_actions");
     const modeToggle = canPreview ? (
       <SegmentedToggle
         value={mode}
@@ -110,9 +112,9 @@ export function ApprovalChange({ record }: {
       // right next to the side-by-side/stacked layout toggle.
       return (
         <>
-          {diff.reviewed_actions?.length ? (
+          {reviewed.length ? (
             <ul className="preview-warnings">
-              <li>{t("approvals.reviewedActions", { actions: diff.reviewed_actions.join(t("common.listSeparator")) })}</li>
+              <li>{t("approvals.reviewedActions", { actions: reviewed.join(t("common.listSeparator")) })}</li>
             </ul>
           ) : null}
           <BeforeAfter before={diff.before ?? null} after={diff.after ?? null} toolbarExtra={modeToggle} />
@@ -280,8 +282,8 @@ function ServicePreview({ preview }: { preview: Record<string, unknown> }) {
   const hidden = todoRemoval ? ["rules", "mesa", "todo_items", "warning", "update_notes"] : ["rules", "mesa", "update_notes"];
   return (
     <div className="phx-service-preview">
-      <DetailFacts facts={Object.entries(preview).filter(([k]) => !hidden.includes(k))
-        .map(([k, v]) => ({ key: k, label: k, value: <code>{renderPreviewValue(v)}</code> }))} />
+      <DetailFacts facts={Object.entries(preview).filter(([k]) => !hidden.includes(k) && !isSentenceSibling(k))
+        .map(([k, v]) => ({ key: k, label: k, value: k === "warning" && storedText(preview, k) || <code>{renderPreviewValue(v)}</code> }))} />
       {todoRemoval && <TodoRemovalBlock items={Array.isArray(preview.todo_items) ? preview.todo_items as TodoReviewItem[] : []} />}
       {updateNotes.length > 0 && <UpdateNotesBlock rows={updateNotes} />}
       {verdict && <RulesFold verdict={verdict} />}
@@ -333,7 +335,7 @@ function EnergyPreviewSection({ label, rows }: { label: string; rows: EnergyRow[
       {rows.map((r) => (
         <div key={r.key} className={`energy-preview-row is-${r.state}`}>
           {/* The row's tint and mark show what changed; this says it. */}
-          {r.state !== "same" && <span className="sr-only">{t(r.state === "added" ? "changes.added" : "changes.removed")}: </span>}
+          {r.state !== "same" && <span className="sr-only">{labelPrefix(t(r.state === "added" ? "changes.added" : "changes.removed"))}</span>}
           <span className="energy-preview-name">{r.title}</span>
           <code className="energy-preview-stat">{r.line}</code>
         </div>

@@ -209,6 +209,20 @@ def security_call(fix: Mapping[str, Any]) -> dict[str, Any] | None:
     return {"action": action, "target": target} if action in SECURITY_ACTIONS and target else None
 
 
+def resolve_security_call(scope: HealthScope, arguments: Mapping[str, Any]) -> dict[str, Any]:
+    """A repair call naming its finding's ref as the target, with the object that open finding names.
+
+    Agents get the ref, since the object itself can be an address or a name the masking hid. Any other
+    target, or a ref whose finding has another action, stays as it is and is judged as written.
+    """
+    ref = arguments.get("target")
+    bound = scope.binding(ref) if isinstance(ref, str) else None
+    if bound is None or bound.tool != HEALTH_SECURITY_FIX_TOOL:
+        return dict(arguments)
+    action, _, target = bound.target.partition(":")
+    return {**arguments, "target": target} if arguments.get("action") == action else dict(arguments)
+
+
 @dataclass(frozen=True)
 class FixKind:
     """One kind of fix: its tool, where its target is read from, whether it may join a plan, and
@@ -298,6 +312,16 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     *(FixKind(f"security_{action}", HEALTH_SECURITY_FIX_TOOL, _security_target(action), plan=False,
               direct=security_call) for action in SECURITY_ACTIONS),
 )})
+
+
+def manual_step(finding: Mapping[str, Any]) -> str | None:
+    """The step by hand a finding shows when this edition has no fix for it: its own, or the one a fix
+    from another edition replaced when the scan stored it."""
+    fix = finding.get("fix")
+    if isinstance(fix, Mapping) and fix.get("kind") not in FIX_KINDS:
+        return finding.get("manual") or fix.get("manual")
+    return finding.get("manual")
+
 
 HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())
 
@@ -394,6 +418,8 @@ def matching_bindings(scope: HealthScope, tool: str, arguments: Mapping[str, Any
     """Open findings this call would fix; empty when it fixes none. A batch call fixes only when
     every object it names has an open finding."""
     arguments = _public(arguments)
+    if tool == HEALTH_SECURITY_FIX_TOOL:
+        arguments = resolve_security_call(scope, arguments)
     if (batch := _batch_bindings(scope, tool, arguments)) is not None:
         return batch
     target = call_target(tool, arguments)

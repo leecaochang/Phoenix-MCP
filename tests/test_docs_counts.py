@@ -241,7 +241,7 @@ def _settings_windows() -> int:
 
 
 @pytest.mark.parametrize(("language", "pattern"), [
-    ("en", r"has (\w+) windows of settings"), ("zh-Hans", r"分布在(\S)个窗口中"), ("zh-Hant", r"分佈在(\S)個視窗中"),
+    ("en", r"has (\w+) windows of settings"), ("zh-Hans", r"分布在(\S)个窗口中"), ("zh-Hant", r"分[佈布]在(\S)個視窗中"),
 ])
 def test_the_settings_page_counts_the_settings_windows(language, pattern):
     text = (GUIDE_TOPICS / language / "workspace.settings.md").read_text(encoding="utf-8")

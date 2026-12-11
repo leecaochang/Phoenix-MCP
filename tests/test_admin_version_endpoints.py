@@ -8,8 +8,10 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 from homeassistant.components.http.const import KEY_AUTHENTICATED, KEY_HASS_USER
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
+from custom_components.phoenix_mcp.access_key_store import GlobalSettings
 from custom_components.phoenix_mcp.edition import EDITION
 from custom_components.phoenix_mcp.admin.changes import (
     PhoenixAdminVersionRestoreView, PhoenixAdminVersionsView, PhoenixAdminVersionView,
@@ -17,6 +19,7 @@ from custom_components.phoenix_mcp.admin.changes import (
 from custom_components.phoenix_mcp.const import VERSION_STORAGE_VERSION
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.version_store import VersionRecord, VersionStore
+from custom_components.phoenix_mcp.ws_dispatch import async_save_lovelace_config
 from tests.runtime_fixtures import patch_readers, prepare_admin_hass
 
 
@@ -369,6 +372,36 @@ async def test_a_recreated_helper_whose_readback_differs_is_unverified_not_raw_j
             resp = await view.post(_restore_request(), version_id=rec.id)
         assert resp.status == 409
         assert _body(resp)["message_key"] == "adminError.restoreUnverified"
+
+
+async def test_a_recovery_refusal_in_plain_text_is_translated_too(hass, hass_admin_user):
+    """A dashboard restore answers in plain text, where a helper's answers in JSON."""
+    assert await async_setup_component(hass, "lovelace", {"lovelace": {}})
+    data = _data()
+    data.store.get_settings.return_value = GlobalSettings()
+    layout = {"views": [{"title": "Home"}]}
+    await async_save_lovelace_config(hass, None, layout)
+    rec = await data.versions.record(
+        resource_type="dashboard", resource_id="lovelace", action="edit", before={"views": []}, after=layout)
+    rid = await data.config_recovery.begin("dashboard_layout:lovelace", "set_dashboard_config", "agent", None)
+    await data.config_recovery.mark(rid, "unknown")
+    data.config_recovery.leave(rid)
+    view = PhoenixAdminVersionRestoreView()
+    view.hass = prepare_admin_hass(hass, data)
+    resp = await view.post(_restore_request(b'{"side": "before"}'), version_id=rec.id)
+    assert resp.status == 400
+    assert _body(resp)["message_key"] == "adminError.recoveryResolveInApprovals"
+
+
+async def test_other_plain_text_stays_the_tools_own_report(hass):
+    data = _data()
+    rec = await _seed(data)
+    view = PhoenixAdminVersionRestoreView()
+    view.hass = prepare_admin_hass(hass, data)
+    result = ({"content": [{"type": "text", "text": "Automation not found."}], "isError": True}, "not_found", "x")
+    with patch("custom_components.phoenix_mcp.admin.changes.async_restore_version", AsyncMock(return_value=result)):
+        resp = await view.post(_restore_request(), version_id=rec.id)
+    assert _body(resp)["message_key"] == "adminError.restoreToolReported"
 
 
 @pytest.mark.asyncio

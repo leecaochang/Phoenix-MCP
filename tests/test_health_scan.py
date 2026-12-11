@@ -7,6 +7,7 @@ sections are skipped, exclusions hide what they cover, and a cancelled scan keep
 from __future__ import annotations
 
 from datetime import timedelta
+import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -21,6 +22,7 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.data import PhoenixData
+from custom_components.phoenix_mcp.health.agent import run_get_finding
 from custom_components.phoenix_mcp.health.manager import HealthManager
 from custom_components.phoenix_mcp.health.report import build_report
 from custom_components.phoenix_mcp.health.scan import build_scope, merge_partial, new_progress, run_scan
@@ -167,6 +169,10 @@ async def test_a_scan_leaves_one_summary_row_for_its_direct_reads_naming_no_enti
     await check_section(hass, health, health.health.grant_for(admin.id), "devices")
     checks = [call.kwargs for call in health.audit.record.call_args_list if call.kwargs.get("method") == "health/check"]
     assert [(row["resource"], list(row["payload"]["sections"])) for row in checks] == [("health:devices", ["devices"])]
+    # The section the model judges is read again through its own path, and leaves its row too.
+    await check_section(hass, health, health.health.grant_for(admin.id), "control")
+    checks = [call.kwargs["resource"] for call in health.audit.record.call_args_list if call.kwargs.get("method") == "health/check"]
+    assert checks == ["health:devices", "health:control"]
 
 
 async def test_switched_off_and_excluded(hass, health, admin, home):
@@ -177,6 +183,54 @@ async def test_switched_off_and_excluded(hass, health, admin, home):
     assert "problem_reported" not in found
     assert scan["coverage"]["problems"]["status"] == "off"
     assert all(item["object_id"] != home["hub"].id for item in found.get("device_offline", []))
+
+
+@pytest.mark.parametrize("on", [True, False])
+async def test_a_section_switched_off_reports_no_hidden_item_either(hass, health, admin, home, on):
+    hass.states.async_set("sensor.lock_battery", "15", {"device_class": "battery"})
+    health.health_store.settings.sections["batteries"] = on
+    with patch("custom_components.phoenix_mcp.health.scan.prohibited_entities",
+               AsyncMock(return_value=frozenset({"sensor.lock_battery"}))):
+        scan = await _scan(hass, health, admin)
+    assert scan["coverage"]["batteries"]["status"] == ("scanned" if on else "off")
+    assert ("protected_battery_low" in _by_problem(scan)) is on
+
+
+async def test_a_hidden_device_with_a_battery_gets_the_longer_wait(hass, health, admin):
+    """Two hours offline is past the hour any device gets, and short of the four one with a battery gets."""
+    entry = MockConfigEntry(domain="vault", title="Vault", state=ConfigEntryState.LOADED)
+    entry.add_to_hass(hass)
+    since = utcnow() - timedelta(hours=2)
+    wired = _entity(hass, entry, _device(hass, entry, "Siren"), "switch", "siren", "unavailable", since=since)
+    lock = _device(hass, entry, "Lock")
+    powered = _entity(hass, entry, lock, "lock", "door", "unavailable", since=since)
+    er.async_get(hass).async_get_or_create("sensor", "vault", "battery", device_id=lock.id, config_entry=entry,
+                                           original_device_class="battery")
+    with patch("custom_components.phoenix_mcp.health.scan.prohibited_entities",
+               AsyncMock(return_value=frozenset({wired, powered}))):
+        scan = await _scan(hass, health, admin)
+    assert [item["object_id"] for item in _by_problem(scan)["protected_offline"]] == [wired]
+
+
+async def test_a_repair_an_edition_offers_keeps_the_step_it_replaces(hass, health, admin, home):
+    """The report of an edition without that repair shows the step again, and offers nothing it cannot run."""
+    async def offer(_hass, _data, findings):
+        for finding in findings:
+            if finding.problem == "device_offline":
+                finding.fix, finding.manual = {"kind": "security_of_another_edition", "target": "x:y"}, None
+
+    with patch("custom_components.phoenix_mcp.health.scan.HEALTH_FINDING_FIXERS", [offer]):
+        scan = await _scan(hass, health, admin)
+    health.health_store.add_scan(scan)
+    rows = {row["problem"]: row for row in build_report(health.health_store, utcnow())["findings"]}
+    offline = rows["device_offline"]
+    assert (offline["fix"], offline["fixable"], offline["manual"]) == (None, False, "device_visit")
+    reload = rows["integration_broken"]
+    assert reload["fixable"] and reload["fix"]["kind"] == "reload_integration"
+    key = health.health.grant_for(admin.id)
+    result, _outcome, _ = await run_get_finding({"ref": offline["ref"]}, key, hass, health)
+    body = json.loads(result["content"][0]["text"])
+    assert body["fix"] is None and body["manual"] == "device_visit"
 
 
 async def test_ignores_and_new_marks_in_the_report(hass, health, admin, home):

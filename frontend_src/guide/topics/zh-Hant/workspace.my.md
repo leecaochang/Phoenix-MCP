@@ -1,7 +1,7 @@
 ---
 { "id": "workspace.my", "title": "我的工作區", "order": 70, "keywords": ["收藏", "個人", "自訂佈局"], "sectionKeywords": { "adding": ["新增到我的工作區", "複製"], "removing": ["關閉", "移除"], "scrolling": ["縱向捲動", "更高"], "chat": ["agent chat", "停駐", "浮動 agent chat"], "phones": ["手機"] } }
 ---
-{{label:workspace.myWorkspace}}會彙整你在其他工作區中最常用的視窗。它一開始是空的。要在你新增視窗之前不在工具列上顯示它的按鈕，請啟用[{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my)。
+{{label:workspace.myWorkspace}}會彙整您在其他工作區中最常用的視窗。它一開始是空的。要在您新增視窗之前不在工具列上顯示它的按鈕，請啟用[{{label:settings.hideEmptyMyLabel}}](guide:window.settingsGeneral#hide-empty-my)。
 
 相關：[使用視窗](guide:topic.windows)
 
@@ -15,7 +15,7 @@
 
 在這裡關閉視窗會將它移除。若要把它找回來，請從它自己的工作區再次新增。若要從空白工作區重新開始，請選擇 **{{label:workspace.restoreOriginal}}**。
 
-在這裡選擇 **{{label:workspace.saveMyDefault}}** 可儲存佈局及其中的視窗。之後 **{{label:workspace.restoreMyDefault}}** 會帶回你在儲存後移除的視窗。
+在這裡選擇 **{{label:workspace.saveMyDefault}}** 可儲存佈局及其中的視窗。之後 **{{label:workspace.restoreMyDefault}}** 會帶回您在儲存後移除的視窗。
 
 ## {{label:workspace.verticalScrolling}} {#scrolling}
 
@@ -29,7 +29,7 @@
 
 若要將 {{label:agentchat.title}} 停駐在這裡，請在它自己的選單中選擇 **{{label:workspace.addToMy}}**。顯示其他工作區時，{{label:agentchat.title}} 會浮在其上。回到這裡時它會再次停駐。**{{label:agentchat.floatChat}}** 會取消停駐。如果在這裡關閉它，就會徹底關閉 {{label:agentchat.title}}。
 
-如果你在其他地方關閉了 {{label:agentchat.title}}，它會保持關閉。若要開啟它，請在這裡它的空白視窗中選擇 **{{label:shell.agentChat}}**。
+如果您在其他地方關閉了 {{label:agentchat.title}}，它會保持關閉。若要開啟它，請在這裡它的空白視窗中選擇 **{{label:shell.agentChat}}**。
 
 ## 在手機上 {#phones}
 

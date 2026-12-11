@@ -31,10 +31,12 @@ export function useSplit({ id, label, help, className = "" }: {
     const share = Math.round(clamp(next) * 1000);
     save(share === 500 ? {} : { widths: { text: share } });
   };
+  // The panel keeps its own direction, whichever way Home Assistant's document runs.
+  const mirrored = () => boxRef.current?.closest("[dir]")?.getAttribute("dir") === "rtl";
   const at = (clientX: number) => {
     const box = boxRef.current?.getBoundingClientRect();
     if (!box || box.width <= 0) return ratio;
-    const from = document.dir === "rtl" || boxRef.current?.closest("[dir=rtl]") ? box.right - clientX : clientX - box.left;
+    const from = mirrored() ? box.right - clientX : clientX - box.left;
     return clamp(from / box.width);
   };
   const shown = dragging ?? ratio;
@@ -51,7 +53,7 @@ export function useSplit({ id, label, help, className = "" }: {
       onPointerCancel={() => setDragging(null)}
       onKeyDown={(event) => {
         const step = event.key === "ArrowLeft" ? -0.05 : event.key === "ArrowRight" ? 0.05 : 0;
-        if (step) { event.preventDefault(); keep(ratio + step); }
+        if (step) { event.preventDefault(); keep(ratio + (mirrored() ? -step : step)); }
       }} />
   );
   return { boxRef, style: { "--phx-split": String(shown) } as CSSProperties, divider };

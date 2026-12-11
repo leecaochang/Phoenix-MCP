@@ -1,7 +1,7 @@
 ---
 { "id": "topic.modelChoice", "title": "How Phoenix Picks a Model", "parent": "window.settingsProviders", "order": 11, "keywords": ["model", "newest model", "retired model", "deprecated model", "successor"], "sectionKeywords": { "automatic": ["preview", "Gemini", "newer model"], "retired": ["retirement", "successor", "free model", "Ollama", "Haiku", "warning"] } }
 ---
-Each AI account uses **{{label:settings.agentcliModelAuto}}** or a model you select with [{{label:settings.accountChangeModel}}](guide:window.settingsProviders#change-model).
+Each AI provider account uses **{{label:settings.agentcliModelAuto}}** or a model you select with [{{label:settings.accountChangeModel}}](guide:window.settingsProviders#change-model).
 
 ## {{label:settings.agentcliModelAuto}} {#automatic}
 

@@ -29,8 +29,8 @@ from custom_components.phoenix_mcp.capability import access_key_has_write_scope
 from custom_components.phoenix_mcp.admin.health import PhoenixAdminHealthCheckView, PhoenixAdminHealthIgnoreView
 from custom_components.phoenix_mcp.const import DOMAIN, HEALTH_FINDING_TOOL
 from custom_components.phoenix_mcp.data import PhoenixData
-from custom_components.phoenix_mcp.health import manager as manager_module, scan as scan_module
-from custom_components.phoenix_mcp.health.fixes import HEALTH_FINDING_ARG, HEALTH_TOOLS, health_call_refusal
+from custom_components.phoenix_mcp.health import agent as agent_module, manager as manager_module, scan as scan_module
+from custom_components.phoenix_mcp.health.fixes import HEALTH_FINDING_ARG, HEALTH_TOOLS, health_call_refusal, security_fix
 from custom_components.phoenix_mcp.health.manager import HealthGrantError, HealthManager, grant_id
 from custom_components.phoenix_mcp.health.scan import SectionCheck
 from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
@@ -209,6 +209,47 @@ async def test_the_finding_read_passes_the_real_dispatcher(hass, health, admin):
     assert outcome != "allowed"
     if health.sensor_flush_cancel is not None:
         health.sensor_flush_cancel()
+
+
+@pytest.mark.parametrize("at_home", [True, False])
+@pytest.mark.parametrize(("over", "fix", "hidden"), [
+    ({"section": "exposure", "problem": "exposure_webhook_open", "object_kind": "automation",
+      "object_id": "marias_front_door_hook", "name": "Maria's front door"},
+     {"kind": "webhook_local_only", "tool": "edit_automation", "target": "marias_front_door_hook"}, "marias_front_door_hook"),
+    # Any repair's object: an edition's can be an address in the home.
+    ({"section": "core_changes", "problem": "frontend_code_remote", "object_kind": "frontend_code",
+      "object_id": "module:http://192.168.1.10/card.js", "name": "192.168.1.10/card.js",
+      "evidence": {"url": "http://192.168.1.10/card.js", "host": "192.168.1.10"}},
+     security_fix("revoke_key", "module:http://192.168.1.10/card.js"), "192.168.1.10"),
+], ids=["webhook", "repair"])
+async def test_a_findings_fix_names_nothing_the_masking_hid(hass, health, admin, at_home, over, fix, hidden):
+    health.health_store.add_scan({"findings": [{
+        "ref": "hf_one", "severity": "medium", "agent_hidden": False, "params": {}, "evidence": {}, **over, "fix": fix}]})
+    key = await health.health.async_start(admin.id)
+    with patch.object(agent_module, "_runs_at_home", return_value=at_home):
+        result, outcome, _ = await _call_tool(HEALTH_FINDING_TOOL, {"ref": "hf_one"}, key, hass, health)
+    text = result["content"][0]["text"]
+    assert outcome == "allowed" and json.loads(text)["fix"]["open"] is True
+    assert (hidden in text) is at_home, text
+    assert hidden not in json.dumps(json.loads(text)["fix"])
+
+
+async def test_a_repair_queued_for_the_panel_names_its_finding_not_its_object(hass, health, admin):
+    """The agent on the same grant can read the approval, and the waiting fix is still recognized."""
+    finding = {"ref": "hf_token", "section": "access", "problem": "token_unused", "object_kind": "token", "object_id": "t1",
+               "name": "Ann's laptop", "agent_hidden": False, "params": {}, "evidence": {}, "fix": security_fix("delete_token", "t1")}
+    health.health_store.add_scan({"findings": [finding]})
+    key = await health.health.async_start(admin.id)
+    dispatch = AsyncMock(return_value=({}, "tools/call", "approval:fix_security_finding:appr_1", "pending_approval"))
+    with patch.object(manager_module, "_dispatch_mcp", dispatch):
+        assert await health.health.async_queue_fix(admin.id, "hf_token") == ("pending_approval", "appr_1")
+    call = dispatch.await_args.args[2]
+    assert call == {"name": "fix_security_finding", "arguments": {"action": "delete_token", "target": "hf_token"}}
+    approval = await async_create_pending_approval(
+        health.store, access_key_id=key.id, access_key_name=key.name, tool_name=call["name"], cap_name="cap_security_repair",
+        args=call["arguments"], diff={}, request_id="r1")
+    assert approval.args[HEALTH_FINDING_ARG] == ["hf_token"]
+    assert manager_module.waiting_fix_approvals(health.store, [finding]) == {"hf_token": approval.id}
 
 
 async def test_catalogs(hass, health, admin):

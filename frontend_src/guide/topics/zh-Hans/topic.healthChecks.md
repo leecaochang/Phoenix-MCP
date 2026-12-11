@@ -1,57 +1,57 @@
 ---
-{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"integration-failed": ["设置失败", "未加载", "重新安装", "文件丢失"], "host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片", "群组", "移除缺失的成员"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "ha-repairs": ["国家", "货币", "单位系统", "英制"] , "tidy-ups": ["整理", "没有区域", "没有实体", "空设备", "设备类别", "未使用的辅助元素", "未使用的脚本", "主题"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "Recorder", "数据库大小", "存储", "行", "停止记录", "排除"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
+{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"integration-failed": ["设置失败", "未加载", "重新安装", "文件丢失"], "host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe", "压力", "PSI", "UPS", "NUT", "打开的文件", "media", "share"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片", "群组", "移除缺失的成员"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "ha-repairs": ["国家", "货币", "单位制", "单位系统", "英制"], "tidy-ups": ["整理", "没有区域", "没有实体", "空设备", "设备类别", "未使用的辅助元素", "未使用的脚本", "主题"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "记录器", "Recorder", "数据库大小", "存储", "行", "停止记录", "排除"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
 ---
 大多数发现都会说明哪里出了问题以及如何修复。本页中的发现需要了解更多背景后再处理。
 
 ## {{label:health.sectionUpdates}} {#updates}
 
-扫描时，无论是否设置了决策账户，Phoenix 都会向 Home Assistant 获取最多 20 个待处理更新的发行说明。Home Assistant 可能会从更新的来源（例如 GitHub）下载这些说明。
+扫描时，无论是否设置了决策账户，Phoenix 都会向 Home Assistant 获取最多 20 个待安装更新的发行说明。Home Assistant 可能会从更新的来源（例如 GitHub）下载这些说明。
 
 设置了[决策账户](guide:window.settingsProviders#decision-provider)时，Phoenix 会把发行说明发送给它，并把可能造成破坏的更新列为“{{label:health.severityHigh}}”。如果 Phoenix 无法读取某个更新的发行说明（例如关闭“{{label:health.sectionOutside}}”时的 Home Assistant Core），发现会说明这一点。请在安装更新前自己阅读发行说明。
 
-开启[{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)后，Phoenix 会在 Home Assistant 网站上读取 Home Assistant Core 的发行说明，并列出影响你所用集成的不兼容变更。如果找到任何不兼容变更，该更新列为“{{label:health.severityHigh}}”。你正在运行的版本的补丁版本只包含错误修复，因此 Phoenix 不会为它列出不兼容变更。
+开启[{{label:health.sectionOutside}}](guide:window.settingsHealth#sections)后，Phoenix 会在 Home Assistant 网站上读取 Home Assistant Core 的发行说明，并列出影响您所用集成的不兼容变更。如果找到任何不兼容变更，该更新列为“{{label:health.severityHigh}}”。您正在运行的版本的补丁版本只包含错误修复，因此 Phoenix 不会为它列出不兼容变更。
 
 开启“{{label:health.sectionOutside}}”后，Phoenix 还会检查自定义集成所用的软件包是否有已知漏洞，并指出修复它们的版本。
 
-如果其中某个软件包是已知的恶意软件，该发现的级别为{{label:health.severityHigh}}，并把恶意软件公告列在最前面。更新该软件包没有用。请按照发现中的步骤操作，最后一步是更改 Home Assistant 保存的密码和令牌。
+如果其中某个软件包是已知的恶意软件，该发现的级别为{{label:health.severityHigh}}，并把恶意软件公告列在最前面。更新该软件包没有用。请按照发现中的步骤处理，最后一步是更改 Home Assistant 保存的密码和令牌。
 
-同样的外部查询还会对照 HACS 已移除存储库列表，检查你手动安装的自定义集成。Marketplace 已经会检查它自己安装的内容。Phoenix 通过清单中的 GitHub 链接找到每个集成的存储库。如果某个集成没有 GitHub 链接，扫描会把它列为{{label:health.coverageNotCheckedLabel}}。
+同样的外部查询还会对照 HACS 已移除存储库列表，检查您手动安装的自定义集成。Marketplace 已经会检查它自己安装的内容。Phoenix 通过每个集成的清单文件（manifest）中的 GitHub 链接找到其存储库。如果清单文件中没有这样的链接，扫描会把该集成列为{{label:health.coverageNotCheckedLabel}}。
 
 ## {{label:health.sectionRepairs}} {#ha-repairs}
 
 Phoenix 会列出 Home Assistant 在**设置**中显示的修复项，措辞与之相同。
 
-在 [Phoenix MCP Pro](guide:topic.pro) 中，其中三项有会等待你批准的修复：
+在 [Phoenix MCP Pro](guide:topic.pro) 中，其中三项带有修复，修复会等待您的审批：
 
-- 未设置国家：**{{label:health.setCountry}}** 会根据你的时区填入国家。
-- 货币已停用：**{{label:health.setCurrency}}** 会改用你所在国家的货币。
-- `configuration.yaml` 中的英制单位系统：**{{label:health.useUsCustomary}}** 会替换它。Home Assistant 已经把英制转换为美国惯用单位，所以你看到的内容不会变化。
+- 未设置国家：**{{label:health.setCountry}}** 会根据您的时区填入国家。
+- 货币已停用：**{{label:health.setCurrency}}** 会改用您所在国家的货币。
+- `configuration.yaml` 中的英制单位制：**{{label:health.useUsCustomary}}** 会替换它。Home Assistant 已经把英制转换为美国惯用单位，所以您看到的内容不会变化。
 
 只有在有一个明确的值时，Pro 才会修复这些项。如果时区是 UTC 之类，或所在国家有多种货币，请自己更改设置。
 
 ## {{label:health.sectionReferences}} {#broken-references}
 
-如果自动化、仪表板卡片或其他任何东西引用了已不存在的实体，该发现会列出这些不存在的实体。对于仪表板，它还会显示每个实体所在的位置：视图、部分、卡片以及卡片中的条目。
+如果自动化、仪表盘卡片或其他任何东西引用了已不存在的实体，该发现会列出这些不存在的实体。对于仪表盘，它还会显示每个实体所在的位置：视图、部分、卡片以及卡片中的条目。
 
-对于每个缺失的实体，[审核](guide:topic.healthReview)会建议现在起相同作用的实体，或说明无法确定。它在 ID 与旧 ID 有相同词语的同类或相关类型的实体中选择，例如为 `switch.garden_pump` 选出 `switch.garden_pump_zb`。
+对于每个缺失的实体，[审阅](guide:topic.healthReview)会建议现在起相同作用的实体，或说明无法确定。它在 ID 与旧 ID 有相同词语的同类或相关类型的实体中选择，例如为 `switch.garden_pump` 选出 `switch.garden_pump_zb`。
 
-如果 Phoenix 无法读取健康模型的审核结果，则改由决策账户选出实体，但仅限最严重的 30 个发现。
+如果 Phoenix 无法读取健康模型的审阅结果，则改由[决策提供商](guide:window.settingsProviders#decision-provider)选出实体，但仅限最严重的 30 个发现。
 
-没有审核时，该发现只会建议保留旧 ID 中每个词、只多出 `zb` 或数字之类词语的实体。如果有多个符合，或一个都不符合，智能体会询问你要使用哪个。
+如果两者都没有给出答案，该发现只会建议非常接近的实体，也就是保留旧 ID 中每个词、只多出 `zb` 之类的词或数字的实体。如果有多个符合，或一个都不符合，智能体会询问您要使用哪个。
 
 Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡片的字段不一定是实体 ID。
 
 ### YAML 修复 {{pro}} {#yaml-repairs}
 
-**{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。你批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
+**{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。您批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
 
 ## {{label:health.sectionControl}} {#control-paths}
 
-当[审阅](guide:topic.healthReview#automations)发现同一设备上的多个自动化相互抵消，或在同一时间相互重复时，就会出现这个发现。它会读取这些自动化驱动每个设备的方式：直接控制、通过场景或脚本，或者按区域、楼层、标签或设备。
+当[审阅](guide:topic.healthReview#automations)发现同一设备上的多个自动化相互抵消，或在同一时间相互重复时，就会出现这个发现。Phoenix 会追查每个自动化控制该设备的途径：直接控制、通过场景或脚本，或者按区域、楼层、标签或设备。
 
 例如，一个自动化在日落时开灯、另一个在日落时关同一盏灯，它们就属于冲突。一个时间开、另一个时间关属于正常。
 
-你自己从仪表盘或用语音运行的场景和脚本也会计入。如果某个自动化在不久后反复撤销它们，例如每隔几分钟或有人移动时，就属于冲突。在固定就寝时间关闭设备的自动化不算。
+您自己从仪表盘或用语音运行的场景和脚本也会计入。如果某个自动化在不久后反复抵消它们的效果，例如每隔几分钟或有人移动时，就属于冲突。在固定就寝时间关闭设备的自动化不算。
 
 在 {{label:health.evidenceDrivers}} 下，这个发现会列出涉及的自动化、场景和脚本。
 
@@ -61,26 +61,26 @@ Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡
 
 每个整理类发现都会写明修复它的那一项更改。
 
-如果设备没有区域，Home Assistant 的区域命令、卡片和语音请求就会遗漏它。智能体会把它移到其名称暗示的区域，或询问你要使用哪个区域。
+如果设备没有区域，Home Assistant 的区域命令、卡片和语音请求就会遗漏它。智能体会把它移到其名称暗示的区域，或询问您要使用哪个区域。
 
 如果设备没有任何实体（连已禁用的实体也没有），它在 Home Assistant 中就不起作用。这通常是移除或重新配对设备后留下的。Phoenix 会跳过集线器、带有子设备的设备，以及集成未在运行的设备。如果该设备的集成可以移除设备，请选择 **{{label:health.removeOne}}** 并批准请求。
 
-如果适用于该设备的护栏不是{{label:rules.modeAllow}}，请改为在 Home Assistant 中移除设备。没有实体的设备无法等待你的审批，因此护栏会拒绝移除。
+如果适用于该设备的护栏不是{{label:rules.modeAllow}}，请改为在 Home Assistant 中移除设备。没有实体的设备无法等待您的审批，因此护栏会拒绝移除。
 
 如果传感器有单位但没有设备类别，Home Assistant 就无法以其他单位显示它的数值。智能体会设置该单位允许的设备类别之一，不更改其他任何内容。
 
-你创建的辅助元素或脚本在同时满足以下所有条件时，算作未使用：
+您创建的辅助元素或脚本在同时满足以下所有条件时，算作未使用：
 
 - 创建已超过 30 天
 - Home Assistant 中没有任何东西引用它
-- Assist 不能使用它
+- 语音助手不能使用它
 - 在[{{label:health.setAutomationIdle}}](guide:window.settingsHealth#thresholds)设定的天数内没有变化或运行
 
 如果历史记录比这更短，Phoenix 会查看历史记录所及的全部范围，但至少需要一周的历史记录。
 
 要删除未使用的辅助元素或脚本，请选择 **{{label:health.removeOne}}** 并批准请求。如果 Home Assistant 之外有东西在用它，请改为选择 **{{label:health.ignore}}**。
 
-如果默认主题或默认深色主题已不存在，Home Assistant 会改用自带的主题。你批准后，**{{label:health.useDefaultTheme}}** 会把 Home Assistant 的主题设为默认主题，或清除深色主题设置。
+如果默认主题或默认深色主题已不存在，Home Assistant 会改用自带的主题。您批准后，**{{label:health.useDefaultTheme}}** 会把 Home Assistant 的主题设为默认主题，或清除深色主题设置。
 
 ## {{label:health.sectionAutomations}} {#automations}
 
@@ -90,21 +90,23 @@ Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡
 
 Home Assistant 只有在条件满足时才会把自动化标记为已触发。因此，如果触发器按日程运行（例如日落或固定时间），而条件每次都让自动化停下，这个自动化也是在等待。在日落时检查门是否开着的自动化就是一个例子。
 
-如果某个触发传感器不可用，自动化就无法运行，发现会指出这个传感器。
+如果某个触发传感器不可用，该触发器就无法触发，发现会指出这个传感器。
+
+如果某个自动化从未运行过，无论它的触发器是什么，Phoenix 都会在它创建超过 30 天后报告它。把 **{{label:health.setAutomationIdle}}** 设为 0 也不会停止这项报告。
 
 如果自动化失败是因为它运行的脚本失败，发现会指出该脚本，并链接到脚本自己的发现。请修复脚本，而不是自动化。在其中任一发现上选择 **{{label:health.toolAsk}}**，健康检查智能体都可以为该脚本提出修复。
 
 ## 无法启动的集成 {#integration-failed}
 
-Phoenix 会报告无法完成设置的集成。大多数会提供一个修复，在你批准后重新加载该集成。对于需要你重新登录的集成，发现会请你在 Home Assistant 中重新登录。
+Phoenix 会报告启动失败的集成。大多数会提供一个修复，在您批准后重新加载该集成。对于需要您重新登录的集成，发现会请您在 Home Assistant 中重新登录。
 
-如果 Home Assistant 找不到或无法读取集成的文件，重新加载无济于事。在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.reinstallIntegration}}** 会重新下载已安装的版本，但只适用于由 Marketplace 安装的集成。选择它并批准该修复。随后{{label:agentchat.title}}会提供一次重启。Home Assistant 重启时会加载重新安装的文件。
+如果 Home Assistant 找不到或无法读取集成的文件，重新加载无济于事。在 [Phoenix MCP Pro](guide:topic.pro) 中，**{{label:health.reinstallIntegration}}** 会重新下载已安装的版本，但只适用于由 Marketplace 安装的集成。选择它并批准该修复。随后 {{label:agentchat.title}} 会提出重启，Home Assistant 会在重启时加载重新安装的文件。
 
 ## 启动缓慢 {#slow-start}
 
 Home Assistant 启动时，会为每个集成的设置计时。如果某个集成自身的设置用了 20 秒或更久（不计等待其他集成的时间），Phoenix 会报告它。Phoenix 最多报告五个集成，最慢的在前；发现评为{{label:health.severityLow}}，达到 60 秒或更久则为{{label:health.severityMedium}}。
 
-发现会写明用时最长的集成条目。如果是自定义集成，还会写明该集成的版本。如果该集成记录了警告或错误，发现会包含这些日志，以便审查说明它为什么慢。
+发现会写明用时最长的集成条目。如果是自定义集成，还会写明该集成的版本。如果该集成记录了警告或错误，发现会包含这些日志，以便审阅说明它为什么慢。
 
 ## {{label:health.sectionDatabase}} {#database}
 
@@ -112,11 +114,11 @@ Home Assistant 启动时，会为每个集成的设置计时。如果某个集�
 
 在 Home Assistant 2026.12 或更高版本中，如果某个实体的历史记录占用 50 MB 或更多，且至少占数据库的 5%，Phoenix 还会给出大小方面的发现。大小发现评为{{label:health.severityLow}}，达到 20% 或更多则为{{label:health.severityMedium}}。
 
-要修复这两种发现，请让 Recorder 不再记录该实体。在 [Phoenix MCP Pro](guide:topic.pro) 中，你批准后，**{{label:health.stopRecording}}** 会把该实体加入 Recorder 的排除实体，Home Assistant 重启后便停止记录。
+要修复这两种发现，请让记录器不再记录该实体。在 [Phoenix MCP Pro](guide:topic.pro) 中，您批准后，**{{label:health.stopRecording}}** 会把该实体加入记录器的排除实体，Home Assistant 重启后便停止记录。
 
-Phoenix 还会在 Home Assistant 默认的 SQLite 数据库超过 1,000 MB 加上每个实体 2.5 MB 时报告它。该发现会显示 Recorder 保留多少天的历史记录。
+Phoenix 还会在 Home Assistant 默认的 SQLite 数据库超过 1,000 MB 加上每个实体 2.5 MB 时报告它。该发现会显示记录器保留多少天的历史记录。
 
-在 [Phoenix MCP Pro](guide:topic.pro) 中，你批准后，**{{label:health.shortenHistory}}** 会把它设回 10 天。只有当 YAML 设置的天数超过 Home Assistant 默认的 10 天时才会提供此修复。Home Assistant 重启后，会在第一次每晚清理时删除较早的历史记录。
+在 [Phoenix MCP Pro](guide:topic.pro) 中，您批准后，**{{label:health.shortenHistory}}** 会把它设回 10 天。只有当 YAML 设置的天数超过 Home Assistant 默认的 10 天时才会提供此修复。Home Assistant 重启后，会在第一次每晚清理时删除较早的历史记录。
 
 扫描请求时，Home Assistant 会测量每个实体占用的空间，并将这些大小保留一小时。如果这些大小没能及时得出，该次扫描没有大小方面的发现。这一小时内的下一次扫描会使用它们。
 
@@ -126,24 +128,24 @@ Phoenix 还会在 Home Assistant 默认的 SQLite 数据库超过 1,000 MB 加�
 
 Phoenix 会读取 Home Assistant 的备份设置和备份列表，包括网络共享或云端中的备份。
 
-如果备份过旧或没有备份，该发现会说明自动备份是尚未设置、已关闭还是已停止运行，以及该怎么做。当最新备份所在的位置无法访问时（例如网络驱动器离线），它也会告诉你。
+如果备份过旧或没有备份，该发现会说明自动备份是尚未设置、已关闭还是已停止运行，以及该怎么做。当最新备份所在的位置无法访问时（例如网络驱动器离线），它也会告诉您。
 
-如果所有备份都留在 Home Assistant 服务器上，另一个“低”级发现会建议将它们存放在其他位置。Phoenix 看不到在 Home Assistant 之外生成的备份，例如 NAS 或虚拟机快照。
+如果所有备份都留在 Home Assistant 服务器上，另一个“{{label:health.severityLow}}”级发现会建议将它们存放在其他位置。Phoenix 看不到在 Home Assistant 之外生成的备份，例如 NAS 或虚拟机快照。
 
 ## {{label:health.sectionSystem}} {#host}
 
 Phoenix 会读取 System Monitor 集成过去一周的长期统计。它检查内存使用率、处理器使用率、处理器温度，以及内存、处理器或磁盘拖慢工作的时长。
 
-System Monitor 的内存、处理器、负载、温度和压力传感器默认关闭，请打开它们以启用这些检查。没有这些统计时，Phoenix 只检查检查期间内存是否几乎已满。
+System Monitor 的内存、处理器、负载、温度和压力传感器默认关闭，请打开它们以启用这些检查。没有这些统计时，Phoenix 只查看健康检查期间内存是否几乎已满。
 
 Phoenix 对每个条件分别统计一周中的小时数。某个条件累计达到至少 24 小时就会报告，处理器过热则为 6 小时：
 
-- 内存几乎已满：使用率达到 90% 或更高，或内存让所有工作停顿至少一小时的 10%。如果 95% 或更高持续 24 小时，该发现的级别为{{label:health.severityHigh}}。
+- 内存几乎已满：使用率达到 90% 或更高，或内存在一小时内至少有 10% 的时间让所有工作停顿。如果 95% 或更高持续 24 小时，该发现的级别为{{label:health.severityHigh}}。
 - 处理器繁忙：使用率达到 90% 或更高、15 分钟负载达到核心数的两倍或更高，或处理器有一半时间让工作等待。
 - 处理器过热：80 °C 或更高，至少 6 小时。
-- 磁盘缓慢：磁盘让所有工作停顿至少一小时的 10%。
+- 磁盘缓慢：磁盘在一小时内至少有 10% 的时间让所有工作停顿。
 
-内存或处理器的发现还会列出检查时使用内存最多的应用。
+内存方面的发现会列出检查期间使用内存最多的应用。处理器繁忙的发现会列出使用处理器最多的应用。
 
 在 Home Assistant OS 上，如果系统磁盘是 eMMC 或 NVMe，Phoenix 还会检查它已用掉多少额定寿命。达到 80% 或更高时，该发现的级别为{{label:health.severityMedium}}；达到 100% 时为{{label:health.severityHigh}}。
 
@@ -159,20 +161,22 @@ System Monitor 监视的其他磁盘（例如 `/media` 或 `/share`）也会检�
 
 会充电再放电的电池没有虚线。以大幅阶梯方式报告的电池，只有在电量从不上升时才有虚线。
 
+相关：[发现的图表](guide:topic.healthCharts#battery)
+
 ## {{label:health.sectionProblems}} {#reported-problems}
 
-Phoenix 会报告正在检测到烟雾、一氧化碳、燃气、水、拆动、不安全情况或其他问题的传感器。它还会报告卡住的锁、已触发的报警面板、仍在鸣响的警报器，以及出错的扫地机或割草机。
+Phoenix 会报告正在检测到烟雾、一氧化碳、燃气、水、拆动、不安全情况或其他问题的传感器。它还会报告卡住的锁、已触发的警报控制面板、仍在鸣响的警报器，以及出错的扫地机或割草机。
 
 有些状态传感器（例如网络存储设备的安全状态）会列出自己的检查项。如果正在报告问题的传感器列出了未通过的检查项，发现会在 **{{label:health.evidenceFailingParts}}** 下显示它们。
 
-如果传感器报告的是不安全情况或其他问题，**{{label:health.sectionTodo}}** 会让你去设备自带的 App 或设置中查看，而不是去传感器附近查找。
+如果传感器报告的是不安全情况或其他问题，**{{label:health.sectionTodo}}** 会让您去设备自带的应用或设置中查看，而不是去传感器附近查找。
 
-如果锁、窗帘、阀门、报警面板、扫地机或割草机的一次变化超过一小时还没完成，就算作卡住。例如，它可能仍在打开、关闭、上锁、布防或返回底座。
+如果锁、卷帘、阀门、警报控制面板、扫地机或割草机的一次变化超过一小时还没完成，就算作卡住。例如，它可能仍在打开、关闭、上锁、布防或返回底座。
 
-每个发现都会根据 Home Assistant 的历史记录说明该状态持续了多久。对于 Recorder 不记录的实体，时间从它最近一次变化算起，而 Home Assistant 重启会重置这个时间。
+每个发现都会根据 Home Assistant 的历史记录说明该状态持续了多久。对于记录器不记录的实体，时间从它最近一次变化算起，而 Home Assistant 重启会重置这个时间。
 
 Phoenix 也会检查护栏隐藏的设备，但智能体看不到它们的发现。
 
-Phoenix 只在你开始扫描时检查这些状态，所以它不是报警系统。要在烟雾或漏水发生时立即得知，请使用自动化或警报。
+Phoenix 只在您开始扫描时检查这些状态，所以它不是警报系统。要在烟雾或漏水发生时立即得知，请使用自动化或警报。
 
 相关：[{{label:health.detailsTitle}}](guide:window.healthDetails#evidence)

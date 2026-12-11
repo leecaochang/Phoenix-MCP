@@ -3,7 +3,7 @@
 ---
 These endpoints run the {{label:settings.healthLabel}}. It scans the whole home without changing anything and ranks what is wrong. You or an agent can then fix what it finds, one approval at a time. Signing in, the error body, and request bodies work as described in [Admin API](guide:topic.adminApi).
 
-Every endpoint needs a Home Assistant administrator. While the {{label:settings.healthLabel}} is disabled, the grant, scan, `check`, `fix`, `fixes`, places, and translation endpoints answer `conflict` with `adminError.healthDisabled`. `DELETE` on the report does the same. If Phoenix hasn't set up the {{label:settings.healthLabel}}, all of these answer `service_unavailable` with `adminError.healthUnavailable`.
+Every endpoint needs a Home Assistant administrator. While the {{label:settings.healthLabel}} is disabled, the grant, scan, `check`, `fix`, `fixes`, `restart`, places, and translation endpoints answer `conflict` with `adminError.healthDisabled`. `DELETE` on the report does the same. If Phoenix hasn't set up the {{label:settings.healthLabel}}, all of these answer `service_unavailable` with `adminError.healthUnavailable`.
 
 While the {{label:settings.healthLabel}} is disabled, the report `GET` and the `series`, `notes`, ignores, verdicts, settings, and exclusions endpoints keep answering.
 
@@ -11,7 +11,7 @@ While the kill switch is on, these calls answer `503` with `service_unavailable`
 
 - `POST` on the grant, and extending it with `PATCH`
 - `POST` on the scan
-- `check`, `fix`, and `fixes`
+- `check`, `fix`, `fixes`, and `restart`
 - `POST` on the translation
 - `notes`, because an integration might fetch the notes from the internet
 
@@ -25,7 +25,7 @@ POST  /api/phoenix-mcp/admin/health/grant
 PATCH /api/phoenix-mcp/admin/health/grant
 ```
 
-Health access lets the Health agent read the whole home for one hour. It can change something only to fix a finding of the current scan, and every change waits for your approval.
+Health access lets the Health agent read the whole home, except what a guardrail hides, for one hour. It can change something only to fix a finding of the current scan, and every change waits for your approval.
 
 `POST` records your consent and starts your access, and a second `POST` replaces it. `PATCH` with `{"action": "extend"}` adds an hour, up to eight hours after your consent. `PATCH` with `{"action": "end"}` ends your access now. When your access ends, Phoenix cancels any of its requests still waiting for approval.
 
@@ -60,7 +60,7 @@ DELETE /api/phoenix-mcp/admin/health/report
 
 `GET` answers the last scan, which every administrator shares. It needs no Health access and works while the {{label:settings.healthLabel}} is disabled. `scan` includes the scan time and, in `coverage`, the result of each section. `summary` holds the model's text, and its `sent` field holds the scan data Phoenix sent the model.
 
-`failure` says why the newest scan didn't finish, with its `reason` and time, and stays until a scan finishes. `providers` counts the AI provider accounts that are set up. A scan needs at least one.
+`failure` says why the newest scan didn't finish, with its `reason` and time. It stays until a scan finishes or you clear the results. `providers` counts the AI provider accounts that are set up. A scan needs at least one.
 
 `DELETE` clears every scan result for all administrators: findings, summary, review, and verdicts. Ignored findings, exclusions, and settings stay, and Phoenix cancels any fixes waiting for approval. While a scan runs, it answers `conflict` with `adminError.healthScanRunning`.
 
@@ -68,11 +68,11 @@ Each finding has a `ref`, `section`, `severity` (`high`, `medium`, `low`), `prob
 
 `GET` answers the full text that Home Assistant shows now for a repair's `name` and `evidence.description`, and for a failed integration's `evidence.reason`. If you add `language`, such as `?language=de`, the text is in that language, or in English when Home Assistant has no translation.
 
-A repair also has `repair_actions`, the list of actions its text mentions. They look like entity IDs, such as `light.turn_on`, but they aren't entities.
+If a repair's text mentions actions, `repair_actions` lists them. They look like entity IDs, such as `light.turn_on`, but they aren't entities.
 
 After a Home Assistant restart, `GET` answers a repair's full English text kept at scan time until the integration raises the repair again.
 
-Agents and the AI model read the stored finding instead, which leaves out hidden entities, addresses, and paths, and shortens long text. If the stored name differs from `name`, `agent_name` holds the stored name.
+Agents and the AI model read a stored copy of this text instead. The copy leaves out hidden entities, addresses, and paths, and shortens long text. If the stored name differs from `name`, `agent_name` holds the stored name.
 
 Phoenix works out `ignored`, `new`, `fixable`, and `resolved` for you, where `resolved` lists findings that the last scan no longer found. Before the first scan, `GET` answers `"scan": null`.
 
@@ -84,11 +84,11 @@ A reviewed finding has `verdict` (`expected`, `real`, `unsure`), `verdict_by` (`
 
 Findings in the `control` section come from the model alone. `scan.control_review` holds that `model`, the number of entities it `judged`, and `sent`, what the model received. When no model could review them, `coverage.control` is `skipped` with `reason` `no_model` or `model_answer`.
 
-When the home has no Zigbee, Thread, Matter, or Z-Wave network to check, `coverage.radio` is `skipped` with `reason` `no_radio`. Reports from earlier scans say `no_zigbee` instead.
+When the home has no Zigbee, Thread, Matter, or Z-Wave network to check, `coverage.radio` is `skipped` with `reason` `no_radio`.
 
 `scan.language` is the language the model wrote in.
 
-If the review has been translated into the `language` you add, `translation` holds that translation. It has `model`, and `texts` with each original text and its translation. `total` is the number of texts sent, and `kept` the number whose translation kept every number, entity ID, and item name. The others show as written.
+If the review has been translated into the `language` you add, `translation` holds that translation. It has `model`, and `texts` with each original text and its translation. `total` is the number of texts sent, and `kept` is the number whose translation kept every number, entity ID, and item name. `texts` leaves the others out, so show the original text.
 
 ## Translation {#translate}
 
@@ -102,6 +102,7 @@ It answers `conflict` with:
 
 - `adminError.healthNoGrant` without Health access
 - `adminError.healthScanRunning` while a scan runs
+- `adminError.healthNoTextToTranslate` if the AI model wrote nothing for the last scan
 - `adminError.healthNoModel` without a model
 
 Before the first scan it answers `not_found` with `adminError.healthNothingToTranslate`. If the model fails, it answers `service_unavailable` with `adminError.healthTranslateFailed` and keeps nothing.
@@ -134,7 +135,13 @@ For any other finding, `notes` answers only its `ref`. Phoenix never stores the 
 
 `fix` answers `outcome` and the `approval_id` of the queued approval. `outcome` is `pending_approval` while the fix waits for approval. If the fix already waits, `fix` answers that approval's `approval_id` again instead of queuing a second one. The report lists the approval as the finding's `queued_approval`.
 
-If the fix needs choices, `fix` answers `conflict` with `adminError.healthFixNeedsAgent`. If a guardrail or the finding's current state refuses the fix, `fix` answers `conflict` with `adminError.healthFixRefused`.
+If Phoenix can't queue the fix, `fix` answers `conflict` with one of these keys:
+
+- `adminError.healthFixHidden`: a guardrail hides the finding's device or entity.
+- `adminError.healthFixNeedsAgent`: the finding has no fix, or its fix needs the Health agent, for example to make a choice.
+- `adminError.healthFixChanged`: Phoenix couldn't prepare the fix, perhaps because the problem changed since the scan. Run `check` on the finding.
+- `adminError.healthFixQueueFull`: your Health access already has as many requests waiting as it can hold. `message_params.max` gives that number.
+- `adminError.healthFixRefused`: something else refused the fix, such as another guardrail or the finding's current state.
 
 `fixes` takes `refs`: findings of one kind that share a fix, such as left-over entities or devices with one suggested area. It queues that fix in as few approvals as the batch limit allows. It answers `queued`, which lists each approval with its `outcome`, `approval_id`, and `count`.
 
@@ -142,7 +149,7 @@ If `refs` isn't a list of one or more refs, `fixes` answers `invalid_request` wi
 
 `restart` queues the restart that an approved fix left pending, for example after it reinstalled an integration. It needs your Health access. It answers `outcome` and `approval_id`.
 
-If a restart already waits, `restart` answers that restart's `approval_id` again instead of queuing a second one. If no restart is pending, `restart` answers `conflict` with `adminError.healthNoRestartPending`.
+If a restart already waits, `restart` answers that restart's `approval_id` again instead of queuing a second one. If no restart is pending, `restart` answers `conflict` with `adminError.healthNoRestartPending`. If Phoenix can't queue the restart, `restart` answers `conflict` with `adminError.healthFixQueueFull` or `adminError.healthFixRefused`, as `fix` does.
 
 ## Ignores {#ignores}
 
@@ -153,7 +160,9 @@ DELETE /api/phoenix-mcp/admin/health/ignores/{ref}
 
 `PUT` with `mode` set to `until_changed`, `seven_days`, or `always` hides a finding for every administrator. `DELETE` brings it back. Any other mode answers `invalid_request` with `adminError.healthIgnoreModeInvalid`.
 
-While an ignore is active, Phoenix refuses any fix queued for the finding, and both `fix` and `fixes` report `denied` as the `outcome`. After `DELETE`, Phoenix allows the fix again straight away. If the ignore ends on its own, Phoenix allows it again at the next scan or re-check.
+While an ignore is active, Phoenix refuses any fix for the finding. `fix` answers `conflict` with `adminError.healthFixRefused`, and `fixes` reports `denied` as the `outcome`.
+
+After `DELETE`, Phoenix allows the fix again straight away. If the ignore ends on its own, Phoenix allows the fix again after the next scan, or when you start Health access again.
 
 ## Verdicts {#verdicts}
 
@@ -162,7 +171,9 @@ PUT    /api/phoenix-mcp/admin/health/verdicts/{ref}
 DELETE /api/phoenix-mcp/admin/health/verdicts/{ref}
 ```
 
-`PUT` with `verdict` set to `expected` or `real` overrules the review for every administrator. The finding's `severity` goes back to the one the rules gave. `DELETE` removes the administrator's verdict, so the review's verdict applies again. Any other verdict answers `invalid_request` with `adminError.healthVerdictInvalid`. An unknown finding, or one about an entity a guardrail hides, answers `not_found`.
+`PUT` with `verdict` set to `expected` or `real` overrules the review for every administrator. The finding's `severity` goes back to the one the rules gave. Any other verdict answers `invalid_request` with `adminError.healthVerdictInvalid`. An unknown finding, or one about an entity a guardrail hides, answers `not_found`.
+
+`DELETE` removes the administrator's verdict, so the review's verdict applies again.
 
 ## Settings {#settings}
 
@@ -185,7 +196,7 @@ A `PUT` changes only the fields you send. A value outside its range, or of the w
 | `database_window_days` | 1 | 1 or 7 |
 | `sections` | Every section on except `outside` | `true` or `false` for each section name, and a name you leave out keeps its current switch |
 | `security_enabled` | `true` | `true` or `false` |
-| `instance_id` | empty | An AI account ID, or empty for the account {{label:shell.agentChat}} uses |
+| `instance_id` | empty | An AI provider account ID, or empty for the account {{label:shell.agentChat}} uses |
 | `model` | empty | A model of that account, or empty for the account's default |
 
 ## Exclusions {#exclusions}
@@ -206,13 +217,13 @@ POST /api/phoenix-mcp/admin/health/places
 
 `GET` lists each user's remembered public sign-in addresses in `users`, with `user_id`, `name`, and `places`. Each place has its `address` and when it was last `seen`. `learned` says whether the first scan has learned them yet.
 
-While the `outside` section is on, a place might also have `location`, with its `country` code, `network` owner, and `asn`.
+While the Security Checkup and the `outside` section are on, a place might also have `location`, with its `country` code, `network` owner, and `asn`.
 
 `POST` forgets places. Send `user_id` and `address` to forget one address, or `user_id` alone to forget all of that user's addresses. Send an empty body to forget every place and start learning again. `POST` answers with the updated list and the number of addresses removed in `forgotten`.
 
 An `address` without a `user_id` answers `invalid_request` with `adminError.healthPlacesInvalid`. Forgetting needs no approval, because it changes only Phoenix's own record.
 
-## Approval messages {#approval-messages}
+## Time left for approvals {#approval-messages}
 
 If less than 2 minutes of your Health access remain, approving a fix answers `conflict` with `adminError.approvalHealthEnding`, and Phoenix cancels the request without running it.
 

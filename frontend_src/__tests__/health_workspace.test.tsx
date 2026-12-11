@@ -64,7 +64,7 @@ vi.mock("../api", () => ({
 import { HealthProvider, useHealth } from "../shell/health";
 import { PanelDataContext } from "../shell/PanelData";
 import { workspaceEnabled, WORKSPACE_IDS } from "../shell/storage";
-import { HealthDetailsWindow, HealthScopeWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
+import { HealthDetailsWindow, HealthIgnoredWindow, HealthScopeWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
 import { takeHealthPrompt } from "../utils/health_bridge";
 import type { HealthFinding, HealthReport, HealthSeverity } from "../types";
 import { TableSettingsContext, TableSettingsStore } from "../ui/table/settings";
@@ -740,8 +740,8 @@ describe("Health workspace", () => {
     renderHealth();
     await waitFor(() => expect(rows()).toHaveLength(3));
     const row = (name: string) => rows().find((item) => within(item).queryByText(name));
-    expect(row("a1")).toHaveTextContent("Failed one time this week");
-    expect(row("a2")).toHaveTextContent("Failed three times this week");
+    expect(row("a1")).toHaveTextContent("One saved run from this week failed");
+    expect(row("a2")).toHaveTextContent("Three saved runs from this week failed");
     expect(row("s1")).toHaveTextContent("One failed sign-in since Home Assistant started");
   });
 
@@ -1073,7 +1073,66 @@ describe("Health workspace", () => {
     fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
     const details = area("Details");
     await waitFor(() => expect(part(details, "todo")).toHaveTextContent(
-      "This requires a manual change to Home Assistant's YAML configuration, which Phoenix can't make. Select Follow Up for step-by-step instructions."));
+      "This requires a manual change to Home Assistant's YAML configuration. Select Follow Up for step-by-step instructions."));
+  });
+
+  it.each([
+    ["signin_bans_off", "network_settings", /login attempt threshold/],
+    ["exposure_wide_proxies", "limit_proxies", /limit the trusted proxies/],
+    ["exposure_plain_http", "use_https", /Set up HTTPS/],
+    ["zigbee_backup_none", "zha_backup", /network backup from ZHA's settings/],
+  ])("gives %s a step that fixes it", async (problem, manual, step) => {
+    getHealthReport.mockResolvedValue(report([finding("s", { section: "exposure", problem, object_kind: "system", object_id: "x",
+      name: "Home Assistant", manual })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    await waitFor(() => expect(part(area("Details"), "todo")!.textContent).toMatch(step));
+  });
+
+  it("says the filters hide every finding rather than that there is none", async () => {
+    getHealthReport.mockResolvedValue(report([finding("m")]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    const findings = area("Findings");
+    fireEvent.change(within(findings).getByRole("combobox", { name: "Severity" }), { target: { value: "high" } });
+    await waitFor(() => expect(findings).toHaveTextContent("No findings match the filters."));
+    expect(findings).not.toHaveTextContent("No problems found.");
+    fireEvent.change(within(findings).getByRole("combobox", { name: "Severity" }), { target: { value: "" } });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+  });
+
+  it("shows everything the review was sent, the home's events included", async () => {
+    const full = report([finding("a")]);
+    full.scan!.triage = { by: "model", causes: [], sent: { now: "2026-11-22T08:00:00Z",
+      home_events: { log_events: [{ message: "bridge lost power" }] }, findings: [{ name: "Device a" }] } };
+    full.scan!.control_review = { model: "m", judged: 1, sent: { items: [{ id: "c1", name: "Hall light" }] } };
+    getHealthReport.mockResolvedValue(full);
+    renderHealth();
+    fireEvent.click(await screen.findByText("Sent to the AI Model"));
+    await waitFor(() => expect(area("Summary window")).toHaveTextContent("bridge lost power"));
+    expect(area("Summary window")).toHaveTextContent("Device a");
+    expect(area("Summary window")).toHaveTextContent("Hall light");
+  });
+
+  it("lists only findings still ignored in Ignored Findings", async () => {
+    getHealthReport.mockResolvedValue(report([
+      finding("kept", { ignored: true, ignore: { mode: "always", by: null, at: null, until: null } }),
+      finding("back", { ignored: false, ignore: { mode: "seven_days", by: null, at: null, until: "2026-11-01T00:00:00Z" } }),
+    ]));
+    render(<HealthProvider enabled active><HealthIgnoredWindow /></HealthProvider>);
+    expect(await screen.findByText("Device kept")).toBeInTheDocument();
+    expect(screen.queryByText("Device back")).toBeNull();
+  });
+
+  it("names the apps beside a busy processor by the processor they use", async () => {
+    const apps = [{ name: "Transcoder", memory_percent: 2, cpu_percent: 95 }];
+    getHealthReport.mockResolvedValue(report([finding("cpu", { section: "system", problem: "cpu_busy", object_kind: "system", object_id: "processor",
+      name: "Processor", params: { hours: 30 }, evidence: { heaviest_apps: apps }, manual: "reduce_cpu" })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    expect(await within(area("Details")).findByLabelText("Using the processor most now")).toHaveTextContent("Transcoder");
   });
 
   it("sorts findings by severity, then category, subject and finding", async () => {
@@ -1258,7 +1317,9 @@ describe("Health workspace", () => {
     const details = area("Details");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Backups"))!).getAllByRole("cell")[1]);
     await waitFor(() => expect(part(details, "todo")).toHaveTextContent(
-      "Automatic backups aren't set up. Set them up in Home Assistant's backup settings. To make a backup now, select Follow Up."));
+      "Automatic backups aren't set up. Set them up in Home Assistant's backup settings. To make a backup now, open Backups in Home Assistant."));
+    // The Health agent can't make a backup, so the step never points at it.
+    expect(part(details, "todo")).not.toHaveTextContent("Follow Up");
     expect(details).toHaveTextContent("Phoenix only sees backups that Home Assistant makes.");
     fireEvent.click(within(rows().find((r) => r.textContent?.includes("Backup storage"))!).getAllByRole("cell")[1]);
     await waitFor(() => expect(details).toHaveTextContent("New backups are saved only on the same server as Home Assistant"));

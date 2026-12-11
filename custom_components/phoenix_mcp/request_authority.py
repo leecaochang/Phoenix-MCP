@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from contextvars import ContextVar
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 import functools
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, TypeVar
@@ -42,6 +42,8 @@ class DispatchProgress:
 
     tracked: bool
     started: bool = False
+    # Entities this request already reported as refused by a guardrail: one event each.
+    rule_refusals: set[str] = field(default_factory=set)
 
 
 dispatch_progress: ContextVar[DispatchProgress | None] = ContextVar("phoenix_dispatch_progress", default=None)

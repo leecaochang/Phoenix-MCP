@@ -703,7 +703,7 @@ class TestScanZigbeeTopology:
         assert approval["diff"]["preview"]["routes"] is False
         assert approval["diff"]["preview"]["target_semantics"] == "dynamic_accessible_devices"
         assert approval["diff"]["preview"]["target_membership"] == "may_change"
-        assert "less responsive" in approval["diff"]["preview"]["warning"]
+        assert approval["diff"]["preview"]["warning_key"] == "reviewText.zigbee.scan"
 
     async def test_z2m_scan_is_transaction_correlated_and_scope_projected(
         self, hass, radio_env, broker
@@ -1429,8 +1429,8 @@ class TestReconfigureZigbeeDevice:
         [
             # Zigbee2MQTT's device/configure applies bindings and reporting again without reading
             # the endpoints; ZHA re-interviews the device first.
-            ("z2m_bulb", "zigbee_reconfigure.device.z2m", "Applies the device's bindings and reporting again"),
-            ("zha_bulb", "zigbee_reconfigure.device", "Re-interviews the device"),
+            ("z2m_bulb", "zigbee_reconfigure.device.z2m", "Zigbee2MQTT applies the device's bindings and reporting again"),
+            ("zha_bulb", "zigbee_reconfigure.device", "ZHA interviews the device again"),
         ],
     )
     async def test_the_approval_says_what_each_backend_does(
@@ -2648,7 +2648,7 @@ class TestRemoveZigbeeDevice:
         assert diff["kind"] == "system_action"
         assert "Remove Zigbee device" in diff["summary"]
         assert radio_env["z2m_bulb_eid"] in diff["preview"]["entities"]
-        assert "re-paired" in diff["preview"]["warning"]
+        assert diff["preview"]["warning_key"] == "reviewText.zigbee.remove"
 
         out = await async_execute_approved_tool("remove_zigbee_device", appr["args"], access_key, hass, data)
         assert out[1] == "allowed"

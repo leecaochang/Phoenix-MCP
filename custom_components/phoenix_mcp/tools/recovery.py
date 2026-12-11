@@ -11,9 +11,9 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.core import HomeAssistant
 
 from ..edition import EDITION, RECOVERY_ADAPTERS
-from ..config_recovery import ConfigurationRecoveryError, recovery_resolution
+from ..config_recovery import ConfigurationRecoveryError, recovery_resolution, restore_deletes
 from ..helpers import content_hash, log_internal_failure
-from ..catalog_text import diff_summary_fields as _summary
+from ..catalog_text import ReviewText, diff_summary_fields as _summary, review_fields, review_text
 from ..capability import effective_cap
 from ..policy_engine import filter_service_response
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary
@@ -118,16 +118,11 @@ def _restore_diff(record: dict[str, Any], side: str, current: dict[str, Any]) ->
     }
 
 
-def _restores_to_absent(snapshot: dict[str, Any], target: dict[str, Any]) -> bool:
-    """Whether restoring this registry snapshot deletes the dashboard that exists now."""
-    return snapshot.get("exists") is False and bool(target.get("exists"))
-
-
 async def _dashboard_registry_restore_diff(
     snapshot: dict[str, Any], target: dict[str, Any], hass: HomeAssistant,
 ) -> dict[str, Any]:
     """The review of a registry restore; one that deletes the dashboard says so, with its views."""
-    if not _restores_to_absent(snapshot, target):
+    if not restore_deletes(snapshot, target):
         return {
             "kind": "config_diff", **_summary("restore.dashboard_registry", label=snapshot["resource_id"]),
             "target": {"type": "dashboard", "id": snapshot["resource_id"]},
@@ -149,9 +144,11 @@ async def _dashboard_registry_restore_diff(
         "target": {"type": "dashboard", "id": snapshot["resource_id"], "label": label},
         "before": json.dumps(target, default=str),
         "preview": {
-            "warning": ("The selected snapshot is from before this dashboard existed, so restoring it deletes "
-                        "the dashboard with all its views and cards. Phoenix keeps a recovery copy of the "
-                        "layout first."),
+            # The agent reads these words in its receipt; Review shows the catalog's.
+            **review_fields(warning=ReviewText(
+                "The selected snapshot is from before this dashboard existed, so restoring it deletes "
+                "the dashboard with all its views and cards. Phoenix keeps a recovery copy of the "
+                "layout first.", review_text("delete.dashboard.beforeItExisted").key)),
             "views": views,
         },
     }
@@ -383,12 +380,13 @@ async def _tool_restore_blueprint_configuration(
             f"{_named_consumers(consumers, domain, access_key, hass)}. Home Assistant refuses to delete a blueprint in "
             "use, so nothing was changed. Remove or change those first."), "invalid_request", tool
     restored = await hass.async_add_executor_job(_blueprint_restored_text, domain, snapshot)
+    diff = {
+        "kind": "yaml_diff",
+        **_summary("restore.blueprint.delete" if restore_deletes(snapshot, target_snapshot) else "restore.blueprint", label=path),
+        "target": {"type": "blueprint", "id": f"{domain}/{path}", "label": path},
+        "before": current, "after": restored,
+    }
     if args.get("snapshot_digest") is None and args.get("target_fingerprint") is None:
-        diff = {
-            "kind": "yaml_diff", **_summary("restore.blueprint", label=path),
-            "target": {"type": "blueprint", "id": f"{domain}/{path}", "label": path},
-            "before": current, "after": restored,
-        }
         return _tool_success(json.dumps({
             "status": "needs_confirmation", "recovery_id": record["id"], "side": side,
             "snapshot_digest": digest, "target_fingerprint": fingerprint, "diff": diff,
@@ -401,9 +399,7 @@ async def _tool_restore_blueprint_configuration(
     blocked = await _gate(
         _blueprint_gate_cap(access_key, domain), access_key, hass, data, tool_name=tool, args=bound,
         request_id=request_id, client_ip=client_ip,
-        diff=lambda: {"kind": "yaml_diff", **_summary("restore.blueprint", label=path),
-                      "target": {"type": "blueprint", "id": f"{domain}/{path}", "label": path},
-                      "before": current, "after": restored},
+        diff=lambda: diff,
     )
     if blocked is not None:
         return blocked
@@ -534,7 +530,7 @@ async def _execute_restore_dashboard_registry(args, record, side, snapshot, acce
     check_request_authority()
     if target == snapshot:
         return _tool_success(json.dumps({"status": "verified", "already_applied": True})), "allowed", tool
-    if _restores_to_absent(snapshot, target):
+    if restore_deletes(snapshot, target):
         # Core deletes the stored layout with the row, so the layout gets its own recovery
         # copy first, as delete_dashboard does.
         return await capturing_layout_delete(

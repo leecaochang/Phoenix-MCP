@@ -63,7 +63,7 @@ Välj den här knappen för att öppna Phoenix MCP i din Home Assistant:
 
 Eller installera det själv.
 
-1. Gå till **Inställningar > Marknadsplatsen**, välj **Bläddra** och sök efter `Phoenix MCP`.
+1. Gå till **Inställningar > Marketplace**, välj **Bläddra** och sök efter `Phoenix MCP`.
 2. Öppna Phoenix MCP och välj **Installera**. Starta bara om Home Assistant om det ber dig.
 
 **Manuell installation**
@@ -73,9 +73,9 @@ Eller installera det själv.
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro är en andra utgåva som du lägger till i Marknadsplatsen från [dess GitHub-länk](https://github.com/leecaochang/Phoenix-MCP-Pro). Den lägger till det som Marknadsplatsen inte tillåter, till exempel att ändra din YAML-konfiguration, filer och ESPHome-enhetsfiler, samt fler reparationer i Hälsokontroll. Nycklar vars persona omfattar Pro-funktioner får dem på Bekräfta, och varje annan Pro-funktion börjar på Neka.
+Phoenix MCP Pro är en andra utgåva som du lägger till i Marketplace från [dess GitHub-länk](https://github.com/leecaochang/Phoenix-MCP-Pro). Den lägger till det som Marketplace inte tillåter, till exempel att ändra din YAML-konfiguration, filer och ESPHome-enhetsfiler, samt fler korrigeringar i Hälsokontroll. Nycklar vars persona omfattar Pro-funktioner får dem på Bekräfta, och varje annan Pro-funktion börjar på Neka.
 
-Pro ersätter den här utgåvan, och dina åtkomstnycklar och inställningar finns kvar. Sidan **Phoenix MCP Pro** i guiden förklarar hur du byter och hur du går tillbaka.
+Pro ersätter den här utgåvan. När du byter återkallas dina åtkomstnycklar, dina AI-leverantörskonton tas bort och vissa inställningar rensas. Skyddsräcken, andra inställningar, loggar och ändringshistorik finns kvar. Sidan **Phoenix MCP Pro** i guiden förklarar hur du byter och hur du går tillbaka.
 <!-- ha-marketplace:exclude-end -->
 
 ## Kom igång

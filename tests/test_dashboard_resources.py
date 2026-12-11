@@ -731,6 +731,16 @@ async def test_restoring_before_a_delete_recreates_it_once(lovelace):
     assert [i["url"] for i in await _items(lovelace)].count("/local/theme.css") == 1
 
 
+async def test_the_review_of_a_restore_says_when_it_removes_the_resource(lovelace):
+    key, data = _key(), _data()
+    created = _body(await _create(lovelace, data, key=key))
+    for side, summary in (("before", "diff.restore.dashboard_resource.delete"), ("source", "diff.restore.dashboard_resource")):
+        receipt = _body(await _tool_restore_configuration(
+            {"recovery_id": created["recovery_id"], "side": side}, key, lovelace, data))
+        assert receipt["diff"]["summary_key"] == summary
+        assert (receipt["diff"]["after"] is None) is (side == "before")
+
+
 async def test_a_restore_that_removes_a_resource_forgets_it(lovelace):
     key, data = _key(), _data()
     created = _body(await _create(lovelace, data, key=key))

@@ -158,7 +158,7 @@ describe("Agent Chat image attachments", () => {
     paste(textarea, ["a", "b", "c", "d", "e"].map((name) => file(`${name}.png`)));
     await screen.findByAltText("Attached image d.png");
     expect(prepareAttachment).toHaveBeenCalledTimes(4);
-    expect(screen.getByRole("alert")).toHaveTextContent("You can attach up to 4 images to one message.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Attach up to 4 images to one message.");
 
     fireEvent.click(screen.getByRole("button", { name: "Remove b.png" }));
     expect(screen.queryByAltText("Attached image b.png")).toBeNull();

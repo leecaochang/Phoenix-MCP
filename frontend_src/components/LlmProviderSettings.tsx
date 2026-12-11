@@ -7,7 +7,7 @@ import { useClickAway } from "../ui/useClickAway";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { cannotCallTools, effortLevelLabel, formatDateTime, modelLabel } from "../utils";
 import type { AgentCliInstance, AgentCliProviderType, GlobalSettings, ToolLoadingMode } from "../types";
-import { t } from "../i18n";
+import { t, tn } from "../i18n";
 import { SettingLabel, helpRow } from "../ui/SettingLabel";
 import { tPlain } from "../i18n/rich";
 import { ProviderAddForm } from "./ProviderAddForm";
@@ -115,12 +115,12 @@ function cardResultText(r: CardResult): string {
   if (r.kind === "failed") return r.message;
   if (r.kind === "refreshed") {
     return r.declared
-      ? t("settings.agentcliRefreshed", { models: r.models })
-      : t("settings.agentcliRefreshedNoCaps", { models: r.models });
+      ? tn("settings.agentcliRefreshed", r.models)
+      : tn("settings.agentcliRefreshedNoCaps", r.models);
   }
   // Four outcomes. The provider declining every question is not a finding about
   // the model, so it is reported first and on its own.
-  if (!r.answered) return t("settings.agentcliProbedUnanswered", { calls: r.calls });
+  if (!r.answered) return tn("settings.agentcliProbedUnanswered", r.calls);
   const found = r.levels?.length
     ? t("settings.agentcliProbedLevels", {
         levels: r.levels.map(effortLevelLabel).join(t("common.listSeparator")),
@@ -134,7 +134,7 @@ function cardResultText(r: CardResult): string {
   const vision = r.vision === "seen" ? t("settings.agentcliProbedVisionSeen")
     : r.vision === "unseen" ? t("settings.agentcliProbedVisionUnseen")
       : r.vision === "inconclusive" ? t("settings.agentcliProbedVisionInconclusive") : "";
-  return [t("settings.agentcliProbed", { calls: r.calls, found }), vision].filter(Boolean).join(t("common.sentenceSeparator"));
+  return [tn("settings.agentcliProbed", r.calls, { found }), vision].filter(Boolean).join(t("common.sentenceSeparator"));
 }
 
 function notifyChanged() {

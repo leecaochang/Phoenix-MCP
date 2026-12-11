@@ -132,6 +132,25 @@ async def test_native_approval_restores_saved_blueprint_and_dismisses_notificati
     assert len(runtime.config_recovery.records()) == 2
 
 
+async def test_the_review_of_an_unverified_create_says_approve_deletes_it(hass, runtime):
+    """The saved side of a create is absence, so approving the restore deletes what the create left."""
+    path = Path(hass.config.path("blueprints", "automation", *_REL.split("/")))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(UNEXPECTED, encoding="utf-8")
+    rid = await runtime.config_recovery.begin(
+        _RESOURCE, "create_blueprint", "former-agent", _blueprint_recovery_snapshot("automation", _REL, None),
+        expected=_blueprint_recovery_snapshot("automation", _REL, INTENDED))
+    await runtime.config_recovery.mark(rid, "unknown")
+    runtime.config_recovery.leave(rid)
+    await reconcile_configurations(hass, runtime)
+    approval = get_approval(runtime.store, runtime.config_recovery.get(rid)["approval_id"])
+    assert approval.args["_resolution"] == "restore"
+    assert approval.diff["summary_key"] == "diff.configuration_recovery.delete"
+    assert approval.diff["summary_params"] == {"label": _REL}
+    await _approve_approval(hass, request(), approval.id)
+    assert get_approval(runtime.store, approval.id).status == "approved" and not path.exists()
+
+
 async def test_reject_keeps_current_and_unblocks_using_native_endpoint(hass, runtime):
     rid, path = await interrupted(hass, runtime)
     await reconcile_configurations(hass, runtime)

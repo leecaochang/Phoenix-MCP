@@ -10,6 +10,7 @@ from homeassistant.config_entries import SOURCE_USER
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.file import WriteError
+from pytest_homeassistant.common import MockConfigEntry
 
 from tests.runtime_fixtures import settings_store
 
@@ -19,7 +20,7 @@ from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.recovery_storage import RecoveryStorage
 from custom_components.phoenix_mcp.tools.restore import _restore_access_key
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
-from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
+from custom_components.phoenix_mcp.access_key_store import AccessKeyStore, PermissionNode, PermissionTree, AccessKeyRecord
 from custom_components.phoenix_mcp.template_snapshots import template_snapshot
 from custom_components.phoenix_mcp.template_recovery import restore_template
 from custom_components.phoenix_mcp.tool_common import UncertainOutcome
@@ -485,6 +486,19 @@ async def test_real_template_settings_and_deleted_restore_from_history(hass):
     assert version.before["snapshot_type"] == "template_helper"
     result, outcome, _ = await async_restore_version(version, "admin", hass, runtime)
     assert outcome == "allowed", result
+
+
+@pytest.mark.parametrize("domain", ["template", "group"])
+async def test_the_review_of_a_removal_says_whether_changes_can_restore_it(hass, domain):
+    from custom_components.phoenix_mcp.tools.integrations import _build_diff_remove_integration
+
+    entry = await create_template(hass) if domain == "template" else MockConfigEntry(domain=domain, title="Group")
+    if domain != "template":
+        entry.add_to_hass(hass)
+    runtime = PhoenixData(store=await AccessKeyStore.async_create(hass), rate_limiter=MagicMock(), audit=MagicMock())
+    diff = await _build_diff_remove_integration({"entry_id": entry.entry_id}, _restore_access_key("admin"), hass, runtime)
+    assert ("Changes can restore the helper" in diff["preview"]["warning"]) is (domain == "template")
+    assert ("can't restore" in diff["preview"]["warning"]) is (domain != "template")
 
 
 async def test_invalid_template_settings_do_not_create_recovery_barrier(hass):

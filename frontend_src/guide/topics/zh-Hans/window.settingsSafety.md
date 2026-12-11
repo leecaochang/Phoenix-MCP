@@ -5,9 +5,9 @@
 
 ## {{label:settings.killSwitchCard}} {#kill-switch}
 
-**{{label:settings.killSwitchDisableLabel}}** 会立即切断 AI 通过 Phoenix 接触你家的所有途径，无需确认。关闭它以恢复访问。无需重启。
+**{{label:settings.killSwitchDisableLabel}}** 会立即切断 AI 通过 Phoenix 接触您家的所有途径，无需确认。关闭它即可恢复访问。无需重启。
 
-开启时，工具栏上的警告按钮会引导你回到此开关。
+开启时，工具栏上的警告按钮会引导您回到此开关。
 
 相关：[紧急停止开关会停止什么](guide:topic.killSwitch)
 
@@ -19,17 +19,19 @@
 
 ### {{label:settings.wipeCoreLabel}} {#wipe-core}
 
-删除所有访问密钥、待处理审批和实体提示，并把所有设置重置为默认值。这还会关闭紧急停止开关。
+删除所有访问密钥、待处理审批和实体提示，并把所有设置重置为默认值。此选项默认开启。它还会关闭紧急停止开关。
 
 它还会删除审计日志、{{label:conversations.title}}、变更历史、路由统计和速率限制计数。它还会移除 Phoenix 创建的语音助手，除非它是 Home Assistant 唯一的助手。{{label:agentchat.title}}对话也会被删除，但仅限此浏览器。
 
-它会让每个通过 OAuth 使用 Phoenix 的应用退出登录，停止正在运行的健康检查扫描，并清空{{label:attention.title}}。健康检查会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。每小时决策请求上限的计数会重置，智能体限时调高的日志级别会立即恢复。
+它会让每个通过 OAuth 使用 Phoenix 的应用退出登录，停止正在运行的{{label:settings.healthLabel}}扫描，并清除{{label:attention.title}}中已中断的智能体操作。结果未知的日历更改仍会列在那里。
+
+{{label:settings.healthLabel}}会失去它的设置、结果、排除项、已忽略的发现和{{label:health.placesTitle}}。每小时决策请求上限的计数会重置，智能体限时调高的日志级别也会立即恢复为原先的级别。
 
 它会保留安全副本、日历更改记录、仪表盘资源记录，以及安全检查下载的位置数据。要移除它们，请参阅[完全移除 Phoenix](guide:topic.security#removing)。
 
 ### {{label:settings.wipeProvidersLabel}} {#wipe-providers}
 
-删除所有 AI 和决策提供商账户及其密钥。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和命令路由会失去账户，{{label:settings.aiDecisionsHeading}}也会禁用。Phoenix 还会移除它创建的语音助手，除非它是 Home Assistant 唯一的助手。
+删除所有 AI 和决策提供商账户及其密钥。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和命令路由会失去账户，{{label:settings.aiDecisionsHeading}}也会禁用。Phoenix 还会移除它创建的语音助手，除非它是 Home Assistant 唯一的助手。此选项默认开启。
 
 ### {{label:settings.wipeRulesLabel}} {#wipe-rules}
 

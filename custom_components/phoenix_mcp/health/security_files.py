@@ -78,6 +78,9 @@ class FileSecrets:
     # The same lines as written, value included, for the administrator's panel only.
     key_lines: list[str] = field(default_factory=list)
     url_lines: list[str] = field(default_factory=list)
+    # How many there are in all, since a scan keeps only the first MAX_SPOTS of each list.
+    key_total: int = 0
+    url_total: int = 0
 
 
 @dataclass
@@ -200,6 +203,7 @@ def scan_config_files(config_dir: str) -> ConfigFiles:
             spots = FileSecrets(os.path.relpath(path, config_dir))
             found.monitor = _scan_text(text, spots) or found.monitor
             if spots.keys or spots.urls:
+                spots.key_total, spots.url_total = len(spots.keys), len(spots.urls)
                 spots.keys, spots.urls = spots.keys[:MAX_SPOTS], spots.urls[:MAX_SPOTS]
                 spots.key_lines, spots.url_lines = spots.key_lines[:MAX_SPOTS], spots.url_lines[:MAX_SPOTS]
                 found.secrets.append(spots)

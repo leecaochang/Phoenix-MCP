@@ -63,7 +63,7 @@ def _camera_module():
     return importlib.import_module("homeassistant.components.camera")
 
 
-async def _camera(hass, entity_id: str = "camera.front_door", content: bytes = b"jpeg-bytes",
+async def _camera(hass, entity_id: str = "camera.front_door", content: bytes = b"\xff\xd8jpeg-bytes",
                   content_type: str = "image/jpeg", delay: float = 0):
     """A real camera entity in Core's camera component; each snapshot request is counted."""
 

@@ -24,14 +24,18 @@ from .approval_targets import bind_targets, bound_preview, targets_bound
 from .approvals import (
     async_create_pending_approval, create_approval_notification, fire_approval_requested_event,
 )
-from .catalog_text import diff_summary_fields
+from .catalog_text import diff_summary_fields, review_text
 from .const import (
     APPROVAL_TARGETS_KEY, DOMAIN, RULE_ALLOW, RULE_APPROVED_EXECUTOR, RULE_CONFIRM, RULE_CONFIRM_CAP,
     RULE_HIDE, RULE_READ_ONLY, RULE_STRICTNESS, SCRIPT_ENTITY_SERVICES,
 )
-from .policy_engine import group_member_ids
+from .household_authority import household_admin_access
+from .policy_engine import (
+    assist_expose_check, ConfigEntryRegistryContext, devices_only_rules_refuse, entities_only_rules_refuse,
+    group_member_ids,
+)
 from .redaction import redact_inaccessible_entity_ids_in_text
-from .request_authority import check_request_authority
+from .request_authority import check_request_authority, dispatch_progress
 from .rules import EffectiveRule, GlobalRules, rules_of
 from .service_targets import todo_removal_review
 from .stored_steps import (
@@ -158,6 +162,7 @@ async def authored_guardrails(
     if added := sorted(after.entities.keys() - before.entities.keys()):
         verdict = evaluate_service_call(hass, access_key, added)
         if verdict.blocked:
+            fire_rule_blocked_event(hass, access_key, verdict.blocked)
             reasons = " ".join(dict.fromkeys(reason for _entity, _rule, reason in verdict.blocked))
             return f"This change calls entities the owner's guardrails do not allow. {reasons}", []
         held.extend(verdict.confirm)
@@ -178,6 +183,7 @@ def item_guardrail(hass: HomeAssistant, access_key: AccessKeyRecord, entity_id: 
         return None, []
     verdict = evaluate_service_entities(hass, access_key, [entity_id])
     if verdict.blocked:
+        fire_rule_blocked_event(hass, access_key, verdict.blocked)
         return f"The owner's guardrails do not allow changes to this item. {verdict.blocked[0][2]}", []
     return None, list(verdict.confirm)
 
@@ -340,7 +346,7 @@ class RegistryDecision:
 
     @property
     def admin_reason(self) -> str:
-        """``reason`` for an approval diff, naming every entity."""
+        """The reason an approval diff shows: every entity named, with its catalog key where it has one."""
         return self.reason if self.raw_reason is None else self.raw_reason
 
     @property
@@ -363,7 +369,8 @@ def evaluate_registry_action(
         # No rule anywhere: nothing to look up, and nothing a fingerprint must pin.
         return RegistryDecision(decision="allow", rule=f"rule:{RULE_ALLOW}", reason=f"{registry_domain} {action} is allowed.",
                                 effective_rule={"action": f"{registry_domain}.{action}", "rule": RULE_ALLOW,
-                                                "level": None, "key": None, "fingerprint": None})
+                                                "level": None, "key": None, "fingerprint": None},
+                                raw_reason=review_text("guardrail.allowed"))
     hass = data.hass
     if hass is None:
         raise RuntimeError("guardrails cannot be judged without Home Assistant")
@@ -383,9 +390,11 @@ def evaluate_registry_action(
         return RegistryDecision(
             decision="confirm", rule=f"rule:{RULE_CONFIRM}",
             reason=redact_inaccessible_entity_ids_in_text(reason, access_key, hass),
-            effective_rule=effective, profile_fingerprint=fingerprint, raw_reason=reason)
+            effective_rule=effective, profile_fingerprint=fingerprint,
+            raw_reason=review_text("guardrail.confirm.entity", entity=entity_id))
     return RegistryDecision(decision="allow", rule=f"rule:{RULE_ALLOW}", reason=f"{registry_domain} {action} is allowed.",
-                            effective_rule=effective, profile_fingerprint=fingerprint)
+                            effective_rule=effective, profile_fingerprint=fingerprint,
+                            raw_reason=review_text("guardrail.allowed"))
 
 
 def build_rules_service_diff(
@@ -516,8 +525,16 @@ async def async_create_rule_approval(
 
 
 def fire_rule_blocked_event(hass: HomeAssistant, access_key: AccessKeyRecord, blocked: list[tuple[str, str, str]]) -> None:
-    """Fire phoenix_mcp_rule_blocked for each entity a rule refused, for automations to follow."""
+    """Fire phoenix_mcp_rule_blocked for each entity a rule refused, for automations to follow.
+
+    One event per entity and request, however many steps of the request met the refusal.
+    """
+    progress = dispatch_progress.get()
+    reported = progress.rule_refusals if progress is not None else set()
     for entity_id, rule, _reason in blocked:
+        if entity_id in reported:
+            continue
+        reported.add(entity_id)
         hass.bus.async_fire(f"{DOMAIN}_rule_blocked", {
             "access_key_id": access_key.id,
             "access_key_name": access_key.name,
@@ -525,3 +542,39 @@ def fire_rule_blocked_event(hass: HomeAssistant, access_key: AccessKeyRecord, bl
             "rule_applied": rule,
             "timestamp": dt_util.utcnow().isoformat(),
         })
+
+
+def report_refused_entities(hass: HomeAssistant, access_key: AccessKeyRecord, entity_ids: Iterable[str]) -> None:
+    """Fire the event for each of these entities that only its own Hide or Read-only rule refused.
+
+    Resolution drops such an entity before the gate sees it. The event is the owner's: the answer to
+    the agent stays what it is for an entity that does not exist.
+    """
+    rules = _rules(hass)
+    fire_rule_blocked_event(hass, access_key, [
+        _refusal(entity_id, rules.effective(hass, entity_id))
+        for entity_id in entities_only_rules_refuse(entity_ids, access_key, hass)])
+
+
+def report_refused_devices(hass: HomeAssistant, access_key: AccessKeyRecord, device_ids: Iterable[str]) -> None:
+    """The same for a write to whole devices: their held entities, or the device when it has none."""
+    entities, bare = devices_only_rules_refuse(device_ids, access_key, hass)
+    report_refused_entities(hass, access_key, entities)
+    fire_rule_blocked_event(hass, access_key, [(device_id, "rule:unresolved_device", "") for device_id in bare])
+
+
+def report_refused_members(
+    hass: HomeAssistant, access_key: AccessKeyRecord, entity_ids: Iterable[str], device_ids: Iterable[str],
+) -> None:
+    """The same for a write that needs everything in an area, a label or an integration."""
+    report_refused_entities(hass, access_key, entity_ids)
+    report_refused_devices(hass, access_key, device_ids)
+
+
+def report_refused_entry(hass: HomeAssistant, access_key: AccessKeyRecord, context: ConfigEntryRegistryContext) -> None:
+    """The same for a write to an integration: what it owns, or the entry when it owns nothing and its own rule holds it."""
+    report_refused_members(hass, access_key, context.entity_ids, context.device_ids)
+    if (not context.entity_ids and not context.device_ids and access_key.pass_through
+            and household_admin_access() and assist_expose_check(access_key, hass) is None
+            and _rules(hass).effective_for_integration(context.entry.domain).mode in (RULE_HIDE, RULE_READ_ONLY)):
+        fire_rule_blocked_event(hass, access_key, [(context.entry.entry_id, "rule:unresolved_config_entry", "")])

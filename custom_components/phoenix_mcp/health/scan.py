@@ -162,13 +162,20 @@ def _audit_reads(ctx: ScanContext, method: str, request_id: str, coverage: dict[
 
 
 async def _offer_edition_repairs(hass: HomeAssistant, data: Any, findings: list[Finding]) -> None:
-    """Let the edition give the findings it can repair a fix; a fixer that fails leaves them manual."""
+    """Let the edition give the findings it can repair a fix; a fixer that fails leaves them manual.
+
+    The step by hand a fix replaces stays beside it, for an edition that cannot run that fix.
+    """
+    steps = [finding.manual for finding in findings]
     for fixer in HEALTH_FINDING_FIXERS:
         try:
             async with asyncio.timeout(SECTION_SECONDS):
                 await fixer(hass, data, findings)
         except Exception:  # the scan stands without the offer
             _LOGGER.exception("Health repair offer %s failed", getattr(fixer, "__name__", fixer))
+    for finding, step in zip(findings, steps, strict=True):
+        if finding.fix is not None and finding.manual is None and step is not None:
+            finding.fix = {**finding.fix, "manual": step}
 
 
 async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
@@ -216,7 +223,8 @@ async def run_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey,
         if seen_before is not None:
             ctx.shared[SEEN_KEY] = seen_before
     if not cancelled:
-        findings.extend(await sections.prohibited(ctx))
+        findings.extend(finding for finding in await sections.prohibited(ctx)
+                        if section_on(store.settings, finding.section))
         if progress["sections"].get("updates") == "done":
             try:
                 async with asyncio.timeout(SECTION_SECONDS):
@@ -292,6 +300,7 @@ async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, sec
             # The model found these; checking again asks only whether the automations still share the device.
             found_refs = frozenset(Finding("control", problem, "medium", "entity", candidate["entity_id"], "").seal().ref
                                    for candidate in await control_map(ctx) for problem in CONTROL_PROBLEMS.values())
+            _audit_reads(ctx, "health/check", generate_request_id(), {section: ctx.cover(section).to_dict()}, len(found_refs))
         else:
             found = await (getattr(sections, section)(ctx, _caller(ctx, section)) if section in _CALLING_SECTIONS
                            else getattr(sections, section)(ctx))

@@ -13,12 +13,17 @@ import warnings
 
 import pytest
 
+from custom_components.phoenix_mcp.edition import EDITION
+from custom_components.phoenix_mcp.edition_types import HAND_WRITTEN_REFUSED
+
 from . import tool_reader_stamp as stamper
 
 
 def test_reader_copy_matches_the_agent_text_it_was_written_from() -> None:
     """Any drift fails with the module's own report, naming the tool and parameter."""
     agent = stamper.agent_texts()
+    if EDITION.hand_written_text:  # the copy serves both editions, so it is stamped from the core's sentence
+        agent = {key: value.replace(EDITION.hand_written_text, HAND_WRITTEN_REFUSED) for key, value in agent.items()}
     text = stamper.report(stamper.audit(agent, stamper.reader_copy(), stamper.load_baseline()), agent)
     if text:
         pytest.fail(text)

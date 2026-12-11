@@ -26,7 +26,7 @@
 import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { currentHass } from "../api";
 import { loadLovelaceResources } from "../utils/card_harvest";
-import { t, tn } from "../i18n";
+import { labelPrefix, t, tn } from "../i18n";
 import { DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { helpRow } from "../ui/SettingLabel";
@@ -439,7 +439,7 @@ function CardErrorPanel({ errors }: { errors: { label: string; message: string }
       <div className="dash-preview-error-body">
         <p className="dash-preview-error-head">{tn("changes.previewErrorHead", errors.length)}</p>
         <ul className="dash-preview-error-list">
-          {errors.map((e, i) => <li key={i}><code>{e.label}</code>: <span className="dash-preview-error-msg">{e.message}</span></li>)}
+          {errors.map((e, i) => <li key={i}><code>{e.label}</code>{labelPrefix()}<span className="dash-preview-error-msg">{e.message}</span></li>)}
         </ul>
       </div>
     </CopyBox>

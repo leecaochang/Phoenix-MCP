@@ -10,6 +10,7 @@ from datetime import datetime
 from typing import Any
 
 from ..time_text import parse_datetime
+from .fixes import FIX_KINDS, manual_step
 from .language import scan_language
 from .store import HealthStore
 from .triage import effective
@@ -52,7 +53,10 @@ def build_report(store: HealthStore, now: datetime) -> dict[str, Any]:
         if ignore is not None:
             row["ignore"] = {key: ignore.get(key) for key in ("mode", "by", "at", "until")}
         row["new"] = previous is not None and item.get("section") in both and item.get("ref") not in before
-        row["fixable"] = bool(item.get("fix")) and not item.get("agent_hidden")
+        if isinstance(row.get("fix"), dict) and row["fix"].get("kind") not in FIX_KINDS:
+            # A repair the edition that scanned had and this one does not.
+            row["fix"], row["manual"] = None, manual_step(item)
+        row["fixable"] = bool(row.get("fix")) and not item.get("agent_hidden")
         override = store.verdicts.get(str(item.get("ref")))
         verdict, severity = effective(item, override)
         row["severity"] = severity

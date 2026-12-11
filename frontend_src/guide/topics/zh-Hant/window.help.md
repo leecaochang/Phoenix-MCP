@@ -5,12 +5,12 @@
 
 在展開的下拉清單中，它會說明指標下方的選項。如果選項名稱已說明一切（例如模型或存取金鑰），則會說明該清單的用途。
 
-指向{{label:help.title}}視窗本身會保留其文字，方便你閱讀。需要超過一行時，請從 **{{label:shell.help}}** 選單開啟指南。
+指向{{label:help.title}}視窗本身會保留其文字，方便您閱讀。需要超過一行時，請從 **{{label:shell.help}}** 選單開啟指南。
 
 ## 顯示和隱藏{{label:help.title}} {#showing}
 
 **{{label:shell.help}}** 選單中的 **{{label:help.title}}** 會在每個工作區顯示或隱藏它。它預設為開啟。
 
-在一個工作區中停用{{label:help.title}}，只會在那裡隱藏它。再次在 **{{label:shell.help}}** 選單中選擇它，它就會重新套用於每個工作區。
+在一個工作區中關閉{{label:help.title}}，只會在那裡隱藏它。若要在每個工作區重新顯示它，請前往該工作區，並在 **{{label:shell.help}}** 選單中選擇 **{{label:help.title}}**。
 
 {{label:help.title}}在手機上無法使用。

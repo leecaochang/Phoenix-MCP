@@ -18,7 +18,7 @@ import { DisplayModeContext } from "../ui/ActionButton";
 import { WorkspaceController, layoutMembers } from "./dock/controller";
 import { useAreaKeys } from "./areaFocus";
 import { WorkspaceDock } from "./dock/WorkspaceDock";
-import { usePanelData } from "./PanelData";
+import { openedByLink, usePanelData } from "./PanelData";
 import { PhoneStack, closedPhoneWindows, phoneDefaults } from "./PhoneStack";
 import { withMember, type PhoneLayout } from "./phoneLayout";
 import { DEFAULT_HELP, DEFAULT_TOOLBAR, helpOpen, readRecord, withHelpIn, workspaceEnabled, writeRecord, WORKSPACE_IDS, type Env, type GuideState, GUIDE_CLOSED, type HelpPrefs, type ShellRecord, type ToolbarState, type WelcomeStep, type WorkspaceId } from "./storage";
@@ -175,7 +175,8 @@ export function Shell() {
   // other environment's record; and a Home Assistant record adopted later has its own. Each
   // record that arrives decides it until the user moves to another workspace, or until the
   // panel is resized into the other layout: that swaps the record but keeps the workspace.
-  const startWorkspace = useRef<WorkspaceId | null>(d.workspace);
+  // A link that opened the panel decides it outright.
+  const startWorkspace = useRef<WorkspaceId | null>(openedByLink() ? null : d.workspace);
   const startEnv = useRef<Env | null>(null);
   useEffect(() => { if (measured && startEnv.current === null) startEnv.current = env; }, [measured, env]);
   useEffect(() => {

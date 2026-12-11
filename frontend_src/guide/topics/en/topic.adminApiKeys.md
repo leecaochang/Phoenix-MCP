@@ -61,7 +61,7 @@ Most endpoints answer with the key's record. It never contains the key itself.
 | `oauth_enabled` | boolean | Whether apps can sign in with OAuth to use this key. See [OAuth sign-in](guide:#oauth). |
 | `permissions` | object | The permission tree, as in [Permissions](guide:#permissions). |
 | `presets` | array | Saved presets, as in [Presets](guide:#presets). |
-| `active_preset_id` | string or null | The preset the key matches. |
+| `active_preset_id` | string or null | The active preset, which stays active when the key's settings change. |
 | `cap_*` | string | One field per capability: `deny`, `allow`, or `confirm`. |
 
 ### Capability fields {#capability-fields}
@@ -201,7 +201,7 @@ Renaming a key changes the display name of its sensors and device in Home Assist
 | 400 | `invalid_request` | `adminError.notesInvalidCharacters` | `notes` contains a refused character. |
 | 400 | `invalid_request` | `adminError.capabilityModeInvalid` | A `cap_*` value isn't `deny`, `allow`, or `confirm`. `message_params` names the `capability`. |
 | 400 | `invalid_request` | `adminError.capabilityConfirmUnsupported` | `confirm` on a capability that doesn't accept it. `message_params` names the `capability`. |
-| 400 | `invalid_request` | `adminError.capabilityAllowUnsupported` | `allow` on `cap_dashboard_resources`, which always needs approval. `message_params` names the `capability`. |
+| 400 | `invalid_request` | `adminError.capabilityAllowUnsupported` | `allow` on `cap_dashboard_resources` or Pro's `cap_core_config`, which always need approval. `message_params` names the `capability`. |
 | 404 | `not_found` | `adminError.accessKeyNotFound` | No active key has this ID. |
 
 ### Revoke a key {#key-revoke}
@@ -209,7 +209,7 @@ Renaming a key changes the display name of its sensors and device in Home Assist
 `DELETE /access-keys/{id}` revokes the key straight away and moves it to the archive. The response is `204` with no body. Phoenix also:
 
 - Unlinks the key from {{label:settings.assistCard}}, {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and {{label:settings.aiDecisionsHeading}}.
-- Removes any Assist pipeline and any {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or {{label:settings.aiDecisionsHeading}} entity that Phoenix created for the key.
+- Removes any Assist pipeline and any {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or {{label:settings.aiDecisionsHeading}} entity that Phoenix created for the key. A pipeline that is Home Assistant's only one stays.
 - Cancels the key's queued approvals.
 - Drops its rate-limit state and request counters, and removes its sensors.
 - Ends every OAuth sign-in of the key.
@@ -236,14 +236,16 @@ Related: [{{label:accessKeys.rotate}}](guide:window.accessKeys#rotate)
 | `access_key_id` | string | |
 | `access_key_name` | string | |
 | `request_count` | integer | Requests since the restart. |
-| `denied_count` | integer | Denied requests since the restart. |
+| `denied_count` | integer | Requests since the restart with outcome `denied` or `not_found`. |
 | `rate_limit_hits` | integer | Requests refused by the rate limit since the restart. |
 | `last_used_at` | string or null | |
 | `status` | string | `active` or `expired`. |
 
 ### Key tools {#key-tools}
 
-`GET /access-keys/{id}/tools` lists the tools Phoenix offers an agent using this key. It's the same list the key's MCP clients get from `tools/list`, built from the key's persona, capabilities, and whether it can control any entity. {{label:agentchat.title}} leaves out the date tool, because it already gives the model the date and time with each message.
+`GET /access-keys/{id}/tools` lists the tools Phoenix offers an agent using this key. It's the same list the key's MCP clients get from `tools/list`. It depends on the key's persona and capabilities, on whether the key can control any entity, and on whether ESPHome is available. If `announce_all_tools` is on, it lists every tool.
+
+{{label:agentchat.title}} leaves out the date tool, because it already gives the model the date and time with each message.
 
 | Field | Type | Notes |
 |---|---|---|
@@ -304,11 +306,12 @@ POST   /api/phoenix-mcp/admin/oauth/requests/{request_id}/deny
 |---|---|---|---|
 | 503 | `service_unavailable` | `adminError.oauthKillSwitch` | The kill switch is on. Reading sign-in status, denying a request, closing a sign-in period, and removing a sign-in still work. |
 | 404 | `not_found` | `adminError.oauthRequestExpired` | The request ended, was answered, or never existed. |
-| 404 | `oauth_busy` | `adminError.oauthBusy` | `GET` only: the app's address already had too many requests waiting, so Phoenix didn't add this one. Phoenix told the app nothing. |
+| 404 | `oauth_busy` | `adminError.oauthBusy` | `GET` only: too many requests from the same IP address were already waiting, so Phoenix didn't add this one and told the app nothing. |
 | 400 | `invalid_request` | `adminError.oauthClientNotVerified` | Approving a request whose app wasn't verified. |
 | 400 | `invalid_request` | `adminError.oauthKeyNotEligible` | The key is missing or inactive, has OAuth off, or has no open sign-in period. |
 | 409 | `conflict` | `adminError.oauthSignInLimit` | The key already has `max` sign-ins. |
-| 400 | `invalid_request` | `adminError.oauthNotEnabled` | Opening a sign-in period on an inactive key or one with OAuth off. |
+| 400 | `invalid_request` | `adminError.accessKeyInactive` | Opening a sign-in period on a key that has expired. |
+| 400 | `invalid_request` | `adminError.oauthNotEnabled` | Opening a sign-in period on a key with OAuth off. |
 | 400 | `invalid_request` | `adminError.oauthNoHttps` | Opening a sign-in period while Home Assistant has no HTTPS address. |
 | 404 | `not_found` | `adminError.oauthSignInNotFound` | No sign-in of this key has this ID. |
 | 503 | `service_unavailable` | `adminError.oauthSaveFailed` | The sign-in could not be removed. |
@@ -419,7 +422,7 @@ Every preset endpoint can also answer:
 
 | Field | Type | Notes |
 |---|---|---|
-| `confirm_pass_through` | boolean | Optional. Must be `true` when the preset turns pass-through on for a key that has it off. |
+| `confirm_pass_through` | boolean | Optional. Must be `true` when the preset enables pass-through for a key that has it off. |
 
 Before switching to a different preset, Phoenix saves the key's current settings into the active one. Applying the active preset again puts the key back to that preset's saved state.
 
@@ -427,7 +430,7 @@ Applying sets the persona, pass-through, Assist exposure, tool announcement, inl
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
-| 400 | `invalid_request` | `adminError.presetPassThroughConfirmationRequired` | The preset turns pass-through on and the body lacks `confirm_pass_through: true`. |
+| 400 | `invalid_request` | `adminError.presetPassThroughConfirmationRequired` | The preset enables pass-through and the body lacks `confirm_pass_through: true`. |
 | 400 | `invalid_request` | `adminError.unknownFields` | The body has fields the endpoint doesn't accept. `message_params` lists them as `fields`. |
 | 404 | `not_found` | `adminError.presetNotFound` | The key has no preset with this ID. |
 
@@ -526,7 +529,7 @@ There's one row per config entry that owns at least one device or live entity wi
 | `deviceless_entity_count` | integer | |
 | `device_ids` | array | |
 | `entity_ids` | array | Live, enabled entities without a device. |
-| `registry_only_deviceless_count` | integer | Entities without a device that have no live state. |
+| `registry_only_deviceless_count` | integer | Entities without a device that are disabled or have no live state. |
 | `required_domain_ids` | array | |
 | `shared_device_count` | integer | |
 
@@ -630,14 +633,15 @@ These show your home as the {{label:accessKeys.permissionsTree}} sees it, and wh
     "entity_details": {
       "light.desk": {
         "entity_id": "light.desk", "friendly_name": "...", "device_id": "...",
-        "area_id": "...", "area_name": "...", "labels": [{"id": "...", "name": "..."}]
+        "area_id": "...", "area_name": "...", "labels": [{"id": "...", "name": "..."}],
+        "platform": "..."
       }
     }
   }
 }
 ```
 
-- Disabled entities, the `phoenix_mcp` domain, and Phoenix's own sensors are left out.
+- Phoenix leaves out disabled entities, the `phoenix_mcp` domain, and its own entities.
 - An entity with a state but no registry entry appears in `deviceless_entities`.
 - A child device's main device appears in every domain where the child does.
 - `person`, `tag`, and `zone` are always present, even when empty.

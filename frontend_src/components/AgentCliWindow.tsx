@@ -14,7 +14,7 @@ import {
   AGENT_CHAT_TEXT_SIZE_MIN_PT, AGENT_CHAT_TEXT_SIZE_MAX_PT, AGENT_CHAT_TEXT_SIZE_STEP_PT,
   normalizeAgentCliTextSize,
 } from "../utils/agentcli_state";
-import { approvalStatusLabel, cannotCallTools, chatModelLabel, effortLevelLabel, modelLabel } from "../utils";
+import { approvalStatusLabel, cannotCallTools, chatModelLabel, effortLevelLabel, friendlyToolName, modelLabel } from "../utils";
 import { clearReasonDraft, getReasonDraft } from "../utils/approval_reason_draft";
 import { localizedApprovalReason } from "../utils/approval_reason";
 import { chatNoticeText, failureDetailText } from "../utils/chat_notice";
@@ -36,7 +36,7 @@ import type {
   AccessKeyRecord,
   ApprovalRecord,
 } from "../types";
-import { displayedLanguage, hasMessage, localeClock, localeCompactNumber, localeNumber, resolveLanguage, t, tn } from "../i18n";
+import { displayedLanguage, hasMessage, labelPrefix, localeClock, localeCompactNumber, localeNumber, resolveLanguage, t, tn } from "../i18n";
 import { formatSignature } from "../i18n/format";
 import { tRich } from "../i18n/rich";
 import { registerAgentChatShortcut } from "../utils/agentchat_shortcut";
@@ -1835,7 +1835,7 @@ export function AgentCliWindow({
                      status: "pending", ...(typeof p.plan_id === "string" && p.plan_id ? { plan: true } : {}),
                      // A request that asks for a typed value is approved in Review, never from the chat.
                      ...(asksForValue(p.diff) ? { needsValue: true } : {}) });
-              announce(t("agentchat.announceApproval", { name: String(p.tool_name ?? "") }));
+              announce(t("agentchat.announceApproval", { name: friendlyToolName(String(p.tool_name ?? "")) }));
               break;
             case "approval_resolved":
               updateLive((prev) => prev.map((e) =>
@@ -1971,7 +1971,7 @@ export function AgentCliWindow({
         const spoken = [
           finalText ? replyAnnouncement(finalText) : "",
           endNotice ? chatNoticeText(endNotice.code, endNotice.message, endNotice.messageParams) : "",
-        ].filter(Boolean).join(" ");
+        ].filter(Boolean).join(t("common.sentenceSeparator"));
         if (spoken && !endAnnounced) announce(spoken);
       }
     }
@@ -2043,7 +2043,7 @@ export function AgentCliWindow({
       entries: [{ kind: "user", text: request, ts }, { kind: "assistant", text: reply, thinking: "", ts }, ...cards],
       messages: [{ role: "user", content: fix.agentRequest ?? request }, { role: "assistant", content: reply }],
     }]);
-    announce(t("agentchat.announceApproval", { name: (cards[0] as Extract<ChatEntry, { kind: "approval" }>).toolName }));
+    announce(t("agentchat.announceApproval", { name: friendlyToolName((cards[0] as Extract<ChatEntry, { kind: "approval" }>).toolName) }));
   }, [announce]);
 
   // A ready fix approved here or anywhere may leave Home Assistant to restart (a reinstalled integration).
@@ -2071,7 +2071,7 @@ export function AgentCliWindow({
           { kind: "approval", approvalId: id, toolName: record.tool_name, status: "pending", ready: true }],
         messages: [],
       }]));
-      announce(t("agentchat.announceApproval", { name: record.tool_name }));
+      announce(t("agentchat.announceApproval", { name: friendlyToolName(record.tool_name) }));
     })();
   }, [turns, announce]);
 
@@ -3246,7 +3246,7 @@ const ChatItem = React.memo(function ChatItem({
       return (
         <div className="agentcli-msg agentcli-msg-user">
           {/* Who wrote it shows by alignment and colour; this says it. */}
-          <span className="sr-only">{t("agentchat.authorUser")}: </span>
+          <span className="sr-only">{labelPrefix(t("agentchat.authorUser"))}</span>
           {images.length > 0 && (
             <div className="agentcli-msg-images">
               {images.map((image, index) => (typeof image.dataUrl === "string" && image.dataUrl.startsWith("data:image/")
@@ -3267,7 +3267,7 @@ const ChatItem = React.memo(function ChatItem({
       if (!hasReply && !hasVisibleThinking) return null;
       return (
         <div className="agentcli-msg agentcli-msg-assistant">
-          <span className="sr-only">{t("agentchat.authorAgent")}: </span>
+          <span className="sr-only">{labelPrefix(t("agentchat.authorAgent"))}</span>
           {hasVisibleThinking && (
             <details className="agentcli-thinking">
               <summary>{t("agentchat.reasoning")}</summary>
@@ -3307,7 +3307,7 @@ const ChatItem = React.memo(function ChatItem({
       return verbose ? (
         <div className={`agentcli-tool-result${entry.isError ? " is-error" : ""}`}>
           {/* A failure is marked by a sign as well as its colour. */}
-          {entry.isError && <><Icon name="warning" size={13} /><span className="sr-only">{t("agentchat.errorLabel")}: </span></>}
+          {entry.isError && <><Icon name="warning" size={13} /><span className="sr-only">{labelPrefix(t("agentchat.errorLabel"))}</span></>}
           {tRich("agentchat.toolResult", { code: (c) => <code>{c}</code> },
                  { name: entry.name, summary: entry.summary || (entry.isError ? t("agentchat.resultError") : t("agentchat.resultOk")) })}
         </div>
@@ -3331,7 +3331,7 @@ const ChatItem = React.memo(function ChatItem({
       }
       return (
         <div className="agentcli-approval" data-guide="window.agentChat#approvals">
-          <div>{tRich("agentchat.approvalNeeded", { code: (c) => <code>{c}</code> }, { name: entry.toolName })}</div>
+          <div>{tRich("agentchat.approvalNeeded", { code: (c) => <code>{c}</code> }, { name: friendlyToolName(entry.toolName) })}</div>
           {entry.status === "pending" && !entry.checking ? (
             <div className="agentcli-approval-actions">
               <button className="btn btn-outline btn-sm" disabled={away} onClick={() => onReview(entry.approvalId)}><Icon name="approvals" size={14} />{t("agentchat.review")}</button>
@@ -3355,7 +3355,7 @@ const ChatItem = React.memo(function ChatItem({
     case "notice":
       return <div className="agentcli-notice">{serverText(entry.code, entry.message, entry.messageParams)}</div>;
     case "error":
-      return <div className="agentcli-error"><Icon name="warning" size={14} /><span className="sr-only">{t("agentchat.errorLabel")}: </span>{
+      return <div className="agentcli-error"><Icon name="warning" size={14} /><span className="sr-only">{labelPrefix(t("agentchat.errorLabel"))}</span>{
         serverText(entry.code, entry.message, entry.messageParams, entry.rateLimit, entry.providerDetail)
       }{(entry.code === "outcome_unknown" || entry.code === "provider_after_dispatch") && <p>
         <a href="/phoenix-mcp#attention" target="_blank" rel="noopener noreferrer">{t("attention.title")}</a>

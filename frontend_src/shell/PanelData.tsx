@@ -78,6 +78,11 @@ export function approvalDeepLink(): { approvalId: string | null } | null {
   }
 }
 
+/** Whether the address names a workspace to show, so a saved one does not replace it. */
+export function openedByLink(): boolean {
+  return approvalDeepLink() !== null || window.location.pathname.replace(/\/$/, "") === HEALTH_PATH;
+}
+
 export interface PanelData {
   hass: unknown;
   narrow: boolean;

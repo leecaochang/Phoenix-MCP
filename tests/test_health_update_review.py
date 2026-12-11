@@ -105,8 +105,18 @@ async def test_readable_notes_are_scored_and_kept_while_unread_ones_are_not(hass
     monkeypatch.setattr(update_review, "DecisionProvider", Provider)
     monkeypatch.setattr(update_review, "confident_choice", lambda _answer: True)
     findings = [_update("update.core"), _update("update.addon")]
-    data = _data(account="acct")
-    await update_review.review_updates(hass, data, findings)
+    # A score in an old form is dropped without taking the place of the key the review is recorded under.
+    data = _data(account="acct", reviews={"update.gone|1.0": "routine"})
+    keys: list = []
+
+    async def recorded(_data, key, _cfg, _step, _payload, ask, _summary):
+        keys.append(key)
+        return await ask()
+
+    monkeypatch.setattr(update_review, "recorded_review", recorded)
+    key = object()
+    await update_review.review_updates(hass, data, findings, key)
+    assert keys == [key]
     core, addon = findings
     assert [facts["title"] for facts in asked] == ["update.addon"]
     assert core.params["review"] == "not_read" and core.severity == "low"

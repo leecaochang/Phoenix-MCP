@@ -22,7 +22,7 @@ import { usePanelDataOrNull } from "../shell/PanelData";
 import { EvidenceGrid, sortedBy, type GridCell } from "../components/EvidenceGrid";
 import { ItemIcon, SubjectIcons } from "../components/HealthSubjectIcon";
 import { LANGUAGES, compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
-import { decimalSeparator, localeClock, localeCount, localePercent, regionName } from "../i18n/format";
+import { decimalSeparator, localeClock, localeCount, localePercent, regionName, sortableDateTime } from "../i18n/format";
 import { tRich } from "../i18n/rich";
 import { SEVERITY_ORDER, findingNameForAgent, useHealth, type HealthState } from "../shell/health";
 import { useSettings } from "../shell/settings";
@@ -449,6 +449,7 @@ const MANUAL_KEYS: Record<string, string> = {
   no_fix: "health.manualNoFix",
   delete_crash_log: "health.manualDeleteCrashLog",
   check_backups: "health.manualCheckBackups",
+  zha_backup: "health.manualZhaBackup",
   backup_set_up: "health.manualBackupSetUp",
   backup_turn_on: "health.manualBackupTurnOn",
   backup_check_schedule: "health.manualBackupCheckSchedule",
@@ -461,6 +462,8 @@ const MANUAL_KEYS: Record<string, string> = {
   check_mqtt_broker: "health.manualCheckMqttBroker",
   check_signins: "health.manualCheckSignins",
   network_settings: "health.manualNetworkSettings",
+  limit_proxies: "health.manualLimitProxies",
+  use_https: "health.manualUseHttps",
   set_up_mfa: "health.manualSetUpMfa",
   screen_own_user: "health.manualScreenOwnUser",
   mqtt_own_user: "health.manualMqttOwnUser",
@@ -570,16 +573,21 @@ export function sectionLabel(section: string): string {
   return SECTION_KEYS[section] ? t(SECTION_KEYS[section]) : section;
 }
 
+/** A reading stored as text ("1.234") with the reader's separators; any other text as it is. */
+function readingText(value: string): string {
+  return /^[+-]?\d+(\.\d+)?(e[+-]?\d+)?$/i.test(value) ? localeNumber(Number(value)) : value;
+}
+
 function textParams(params: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(params)) {
     if (typeof value === "number") out[key] = localeNumber(value);
-    else if (typeof value === "string") out[key] = value;
+    // Only a reading: a version such as 1.10 is text too, and stays so.
+    else if (typeof value === "string") out[key] = key === "value" ? readingText(value) : value;
   }
   return out;
 }
 
-/** The finding's problem in one line, from its code and parameters. */
 /** A row name inside a sentence: a spelled-out count that opens it goes back to lower case ("Expand nine findings"). */
 function midSentence(name: string): string {
   return /^(Zero|One|Two|Three|Four|Five|Six|Seven|Eight|Nine) /.test(name) ? name.charAt(0).toLowerCase() + name.slice(1) : name;
@@ -650,6 +658,7 @@ function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string 
   return PROBLEM_KEYS[finding.problem];
 }
 
+/** The finding's problem in one line, from its code and parameters. */
 export function problemText(finding: Pick<HealthFinding, "problem" | "params">): string {
   const key = problemKey(finding);
   if (!key) return finding.problem;
@@ -658,6 +667,12 @@ export function problemText(finding: Pick<HealthFinding, "problem" | "params">):
   if (typeof finding.params?.hours === "number") params.duration = healthDuration(finding.params.hours);
   // A scan from before exact ages were kept has whole days only.
   else if (DAY_DURATIONS.has(finding.problem) && typeof finding.params?.days === "number") params.duration = healthDuration(finding.params.days * 24);
+  // How often it usually reports; in minutes up to two hours, where whole hours would say too little.
+  const usual = finding.params?.usual_minutes;
+  if (typeof usual === "number") {
+    const minutes = Math.max(usual, 1);
+    params.usual = minutes < 120 ? tn("health.durationMinutes", minutes, { count: localeCount(minutes) }) : healthDuration(minutes / 60);
+  }
   if (typeof finding.params?.written === "string") params.time = formatDateTime(finding.params.written);
   // A crash count reads as the Guide writes counts ("Crashed two times").
   if (finding.problem === "crash_recorded" && typeof finding.params?.count === "number") params.count = localeCount(finding.params.count);
@@ -864,7 +879,7 @@ function ReviewLanguage() {
   return (
     <p className="phx-health-language" data-guide="window.healthSummary#language">
       {h.showingOriginal ? t("health.shownAsWritten", { language: from }) : t("health.translatedBy", { language: from, model })}
-      {!h.showingOriginal && kept < total ? ` ${counted("health.translationUnchecked", total - kept)}` : ""}
+      {!h.showingOriginal && kept < total ? `${t("common.sentenceSeparator")}${counted("health.translationUnchecked", total - kept)}` : ""}
     </p>
   );
 }
@@ -1244,12 +1259,14 @@ function FindingName({ finding, icon = false, onOpen }: { finding: HealthFinding
   );
 }
 
-/** Exactly what left the home for the AI provider: the summary's payload and the review's. */
+/**
+ * Exactly what left the home for the AI provider: the summary's payload and the review's, each whole, so
+ * a field added to a payload shows here without a change.
+ */
 function SentToModel({ report }: { report: HealthReport }) {
-  const review = report.scan?.triage?.sent || report.scan?.control_review?.sent
-    ? { ...(report.scan?.triage?.sent ? { findings: report.scan.triage.sent.findings } : {}),
-        ...(report.scan?.control_review?.sent ? { control: report.scan.control_review.sent.items } : {}) }
-    : null;
+  const triage = report.scan?.triage?.sent;
+  const control = report.scan?.control_review?.sent;
+  const review = triage || control ? { ...triage, ...(control ? { control } : {}) } : null;
   const summary = report.summary?.sent ?? null;
   if (!review && !summary) return null;
   return (
@@ -1325,10 +1342,11 @@ export function HealthSummaryWindow() {
                 <div key={name}>
                   <dt>{sectionLabel(name)}</dt>
                   <dd>
-                    {t(COVERAGE_KEYS[cover.status] ?? "health.coverageScanned")}
-                    {cover.reason && COVERAGE_REASON_KEYS[cover.reason] ? ` ${t(COVERAGE_REASON_KEYS[cover.reason])}` : ""}
-                    {cover.checked ? ` ${t("health.coverageChecked", { count: localeNumber(cover.checked) })}` : ""}
-                    {cover.not_checked ? ` ${t("health.coverageNotChecked", { count: localeNumber(cover.not_checked) })}` : ""}
+                    {[t(COVERAGE_KEYS[cover.status] ?? "health.coverageScanned"),
+                      cover.reason && COVERAGE_REASON_KEYS[cover.reason] ? t(COVERAGE_REASON_KEYS[cover.reason]) : "",
+                      cover.checked ? t("health.coverageChecked", { count: localeNumber(cover.checked) }) : "",
+                      cover.not_checked ? t("health.coverageNotChecked", { count: localeNumber(cover.not_checked) }) : "",
+                    ].filter(Boolean).join(t("common.sentenceSeparator"))}
                   </dd>
                 </div>
               ))}
@@ -1370,14 +1388,6 @@ function accessTools(h: HealthState): ToolGroup[] {
   return tools.length ? [{ id: "healthAccess", label: t("health.accessTools"), tools }] : [];
 }
 
-/** A time as a spreadsheet sorts it: local "YYYY-MM-DD HH:MM". */
-function csvTime(value: string | null | undefined): string {
-  const when = value ? new Date(value) : null;
-  if (!when || Number.isNaN(when.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())} ${pad(when.getHours())}:${pad(when.getMinutes())}`;
-}
-
 /** What to do about a finding, as one sentence: the fix Phoenix makes, or the step the panel shows. */
 function csvAction(finding: HealthFinding): string {
   if (finding.fix) {
@@ -1405,14 +1415,14 @@ export function findingsCsv(findings: HealthFinding[]): string {
     f.object_id, f.name, sectionLabel(f.section),
     f.verdict === "expected" ? t("health.verdictExpected") : t(SEVERITY_KEYS[f.severity] ?? f.severity),
     f.verdict ? t(VERDICT_KEYS[f.verdict] ?? "health.verdictUnsure") : "",
-    csvTime(f.since), problemText(f), csvAction(f), f.area ?? "", statusText(f),
+    f.since ? sortableDateTime(f.since) : "", problemText(f), csvAction(f), f.area ?? "", statusText(f),
   ]);
   return csvText(header, rows, csvSeparator(decimalSeparator()));
 }
 
 /** Download the findings as CSV, named for today. */
 function downloadFindings(findings: HealthFinding[]): void {
-  const day = csvTime(new Date().toISOString()).slice(0, 10);
+  const day = sortableDateTime(Date.now()).slice(0, 10);
   downloadBlob(new Blob([findingsCsv(findings)], { type: "text/csv;charset=utf-8" }), `phoenix-health-findings-${day}.csv`);
 }
 
@@ -1464,13 +1474,14 @@ export function HealthFindingsWindow() {
     ],
   }, ...accessTools(h)] : [];
   const onToolbar = useToolbarTools(groups);
+  const language = displayedLanguage();
   const shown = useMemo(() => {
     const visible = (h?.report?.findings ?? []).filter((f) => !f.ignored);
     return !filtersApply ? visible : visible.filter((f) => (!section || f.section === section)
       // Probably fine is its own choice, as on Health Summary's tiles, and the severities leave it out.
       && (!severity || (severity === "fine" ? f.verdict === "expected" : f.severity === severity && f.verdict !== "expected"))
       && matchesListSearch(`${f.name} ${f.object_id} ${sectionLabel(f.section)} ${problemText(f)} ${f.area ?? ""}`, search));
-  }, [h?.report, filtersApply, section, severity, search]);
+  }, [h?.report, filtersApply, section, severity, search, language]); // eslint-disable-line react-hooks/exhaustive-deps -- the search reads translated text
   const rows = useMemo(() => rowsOf(shown), [shown]);
   // A page of rows at a time (folded rows count once), as in the other long lists; a new filter starts again.
   const rowLimit = useRowLimit(FINDINGS_PAGE);
@@ -1561,7 +1572,7 @@ export function HealthFindingsWindow() {
             label: (r, open) => t(open ? "health.collapseRow" : "health.expandRow", { name: midSentence(r.name) }),
             help: "help.healthExpandRow",
           }}
-          empty={h.loading ? null : <p className="audit-empty">{h.report?.scan ? t("health.noFindings") : t("health.neverScanned")}</p>}
+          empty={h.loading ? null : <p className="audit-empty">{t(!h.report?.scan ? "health.neverScanned" : activeFilters ? "health.noFindingsMatch" : "health.noFindings")}</p>}
         />
       </div>
       <ResultCount count={rows.length} query={`${section}|${severity}|${search}`} loading={h.loading} />
@@ -1951,6 +1962,7 @@ function evidenceValue(key: string, value: unknown, finding?: HealthFinding) {
   }
   if (typeof value === "boolean") return t(value ? "common.yes" : "common.no");
   if (key === "description" && typeof value === "string") return <RepairText text={value} notEntities={repairActions(finding)} />;
+  if (key === "value" && typeof value === "string") return <LinkedText text={readingText(value)} />;
   if (typeof value === "string") return <LinkedText text={value} />;
   if (typeof value === "number") return localeNumber(value);
   return typeof value === "object" ? null : String(value);
@@ -1975,7 +1987,7 @@ function runRows(evidence: Record<string, unknown>): GridRow[] | null {
     .map((start, i): GridRow => [ended(crashed.has(start), i === 0 && !crashed.has(start)), sortedBy(formatDateTime(start), start)]);
 }
 
-/** The apps using the most memory at scan time, with their processor use, as the Supervisor reports them. */
+/** The apps using the most memory, or processor for a busy one, at scan time, as the Supervisor reports them. */
 function heaviestRows(evidence: Record<string, unknown>): GridRow[] | null {
   if (!Array.isArray(evidence.heaviest_apps)) return null;
   return evidence.heaviest_apps.map((entry): GridRow => {
@@ -2011,8 +2023,7 @@ function readingValue(item: { state?: unknown; unit?: unknown; domain?: unknown;
   const state = String(item.state ?? "");
   if (item.domain === "binary_sensor") return t(state === "on" ? "health.readingProblem" : "health.readingOk");
   if (item.device_class === "timestamp" && !Number.isNaN(Date.parse(state))) return formatDateTime(state);
-  const number = Number(state);
-  const shown = state !== "" && Number.isFinite(number) ? localeNumber(number) : state;
+  const shown = readingText(state);
   return typeof item.unit === "string" && item.unit ? `${shown} ${item.unit}` : shown;
 }
 
@@ -2238,7 +2249,9 @@ function Evidence({ finding }: { finding: HealthFinding }) {
       <Replacements finding={finding} />
       {/* A device's other readings say nothing of where they come from, so the grid is titled. */}
       {grid && grid.length > 0 && gridKey === "readings" && <h5 className="phx-health-evidence-heading">{t(EVIDENCE_KEYS.readings)}</h5>}
-      {grid && grid.length > 0 && <EvidenceGrid id={gridKey!} rows={grid} label={t(EVIDENCE_KEYS[gridKey!] ?? "health.evidenceRuns")}
+      {grid && grid.length > 0 && <EvidenceGrid id={gridKey!} rows={grid} label={t(
+        // The apps beside a busy processor are the ones that use it most; beside low memory, the ones that fill it.
+        gridKey === "heaviest_apps" && finding.problem === "cpu_busy" ? "health.evidenceBusiestApps" : EVIDENCE_KEYS[gridKey!] ?? "health.evidenceRuns")}
         headers={GRID_HEADERS[gridKey!]?.map((key) => t(key))} labelled={gridKey === "runs" || gridKey === "restarts"} />}
       {pairs.length > 0 && <dl className="phx-health-evidence">
         {pairs.map(([key, value]) => (
@@ -2496,7 +2509,7 @@ function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], op
       onSelect: () => void h.queueFix(finding.ref, {
         request: t("common.labelValue", { label: t(direct.label), value: finding.name }),
         agentRequest: t("common.labelValue", { label: t(direct.label), value: findingNameForAgent(finding) }),
-        reply: `${t(direct.explain)} ${t("health.fixChatDecide")}`,
+        reply: [t(direct.explain), t("health.fixChatDecide")].join(t("common.sentenceSeparator")),
       }) });
   } else if (!finding.agent_hidden) {
     tools.push({ id: "ask", label: t("health.toolAsk"), icon: "followUp",
@@ -2579,7 +2592,7 @@ function WhySection({ reason, review = "", problem, fine = false }: { reason: st
   return (
     <DetailSection kind="why" icon="hint" label="health.sectionWhy">
       <p>{[reason && <LinkedText key="reason" text={reason} />, review, background].filter(Boolean)
-        .flatMap((part, i) => (i ? [" ", part] : [part]))}</p>
+        .flatMap((part, i) => (i ? [t("common.sentenceSeparator"), part] : [part]))}</p>
     </DetailSection>
   );
 }
@@ -2683,8 +2696,8 @@ function todoParts(h: HealthState, finding: HealthFinding, forgetStatus: ReactNo
       const inline = UNCASED_LANGUAGES.test(language) ? step : step.charAt(0).toLocaleLowerCase(language) + step.slice(1);
       const then = INLINE_STEPS.has(manual)
         ? t("health.fineIfContinuesStep", { step: inline })
-        : `${t("health.fineIfContinues")} ${step}`;
-      parts.push(<p key="wait"><strong>{t("health.fineNothingNow")}</strong> {then}</p>);
+        : [t("health.fineIfContinues"), step].join(t("common.sentenceSeparator"));
+      parts.push(<p key="wait"><strong>{t("health.fineNothingNow")}</strong>{t("common.sentenceSeparator")}{then}</p>);
     } else parts.push(<p key="step" className="phx-health-step">{step}</p>);
   }
   // Phoenix reads only Home Assistant's own backups; one made another way may be current.
@@ -2858,7 +2871,8 @@ export function HealthDetailsWindow() {
 export function HealthIgnoredWindow() {
   const h = useHealth();
   if (!h) return null;
-  const ignored = (h.report?.findings ?? []).filter((f) => f.ignore);
+  // One whose ignore has ended, or that changed since, is in Findings again and not here.
+  const ignored = (h.report?.findings ?? []).filter((f) => f.ignored);
   return (
     <div className="phx-window-pad phx-settings phx-health-ignored" data-guide="window.healthIgnored">
       {!ignored.length ? <p className="audit-empty">{t("health.noIgnored")}</p> : ignored.map((f) => (
@@ -3093,13 +3107,14 @@ function SigninPlaces() {
     const again = [...(box.current?.querySelectorAll<HTMLElement>("[data-forget]") ?? [])].find((item) => item.dataset.forget === id);
     (again?.querySelector<HTMLElement>("button") ?? box.current)?.focus({ preventScroll: true });
   }, [asking, places]);
+  const language = displayedLanguage();
   // Each user's places newest first, so the default sort by user keeps that order within each user.
   const rows = useMemo<PlaceRow[]>(() => (places?.users ?? []).flatMap((user) => [...user.places]
     .sort((a, b) => Date.parse(b.seen) - Date.parse(a.seen))
     .map((place) => ({
       key: `${user.user_id}:${place.address}`, userId: user.user_id, user: user.name, address: place.address, seen: place.seen,
       country: countryName(place.location?.country), provider: typeof place.location?.network === "string" ? place.location.network : "",
-    }))), [places]);
+    }))), [places, language]); // eslint-disable-line react-hooks/exhaustive-deps -- country names follow the panel's language
   if (error && !places) return <ErrorMsg msg={error} />;
   if (!places) return <Loading />;
   const cancel = (id: string) => {

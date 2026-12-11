@@ -285,6 +285,26 @@ async def test_admin_restore_satisfies_confirm_but_not_read_only(
     assert entry.title == "Admin confirmed restore"
 
 
+@pytest.mark.parametrize("with_device", [False, True])
+async def test_an_administrators_restore_passes_confirm_with_no_entity_to_carry_it(hass: HomeAssistant, with_device):
+    """An agent is refused there; the administrator's restore is itself the confirmation."""
+    entry = MockConfigEntry(domain="test_bare", title="Now", entry_id="bare-entry")
+    entry.add_to_hass(hass)
+    if with_device:
+        dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("test_bare", "box")})
+    data = await _data(hass)
+    record = SimpleNamespace(resource_type="config_entry", resource_id=entry.entry_id, after=None, before={
+        "snapshot_type": _CONFIG_ENTRY_METADATA_SNAPSHOT, "title": "Earlier",
+        "pref_disable_new_entities": False, "pref_disable_polling": False, "disabled_by": None})
+    await data.rules.async_set(hass, "integrations", "test_bare", "confirm")
+    content, outcome, _ = await async_restore_version(record, "admin", hass, data, side="before")
+    assert outcome == "allowed" and entry.title == "Earlier", content
+    hass.config_entries.async_update_entry(entry, title="Now")
+    await data.rules.async_set(hass, "integrations", "test_bare", "read_only")
+    content, outcome, _ = await async_restore_version(record, "admin", hass, data, side="before")
+    assert outcome != "allowed" and entry.title == "Now", content
+
+
 async def test_title_only_does_not_reload(hass: HomeAssistant, integration_env):
     assert await hass.config_entries.async_setup(integration_env["entry_id"])
     data = await _data(hass)

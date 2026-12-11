@@ -31,17 +31,15 @@ The tiles show how many open findings have each severity, and how many are {{lab
 
 Under {{label:health.summaryHeading}}, the Health model lists the {{label:health.severityHigh}} and {{label:health.severityMedium}} problems that matter most. Then it lists up to five {{label:health.noteworthy}} things to do. Icons show what each item is about, such as an integration's logo or an automation. The last item says how many problems from the previous scan are gone.
 
-Open **{{label:health.coverage}}** to see how many items the scan checked in each category. A category shown as {{label:health.coverageOff}} or {{label:health.coverageSkipped}} wasn't checked this time and has no findings. A category shown as {{label:health.coverageTimedOut}} keeps its previous findings, each marked {{label:health.statusNotScanned}}.
-
-A category shown as {{label:health.coverageFailed}} hit an error and has no findings this time.
+Open **{{label:health.coverage}}** to see how many items the scan checked in each category. {{label:health.coverageOff}} and {{label:health.coverageSkipped}} mean that the scan didn't check the category this time, so it has no findings. {{label:health.coverageTimedOut}} means that the category keeps its previous findings, each marked {{label:health.statusNotScanned}}. {{label:health.coverageFailed}} means that it hit an error and has no findings this time.
 
 Open **{{label:health.sentTitle}}** to see exactly what Phoenix sent to the AI model. The part under {{label:health.sentSummary}} has problem types, counts, names, and the review's one-line reasons, but no evidence or log excerpts. A name or a reason might include an entity ID.
 
-The part under {{label:health.sentReview}} has names, areas, evidence, and log excerpts, with each email address replaced by "[email]". Phoenix never sends findings about devices a guardrail hides.
+The part under {{label:health.sentReview}} has names, areas, evidence, and log excerpts, with each email address replaced by "[email]". It also has recent events that might explain a problem, such as when Home Assistant started, automations that restart or reload part of it, and problems in its log. Phoenix never sends findings about devices a guardrail hides.
 
 For a cloud model, Phoenix replaces the IP addresses and failed sign-in host names in log excerpts with placeholders such as `<public-address>`.
 
-**{{label:health.clearResults}}** removes the last scan's results for every administrator, but keeps ignored findings, exclusions, and settings. Phoenix cancels fixes still waiting for approval. Until the next scan, the Health agent has no findings to fix, and that scan marks no finding {{label:health.statusNew}}, because it has nothing to compare with.
+**{{label:health.clearResults}}** removes the last scan's results and every administrator's verdicts, but keeps ignored findings, exclusions, and settings. Phoenix cancels fixes still waiting for approval. Until the next scan, the Health agent has no findings to fix, and that scan marks no finding {{label:health.statusNew}}, because it has nothing to compare with.
 
 ## Review {#review}
 

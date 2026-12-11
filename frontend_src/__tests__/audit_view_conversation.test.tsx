@@ -83,6 +83,11 @@ describe("View Conversation", () => {
     expect(viewButton()).toBeNull();
   });
 
+  it("names a Health row as the panel names Health", () => {
+    expect(auditSourceLabel("health")).toBe(t("conversations.source.health"));
+    expect(auditSourceLabel("192.0.2.1")).toBe("192.0.2.1");
+  });
+
   it("names Image Generation and Decisions rows by their method, keeping the stored source", () => {
     expect(auditSourceLabel("ai_task", "ai_task/generate_image")).toBe(t("settings.aiImageCard"));
     expect(auditSourceLabel("ai_task", "ai_task/evaluate")).toBe(t("settings.aiDecisionsHeading"));

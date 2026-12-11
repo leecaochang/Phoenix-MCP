@@ -103,7 +103,7 @@ _DECISION_ERROR_REASONS = {
     "authentication": ("API key rejected.", "providerKeyRejected"),
     "rate_limited": ("The decision provider is limiting requests. Try again later.", "decisionProviderRateLimited"),
     "timeout": ("The decision provider did not answer in time.", "decisionProviderTimeout"),
-    "unavailable": ("Could not reach the decision provider.", "decisionProviderUnreachable"),
+    "unavailable": ("The decision provider could not be reached or had a server error. Try again later.", "decisionProviderUnreachable"),
     "malformed": ("The decision provider returned a response Phoenix could not read.", "decisionProviderUnreadable"),
     "response_too_large": ("The decision provider returned a response Phoenix could not read.", "decisionProviderUnreadable"),
 }

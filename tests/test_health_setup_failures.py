@@ -9,6 +9,8 @@ setup and loader lines name the integration in the message, and every warning is
 from __future__ import annotations
 
 from datetime import timedelta
+from pathlib import Path
+import re
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
@@ -110,6 +112,26 @@ async def test_a_single_warning_is_reported(hass):
                              "messages": ["Slow response"]}]}
     findings = await sections.logs(_ctx(hass), call)
     assert [(f.problem, f.object_id) for f in findings] == [("log_warnings", "uix")]
+
+
+def test_the_panel_translates_the_reasons_steps_and_names_health_writes():
+    """The panel knows each by the exact text or code stored here; one it misses shows in English, or as no step."""
+    root = Path(__file__).resolve().parents[1]
+    names = (root / "frontend_src" / "utils" / "health_names.ts").read_text(encoding="utf-8")
+    view = (root / "frontend_src" / "views" / "HealthView.tsx").read_text(encoding="utf-8")
+    for reason in (sections._NOT_FOUND_REASON, sections._NOT_SET_UP_REASON):
+        assert f'"{reason}"' in names
+    health = "\n".join(path.read_text(encoding="utf-8")
+                       for path in sorted((root / "custom_components" / "phoenix_mcp" / "health").glob("*.py")))
+    steps = set(re.findall(r'\bmanual="(\w+)"', health)) | set(sections._BACKUP_STEPS.values())
+    table = view[view.index("const MANUAL_KEYS"):]
+    known = set(re.findall(r"^  (\w+): \"", table[:table.index("\n};")], re.M)) | {"open_in_ha"}
+    assert {"zha_backup", "limit_proxies", "use_https"} <= steps and steps <= known, steps - known
+    # A part of the system Phoenix names itself; Home Assistant and the radio networks keep their own names.
+    named = set(re.findall(r'(?:"system"|SYSTEM), "(\w+)",\s+"([A-Z][^"]*)"', health))
+    own = {object_id for object_id, name in named if name not in {"Home Assistant", "ZHA", "Thread", "Matter", "Zigbee2MQTT"}}
+    assert {"disk_wear", "backup_storage", "zwave_controller"} <= own
+    assert own <= set(re.findall(r"^  (\w+): \"health\.name", names, re.M)), own
 
 
 async def test_the_store_keeps_the_newest_first_seen_times():

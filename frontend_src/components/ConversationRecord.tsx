@@ -10,8 +10,9 @@ import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "r
 import yaml from "js-yaml";
 import { api, currentHass } from "../api";
 import type { ConversationEntry, ConversationEvent, ConversationSummary } from "../types";
-import { hasMessage, t, tn } from "../i18n";
+import { hasMessage, labelPrefix, t, tn } from "../i18n";
 import { localeDateTime, localeNumber } from "../i18n/format";
+import { friendlyToolName } from "../utils";
 import { chatNoticeText } from "../utils/chat_notice";
 import { Icon, type IconName } from "../ui/Icon";
 import { CopyBox } from "../ui/CopyButton";
@@ -261,7 +262,7 @@ function RoutingEvidence({ payload }: { payload: Record<string, unknown> }) {
   return <>
     {operation && <p>{t(operation)}</p>}
     {payload.route === "provider" && <>
-      {typeof payload.model === "string" && <p className="conversation-secondary">{t("conversations.modelLabel")}: <code>{payload.model}</code></p>}
+      {typeof payload.model === "string" && <p className="conversation-secondary">{labelPrefix(t("conversations.modelLabel"))}<code>{payload.model}</code></p>}
       {typeof payload.purpose === "string" && <p>{t(payload.purpose === "tool_results" ? "conversations.routing.toolResults" : "conversations.routing.conversation")}</p>}
       {typeof payload.text_characters === "number" && typeof payload.tool_call_count === "number"
         ? <p>{t("conversations.routing.output", { characters: localeNumber(payload.text_characters), tools: localeNumber(payload.tool_call_count) })}</p>
@@ -366,7 +367,7 @@ function EventRow({ event, responseStatus }: { event: ConversationEvent; respons
     <SignalIcon name={icon} signal={signal} />
     <div className="conversation-event-body">
     <div className="conversation-event-heading">
-      <span><strong>{heading}</strong>{name && <> <code>{name}</code></>}</span>
+      <span><strong>{heading}</strong>{name && <> <code>{friendlyToolName(name)}</code></>}</span>
       <time dateTime={event.timestamp}>{localeDateTime(event.timestamp)}</time>
     </div>
     {event.kind === "routing" && payload?.observation_only === true && <p className="conversation-secondary">{t("conversations.observationOnly")}</p>}

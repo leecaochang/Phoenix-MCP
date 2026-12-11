@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { t } from "../i18n";
 import { ApprovalChange } from "../components/ApprovalChange";
 import type { ApprovalRecord } from "../types";
 
@@ -88,6 +89,15 @@ describe("reviewed actions", () => {
     const { container } = render(<ApprovalChange record={change(["shell_command.wipe", "hassio.host_shutdown"])} />);
     expect(container.textContent).toContain("Needs your review because it adds: shell_command.wipe");
     expect(container.textContent).toContain("hassio.host_shutdown");
+  });
+
+  it("uses the catalog's own words for a reason stored with a key", () => {
+    const base = change(["stored English", "shell_command.wipe"]);
+    const record = { ...base, diff: { ...base.diff, reviewed_actions_key: [{ key: "common.diff" }, null] } } as typeof base;
+    const { container } = render(<ApprovalChange record={record} />);
+    expect(container.textContent).toContain(t("common.diff"));
+    expect(container.textContent).toContain("shell_command.wipe");
+    expect(container.textContent).not.toContain("stored English");
   });
 
   it("says nothing on an ordinary change", () => {

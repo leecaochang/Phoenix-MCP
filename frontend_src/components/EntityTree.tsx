@@ -218,7 +218,7 @@ const HintButton = forwardRef<HTMLButtonElement, {
   const label = shown ? t("perms.editHint") : t("perms.addHint");
   return (
     <button ref={ref} type="button" data-help="help.treeHint" data-guide="window.permissions#hints" className={`tree-hint-btn${shown ? " has-hint" : ""}${iconsOnly ? " is-icon-only" : ""}`}
-      aria-label={label} aria-expanded={open} title={shown ? `${label}: ${shown}` : label} onClick={onToggle}>
+      aria-label={label} aria-expanded={open} title={shown ? t("common.labelValue", { label, value: shown }) : label} onClick={onToggle}>
       {showsIcon(mode) && <Icon name={shown ? "hint" : "hintAdd"} size={14} />}
       {!iconsOnly && <span>{label}</span>}
     </button>
@@ -379,6 +379,15 @@ function EntityRow({
   const hintEditor = useContext(HintEditorContext);
   const hintOpen = hintEditor.openId === entityId;
   const hintButton = useRef<HTMLButtonElement | null>(null);
+  // Agents get a saved hint whatever the entity is set to, so it stays in reach on one set to N.
+  const offersHint = state !== "GREY" || !!entityNode?.hint || !!globalHints[entityId];
+  const hintClosed = useRef(false);
+  // The editor gives focus back to its button, or to the permission buttons when removing a hint took it away.
+  useEffect(() => {
+    if (hintOpen || !hintClosed.current) return;
+    hintClosed.current = false;
+    (hintButton.current ?? rowRef.current?.querySelector<HTMLButtonElement>(".perm-btn[tabindex='0']"))?.focus();
+  }, [hintOpen]);
 
   // Scroll to this row only on an explicit reveal request (revealNonce bump),
   // never merely because it became the selected entity: a permission edit in
@@ -439,7 +448,7 @@ function EntityRow({
       )}
       {!isGhost && <GuardrailBadge entityId={entityId} />}
       <span className="tree-effective" title={t("perms.effectiveTitle", { state: effectiveLabel(effective) })}>({effectiveLabel(effective)})</span>
-      {state !== "GREY" && (
+      {offersHint && (
         <HintButton
           ref={hintButton}
           currentHint={entityNode?.hint ?? null}
@@ -449,9 +458,9 @@ function EntityRow({
         />
       )}
       <PermissionSelector value={state} onChange={setEntityState} label={t("perms.permFor", { name: friendlyName ?? entityId })} />
-      {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">: {permError}</span></span>}
+      {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">{t("common.labelValue", { label: "", value: permError })}</span></span>}
     </div>
-    {hintOpen && state !== "GREY" && (
+    {hintOpen && offersHint && (
       <HintEditor
         accessKeyId={accessKeyId}
         entityId={entityId}
@@ -460,7 +469,7 @@ function EntityRow({
         currentState={state}
         onSaved={onPermChange}
         onGlobalHintsChange={onGlobalHintsChange}
-        onClose={() => { hintEditor.setOpenId(null); hintButton.current?.focus(); }}
+        onClose={() => { hintClosed.current = true; hintEditor.setOpenId(null); }}
         onDismiss={() => hintEditor.setOpenId(null)}
         opener={hintButton}
       />
@@ -628,7 +637,7 @@ function DeviceGroup({
         <GuardrailBadge deviceId={deviceId} />
         <span className="tree-effective" title={t("perms.effectiveTitle", { state: effectiveLabel(effective) })}>({effectiveLabel(effective)})</span>
         <PermissionSelector value={state} onChange={setDeviceState} label={t("perms.permForDevice", { name: deviceName })} />
-        {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">: {permError}</span></span>}
+        {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">{t("common.labelValue", { label: "", value: permError })}</span></span>}
       </div>
       {expanded && (
         // Named by the device, so a screen reader says which device an entity row belongs to.
@@ -752,7 +761,7 @@ function GhostDeviceRow({
         onChange={setDeviceState}
         label={t("perms.permForDevice", { name: deviceId })}
       />
-      {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">: {permError}</span></span>}
+      {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">{t("common.labelValue", { label: "", value: permError })}</span></span>}
     </div>
   );
 }
@@ -885,7 +894,7 @@ function DomainGroup({
         <GuardrailBadge domain={domainKey} />
         <span className="tree-effective" title={t("perms.effectiveTitle", { state: effectiveLabel(effective) })}>({effectiveLabel(effective)})</span>
         <PermissionSelector value={state} onChange={setDomainState} label={t("perms.permForDomain", { name: domainKey })} />
-        {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">: {permError}</span></span>}
+        {permError && <span className="tree-perm-error" role="alert" title={permError}>{t("perms.saveFailedShort")}<span className="sr-only">{t("common.labelValue", { label: "", value: permError })}</span></span>}
       </div>
       {hasChildren && expanded && (
         <div className="tree-children" role="group" aria-labelledby={nameId}>

@@ -43,7 +43,7 @@
   "issues": {
     "marketplace_owns_folder": {
       "title": "Nästa uppdatering i Marketplace skulle ersätta Phoenix MCP Pro",
-      "description": "Marketplace visar fortfarande Phoenix MCP (Marketplace-utgåvan) som installerad. För att behålla Phoenix MCP Pro tar du bort Phoenix MCP-integrationen under Inställningar > Enheter och tjänster och avinstallerar sedan Phoenix MCP i Marketplace. Lägg till Phoenix MCP Pro-repositoriet, installera det, starta om Home Assistant och lägg till integrationen igen. När du tar bort integrationen återkallas dina åtkomstnycklar och dina AI-konton tas bort. Skyddsräcken, inställningar och historik finns kvar."
+      "description": "Marketplace visar fortfarande Phoenix MCP (Marketplace-utgåvan) som installerad. För att behålla Phoenix MCP Pro raderar du Phoenix MCP-integrationen under Inställningar > Enheter och tjänster och avinstallerar sedan Phoenix MCP i Marketplace. Lägg till Phoenix MCP Pro-repositoriet, installera det, starta om Home Assistant och lägg till integrationen igen. När du raderar integrationen återkallas dina åtkomstnycklar och dina AI-leverantörskonton tas bort. Det rensar också inställningarna för Hälsokontroll, Röstagent, Assist, AI-uppgifter och beslutsleverantör. Skyddsräcken, andra inställningar och historik finns kvar."
     }
   }
 }

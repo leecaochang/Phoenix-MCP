@@ -486,6 +486,57 @@ async def test_an_expired_request_saves_before_it_announces_and_never_claims(has
                    ("audit", "approval/expired", None)]
 
 
+@pytest.mark.parametrize("cause", ["expired", "denied"])
+async def test_a_closure_that_cannot_be_saved_answers_and_leaves_the_request_pending(hass, home, cause):
+    """Closing a request that can no longer run needs a save too; a full disk must not lose the answer."""
+    data, runner, client, _ = home
+    record = await _approval(data, runner)
+    if cause == "expired":
+        _expire(data, record)
+    else:
+        data.store.get_access_key_by_id(runner.id).cap_restart = "deny"
+    await data.store.async_save()
+    _refuse_saves(data)
+    with patch(EXECUTOR, AsyncMock(return_value=OK)) as execute:
+        response = await client.post(APPROVE.format(record.id), json={})
+    assert response.status == 503
+    assert (await response.json())["message_key"] == "adminError.approvalRecordFailed"
+    assert get_approval(data.store, record.id).status == STATUS_PENDING
+    execute.assert_not_called()
+
+
+async def test_a_batch_whose_second_closure_cannot_be_saved_still_reports_the_first(hass, home):
+    data, runner, client, _ = home
+    first, second = await _approval(data, runner), await _approval(data, runner, "r2")
+    _expire(data, second)
+    await data.store.async_save()
+    real = admin_approvals.async_update_approval_status
+
+    async def update(store, approval_id, **fields):
+        if approval_id == second.id:
+            raise DurableStorageError("no write")
+        return await real(store, approval_id, **fields)
+
+    with patch(EXECUTOR, AsyncMock(return_value=OK)), patch(UPDATE, side_effect=update):
+        response = await client.post(f"{APPROVALS}/batch/approve", json={"approval_ids": [first.id, second.id]})
+    body = await response.json()
+    assert response.status == 200 and [row["approval_id"] for row in body["applied"]] == [first.id]
+    assert body["failed"]["message_key"] == "adminError.approvalRecordFailed"
+    assert "approval/batch_approve" in _audit_methods(data)
+
+
+@pytest.mark.parametrize("call", ["reject", "cancel"])
+async def test_a_decision_that_cannot_be_saved_says_so_and_leaves_the_request_pending(hass, home, call):
+    data, runner, client, _ = home
+    record = await _approval(data, runner)
+    _refuse_saves(data)
+    response = (await client.post(REJECT.format(record.id), json={}) if call == "reject"
+                else await client.delete(f"{APPROVALS}/{record.id}"))
+    assert response.status == 503
+    assert (await response.json())["message_key"] == "adminError.approvalDecisionNotSaved"
+    assert get_approval(data.store, record.id).status == STATUS_PENDING
+
+
 async def test_an_outcome_that_cannot_be_saved_keeps_the_claim_on_every_surface(hass, home):
     """The surfaces stay claimed: no dismissal, resolution, release or new offer."""
     data, runner, client, _ = home
@@ -533,7 +584,7 @@ async def test_a_record_removed_during_a_raising_executor_still_audits_the_failu
     assert record.id not in data.approvals_in_progress
 
 
-async def test_a_record_removed_during_execution_is_audited_and_answers_not_found(hass, home):
+async def test_a_record_removed_during_execution_is_audited_and_says_the_action_ran(hass, home):
     data, runner, client, _ = home
     record = await _approval(data, runner)
 
@@ -543,8 +594,8 @@ async def test_a_record_removed_during_execution_is_audited_and_answers_not_foun
 
     with _traced(data, record.id, execute) as log:
         response = await client.post(APPROVE.format(record.id), json={})
-    assert response.status == 404
-    assert (await response.json())["message_key"] == "adminError.approvalNotFound"
+    assert response.status == 500
+    assert (await response.json())["message_key"] == "adminError.approvalOutcomeNotSaved"
     assert log == [*CLAIMED, ("audit", "approval/executed", "missing_after_execution"), ("claim", False)]
     assert record.id not in data.approvals_in_progress
 
@@ -560,8 +611,8 @@ async def test_a_record_resolved_during_execution_releases_the_claim_without_an_
 
     with _traced(data, record.id, execute) as log:
         response = await client.post(APPROVE.format(record.id), json={})
-    assert response.status == 409
-    assert (await response.json())["message_key"] == "adminError.approvalAlreadyResolved"
+    assert response.status == 500
+    assert (await response.json())["message_key"] == "adminError.approvalOutcomeNotSaved"
     assert log[-2:] == [("audit", "approval/executed", "conflict"), ("claim", False)]
 
 

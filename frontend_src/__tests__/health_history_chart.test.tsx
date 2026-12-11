@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import { render } from "@testing-library/react";
 import { durationText, HealthHistoryChart, ticks } from "../components/HealthHistoryChart";
 import { localeCount, setFormatLocale } from "../i18n/format";
+import { primeTranslations } from "../i18n";
+import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
+import zh from "../../custom_components/phoenix_mcp/catalogs/zh-Hans.json";
 import type { HealthSeries } from "../types";
 
 describe("the value axis", () => {
@@ -17,6 +20,10 @@ describe("the value axis", () => {
     expect(axis[axis.length - 1]).toBeGreaterThanOrEqual(high);
     expect(axis.length).toBeGreaterThanOrEqual(2);
     expect(axis.length).toBeLessThanOrEqual(12);
+  });
+
+  it.each([[0, 0.8], [0, 0.3], [-0.6, 0.6], [1.005, 1.035], [0, 80]])("from %d to %d labels no rounding residue", (low, high) => {
+    for (const value of ticks(low, high)) expect(String(value).length, String(value)).toBeLessThanOrEqual(6);
   });
 });
 
@@ -45,6 +52,21 @@ describe("under Home Assistant's time zone and number settings", () => {
     const reading = render(<HealthHistoryChart series={{ ref: "r", kind: "reading", unit: "%", projection: [], points: [
       { t: "2026-11-20T00:00:00+00:00", value: 21.5 }, { t: "2026-11-21T00:00:00+00:00", value: 21.5 }] } as HealthSeries} />);
     expect(reading.container.querySelector(".phx-health-chart-summary")!.textContent).toMatch(/21,5\s%/);
+  });
+});
+
+describe("the summary's sentences", () => {
+  afterEach(() => { primeTranslations(en.panel, "en"); });
+
+  it("join as the language joins them, with no space in Chinese", () => {
+    const spells = { ref: "a", kind: "availability", points: [], projection: [],
+      spells: [{ start: "2026-11-20T01:00:00+00:00", end: "2026-11-20T01:10:00+00:00", counted: true }],
+      start: "2026-11-20T00:00:00+00:00", end: "2026-11-21T00:00:00+00:00" } as unknown as HealthSeries;
+    const summary = () => render(<HealthHistoryChart series={spells} />).container.querySelector(".phx-health-chart-summary")!.textContent;
+    expect(summary()).toMatch(/\. The finding counts one/);
+    primeTranslations(zh.panel, "zh-Hans");
+    expect(summary()).toMatch(/。\S/);
+    expect(summary()).not.toMatch(/。 /);
   });
 });
 

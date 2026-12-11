@@ -263,3 +263,42 @@ def test_every_rule_level_has_admin_endpoints():
     assert "/api/phoenix-mcp/admin/rules" in urls
     assert "/api/phoenix-mcp/admin/rules/{level}/{key}" in urls
     assert "/api/phoenix-mcp/admin/rules-effective" in urls
+
+
+def _direct_fix_rows() -> set[str]:
+    """The fix kinds HealthView.tsx's DIRECT_FIXES table has a button for."""
+    path = os.path.join(os.path.dirname(__file__), "..", "frontend_src", "views", "HealthView.tsx")
+    with open(path, encoding="utf-8") as f:
+        source = f.read()
+    table = source[source.index("const DIRECT_FIXES"):]
+    return set(re.findall(r"^  (\w+): \{", table[:table.index("\n};")], re.M))
+
+
+def test_every_fix_health_queues_itself_has_a_button():
+    """A fix with nothing to choose shows no button at all without its DIRECT_FIXES row.
+
+    The table is the same in both editions: an edition with repairs of its own uses every row, and
+    the other leaves only such repairs unused.
+    """
+    from custom_components.phoenix_mcp.edition import EDITION
+    from custom_components.phoenix_mcp.health.fixes import FIX_KINDS
+
+    rows = _direct_fix_rows()
+    direct = {kind.name for kind in FIX_KINDS.values() if kind.direct is not None or kind.built}
+    assert direct - rows == set(), "fixes without a button"
+    unused = rows - direct
+    if EDITION.health_repair_actions:
+        assert unused == set(), "buttons without a fix"
+    else:
+        assert {name for name in unused if not name.startswith("security_")} == set(), "buttons without a fix"
+
+
+def test_every_internal_source_has_a_name_in_the_logs_window():
+    """A source of Phoenix's own that the panel cannot name shows as its stored slug, like an address."""
+    from custom_components.phoenix_mcp.audit import _INTERNAL_SOURCES
+
+    path = os.path.join(os.path.dirname(__file__), "..", "frontend_src", "utils", "audit_source.ts")
+    with open(path, encoding="utf-8") as f:
+        source = f.read()
+    table = source[source.index("const SOURCE_LABEL_KEYS"):]
+    assert set(re.findall(r"^  (\w+): \"", table[:table.index("\n};")], re.M)) == set(_INTERNAL_SOURCES)

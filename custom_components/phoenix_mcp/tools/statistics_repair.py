@@ -26,7 +26,7 @@ from homeassistant.util import dt as dt_util
 
 from ..access_key_store import AccessKeyRecord
 from ..capability import effective_cap
-from ..catalog_text import diff_summary_fields, version_summary_fields
+from ..catalog_text import ReviewText, diff_summary_fields, review_fields, review_text, version_summary_fields
 from ..component_guard import ComponentNotLoaded, require_component
 from ..const import (
     CAP_CONFIRM, CAP_DENY, CONFIG_RECOVERY_MAX_BYTES, STATISTIC_REPAIR_BINDING,
@@ -35,7 +35,7 @@ from ..const import (
 )
 from ..data import PhoenixData
 from ..helpers import content_hash
-from ..rules_gate import RegistryDecision, evaluate_registry_action, fire_rule_blocked_event
+from ..rules_gate import RegistryDecision, evaluate_registry_action, fire_rule_blocked_event, report_refused_entities
 from ..policy_engine import Permission, full_pass_through, resolve_registry_access
 from ..request_authority import AuthorityChangedError, _approved_exec_ctx, check_request_authority, write_boundary
 from ..time_text import parse_datetime
@@ -174,6 +174,7 @@ def _scope(statistic_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) 
     permission = resolve_registry_access(statistic_id, access_key, hass)
     if permission == Permission.WRITE:
         return
+    report_refused_entities(hass, access_key, [statistic_id])
     if permission == Permission.READ:
         raise RepairRefusal("Read-only access to this entity; repairing its statistics needs write access.", "denied")
     orphan = hass.states.get(statistic_id) is None and er.async_get(hass).async_get(statistic_id) is None
@@ -327,9 +328,10 @@ def _preview(plan: RepairPlan, access_key: AccessKeyRecord) -> dict[str, Any]:
     """The approval page: what changes, and what Phoenix keeps to undo it."""
     preview: dict[str, Any] = {}
     if plan.rules is not None and plan.rules.decision == "confirm":
-        preview["approval_reason"] = "A guardrail requires approval for this action."
+        preview.update(review_fields(approval_reason=review_text("guardrail.confirm")))
     elif effective_cap(access_key, _CAP) == CAP_CONFIRM:
-        preview["approval_reason"] = "This access key's Manage statistics capability is set to Confirm."
+        preview.update(review_fields(approval_reason=review_text(
+            "capability.confirm", capability=ReviewText("Manage statistics", f"caps.{_CAP}.label"))))
     if plan.issue is not None:
         preview["issue"] = plan.issue.get("type")
     if plan.operation == "adjust_sum":
@@ -337,22 +339,19 @@ def _preview(plan: RepairPlan, access_key: AccessKeyRecord) -> dict[str, Any]:
         preview["start_time"] = plan.before["start"]
         preview["sum"] = {"before": plan.before["sum"], "after": plan.after["sum"]}
         preview["unit"] = plan.unit
-        preview["note"] = "Every later sum changes by the same amount."
+        preview.update(review_fields(note=review_text("statistic.sum")))
     elif plan.operation == "set_unit":
         assert plan.after is not None
         preview["unit_of_measurement"] = {"before": plan.before["unit_of_measurement"],
                                           "after": plan.after["unit_of_measurement"]}
-        preview["warning"] = ("The stored values keep their numbers and take the new unit; nothing is converted. "
-                              "Restoring this change from Changes puts the old unit back.")
+        preview.update(review_fields(warning=review_text("statistic.unit")))
     else:
         preview["rows"] = plan.before["rows"]
-        preview["warning"] = (
-            "Deletes every stored statistic under this ID. Phoenix keeps a copy of the hourly rows; restoring "
-            "this change from Changes imports them again while the statistic is absent. Five-minute statistics "
-            "are not kept.")
+        preview.update(review_fields(warning=review_text("delete.statistic")))
     if plan.rules is not None and (plan.rules.decision == "confirm" or plan.rules.warnings):
-        preview["rules"] = {"decision": plan.rules.decision, "rule": plan.rules.rule, "reason": plan.rules.admin_reason,
-                           "effective_rule": plan.rules.admin_rule, "warnings": plan.rules.admin_warnings}
+        preview["rules"] = {"decision": plan.rules.decision, "rule": plan.rules.rule,
+                            "effective_rule": plan.rules.admin_rule,
+                            **review_fields(reason=plan.rules.admin_reason, warnings=plan.rules.admin_warnings)}
     return {
         "kind": "system_action",
         **diff_summary_fields(f"statistic.{plan.operation}", statistic_id=plan.statistic_id),

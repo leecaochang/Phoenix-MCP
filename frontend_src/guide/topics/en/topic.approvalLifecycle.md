@@ -7,7 +7,7 @@ Phoenix holds a request that needs approval until you decide or the request expi
 
 A capability set to {{label:caps.modeConfirm}} holds the changes it covers. Reads covered by the same capability run straight away.
 
-A [guardrail](guide:workspace.guardrails) set to {{label:rules.modeConfirm}} holds the changes an agent asks for on that item. One approval covers both, so you never approve the same action twice. If a change has no entity to tie an approval to, the guardrail refuses it instead of holding it. Configuration recovery also asks in {{label:shell.tabApprovals}} before it puts back a [safety copy](guide:topic.configurationHistory#recovery).
+A [guardrail](guide:workspace.guardrails) set to {{label:rules.modeConfirm}} holds commands to that item, and changes such as deleting it. If a capability holds the same request, one approval covers both. If a change has no entity to tie an approval to, the guardrail refuses it. Configuration recovery also asks in {{label:shell.tabApprovals}} before it puts back a [safety copy](guide:topic.configurationHistory#recovery).
 
 Related: [Deny, Allow, and Confirm](guide:window.capabilities#modes)
 
@@ -39,7 +39,7 @@ Phoenix checks the request again before running it:
 
 If the request passes these checks, Phoenix records your decision and checks each action's targets, permissions, and guardrails again before it runs anything. If the targeted devices have changed since the request, Phoenix refuses it, and the agent must ask again.
 
-If what you reviewed has changed since, Phoenix refuses the change the same way. This applies to edits of an automation, script, scene, blueprint, or dashboard, and to removing a blueprint. Someone might have edited the item in Home Assistant, or another approval might have moved a dashboard's cards. Phoenix overwrites nothing, and the agent must ask again.
+If what you reviewed has changed since, Phoenix refuses the change the same way. This applies, for example, to editing or deleting an automation, script, scene, or blueprint, and to editing a dashboard. Someone might have edited the item in Home Assistant, or another approval might have moved a dashboard's cards. Phoenix overwrites nothing, and the agent must ask again.
 
 A request can reach more than it names, such as a raw command that works on a whole device. It lists the rest as `also_reaches`, and those entities count as targets.
 

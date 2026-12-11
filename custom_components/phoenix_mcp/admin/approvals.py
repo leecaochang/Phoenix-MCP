@@ -340,13 +340,20 @@ async def _resolve_approval(
             except ConfigurationRecoveryError as exc:
                 return _err("conflict", str(exc), 409, rid, key=recovery_error_key(str(exc)),
                             params=recovery_error_params(str(exc)))
-        updated = await async_update_approval_status(
-            data.store,
-            approval_id,
-            status=terminal_status,
-            approved_by_user_id=None if terminal_status == STATUS_EXPIRED else user.id,
-            closure_reason=auto_reason,
-        )
+        try:
+            updated = await async_update_approval_status(
+                data.store,
+                approval_id,
+                status=terminal_status,
+                approved_by_user_id=None if terminal_status == STATUS_EXPIRED else user.id,
+                closure_reason=auto_reason,
+            )
+        except DurableStorageError:
+            _LOGGER.exception("Could not save the decision on approval %s", approval_id)
+            return _err(
+                "service_unavailable", "The decision could not be saved, so the request is still pending. Try again.",
+                503, rid, key="approvalDecisionNotSaved",
+            )
     if updated is None:
         return _err("not_found", "Approval not found.", 404, rid, key="approvalNotFound")
     dismiss_approval_notification(hass, approval_id)
@@ -479,6 +486,17 @@ def _ended_credential(record: PendingApproval, access_key: AccessKeyRecord, data
     if record.sign_in_id is not None and not data.oauth_grants.is_live(record.sign_in_id, access_key):
         return REASON_OAUTH_SIGN_IN_ENDED
     return None
+
+
+async def _close_overdue(attempt: _ApprovalAttempt) -> _ClosedApproval | None:
+    """Close a request past its expiry, else None. Caller holds ``store.async_lock``."""
+    if attempt.record.expires_at > utcnow():
+        return None
+    closed_record = await async_update_approval_status(attempt.data.store, attempt.approval_id, status=STATUS_EXPIRED)
+    return _ClosedApproval(closed_record, _err(
+        "conflict", "This request expired before it was approved, so nothing was run.", 409, attempt.rid,
+        key="approvalExpired",
+    ))
 
 
 async def _close_without_authority(
@@ -653,6 +671,19 @@ async def _dispatch_approved_action(
     return tool_result, outcome, _resource
 
 
+def _outcome_not_saved(rid: str) -> web.Response:
+    """The answer for an action that ran and whose approval could not take its result.
+
+    Never that the approval is missing or already resolved, which reads as if nothing had run.
+    """
+    return _err(
+        "internal_error",
+        "The action finished, but its result could not be saved. Check its effect in "
+        "Home Assistant; this approval will not be offered again.",
+        500, rid, key="approvalOutcomeNotSaved",
+    )
+
+
 async def _finalize_execution(attempt: _ApprovalAttempt, tool_result: dict, outcome: str) -> web.Response:
     """Save what the executor returned, then announce and audit it.
 
@@ -707,28 +738,20 @@ async def _finalize_execution(attempt: _ApprovalAttempt, tool_result: dict, outc
         # their claim, as Approve is refused until then and the audit row holds the result.
         _LOGGER.exception("Could not save the outcome of approval %s", approval_id)
         _record_execution_audit({"finalization": "not_saved", "executor_outcome": outcome})
-        return _err(
-            "internal_error",
-            "The action finished, but its result could not be saved. Check its effect in "
-            "Home Assistant; this approval will not be offered again.",
-            500, rid, key="approvalOutcomeNotSaved",
-        )
+        return _outcome_not_saved(rid)
     if updated is None:
         _record_execution_audit({
             "finalization": "missing_after_execution",
             "executor_outcome": outcome,
         })
-        return _err("not_found", "Approval not found.", 404, rid, key="approvalNotFound")
+        return _outcome_not_saved(rid)
     if updated.status != final_status:
         _record_execution_audit({
             "finalization": "conflict",
             "stored_status": updated.status,
             "executor_outcome": outcome,
         })
-        return _err(
-            "conflict", "Approval was already resolved.", 409, rid,
-            key="approvalAlreadyResolved",
-        )
+        return _outcome_not_saved(rid)
     _announce_outcome(updated)
     return _ok(updated.to_dict(), request_id=rid)
 
@@ -894,34 +917,28 @@ async def _approve_approval(
         elif secret_value is not None:
             return _err("invalid_request", "This request takes no value.", 400, rid, key="approvalTakesNoSecretValue")
 
-        if record.expires_at <= utcnow():
-            closed_record = await async_update_approval_status(
-                data.store,
-                approval_id,
-                status=STATUS_EXPIRED,
+        access_key = _restore_access_key(user.id) if recovery_request else (data.store.get_access_key_by_id(record.access_key_id, include_internal=True)
+           if record.access_key_id.startswith(HEALTH_KEY_PREFIX) else data.store.get_access_key_by_id(record.access_key_id))
+        try:
+            closed = await _close_overdue(attempt) or await _close_without_authority(attempt, access_key)
+            recorded = closed is not None or await async_mark_execution_started(
+                data.store, approval_id, approved_by_user_id=user.id)
+        except DurableStorageError:
+            # The close was not saved either, so the request is still pending.
+            _LOGGER.exception("Could not close approval %s, which can no longer run", approval_id)
+            recorded = False
+        if not recorded:
+            return _err(
+                "service_unavailable",
+                "Could not record this approval before running it. Nothing was run; try again.",
+                503, rid,
+                key="approvalRecordFailed",
             )
-            closed = _ClosedApproval(closed_record, _err(
-                "conflict", "This request expired before it was approved, so nothing was run.", 409, rid,
-                key="approvalExpired",
-            ))
-        else:
-            access_key = _restore_access_key(user.id) if recovery_request else (data.store.get_access_key_by_id(record.access_key_id, include_internal=True)
-               if record.access_key_id.startswith(HEALTH_KEY_PREFIX) else data.store.get_access_key_by_id(record.access_key_id))
-            closed = await _close_without_authority(attempt, access_key)
-            if closed is None:
-                if not await async_mark_execution_started(
-                    data.store, approval_id, approved_by_user_id=user.id,
-                ):
-                    return _err(
-                        "service_unavailable",
-                        "Could not record this approval before running it. Nothing was run; try again.",
-                        503, rid,
-                        key="approvalRecordFailed",
-                    )
-                # Add the in-memory claim only after durable persistence succeeds.
-                # Cancellation during the save leaves the marker as the backstop,
-                # without stranding a process-local claim.
-                data.approvals_in_progress.add(approval_id)
+        if closed is None:
+            # Add the in-memory claim only after durable persistence succeeds.
+            # Cancellation during the save leaves the marker as the backstop,
+            # without stranding a process-local claim.
+            data.approvals_in_progress.add(approval_id)
 
     if closed is not None:
         return _announce_closed_approval(attempt, closed)

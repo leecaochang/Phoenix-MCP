@@ -77,6 +77,39 @@ it("says which app signed in when an approval closes the window", async () => {
   expect(screen.getByRole("button", { name: "Remove the sign-in of Test App" })).toBeInTheDocument();
 });
 
+it("still says which app signed in when the app collects its sign-in after the window closed", async () => {
+  vi.mocked(api.getAccessKeyOAuth)
+    .mockResolvedValueOnce(status({ window_open_until: new Date(NOW + 600_000).toISOString() }))
+    .mockResolvedValueOnce(status())
+    .mockResolvedValue(status({ sign_ins: [SIGN_IN] }));
+  render(<AccessKeyOAuth accessKeyId="k1" />);
+  await settle();
+  await act(async () => { vi.advanceTimersByTime(3000); });
+  await settle();
+  expect(screen.queryByText(/Signed in:/)).toBeNull();
+  await act(async () => { vi.advanceTimersByTime(3000); });
+  await settle();
+  expect(screen.getByText("Signed in: Test App")).toBeInTheDocument();
+  const asked = vi.mocked(api.getAccessKeyOAuth).mock.calls.length;
+  await act(async () => { vi.advanceTimersByTime(30_000); });
+  expect(api.getAccessKeyOAuth).toHaveBeenCalledTimes(asked);
+});
+
+it("stops asking a minute after a window closed with no sign-in", async () => {
+  vi.mocked(api.getAccessKeyOAuth)
+    .mockResolvedValueOnce(status({ window_open_until: new Date(NOW + 600_000).toISOString() }))
+    .mockResolvedValue(status());
+  render(<AccessKeyOAuth accessKeyId="k1" />);
+  await settle();
+  for (let i = 0; i < 25; i++) {
+    await act(async () => { vi.advanceTimersByTime(3000); });
+    await settle();
+  }
+  const asked = vi.mocked(api.getAccessKeyOAuth).mock.calls.length;
+  await act(async () => { vi.advanceTimersByTime(30_000); });
+  expect(api.getAccessKeyOAuth).toHaveBeenCalledTimes(asked);
+});
+
 it("offers the window again, without a message, when the time ran out with no sign-in", async () => {
   vi.mocked(api.getAccessKeyOAuth)
     .mockResolvedValueOnce(status({ window_open_until: new Date(NOW + 2000).toISOString() }))
@@ -254,10 +287,28 @@ it("sends a panel on plain HTTP to the HTTPS address and offers nothing that wou
   await settle();
   expect(screen.getByRole("alert")).toHaveTextContent("OAuth is not available over HTTP. Sign in at https://phx.example/ instead.");
   expect(screen.getByRole("link", { name: "https://phx.example/" })).toHaveAttribute("href", "https://phx.example/phoenix-mcp");
-  expect(screen.getByRole("checkbox", { name: "Allow OAuth sign-in" })).toBeDisabled();
+  expect(screen.getByRole("checkbox", { name: "Allow OAuth sign-in" })).toBeEnabled();
   expect(screen.queryByText("https://phx.example/api/phoenix-mcp")).toBeNull();
   expect(screen.queryByRole("button", { name: "Allow New Sign-In" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Stop Sign-In" })).toBeNull();
+});
+
+it.each([
+  ["opened over HTTP", {}, "http:"],
+  ["after Home Assistant lost its HTTPS address", { public_url: null }, "https:"],
+])("can be switched off %s, but not on", async (_name, over, protocol) => {
+  const original = window.location;
+  vi.spyOn(window, "location", "get").mockReturnValue({ ...original, protocol } as Location);
+  vi.mocked(api.getAccessKeyOAuth).mockResolvedValueOnce(status(over)).mockResolvedValue(status({ ...over, oauth_enabled: false }));
+  vi.mocked(api.patchAccessKey).mockResolvedValue({ id: "k1", oauth_enabled: false } as AccessKeyRecord);
+  render(<AccessKeyOAuth accessKeyId="k1" />);
+  await settle();
+  const toggle = screen.getByRole("checkbox", { name: "Allow OAuth sign-in" });
+  await act(async () => { fireEvent.click(toggle); });
+  await settle();
+  expect(api.patchAccessKey).toHaveBeenCalledWith("k1", { oauth_enabled: false });
+  expect(toggle).not.toBeChecked();
+  expect(toggle).toBeDisabled();
 });
 
 it("stops an open window at once", async () => {

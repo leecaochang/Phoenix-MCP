@@ -35,10 +35,13 @@ from ..rules_gate import (
     async_apply_rules_to_call,
     entity_rule,
     fire_rule_blocked_event,
+    report_refused_entities,
+    report_refused_members,
 )
 from ..radio import RadioError
 from ..catalog_text import (
-    diff_summary_fields as _summary, version_summary_fields as _version_summary,
+    ReviewText, diff_summary_fields as _summary, review_fields, review_text,
+    version_summary_fields as _version_summary,
 )
 from ..capability import effective_cap
 from ..redaction import _scrub_log_text
@@ -52,6 +55,7 @@ from ..policy_engine import (
     device_cascade_entity_ids,
     device_config_entry_ids,
     full_pass_through,
+    device_registry_entity_ids,
     device_registry_entries,
     resolve,
     resolve_device_registry_access,
@@ -367,6 +371,9 @@ def _resolve_radio_device(
     visible = bool(accessible) or resolve_device_registry_access(
         device_id, access_key, hass, snapshot=snapshot
     ) in (Permission.READ, Permission.WRITE)
+    if device is not None and require_write:
+        # A radio write needs the device's own entities, not a grant on the device.
+        report_refused_members(hass, access_key, device_registry_entity_ids(hass, device_id), [device_id])
     if device is None or not visible:
         return _tool_error("Device not found."), "not_found", device_id
     detected = radio_backend.zigbee_backend_for_device(device)
@@ -930,6 +937,8 @@ async def _resolve_zigbee_group(
     if not isinstance(entity_id, str) or not entity_id:
         return _tool_error("group_entity_id is required."), "invalid_request", tool
     permission = resolve(entity_id, access_key, hass)
+    if require_write:
+        report_refused_entities(hass, access_key, [entity_id])
     if permission not in {Permission.READ, Permission.WRITE}:
         return _tool_error("Group not found."), "not_found", entity_id
     if require_write and permission != Permission.WRITE:
@@ -1490,11 +1499,11 @@ async def _build_diff_permit_zigbee_join(
     backend, duration, router_label = permit.backend, permit.duration, permit.router_label
     if duration == 0:
         fields = _summary("zigbee_permit.close")
-        warning = "Closes the join window immediately."
+        warning = review_text("zigbee.join.close")
     else:
         fields = _summary("zigbee_permit.open", duration=duration)
-        warning = "Any nearby Zigbee device can join while the network is open."
-    preview: dict[str, Any] = {"duration": duration, "backend": backend, "warning": warning}
+        warning = review_text("zigbee.join.open")
+    preview: dict[str, Any] = {"duration": duration, "backend": backend, **review_fields(warning=warning)}
     if router_label:
         preview["via_device"] = router_label
     return {
@@ -1532,10 +1541,7 @@ async def _build_diff_scan_zigbee_topology(
             "target_semantics": "dynamic_accessible_devices",
             "target_membership": "may_change",
             "routes": False,
-            "warning": (
-                "This actively queries Zigbee routers. The mesh may be less responsive "
-                "while the scan runs, normally 10 seconds to 2 minutes."
-            ),
+            **review_fields(warning=review_text("zigbee.scan")),
         },
     }
 
@@ -1564,11 +1570,7 @@ async def _build_diff_reconfigure_zigbee_device(
     # ZHA re-interviews, reading the endpoints again; Zigbee2MQTT's device/configure only applies
     # the converter's bindings and reporting again.
     z2m = resolved.backend == radio_backend.BACKEND_Z2M
-    preview["note"] = (
-        "Applies the device's bindings and reporting again; it may be briefly unresponsive. Battery devices must be awake."
-        if z2m else
-        "Re-interviews the device; it may be briefly unresponsive. Battery devices must be awake."
-    )
+    preview.update(review_fields(note=review_text("zigbee.configure.z2m" if z2m else "zigbee.configure.zha")))
     label = preview["device"]
     return {
         "kind": "system_action",
@@ -1616,10 +1618,7 @@ async def _build_diff_set_zigbee_device_options(
             "backend": radio_backend.BACKEND_Z2M,
             "changed_keys": keys,
             "content_hash": change.before_hash,
-            "warning": (
-                "Some options require a Zigbee2MQTT restart. Phoenix reports that "
-                "requirement but does not restart Zigbee2MQTT automatically."
-            ),
+            **review_fields(warning=review_text("zigbee.options")),
         },
     }
 
@@ -1647,9 +1646,7 @@ async def _build_diff_set_zigbee_device_property(
         "backend": radio_backend.BACKEND_Z2M,
         "property": change.property_name,
         "content_hash": change.before_hash,
-        "warning": (
-            "This bypasses Home Assistant's entity layer only because MQTT discovery proves no entity owns the property."
-        ),
+        **review_fields(warning=review_text("zigbee.property")),
     }
     rules_note = _rule_confirm_annotation(
         access_key,
@@ -1732,13 +1729,10 @@ async def _build_diff_set_zigbee_binding(
             "device_id": change.target.device.id,
             "label": target_label,
         },
-        "warning": (
-            "Binding changes direct device control that can operate without Home Assistant. "
-            "Wake battery-powered source devices immediately before approval."
-        ),
+        **review_fields(warning=review_text("zigbee.binding")),
     }
     if change.backend == radio_backend.BACKEND_ZHA:
-        preview["selection"] = "ZHA will derive every compatible endpoint and cluster."
+        preview.update(review_fields(note=review_text("zigbee.binding.zha")))
     rules_note = _rule_confirm_annotation(
         access_key,
         hass,
@@ -1827,9 +1821,7 @@ async def _build_diff_zigbee_group(
         "backend": change.backend,
         "operation": change.operation,
         "member_count": len(change.members),
-        "warning": (
-            "Zigbee group membership changes which devices respond together even when Home Assistant is unavailable."
-        ),
+        **review_fields(warning=review_text("zigbee.group")),
     }
     if change.before_hash:
         preview["content_hash"] = change.before_hash
@@ -1911,10 +1903,7 @@ async def _build_diff_configure_zigbee_reporting(
         "preview": {
             "backend": radio_backend.BACKEND_Z2M,
             "content_hash": change.before_hash,
-            "warning": (
-                "Short reporting intervals can increase Zigbee traffic and drain battery devices. "
-                "A maximum interval of 65535 disables reporting for this attribute."
-            ),
+            **review_fields(warning=review_text("zigbee.reporting")),
         },
     }
 
@@ -1937,7 +1926,7 @@ async def _build_diff_remove_zigbee_device(
     rules = {entry.entity_id: mode for entry in entries if (mode := entity_rule(hass, entry.entity_id)) != RULE_ALLOW}
     if rules:
         preview["rules"] = rules
-    preview["warning"] = "Device must be re-paired to rejoin; its entities become unavailable."
+    preview.update(review_fields(warning=review_text("zigbee.remove")))
     label = preview["device"]
     return {
         "kind": "system_action",
@@ -2037,7 +2026,7 @@ async def _build_diff_set_thread_preferred_network(args: dict, hass: HomeAssista
         "target": {"type": "system", "id": f"thread:{resolved['network']['extended_pan_id']}", "label": "Thread network"},
         "preview": {"network": label, "channel": resolved["network"].get("channel"),
                     "replaces": _thread_label(resolved["current"]),
-                    "warning": "New Thread devices join this network. Devices already on another network stay there."},
+                    **review_fields(warning=review_text("thread.preferred"))},
     }
 
 
@@ -2102,7 +2091,7 @@ async def _build_diff_enable_zigbee_availability(hass: HomeAssistant) -> dict:
         "preview": {
             "setting": "availability.enabled: true",
             "restart": True,
-            "warning": "Zigbee2MQTT restarts to apply it; Zigbee devices cannot be reached for about a minute.",
+            **review_fields(warning=review_text("zigbee.availability")),
         },
     }
 
@@ -2399,8 +2388,7 @@ def _build_diff_scan_matter_topology(names: dict[str, str]) -> dict:
             "visible_device_count": len(names),
             "target_semantics": "dynamic_accessible_devices",
             "target_membership": "may_change",
-            "warning": ("This asks every Matter device for its Thread and Wi-Fi neighbours again. The Thread "
-                        "mesh is busier while it runs; sleepy devices answer when they next wake."),
+            **review_fields(warning=review_text("matter.scan")),
         },
     }
 
@@ -2503,13 +2491,10 @@ def _build_diff_reinterview_matter_device(args: dict, access_key: AccessKeyRecor
         "device": label,
         "manufacturer": device_entry_value(device, "manufacturer"),
         "model": device_entry_value(device, "model"),
-        "note": ("Reads every attribute of the device again; it may be briefly busy. A battery device "
-                 "answers when it next wakes."),
+        **review_fields(note=review_text("matter.interview" if node is device else "matter.interview.bridge")),
     }
     if node is not device:
         preview["bridge"] = node.name_by_user or node.name or node.id
-        preview["note"] = ("A bridged device is read through its bridge: the bridge and every device on it "
-                           "are read again.")
     return {
         "kind": "system_action",
         **_summary("matter_reinterview.device", label=label),
@@ -4037,7 +4022,7 @@ class _ZwaveWrite:
 
     tool: str
     service: str
-    note: str
+    note: ReviewText
     progress: str
     timeout: float
     dead_only: bool = False
@@ -4045,15 +4030,15 @@ class _ZwaveWrite:
 
 _ZWAVE_REINTERVIEW = _ZwaveWrite(
     REINTERVIEW_TOOL, "refresh_info",
-    "Interviews the device again from the start; a battery device waits until it next wakes.",
+    review_text("zwave.interview"),
     "Interviewing the Z-Wave device again.", ZWAVE_INTERVIEW_TIMEOUT_SECONDS)
 _ZWAVE_ROUTES = _ZwaveWrite(
     "rebuild_zwave_routes", "rebuild_routes",
-    "Rebuilds the device's routes; it and its neighbours are busier while it runs.",
+    review_text("zwave.routes"),
     "Rebuilding the Z-Wave device's routes.", ZWAVE_ROUTES_TIMEOUT_SECONDS)
 _ZWAVE_REMOVE_FAILED = _ZwaveWrite(
     "remove_zwave_failed_node", "remove_failed_node",
-    "Removes the failed device from the Z-Wave network; it must be paired again to come back.",
+    review_text("zwave.removeFailed"),
     "Removing the failed Z-Wave device.", ZWAVE_ROUTES_TIMEOUT_SECONDS, dead_only=True)
 
 
@@ -4099,7 +4084,7 @@ def _zwave_write_diff(write: _ZwaveWrite, args: dict, access_key: AccessKeyRecor
             "target": {"type": "device", "id": device.id, "label": label},
             "preview": {"device": label, "manufacturer": device_entry_value(device, "manufacturer"),
                         "model": device_entry_value(device, "model"), "status": zwave_radio.status(node),
-                        "note": write.note}}
+                        **review_fields(note=write.note)}}
 
 
 async def _zwave_device_write(
@@ -4233,9 +4218,7 @@ def _zwave_scan_diff(names: dict[str, str]) -> dict:
             "target": {"type": "system", "id": "zwave", "label": "Z-Wave network"},
             "preview": {"visible_device_count": len(names), "target_semantics": "dynamic_accessible_devices",
                         "target_membership": "may_change",
-                        "warning": ("This turns the Z-Wave radio off while every device's neighbours are read. "
-                                    "No Z-Wave device can be reached until it finishes, so a command sent "
-                                    "meanwhile is lost.")}}
+                        **review_fields(warning=review_text("zwave.scan"))}}
 
 
 async def _scan_zwave(

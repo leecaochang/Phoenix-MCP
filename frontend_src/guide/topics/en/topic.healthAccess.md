@@ -19,4 +19,4 @@ Other administrators start their own Health access. A Home Assistant restart doe
 
 ## With the kill switch on {#kill-switch}
 
-While the [{{label:settings.killSwitchCard}}](guide:topic.killSwitch) is on, you can't scan, re-open or extend Health access, use **{{label:health.toolAsk}}**, check a finding again, or queue a fix. Turning the switch on stops a running scan and ends all Health access.
+While the [{{label:settings.killSwitchCard}}](guide:topic.killSwitch) is on, you can't scan, re-open or extend Health access, use **{{label:health.toolAsk}}**, check a finding again, translate the review, or queue a fix. Turning the switch on stops a running scan and ends all Health access.

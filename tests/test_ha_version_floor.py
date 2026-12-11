@@ -172,6 +172,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "ATTR_UNIT_OF_MEASUREMENT": "0.0.0",
         "LIGHT_LUX": "0.0.0",
         "PERCENTAGE": "0.0.0",
+        "Platform": "0.0.0",
         "STATE_ON": "0.0.0",
         "STATE_UNKNOWN": "0.0.0",
         "UnitOfDensity": "2026.7.0",
@@ -300,6 +301,8 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     "homeassistant.helpers.network": {
         "get_url": "0.0.0",
     },
+    # Older than any claimed floor; verified in 2026.11.
+    "homeassistant.helpers.script": {"Script": "0.0.0"},
     "homeassistant.helpers.storage": {
         "Store": "0.0.0",
     },

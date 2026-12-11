@@ -225,6 +225,18 @@ async def test_a_chat_model_on_the_same_server_is_not_offered(hass):
     assert stub.decisions == [] and store.list_instances() == []
 
 
+@pytest.mark.parametrize(("model", "key"), [("m" * 201, "providerModelNotListed"), ("", "providerModelRequired")])
+async def test_an_overlong_model_is_not_listed_rather_than_a_bad_url_or_missing(hass, model, key):
+    stub = _Server()
+    store = llm_accounts.AgentCliStore(AsyncMock())
+    async with TestServer(stub.app()) as server, ClientSession() as session:
+        response = await _create(hass, server, session, store, {"model": model})
+        assert response.status == 400
+        assert json.loads(response.body)["message_key"] == f"adminError.{key}"
+        _models, error = await agent_chat_views._checked_decision_models(None, session, model, "rid")
+    assert json.loads(error.body)["message_key"] == f"adminError.{key}"
+
+
 async def test_the_optional_key_is_sent_and_never_listed(hass):
     stub = _Server()
     store = llm_accounts.AgentCliStore(AsyncMock())

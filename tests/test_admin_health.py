@@ -400,12 +400,47 @@ async def test_access_scan_and_report_writes_record_their_action(hass, audited):
 async def test_translating_the_report_records_the_language_and_model(hass, audited):
     request, user_id = await _admin_request_as(hass, json.dumps({"language": "de"}).encode())
     await audited.health.async_start(user_id)
-    audited.health_store.add_scan({"findings": [], "language": "en"})
+    audited.health_store.add_scan({"findings": [{"ref": "hf_a", "triage": {"reason": "It stopped."}}], "language": "en"})
     with patch.object(admin_health, "health_model", AsyncMock(return_value=("acct1", "m-1"))), \
             patch.object(admin_health, "translate_scan", AsyncMock(return_value={"summary": "Zusammenfassung"})):
         response = await _view(admin_health.PhoenixAdminHealthTranslateView, hass).post(request)
     assert response.status == 200, response.text
     assert _row(audited) == {"action": "translate", "language": "de", "provider": "acct1", "model": "m-1"}
+
+
+async def test_a_scan_the_model_wrote_nothing_for_says_so_rather_than_that_no_model_is_set_up(hass, audited):
+    request, user_id = await _admin_request_as(hass, json.dumps({"language": "de"}).encode())
+    await audited.health.async_start(user_id)
+    audited.health_store.add_scan({"findings": [{"ref": "hf_a"}], "language": "en"})
+    with patch.object(admin_health, "health_model", AsyncMock(return_value=("acct1", "m-1"))):
+        response = await _view(admin_health.PhoenixAdminHealthTranslateView, hass).post(request)
+    assert (response.status, json.loads(response.text)["message_key"]) == (409, "adminError.healthNoTextToTranslate")
+
+
+@pytest.mark.parametrize(("finding", "key"), [
+    ({"fix": {"kind": "webhook_local_only", "target": "door"}, "agent_hidden": True}, "healthFixHidden"),
+    ({"fix": {"kind": "edit_automation", "target": "door"}}, "healthFixNeedsAgent"),
+    ({}, "healthFixNeedsAgent"),
+    ({"fix": {"kind": "webhook_local_only", "target": "door"}}, "healthFixChanged"),
+])
+async def test_a_fix_phoenix_cannot_queue_names_the_cause(hass, audited, finding, key):
+    """The automation a webhook fix names does not exist here, so its call cannot be built."""
+    request, user_id = await _admin_request_as(hass, b"")
+    await audited.health.async_start(user_id)
+    audited.health_store.add_scan({"findings": [{"ref": "hf_a", **finding}]})
+    response = await _view(admin_health.PhoenixAdminHealthFixView, hass).post(request, ref="hf_a")
+    assert (response.status, json.loads(response.text)["message_key"]) == (409, f"adminError.{key}")
+
+
+@pytest.mark.parametrize(("limit", "key"), [(0, "healthFixQueueFull"), (100, "healthFixRefused")])
+async def test_a_refused_fix_names_a_full_approval_queue(hass, audited, limit, key):
+    request, user_id = await _admin_request_as(hass, b"")
+    await audited.health.async_start(user_id)
+    audited.health_store.add_scan({"findings": [{"ref": "hf_a"}]})
+    with patch.object(audited.health, "async_queue_fix", AsyncMock(return_value=("denied", None))), \
+            patch.object(admin_health, "MAX_PENDING_APPROVALS_PER_ACCESS_KEY", limit):
+        response = await _view(admin_health.PhoenixAdminHealthFixView, hass).post(request, ref="hf_a")
+    assert (response.status, json.loads(response.text)["message_key"]) == (409, f"adminError.{key}")
 
 
 @pytest.mark.parametrize(("view_cls", "field", "first", "second"), [

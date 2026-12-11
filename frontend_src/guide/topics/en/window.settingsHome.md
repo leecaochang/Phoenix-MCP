@@ -19,7 +19,7 @@ If you disable the agent or clear the access key, account, or model, Phoenix rem
 
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
-Adds the agent to Home Assistant. Off by default. Disabling it also removes the voice assistant Phoenix created. To keep the agent and remove only the assistant, disable **{{label:settings.voiceAssistSetup}}** instead.
+Adds the agent to Home Assistant. Off by default. Disabling it also removes the voice assistant Phoenix created, unless it's Home Assistant's only one. To keep the agent and remove only the assistant, disable **{{label:settings.voiceAssistSetup}}** instead.
 
 While the {{label:settings.killSwitchCard}} is on, Phoenix keeps the agent, but it only replies that it's unavailable.
 
@@ -51,7 +51,7 @@ If you delete or edit the account while the agent is answering, the agent stops 
 
 ### {{label:settings.model}} {#voice-model}
 
-The model that answers. Select the account first. If the provider retires the model, Phoenix switches to its [successor](guide:window.settingsProviders#change-model).
+The model that answers. Select the account first. If the provider retires the model, Phoenix switches to its [successor](guide:window.settingsProviders#change-model), if there is one.
 
 Related: [Time limits](guide:topic.homeAssistantFeatures#time-limits)
 
@@ -93,7 +93,7 @@ If you clear any of them, Phoenix removes the entity, and any changes you made t
 
 ### {{label:settings.aiTaskDefaultLabel}} {#ai-task-default}
 
-Makes Phoenix's entity Home Assistant's default for data generation tasks. This replaces any current default straight away, without asking. {{label:help.title}} shows which one it replaces.
+Makes Phoenix's entity Home Assistant's default for data generation tasks. This replaces any current default straight away, without asking. Phoenix shows a message that names the default it replaced.
 
 Disabling it leaves Home Assistant with no default. The previous default isn't restored.
 
@@ -191,7 +191,7 @@ Makes this entity the default in Home Assistant for Evaluate actions that name n
 
 The access key that lets Evaluate actions run. It's separate from the {{label:settings.aiTaskCard}} key. It must be active and have {{label:caps.cap_service_response.label}} set to {{label:caps.modeAllow}}. A pass-through key counts as having that setting.
 
-Entity permissions and guardrails don't apply to Evaluate actions, because those actions have no target entity and change nothing.
+This key's entity permissions don't apply to Evaluate actions, and neither do guardrails, because the action reads and changes nothing in your home.
 
 ### {{label:routingStats.aiTaskTitle}} {#ai-decisions-statistics}
 
@@ -205,6 +205,8 @@ Lends Phoenix's tools to a model that runs elsewhere, such as a conversation age
 
 The access key whose tools the other model gets. With **{{label:settings.assistNotBound}}** (default), the model gets no tools. The same happens while the {{label:settings.killSwitchCard}} is on.
 
-If you change the key, Phoenix refuses tool calls from earlier turns, so a conversation can't keep the old key's rights. Home Assistant's Model Context Protocol integration also uses this key, but the key's rate limit doesn't apply to it.
+If you change the key, Phoenix refuses tool calls from earlier turns, so a conversation can't keep the old key's rights.
+
+Home Assistant's Model Context Protocol integration also uses this key, but the key's rate limit doesn't apply to that integration.
 
 Related: [Through Home Assistant's Model Context Protocol integration](guide:topic.connecting#ha-mcp-server)

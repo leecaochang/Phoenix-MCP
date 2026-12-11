@@ -12,7 +12,7 @@ Each app connects with its own access key. Phoenix stores only a hash of it, so 
 - An app must send the key in its Authorization header. Phoenix refuses a key placed in a web address.
 - The MCP connection refuses a browser request from a page outside Home Assistant, so a malicious website can't reach it through your browser.
 - A revoked or expired key stops working straight away. Requests already running stop at their next check. {{label:agentchat.title}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}} check the key before every request to the AI model.
-- When a key expires, Phoenix unlinks it from the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, {{label:settings.aiDecisionsHeading}}, and {{label:settings.assistCard}}.
+- When you revoke a key or it expires, Phoenix unlinks it from the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, {{label:settings.aiDecisionsHeading}}, and {{label:settings.assistCard}}.
 - When an app tries an unknown, revoked, or expired key, Home Assistant's log names the address it came from. Use that address to find an app still holding an old key.
 - An app that signs in with OAuth gets a token that works only with Phoenix, for the one key an administrator approved. Home Assistant's own sign-in tokens never work as an access key.
 - Approve a sign-in only if you started it yourself just now. Someone could send you a sign-in link for their own app, and if you approve it, their app can use the key.
@@ -31,11 +31,11 @@ To an agent, entities outside the key's scope seem not to exist. Where action re
 
 ## What Phoenix can't catch {#gaps}
 
-Removing secrets works by name, so a secret under an ordinary name gets through, even one called just `key`. Keep passwords and keys in secrets.yaml, which no agent can read.
+Phoenix finds most secrets by name, so a secret under an ordinary name gets through. In states, action results, and logs, that includes one called just `key`. Keep passwords and keys in secrets.yaml, which no agent can read.
 
 - In YAML configuration, Phoenix hides values under names that suggest a secret, wherever they sit in the file. It also hides comments that mention one. A password under an ordinary name is visible to the agent.
 - In ESPHome files, Phoenix hides the same values. It also hides each value from ESPHome's secrets.yaml that has eight or more characters, wherever it appears. A shorter password elsewhere in a file is visible.
-- Logs are free text. Phoenix removes access keys, tokens, sign-in headers, and passwords in web addresses. It also hides any value under a name that suggests a secret, as it does in YAML configuration.
+- Logs are free text. Phoenix removes access keys, tokens, sign-in headers, and passwords in web addresses. It also hides any value under a name that suggests a secret.
 
 Give **{{label:caps.cap_yaml_edit.label}}**, **{{label:caps.cap_esphome_yaml.label}}**, and **{{label:caps.cap_log_read.label}}** only to agents that need them.
 
@@ -51,7 +51,8 @@ Related: [{{label:caps.modeConfirm}}](guide:window.capabilities#modes)
 
 ## Request limits {#request-limits}
 
-- A request body can be up to 1 MiB, and a batch up to 50 requests. Each request in a batch counts toward the rate limit.
+- A request body can be up to 1 MiB.
+- A batch can hold up to 50 requests, but never more than the key's limit per second or per minute. With the default of 10 a second, that's 10 requests. Each request in a batch counts toward the rate limit.
 - External apps are rate limited per key, by default 60 requests a minute and 10 a second. {{label:agentchat.title}}, the {{label:settings.voiceCard}}, the {{label:settings.assistCard}}, {{label:settings.aiTaskCard}}, and {{label:settings.aiImageCard}} aren't rate limited.
 - Through the {{label:settings.voiceCard}}, the {{label:settings.assistCard}}, or {{label:settings.aiTaskCard}}, one Home Assistant user can have up to 10 requests waiting for approval on a key.
 - When a key hits its limit, Phoenix tells the app when to try again.
@@ -100,7 +101,7 @@ To keep everything at home, use a local model on Ollama or another local server,
 
 An Ollama server signed in to ollama.com can also run cloud models, whose names end in `cloud`. Requests to those models leave your home. Phoenix never switches a local account to one by itself, but it uses one if you select it. To turn them off, set `OLLAMA_NO_CLOUD=1` on the server.
 
-In Security Checkup findings, the {{label:settings.healthLabel}} hides IP addresses and the names of people, access keys, tokens, and automations from these models, as it does from any cloud model. It also hides them from a local server whose IP address is public. File names and app names stay visible.
+In Security Checkup findings, the {{label:settings.healthLabel}} hides IP addresses and the names of people, access keys, tokens, and automations from any cloud model, Ollama's included. It also hides them from a local server whose IP address is public. File names and app names stay visible.
 
 Phoenix connects to a local Ollama or OpenAI-compatible server at the address you give. It doesn't send Ollama a password. Over plain HTTP, anyone on your network who can intercept that traffic can read your home data and fake the model's replies.
 

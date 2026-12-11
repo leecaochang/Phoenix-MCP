@@ -236,7 +236,7 @@ it("shows mixed outcomes and tool titles without the redundant intro or storage 
   vi.mocked(api.getConversations).mockResolvedValue({ ...list([{ ...summary, first_tool: "call_service", execution_status: "partial", tool_count: 2 }]), bytes: 500000, max_bytes: 25000000 });
   const view = render(<Logs />);
   await view.findByText("call_service");
-  expect(view.container.querySelector(".conversation-status")?.textContent).toBe("Mixed outcomes");
+  expect(view.container.querySelector(".conversation-status")?.textContent).toBe("Mixed Outcomes");
   fireEvent.click(view.getByText("call_service").closest("tr")!);
   expect(view.queryByText("Storage: 0.5 of 25 MB")).toBeNull();
   expect(view.queryByText("Recording enabled")).toBeNull();
@@ -297,7 +297,7 @@ it("combines a delegated operation with routing and pairs its result without hid
   const view = render(<Logs />);
   fireEvent.click((await view.findByText("Tool exchange (prompt unavailable)")).closest("tr")!);
   await view.findByText("home_request");
-  expect(view.getByText("Sent to LLM provider: example").closest(".conversation-route-inline")).toBeTruthy();
+  expect(view.getByText("Sent to conversational provider: example").closest(".conversation-route-inline")).toBeTruthy();
   expect(view.container.querySelectorAll(".conversation-detail > section > .phx-detail-body > .conversation-timeline > li")).toHaveLength(1);
   expect(view.getByText("Target ambiguous; not executed.")).toBeVisible();
   expect(view.getAllByText("Tool Result")).toHaveLength(2);

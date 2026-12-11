@@ -17,7 +17,9 @@ from .approvals import (
     fire_approval_requested_event, PendingApprovalCapacityError, PendingApproval,
     REASON_RECOVERY_REVIEW_REPLACED,
 )
-from .config_recovery import ConfigurationRecoveryError, recovery_resolution, runtime_identity, safe_snapshot
+from .config_recovery import (
+    ConfigurationRecoveryError, recovery_resolution, restore_deletes, runtime_identity, safe_snapshot,
+)
 from .const import (CONFIG_RECOVERY_APPROVAL_CAP, CONFIG_RECOVERY_APPROVAL_ACCESS_KEY,
                     CONFIG_RECOVERY_UNRESOLVED, CONFIG_RECOVERY_OBSERVATION_TIMEOUT,
                     CONFIG_RECOVERY_SWEEP_BATCH, DOMAIN)
@@ -165,18 +167,21 @@ async def _queue_recovery(hass: HomeAssistant, data, record: dict, observed: dic
             "_observed_hash": content_hash(observed) if observed is not None else None}
     diff: dict = {"kind": "system_action", "target": {"type": "configuration", "id": record["resource"]},
             "preview": {"saved": snapshot, "current": observed, "intended": record.get("expected")}}
-    key = "configuration_recovery.acknowledge"
+    summary = _summary("configuration_recovery.acknowledge", resource=record["resource"])
     if observed is not None and isinstance(snapshot, dict) and snapshot.get("snapshot_type") != "restart_receipt":
         try:
             bound, diff = await _restore_receipt(hass, data, record, side)
             args.update(bound, _resolution="restore")
-            key = "configuration_recovery.restore"
+            summary = (
+                # The item is named, as a resource can be the whole registry it sits in.
+                _summary("configuration_recovery.delete", label=diff["target"].get("label") or record["resource"])
+                if restore_deletes(snapshot, observed)
+                else _summary("configuration_recovery.restore", resource=record["resource"]))
         except Exception:
             # A refused restore is never advertised as an executable inverse.
             _LOGGER.debug("No restore can be offered for %s", record["resource"], exc_info=True)
             args["_resolution"] = "acknowledge"
-    diff.update(_summary("configuration_recovery.restore" if key == "configuration_recovery.restore"
-                         else "configuration_recovery.acknowledge", resource=record["resource"]))
+    diff.update(summary)
     diff["preview"] = {**diff.get("preview", {}), "current": observed, "intended": record.get("expected")}
     replaced = None
     newly_created = False

@@ -40,6 +40,8 @@ class LocalCommandReply:
     allows_local_followup: bool = False
     statistics_completed: bool = False
     recovery_turn_id: str = ""
+    # A question about the target: the command goes on with the user's answer, so this turn has no outcome.
+    asks_target: bool = False
 
 
 async def _dispatch_command(hass: HomeAssistant, data: Any, access_key: Any, plan: dict,

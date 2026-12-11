@@ -22,18 +22,19 @@ from ..access_key_store import AccessKeyRecord
 from ..authoring_validation import async_template_refusal
 from ..config_recovery import ConfigurationRecoveryError
 from ..const import (
-    CAP_DENY, DOMAIN, INTEGRATION_LIST_DEFAULT_LIMIT, INTEGRATION_LIST_MAX_LIMIT, RULE_READ_ONLY,
+    CAP_DENY, DOMAIN, INTEGRATION_LIST_DEFAULT_LIMIT, INTEGRATION_LIST_MAX_LIMIT, RULE_CONFIRM, RULE_READ_ONLY,
 )
 from ..data import PhoenixData
 from ..helpers import content_hash, log_internal_failure
 from ..device_semantics import LiveDeviceSnapshot, device_entry_value, device_registry_snapshot
 from ..catalog_text import (
-    diff_summary_fields as _summary, version_summary_fields as _version_summary,
+    diff_summary_fields as _summary, review_fields, review_text, version_summary_fields as _version_summary,
 )
 from ..capability import effective_cap
 from ..redaction import _scrub_log_text, redact_diagnostics, redact_structure
 from ..rules_gate import (
-    evaluate_registry_action, fire_rule_blocked_event, unresolved_context_refused,
+    evaluate_registry_action, fire_rule_blocked_event, integration_rule, report_refused_entry,
+    unresolved_context_refused,
 )
 from ..policy_engine import (
     assist_expose_check, config_entry_registry_context, device_config_entry_ids, full_pass_through, Permission,
@@ -54,7 +55,7 @@ from .integration_reconfigure import (
     async_run_reconfigure_flow, MENU_CHOICE_BUDGET,
     STATUS_APPLY_FAILED as RECONFIGURE_APPLY_FAILED,
 )
-from .registry import _contains_entity_identity
+from .registry import _contains_entity_identity, restore_confirms_device
 
 
 _LOGGER = logging.getLogger(__name__)
@@ -293,7 +294,7 @@ async def _add_subentry_types(rows: list[dict[str, Any]], access_key: AccessKeyR
         return
     for row in rows:
         entry = hass.config_entries.async_get_entry(row["entry_id"])
-        if entry is None or _config_entry_write_error(entry.entry_id, access_key, hass) is not None:
+        if entry is None or resolve_config_entry_registry_write(entry.entry_id, access_key, hass) != Permission.WRITE:
             continue
         if types := await supported_subentry_types(hass, entry):
             row["supported_subentry_types"] = [
@@ -319,6 +320,8 @@ def _config_entry_write_error(
     )
     if permission == Permission.WRITE:
         return None
+    if (context := config_entry_registry_context(entry_id, hass)) is not None:
+        report_refused_entry(hass, access_key, context)
     if permission == Permission.READ and _restore_ctx.get() is not None and _read_only_by_rule(entry_id, hass):
         return _tool_error(RULE_DENIED_MESSAGE), "denied", entry_id
     return _tool_error("Integration not found."), "not_found", entry_id
@@ -352,8 +355,11 @@ def _config_entry_action_decision(
     registry = er.async_get(hass)
     bare = [device_id for device_id in context.device_ids
             if not er.async_entries_for_device(registry, device_id, include_disabled_entities=True)]
-    if actions and ((not entity_ids and unresolved_context_refused(data, integration=entry.domain))
-                    or any(unresolved_context_refused(data, device_id=device_id) for device_id in bare)):
+    # An administrator's own restore is the confirmation a Confirm guardrail asks for; nothing else passes here.
+    confirmed = _restore_ctx.get() is not None and integration_rule(data, entry.domain) == RULE_CONFIRM
+    if actions and ((not entity_ids and unresolved_context_refused(data, integration=entry.domain) and not confirmed)
+                    or any(unresolved_context_refused(data, device_id=device_id)
+                           and not restore_confirms_device(data, device_id) for device_id in bare)):
         reason = ("A device of this integration has no entity, and its guardrail allows no change without one."
                   if entity_ids else "This integration has no registry entity, and its guardrail allows no change without one.")
         blocked = [(entry.entry_id, "rule:unresolved_config_entry", reason)]
@@ -453,13 +459,14 @@ def _config_entry_rule_preview(
             (
                 {**{key: value for key, value in item.items() if key not in ("admin_rule", *_ADMIN_TEXT_KEYS)},
                  "effective_rule": item["admin_rule"],
-                 **{key.removeprefix("admin_"): item[key] for key in _ADMIN_TEXT_KEYS if key in item}}
+                 **review_fields(**{key.removeprefix("admin_"): item[key] for key in _ADMIN_TEXT_KEYS if key in item})}
                 if admin else
                 {key: value for key, value in item.items() if key not in ("admin_rule", *_ADMIN_TEXT_KEYS)}
             )
             for item in decision.entities
         ],
-        "warnings": (getattr(decision, "admin_warnings", None) or decision.warnings) if admin else decision.warnings,
+        **(review_fields(warnings=getattr(decision, "admin_warnings", None) or decision.warnings) if admin
+           else {"warnings": decision.warnings}),
         "fingerprint": decision.fingerprint[:16],
     }
 
@@ -1804,11 +1811,9 @@ async def _build_diff_remove_integration(
         "guardrails": rule_profiles,
         "pending_approvals": _config_entry_pending_references(data, identities),
         "other_phoenix_identity_paths": sorted(set(_identity_paths(settings, identities))),
-        "warning": (
-            "Home Assistant will remove this config entry through its integration-aware "
-            "cleanup. Known consumers and Phoenix identity-keyed configuration are not "
-            "rewritten, guardrails are not removed, and this cannot be restored."
-        ),
+        # A Template helper is removed only with a restorable snapshot kept; nothing else keeps one.
+        **review_fields(warning=review_text(
+            "integration.remove.template" if entry is not None and entry.domain == "template" else "integration.remove")),
     }
     if rule_decision is not None:
         preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)
@@ -2083,7 +2088,7 @@ async def _build_diff_set_integration_enabled(
     preview: dict[str, Any] = {
         "domain": entry.domain if entry is not None else None,
         "enabled": enabled,
-        "warning": None if enabled else "Disabling unloads the integration and its entities.",
+        **review_fields(warning=None if enabled else review_text("integration.disable")),
     }
     if rule_decision is not None:
         preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)
@@ -2155,7 +2160,7 @@ async def _build_diff_reload_integration(
     preview: dict[str, Any] = {
         "domain": entry.domain if entry is not None else None,
         "state": _config_entry_value(entry.state) if entry is not None else None,
-        "warning": "Reload temporarily unloads and sets up the integration again.",
+        **review_fields(warning=review_text("integration.reload")),
     }
     if rule_decision is not None:
         preview["rules"] = _config_entry_rule_preview(rule_decision, admin=True)

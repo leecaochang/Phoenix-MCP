@@ -15,6 +15,7 @@ from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.template import is_template_string
 
+from .catalog_text import ReviewText, review_fields
 from .helpers import log_fail_open
 from .access_key_store import AccessKeyRecord
 from .const import (
@@ -86,7 +87,8 @@ def dedicated_tool_refusal(domain: str, service: str) -> tuple[str | None, str] 
     return None
 
 
-TODO_REMOVAL_WARNING = "Removing to-do items is permanent. Phoenix keeps no copy, so they cannot be restored."
+TODO_REMOVAL_WARNING = ReviewText("Removing to-do items is permanent. Phoenix keeps no copy, so they can't be restored.",
+                                  "approvals.todoRemovalWarning")
 
 
 def todo_removal_review(
@@ -96,7 +98,7 @@ def todo_removal_review(
     if domain != "todo" or service != "remove_item":
         return {}
     items = todo_items_in_review(hass, domain, service, service_data, entity_ids)
-    return {"warning": TODO_REMOVAL_WARNING, **({"todo_items": items} if items else {})}
+    return {**review_fields(warning=TODO_REMOVAL_WARNING), **({"todo_items": items} if items else {})}
 
 
 def todo_items_in_review(

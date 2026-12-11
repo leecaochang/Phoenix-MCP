@@ -613,7 +613,7 @@ function SearchView({ guide }: { guide: Guide }) {
         {hits.map(({ section, snippet }) => (
           <li key={`${section.topic}#${section.anchor ?? ""}`}>
             <a href="#" className="phx-guide-link" data-help="help.guideLink" lang={topicLang(guide.bundles, section.topic)} onClick={(e) => { e.preventDefault(); guide.open(section.topic, section.anchor); }}>
-              {section.heading ? `${section.title}: ${section.heading}` : section.title}
+              {section.heading ? t("common.labelValue", { label: section.title, value: section.heading }) : section.title}
             </a>
             {snippet && <p className="phx-guide-snippet" lang={topicLang(guide.bundles, section.topic)}>{snippet}</p>}
           </li>

@@ -20,7 +20,7 @@ Phoenix MCP 与其他适用于 Home Assistant 的 MCP 服务器不同。它不�
 - 添加您的提供商的 API 密钥，即可在 Home Assistant 内与您的家聊天，无需外部应用。
 - 通过 OAuth 登录或访问密钥连接您的应用。Phoenix 会显示适用于 Claude Code、Codex、Cursor 等的确切设置命令。
 - 决策提供商让云端或本地模型执行简单的命令，从而减少对主 AI 模型的使用。
-- 接入 Home Assistant 自带的语音智能体、数据生成、图像生成、Assist 工具提供商和决策提供商功能，让它们借助您所选的模型获得 Phoenix 完整的安全框架。
+- 接入 Home Assistant 自带的语音智能体、数据生成、图像生成、语音助手工具提供商和决策提供商功能，让它们借助您所选的模型获得 Phoenix 完整的安全框架。
 - 借助您的 AI 模型对 Home Assistant 进行全面的健康检查，Phoenix 会引导您自己或通过智能体完成修复。
 
 Phoenix MCP 完全在 Home Assistant 内运行，无需部署单独的服务。它支持 27 个 API 提供商，包括 Ollama、llama.cpp 和 vLLM 等本地服务器，面板提供 16 种语言。
@@ -47,7 +47,7 @@ Phoenix MCP 脱胎于一个被弃置的开源项目，它的名字也由此而�
 
 ![审批请求和仪表盘卡片预览](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/02-approvals.png)
 
-在**审批**中，您会在仪表盘卡片添加之前看到它的预览。这里智能体请求添加一张卡片，在您选择**批准**之前不会发生任何变更。
+在**审批**中，您会在仪表盘卡片添加之前看到它的预览。这里智能体请求添加一张卡片，在您选择**批准**之前不会发生任何更改。
 
 ![在仪表盘上方打开的 Agent Chat](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/03-agent-chat.png)
 
@@ -55,11 +55,11 @@ Phoenix MCP 脱胎于一个被弃置的开源项目，它的名字也由此而�
 
 ![健康检查会扫描您的系统以发现问题，并帮助您修复](https://raw.githubusercontent.com/leecaochang/Phoenix-MCP/main/screenshots/04-health.png)
 
-**健康检查**会请您的 AI 模型（本地或云端）审查您的安装并提出改进建议。
+**健康检查**会请您的 AI 模型（本地或云端）审阅您的安装并提出改进建议。
 
 ## 文档
 
-内置了交互式指南：打开 **Phoenix MCP** 面板，从**帮助**菜单中选择**指南**。它介绍每个窗口和设置、权限、功能和安全。您工作时，指南会跟随您的选择，并且支持完整搜索。
+内置了交互式指南：打开 **Phoenix MCP** 面板，从**帮助**菜单中选择**指南**。它介绍每个窗口和设置、权限、能力和安全。您工作时，指南会跟随您的选择，并且支持完整搜索。
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -75,7 +75,7 @@ Phoenix MCP 脱胎于一个被弃置的开源项目，它的名字也由此而�
 
 或者自行安装。
 
-1. 前往 **设置 > 市场**，选择 **浏览**，然后搜索 `Phoenix MCP`。
+1. 前往 **设置 > Marketplace**，选择 **浏览**，然后搜索 `Phoenix MCP`。
 2. 打开 Phoenix MCP，选择 **安装**。仅在 Home Assistant 要求时才需要重新启动。
 
 **手动安装**
@@ -85,9 +85,9 @@ Phoenix MCP 脱胎于一个被弃置的开源项目，它的名字也由此而�
 
 ## Phoenix MCP Pro
 
-Phoenix MCP Pro 是另一个发行版，通过[它的 GitHub 链接](https://github.com/leecaochang/Phoenix-MCP-Pro)添加到市场。它加入了市场不允许的内容，例如更改您的 YAML 配置、文件和 ESPHome 设备文件，以及更多健康检查修复项。角色包含 Pro 能力的密钥会获得这些能力，并设为确认；其他每项 Pro 能力都从拒绝访问开始。
+Phoenix MCP Pro 是另一个发行版，通过[它的 GitHub 链接](https://github.com/leecaochang/Phoenix-MCP-Pro)添加到 Marketplace。它加入了 Marketplace 不允许的内容，例如更改您的 YAML 配置、文件和 ESPHome 设备文件，以及更多健康检查修复。角色包含 Pro 能力的密钥会获得这些能力，并设为确认；其他每项 Pro 能力都从拒绝访问开始。
 
-Pro 会取代此发行版，您的访问密钥和设置都会保留。指南中的 **Phoenix MCP Pro** 页面介绍了如何切换，以及如何切换回来。
+Pro 会取代此发行版。切换会吊销您的访问密钥、移除您的 AI 提供商账户，并清除部分设置。护栏、其他设置、日志和变更历史会保留。指南中的 **Phoenix MCP Pro** 页面介绍了如何切换，以及如何切换回来。
 <!-- ha-marketplace:exclude-end -->
 
 ## 开始使用

@@ -222,9 +222,13 @@ class RateLimiter:
                 retry_after=max(1, math.ceil(wait_until - now)),
             )
 
-        if extra > 0 and len(window) + len(quiet) + extra > rate_limit_requests:
-            oldest = first
-            return _denied(oldest, oldest + WINDOW_SECONDS)
+        over = len(window) + len(quiet) + extra - rate_limit_requests
+        if extra > 0 and over > 0:
+            # Each request that leaves the window makes room for one unit, and a resent batch is
+            # one unit more than `extra`. A batch over the ceiling itself waits for all of them.
+            recorded = sorted((*window, *quiet))
+            leaves = recorded[min(over, len(recorded) - 1)] if recorded else now
+            return _denied(first, leaves + WINDOW_SECONDS)
 
         if extra > 0 and rate_limit_burst > 0:
             burst_cutoff = now - BURST_WINDOW_SECONDS

@@ -199,6 +199,10 @@ _RESTORABLE_DELETES: dict[str, tuple[str, ...] | None] = {
     "dashboard_card.delete.section": ("dashboard",),
     "dashboard.delete": None,
     "dashboard_resource.delete": None,
+    "restore.blueprint.delete": ("blueprint",),
+    "restore.file.delete": None,
+    "restore.dashboard_resource.delete": None,
+    "configuration_recovery.delete": None,
     "esphome_automation.delete": None,
     "esphome_automation.delete.device": None,
 }

@@ -43,13 +43,13 @@ Related: [Kill switch](guide:topic.killSwitch)
 | `continue` | boolean | `true` resumes a turn paused at the round limit, without adding a message. |
 | `turn_started_at` | string | With `continue: true`, send the `turn_started_at` from `continue_required`, so the model sees the same date and time as before the pause. If it isn't a past ISO 8601 time with a time zone, Phoenix ignores it. |
 | `language` | string | The language for command routing. The panel always sends it. |
-| `log_conversation_id` | string | Groups turns into one thread in the Conversation Log. |
+| `log_conversation_id` | string | Groups turns into one thread in the {{label:conversations.title}}. |
 
-Phoenix doesn't keep the transcript, so store the list from the `messages` event and send it back in `messages` with the next turn. Each provider stores tool calls in its own format, so start with an empty list when you change `instance_id`, as {{label:agentchat.title}} does.
+Phoenix doesn't keep the `messages` list, so store the one from the `messages` event and send it back in `messages` with the next turn. Each provider stores tool calls in its own format, so start with an empty list when you change `instance_id`, as {{label:agentchat.title}} does.
 
 Keep the `"phoenix_routed": true` flag on a reply Phoenix wrote for a routed command, so the AI model receives that reply as quoted data.
 
-The round limit is the `agentcli_max_iterations` setting. Reply style, detail level, and Home-focused mode come from the {{label:settings.agentcliCard}} settings when the request starts.
+The round limit is the `agentcli_max_iterations` setting. Reply style, detail level, and {{label:settings.homeFocused}} mode come from the {{label:settings.agentcliCard}} settings when the request starts. A turn under your Health access always uses a fixed style and detail level.
 
 Related: [{{label:settings.agentcliCard}}](guide:window.settingsChat), [How a command is routed](guide:topic.commandRouting)
 
@@ -59,7 +59,7 @@ Phoenix uses each option only where the provider supports it.
 
 | Field | Type | Notes |
 |---|---|---|
-| `thinking` | boolean | Turns the model's reasoning on. Default `true` for Claude and MiniMax. Other kinds use the provider's own default. For Claude, `false` sends the off setting the model declares, with `effort` at most `high`. `false` changes nothing for MiniMax-M4 and MiniMax-M3.1-Flash, which always think. |
+| `thinking` | boolean | Enables the model's reasoning. Default `true` for Claude and MiniMax. Other kinds use the provider's own default. If a Claude model declares an off setting, `false` sends it and limits `effort` to `high`. MiniMax-M4 and MiniMax-M3.1-Flash always think, so with `false`, Phoenix only leaves out `effort`. |
 | `effort` | string | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`, depending on the model. Claude takes `low` to `max` and defaults to `high`. For Claude, Phoenix sends no effort for any other value, including an empty string. Other kinds use the provider's own default. On MiniMax, only MiniMax-M4 and MiniMax-M3.1-Flash accept `low` to `max`. |
 | `show_thinking` | boolean | Whether to show the model's reasoning. |
 | `temperature` | number | The provider's sampling temperature. |
@@ -82,7 +82,7 @@ Phoenix runs these checks in order and answers with the HTTP status of the first
 
 | Status | `error` | `message_key` | When |
 |---|---|---|---|
-| 413 | `request_too_large` | `adminError.bodyTooLarge` | The body, or the images, are over their limits. |
+| 413 | `request_too_large` | `adminError.bodyTooLarge` | The body is over its limit, or the images already in `messages` are over theirs. |
 | 404 | `not_found` | `adminError.setupMissing` | Phoenix isn't set up. |
 | 503 | `service_unavailable` | `adminError.serviceStopping` | Home Assistant is shutting down. |
 | 503 | `service_unavailable` | `adminError.setupIncomplete` | Phoenix is still starting. |
@@ -94,7 +94,7 @@ Phoenix runs these checks in order and answers with the HTTP status of the first
 | 400 | `invalid_request` | `adminError.providerModelMissing` | No model is selected for the account. |
 | 400 | `invalid_request` | `adminError.attachmentsInvalid`, `adminError.attachmentsTooMany`, `adminError.attachmentTooLarge`, `adminError.attachmentUnsupported`, `adminError.attachmentDimensions`, `adminError.attachmentsTooLarge` | An image can't be read, or breaks one of the [image limits](guide:#chat-images). |
 | 400 | `invalid_request` | `adminError.attachmentsContinue` | Images were sent with `continue: true`. They go only with a new message. |
-| 400 | `invalid_request` | `adminError.attachmentsCompanion` | Images were sent with a Home Companion key, which takes text only. |
+| 400 | `invalid_request` | `adminError.attachmentsCompanion` | Images were sent with a {{label:personas.home_companion.label}} key, which takes text only. |
 | 400 | `invalid_request` | `adminError.attachmentsVisionUnsupported` | The model doesn't accept images. |
 | 400 | `invalid_request` | `adminError.nothingToContinue` | `continue: true` was sent, but there's no conversation to continue. |
 | 400 | `invalid_request` | `adminError.emptyMessage` | The message is empty, with no images. |
@@ -114,13 +114,13 @@ Phoenix sends a `: keepalive` comment every 15 seconds. Once the stream starts, 
 | Event | Data fields | Notes |
 |---|---|---|
 | `ready` | `provider` (the kind), `model`, `access_key_id` | Always the first event. |
-| `status` | `provider` (the label), `step`, `tools`, `phase`, `seconds`; during a retry also `attempt`, `detail`, `detail_code` | `phase` is `waiting`, `thinking`, or `retrying`. Sent when a model call starts, on each change, and every 30 seconds while nothing else has arrived. |
+| `status` | `provider` (the label), `step`, `tools`, `phase`, `seconds`; during a retry also `attempt`, `detail`, `detail_code` | `phase` is `waiting`, `thinking`, or `retrying`. Sent when a model call starts and on each change. Until reply text or a tool call arrives, it's also sent every 30 seconds. |
 | `thinking_delta` | `text` | Reasoning text, only when the provider streams it. |
 | `assistant_delta` | `text` | Reply text. |
-| `focus_declined` | none | The model declined a request outside the home in Home-focused mode. Phoenix removes the model's marker from the reply. |
+| `focus_declined` | none | The model declined a request outside the home in {{label:settings.homeFocused}} mode. Phoenix removes the model's marker from the reply. |
 | `tool_call` | `id`, `name`, `arguments` | Sent before the tool runs. |
 | `tool_progress` | `id`, `message`; optional `message_key`, `message_params` | Live status of a long tool, at most every 2 seconds. |
-| `approval_required` | `approval_id`, `tool_name`, `review_url`, `expires_at`, `diff`; optional `plan_id` | For a tool call the model makes, the turn waits up to 900 seconds for a decision. After a routed command or a Home Companion request, the turn ends instead. A Health plan fix comes with `plan_id`, and the turn goes on without waiting. |
+| `approval_required` | `approval_id`, `tool_name`, `review_url`, `expires_at`, `diff`; optional `plan_id` | For a tool call the model makes, the turn waits up to 900 seconds for a decision. After a routed command or a {{label:personas.home_companion.label}} request, the turn ends instead. A Health plan fix comes with `plan_id`, and the turn goes on without waiting. |
 | `approval_resolved` | `approval_id`, `status`, `reason`; optional `reason_kind` | `reason_kind` is `execution` when the approved action failed. |
 | `tool_image` | `id`, `name`, `index`, `mime_type`, `data` | A base64 image from a tool result. |
 | `tool_result` | `id`, `name`, `is_error`, `summary` | `summary` is shortened for display. |
@@ -129,7 +129,7 @@ Phoenix sends a `: keepalive` comment every 15 seconds. Once the stream starts, 
 | `continue_required` | `iterations`, `turn_started_at` | The turn paused at the round limit. Send the next request with `continue: true` and this `turn_started_at`. |
 | `error` | `code`, `message`; optional `retryable`, `outcome`, `diagnostic`, `message_params`, `provider_detail`, `provider_code`, `rate_limit`, `refused` | `code` includes `cancelled`, `internal`, `kill_switch`, `unauthorized`, `provider_account_changed`, `too_many_tool_calls`, `review_changed`, `outcome_unknown`, `output_limit`, `invalid_request`, and the provider's own codes. |
 | `messages` | `messages` | The full updated transcript. Keep it for the next turn. |
-| `done` | `stop_reason` | The last event, unless the turn ends with an `internal` error. `stop_reason` is `error` after a failed turn. |
+| `done` | `stop_reason` | The last event, unless the turn ends with an `internal` error. `stop_reason` is `error` after a failed or cancelled turn. |
 
 When every tool call in one model response only reads, Phoenix might run them at the same time. Several `tool_call` events can then arrive before their `tool_result` events. Match each result to its call by `id`.
 

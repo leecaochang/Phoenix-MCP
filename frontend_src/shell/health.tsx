@@ -18,6 +18,7 @@ import type { HealthFinding, HealthGrant, HealthReport, HealthScanProgress, Heal
 import { ActionButton } from "../ui/ActionButton";
 import { getDurable } from "../utils/agentcli_state";
 import { HEALTH_GRANT_EVENT, offerHealthPrompt } from "../utils/health_bridge";
+import { withPanelNames } from "../utils/health_names";
 import { hasWrittenText, translatedReport } from "../utils/health_translation";
 import { subscribeApprovalEvents } from "../utils/approval_events";
 import { onConnectionChange } from "../utils/connection";
@@ -147,7 +148,7 @@ export function askAgentText(findings: HealthFinding[]): string {
   });
   return findings.length === 1
     ? t("health.askOne", { item: items[0] })
-    : t("health.askMany", { count: findings.length, items: items.join("; ") });
+    : t("health.askMany", { count: findings.length, items: items.join(t("common.listSeparator")) });
 }
 
 export function HealthProvider({ enabled, active, children }: { enabled: boolean; active: boolean; children: ReactNode }) {
@@ -478,8 +479,8 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const writtenIn = report?.scan?.language ?? "en";
   const translation = report?.translation ?? null;
   const shown = useMemo(
-    () => (report && translation && !showingOriginal ? translatedReport(report, translation.texts) : report),
-    [report, translation, showingOriginal],
+    () => report && withPanelNames(translation && !showingOriginal ? translatedReport(report, translation.texts) : report),
+    [report, translation, showingOriginal, language], // eslint-disable-line react-hooks/exhaustive-deps -- names follow the panel's language
   );
   const canTranslate = !translation && writtenIn !== language && hasWrittenText(report);
 

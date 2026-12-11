@@ -40,17 +40,9 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 
-def build_error_response(
-    code: str,
-    message: str,
-    status: int,
-    request_id: str,
-    suggestions: list[str] | None = None,
-) -> web.Response:
+def build_error_response(code: str, message: str, status: int, request_id: str) -> web.Response:
     """Return a JSON error response with an X-Phoenix-Request-ID header."""
     body: dict[str, Any] = {"error": code, "message": message}
-    if suggestions:
-        body["suggestions"] = suggestions
     return web.Response(
         status=status,
         content_type="application/json",

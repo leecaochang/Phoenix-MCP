@@ -13,7 +13,7 @@ The log is empty until you enable **{{label:conversations.enable}}** in [{{label
 
 Each row shows the first thing asked, the outcome, where it came from, and how many turns, tool calls, and changes it holds. Select a row to read it in [{{label:workspace.logDetails}}](guide:window.logDetails).
 
-A row that shows a tool's name instead of a prompt is a tool call from an MCP client, Assist, or Home Companion. These clients don't send what the person said.
+A row that shows a tool's name instead of a prompt is a tool call from an MCP client, Assist, or {{label:personas.home_companion.label}}. These clients don't send what the person said.
 
 A {{label:conversations.source.health}} row shows the checkup step that asked the model, such as {{label:conversations.healthStep.summary}}. Open the row in {{label:workspace.logDetails}} to see what Phoenix sent to the model.
 
@@ -21,7 +21,7 @@ The list shows 25 conversations at a time. Select **{{label:common.loadMore}}** 
 
 ## {{label:logs.filters}} {#filters}
 
-Narrow the list by source, outcome, and date. The search finds any recorded text: what was said, tool names and arguments, and results. A match anywhere in a conversation shows the whole conversation.
+Narrow the list by source, outcome, and date. The search looks through what was said, tool names and arguments, and the results the AI received. A match anywhere in a conversation shows the whole conversation.
 
 Hiding the filters stops them from applying until you show them again.
 

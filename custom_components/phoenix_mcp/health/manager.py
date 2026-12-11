@@ -33,7 +33,7 @@ from ..approvals import (
 from ..audit import generate_request_id
 from ..const import (
     HEALTH_CLIENT_IP, HEALTH_GRANT_EXTEND_SECONDS, HEALTH_GRANT_MAX_SECONDS, HEALTH_GRANT_SECONDS, HEALTH_KEY_NAME,
-    HEALTH_KEY_PREFIX, HEALTH_UPDATED_EVENT,
+    HEALTH_KEY_PREFIX, HEALTH_SECURITY_FIX_TOOL, HEALTH_UPDATED_EVENT,
 )
 from ..time_text import parse_datetime
 from ..tool_dispatch import _dispatch_mcp
@@ -102,11 +102,13 @@ def waiting_fix_approvals(store: Any, findings: list[dict[str, Any]]) -> dict[st
         target = kind.target(call) if call is not None else fix.get("target")
         if not target:
             continue
-        # Oldest first, so the approval queued first is the one kept.
-        found = next((item.id for item in reversed(pending)
-                      if item.tool_name == kind.tool and target in _named_targets(kind, item.args or {})), None)
+        ref = str(finding.get("ref"))
+        # Oldest first, so the approval queued first is the one kept. A repair is queued by its finding's ref.
+        found = next((item.id for item in reversed(pending) if item.tool_name == kind.tool
+                      and (target in _named_targets(kind, item.args or {})
+                           or (kind.tool == HEALTH_SECURITY_FIX_TOOL and (item.args or {}).get("target") == ref))), None)
         if found is not None:
-            waiting[str(finding.get("ref"))] = found
+            waiting[ref] = found
     return waiting
 
 
@@ -576,6 +578,9 @@ class HealthManager:
             arguments = await builder(self.hass, fix) if builder is not None else kind.direct(fix) if kind.direct else None
             if arguments is None:
                 return None
+            if kind.tool == HEALTH_SECURITY_FIX_TOOL:
+                # The agent on this grant can read the approval, so it names the ref, as the agent's own call does.
+                arguments = {**arguments, "target": ref}
             request_id = generate_request_id()
             _response, _method, resource, outcome = await _dispatch_mcp(
                 "tools/call", request_id, {"name": kind.tool, "arguments": arguments},

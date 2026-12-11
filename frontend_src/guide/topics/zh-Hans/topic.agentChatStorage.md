@@ -5,11 +5,11 @@
 
 如果两个标签页同时运行回复，保留最后完成的那个。另一个标签页运行回复时，此标签页会在消息框上方提示。
 
-相关：[{{label:agentchat.title}}](guide:window.agentChat#privacy)、[哪些数据会离开你的家](guide:topic.security#leaves-home)
+相关：[{{label:agentchat.title}}](guide:window.agentChat#privacy)、[哪些数据会离开您的家](guide:topic.security#leaves-home)
 
 ## Phoenix 何时删除对话 {#deleted}
 
-对话连续 30 天未使用后，或你在此浏览器中删除核心数据时，Phoenix 会将其删除。其他浏览器会保留各自的对话。
+对话连续 30 天未使用后，或您在此浏览器中删除核心数据时，Phoenix 会将其删除。其他浏览器会保留各自的对话。
 
 {{label:settings.agentcliGlobalLabel}} 或 {{label:settings.injectLabel}} 开启时，如果非管理员在此浏览器中登录，Phoenix 也会删除它。两者都关闭时，Phoenix 不会为此人加载，对话会保留。
 
@@ -19,6 +19,6 @@
 
 ### 保持回复连接 {{pro}} {#keep-connected}
 
-回复进行期间，Phoenix MCP Pro 会关闭“暂停后台连接”，因此你在回复期间隐藏的页面会保持连接。回复结束后，Phoenix 会重新打开该选项。如果页面崩溃，该选项会在大约 3 分钟后、Phoenix 在此浏览器中再次加载时重新打开。
+回复进行期间，Phoenix MCP Pro 会关闭“暂停后台连接”，因此您在回复期间隐藏的页面会保持连接。回复结束后，Phoenix 会重新打开该选项。如果页面崩溃，该选项会一直关闭，直到 Phoenix 在此浏览器中再次加载，并且至少会关闭 3 分钟。
 
-如果你发送消息时主页面已经隐藏，回复仍可能中断。
+如果您发送消息时主页面已经隐藏，回复仍可能中断。

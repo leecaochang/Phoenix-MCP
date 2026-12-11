@@ -340,7 +340,7 @@ class TestInstall:
         diff = store._p[0]["diff"]
         assert diff["kind"] == "system_action"
         assert "Install ESPHome firmware" in diff["summary"]
-        assert "reflashed over a cable" in diff["preview"]["warning"]
+        assert "flashed again over a cable" in diff["preview"]["warning"]
 
     async def test_executor_sends_install_over_ota(self, hass, esphome_dir):
         builder = FakeBuilder(**{"firmware/install": {"job_id": JOB, "status": "queued"}})
@@ -1511,9 +1511,9 @@ class TestVersionJumpNotice:
         assert diff["preview"]["version_change"] == "2026.6.2 to 2026.7.3"
         # Pin the CLAIM, not just any prose: the risk is the bootloader gap the
         # operator can confirm in the device's own boot log, never a predicted brick.
-        assert "bootloader" in diff["preview"]["version_change_risk"]
-        assert "over-the-air" in diff["preview"]["version_change_risk"]
-        assert "will not boot" not in diff["preview"]["version_change_risk"]
+        assert {"key": "reviewText.esphome.firmware.versionChange"} in diff["preview"]["warnings_key"]
+        risk = diff["preview"]["warnings"][-1]
+        assert "bootloader" in risk and "over-the-air" in risk and "will not boot" not in risk
 
     async def test_no_notice_when_the_versions_match(self, hass, esphome_dir, esphome_entries):
         from unittest.mock import patch as _patch
@@ -1533,7 +1533,7 @@ class TestVersionJumpNotice:
         diff = esphome._build_diff_install_esphome_firmware(
             {"file": FILE}, _flash_access_key(), hass, MagicMock())
         assert diff["kind"] == "system_action"
-        assert "reflashed over a cable" in diff["preview"]["warning"]
+        assert "flashed again over a cable" in diff["preview"]["warning"]
 
 
 T0 = "2026-12-05T05:17:18.626109+00:00"

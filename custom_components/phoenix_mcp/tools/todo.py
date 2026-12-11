@@ -33,6 +33,7 @@ from ..household_authority import household_service_kwargs
 from ..policy_engine import Permission, resolve_read
 from ..redaction import scrub_error_text
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary
+from ..rules_gate import report_refused_entities
 from ..tool_common import (
     _tool_error, _tool_refused_before_write, _tool_success, _tool_uncertain, fitted_offset_page, longest_fitting,
     offset_page,
@@ -210,6 +211,7 @@ async def _tool_set_todo_item(
     if action not in ("add", "update", "remove", "clear_completed"):
         return _tool_error("action must be add, update, remove or clear_completed."), "invalid_request", tool
     if not _readable(entity_id, access_key, hass):
+        report_refused_entities(hass, access_key, [entity_id])
         return _tool_error(_NOT_FOUND), "not_found", tool
     if _unavailable(entity_id, hass):
         # Core would skip the list and answer success, so nothing would change; say why before any approval.
@@ -435,6 +437,7 @@ async def _execute_set_todo_item(
             or not all(isinstance(row, dict) and row.get("uid") for row in reviewed)):
         return _tool_refused_before_write("The saved request is not a reviewed todo removal."), "invalid_request", _TOOL
     if not _readable(entity_id, access_key, hass):
+        report_refused_entities(hass, access_key, [entity_id])
         return _tool_refused_before_write(_NOT_FOUND), "not_found", _TOOL
     if _unavailable(entity_id, hass):
         return _tool_refused_before_write("This todo list is unavailable, so nothing was removed."), "invalid_request", _TOOL

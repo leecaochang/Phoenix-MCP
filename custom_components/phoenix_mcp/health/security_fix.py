@@ -21,7 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
 from ..access_key_revoke import async_revoke_access_key
-from ..access_key_store import AccessKeyRecord
+from ..access_key_store import AccessKeyRecord, HealthGrantKey
 from ..audit import Outcome
 from ..approvals import REASON_OAUTH_SIGN_IN_REMOVED, async_cancel_sign_in_approvals
 from ..catalog_text import diff_summary_fields as _summary
@@ -35,7 +35,7 @@ from ..edition import HEALTH_REPAIRS
 from ..edition_types import HealthRepairFailed
 from .apps import supervisor_client
 from .context import last_key_use
-from .fixes import SECURITY_ACTIONS
+from .fixes import SECURITY_ACTIONS, resolve_security_call
 from .theme import missing_themes, reset_call
 
 # A key, sign-in or token unused this long may be removed (security.PHOENIX_IDLE_DAYS and
@@ -145,10 +145,13 @@ def _running(app: Any) -> bool:
     return str(getattr(app.state, "value", app.state)) in ("started", "startup")
 
 
-def _arguments(arguments: Any) -> tuple[str, str] | None:
+def _arguments(arguments: Any, access_key: AccessKeyRecord) -> tuple[str, str] | None:
+    """The action and the object it changes, read from the open finding when the call names its ref."""
     # The server binds an edition repair to what its Review showed; a caller's value is replaced.
     if not isinstance(arguments, dict) or set(arguments) - {"action", "target", APPROVAL_REVIEWED_HASH_KEY}:
         return None
+    if isinstance(access_key, HealthGrantKey):
+        arguments = resolve_security_call(access_key.health_scope, arguments)
     action, target = arguments.get("action"), arguments.get("target")
     if action not in SECURITY_ACTIONS or not isinstance(target, str) or not target or len(target) > 128:
         return None
@@ -158,7 +161,7 @@ def _arguments(arguments: Any) -> tuple[str, str] | None:
 async def run_security_fix(arguments: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData,
                            request_id: str = "", client_ip: str | None = None) -> tuple[dict, Outcome, str]:
     """Queue one repair for an administrator's approval; refused when it no longer applies."""
-    parsed = _arguments(arguments)
+    parsed = _arguments(arguments, access_key)
     if parsed is None:
         return _tool_error(f"action must be one of {', '.join(SECURITY_ACTIONS)}, with the finding's target."
                            ), "invalid_request", HEALTH_SECURITY_FIX_TOOL
@@ -166,7 +169,8 @@ async def run_security_fix(arguments: dict, access_key: AccessKeyRecord, hass: H
     subject, refusal = await _current(action, target, hass, data)
     if refusal is not None:
         return _tool_error(refusal), "denied", HEALTH_SECURITY_FIX_TOOL
-    args: dict[str, Any] = {"action": action, "target": target}
+    # The call's own target: an approval that names the finding's ref never shows the agent the object.
+    args: dict[str, Any] = {"action": action, "target": arguments["target"]}
     if (repair := HEALTH_REPAIRS.get(action)) is not None and repair.reviewed is not None:
         args = _bind_reviewed(args, repair.reviewed(subject))
     blocked = await _gate(HEALTH_SECURITY_FIX_CAP, access_key, hass, data, tool_name=HEALTH_SECURITY_FIX_TOOL,
@@ -182,7 +186,7 @@ async def run_security_fix(arguments: dict, access_key: AccessKeyRecord, hass: H
 async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, hass: HomeAssistant,
                                data: PhoenixData) -> tuple[dict, str, str]:
     """Carry out an approved repair, after checking again that it still applies."""
-    parsed = _arguments(arguments)
+    parsed = _arguments(arguments, access_key)
     if parsed is None:
         return _tool_error("Invalid repair."), "invalid_request", HEALTH_SECURITY_FIX_TOOL
     action, target = parsed
@@ -190,7 +194,7 @@ async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, has
     if refusal is not None:
         return _tool_error(refusal), "denied", HEALTH_SECURITY_FIX_TOOL
     # The agent gets the result back and may run on a cloud model, which read these names as labels:
-    # a key, sign-in or token is named here by the target the finding gave it.
+    # a key, sign-in or token is named here by its ID, which its finding shows as object_id.
     if action == "revoke_key":
         name = await async_revoke_access_key(hass, data, target, revoked_by=access_key.created_by)
         if name is None:

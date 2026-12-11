@@ -26,8 +26,8 @@ from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools import service as service_tool
-from custom_components.phoenix_mcp.tools.camera import (
-    PICTURE_FILE_EXISTS_REFUSAL, PICTURE_FILE_READ_REFUSAL, PICTURE_FILE_SERVED_REFUSAL, picture_file_refusal,
+from custom_components.phoenix_mcp.tools.host_files import (
+    EXISTING_FILE_REFUSAL, host_file_refusal, PICTURE_FILE_READ_REFUSAL, SERVED_FILE_REFUSAL,
 )
 from custom_components.phoenix_mcp.version_store import VersionStore
 from tests.runtime_fixtures import settings_store
@@ -138,7 +138,7 @@ async def test_the_preview_predicts_the_refusals_of_a_picture_file(home, domain,
     args = {"domain": domain, "service": service, "service_data": {"filename": str(target)}, "entity_id": entity_id}
     result, outcome, _ = await _call_tool("dry_run_service", args, _key(cap_search="allow"), hass, _data())
     assert outcome == "denied", result
-    assert _text(result).startswith(PICTURE_FILE_SERVED_REFUSAL)
+    assert _text(result).startswith(SERVED_FILE_REFUSAL)
     result, outcome, _ = await _call_tool("dry_run_service", args, _key(camera_read="deny", cap_search="allow"),
                                           hass, _data())
     assert outcome == "denied", result
@@ -153,7 +153,7 @@ async def test_a_new_file_in_www_is_refused(home, domain, service, entity_id):
                                           _key(), hass, _data())
     await hass.async_block_till_done()
     assert outcome == "denied", result
-    assert _text(result).startswith(PICTURE_FILE_SERVED_REFUSAL)
+    assert _text(result).startswith(SERVED_FILE_REFUSAL)
     assert not target.exists()
 
 
@@ -178,7 +178,7 @@ async def test_every_way_of_reaching_www_is_refused(home, spelling):
                                           _key(), hass, _data())
     await hass.async_block_till_done()
     assert outcome == "denied", result
-    assert _text(result).startswith(PICTURE_FILE_SERVED_REFUSAL)
+    assert _text(result).startswith(SERVED_FILE_REFUSAL)
     assert os.listdir(tmp / "www") == []
 
 
@@ -191,7 +191,7 @@ async def test_an_existing_file_outside_www_is_not_replaced(home, domain, servic
                                           _key(), hass, _data())
     await hass.async_block_till_done()
     assert outcome == "denied", result
-    assert _text(result).startswith(PICTURE_FILE_EXISTS_REFUSAL)
+    assert _text(result).startswith(EXISTING_FILE_REFUSAL)
     assert kept.read_bytes() == b"original"
 
 
@@ -221,7 +221,7 @@ async def test_a_hidden_camera_is_refused_as_a_snapshot_target(home):
     assert _text(result) == "Entity not found."
     assert not target.exists()
     # The picture-file check behind scope refuses it by the picture read as well.
-    assert await picture_file_refusal("camera", "snapshot", {"filename": str(target)}, ["camera.porch"], _key(), hass) == (
+    assert await host_file_refusal("camera", "snapshot", {"filename": str(target)}, ["camera.porch"], _key(), hass) == (
         PICTURE_FILE_READ_REFUSAL, "denied")
 
 

@@ -1048,16 +1048,39 @@ UPDATE_INSTALL_SERVICE = "update/install"
 # Services whose effect belongs to the device, not the entity they name. The guardrails judge every
 # entity of the device and its children, and the call runs on all of them or not at all.
 WHOLE_DEVICE_SERVICES = PHYSICAL_COMMAND_SERVICES | {UPDATE_INSTALL_SERVICE}
-# Services that save a camera or image picture to a file the call names. Home Assistant writes
-# it as itself, so it may land in www/, which it serves without a sign-in, or replace a file.
-PICTURE_FILE_SERVICES = frozenset({"camera/snapshot", "camera/record", "image/snapshot"})
+# Services that save a camera or image picture to a file or folder the call names, so each is a
+# picture read too.
+PICTURE_FILE_SERVICES = frozenset({
+    "blink/save_recent_clips", "blink/save_video", "camera/record", "camera/snapshot", "image/snapshot",
+    "reolink/snapshot_past",
+})
+# Services that put content only the caller knows into a host file: an agent can write the file on the
+# device first. call_service refuses them.
+HOST_FILE_REFUSED_SERVICES = frozenset({"androidtv/download"})
+# The fields that name a host file the service only reads, which may exist and must lie in a folder Home
+# Assistant allows. Every other field that names a host file is judged as a file the call writes.
+HOST_FILE_READ_FIELDS = MappingProxyType({
+    "androidtv/upload": frozenset({"local_path"}),
+    "color_extractor/turn_on": frozenset({"color_extract_path"}),
+    "local_file/update_file_path": frozenset({"file_path"}),
+    **{f"telegram_bot/{service}": frozenset({"file"}) for service in (
+        "edit_message_media", "send_animation", "send_document", "send_media_group", "send_photo", "send_sticker",
+        "send_video", "send_voice")},
+})
+# Fields that read like a host file and are not one: a file on the device, the name an attachment shows.
+HOST_FILE_IGNORED_FIELDS = MappingProxyType({
+    "androidtv/upload": frozenset({"device_path"}), "ntfy/publish": frozenset({"filename"}),
+    "smtp/send_message": frozenset({"filename"}),
+})
 # What a saved automation, script or blueprint may not gain without a person's review, whatever
 # its capability's mode. These run code, reach the host, replace software, move the home, raise
-# every logger, or write a file wherever a saved template points, and a saved config runs as
+# every logger, or open a file wherever a saved template points, and a saved config runs as
 # Home Assistant, past every check call_service makes.
 REVIEWED_ACTION_DOMAINS = frozenset({"hassio", "pyscript", "python_script", "rest_command", "shell_command"})
-REVIEWED_ACTION_SERVICES = DUAL_GATE_SERVICES | PICTURE_FILE_SERVICES | {
-    UPDATE_INSTALL_SERVICE, "homeassistant/set_location", "logger/set_default_level",
+REVIEWED_ACTION_SERVICES = DUAL_GATE_SERVICES | PICTURE_FILE_SERVICES | HOST_FILE_REFUSED_SERVICES | {
+    UPDATE_INSTALL_SERVICE, "downloader/download_file", "homeassistant/set_location",
+    "homematicip_cloud/dump_hap_config", "local_file/update_file_path", "logger/set_default_level", "minio/get",
+    "telegram_bot/download_file",
 }
 # What a raw command or an ESPHome device action can operate on a device, so a key sending one
 # needs write access to each. Buttons, numbers, selects and texts drive the device too.
@@ -1566,25 +1589,105 @@ HOME_COMPANION_GROUP_WORDS = frozenset({
     "samtlige", "begge", "lamper", "lamperne", "ventilatorer", "ventilatorerne",
     "lampene", "lysene", "vifter", "viftene",
     "kaikki", "kaikkia", "molemmat", "valot", "valoja", "lamput", "tuulettimet",
+    # The other devices Home Companion operates, in the plural each language uses for a command.
+    "lamps", "bulbs", "curtains", "drapes", "shutters", "awnings", "plugs", "outlets", "sockets", "televisions", "tvs",
+    "radiators", "doors", "gates", "devices", "appliances",
+    "rollläden", "rolläden", "rollos", "jalousien", "vorhänge", "gardinen", "markisen", "steckdosen", "thermostate",
+    "ventile", "heizungen", "geräte", "tore", "garagentore",
+    "persianas", "cortinas", "estores", "toldos", "interruptores", "enchufes", "altavoces", "termostatos", "válvulas",
+    "lámparas", "bombillas", "televisores", "radiadores", "puertas",
+    "volets", "stores", "rideaux", "interrupteurs", "prises", "enceintes", "parleurs", "vannes", "ampoules",
+    "radiateurs", "téléviseurs", "télés", "portes",
+    "tapparelle", "persiane", "tende", "serrande", "veneziane", "interruttori", "prese", "altoparlanti", "casse",
+    "termostati", "valvole", "lampade", "lampadine", "termosifoni", "televisori",
+    "gordijnen", "rolluiken", "jaloezieën", "rolgordijnen", "zonweringen", "schakelaars", "stopcontacten",
+    "luidsprekers", "thermostaten", "kleppen", "verwarmingen", "radiatoren", "apparaten", "deuren",
+    "rolety", "żaluzje", "zasłony", "markizy", "bramy", "przełączniki", "wyłączniki", "gniazdka", "głośniki",
+    "termostaty", "zawory", "lampy", "żarówki", "grzejniki", "telewizory", "urządzenia", "wszystkich",
+    "шторы", "жалюзи", "рольставни", "занавески", "выключатели", "розетки", "колонки", "динамики", "термостаты",
+    "клапаны", "лампы", "лампочки", "батареи", "обогреватели", "телевизоры", "устройства", "всех", "всё",
+    "persienner", "persiennerna", "gardiner", "gardinerna", "rullgardiner", "rullgardinerna", "markiser", "markiserna",
+    "strömbrytarna", "brytarna", "uttagen", "högtalarna", "termostater", "termostaterna", "ventiler", "ventilerna",
+    "elementen", "lysena", "enheterna",
+    "persiennerne", "gardinerne", "rullegardiner", "rullegardinerne", "markiserne", "kontakter", "kontakterne",
+    "stikkontakter", "stikkontakterne", "højttalere", "højttalerne", "termostaterne", "ventilerne", "radiatorer",
+    "radiatorerne", "enhederne",
+    "persiennene", "gardinene", "rullegardinene", "markisene", "brytere", "bryterne", "stikkontaktene", "høyttalere",
+    "høyttalerne", "termostatene", "ventilene", "ovner", "ovnene", "enhetene",
+    "verhot", "verhoja", "kaihtimet", "kaihtimia", "sälekaihtimet", "rullaverhot", "markiisit", "kytkimet", "kytkimiä",
+    "pistorasiat", "pistorasioita", "kaiuttimet", "kaiuttimia", "termostaatit", "venttiilit", "patterit", "lamppuja",
+    "tuulettimia", "laitteet",
+    # Korean "all", "whole" and "both" stand as words of their own; inside another word they mean nothing.
+    "모두", "다", "전체", "양쪽",
 })
-HOME_COMPANION_GROUP_PHRASES = ("所有", "全部", "すべて", "全て", "모든", "전부")
+# Chinese, Japanese and Korean write these without a space before the next word.
+HOME_COMPANION_GROUP_PHRASES = (
+    "所有", "全部", "すべて", "全て", "모든", "전부",
+    "都关", "都關", "都打开", "都打開", "都开", "都開", "都调", "都調", "都拉", "都停", "都设", "都設",
+    "全关", "全關", "全开", "全開", "两个灯", "兩個燈", "两盏", "兩盞", "每个", "每個", "每盏", "每盞",
+    "ぜんぶ", "両方",
+    "조명들", "전등들", "램프들", "커튼들", "블라인드들", "스위치들", "선풍기들", "스피커들", "기기들",
+)
+# Words above that are one device in a language the request declares: the Scandinavian "the lamp",
+# "the curtain" and "the awning", and the Polish and Russian genitive of one device after what is set on it.
+HOME_COMPANION_ONE_DEVICE_PATTERNS = MappingProxyType({
+    'da': r'\b(?:lampen|gardinen|markisen)\b',
+    'nb': r'\b(?:lampen|gardinen|markisen)\b',
+    'sv': r'\b(?:gardinen|markisen)\b',
+    'pl': r'\b(?:jasność|jasności|pozycję|pozycji|kolor|barwę|głośność|temperaturę|poziom|stan)'
+          r'\s+(?:światła|lampy|rolety|zasłony|markizy|bramy)\b',
+    'ru': r'\b(?:яркость|яркости|положение|позицию|цвет|громкость|температуру|уровень|состояние)'
+          r'\s+(?:лампы|лампочки|шторы|занавески|розетки|колонки|батареи)\b',
+})
 HOME_COMPANION_CONTEXT_PATTERNS = MappingProxyType({
     'en': r'\b(those|these|them|it|that|this|same|previous)\b',
-    'de': r'\b(diese|diesen|jene|jenen|das|es|vorherigen)\b',
-    'es': r'\b(esas|esos|estas|estos|aquellas|aquellos|eso|esto|anteriores)\b',
-    'fr': r'\b(ces|ceux|celles|ça|cela|précédents)\b',
-    'it': r'\b(queste|questi|quelle|quelli|questo|quello|precedenti)\b',
+    # A singular "this" before a time, a room or what is playing ("cette nuit", "questa canzone") is no device.
+    'de': r'\b(diese|dieses(?!\s+(?:zimmer|haus|stockwerk|lied|album|mal))|diesen|jene|jenes|jenen|das|es|ihn|vorherigen)\b',
+    'es': r'\b(esas|esos|esa|ese|estas|estos|est[ae](?!\s+(?:noche|tarde|mañana|semana|fin|vez|habitación|cuarto|sala|salón|casa'
+          r'|zona|planta|piso|canción|pista|tema|música|lista))|aquellas|aquellos|aquella|aquel|eso|esto|anteriores)\b',
+    'fr': r'\b(ces|cet(?!\s+(?:après|étage|album|appartement|endroit))|cette(?!\s+(?:nuit|semaine|fois|année|pièce|chambre|salle'
+          r'|maison|zone|chanson|piste|musique|liste))|ce(?=\s+(?:volet|store|rideau|ventilateur|thermostat|radiateur|chauffage|truc))'
+          r'|ceux|celles|cel(?:le|ui)-(?:ci|là)|ça|cela|précédents)\b',
+    'it': r'\b(queste|questi|questa(?!\s+(?:sera|notte|mattina|settimana|volta|stanza|camera|casa|zona|canzone|traccia|musica))'
+          r'|quelle|quelli|quella|quel|quei|quegli|questo|quello|precedenti)\b',
     'nl': r'\b(die|deze|dat|dit|vorige)\b',
-    'pl': r'\b(te|tamte|to|poprzednie)\b',
+    'pl': r'\b(te|tamte|tamten|tamta|tamtą|to|ją|poprzednie)\b',
     'sv': r'\b(dessa|detta|denna|dem|den|det|de|samma|föregående|förra)\b',
     'da': r'\b(disse|dette|denne|dem|den|det|de|samme|forrige|tidligere)\b',
     'nb': r'\b(disse|dette|denne|dem|den|det|de|samme|forrige|tidligere)\b',
     'fi': r'\b(nämä|näitä|nuo|noita|ne|niitä|tämä|tätä|tuo|tuota|se|sitä|sama|samat|edellinen|edelliset|aiemmat)\b',
-    'ru': r'\b(эти|те|их|это|тот|та|предыдущие)\b',
+    'ru': r'\b(эти|те|их|это|тот|та|его|её|ее|этот(?!\s+(?:раз|этаж|трек))|эту(?!\s+(?:ночь|неделю|комнату|зону|песню))'
+          r'|предыдущие)\b',
     # Simplified and Traditional. A lone 它 is "it"; 其它 means "other".
     'zh': r'那些|这些|這些|那个|那個|这个|這個|之前|(?<!其)它',
-    'ja': r'それら|あれら|それ|あれ|これ|前の',
-    'ko': r'그것|이것|저것|이전',
+    # これから is "from now on", それから "and then", あれば "if there is".
+    'ja': r'それら|あれら|それ(?!から|では|じゃ|ぞれ)|あれ(?!ば)|これ(?!から)|前の',
+    # The spoken 이거 also ends other words: 줄이거나 is "lower or".
+    'ko': r'그것|이것|저것|(?<!\w)(?:그거|이거|저거|그걸|이걸|저걸|그게|이게|저게)|(?<!\w)그(?=\s+(?!다음|후|외|때|전))|이전',
+})
+# "It" joined to its verb, or told from an article only by the verb beside it, in the words people use
+# for a device ("apágala", "éteins-la", "spegnila", "zet hem uit", "wyłącz go"). Read in every request.
+HOME_COMPANION_PRONOUN_PATTERNS = MappingProxyType({
+    'es': r'\b(?:p[oó]n|det[eé]n)l[oa]s?\b'
+          r'|\b(?:ap[aá]g|enci[eé]nd|encend|pr[eé]nd|s[uú]b|b[aá]j|ci[eé]rr|cerr|[aá]br|d[eé]j|p[oó]ng?|p[aá]r|det[eé]n|act[ií]v'
+          r'|desact[ií]v|aj[uú]st|aum[eé]nt|red[uú]c|at[eé]n[uú]|p[aá]us|sil[eé]nci|c[aá]mbi|con[eé]ct|descon[eé]ct)u?'
+          r'(?:[aáeéií]|[ae]n|[aá]d|[eé]d|[aá]r|[eé]r|[ií]r|[aá]ndo|i[eé]ndo)(?:me|nos|se)?l[oa]s?\b'
+          r'|(?<!-)\bme\s+l[oa]s?\b|\bl[oa]s?\s+(?:puedes|podr[ií]as)\b',
+    'fr': r'(?<=\w)[-\u2010\u2011](?:la|le|les)\b(?!-(?!moi\b))'
+          r"|\b(?:l['\u2019]|(?:la|le|les)\s+)(?:éteindre|allumer|rallumer|fermer|ouvrir|baisser|monter|remonter|mettre"
+          r'|remettre|régler|arrêter|couper|activer|désactiver|augmenter|diminuer|tamiser|relancer)\b'
+          r'|\b(?:éteins|allume|rallume|ferme|ouvre|baisse|monte|arrête|coupe|éteignez|allumez|fermez|ouvrez)'
+          r'\s+(?:la|le|les)(?=\s*(?:$|[.,;:!?]|maintenant\b|à\s*\d))',
+    'it': r'\b(?!aprile\b)(?:spegn|accend|riaccend|alz|abbass|chiud|apr|mett|impost|ferm|attiv|disattiv|regol|aument|riduc|silenzi)'
+          r'(?:a|i|[aei]te|ar|er|ir|iamo|[ae]ndo)(?:me|te|ce)?l[aeio]\b'
+          r'|\bme\s+l[aeio]\b|\bl[aeio]\s+(?:puoi|potresti)\b',
+    # Swedish "hem" is "home", so the Dutch one needs its own particle or verb.
+    'nl': r'\bhem\s+(?:(?:even|nu|weer|maar|eens|alsjeblieft)\s+)?(?:uit|aan|op|neer|dicht|open|hoger|lager|harder|zachter'
+          r'|warmer|kouder|feller|terug|uitzetten|aanzetten|uitdoen|aandoen|uitschakelen|inschakelen|dimmen|sluiten|openen)\b'
+          r'|\b(?:dim|stop|sluit|open|pauzeer|activeer)\s+hem\b',
+    'pl': r'\b(?:w(?:y)?łącz|przełącz|zgaś|zgas|zapal|zamkn|otw[oó]rz|otwier|ścisz|podgłośn|przyciemn|rozjaśn|ustaw|zatrzym'
+          r'|podnieś|opuś|zmniejsz|zwięks|wstrzym|wznów)\w*\s+(?:go|je|ten|tę|tą)\b'
+          r'|\b(?:go|je)\s+(?:proszę\s+)?(?:w(?:y)?łącz|przełącz|zgas|zapal|zamkn|otw[oó]rz|otwier|ścisz|ustaw|zatrzym)',
 })
 # Of those words, the ones another shipped language uses as an article, a preposition or a
 # possessive ("set the lamp to 21", "apaga la luz de la cocina"). Outside the language the
@@ -1592,7 +1695,7 @@ HOME_COMPANION_CONTEXT_PATTERNS = MappingProxyType({
 # words below, as in "mach das aus". The articles count nowhere else, in their own language too.
 HOME_COMPANION_ARTICLE_CONTEXT_WORDS = frozenset({"de", "den", "det", "dem", "das"})
 HOME_COMPANION_SHARED_CONTEXT_WORDS = HOME_COMPANION_ARTICLE_CONTEXT_WORDS | frozenset({
-    "to", "te", "es", "die", "dit", "se", "ne", "tuo", "quelle",
+    "to", "te", "es", "die", "dit", "se", "ne", "tuo", "quelle", "quel", "este", "esta",
 })
 HOME_COMPANION_AFTER_PRONOUN_WORDS = frozenset({
     "aus", "an", "ein", "ab", "auf", "zu", "hoch", "runter", "herunter", "heller", "dunkler", "lauter", "leiser",
@@ -1601,6 +1704,23 @@ HOME_COMPANION_AFTER_PRONOUN_WORDS = frozenset({
     "av", "på", "upp", "ner", "varmare", "kallare", "igen", "tack", "af", "til", "fra", "ned", "varmere", "koldere",
     "opp", "kaldere", "igjen", "nå", "takk", "där", "här", "der", "her", "pois", "päälle", "kiinni", "auki",
 })
+# Pronouns that are far more often an article or, in German, the formal "you" after a verb in -en
+# ("schalten Sie das Licht aus"). They count in any request only where nothing but the words above
+# and below stands between them and the end of the clause, or before the value they are set to:
+# "mach sie bitte aus", "zet het zachter", "gör den ljusare", "stell sie auf 50 Prozent".
+HOME_COMPANION_CLAUSE_PRONOUN_PATTERNS = (
+    r'(?<!en\s)sie', r'(?<!aan\s)het', 'ze', 'den', 'det', 'dem', 'de', 'das', 'es',
+)
+HOME_COMPANION_CLAUSE_END_WORDS = HOME_COMPANION_AFTER_PRONOUN_WORDS | frozenset({
+    "mal", "gleich", "sofort", "alle", "ausschalten", "einschalten", "anschalten", "abschalten", "ausmachen", "anmachen",
+    "dimmen", "schliessen", "öffnen",
+    "even", "maar", "eens", "allemaal", "alsjeblieft", "feller", "uitzetten", "aanzetten", "uitdoen", "aandoen",
+    "uitschakelen", "inschakelen", "sluiten", "openen",
+    "ljusare", "mörkare", "starkare", "svagare", "högre", "lägre", "tystare",
+    "lysere", "mørkere", "kraftigere", "svagere", "svakere", "højere", "høyere", "lavere",
+})
+HOME_COMPANION_CLAUSE_CONJUNCTIONS = frozenset({"und", "oder", "en", "och", "og"})
+HOME_COMPANION_VALUE_PREPOSITIONS = frozenset({"auf", "op", "på", "til"})
 HOME_COMPANION_TYPO_MIN_LENGTH = 5
 HOME_COMPANION_GENERIC_TARGET_WORDS = HOME_COMPANION_GROUP_WORDS | frozenset({
     "climate", "thermostat", "cover", "blind", "shade", "valve", "media", "player", "speaker", "vacuum",
@@ -1621,6 +1741,10 @@ HOME_COMPANION_GENERIC_TARGET_WORDS = HOME_COMPANION_GROUP_WORDS | frozenset({
     'lampe', 'lampen', 'tænd', 'sluk', 'ventilator', 'kontakt', 'persienne', 'højttaler', 'støvsuger',
     'slå', 'skru', 'vifte', 'bryter', 'høyttaler',
     'valo', 'lamppu', 'sytytä', 'sammuta', 'tuuletin', 'kytkin', 'termostaatti', 'verho', 'venttiili', 'kaiutin', 'imuri',
+    "leuchte", "rollo", "jalousie", "lámpara", "ventilador", "ventilateur", "enceinte", "store",
+    "lampada", "ventilatore", "veneziana", "rolluik", "lampę", "wentylator", "roletę", "żaluzja", "żaluzję",
+    "лампа", "лампу", "светильник", "вентилятор", "штора", "штору", "колонка", "колонку",
+    "persiennen", "brytaren", "fläkten", "termostaten", "kontakten", "ventilatoren", "bryteren", "viften",
 })
 HOME_COMPANION_SENSOR_CLASSES = frozenset({
     "temperature", "humidity", "illuminance", "power", "energy", "battery",

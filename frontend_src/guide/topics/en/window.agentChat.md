@@ -54,7 +54,7 @@ Changing the access key or provider starts a new conversation. While a reply is 
 
 ## Talking to the agent {#conversation}
 
-Press Enter to send, or Shift+Enter for a new line. While the agent works, the status line shows what it's doing and how long it has waited for the provider. **{{label:agentchat.stop}}** ends the reply and puts your message back in the box.
+Press Enter to send, or Shift+Enter for a new line. While the agent works, the status line shows what it's doing and how long it has waited for the provider. **{{label:agentchat.stop}}** ends the reply and puts your message back in the box. An action that already started keeps running, so check the result before you send the message again.
 
 If the model asks for more than 64 actions in one reply, none of them run and the reply stops.
 

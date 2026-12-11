@@ -529,7 +529,7 @@ export function WizardProviderSetup({ onBack, onTryNow }: {
     <>
       <h3 className="wizard-title">{t("wizard.providerTitle")}</h3>
       <p className="wizard-sub">
-        {t("wizard.providerIntro")}{" "}
+        {t("wizard.providerIntro")}{t("common.sentenceSeparator")}
         {instances && instances.length > 0
           ? t("wizard.providerPickExisting")
           : t("wizard.providerAddFirst")}

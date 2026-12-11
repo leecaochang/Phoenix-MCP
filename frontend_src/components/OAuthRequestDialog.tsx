@@ -178,7 +178,7 @@ export function OAuthRequestDialog({ link, onClose }: { link: string; onClose: (
             {request.loopback_only && <p className="banner banner-warn">{t("oauth.loopbackWarning")}</p>}
             {!request.verified ? (
               <p role="alert" className="banner banner-error">
-                {t("oauth.notVerified")} {request.problem ? t(`oauth.problem.${request.problem}`) : ""}
+                {[t("oauth.notVerified"), ...(request.problem ? [t(`oauth.problem.${request.problem}`)] : [])].join(t("common.sentenceSeparator"))}
               </p>
             ) : request.keys.length === 0 ? (
               <p role="alert" className="banner banner-warn">{t("oauth.noEligibleKeys")}</p>

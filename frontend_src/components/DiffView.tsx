@@ -1,7 +1,7 @@
 /** Before/after diff pane for approval review. */
 import React, { useContext, useMemo, useState } from "react";
 import { toYaml, YamlView } from "./YamlView";
-import { t } from "../i18n";
+import { labelPrefix, t } from "../i18n";
 import { DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon } from "../ui/Icon";
 
@@ -228,7 +228,7 @@ export function RawDiffPane({ rows, tone, label }: { rows: DiffLine[]; tone: "re
       {rows.map((r, idx) => (
         <div key={idx} className={r.changed ? `diff-line diff-${tone}` : "diff-line"}>
           <span className="diff-line-marker" aria-hidden="true">{r.changed ? (tone === "add" ? "+" : "-") : " "}</span>
-          {r.changed && <span className="sr-only">{t(tone === "add" ? "changes.added" : "changes.removed")}: </span>}
+          {r.changed && <span className="sr-only">{labelPrefix(t(tone === "add" ? "changes.added" : "changes.removed"))}</span>}
           {r.text === "" ? " " : r.text}
         </div>
       ))}

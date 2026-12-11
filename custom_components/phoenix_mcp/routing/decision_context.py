@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 
 from .command_plan import _capture_plan
 from .command_summary import summary_current
-from .decision_batch import async_preview_batch
+from .decision_batch import async_preview_batch, batch_execution_eligible
 from .decision_reference import async_prepare_chat_reference, reference_execution_eligible
 from .decision_shadow import async_preview_decision
 from .numeric_evidence import has_percentage_unit
@@ -320,6 +320,19 @@ async def _async_review_decision_context(hass: HomeAssistant, data: Any, access_
             if any(redact_inaccessible_entity_ids_in_text(redact_secrets_in_text(text) or "", current, hass) != text
                    or (cfg.api_key and cfg.api_key in text) for text in texts):
                 return result("context_unavailable")
+
+            async def reference_review(current: Any) -> dict:
+                assert cancel is not None
+                review = await async_prepare_chat_reference(hass, data, current, sentence, lang, history, local, cancel)
+                review["elapsed_ms"] = round((monotonic() - started) * 1000, 2)
+                return review
+
+            if prepare and not batch_execution_eligible(cfg, lang):
+                # A local follow-up family takes no joint request, so no candidate can come first. The
+                # reference review stands alone: it declines a message that names its own target.
+                if not reference_execution_eligible(hass, data, lang):
+                    return result("context_unverified")
+                return await reference_review(current)
             if prepare:
                 candidate = await async_preview_decision(hass, data, current, sentence, lang, local,
                                                          targets=True, prepare=True, ingress="chat", cancel=cancel, joint_only=True)
@@ -344,12 +357,10 @@ async def _async_review_decision_context(hass: HomeAssistant, data: Any, access_
                 reason = candidate.get("target_selection", {}).get("reason", candidate["reason"])
                 if prepare and reason in ("provider_fallback", "target_declined"):
                     if reference_execution_eligible(hass, data, lang):
-                        assert cancel is not None
                         # A separate history-based reference check, never a retry after an error or low probability.
-                        review = await async_prepare_chat_reference(hass, data, current, sentence, lang, history, local, cancel)
+                        review = await reference_review(current)
                         if review["reason"] in ("local_unavailable", "invalid_context", "unsupported_language"):
                             return result(reason)
-                        review["elapsed_ms"] = round((monotonic() - started) * 1000, 2)
                         return review
                 return result(reason)
             review = await _async_review_context(hass, data, current, sentence, lang, history,

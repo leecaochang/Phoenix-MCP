@@ -9,7 +9,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import { useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { api, setHass } from "../api";
-import { loadTranslations, registerLanguageRoot, resolveLanguage, syncTranslations, t } from "../i18n";
+import { isI18nReady, loadTranslations, registerLanguageRoot, resolveLanguage, syncTranslations, t } from "../i18n";
 import { AgentCliWindow, focusAgentCliPopup } from "../components/AgentCliWindow";
 import type { AgentCliInstance, AccessKeyRecord } from "../types";
 import { JS_BUILD } from "../version";
@@ -216,6 +216,8 @@ function unwatchApprovalReview(): void {
 }
 
 function paintAgentChat(): void {
+  // Painted before the strings arrive, the window would show catalog keys.
+  if (!isI18nReady()) return;
   root?.render(
     <ErrorBoundary key={persistenceOwner} onClose={hideAgentChat}>
     <Boot
@@ -334,9 +336,9 @@ export function showAgentChat(accessKeyId?: string): void {
   const hass = getHass();
   setHass(hass);
   persistenceOwner = getAgentCliOwner();
-  // This bundle loads on any HA page, so it fetches its own catalog. The window
-  // opens right away and repaints a round trip later with the strings in place;
-  // paintAgentChat() no-ops if it was closed before then.
+  // This bundle loads on any HA page, so it fetches its own catalog. The first
+  // paint waits for it, or for its failure; paintAgentChat() no-ops if the
+  // window was closed before then.
   void loadTranslations(hass, resolveLanguage(hass)).then((committed) => {
     if (committed) paintAgentChat();
   });

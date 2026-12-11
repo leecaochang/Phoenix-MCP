@@ -21,7 +21,7 @@ Enable this only to troubleshoot why an agent can't find a tool. The agent then 
 
 How long a request that needs approval waits for your decision before the app gets a "pending" answer: Off (default), or 30 to 180 seconds. With Off, the app hears straight away that the request is waiting in {{label:shell.tabApprovals}}.
 
-This applies to external apps only. {{label:shell.agentChat}} waits up to 15 minutes for your decision. The {{label:settings.voiceCard}}, Assist, and {{label:settings.aiTaskCard}} report that the change is waiting and carry on. If the key already has a request waiting, a new one from an external app doesn't wait.
+This applies to external apps only, and not to {{label:personas.home_companion.label}} keys. {{label:shell.agentChat}} waits up to 15 minutes for your decision. The {{label:settings.voiceCard}}, Assist, and {{label:settings.aiTaskCard}} report that the change is waiting and carry on. If the key already has a request waiting, a new one from an external app doesn't wait.
 
 ### {{label:accessKeys.assistExposureLabel}} {#assist-exposure}
 
@@ -47,9 +47,9 @@ Lets apps that take only a server address, such as ChatGPT, Claude, and their ph
 
 When you enable **{{label:oauth.switchLabel}}**, Phoenix shows the {{label:oauth.address}} field. Add a custom connector in the app with that address and leave any client ID empty. The app opens Home Assistant, where you approve the sign-in.
 
-Apps need to reach Home Assistant over HTTPS from the internet. If Home Assistant has no HTTPS address, Phoenix says so and won't turn sign-in on. If you opened Phoenix over plain HTTP, the switch is unavailable and Phoenix links to its HTTPS address. Open Phoenix there to set up and approve sign-ins.
+Apps need to reach Home Assistant over HTTPS from the internet. If Home Assistant has no HTTPS address, Phoenix says so and won't enable sign-in. If you opened Phoenix over plain HTTP, you can't enable OAuth sign-in either. Open Phoenix at the HTTPS address it links to, then set up and approve sign-ins there.
 
-Disabling it signs out every app that uses OAuth with this key. Rotating or revoking the key does the same. The kill switch pauses signed-in apps until you clear it.
+You can disable OAuth sign-in over plain HTTP too. Disabling it signs out every app that uses OAuth with this key, and so does rotating or revoking the key. The kill switch pauses signed-in apps until you turn it off.
 
 Related: [Apps that sign in with OAuth](guide:topic.connecting#oauth)
 

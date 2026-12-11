@@ -5,6 +5,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 import type { EntityTree as EntityTreeData, PermissionTree } from "../types";
@@ -147,6 +148,27 @@ describe("entity hint editor", () => {
     expect(screen.getByRole("button", { name: "Edit Hint" })).toHaveFocus();
     expect(mocks.setEntityHint).not.toHaveBeenCalled();
     expect(mocks.patchEntityPermission).not.toHaveBeenCalled();
+  });
+
+  it("keeps a saved hint in reach on an entity set to N, and Remove hands focus to its permission buttons", async () => {
+    const tree: PermissionTree = { ...GRANTED, entities: { [HALL]: { state: "GREY", hint: "Hall only at night" } } };
+    mocks.patchEntityPermission.mockResolvedValue({ ...tree, entities: {} });
+    function Tree() {
+      const [permissions, setPermissions] = useState(tree);
+      return <EntityTree accessKeyId="access-key-1" permissions={permissions} onPermissionsChange={setPermissions} />;
+    }
+    render(<Tree />);
+    fireEvent.click(await screen.findByRole("button", { name: "Expand light" }));
+    // The desk lamp, at N with no hint, offers none.
+    const button = screen.getByRole("button", { name: /^(Add|Edit) Hint$/ });
+    expect(button).toHaveAttribute("title", "Edit Hint: Hall only at night");
+    fireEvent.click(button);
+    const editor = screen.getByRole("group", { name: "Entity Hint" });
+    fireEvent.click(within(editor).getByRole("checkbox", { name: "Apply hint to all access keys" }));
+    fireEvent.click(within(editor).getByRole("button", { name: "Remove Hint" }));
+    await waitFor(() => expect(mocks.patchEntityPermission).toHaveBeenCalledWith("access-key-1", HALL, { state: "GREY", hint: null }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^(Add|Edit) Hint$/ })).toBeNull());
+    expect(within(screen.getByRole("group", { name: "Permission for Hall light" })).getByRole("button", { pressed: true })).toHaveFocus();
   });
 
   it("closes unsaved on a click anywhere else, while its own Hint button still opens and closes it", async () => {

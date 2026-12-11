@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.approvalOnAllow", "title": "What Always Needs Approval", "parent": "window.capabilities", "order": 1, "keywords": ["approval", "review", "Allow", "always confirm", "held"], "sectionKeywords": { "automations": ["blueprint", "templated action", "host", "camera snapshot", "script"], "dashboards": ["custom card", "template", "Lovelace", "picture", "data link"], "updates": ["release notes", "update", "install"], "notify": ["legacy notify", "notification"], "integrations": ["subentry", "repair"], "yaml": ["shell_command", "command_line", "rest_command", "Pro"] } }
+{ "id": "topic.approvalOnAllow", "title": "What Always Needs Approval", "parent": "window.capabilities", "order": 1, "keywords": ["approval", "review", "Allow", "always confirm", "held"], "sectionKeywords": { "automations": ["blueprint", "templated action", "host", "camera snapshot", "script"], "dashboards": ["custom card", "template", "Lovelace", "picture", "data link"], "updates": ["release notes", "update", "install"], "notify": ["legacy notify", "notification"], "integrations": ["subentry", "repair"], "yaml": ["shell_command", "command_line", "rest_command", "panel_custom", "home location", "core settings", "Pro"], "esphome": ["external_components", "device file", "library", "remote package", "includes", "Pro"] } }
 ---
 A capability set to {{label:caps.modeAllow}} lets the agent use its tools without asking. The changes on this page still wait in [{{label:shell.tabApprovals}}](guide:workspace.approvals) until you decide, even on {{label:caps.modeAllow}}.
 
@@ -9,14 +9,20 @@ Related: [{{label:caps.modeDeny}}, {{label:caps.modeAllow}}, and {{label:caps.mo
 
 Even on {{label:caps.modeAllow}}, a change to an automation, script, or blueprint that adds any of these needs your approval:
 
-- A blueprint
 - A templated action name
-- An action whose target is a template or `all`
-- Steps that Phoenix can't read, such as steps in an included file
 - A restart, stop, or update
 - A change to the home location or the default log level
-- A camera snapshot, camera recording, or image snapshot saved to a file
+- An action that saves a file on the Home Assistant host, such as a camera snapshot, a Blink clip, or a Downloader or Telegram download
+- A change to the file that a Local File camera shows
 - A shell command, Python script, Pyscript, REST command, or Supervisor action
+
+A change to an automation or script also needs your approval if it adds any of these:
+
+- A blueprint
+- An action whose target is a template or `all`
+- Steps that Phoenix can't read, such as steps in an included file
+
+When an agent saves a blueprint, Phoenix doesn't look for these or apply [guardrails](guide:window.guardrails#which-rule). It does both when the agent saves an automation or script made from that blueprint.
 
 Related: [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write), [{{label:caps.cap_script_write.label}}](guide:window.capabilities#script-write), [{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)
 
@@ -53,4 +59,23 @@ With [{{label:caps.cap_integration_reconfigure.label}}](guide:window.capabilitie
 
 ## YAML files {{pro}} {#yaml}
 
-With [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write), a change that adds an item from the [list for automations](guide:#automations) needs your approval, even on {{label:caps.modeAllow}}. A new or changed shell command, command line, or REST command also needs your approval. These run commands or send requests from the Home Assistant host.
+With [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write), a change that adds an item from either [list for automations](guide:#automations) needs your approval, even on {{label:caps.modeAllow}}. So does a change that adds or edits any of these:
+
+- A `shell_command`, `command_line`, `rest_command`, `python_script`, `pyscript`, `hassio`, or `panel_custom` entry, which runs code or sends requests
+- The home's name, location, time zone, country, currency, language, or units, or its internal or external address
+- A filter that picks entities by domain or pattern, except for the Recorder, history, and logbook
+- A template whose entities Phoenix can't read
+- A database query
+- An entity named through `!secret`
+
+## ESPHome device files {{pro}} {#esphome}
+
+With [{{label:caps.cap_esphome_write.label}}](guide:window.capabilities#esphome-write), a change that adds any of these to a device file needs your approval, even on {{label:caps.modeAllow}}:
+
+- Code from outside the file, such as an external component, a remote package, a library, an included source file, or a `dashboard_import` address
+- A source, version, or component for the build framework, or a PlatformIO option
+- A script for the device's web page
+- An action that the device runs in Home Assistant
+- An option whose name or entity Phoenix can't work out from the file
+
+Storing a value in the ESPHome `secrets.yaml` always needs your approval too, because you enter the value when you approve.

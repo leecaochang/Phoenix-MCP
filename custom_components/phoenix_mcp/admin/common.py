@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Callable
+from collections.abc import Callable, Collection, Set
 from datetime import datetime
 import functools
 import json
@@ -78,7 +78,7 @@ def _admin_only(method: Callable, *, ready_required: bool) -> Callable:
         except RulesSaveError:
             # Memory still holds the rules on disk, so the operator is told the change did not land.
             _LOGGER.error("Admin %s %s could not save the rules rid=%s", request.method, request.path, request_id)
-            return _err("service_unavailable", "The rule could not be saved, so the previous rules still apply.",
+            return _err("service_unavailable", "The guardrails could not be saved, so the previous ones still apply.",
                         503, request_id, key="rulesSaveFailed")
         except KeyError:
             # The entry unloaded while the handler awaited: answer as a request arriving after it.
@@ -127,6 +127,22 @@ async def _read_body(
         return _err("invalid_request", "Request body must be a JSON object.", 400, request_id, key="bodyNotObject")
 
     return parsed
+
+
+def _unknown_fields(body: dict, allowed: Set[str], rid: str) -> web.Response | None:
+    """The 400 refusing fields a mutation does not read, so a misspelt setting is never dropped."""
+    unknown = sorted(set(body) - allowed)
+    if not unknown:
+        return None
+    fields = ", ".join(unknown)
+    return _err(
+        "invalid_request",
+        f"The request contains fields Phoenix does not recognize: {fields}.",
+        400,
+        rid,
+        key="unknownFields",
+        params={"fields": fields},
+    )
 
 
 def _in_menu(value: Any, allowed: Collection[str]) -> TypeGuard[str]:

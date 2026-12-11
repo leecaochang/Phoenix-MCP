@@ -21,7 +21,7 @@ from ..tool_common import _tool_error, _tool_success
 from ..tools.discovery import _repair_ref
 from .context import hidden_now
 from .findings import model_params
-from .fixes import FIX_KINDS, SECURITY_ACTIONS, security_call
+from .fixes import FIX_KINDS, SECURITY_ACTIONS, manual_step, security_call
 from .security import masked
 from .store import SECURITY_SECTIONS
 
@@ -64,7 +64,7 @@ def security_fix_tool() -> dict[str, Any]:
             "properties": {
                 "action": {"type": "string", "enum": list(SECURITY_ACTIONS)},
                 "target": {"type": "string", "maxLength": 128,
-                           "description": "The key, sign-in, token or app id from the finding's fix."},
+                           "description": "The target from the finding's fix: the finding's ref."},
             },
             "required": ["action", "target"],
             "additionalProperties": False,
@@ -144,16 +144,23 @@ def _open_fix(finding: dict[str, Any], access_key: HealthGrantKey) -> dict[str, 
     if not isinstance(fix, dict) or fix.get("kind") not in FIX_KINDS:
         return None
     kind = FIX_KINDS[fix["kind"]]
-    target = str(fix.get("target") or "")
+    ref, target = str(finding.get("ref") or ""), str(fix.get("target") or "")
+    if kind.built:
+        # Only the panel can make this call, so its object stays out: it can be a name the masking hid.
+        return {"tool": kind.tool, "open": access_key.health_scope.binding(ref) is not None,
+                "queued_by": "the button on this finding in the Health workspace"}
+    if kind.tool == HEALTH_SECURITY_FIX_TOOL:
+        # The ref stands for the object, which can be an address or a name the masking hid; the server
+        # reads it from the open finding. ``arguments`` is the whole call to make.
+        call = security_call(fix)
+        return {"tool": kind.tool, "target": ref, "open": access_key.health_scope.binding(ref) is not None,
+                "arguments": {**call, "target": ref} if call else None}
     if fix["kind"] == "fix_repair":
         domain, _, issue_id = str(finding.get("object_id") or "").partition(".")
         target = _repair_ref(access_key, domain, issue_id)
     out: dict[str, Any] = {"tool": kind.tool, "target": target,
                            "open": bool(access_key.health_scope.bindings_for(kind.tool, target)),
                            **({"operation": fix["operation"]} if fix.get("operation") else {})}
-    if kind.tool == HEALTH_SECURITY_FIX_TOOL:
-        # The call to make, as fix_security_finding takes it.
-        out["arguments"] = security_call(fix)
     if fix["kind"] == "patch_dashboard":
         # The only card paths the patch may change, in patch_dashboard's own path form.
         out["paths"] = [json.loads(path) for path in fix.get("paths") or [] if isinstance(path, str)]
@@ -209,8 +216,9 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
     if script and hidden_now({"object_kind": "script", "object_id": script}, access_key, hass):
         # A guardrail has hidden the script since the scan.
         body["evidence"] = {key: value for key, value in body["evidence"].items() if key != "failed_in"}
-    if (fix := _open_fix(finding, access_key)) is not None:
-        body["fix"] = fix
+    body["fix"] = _open_fix(finding, access_key)
+    if body["fix"] is None:
+        body["manual"] = manual_step(finding)
     if related := _related(finding, (scan or {}).get("findings", []), access_key, hass):
         body["related"] = related
     return _tool_success(json.dumps(body, default=str)), "allowed", HEALTH_FINDING_TOOL

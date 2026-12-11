@@ -1,7 +1,8 @@
 /**
  * Toasts and this session's notification history. A notice shows as a toast
  * near the bottom of the panel for a few seconds, longer while the pointer or
- * keyboard focus is on it, and stays in the history (newest first, capped)
+ * keyboard focus is on it; a failure stays above later notices until it is
+ * dismissed. Each stays in the history (newest first, capped)
  * until it is cleared or the page reloads. Screen readers hear each notice
  * through the toast's live region.
  */
@@ -33,14 +34,18 @@ export function toastMs(text: string): number {
 }
 /** A toast left by the pointer or focus gets at least this long before it goes. */
 const TOAST_RESUME_MS = 1200;
+/** Failures on screen at once; an older one is only in the history. */
+export const ERROR_LIMIT = 3;
 /** Notices kept in the history. */
 export const HISTORY_LIMIT = 30;
 
 export class Notifications {
   /** Newest first. */
   history: Notice[] = [];
-  /** The notice shown as a toast, if any. */
-  toast: Notice | null = null;
+  /** The notices on screen, newest last: failures not yet dismissed, and at most one other. */
+  toasts: Notice[] = [];
+  /** The failure being spoken: the newest, until it is dismissed, so an older one is not said again. */
+  spoken: Notice | null = null;
   private sequence = 0;
   private version = 0;
   private listeners = new Set<() => void>();
@@ -50,6 +55,8 @@ export class Notifications {
     return () => { this.listeners.delete(listener); };
   };
   getVersion = (): number => this.version;
+  /** The newest notice on screen, if any. */
+  get toast(): Notice | null { return this.toasts[this.toasts.length - 1] ?? null; }
   private changed(): void {
     this.version++;
     for (const listener of this.listeners) listener();
@@ -58,14 +65,18 @@ export class Notifications {
   notify(text: string, tone?: "error"): void {
     const notice: Notice = { id: ++this.sequence, text, time: Date.now(), ...(tone ? { tone } : {}) };
     this.history = [notice, ...this.history].slice(0, HISTORY_LIMIT);
-    this.toast = notice;
+    // The same failure again takes the place of the one still showing.
+    const errors = this.toasts.filter((n) => n.tone === "error" && !(tone && n.text === text));
+    this.toasts = [...errors.slice(-(tone ? ERROR_LIMIT - 1 : ERROR_LIMIT)), notice];
+    if (tone) this.spoken = notice;
     this.changed();
   }
 
-  /** Hide the toast; with an id, only while that notice is the one shown. */
-  dismissToast(id?: number): void {
-    if (!this.toast || (id !== undefined && this.toast.id !== id)) return;
-    this.toast = null;
+  /** Take a notice off the screen: the one with this id, or the newest. */
+  dismissToast(id = this.toast?.id): void {
+    if (!this.toasts.some((n) => n.id === id)) return;
+    this.toasts = this.toasts.filter((n) => n.id !== id);
+    if (this.spoken?.id === id) this.spoken = null;
     this.changed();
   }
 
@@ -91,23 +102,21 @@ export function useNotify(): (text: string, tone?: "error") => void {
   return useCallback((text: string, tone?: "error") => center?.notify(text, tone), [center]);
 }
 
-/** The toast, near the bottom of the panel. The live region stays mounted so each new notice is announced. */
-export function Toasts({ center }: { center: Notifications }) {
-  useSyncExternalStore(center.subscribe, center.getVersion);
-  const toast = center.toast;
+/** One notice on screen. The pointer or focus holds it; a failure has no time limit. */
+function Toast({ center, toast }: { center: Notifications; toast: Notice }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const held = hovered || focused;
   const shown = useRef<number | null>(null);
   const remaining = useRef(TOAST_MS);
-  if (toast && shown.current !== toast.id) {
+  if (shown.current !== toast.id) {
     shown.current = toast.id;
     remaining.current = toastMs(toast.text);
   }
 
   // Count down while nothing holds the toast; the pointer or focus pauses it.
   useEffect(() => {
-    if (!toast || held || toast.tone === "error") return;
+    if (held || toast.tone === "error") return;
     const id = toast.id;
     const started = Date.now();
     const timer = window.setTimeout(() => center.dismissToast(id), remaining.current);
@@ -116,32 +125,35 @@ export function Toasts({ center }: { center: Notifications }) {
       if (shown.current === id) remaining.current = Math.max(TOAST_RESUME_MS, remaining.current - (Date.now() - started));
     };
   }, [center, toast, held]);
-  useEffect(() => {
-    if (toast) return;
-    setHovered(false);
-    setFocused(false);
-  }, [toast]);
 
-  const error = toast?.tone === "error";
+  const error = toast.tone === "error";
+  return (
+    <div className={`phx-toast${error ? " is-error" : ""}`}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
+      {error && <Icon name="warning" size={16} />}
+      <span className="phx-toast-text" aria-hidden={error || undefined}>{toast.text}</span>
+      <button type="button" className="phx-toast-dismiss" data-help="help.dismissToast" aria-label={t("notifications.dismiss")} title={t("notifications.dismiss")}
+        onClick={() => center.dismissToast(toast.id)}>
+        <Icon name="close" size={14} />
+      </button>
+    </div>
+  );
+}
+
+/** The toasts, near the bottom of the panel. The live regions stay mounted so each new notice is announced. */
+export function Toasts({ center }: { center: Notifications }) {
+  useSyncExternalStore(center.subscribe, center.getVersion);
   return (
     <>
     {/* A failure is spoken at once from its own region; other notices wait their turn. */}
-    <div className="sr-only" role="alert">{error ? toast!.text : ""}</div>
-    <div className="phx-toasts" role="status" aria-live="polite">
-      {toast && (
-        <div className={`phx-toast${error ? " is-error" : ""}`}
-          onPointerEnter={() => setHovered(true)}
-          onPointerLeave={() => setHovered(false)}
-          onFocus={() => setFocused(true)}
-          onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false); }}>
-          {error && <Icon name="warning" size={16} />}
-          <span className="phx-toast-text" aria-hidden={error || undefined}>{toast.text}</span>
-          <button type="button" className="phx-toast-dismiss" data-help="help.dismissToast" aria-label={t("notifications.dismiss")} title={t("notifications.dismiss")}
-            onClick={() => center.dismissToast(toast.id)}>
-            <Icon name="close" size={14} />
-          </button>
-        </div>
-      )}
+    <div className="sr-only" role="alert">{center.spoken?.text ?? ""}</div>
+    {/* Not read whole: a new notice would repeat the buttons of the failures still showing. */}
+    <div className="phx-toasts" role="status" aria-live="polite" aria-atomic="false">
+      {/* A notice that replaces another keeps its place, and with it the pointer holding it. */}
+      {center.toasts.map((n) => <Toast key={n.tone === "error" ? n.id : "notice"} center={center} toast={n} />)}
     </div>
     </>
   );

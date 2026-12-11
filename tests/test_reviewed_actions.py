@@ -46,6 +46,15 @@ def test_saving_a_picture_to_a_file_is_found_because_its_name_may_be_a_template(
     assert reviewed_actions({"actions": [{"action": name, "data": {"filename": "/config/www/{{ now() }}.jpg"}}]}) == {name}
 
 
+@pytest.mark.parametrize("name", [
+    "androidtv.download", "blink.save_recent_clips", "blink.save_video", "downloader.download_file",
+    "homematicip_cloud.dump_hap_config", "local_file.update_file_path", "minio.get", "reolink.snapshot_past",
+    "telegram_bot.download_file",
+])
+def test_every_action_that_opens_a_file_of_its_own_choice_is_found(name):
+    assert reviewed_actions({"actions": [_action(name)]}) == {name}
+
+
 @pytest.mark.parametrize("wrap", [
     lambda step: {"action": [step]},
     lambda step: {"sequence": [{"choose": [{"conditions": [], "sequence": [step]}], "default": []}]},
@@ -175,8 +184,9 @@ async def test_allow_still_holds_a_dangerous_automation_for_a_person(allowed):
 
 @pytest.mark.parametrize("name", [
     "homeassistant.set_location", "logger.set_default_level", "camera.snapshot", "image.snapshot",
+    "androidtv.download", "downloader.download_file", "minio.get",
 ])
-async def test_allow_holds_an_automation_that_moves_the_home_raises_logging_or_saves_a_picture(allowed, name):
+async def test_allow_holds_an_automation_that_moves_the_home_raises_logging_or_saves_a_file(allowed, name):
     hass, key, data, held, path = allowed
     result = await _call_tool("create_automation", {"config": _automation(name)}, key, hass, data)
     assert result[1] == "pending_approval", result

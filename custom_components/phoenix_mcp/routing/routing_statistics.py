@@ -100,7 +100,9 @@ class RoutingStatistics:
                    else "pending" if turn.pending else turn.route if turn.completed else "failed")
         if turn.provider_used and outcome in ("local", "decision"):
             outcome = "provider"
-        row["outcomes"][outcome] += 1
+        # A question about the target ends no command: the reply to it carries the outcome.
+        if not turn.asks_target or turn.cancelled or turn.failed:
+            row["outcomes"][outcome] += 1
         row["provider_turns"] += int(turn.provider_used)
         for group in ("decision_usage", "provider_usage"):
             for key, value in getattr(turn, group).items():
@@ -119,6 +121,7 @@ class TurnStatistics:
     pending: bool = False
     refused: bool = False
     provider_used: bool = False
+    asks_target: bool = False
     closed: bool = False
     decision_usage: dict = field(default_factory=_usage)
     provider_usage: dict = field(default_factory=_usage)
@@ -146,7 +149,8 @@ def local_result(reply: Any, route: str) -> None:
         turn.pending = bool(reply.pending)
         turn.completed = reply.statistics_completed
         turn.cancelled = reply.outcome == "cancelled"
-        turn.failed = not turn.pending and not turn.completed and not turn.cancelled
+        turn.asks_target = reply.asks_target
+        turn.failed = not (turn.pending or turn.completed or turn.cancelled or turn.asks_target)
 
 
 def voice_result(outcome: str, pending: bool, has_text: bool) -> None:

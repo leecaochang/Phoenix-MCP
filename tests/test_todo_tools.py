@@ -535,7 +535,7 @@ async def test_a_confirm_rule_queues_the_items_for_review_without_removing_them(
 def test_a_review_without_items_adds_nothing(hass):
     verdict = RuleVerdict(confirm=["todo.shopping"])
     assert "todo_items" not in build_rules_service_diff("todo", "remove_item", {"item": []}, verdict)["preview"]
-    assert todo_removal_review(hass, "todo", "remove_item", {"item": []}, ["todo.shopping"]).keys() == {"warning"}
+    assert todo_removal_review(hass, "todo", "remove_item", {"item": []}, ["todo.shopping"]).keys() == {"warning", "warning_key"}
     assert todo_removal_review(hass, "todo", "update_item", {"item": "eggs"}, ["todo.shopping"]) == {}
 
 

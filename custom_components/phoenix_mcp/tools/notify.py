@@ -11,7 +11,6 @@ key cannot read.
 
 from __future__ import annotations
 
-import asyncio
 import json
 import uuid
 from typing import Any
@@ -21,11 +20,12 @@ from homeassistant.core import HomeAssistant
 from ..access_key_store import AccessKeyRecord
 from ..const import DOMAIN, RULE_ALLOW, RULE_CONFIRM, RULE_HIDE, RULE_READ_ONLY
 from ..data import PhoenixData
+from .detached_call import async_call_action, CallStillRunning, STILL_RUNNING
 from ..catalog_text import diff_summary_fields
 from ..redaction import redact_diagnostics, redact_inaccessible_entity_ids_in_text
 from ..household_authority import household_service_kwargs
 from ..rules import rules_of
-from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, report_refused_entities
 from ..policy_engine import Permission, resolve
 from ..request_authority import check_request_authority, mark_dispatch_started, write_boundary
 from ..tool_common import (
@@ -75,6 +75,7 @@ def _resolve_target(raw: Any, access_key: AccessKeyRecord, hass: HomeAssistant) 
     if target.startswith("notify.") and hass.states.get(target) is not None:
         if _writable_notify_entity(target, access_key, hass):
             return "entity", target
+        report_refused_entities(hass, access_key, [target])
     else:
         name = target.removeprefix("notify.")
         if name == _PERSISTENT:
@@ -168,9 +169,13 @@ async def _execute_send_notification(
         domain, service, service_data = "notify", name, fields
     check_request_authority()
     mark_dispatch_started()
-    await asyncio.wait_for(hass.services.async_call(
-        domain, service, service_data, blocking=True, **household_service_kwargs(hass, domain, service),
-    ), _NOTIFY_TIMEOUT_SECONDS)
+    try:
+        await async_call_action(
+            hass, domain, service, service_data, timeout=_NOTIFY_TIMEOUT_SECONDS,
+            **household_service_kwargs(hass, domain, service))
+    except CallStillRunning:
+        pending = {"sent": None, "partial": True, "target": name, "verified": None, "message": STILL_RUNNING}
+        return _tool_success(_dumps(pending)), "allowed", name
     body: dict[str, Any] = {"sent": True, "target": name}
     if kind == "persistent":
         shown = await async_ws_command(hass, "persistent_notification/get", {})

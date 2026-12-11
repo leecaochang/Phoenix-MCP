@@ -81,11 +81,11 @@ export function AiTaskDecisionsSection({
   const defaultHelp = [
     t(pref?.is_preferred ? "settings.aiDecisionsDefaultOn" : "settings.aiDecisionsDefaultOff"),
     defaultLocked ? t("settings.aiDecisionsConfigureFirst", { setting: t("settings.aiDecisionsEnableLabel") }) : null,
-  ].filter(Boolean).join(" ");
+  ].filter(Boolean).join(t("common.sentenceSeparator"));
   const accessKeyHelp = [
     t("settings.aiDecisionsAccessKeyHelp"),
     needsCapability ? t("settings.aiDecisionsCapabilityNote", { capability: t("caps.cap_service_response.label"), mode: t("caps.modeAllow") }) : null,
-  ].filter(Boolean).join(" ");
+  ].filter(Boolean).join(t("common.sentenceSeparator"));
   return (
     <div className="phx-settings-form phx-ai-decisions" data-help-text={t("settings.aiDecisionsIntro")}>
       <div className="phx-setting-checks">

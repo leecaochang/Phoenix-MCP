@@ -21,9 +21,9 @@ from ..const import (
 )
 from ..data import PhoenixData
 from ..device_semantics import device_registry_snapshot
-from ..catalog_text import diff_summary_fields
+from ..catalog_text import diff_summary_fields, review_fields, review_text
 from ..capability import effective_cap
-from ..rules_gate import evaluate_registry_action, fire_rule_blocked_event
+from ..rules_gate import evaluate_registry_action, fire_rule_blocked_event, report_refused_members
 from ..policy_engine import (
     LocationRegistryContext, Permission, device_config_entry_ids, full_pass_through,
     location_registry_context, resolve_location_registry_write,
@@ -121,6 +121,8 @@ def _prepare(
         assert isinstance(location_id, str)
         context = location_registry_context(kind, location_id, hass)
         if resolve_location_registry_write(kind, location_id, access_key, hass, context=context) != Permission.WRITE:
+            if context is not None:
+                report_refused_members(hass, access_key, context.entity_ids, context.device_ids)
             raise LocationRefusal("Location not found or not writable.", "denied")
         assert context is not None
         before = _snapshot(kind, context.entry)
@@ -151,6 +153,8 @@ def _prepare(
             raise LocationRefusal("Location name is unavailable.")
     if changes.get("floor_id") is not None:
         if resolve_location_registry_write("floor", changes["floor_id"], access_key, hass) != Permission.WRITE:
+            if (floor := location_registry_context("floor", changes["floor_id"], hass)) is not None:
+                report_refused_members(hass, access_key, floor.entity_ids, floor.device_ids)
             raise LocationRefusal("Destination floor not found or not writable.", "denied")
     if "level" in changes:
         value = changes["level"]
@@ -212,7 +216,7 @@ def _prepare(
                     raise LocationRefusal("The owner's guardrails refused the location identity action.", "denied")
                 rules.append({"entity_id": entity_id, "decision": decision.decision,
                              "profile_fingerprint": decision.profile_fingerprint,
-                             "rule": decision.rule, "reason": decision.reason})
+                             "rule": decision.rule, "reason": decision.admin_reason})
     destination = None
     if changes.get("floor_id") is not None:
         destination = _snapshot("floor", fr.async_get(hass).async_get_floor(changes["floor_id"]))
@@ -230,11 +234,13 @@ def _preview(plan: LocationPlan) -> dict[str, Any]:
         **diff_summary_fields(f"location.{plan.operation}", name=(plan.before or updates).get("name", plan.kind)),
         "target": {"type": plan.kind, "id": plan.location_id or "new", "label": (plan.before or updates).get("name", plan.kind)},
         "preview": {
-            "before": plan.before, "changes": updates, "rules": plan.rules,
+            "before": plan.before, "changes": updates,
+            "rules": [{**rule, **review_fields(reason=rule["reason"])} for rule in plan.rules],
             "affected_entities": list(plan.context.entity_ids) if plan.context else [],
             "affected_devices": list(plan.context.device_ids) if plan.context else [],
             "affected_areas": list(plan.context.area_ids) if plan.context else [],
-            "warning": "Deletion clears placement references and cannot be restored automatically. Inspect current state after an interrupted write; do not replay it.",
+            **(review_fields(warning=review_text("delete.area" if plan.kind == "area" else "delete.floor"))
+               if plan.operation == "delete" else {}),
         },
     }
 

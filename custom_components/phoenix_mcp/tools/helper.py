@@ -48,6 +48,7 @@ from ..rules_gate import (
     async_create_rule_approval,
     evaluate_registry_action,
     fire_rule_blocked_event,
+    report_refused_entities,
     unresolved_context_refused,
 )
 from ..request_authority import AuthorityChangedError, check_request_authority, write_boundary, mark_dispatch_started
@@ -56,7 +57,8 @@ from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ws
 from ..helpers import content_hash, log_internal_failure
 from ..tool_input import dict_arg
 from ..catalog_text import (
-    diff_summary_fields as _summary, version_summary_fields as _version_summary,
+    diff_summary_fields as _summary, review_fields, review_text,
+    version_summary_fields as _version_summary,
 )
 from ..capability import effective_cap
 from ..redaction import (
@@ -245,14 +247,14 @@ def _helper_rule_preview(context: _HelperRuleContext, *, admin: bool = False) ->
                 "entity_id": entity_id,
                 "decision": decision.decision,
                 "rule": decision.rule,
-                "reason": decision.admin_reason if admin else decision.reason,
+                **(review_fields(reason=decision.admin_reason) if admin else {"reason": decision.reason}),
                 "effective_rule": decision.admin_rule if admin else decision.effective_rule,
             }
             for entity_id, decision in context.decisions
         ],
-        "warnings": [
+        **(review_fields(warnings=[
             warning for _entity_id, decision in context.decisions for warning in decision.admin_warnings
-        ] if admin else list(context.warnings),
+        ]) if admin else {"warnings": list(context.warnings)}),
         "fingerprint": context.fingerprint[:16],
     }
 
@@ -508,6 +510,8 @@ def _person_relationships_accessible(
     if trackers is None:
         return False
     allowed = {Permission.WRITE} if write else {Permission.READ, Permission.WRITE}
+    if write:
+        report_refused_entities(hass, access_key, trackers)
     return all(
         resolve_registry_access(entity_id, access_key, hass) in allowed
         for entity_id in trackers
@@ -1285,6 +1289,7 @@ async def _scoped_helper_context(
     helper_id = str(args.get("helper_id") or "").strip()
     entity_id = _resolve_helper_entity_id(hass, helper_type, helper_id)
     if entity_id is None or resolve(entity_id, access_key, hass) != Permission.WRITE:
+        report_refused_entities(hass, access_key, [entity_id] if entity_id else [])
         return None, (
             _tool_error("Helper not found."), "not_found",
             f"helper:{helper_type}:{helper_id}",
@@ -1655,6 +1660,7 @@ async def _execute_create_helper(
     )
     if helper_type in _SCOPED_STORAGE_HELPER_TYPES:
         if entity_id is None or resolve(entity_id, access_key, hass) != Permission.WRITE:
+            report_refused_entities(hass, access_key, [entity_id] if entity_id else [])
             if new_id is not None:
                 try:
                     await async_ws_command(
@@ -2924,10 +2930,12 @@ def _unwritable_option_entities(
     # edit, not a scope escape.
     if template_type is not None:
         validate_template_selectors(options, template_type)
-    return sorted(
+    denied = sorted(
         eid for eid in _entities_in_options(options, er.async_get(hass))
         if resolve(eid, access_key, hass) != Permission.WRITE
     )
+    report_refused_entities(hass, access_key, denied)
+    return denied
 
 
 def _config_entry_settings_precheck(
@@ -2979,7 +2987,8 @@ async def _build_diff_set_config_entry_options(
     changed = sorted(k for k in set(before) | set(after) if before.get(k) != after.get(k))
     return {
         "kind": "config_diff",
-        **_summary("config_entry.options", label=label, keys=", ".join(changed) or "(nothing)"),
+        **(_summary("config_entry.options", label=label, keys=", ".join(changed)) if changed
+           else _summary("config_entry.options.unchanged", label=label)),
         "target": {"type": "config_entry", "id": args.get("entry_id"), "label": label},
         "before": _truncate(json.dumps(redact_structure(before), indent=2, default=str)),
         "after": _truncate(json.dumps(redact_structure(after), indent=2, default=str)),
@@ -2987,7 +2996,7 @@ async def _build_diff_set_config_entry_options(
             "domain": entry.domain if entry is not None else None,
             "mechanism": mechanism,
             "changed_keys": changed,
-            "warning": "Replaces this helper's settings; its flow validates them and reloads it.",
+            **review_fields(warning=review_text("helper.settings")),
         },
     }
 

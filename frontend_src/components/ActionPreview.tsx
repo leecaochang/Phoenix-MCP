@@ -9,6 +9,8 @@ import { YamlView, toYaml } from "./YamlView";
 import { friendlyToolName } from "../utils";
 import { localeDateTime, localeNumber } from "../i18n/format";
 import { t } from "../i18n";
+import { RULE_LABEL_KEYS, RULE_MODES } from "../utils/guardrails";
+import { isSentenceSibling, storedText, storedTexts } from "../utils/stored_text";
 import { DetailFacts, DetailFold, DetailSection } from "./DetailParts";
 
 type Preview = Record<string, unknown>;
@@ -188,7 +190,7 @@ function UsedBy({ relationships }: { relationships: Record<string, unknown> }) {
   const searched = strings(relationships.searched);
   const notChecked = (Array.isArray(relationships.not_searched) ? relationships.not_searched : [])
     .filter(isRecord)
-    .map((gap) => (typeof gap.reason === "string" && gap.reason ? gap.reason : typeof gap.kind === "string" ? gap.kind : ""))
+    .map((gap) => storedText(gap, "reason") || (typeof gap.kind === "string" ? gap.kind : ""))
     .filter(Boolean);
   if (!consumers.length && !searched.length && !notChecked.length) return null;
   const known = new Set(CONSUMER_KINDS.map(([kind]) => kind));
@@ -241,10 +243,17 @@ function ruleDecisions(verdict: unknown): RuleDecision[] {
   const items = Array.isArray(verdict) ? verdict.filter(isRecord) : isRecord(verdict) ? [verdict] : [];
   return items.flatMap((item) => {
     if (typeof item.decision !== "string" || !DECISION_LABEL_KEYS[item.decision]) return [];
-    const reason = typeof item.reason === "string" && item.reason ? item.reason : "";
+    const reason = storedText(item, "reason");
     const entity = typeof item.entity_id === "string" ? item.entity_id : typeof item.device_id === "string" ? item.device_id : "";
     return [{ entity, decision: item.decision, reason }];
   });
+}
+
+/** The guardrail that blocked an entity, stored as "rule:read_only", by the name its button has. */
+function ruleName(rule: unknown): string {
+  const text = String(rule ?? "");
+  const mode = RULE_MODES.find((m) => text === m || text === `rule:${m}`);
+  return mode ? t(RULE_LABEL_KEYS[mode]) : text;
 }
 
 /** The service-call shape, which lists the entities the guardrails hold, allow and block. */
@@ -262,8 +271,8 @@ export function RulesFold({ verdict }: { verdict: unknown }) {
   const service = isServiceVerdict(verdict) ? verdict : null;
   const decisions = service ? [] : ruleDecisions(verdict);
   const record = !service && isRecord(verdict) ? verdict : null;
-  const notes = service ? strings(service.warnings)
-    : record ? [...strings(record.warnings), ...(typeof record.note === "string" && record.note ? [record.note] : [])] : [];
+  const notes = service ? storedTexts(service, "warnings")
+    : record ? [...storedTexts(record, "warnings"), storedText(record, "note")].filter(Boolean) : [];
   const confirm = service ? strings(service.confirm_entities) : [];
   const allowed = service ? strings(service.allowed_entities) : [];
   const blocked = service && Array.isArray(service.blocked) ? service.blocked.filter(isRecord) : [];
@@ -289,7 +298,7 @@ export function RulesFold({ verdict }: { verdict: unknown }) {
           { key: "confirm", label: decisionLabel("confirm"), value: <code>{list(confirm)}</code> },
           { key: "allow", label: decisionLabel("allow"), value: <code>{list(allowed)}</code> },
           ...(blocked.length ? [{ key: "deny", label: decisionLabel("deny"),
-            value: <code>{list(blocked.map((b) => `${String(b.entity_id ?? "")} (${String(b.rule ?? "")})`))}</code> }] : []),
+            value: <code>{list(blocked.map((b) => `${String(b.entity_id ?? "")} (${ruleName(b.rule)})`))}</code> }] : []),
         ]} />
       )}
       {[...lines, ...notes].map((line, i) => <p key={i} className="action-preview-text">{line}</p>)}
@@ -314,19 +323,17 @@ function entityRowText(row: Record<string, unknown>): string {
 
 export function ActionPreview({ preview }: { preview: Preview }) {
   if (Object.keys(preview).length === 0) return null;
-  const reason = typeof preview.approval_reason === "string" ? preview.approval_reason : "";
-  const warnings = [
-    ...(typeof preview.warning === "string" && preview.warning ? [preview.warning] : []),
-    ...strings(preview.warnings),
-  ];
+  const reason = storedText(preview, "approval_reason");
+  const warnings = [storedText(preview, "warning"), ...storedTexts(preview, "warnings")].filter(Boolean);
   const rows = [
     ...Object.entries(preview)
-      .filter(([key, value]) => !STRUCTURED_KEYS.has(key) && (value === null || typeof value !== "object" || isChange(value)))
+      .filter(([key, value]) => !STRUCTURED_KEYS.has(key) && !isSentenceSibling(key) && (value === null || typeof value !== "object" || isChange(value)))
       .map(([key, value]) => ({
         key,
         label: label(FIELD_LABEL_KEYS[key], key),
         value: isChange(value)
           ? t("approvals.previewChange", { before: sideText(value.before), after: sideText(value.after) })
+          : key === "note" && typeof value === "string" && value ? storedText(preview, key)
           : typeof value === "string" && VALUE_LABEL_KEYS[key]?.[value] ? t(VALUE_LABEL_KEYS[key][value])
           : key === "start_time" && typeof value === "string" && !Number.isNaN(Date.parse(value)) ? localeDateTime(value) : scalarText(value),
       })),

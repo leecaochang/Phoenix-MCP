@@ -9,8 +9,10 @@ vi.mock("../api", () => ({
   setHass: vi.fn(),
 }));
 
+const i18n = vi.hoisted(() => ({ ready: true, load: async (): Promise<boolean> => false }));
 vi.mock("../i18n", () => ({
-  loadTranslations: vi.fn().mockResolvedValue(undefined),
+  isI18nReady: () => i18n.ready,
+  loadTranslations: () => i18n.load(),
   resolveLanguage: vi.fn().mockReturnValue("en"),
   syncTranslations: vi.fn().mockResolvedValue(false),
   registerLanguageRoot: vi.fn(),
@@ -23,6 +25,7 @@ vi.mock("../components/AgentCliWindow", () => ({
 
 import { act, render } from "@testing-library/react";
 import { hideAgentChat, setAgentChatDock, showAgentChat } from "../inject/AgentChatWindow";
+import { api } from "../api";
 import { Modal } from "../components/Modal";
 import { openDialogs } from "../utils/dialog_presence";
 import {
@@ -35,6 +38,23 @@ describe("global Agent Chat approval-review layer", () => {
     hideAgentChat();
     document.body.replaceChildren();
     vi.restoreAllMocks();
+  });
+
+  it("paints nothing until its strings have arrived, so no catalog key shows", async () => {
+    let arrived = (_: boolean) => {};
+    i18n.ready = false;
+    i18n.load = () => new Promise((resolve) => { arrived = resolve; });
+    vi.mocked(api.listAccessKeys).mockClear();
+    try {
+      await act(async () => { showAgentChat("access-key-1"); });
+      expect(api.listAccessKeys).not.toHaveBeenCalled();
+      i18n.ready = true;
+      await act(async () => { arrived(true); });
+      expect(api.listAccessKeys).toHaveBeenCalledTimes(1);
+    } finally {
+      i18n.ready = true;
+      i18n.load = async () => false;
+    }
   });
 
   it("detaches the fixed host during review and restores it on the next frame", () => {

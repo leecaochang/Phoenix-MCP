@@ -148,6 +148,15 @@ export function resolveLanguage(hass: any): string {
   return canonicalLanguage(hass?.language);
 }
 
+/** The language a chat message is written in: the displayed one, or Home Assistant's own when Phoenix has no
+ *  catalog for it. Command routing knows more languages than the panel is translated into. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function messageLanguage(hass: any): string {
+  const language: unknown = hass?.language;
+  return getLanguagePreference() === LANGUAGE_AUTO && normalizeLanguageTag(language) && !knownLanguage(language)
+    ? String(language).trim() : resolveLanguage(hass);
+}
+
 function formatLanguage(hass: any, resolved: string): string {
   if (getLanguagePreference() !== LANGUAGE_AUTO) return resolved;
   return validFormatLocale(hass?.locale?.language) ?? validFormatLocale(hass?.language) ?? resolved;
@@ -347,6 +356,11 @@ export function interpolate(template: string, params?: Params): string {
 
 export function t(key: string, params?: Params): string {
   return interpolate(rawMessage(key), params);
+}
+
+/** A label and the mark that joins it to a value drawn on its own, as the language writes the pair. */
+export function labelPrefix(label = ""): string {
+  return t("common.labelValue", { label, value: "" });
 }
 
 /**

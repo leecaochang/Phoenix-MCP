@@ -136,7 +136,7 @@ async def test_setup_keeps_an_optional_key():
     ({"base_url": "http://user:pw@127.0.0.1:8080/v1"}, "providerUrlCredentialsForbidden"),
     ({"base_url": "http://127.0.0.1:8080/v1#x"}, "providerUrlFragmentForbidden"),
     ({"base_url": "ftp://127.0.0.1/v1"}, "providerUrlScheme"),
-    ({"base_url": "http://127.0.0.1:8080", "api_key": "bad\nkey"}, "providerApiKeyRequired"),
+    ({"base_url": "http://127.0.0.1:8080", "api_key": "bad\nkey"}, "providerApiKeyInvalid"),
 ])
 async def test_setup_refusals(body, key):
     error = await agent_chat_views._probe_config("local_openai", body)

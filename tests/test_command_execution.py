@@ -200,8 +200,14 @@ async def test_changes_during_service_preparation_refuse_effects(hass, local_hom
 @pytest.mark.parametrize("failure", ["timeout", "cancel"])
 async def test_interrupted_local_write_keeps_recovery_barrier(hass, local_home, failure, service_calls):
     data, access_key, _ = local_home
-    fail_service(hass, "light", "turn_on", asyncio.TimeoutError() if failure == "timeout" else asyncio.CancelledError())
-    with patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])):
+    if failure == "cancel":
+        fail_service(hass, "light", "turn_on", asyncio.CancelledError())
+    else:
+        async def slow(_call):
+            await asyncio.sleep(5)
+        hass.services.async_register("light", "turn_on", slow)
+    with (patch.object(service_tools, "unsupported_secondary_targets", AsyncMock(return_value=[])),
+          patch.object(service_tools, "PROXY_TIMEOUT_SECONDS", 0.05)):
         if failure == "cancel":
             with pytest.raises(asyncio.CancelledError):
                 await run_voice(hass, data, "turn on the desk lamp", language="en")
@@ -332,7 +338,7 @@ async def test_enabled_language_runs_real_local_voice_once(hass, local_home, lan
 
 @pytest.mark.parametrize("language,alias,sentence,reply", [
     ("zh-Hans", "台灯", "打开台灯", "此指令需要在 Phoenix MCP 面板中审批。"),
-    ("es", "Lámpara", "enciende la lámpara", "Esta orden requiere aprobación en el panel de Phoenix MCP."),
+    ("es", "Lámpara", "enciende la lámpara", "Este comando requiere aprobación en el panel de Phoenix MCP."),
 ])
 @pytest.mark.parametrize("remove_language", [False, True])
 async def test_multilingual_voice_approval_rechecks_language_selection(hass, local_home, language, alias, sentence, reply, remove_language, service_calls):
@@ -365,7 +371,7 @@ async def test_command_state_reply_localizes_prose_and_ha_state(hass, local_home
 
 @pytest.mark.parametrize("language,alias,sentence,reply", [
     ("zh-Hans", "台灯", "打开台灯", "Phoenix MCP 未能完成此指令。"),
-    ("es", "Lámpara", "enciende la lámpara", "Phoenix MCP no pudo completar esta orden."),
+    ("es", "Lámpara", "enciende la lámpara", "Phoenix MCP no pudo completar este comando."),
 ])
 async def test_multilingual_local_command_keeps_rule_denial(hass, local_home, language, alias, sentence, reply, service_calls):
     """A local command the guardrail gate refuses answers in the conversation language."""

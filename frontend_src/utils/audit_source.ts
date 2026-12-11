@@ -5,8 +5,8 @@ const SOURCE_LABEL_KEYS: Record<string, string> = {
   assist: "settings.assistCard",
   voice: "settings.voiceCard",
   ai_task: "settings.aiTaskCard",
-  ai_image: "settings.aiImageCard",
   home_companion: "personas.home_companion.label",
+  health: "conversations.source.health",
 };
 
 // Image Generation and Decisions record under the stored `ai_task` source too; their method names them.
@@ -26,13 +26,26 @@ export function isNamedAuditSource(source: string): boolean {
 }
 
 /**
- * Convert a unique friendly-name search back to the backend's stored marker.
+ * The stored source a typed friendly name means, with the method of a surface only its method names.
  * Network addresses and ambiguous text pass through unchanged.
  */
-export function auditSourceFilterValue(value: string): string {
+export function auditSourceFilter(value: string): { source: string; method?: string } {
   const query = foldForSearch(value.trim());
-  if (!query) return value;
-  const matches = Object.entries(SOURCE_LABEL_KEYS)
-    .filter(([, key]) => foldForSearch(t(key)).includes(query));
-  return matches.length === 1 ? matches[0][0] : value;
+  if (!query) return { source: value };
+  const matches = [
+    ...Object.entries(SOURCE_LABEL_KEYS).map(([source, key]) => ({ key, found: { source } })),
+    ...Object.entries(AI_TASK_METHOD_LABEL_KEYS).map(([method, key]) => ({ key, found: { source: "ai_task", method } })),
+  ].filter(({ key }) => foldForSearch(t(key)).includes(query));
+  return matches.length === 1 ? matches[0].found : { source: value };
+}
+
+/**
+ * The audit query for the Source and Action filters. A source named by its method takes the one
+ * method the server matches, so an Action that method does not contain can match nothing.
+ */
+export function auditSourceQuery(source: string, method: string): { ip?: string; method?: string } {
+  const named = source ? auditSourceFilter(source) : null;
+  if (!named?.method) return { ip: named?.source || undefined, method: method || undefined };
+  return named.method.includes(method.toLowerCase())
+    ? { ip: named.source, method: named.method } : { ip: source, method };
 }

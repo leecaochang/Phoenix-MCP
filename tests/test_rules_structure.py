@@ -225,13 +225,17 @@ def test_the_scan_would_notice_a_read_only_tool_that_dispatches():
     ("set_label_or_category", "labels"), ("set_dashboard_resource", "dashboard_resources"),
 ])
 def test_tools_outside_the_rules_stay_listed_with_their_reason(tool, module):
-    """A tool that never consults the rules keeps its stated reason."""
+    """A tool that judges no rule of its own keeps its stated reason; telling the owner of a held entity is no gate."""
     source = (PACKAGE / "tools" / f"{module}.py").read_text(encoding="utf-8")
-    assert "rules_gate" not in source
+    assert not any(gate in source for gate in (*RULE_MARKERS, "evaluate_", "entity_rule", "item_guardrail"))
     assert _NO_ENTITY_TO_JUDGE[tool]
 
 
 # --- actuation sites --------------------------------------------------------
+
+# The calls that act on the home: a service call, direct or through async_call_action, and a calendar write.
+_ACTUATIONS = ("services.async_call(", "async_call_action(", ".async_create_event(", ".async_update_event(",
+               ".async_delete_event(")
 
 # Functions that call hass.services.async_call without a rules gate, each with the reason it
 # is genuinely exempt. Adding a name here is a deliberate act that has to be justified in
@@ -240,6 +244,7 @@ def test_tools_outside_the_rules_stay_listed_with_their_reason(tool, module):
 # happens to use a service, radio coordinator operations, and notifications Phoenix raises.
 RULE_EXEMPT_ACTUATORS = {
     "helpers.py::fire_rate_limit_events": "persistent_notification Phoenix raises about itself",
+    "tools/detached_call.py::async_call_action": "runs the call for its callers, which this scan checks one by one",
     "tools/service.py::_dispatch_no_target_tool_call": "NO_TARGET_SERVICES take no entity",
     "tools/system.py::_execute_restart_ha": "homeassistant.restart has no entity target",
     "tools/native.py::_first_search_result": "media search before the gated play; nothing actuated",
@@ -272,7 +277,7 @@ def _actuation_sites() -> dict[str, bool]:
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             body = ast.unparse(node)
-            if not any(call in body for call in ("services.async_call(", ".async_create_event(", ".async_update_event(", ".async_delete_event(")):
+            if not any(call in body for call in _ACTUATIONS):
                 continue
             key = f"{path.relative_to(PACKAGE)}::{node.name}"
             out[key] = any(m in body for m in RULE_MARKERS)

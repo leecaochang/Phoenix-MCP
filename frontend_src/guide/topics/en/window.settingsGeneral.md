@@ -1,5 +1,5 @@
 ---
-{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "hide-empty-my": ["toolbar", "My Workspace", "empty"], "language": ["translation", "locale"], "theme": ["dark mode", "light mode"], "color-theme": ["colors", "palette", "appearance", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["presets"], "inject": ["guardrail buttons", "diamond"], "about": ["version", "edition", "Pro"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/i18n/index.ts", "frontend_src/inject/index.ts", "frontend_src/inject/RulePopover.tsx", "frontend_src/ui/theme.ts", "frontend_src/themes.css", "custom_components/phoenix_mcp/edition.py", "custom_components/phoenix_mcp/edition_active.py", "frontend_src/edition/active.ts"] }
+{ "id": "window.settingsGeneral", "title": "{{label:workspace.general}}", "parent": "workspace.settings", "order": 7, "sectionKeywords": { "hide-empty-my": ["toolbar", "My Workspace", "empty"], "language": ["translation", "locale"], "theme": ["dark mode", "light mode"], "color-theme": ["colors", "palette", "appearance", "Spartan", "Wayfinding", "Framed", "Mist", "Office", "Aubergine", "Autumn"], "presets": ["presets"], "inject": ["guardrail buttons", "diamond", "star"], "about": ["version", "edition", "Pro"] }, "covers": ["frontend_src/views/SettingsWindows.tsx", "frontend_src/i18n/index.ts", "frontend_src/inject/index.ts", "frontend_src/inject/RulePopover.tsx", "frontend_src/ui/theme.ts", "frontend_src/themes.css", "custom_components/phoenix_mcp/edition.py", "custom_components/phoenix_mcp/edition_active.py", "frontend_src/edition/active.ts"] }
 ---
 Choose the panel's language and theme, enable or disable optional features, and see which version you have.
 
@@ -41,7 +41,9 @@ Related: [Access Keys](guide:workspace.accessKeys)
 
 Adds guardrail buttons to Home Assistant's own pages: the entity, automation, script, scene, helper, and people lists, and the device, area, and integration pages. Only administrators see them. Off by default.
 
-The button is a diamond, like the Phoenix icon in the sidebar. It's an outline when the item has no guardrail of its own, and filled in the guardrail's color when it has one. Select it to open a small window with the five guardrails. A line in the window says what {{label:rules.modeInherit}} would apply.
+The button is a four-pointed star, like the Phoenix icon in the sidebar. It's an outline when the item has no guardrail of its own, and filled in the guardrail's color when it has one.
+
+Select it to open a small window with the five guardrails. For an entity or a device, a line in the window says what {{label:rules.modeInherit}} would apply.
 
 A change takes effect the next time the page fully loads. If the buttons fail on a page, they stay disabled until the page reloads, but the setting stays on.
 

@@ -220,6 +220,10 @@ async def test_the_heaviest_apps_stand_beside_a_memory_finding(hass):
         {"name": "Frigate", "memory_percent": 40.0, "cpu_percent": 55.5},
         {"name": "Home Assistant", "memory_percent": 12.3, "cpu_percent": 3.0},
         {"name": "Mosquitto", "memory_percent": 1.0, "cpu_percent": 0.1}]
+    # A busy processor lists the apps by the processor they use.
+    stats["mqtt"] = _usage(AddonsStats, 1.0, 80.0)
+    found, _ = await _run(hass, {"cpu_pressure_some_avg300": _hours((30, 60.0))}, supervisor=client)
+    assert [app["name"] for app in found["cpu_busy"].evidence["heaviest_apps"]] == ["Mosquitto", "Frigate", "Home Assistant"]
     # Nothing to explain, nothing asked of the Supervisor.
     client.addons.list.reset_mock()
     await _run(hass, {"memory_use_percent": _hours((5, 92.0))}, supervisor=client)

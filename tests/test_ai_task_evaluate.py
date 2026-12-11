@@ -514,7 +514,7 @@ async def test_no_access_key_reaches_the_entity_through_call_service(hass, pass_
 
 @pytest.mark.parametrize(("status", "text"), [
     # A server failure is not a refusal; a 4xx other than auth or rate limiting is.
-    (401, "API key rejected"), (429, "limiting requests"), (500, "Could not reach"), (529, "Could not reach"),
+    (401, "API key rejected"), (429, "limiting requests"), (500, "could not be reached"), (529, "could not be reached"),
     (422, "refused the request"), (403, "API key rejected"),
 ])
 async def test_a_failed_request_keeps_its_text_out_of_the_error(home, status, text):
@@ -538,7 +538,7 @@ async def test_an_exhausted_allowance_is_refused_without_a_request(home, code):
 
 async def test_an_unexpected_failure_reads_as_unavailable(home):
     with patch("custom_components.phoenix_mcp.routing.decision_evaluation._admit", side_effect=RuntimeError("private")):
-        with pytest.raises(HomeAssistantError, match="Could not reach") as raised:
+        with pytest.raises(HomeAssistantError, match="could not be reached") as raised:
             await home.ask()
     assert "private" not in str(raised.value)
 

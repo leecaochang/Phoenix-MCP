@@ -1,9 +1,9 @@
 ---
 { "id": "topic.adminApiProviders", "title": "AI 提供商账户端点", "parent": "topic.adminApi", "order": 35, "keywords": ["提供商", "AI 提供商", "账户", "模型"], "sectionKeywords": { "providers": ["提供商账户", "实例", "instance_id"], "provider-kinds": ["Anthropic", "OpenAI", "Claude", "ChatGPT", "Gemini", "Ollama", "OpenRouter", "Infron", "Microsoft Azure", "Qwen", "TypeSafe", "JEV", "决策提供商", "endpoint_id", "区域"], "setup-fields": ["api_key", "base_url", "endpoint_id", "API 密钥"], "list-providers": ["provider_types", "purpose", "capabilities"], "change-provider": ["自动模型", "auto", "model_mode"], "refresh-models": ["刷新", "能力"], "probe-model": ["探测", "选项", "努力", "视觉"], "check-setup": ["探测", "测试连接"] } }
 ---
-从你自己的代码管理 Phoenix 用来访问 AI 提供商的账户。每个端点都遵循[管理 API](guide:topic.adminApi)概述中的规则。
+从您自己的代码管理 Phoenix 用来访问 AI 提供商的账户。每个端点都遵循[管理 API](guide:topic.adminApi)概述中的规则。
 
-相关：[AI 提供商设置](guide:window.settingsProviders)、[Agent Chat 端点](guide:topic.adminApiChat)、[错误](guide:topic.adminApi#errors)
+相关：[AI 提供商设置](guide:window.settingsProviders)、[{{label:agentchat.title}} 端点](guide:topic.adminApiChat)、[错误](guide:topic.adminApi#errors)
 
 ## 提供商账户 {#providers}
 
@@ -72,7 +72,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | `base_url` | string | `ollama`、`local_openai`、`local_decision`、`qwen`、`azure` 和 `azure_decision` 必填。其他每种类型都使用固定端点，并忽略此字段。 |
 | `endpoint_id` | string | 仅用于带端点的类型。省略它表示默认值。 |
 | `account_id` | string | `cloudflare` 和 `cloudflare_decision` 必填：32 个字符的 Cloudflare 账户 ID。Phoenix 用它构建端点。 |
-| `model` | string | 对话类型可选；留空表示自动跟随提供商。决策类型必填：最多 200 个字符，且必须在提供商当前列表中。 |
+| `model` | string | 对话类型可选；留空表示自动跟随提供商。决策类型必填：最多 200 个字符，且必须在提供商当前列表中，或是 `jev-1.13.0` 这样已审核的固定版本。 |
 
 有些类型对 `base_url` 的处理不同：
 
@@ -90,7 +90,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 响应包含 `instances`（账户）和 `provider_types`（设置表单）。`instances` 按 `name` 排序，`provider_types` 按 `label` 排序。
 
-`provider_types` 中的每个条目有 `kind`、`label`、`label_key` 和 `fields`。每个字段有 `id`、`type`（`secret`、`url`、`text` 或 `choice`）、`label_key` 和 `required`。它还可能包含 `placeholder` 和 `choices`，每个选择有 `value`、`label` 和 `label_key`。
+`provider_types` 中的每个条目有 `kind`、`label` 和 `fields`，还可能有 `label_key`。每个字段有 `id`、`type`（`secret`、`url`、`text` 或 `choice`）、`label_key` 和 `required`。字段还可能包含 `placeholder` 和 `choices`。每个选择有 `value` 和 `label`，还可能有 `label_key` 和 `note_key`。
 
 `instances` 中的每个账户有这些字段。API 密钥绝不在其中。
 
@@ -114,9 +114,9 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 `POST /api/phoenix-mcp/admin/agentcli/providers` 接受[设置字段](guide:#setup-fields)。
 
-对于对话类型，Phoenix 会运行提供商的凭据检查。决策类型的 `model` 必须在提供商的列表中。对于 `typesafe` 和 `azure_decision`，读取该列表也会检查密钥。
+对于对话类型，Phoenix 会运行提供商的凭据检查。决策类型的 `model` 必须在提供商的列表中，或是 `jev-1.13.0` 这样已审核的固定版本。对于 `typesafe` 和 `azure_decision`，读取该列表也会检查密钥。
 
-对于 `local_decision`，Phoenix 还会向模型提一两个简短的测试问题。对于 `opencode_decision`、`gemini_decision`、`cloudflare_decision` 和 `openai_decision`，它还会发送一个小的决策请求，这会花费少量 token。
+对于 `local_decision`，Phoenix 还会向模型提一两个简短的测试问题。对于 `opencode_decision`、`gemini_decision`、`cloudflare_decision` 和 `openai_decision`，它还会发送一个小的决策请求，这会花费少量 Token。
 
 如果通过，Phoenix 会存储账户，并尝试读取其模型列表和声明的能力。
 
@@ -125,14 +125,15 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
 | 400 | `invalid_request` | `adminError.providerUnknown` | `kind` 不是已知类型。 |
-| 400 | `invalid_request` | `adminError.providerApiKeyRequired` | `api_key` 缺失、不是字符串、超过 4,096 个字符，或含有控制字符。 |
+| 400 | `invalid_request` | `adminError.providerApiKeyRequired` | 缺少 `api_key`。 |
+| 400 | `invalid_request` | `adminError.providerApiKeyInvalid` | `api_key` 不是字符串、超过 4,096 个字符，或含有控制字符。 |
 | 400 | `invalid_request` | `adminError.providerEndpointInvalid` | `endpoint_id` 不是该类型的值之一。 |
 | 400 | `invalid_request` | `adminError.providerAccountIdInvalid` | `account_id` 不是 32 个十六进制字符。 |
 | 400 | `invalid_request` | `adminError.ollamaUrlRequired`、`adminError.providerServerUrlRequired`、`adminError.providerBaseUrlRequired` | 缺少必需的 `base_url`。 |
-| 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL、带有查询或使用了无效端口。对于决策类型，超过 200 个字符的 `model` 也会导致此错误。 |
-| 400 | `invalid_request` | `adminError.providerConnectionFailed`，或提供商自身失败的键 | 凭据检查失败。`adminError.providerConnectionFailed` 会带有 `detail`。 |
+| 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL、带有查询或使用了无效端口。 |
+| 400 | `invalid_request` | `adminError.providerKeyRejected`、`adminError.providerHttpStatus`、`adminError.providerNamedHttpStatus`、`adminError.providerUnreachable`、`adminError.providerOllamaUnreachable`、`adminError.providerOllamaCloudUnreachable`、`adminError.providerLocalServerUnreachable`、`adminError.providerMimoKeyRouteMismatch`、`adminError.providerQwenWrongEndpoint`、`adminError.providerFireworksInactive`、`adminError.providerSettingsInvalid`、`adminError.providerConnectionFailed` | 凭据检查失败：提供商拒绝了密钥、返回了 HTTP 错误或无法访问，或设置不适合该提供商。`adminError.providerConnectionFailed` 涵盖其他任何失败，并带有 `detail`。 |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | 决策类型没有 `model`。 |
-| 400 | `invalid_request` | `adminError.providerModelNotListed` | 模型不在提供商的列表中。 |
+| 400 | `invalid_request` | `adminError.providerModelNotListed` | 模型不在提供商的列表中，也不是已审核的固定版本。 |
 | 400 | `invalid_request` | `adminError.decisionProviderRateLimited`、`adminError.decisionProviderTimeout`、`adminError.decisionProviderUnreachable`、`adminError.decisionProviderUnreadable`、`adminError.providerKeyRejected`、`adminError.decisionProviderCheckFailed` | 决策提供商检查失败：速率受限、超时、无法访问、无法读取、密钥被拒绝或其他失败。 |
 | 409 | `already_exists` | `adminError.providerAlreadyConfigured` | 已有相同设置的账户存在。 |
 
@@ -142,7 +143,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `model` | string | 要使用的模型。对话账户接受任何模型 ID。决策账户需要提供商当前列出的模型。 |
+| `model` | string | 要使用的模型。对话账户接受任何模型 ID。决策账户需要提供商当前列出的模型，或 `jev-1.13.0` 这样已审核的固定版本。 |
 | `auto` | boolean | `true` 会自动跟随提供商的模型。决策账户拒绝此项。 |
 | `tool_loading` | string | `auto`、`always` 或 `never`：账户的对话轮次如何获得访问密钥的工具。决策账户拒绝此项。 |
 | `decision_threshold` | number | 仅限决策账户：账户执行前回答必须达到的确定程度，0.70 到 1.00，精确到百分位。请单独发送。 |
@@ -170,15 +171,18 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 ### 移除账户 {#remove-provider}
 
-`DELETE /api/phoenix-mcp/admin/agentcli/providers/{instance_id}` 不接受正文。它会移除账户并清除所有指向它的设置：
+`DELETE /api/phoenix-mcp/admin/agentcli/providers/{instance_id}` 不接受正文。它会移除账户。以下设置如果指向该账户，也会被清除：
 
-- {{label:settings.voiceCard}}的提供商和模型，以及 Phoenix Assist 管道
+- {{label:settings.voiceCard}}的提供商和模型，以及 Phoenix 的语音助手管道
 - {{label:settings.aiTaskCard}}的提供商和模型，以及其实体
 - {{label:settings.aiImageCard}}的提供商和模型，以及其实体
-- 当前决策账户的 `decision_provider_id`、`decision_shadow_enabled`、`ai_task_decisions_enabled` 和三种工具审核模式
-- 同样针对当前决策账户：任何 `hybrid` 路由模式都设为 `off`，这也会禁用 `agentcli_routing_shadow_enabled`
+- 当前决策账户的 `decision_provider_id`、`decision_shadow_enabled`、`ai_task_decisions_enabled`
+- 同样针对该账户：工具审核模式 `agentcli_tool_routing_mode`、`voice_agent_tool_routing_mode` 和 `ai_task_tool_routing_mode`
+- 同样针对该账户：任何 `hybrid` 路由模式（设为 `off`），以及随之禁用的 `agentcli_routing_shadow_enabled`
 
-如果你移除默认决策账户，另一个决策账户会成为默认。响应为 `200`，包含 `{"deleted": "<instance_id>"}`，即使 ID 不存在也是如此。
+{{label:settings.healthLabel}}设置会保留已移除账户的 ID，但扫描会忽略不再存在的账户。
+
+如果您移除默认决策账户，另一个决策账户会成为默认。响应为 `200`，包含 `{"deleted": "<instance_id>"}`，即使 ID 不存在也是如此。
 
 相关：[设置与系统端点](guide:topic.adminApiSettings#settings)
 
@@ -186,10 +190,10 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 `GET /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/models` 向提供商请求一次其模型。响应为 `{"models": [...]}`。
 
-使用 `?purpose=image` 时，它改为列出账户的图像生成模型，以提供商报告的为准。对于 `chatgpt`，列表包括 GPT Image 模型，以及 OpenAI 文档注明支持其 Responses 图像工具的聊天模型。
+使用 `?purpose=image` 时，它改为列出账户的图像生成模型。对于 `minimax`，它返回 Phoenix 自己的 MiniMax 图像模型列表。对于 `chatgpt`，它返回 GPT Image 模型，以及 OpenAI 文档注明支持其 Responses 图像工具的聊天模型。
 
 
-只有 `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 和 `qwen` 账户有这个列表。其他类型的账户、位于没有图像 API 的端点上的账户返回空列表，请求失败时也是如此。
+只有 `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 和 `qwen` 账户可以列出图像模型。其他类型的账户、位于没有图像 API 的端点上的账户返回空列表，请求失败时也是如此。
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
@@ -219,9 +223,10 @@ Phoenix 最多发送 17 个非常简短的补全，并在图像支持未知时�
 
 | 状态 | `error` | `message_key` | 条件 |
 |---|---|---|---|
-| 404 | `not_found` | `adminError.providerNotConfigured`、`adminError.providerAccountNotFound` | 没有账户具有此 ID。 |
+| 404 | `not_found` | `adminError.providerNotConfigured`、`adminError.providerAccountNotFound` | 没有账户具有此 ID，或它是决策账户。 |
 | 400 | `invalid_request` | `adminError.providerChooseModel` | 账户没有选择模型。 |
-| 400 | `invalid_request` | `adminError.providerModelNotListed` | 正文指定的模型不在账户的模型列表中，或包含 `model` 以外的字段。 |
+| 400 | `invalid_request` | `adminError.unknownFields` | 正文包含 `model` 以外的字段。 |
+| 400 | `invalid_request` | `adminError.providerModelNotListed` | 正文指定的模型不在账户的模型列表中。 |
 
 ### 检查设置 {#check-setup}
 
@@ -230,7 +235,7 @@ Phoenix 最多发送 17 个非常简短的补全，并在图像支持未知时�
 设置或连接失败仍会返回 `200`，失败内容在正文中：
 
 ```json
-{ "ok": false, "error": "English description.", "message_key": "adminError.providerConnectionFailed", "message_params": {}, "models": [] }
+{ "ok": false, "error": "English description.", "message_key": "adminError.providerConnectionFailedNoDetail", "models": [] }
 ```
 
 成功时正文为 `{"ok": true, "models": [...]}`。当文本来自提供商时，失败会携带 `message_passthrough: true` 而不是 `message_key`。`message_params` 仅在消息有值时出现。

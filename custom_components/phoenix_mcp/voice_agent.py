@@ -223,7 +223,9 @@ async def _async_voice_answer(
         if can_clarify and observation.get('_clarification') is not None:
             pending = observation['_clarification']
             data.command_routing.clarifications.remember(conversation, binding, pending)
-            return clarification_prompt(language, pending)
+            question = LocalCommandReply(clarification_prompt(language, pending), asks_target=True)
+            local_result(question, 'local')
+            return question.text
         data.command_routing.observe(observation)
         # Preserve the ordinary voice loop, including its zero inline wait.
         access_key = _current_dispatch_access_key(data, access_key.id)

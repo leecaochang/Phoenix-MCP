@@ -45,7 +45,7 @@ from ..helpers import log_fail_open
 from ..helpers import content_hash, log_internal_failure
 from ..tool_input import dict_arg, str_arg
 from ..catalog_text import (
-    diff_summary_fields as _summary, version_summary_fields as _version_summary,
+    diff_summary_fields as _summary, review_fields, review_text, version_summary_fields as _version_summary,
 )
 from ..capability import effective_cap
 from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text
@@ -1921,6 +1921,5 @@ def _build_diff_dashboard(verb: str, args: dict, hass: HomeAssistant) -> dict:
     if verb != "Delete":
         diff["after"] = _truncate(json.dumps(config, indent=2, default=str))
     else:
-        diff["preview"]["warning"] = ("This dashboard will be deleted. Phoenix saves a safety copy of its "
-                                      "settings and layout first.")
+        diff["preview"].update(review_fields(warning=review_text("delete.dashboard")))
     return diff

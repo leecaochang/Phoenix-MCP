@@ -555,6 +555,17 @@ async def test_no_window_opens_without_an_https_address(hass, oauth):
     assert response.status == 400 and (await response.json())["message_key"] == "adminError.oauthNoHttps"
 
 
+@pytest.mark.parametrize(("patch", "key"), [
+    ({"oauth_enabled": False}, "oauthNotEnabled"), ({"expires_at": utcnow() - timedelta(minutes=1)}, "accessKeyInactive")])
+async def test_a_window_that_cannot_open_says_whether_the_key_or_its_sign_in_is_off(oauth, patch, key):
+    _app, admin, data, _fetch = oauth
+    access_key, _raw = await _key(data)
+    for name, value in patch.items():
+        setattr(data.store.get_access_key_by_id(access_key.id), name, value)
+    response = await admin.post(f"/api/phoenix-mcp/admin/access-keys/{access_key.id}/oauth/window")
+    assert response.status == 400 and (await response.json())["message_key"] == f"adminError.{key}"
+
+
 async def test_stopping_a_window_refuses_the_approval_and_works_under_the_kill_switch(oauth):
     """Stop Sign-In closes the window at once; a request already waiting can no longer be approved for that key."""
     app, admin, data, _fetch = oauth

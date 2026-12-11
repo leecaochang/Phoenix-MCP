@@ -61,11 +61,11 @@ from ..data import PhoenixData
 from ..tool_contracts import normalize_tool_args
 from ..rules_gate import (
     async_apply_rules_to_call, async_create_rule_approval, entity_rule, fire_rule_blocked_event, integration_rule,
-    unresolved_context_refused,
+    report_refused_entities, unresolved_context_refused,
 )
 from ..helpers import log_fail_open
 from ..helpers import content_hash
-from ..catalog_text import diff_summary_fields as _summary
+from ..catalog_text import diff_summary_fields as _summary, review_fields, review_text
 from ..capability import effective_cap
 from ..redaction import (
     entity_domains, redact_entity_ids_outside, redact_inaccessible_entity_ids_in_text, redact_diagnostics,
@@ -778,6 +778,14 @@ def _esphome_file_in_scope(
     return _esphome_entries_in_scope(hass, access_key, owners, write=write)
 
 
+def _report_refused_file(
+    hass: HomeAssistant, access_key: AccessKeyRecord, rel: str, declared: DeclaredDevice | None,
+) -> None:
+    """Tell the owner which entities of the file's own devices only a guardrail kept from a build or flash."""
+    for entry in _esphome_entries_for_file(hass, rel, declared):
+        report_refused_entities(hass, access_key, esphome_entry_entities(hass, entry))
+
+
 def _esphome_name_in_scope(hass: HomeAssistant, access_key: AccessKeyRecord, name: str) -> bool:
     """Whether every adopted device going by a Builder-reported name is readable by this key."""
     return _esphome_entries_in_scope(
@@ -1113,6 +1121,8 @@ async def _esphome_file_precheck(
     )).get(rel)
     in_scope = _esphome_file_in_scope(hass, access_key, rel, write=write, declared=declared)
     if not in_scope and (is_file or _esphome_entries_for_file(hass, rel)):
+        if write:
+            _report_refused_file(hass, access_key, rel, declared)
         return (_tool_error(_ESPHOME_NOT_FOUND), "denied", f"esphome:{rel}"), path, rel
     if not is_file:
         return (_tool_error(_ESPHOME_NOT_FOUND), "not_found", f"esphome:{rel}"), path, rel
@@ -1122,8 +1132,9 @@ async def _esphome_file_precheck(
 def _esphome_scrub_values(hass: HomeAssistant, path: str) -> set[str]:
     """Every credential value that must not appear in Device Builder output.
 
-    The secrets.yaml values plus whatever this file inlines. An unparseable file still contributes
-    the former, since a broken edit is when the scrub matters most.
+    The values of both secrets.yaml files plus whatever this file inlines: ESPHome prints what a file
+    includes, and one written by hand can include Home Assistant's. An unparseable file still
+    contributes the secrets, since a broken edit is when the scrub matters most.
     """
     secret_values, _keys = _read_esphome_secrets(hass)
     values = set(secret_values or set())
@@ -1131,7 +1142,15 @@ def _esphome_scrub_values(hass: HomeAssistant, path: str) -> set[str]:
         values |= inline_secret_values(_read_text_capped(path), values, _esphome_packages(hass, path))
     except (OSError, ValueError, yaml_includes.YamlParseError):
         _LOGGER.debug("ESPHome scrub could not read inline credentials", exc_info=True)
-    return values
+    return values | _main_secret_values(hass)
+
+
+def _main_secret_values(hass: HomeAssistant) -> set[str]:
+    """The values in Home Assistant's own secrets.yaml, for the scrub only. Executor only."""
+    try:
+        return secret_values_from_text(_read_text_capped(os.path.join(hass.config.config_dir, yaml_includes.SECRETS_YAML)))
+    except (OSError, ValueError):
+        return set()
 
 
 def _esphome_scrubbed_json(body: Any, values: set[str]) -> str:
@@ -1263,7 +1282,7 @@ def _esphome_read_for_migration(hass: HomeAssistant, path: str) -> tuple[str | N
     """
     secret_values, _keys = _read_esphome_secrets(hass)
     secret_values = set(secret_values or set())
-    values = set(secret_values)
+    values = secret_values | _main_secret_values(hass)
     try:
         raw = _read_text_capped(path)
     except (OSError, ValueError):
@@ -2204,6 +2223,7 @@ async def _esphome_job_precheck(
     if not _esphome_file_in_scope(hass, access_key, rel, write=False, declared=declared):
         return (_tool_error(missing), "denied", f"esphome:{rel}"), {}
     if write and not _esphome_file_in_scope(hass, access_key, rel, write=True, declared=declared):
+        _report_refused_file(hass, access_key, rel, declared)
         return (_tool_error("Stopping this job needs Write access to its device."), "denied", f"esphome:{rel}"), {}
     return None, job
 
@@ -2503,6 +2523,7 @@ async def esphome_flash_targets(
     """
     declared = (await _esphome_scope_declared(hass, access_key, [rel], write=True, reaches_device=True)).get(rel)
     if not _esphome_file_in_scope(hass, access_key, rel, write=True, declared=declared):
+        _report_refused_file(hass, access_key, rel, declared)
         return (_tool_error(_ESPHOME_NOT_FOUND), "denied", f"esphome:{rel}"), [], []
     reached = _esphome_entries_for_file(hass, rel, declared)
     if not reached and not _esphome_file_has_no_owner(hass, declared):
@@ -2671,16 +2692,6 @@ def _esphome_version_jump(installed: Any, target: Any) -> str | None:
     return f"{installed} to {target}"
 
 
-_ESPHOME_VERSION_JUMP_RISK = (
-    "An over-the-air update rewrites only the app, never the bootloader or the "
-    "partition table, so an ESPHome version change can leave a new app running "
-    "on the bootloader the device was originally cabled with. Whatever that "
-    "bootloader does not support stays unsupported: a device whose log reports "
-    "'Bootloader rollback: not supported' cannot self-revert from a bad update. "
-    "Flashing over a cable once updates the bootloader."
-)
-
-
 def _build_diff_install_esphome_firmware(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, data: PhoenixData
 ) -> dict:
@@ -2690,11 +2701,12 @@ def _build_diff_install_esphome_firmware(
     device that cannot be resolved produces a thinner card.
     """
     rel = args.get("file") if isinstance(args.get("file"), str) else ""
-    preview: dict[str, Any] = {"file": rel}
+    preview: dict[str, Any] = {"file": rel, **review_fields(warning=review_text("esphome.firmware"))}
     if isinstance(args.get("force_local"), bool):
         preview["force_local"] = args["force_local"]
     label = rel or "an ESPHome device"
     target_id = rel
+    warnings: list[str] = []
 
     entry = _esphome_device_for_file(hass, rel) if rel else None
     if entry is not None:
@@ -2714,10 +2726,7 @@ def _build_diff_install_esphome_firmware(
         online = bool(getattr(runtime, "available", False))
         preview["device_online"] = online
         if not online:
-            preview["deferred"] = (
-                "The device is offline, so the flash will be armed for its next wake "
-                "rather than applied now."
-            )
+            warnings.append(review_text("esphome.firmware.offline"))
         # Admin-only surface, so the full blast radius is listed rather than only
         # the entities this access key can see.
         entries = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
@@ -2726,12 +2735,7 @@ def _build_diff_install_esphome_firmware(
         if rules:
             preview["rules"] = rules
     else:
-        preview["device"] = "No live device maps to this file yet."
-
-    preview["warning"] = (
-        "Replaces the firmware the device is running. A bad image can leave it "
-        "unreachable until it is reflashed over a cable."
-    )
+        warnings.append(review_text("esphome.firmware.noDevice"))
 
     # The version jump rides in the SUMMARY as well as the preview, because the
     # summary is the bold line and the History-visible marker (the same reasoning
@@ -2742,7 +2746,9 @@ def _build_diff_install_esphome_firmware(
     )
     if jump:
         preview["version_change"] = jump
-        preview["version_change_risk"] = _ESPHOME_VERSION_JUMP_RISK
+        warnings.append(review_text("esphome.firmware.versionChange"))
+    if warnings:
+        preview.update(review_fields(warnings=warnings))
 
     fields = (
         _summary("install_esphome_firmware.jump", label=label, jump=jump)

@@ -1,5 +1,5 @@
 ---
-{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "step": ["previous", "next", "record"], "evidence": ["details", "chart", "log excerpt", "crash"], "judgement": ["verdict", "probably fine", "needs attention", "overrule"], "actions": ["toolbar", "follow up", "ask", "ignore", "check again", "open", "review", "remove", "suggested areas", "group"]}, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx", "frontend_src/components/HealthHistoryChart.tsx", "frontend_src/components/EvidenceGrid.tsx", "frontend_src/utils/health_duration.ts"]}
+{ "id": "window.healthDetails", "title": "{{label:health.detailsTitle}}", "parent": "workspace.health", "order": 3, "keywords": ["evidence", "battery chart", "fix"], "sectionKeywords": { "step": ["previous", "next", "record"], "evidence": ["details", "chart", "log excerpt", "crash"], "judgement": ["verdict", "probably fine", "needs attention", "overrule"], "actions": ["toolbar", "follow up", "ask", "ignore", "check again", "open", "review", "remove", "suggested areas", "group"]}, "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx", "frontend_src/components/HealthChart.tsx", "frontend_src/components/HealthHistoryChart.tsx", "frontend_src/components/EvidenceGrid.tsx", "frontend_src/utils/health_duration.ts", "frontend_src/utils/health_names.ts"]}
 ---
 This window shows one finding: what's wrong, since when, and what to do about it.
 
@@ -33,7 +33,7 @@ If the [review](guide:topic.healthReview#verdicts) judged the finding, the top r
 
 The review can be wrong. If it called a real problem {{label:health.verdictExpected}}, select **{{label:health.markReal}}**, which also puts back the severity the rules gave. If it flagged something that's normal in your home, select **{{label:health.markFine}}**. The toolbar shows **{{label:health.markReal}}** only while the verdict is {{label:health.verdictExpected}}, and **{{label:health.markFine}}** for any other verdict.
 
-If you agree with the review, select **{{label:health.useReviewerVerdict}}** to remove the administrator's verdict and show the review's verdict again. The button appears only while a finding has an administrator verdict.
+If you agree with the review, select **{{label:health.useReviewerVerdict}}** to remove the administrator's verdict and show the review's verdict again. Reviews skip a finding that has an administrator's verdict. If a scan ran while that verdict was set, the finding shows no verdict until the next review. The button appears only while a finding has an administrator's verdict.
 
 Related: [Verdicts on a finding](guide:topic.healthVerdicts)
 
@@ -46,15 +46,16 @@ Related: [Verdicts on a finding](guide:topic.healthVerdicts)
 The toolbar shows the actions that apply to this finding. For a row of several findings, its actions apply to all of them at once.
 
 - Select **{{label:health.toolAsk}}** to have the Health agent propose a fix for your approval. If Phoenix has no fix, the agent explains the finding instead. If a guardrail hides a device, the agent can't see it, so fix that finding yourself.
-- When Phoenix knows the fix for a single finding, the toolbar shows the fix's own button, such as **{{label:health.rebuildRoutes}}**, in place of **{{label:health.toolAsk}}**. Select it to queue the fix.
-- {{label:agentchat.title}} then opens on the fix, where you approve or reject it, as you would a fix from **{{label:health.toolAsk}}**. Phoenix asks no model. If you leave the chat, the fix keeps waiting.
-- If a guardrail or the finding's current state refuses the fix, {{label:agentchat.title}} tells you so instead.
+- For some single findings, the toolbar shows the fix's own button, such as **{{label:health.rebuildRoutes}}**, instead of **{{label:health.toolAsk}}**. Select it to queue the fix.
 - To fix it yourself, select **{{label:health.toolOpenInHa}}**. For a finding about one of Phoenix's own access keys, select **{{label:health.viewAccessKey}}** instead and fix the key in {{label:shell.tabAccessKeys}}.
 - After you fix something yourself, select **{{label:health.checkAgain}}** to scan this finding's category again. If Health access is off, Phoenix asks you to start it first.
 - After you queue a fix, **{{label:health.reviewApproval}}** opens its request in {{label:shell.tabApprovals}}.
-- After you approve, **{{label:health.removeOne}}** deletes an unused helper or script, or a leftover entity its integration no longer provides. Phoenix can't bring back a removed leftover entity. **{{label:health.removeAllName}}** deletes a group of leftover entities, with one approval per 500.
+- After you approve, **{{label:health.removeOne}}** deletes an unused helper or script, a device with no entities, or a leftover entity its integration no longer provides. Phoenix can't bring back a removed device or leftover entity.
+- **{{label:health.removeAllName}}** deletes a group of leftover entities, with one approval per 500.
 - For devices with no area, **{{label:health.setSuggestedAreasName}}** moves each device into the area its name suggests, with one approval per 100 devices. If a name suggests no area or several, set that device's area yourself, or ask the agent.
 - **{{label:health.ignore}}** hides the finding from every administrator for as long as you choose. **{{label:health.ignoreUntilChanged}}** brings it back if the problem changes, and **{{label:health.ignoreAlways}}** keeps it hidden until you show it again in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).
+
+When you queue a fix with its own button, {{label:agentchat.title}} opens on it without asking a model. Approve or reject it there, as you would a fix from **{{label:health.toolAsk}}**. If you leave the chat, the fix keeps waiting. If Phoenix can't queue the fix, for example because a guardrail refuses it, {{label:agentchat.title}} tells you why.
 
 While the kill switch is on, {{label:health.toolAsk}}, {{label:health.checkAgain}}, and the fixes are unavailable, and an update's release notes don't show. You can still ignore findings and change verdicts.
 

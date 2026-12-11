@@ -26,13 +26,14 @@ from ..access_key_store import AccessKeyRecord
 from ..const import CAP_CONFIRM, CAP_DENY, LOCATION_REGISTRY_TEXT_LIMIT
 from ..data import PhoenixData
 from ..device_semantics import device_registry_snapshot
-from ..catalog_text import diff_summary_fields
+from ..catalog_text import diff_summary_fields, review_fields, review_text
 from ..capability import effective_cap
 from ..policy_engine import (
     Permission, full_pass_through, resolve_device_registry_access, resolve_device_registry_write, resolve_location_registry_write,
     resolve_registry_access,
 )
 from ..request_authority import check_request_authority, write_boundary
+from ..rules_gate import report_refused_members
 from ..tool_common import _gate, _record_version, _restore_ctx, _tool_error, _tool_success, _tool_uncertain
 from ..request_authority import _approved_exec_ctx
 
@@ -201,6 +202,7 @@ def _prepare(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, in
         holders = _holders(kind, hass, item_id, scope)
         # Missing and not writable answer alike, so a hidden label's existence is not confirmed.
         if entry is None or not _writable(holders, access_key, hass):
+            report_refused_members(hass, access_key, holders.entities, holders.devices)
             raise LabelRefusal(_NOT_FOUND, "denied")
         before = _snapshot(kind, entry)
         if operation == "delete" and changes:
@@ -232,8 +234,7 @@ def _preview(plan: LabelPlan) -> dict[str, Any]:
             "scope": plan.scope, "before": plan.before, "changes": plan.updates,
             "affected_entities": list(plan.holders.entities), "affected_devices": list(plan.holders.devices),
             "affected_areas": list(plan.holders.areas),
-            **({"warning": f"Deleting removes the {plan.kind} from everything listed here, and automations or scripts "
-                           "that target it stop matching. It cannot be restored automatically."}
+            **(review_fields(warning=review_text("delete.label" if plan.kind == "label" else "delete.category"))
                if plan.operation == "delete" else {}),
         },
     }

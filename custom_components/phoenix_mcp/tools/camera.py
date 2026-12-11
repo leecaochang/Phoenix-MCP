@@ -11,7 +11,6 @@ import asyncio
 import base64
 import json
 import logging
-import os
 from typing import Any
 
 from homeassistant.const import STATE_UNAVAILABLE
@@ -21,7 +20,6 @@ from homeassistant.util import dt as dt_util
 
 from ..const import (
     AI_TASK_ATTACHMENT_FIELD, AI_TASK_GENERATED_IMAGES_KEPT, AI_TASK_IMAGE_SERVICE, CAP_ALLOW,
-    PICTURE_FILE_SERVICES,
 )
 from ..data import PhoenixData
 from ..tool_input import str_arg
@@ -45,6 +43,18 @@ _CAMERA_FETCH_TIMEOUT_SECONDS = 30
 _ALLOWED_CAMERA_MIME_TYPES = frozenset({"image/jpeg", "image/png", "image/gif"})
 # Non-standard names some integrations report, mapped to the type returned to the client.
 _MIME_ALIASES = {"image/jpg": "image/jpeg", "image/pjpeg": "image/jpeg"}
+
+
+def _picture_type(data: bytes) -> str | None:
+    """The type of a JPEG, PNG or GIF picture by its first bytes; None for anything else.
+
+    A camera can serve any file it is pointed at, and reports the type it guessed from the name.
+    """
+    if data.startswith(b"\xff\xd8"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    return "image/gif" if data.startswith((b"GIF87a", b"GIF89a")) else None
 
 
 def _image_size(data: bytes, mime_type: str) -> tuple[int, int] | None:
@@ -152,76 +162,6 @@ def media_read_refusal(
     if any(_recording_read_denied(source, access_key, hass) for source in recordings):
         return RECORDING_READ_REFUSAL, "denied"
     return None
-
-
-PICTURE_FILE_READ_REFUSAL = (
-    "This action saves a camera or image picture to a file, so it needs camera image access to "
-    "every target, as get_entity_image does. No action was dispatched."
-)
-PICTURE_FILE_SERVED_REFUSAL = (
-    "This action would save a picture into www/, which Home Assistant serves to anyone who can "
-    "reach it, without a sign-in. Choose a file outside www/. No action was dispatched."
-)
-PICTURE_FILE_EXISTS_REFUSAL = (
-    "This action would replace a file that already exists. Choose a file name that is not in use. "
-    "No action was dispatched."
-)
-
-
-def _within(path: str, directory: str) -> bool:
-    """Whether path is directory or lies under it, judged by the file system, not by spelling."""
-    if not os.path.isdir(directory):
-        return False
-    current = path
-    while True:
-        try:
-            if os.path.samefile(current, directory):
-                return True
-        except OSError:
-            pass
-        parent = os.path.dirname(current)
-        if parent == current:
-            return False
-        current = parent
-
-
-def _picture_file_problem(config_dir: str, filename: str) -> str | None:
-    """The refusal for saving a picture to this file name, or None. Runs in the executor.
-
-    Resolved as Home Assistant opens it, links followed. Anything at that name, a dangling link
-    included, is a file the call would replace.
-    """
-    resolved = os.path.realpath(filename)
-    if _within(resolved, os.path.join(config_dir, "www")):
-        return PICTURE_FILE_SERVED_REFUSAL
-    if os.path.lexists(filename) or os.path.lexists(resolved):
-        return PICTURE_FILE_EXISTS_REFUSAL
-    return None
-
-
-async def picture_file_refusal(
-    domain: str, service: str, service_data: object, targets: list[str], access_key: AccessKeyRecord,
-    hass: HomeAssistant,
-) -> tuple[str, str] | None:
-    """Return (message, outcome) when a call would save a picture the key may not have saved.
-
-    A snapshot or recording is a picture read that ends in a file, so it needs cap_camera_read
-    and the read check of get_entity_image on every target. The file may not land in www/,
-    which no capability lets a key write and Home Assistant serves without a sign-in, nor
-    replace a file, as nothing keeps a copy to restore.
-    """
-    if f"{domain}/{service}" not in PICTURE_FILE_SERVICES:
-        return None
-    if effective_cap(access_key, "cap_camera_read") != CAP_ALLOW:
-        return _CAP_FORBIDDEN_MESSAGE, "denied"
-    if any(picture_read_denied(target, access_key, hass) is not None for target in targets):
-        return PICTURE_FILE_READ_REFUSAL, "denied"
-    filename = service_data.get("filename") if isinstance(service_data, dict) else None
-    # Home Assistant reads any scalar as the template text of the name.
-    if filename is None or isinstance(filename, (dict, list)):
-        return None
-    problem = await hass.async_add_executor_job(_picture_file_problem, hass.config.config_dir, str(filename))
-    return (problem, "denied") if problem else None
 
 
 def remember_generated_image(
@@ -352,6 +292,9 @@ async def _tool_get_entity_image(
         return _tool_error("The image is too large to return."), "invalid_request", entity_id
     if content_type not in _ALLOWED_CAMERA_MIME_TYPES:
         return _tool_error("The entity returned an unsupported image format."), "invalid_request", entity_id
+    if (picture_type := _picture_type(image_bytes)) is None:
+        return _tool_error("The entity returned something other than a picture."), "invalid_request", entity_id
+    content_type = picture_type
 
     encoded = base64.b64encode(image_bytes).decode("ascii")
     metadata: dict[str, Any] = {
