@@ -13,7 +13,7 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.const import UnitOfTemperature
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -476,6 +476,53 @@ class TestCreateHelperDuplicateName:
                                           _access_key(permissions=tree), hass)
         assert outcome == "allowed"
         assert first["helper"]["id"] != _json(content)["helper"]["id"]
+
+
+    @pytest.mark.parametrize("answer", ["refused", "not a list"])
+    async def test_a_list_home_assistant_does_not_give_creates_nothing(
+        self, hass, helper_env, hass_admin_user, answer,
+    ):
+        """No list is no proof that the name is free, and Home Assistant would quietly suffix a taken one."""
+        created = _json((await _call("create_helper", {"helper_type": "input_boolean", "config": {"name": "Guest mode"}},
+                                     _access_key(), hass))[0])
+        commands = hass.data["websocket_api"]
+        _, schema = commands["input_boolean/list"]
+
+        @callback
+        def give(_hass, connection, msg):
+            if answer == "refused":
+                connection.send_error(msg["id"], "home_assistant_error", "The collection is locked")
+            else:
+                connection.send_result(msg["id"], None)
+
+        with patch.dict(commands, {"input_boolean/list": (give, schema)}):
+            for name in ("Guest mode", "Holiday mode"):
+                content, outcome, _ = await _call(
+                    "create_helper", {"helper_type": "input_boolean", "config": {"name": name}}, _access_key(), hass)
+                text = content["content"][0]["text"]
+                assert outcome == "invalid_request" and "already in use" in text and "Nothing was created" in text
+                assert ("home_assistant_error" in text) is (answer == "refused")
+        assert [state.entity_id for state in hass.states.async_all("input_boolean")] == [
+            f"input_boolean.{created['helper']['id']}"]
+
+    async def test_two_requests_for_one_name_make_one_helper(self, hass, helper_env, hass_admin_user):
+        """The name is checked again when an approved request runs, and the refusal says what is in the way."""
+        from custom_components.phoenix_mcp.tool_dispatch import async_execute_approved_tool
+
+        store = settings_store()
+        store.async_lock, store.async_save, pending = asyncio.Lock(), AsyncMock(), []
+        store.get_pending_approvals.side_effect = lambda: pending
+        store.set_pending_approvals.side_effect = lambda value: pending.__setitem__(slice(None), value)
+        data = PhoenixData(store=store, rate_limiter=MagicMock(), audit=MagicMock(), versions=VersionStore())
+        key = _access_key(cap_helper_write="confirm")
+        for _ in range(2):
+            _, outcome, _ = await _call_tool(
+                "create_helper", {"helper_type": "input_boolean", "config": {"name": "Guest mode"}}, key, hass, data)
+            assert outcome == "pending_approval"
+        ran = [await async_execute_approved_tool("create_helper", dict(row["args"]), key, hass, data) for row in list(pending)]
+        assert [outcome for _, outcome, _ in ran] == ["allowed", "invalid_request"]
+        assert "already exists (helper_id 'guest_mode')" in ran[1][0]["content"][0]["text"]
+        assert len(hass.states.async_all("input_boolean")) == 1
 
 
 class TestEditHelperKeepsUnnamedFields:

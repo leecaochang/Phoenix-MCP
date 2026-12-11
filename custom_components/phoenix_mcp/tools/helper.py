@@ -1366,17 +1366,21 @@ async def _duplicate_helper_name_error(
     """Refuse a second helper with the same name, which HA would quietly suffix.
 
     Only a match this key can read refuses, so a name cannot probe outside its scope. Scoped types
-    (zone, tag, person) skip the check.
+    (zone, tag, person) skip the check. A list HA does not give refuses too: it proves no name free.
     """
     name = config.get("name")
     if helper_type in _SCOPED_STORAGE_HELPER_TYPES or not isinstance(name, str) or not name.strip():
         return None
+    why = ""
     try:
         items = _storage_items(helper_type, await async_ws_command(hass, f"{helper_type}/list", {}))
-    except WsDispatchError:
-        return None
-    for item in items or []:
-        if not isinstance(item, dict) or str(item.get("name") or "").strip().casefold() != name.strip().casefold():
+    except WsDispatchError as exc:
+        items, why = None, f" ({exc})"
+    if items is None:
+        return (f"Phoenix could not check whether the name {name.strip()!r} is already in use, because Home Assistant "
+                f"did not give its list of {helper_type} helpers{why}. Nothing was created; try again later.")
+    for item in items:
+        if str(item.get("name") or "").strip().casefold() != name.strip().casefold():
             continue
         entity_id = _resolve_helper_entity_id(hass, helper_type, str(item.get("id") or ""))
         if entity_id is not None and resolve(entity_id, access_key, hass) in (Permission.READ, Permission.WRITE):
@@ -1531,6 +1535,11 @@ async def _execute_create_helper(
             return _tool_error(scope_error), "denied", "create_helper"
         if absence_error := await _tag_create_absence_error(args, hass, "create_helper"):
             return absence_error
+    elif _valid_helper_type(helper_type) and args.get(_HELPER_RESTORE_ID) is None:
+        # A name taken since review would change the predicted entity as well, so it is named here. A
+        # restore asks for its own stored ID and may share a name.
+        if duplicate := await _duplicate_helper_name_error(hass, access_key, str(helper_type), dict_arg(config)):
+            return _tool_error(duplicate), "invalid_request", "create_helper"
     create_entity = _helper_create_rule_entity(str(helper_type), args, hass)
     rule_context = _enforce_helper_rule_context(
         args,

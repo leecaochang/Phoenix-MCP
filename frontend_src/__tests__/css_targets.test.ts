@@ -71,6 +71,13 @@ describe("boxes that hold wrapping text", () => {
   });
 });
 
+describe("the handle between two columns", () => {
+  it("stays inside its own header, which the next one covers past its edge", () => {
+    expect(rule(panel, ".phx-th-resize")).toMatch(/(?:^|;)\s*right: 0;/);
+    expect(rule(panel, ".phx-table th")).toContain("z-index");
+  });
+});
+
 describe("pointer targets", () => {
   it("are at least 24 by 24", () => {
     expect(rule(panel, ".tree-expand")).toContain("width: 24px; height: 24px");

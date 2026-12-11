@@ -1033,15 +1033,16 @@
 .phx-th-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phx-th-menu {
   display: inline-flex; align-items: center; justify-content: center; flex: none;
-  width: 24px; height: 24px; margin-right: 6px; padding: 0;
+  width: 24px; height: 24px; margin-right: 8px; padding: 0;
   border: none; border-radius: var(--phx-radius-sm); background: transparent; color: var(--phx-text-2); cursor: pointer;
   opacity: 0;
 }
 .phx-table th:hover .phx-th-menu, .phx-th-menu:focus-visible, .phx-th-menu.is-active { opacity: 1; }
 .phx-th-menu:hover { background: var(--phx-hover); color: var(--phx-text); }
 @media (hover: none) { .phx-th-menu { opacity: 1; } }
-.phx-th-resize { position: absolute; top: 0; right: -4px; z-index: 1; width: 8px; height: 100%; cursor: col-resize; touch-action: none; }
-.phx-th-resize::after { content: ""; position: absolute; top: 25%; bottom: 25%; left: 3px; width: 2px; border-radius: 1px; background: var(--phx-divider); }
+/* Inside its own column: the next header is painted above anything that reaches into it. */
+.phx-th-resize { position: absolute; top: 0; right: 0; z-index: 1; width: 8px; height: 100%; cursor: col-resize; touch-action: none; }
+.phx-th-resize::after { content: ""; position: absolute; top: 25%; bottom: 25%; right: 0; width: 1px; background: var(--phx-divider); }
 .phx-th-resize:hover::after, .phx-th-resize:focus-visible::after { background: var(--phx-text-2); }
 .phx-table-drop { position: absolute; top: 0; width: 2px; height: 100%; margin-left: -1px; background: var(--phx-accent); pointer-events: none; }
 .phx-table td {
