@@ -7,7 +7,7 @@
  */
 
 import { BusySelect } from "../components/BusyButton";
-import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import type { AgentCliInstance, AgentCliProviderType, CreateAccessKeyBody, EntityTree as EntityTreeData, Persona, PermissionTree } from "../types";
 import { api, ApiError } from "../api";
 import { PersonaPicker } from "../components/PersonaPicker";
@@ -26,7 +26,8 @@ import { WizardGuideContext } from "../shell/guide";
 import { Icon } from "../ui/Icon";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { NumberField } from "../ui/NumberField";
-import { useWizardResumed, useWizardValue } from "./wizardProgress";
+import { useWorkspaceVisible } from "../shell/visibility";
+import { WizardProgressContext, useWizardResumed, useWizardValue } from "./wizardProgress";
 
 const NAME_REGEX = /^[A-Za-z0-9_\-]{3,32}$/;
 
@@ -56,7 +57,35 @@ interface Props {
   onFinish: (accessKeyId: string) => void;
 }
 
-export function OnboardingWizard({ onCancel, onFinish }: Props) {
+/** The progress entry naming the copy of the wizard that ran last. */
+const RUN_BY = "runBy";
+
+/**
+ * My Workspace can hold the key list too, so the wizard can be mounted twice. Only a copy on screen runs. One that
+ * comes on screen after the other ran is drawn again from the shared progress, so neither carries on from an older
+ * step or creates the key a second time; otherwise a copy off screen keeps what was typed in it.
+ */
+export function OnboardingWizard(props: Props) {
+  const me = useId();
+  const progress = useContext(WizardProgressContext);
+  const onScreen = useWorkspaceVisible();
+  const [run, setRun] = useState(onScreen ? 1 : 0);
+  const current = useRef(onScreen);
+  useLayoutEffect(() => {
+    if (!onScreen) { current.current = false; return; }
+    const other = !progress || progress.get(RUN_BY) !== me;
+    progress?.set(RUN_BY, me);
+    // Just mounted on screen, or the last to run: what it shows is the progress there is.
+    if (!current.current && other) setRun((n) => (n && !progress ? n : n + 1));
+    current.current = true;
+  }, [onScreen, progress, me]);
+  return run ? <WizardRun key={run} {...props} /> : null;
+}
+
+function WizardRun({ onCancel, onFinish }: Props) {
+  const onScreen = useWorkspaceVisible();
+  // Two copies can be in the page at once, so each names its own fields.
+  const fieldId = useId();
   // The run's progress outlives this component: the shell mounts it again when the panel changes layout.
   const resumed = useWizardResumed();
   const [step, setStep] = useWizardValue<Step>("step", "choose");
@@ -205,14 +234,14 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
   useOAuthChanges(() => { if (step === "connect" || step === "test") void poll(); }, accessKeyId ?? undefined);
 
   useEffect(() => {
-    if ((step !== "test" && step !== "connect") || connected) {
+    if (!onScreen || (step !== "test" && step !== "connect") || connected) {
       if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
       return;
     }
     poll();
     pollRef.current = setInterval(poll, 3000);
     return () => { if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; } };
-  }, [step, connected, poll]);
+  }, [onScreen, step, connected, poll]);
 
   // Agent Chat branch: the wizard's job is done the moment the user sends
   // their first prompt through the window it opened; close to the access key page.
@@ -228,7 +257,6 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
   // any already-open global window first forces a remount, so the freshly patched
   // durable selections are picked up.
   const launchAgentChat = useCallback((instanceId: string, model: string) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (window as any).__phxAgentChat?.close?.();
     patchAgentCliDurable({ instanceId, model, prefill: t("wizard.promptChat"), freshConversation: true });
     window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: { accessKeyId } }));
@@ -250,7 +278,8 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
     if (!report || !content) return;
     report({ step, part: content.querySelector<HTMLElement>("[data-guide-part]") ?? content, content });
   }, [report, step]);
-  useEffect(() => () => report?.(null), [report]);
+  // A layout effect, so a wizard drawn again ends the old report before it makes its own.
+  useLayoutEffect(() => () => report?.(null), [report]);
 
   function Stepper() {
     // Installing Phoenix is done before the wizard opens, so it leads as a completed step.
@@ -315,16 +344,16 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
             <h3 className="wizard-title">{t("wizard.accessKeyTitle")}</h3>
             <p className="wizard-sub">{t("wizard.accessKeySub")}</p>
             <div className="field" data-guide-part>
-              <label htmlFor="wiz-name">{t("wizard.nameLabel")}</label>
-              <input ref={nameInput} id="wiz-name" className={`input${fieldError?.field === "name" ? " error" : ""}`} data-help="help.accessKeyName" value={name} disabled={!!accessKeyId}
-                aria-invalid={fieldError?.field === "name" || undefined} aria-describedby={fieldError?.field === "name" ? "wiz-name-error" : undefined}
+              <label htmlFor={`${fieldId}-name`}>{t("wizard.nameLabel")}</label>
+              <input ref={nameInput} id={`${fieldId}-name`} className={`input${fieldError?.field === "name" ? " error" : ""}`} data-help="help.accessKeyName" value={name} disabled={!!accessKeyId}
+                aria-invalid={fieldError?.field === "name" || undefined} aria-describedby={fieldError?.field === "name" ? `${fieldId}-name-error` : undefined}
                 maxLength={32} onChange={(e) => { nameTyped.current = true; setName(e.target.value); if (fieldError?.field === "name") setFieldError(null); }} placeholder={t("accessKeys.namePlaceholder")} />
-              {fieldError?.field === "name" && <span id="wiz-name-error" className="field-error" role="alert">{fieldError.text}</span>}
+              {fieldError?.field === "name" && <span id={`${fieldId}-name-error`} className="field-error" role="alert">{fieldError.text}</span>}
             </div>
             <div className="field">
-              <label htmlFor="wiz-expiry-unit">{t("wizard.expiryLabel")}</label>
+              <label htmlFor={`${fieldId}-expiry-unit`}>{t("wizard.expiryLabel")}</label>
               <div className="access-key-create-expiry-row">
-                <select id="wiz-expiry-unit" className="input input-auto" data-help="help.keyExpiry" value={ttlUnit} disabled={!!accessKeyId}
+                <select id={`${fieldId}-expiry-unit`} className="input input-auto" data-help="help.keyExpiry" value={ttlUnit} disabled={!!accessKeyId}
                   onChange={(e) => setTtlUnit(e.target.value as TtlUnit)}>
                   <option value="none">{t("wizard.expiryNone")}</option>
                   <option value="minutes">{t("wizard.expiryMinutes")}</option>
@@ -335,11 +364,11 @@ export function OnboardingWizard({ onCancel, onFinish }: Props) {
                 {ttlUnit !== "none" && (
                   <NumberField ref={expiryInput} className={`input access-key-create-expiry-value${fieldError?.field === "expiry" ? " error" : ""}`} min={1} data-help="help.keyExpiry"
                     aria-label={t("wizard.expiryAmountAria")} aria-invalid={ttlInvalid}
-                    aria-describedby={fieldError?.field === "expiry" ? "wiz-expiry-error" : undefined}
+                    aria-describedby={fieldError?.field === "expiry" ? `${fieldId}-expiry-error` : undefined}
                     value={ttlValue} disabled={!!accessKeyId} onChange={(e) => { setTtlValue(e.target.value); if (fieldError?.field === "expiry") setFieldError(null); }} />
                 )}
               </div>
-              {fieldError?.field === "expiry" && <span id="wiz-expiry-error" className="field-error" role="alert">{fieldError.text}</span>}
+              {fieldError?.field === "expiry" && <span id={`${fieldId}-expiry-error`} className="field-error" role="alert">{fieldError.text}</span>}
             </div>
             {accessKeyId && <div className="banner banner-info">{t("wizard.accessKeyCreatedBanner")}</div>}
             <div className="wizard-actions">
@@ -487,6 +516,7 @@ export function WizardProviderSetup({ onBack, onTryNow }: {
   onBack: () => void;
   onTryNow: (instanceId: string, model: string) => void;
 }) {
+  const accountId = useId();
   const [instances, setInstances] = useState<AgentCliInstance[] | null>(null);
   const [providerTypes, setProviderTypes] = useState<AgentCliProviderType[]>([]);
   const [selected, setSelected] = useWizardValue("providerAccount", "");
@@ -537,8 +567,8 @@ export function WizardProviderSetup({ onBack, onTryNow }: {
 
       {instances && instances.length > 0 && (
         <div className="field">
-          <label htmlFor="wiz-provider-account">{t("wizard.providerAccount")}</label>
-          <BusySelect id="wiz-provider-account" className="input" data-help="help.wizardProviderAccount" value={selected}
+          <label htmlFor={accountId}>{t("wizard.providerAccount")}</label>
+          <BusySelect id={accountId} className="input" data-help="help.wizardProviderAccount" value={selected}
                   busy={busy} disabled={adding}
                   onChange={(e) => setSelected(e.target.value)}>
             {instances.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}

@@ -9,7 +9,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 
 const calls = vi.hoisted(() => ({
   getHealthReport: vi.fn(), getHealthGrant: vi.fn(), changeHealthGrant: vi.fn(), getHealthScan: vi.fn(),
-  startHealthScan: vi.fn(), getHealthSeries: vi.fn(), getHealthNotes: vi.fn(), getHealthSettings: vi.fn(),
+  startHealthScan: vi.fn(), startHealthGrant: vi.fn(), ignoreHealthFinding: vi.fn(), putHealthSettings: vi.fn(), putHealthExclusions: vi.fn(), getAgentCliModels: vi.fn(), getHealthSeries: vi.fn(), getHealthNotes: vi.fn(), getHealthSettings: vi.fn(),
   getHealthPlaces: vi.fn(), forgetHealthPlaces: vi.fn(), getEntityTree: vi.fn(), getHealthExclusions: vi.fn(),
   getAgentCliProviders: vi.fn(),
 }));
@@ -23,9 +23,11 @@ vi.mock("../i18n", async (original) => ({
 import { HealthProvider, useHealth, type HealthState } from "../shell/health";
 import { PanelDataContext, type PanelData } from "../shell/PanelData";
 import { HealthDetailsWindow, HealthFindingsWindow, HealthScopeWindow, HealthSettingsBody, HealthSummaryWindow } from "../views/HealthView";
-import { HEALTH_GRANT_EVENT } from "../utils/health_bridge";
+import { HEALTH_GRANT_EVENT, HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
+import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
 import type { HealthFinding, HealthReport } from "../types";
 import { TableSettingsContext, TableSettingsStore } from "../ui/table/settings";
+import { WorkspaceVisibleContext } from "../shell/visibility";
 
 const GRANT = { active: true, id: "health_abc", expires_at: "2026-11-22T12:00:00Z", scan: null };
 const NONE = { active: false, id: null, expires_at: null, scan: null };
@@ -124,7 +126,70 @@ describe("reading Health access", () => {
   });
 });
 
+/** A promise and the call that answers it. */
+function later<T>(): { promise: Promise<T>; answer: (value: T) => void } {
+  let answer: (value: T) => void = () => {};
+  const promise = new Promise<T>((resolve) => { answer = resolve; });
+  return { promise, answer };
+}
+
+describe("actions under way", () => {
+  it("keep their own control busy while another starts and ends", async () => {
+    const [a, b] = [later<unknown>(), later<unknown>()];
+    calls.ignoreHealthFinding.mockImplementation((ref: string) => (ref === "a" ? a.promise : b.promise));
+    render(tree(false, null));
+    await settle();
+    act(() => { void health().ignore("a", "always"); });
+    act(() => { void health().ignore("b", "always"); });
+    expect([...health().busy]).toEqual(["ignore:a", "ignore:b"]);
+    await act(async () => { a.answer({}); });
+    expect([...health().busy]).toEqual(["ignore:b"]);
+    await act(async () => { b.answer({}); });
+    expect(health().busy.size).toBe(0);
+  });
+
+  it("show access that started elsewhere as soon as a consent finds it", async () => {
+    calls.getHealthGrant.mockResolvedValue(NONE);
+    calls.startHealthScan.mockResolvedValue({ running: true, progress: PROGRESS });
+    render(tree(false, null));
+    await settle();
+    expect(health().grant).toMatchObject({ active: false });
+    calls.getHealthGrant.mockResolvedValue(GRANT);
+    await act(() => health().startScan());
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /^Scan/ })); });
+    expect(calls.startHealthGrant).not.toHaveBeenCalled();
+    expect(health().scanning).toBe(true);
+    expect(health().grant).toMatchObject({ active: true });
+  });
+});
+
 describe("following a scan", () => {
+  it("never shows older progress over newer, nor starts again on an answer from before it ended", async () => {
+    vi.useFakeTimers();
+    calls.getHealthGrant.mockResolvedValue({ ...GRANT, scan: PROGRESS });
+    render(tree(false, null));
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    const [slow, quick] = [later<unknown>(), later<unknown>()];
+    calls.getHealthScan.mockReturnValueOnce(slow.promise).mockReturnValueOnce(quick.promise);
+    await act(() => vi.advanceTimersByTimeAsync(4_000));
+    const at = (devices: string) => ({ running: true, progress: { ...PROGRESS, sections: { devices } } });
+    await act(async () => { quick.answer(at("done")); });
+    await act(async () => { slow.answer(at("running")); });
+    expect(health().scan).toMatchObject({ sections: { devices: "done" } });
+
+    // The access read of the 30 second poll is still on its way when the scan ends.
+    const access = later<unknown>();
+    calls.getHealthGrant.mockReturnValueOnce(access.promise).mockReturnValue(new Promise(() => {}));
+    await act(() => vi.advanceTimersByTimeAsync(26_000));
+    expect(health().scanning).toBe(true);
+    calls.getHealthScan.mockResolvedValue({ running: false, progress: null });
+    await act(() => vi.advanceTimersByTimeAsync(2_000));
+    expect(health().scanning).toBe(false);
+    await act(async () => { access.answer({ ...GRANT, expires_at: "2026-11-22T13:00:00Z", scan: PROGRESS }); });
+    expect(health().scanning).toBe(false);
+    expect(health().grant).toMatchObject({ expires_at: "2026-11-22T13:00:00Z" });
+  });
+
   it("keeps following through failed reads, and stops when the scan ends", async () => {
     vi.useFakeTimers();
     calls.getHealthGrant.mockResolvedValue({ ...GRANT, scan: PROGRESS });
@@ -308,7 +373,94 @@ describe("windows shown twice", () => {
   });
 });
 
+describe("Findings in two workspaces", () => {
+  /** The Health workspace's list and My Workspace's, one of them on screen. */
+  const both = (front: "health" | "my") => tree(false, (["health", "my"] as const).map((id) => (
+    <WorkspaceVisibleContext.Provider key={id} value={front === id}><section aria-label={id}><HealthFindingsWindow /></section></WorkspaceVisibleContext.Provider>
+  )));
+  const list = (id: string) => within(screen.getByRole("region", { name: id }));
+
+  it("keep the chosen finding and the order of the list on screen, whatever the hidden one filters", async () => {
+    calls.getHealthReport.mockResolvedValue(report([finding("a"), finding("b", { problem: "device_weak" })]));
+    const view = render(both("health"));
+    await waitFor(() => expect(list("health").getAllByRole("row").length).toBe(3));
+    // Left behind in the Health workspace: a search that matches nothing.
+    fireEvent.change(list("health").getByRole("searchbox"), { target: { value: "no such finding" } });
+    view.rerender(both("my"));
+    fireEvent.click(list("my").getByText("Device a"));
+    await settle();
+    expect(health().selectedRef).toBe("a");
+    act(() => health().step(1));
+    expect(health().selectedRef).toBe("b");
+    // On screen, a search that leaves no row clears the choice.
+    fireEvent.change(list("my").getByRole("searchbox"), { target: { value: "nothing here" } });
+    await waitFor(() => expect(health().selectedRef).toBeNull());
+  });
+
+  it("does not sort again while nothing it shows has changed", async () => {
+    render(tree(false, <HealthFindingsWindow />));
+    await waitFor(() => expect(screen.getAllByRole("row").length).toBe(2));
+    const order = vi.spyOn(Array.prototype, "sort");
+    act(() => health().setShowingOriginal(false));
+    act(() => health().select("a"));
+    const sorts = order.mock.contexts.filter((list) => Array.isArray(list) && list.some((item) => item && typeof item === "object" && "values" in item));
+    order.mockRestore();
+    expect(sorts).toHaveLength(0);
+  });
+});
+
+describe("Health Settings", () => {
+  const accounts = (...ids: string[]) => ({ provider_types: [], instances: ids.map((id) => ({ id, kind: "openai", name: `Account ${id}`, model: "" })) });
+
+  it("shows a save, not the read sent before it", async () => {
+    render(<HealthSettingsBody />);
+    const days = () => screen.getByRole<HTMLInputElement>("spinbutton", { name: en.panel.health.setBatteryHigh });
+    await waitFor(() => expect(days().value).toBe("14"));
+    const read = later<unknown>();
+    calls.getHealthSettings.mockReturnValueOnce(read.promise);
+    fireEvent(window, new Event("focus"));
+    calls.putHealthSettings.mockResolvedValue({ ...SETTINGS, battery_high_days: 20 });
+    fireEvent.change(days(), { target: { value: "20" } });
+    await act(async () => { fireEvent.keyDown(days(), { key: "Enter" }); });
+    await waitFor(() => expect(days().value).toBe("20"));
+    await act(async () => { read.answer(SETTINGS); });
+    expect(days().value).toBe("20");
+  });
+
+  it("lists the models of the account chosen last, and accounts added elsewhere", async () => {
+    const [first, second] = [later<unknown>(), later<unknown>()];
+    calls.getAgentCliProviders.mockResolvedValue(accounts("one", "two"));
+    calls.getAgentCliModels.mockImplementation((id: string) => (id === "one" ? first.promise : second.promise));
+    calls.getHealthSettings.mockResolvedValue({ ...SETTINGS, instance_id: "one" });
+    render(<HealthSettingsBody />);
+    await screen.findByRole("option", { name: "Account two" });
+    act(() => { window.dispatchEvent(new CustomEvent(HEALTH_SETTINGS_EVENT, { detail: { ...SETTINGS, instance_id: "two" } })); });
+    await act(async () => { second.answer({ models: ["model-two"] }); });
+    await act(async () => { first.answer({ models: ["model-one"] }); });
+    expect(screen.getByRole("option", { name: /model-two/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /model-one/ })).toBeNull();
+    calls.getAgentCliProviders.mockResolvedValue(accounts("one", "two", "three"));
+    act(() => { window.dispatchEvent(new CustomEvent("phx-agentcli-providers-changed")); });
+    expect(await screen.findByRole("option", { name: "Account three" })).toBeInTheDocument();
+  });
+});
+
 describe("Checkup Scope", () => {
+  it("keeps what its other copy turned off", async () => {
+    const none = { areas: [], labels: [], integrations: [], devices: [], entities: [] };
+    calls.getHealthExclusions.mockResolvedValue(none);
+    calls.putHealthExclusions.mockImplementation((body: unknown) => Promise.resolve(body));
+    calls.getEntityTree.mockResolvedValue({ light: { devices: {}, entity_details: {
+      "light.a": { entity_id: "light.a", labels: [] }, "light.b": { entity_id: "light.b", labels: [] } } } });
+    render(<><section aria-label="health"><HealthScopeWindow /></section><section aria-label="my"><HealthScopeWindow /></section></>);
+    const item = (id: string, name: string) => within(screen.getByRole("region", { name: id })).findByRole("checkbox", { name });
+    await item("my", "light.b");
+    fireEvent.click(await item("health", "light.a"));
+    await waitFor(async () => expect(await item("my", "light.a")).not.toBeChecked());
+    fireEvent.click(await item("my", "light.b"));
+    await waitFor(() => expect(calls.putHealthExclusions).toHaveBeenLastCalledWith({ ...none, entities: ["light.a", "light.b"] }));
+  });
+
   it("says how many items a search leaves", async () => {
     calls.getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: [], entities: [] });
     calls.getEntityTree.mockResolvedValue({ light: { devices: {}, entity_details: {

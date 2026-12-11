@@ -51,6 +51,16 @@ describe("language roots", () => {
     expect(root.lang).toBe("zh-Hant");
     root.remove();
   });
+
+  it("follow a language change made while they are out of the page, as Agent Chat is behind a dialog", () => {
+    const root = document.createElement("div");
+    registerLanguageRoot(root);
+    primeTranslations({ a: "b" }, "ja");
+    document.body.appendChild(root);
+    primeTranslations({ a: "b" }, "de");
+    expect(root.lang).toBe("de");
+    root.remove();
+  });
 });
 
 describe("dashboard names", () => {

@@ -16,7 +16,11 @@ import { useEffect, useRef, useState } from "react";
  */
 const SHARED = "__phxConnection";
 const EVENT = "phx-connection";
-type Shared = { reachable: boolean };
+type Shared = {
+  reachable: boolean;
+  /** Counts the replies of every bundle, so one waiting out a failure hears a reply that reached another. */
+  replies?: number;
+};
 const scope = globalThis as unknown as Record<string, Shared | undefined>;
 const shared: Shared = scope[SHARED] ?? (scope[SHARED] = { reachable: true });
 const listeners = new Set<(up: boolean) => void>();
@@ -87,6 +91,7 @@ function settle(up: boolean): void {
  */
 export function noteConnection(up: boolean): void {
   if (up) {
+    shared.replies = (shared.replies ?? 0) + 1;
     globalThis.clearTimeout(pendingAway);
     pendingAway = undefined;
     settle(true);
@@ -94,9 +99,10 @@ export function noteConnection(up: boolean): void {
   }
   if (leaving || !shared.reachable || pendingAway !== undefined) return;
   if (awayGraceMs <= 0) { settle(false); return; }
+  const heard = shared.replies;
   pendingAway = globalThis.setTimeout(() => {
     pendingAway = undefined;
-    if (!leaving) settle(false);
+    if (!leaving && shared.replies === heard) settle(false);
   }, awayGraceMs);
 }
 

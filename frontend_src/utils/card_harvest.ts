@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Dashboard card catalog harvester.
  *
@@ -50,7 +49,6 @@ export interface HarvestResult {
 }
 
 function log(...args: unknown[]): void {
-  // eslint-disable-next-line no-console
   console.debug(LOG, ...args);
 }
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { agentCliChat, api } from "../api";
-import { ConnectionLostError, homeAssistantReachable, onConnectionChange, useHomeAssistantAway } from "../utils/connection";
+import { ConnectionLostError, onConnectionChange, useHomeAssistantAway } from "../utils/connection";
 import { renderMarkdown, flagsUnsafeContent } from "../utils/markdown";
 import {
   ATTACHMENT_MAX_COUNT, AttachmentError, imageFiles, prepareAttachment, withoutSentImages,
@@ -1033,9 +1033,6 @@ export function AgentCliWindow({
   // completes without one (and with nothing counted yet) marks the footer as
   // "this provider reports no usage" instead of a forever-zero counter.
   const turnSawUsageRef = useRef(false);
-  // Skip the conversation-reset effect on the initial mount so a restored
-  // transcript is not wiped when the window reopens.
-  const firstRun = useRef(true);
   const lastSummonVersion = useRef(summonVersion);
   // Set only when Review itself minimized a narrow in-app window. This keeps a
   // later successful panel decision distinct from an ordinary/manual minimize.
@@ -1260,25 +1257,6 @@ export function AgentCliWindow({
     usageRef.current = zero;
   }, [persistenceOwner]);
 
-  // Reset the conversation when the access key or account changes (tool scope /
-  // message format differ), but NOT on the initial restore. A running turn is
-  // retired with it: deleting the account in use selects another one, and the
-  // old stream must not refill the new history or its next request.
-  useEffect(() => {
-    if (firstRun.current) { firstRun.current = false; return; }
-    turnGenerationRef.current += 1;
-    cancelledRef.current = true;
-    abortRef.current?.abort();
-    abortRef.current = null;
-    setSending(false);
-    // A paused turn's Continue belongs to the old conversation too.
-    setPendingContinue(null);
-    restoredApprovals.current.clear();
-    setTurns([]);
-    updateLive([]);
-    resetUsage();
-  }, [accessKeyId, instanceId, resetUsage, updateLive]);
-
   // If an account is added or removed while the window is open, keep the
   // selection valid without a page reload. When the last account is removed,
   // fall back to "" so the model list and selection clear too.
@@ -1293,7 +1271,7 @@ export function AgentCliWindow({
   // must not leave a dead access key selected. Falls back to another available
   // access key, or "" if none remain, and takes the first key to arrive when none
   // was selected, the one its select then shows. The conversation-reset effect
-  // above already clears history whenever accessKeyId changes, including this
+  // below already clears history whenever accessKeyId changes, including this
   // reselect.
   useEffect(() => {
     if (!accessKeys.some((tok) => tok.id === accessKeyId)) {
@@ -1366,7 +1344,13 @@ export function AgentCliWindow({
     };
   }, [popupMount, scrollToLatest]);
 
-  const displayed = useMemo(() => [...turns.flatMap((turn) => turn.entries), ...live], [turns, live]);
+  // Numbered without the line naming the running tool: it comes and goes mid-list, and an entry whose
+  // key moved would close its opened reasoning.
+  const displayed = useMemo(() => {
+    let place = 0;
+    return [...turns.flatMap((turn) => turn.entries), ...live]
+      .map((entry) => ({ entry, key: isActivity(entry) ? ACTIVITY_ID : place++ }));
+  }, [turns, live]);
 
   // Health plan fixes decided after their turn ended, told to the agent together once no reply runs.
   const planOutcomes = useRef<{ approvalId: string; toolName: string; status: string }[]>([]);
@@ -1512,6 +1496,32 @@ export function AgentCliWindow({
       .catch(() => { if (!cancelled) setHealthModels([]); });
     return () => { cancelled = true; };
   }, [healthInstance?.id, instanceId]);
+  // Reset the conversation when the access key or account it runs on changes (tool
+  // scope / message format differ), but NOT on the initial restore. In Health mode
+  // it runs on neither the selected key nor, when Health names its own, the selected
+  // account. A running turn is retired with it: deleting the account in use selects
+  // another one, and the old stream must not refill the new history or its next request.
+  const runsOn = useRef({ accessKeyId, account: healthInstance?.id ?? instanceId, grant: health?.grantId, choice: health?.instanceId });
+  useEffect(() => {
+    const before = runsOn.current;
+    const now = { accessKeyId, account: healthInstance?.id ?? instanceId, grant: health?.grantId, choice: health?.instanceId };
+    runsOn.current = now;
+    // Entering, leaving or changing Health mode clears the chat itself, before a first turn may start.
+    if (before.grant !== now.grant || before.choice !== now.choice) return;
+    if (before.account === now.account && (now.grant || before.accessKeyId === now.accessKeyId)) return;
+    turnGenerationRef.current += 1;
+    cancelledRef.current = true;
+    abortRef.current?.abort();
+    abortRef.current = null;
+    setSending(false);
+    // A paused turn's Continue and the fixes waiting to be told belong to the old conversation too.
+    setPendingContinue(null);
+    planOutcomes.current = [];
+    restoredApprovals.current.clear();
+    setTurns([]);
+    updateLive([]);
+    resetUsage();
+  }, [accessKeyId, instanceId, healthInstance?.id, health?.grantId, health?.instanceId, resetUsage, updateLive]);
   const shownInstance = healthInstance ?? instance;
   const shownInstanceId = shownInstance?.id ?? instanceId;
   const shownKind: AgentCliProviderKind = shownInstance?.kind ?? kind;
@@ -1669,7 +1679,8 @@ export function AgentCliWindow({
   ) => {
     // Read once: a Health turn names its access and says it is one, so it never runs on a key.
     const healthNow = healthRef.current;
-    if (sending || (healthNow && healthUncheckedRef.current)) return;
+    // The ref also covers a turn that started after this render, which would otherwise run on with nothing to stop it.
+    if (sending || abortRef.current || (healthNow && healthUncheckedRef.current)) return;
     const generation = ++turnGenerationRef.current;
     followNextUpdate.current = true;
     setConnectionOpen(false);
@@ -1758,6 +1769,8 @@ export function AgentCliWindow({
       ? instances.find((item) => item.id === healthNow.instanceId) : undefined;
     const sendKind = healthAccount?.kind ?? kind;
     const sendModel = healthAccount ? healthNow?.model ?? "" : model;
+    // With no model sent the server uses the account's own, so the options are that model's.
+    const optionsModel = sendModel || healthAccount?.model || "";
     try {
       await agentCliChat(
         {
@@ -1772,7 +1785,7 @@ export function AgentCliWindow({
             : { user: text }),
           ...(images.length ? { attachments: images.map((image) => ({ mime_type: image.mimeType, data: image.data })) } : {}),
           options: buildOptions(sendKind, options, healthAccount
-            ? modelCaps(sendKind, sendModel, options.thinking, healthAccount.capabilities?.[sendModel]) : caps),
+            ? modelCaps(sendKind, optionsModel, options.thinking, healthAccount.capabilities?.[optionsModel]) : caps),
         },
         (name, payload) => {
           if (cancelledRef.current || turnGenerationRef.current !== generation) return;
@@ -1912,10 +1925,8 @@ export function AgentCliWindow({
           lastAttachmentsRef.current = [];
           if (sentImages.length) setAttachments((current) => (current.length ? current : sentImages));
         };
-        // Home Assistant going away is not the model provider failing, and the window
-        // already says so above the composer: no red line is added, and what was typed
-        // comes back so it can be sent again.
-        // A server answer carries its HTTP status; a network failure does not.
+        // Home Assistant going away is not the model provider failing: a notice says it, not a red
+        // line, and what was typed comes back so it can be sent again.
         if (err instanceof ConnectionLostError) {
           // Once anything came back the model may have acted on the message, so sending
           // it again is the reader's call and it stays out of the composer.
@@ -1924,6 +1935,12 @@ export function AgentCliWindow({
           push({ kind: "notice", message: lost });
           announceEnd(lost);
           if (!answered) restorePrompt();
+        } else if (err instanceof Error && (err as { code?: unknown }).code === "unreachable") {
+          // No answer at all. The window says Home Assistant is away only once that lasts a moment,
+          // so the reason is said here too.
+          push({ kind: "notice", message: err.message });
+          announceEnd(err.message);
+          restorePrompt();
         } else if (err instanceof Error && typeof (err as { status?: unknown }).status === "number") {
           // Phoenix answered and refused before any reply streamed (the kill switch, a key or
           // account no longer usable, an attachment over its limit): its own message says why,
@@ -1933,13 +1950,10 @@ export function AgentCliWindow({
           push({ kind: "error", code, message: err.message });
           announceFailure(serverText(code, err.message));
           restorePrompt();
-        } else if (homeAssistantReachable()) {
+        } else {
           const message = err instanceof Error ? err.message : t("agentchat.requestFailed");
           push({ kind: "error", code: "network", message });
           announceFailure(serverText("network", message));
-        } else {
-          announceEnd(t("shell.offlineBody"));
-          restorePrompt();
         }
       }
     } finally {
@@ -2015,15 +2029,19 @@ export function AgentCliWindow({
     if (checked === "failed") healthCheckFailed();
   }, [runTurn, verifyHealth, healthCheckFailed]);
 
+  // The newest prompt offered by the Health workspace; an older one still being checked is dropped.
+  const offered = useRef(0);
   // A fix the Health workspace queued itself, shown as a Follow Up's fix would be: the request as the
   // administrator's, the reply under it, and a card for each approval, with no model asked. Only an
   // approval the server says this Health access queued and that still waits is shown, since any script
   // on the page can write the hand-off. The turn's memory holds the request and the reply, so a
   // question typed next knows what was asked.
   const showReadyFix = useCallback(async (grantId: string, request: string, fix: HealthFixDetail) => {
+    const mine = offered.current;
     const ids = [...new Set((Array.isArray(fix.approvals) ? fix.approvals : []).filter((id) => typeof id === "string" && id))];
     const records = await Promise.all(ids.map((id) => api.getApproval(id).catch(() => null)));
-    if (!mounted.current) return;
+    // Left meanwhile, or a newer prompt took the chat: the fix still waits in Approvals.
+    if (!mounted.current || offered.current !== mine || healthRef.current?.grantId !== grantId) return;
     if (!ids.length && typeof fix.error === "string" && fix.error) {
       // Not queued: the request, and why, where its card would have been. An error line, never a reply.
       setTurns((prev) => [...prev, {
@@ -2064,7 +2082,8 @@ export function AgentCliWindow({
       const id = queued?.outcome === "pending_approval" ? queued.approval_id : null;
       if (!id || shown.has(id) || !mounted.current) return;
       const record = await api.getApproval(id).catch(() => null);
-      if (!record || record.status !== "pending" || record.access_key_id !== grantId || !mounted.current) return;
+      if (!record || record.status !== "pending" || record.access_key_id !== grantId || !mounted.current
+          || healthRef.current?.grantId !== grantId) return;
       const text = t("agentchat.restartOffer");
       setTurns((prev) => (prev.some((turn) => turn.entries.some((e) => e.kind === "approval" && e.approvalId === id)) ? prev : [...prev, {
         entries: [{ kind: "assistant", text, thinking: "", ts: Date.now() },
@@ -2075,8 +2094,6 @@ export function AgentCliWindow({
     })();
   }, [turns, announce]);
 
-  // The newest prompt offered by the Health workspace; an older one still being checked is dropped.
-  const offered = useRef(0);
   // Counts the times Health access was reported ended, so an answer sent before one is dropped.
   const accessEnds = useRef(0);
   const runOffered = useCallback(async (detail: HealthPromptDetail) => {
@@ -2319,8 +2336,9 @@ export function AgentCliWindow({
         const restarting = t("agentchat.restarting");
         updateApprovalEntry(approvalId, (e) => (e.status === marker ? { ...e, status: restarting } : e));
         void (async () => {
-          for (let attempt = 0; attempt < RESTART_POLL_ATTEMPTS && mounted.current; attempt += 1) {
+          for (let attempt = 0; attempt < RESTART_POLL_ATTEMPTS; attempt += 1) {
             await new Promise((resolve) => setTimeout(resolve, RESTART_POLL_MS));
+            if (!mounted.current) return;
             const record = await api.getApproval(approvalId).catch(() => null);
             // Home Assistant may answer before it has settled the approval it was restarting for.
             if (!record || record.status === "pending") continue;
@@ -2343,22 +2361,30 @@ export function AgentCliWindow({
   // runs, and only in a conversation the server has confirmed.
   useEffect(() => {
     if (sending || healthUnchecked || !planOutcomes.current.length) return undefined;
+    let stopped = false;
+    const later = () => setPlanOutcomeNonce((n) => n + 1);
     // A moment's wait gathers the fixes decided together, such as a whole plan rejected at once.
     const timer = setTimeout(() => { void (async () => {
-      if (healthBusy.current) return;
-      const outcomes = planOutcomes.current.splice(0);
-      if (!outcomes.length || !healthRef.current) return;
+      if (healthBusy.current) { later(); return; }
+      // They stay listed until a turn takes them: a message sent while they are read goes first, and
+      // clearing the chat replaces the list.
+      const waiting = planOutcomes.current;
+      if (!healthRef.current) { planOutcomes.current = []; return; }
+      const outcomes = [...waiting];
+      if (!outcomes.length) return;
       // The agent hears each fix's outcome in the words a turn that waited would have got as the tool's
       // result (the server's agent_outcome: an approval's result, or a rejection with its reason), so it
       // answers as it would after any decision. Its cards already show the outcome: no bubble is added.
       const lines = await Promise.all(outcomes.map((item) => Promise.resolve().then(() => api.getApproval(item.approvalId))
         .then((record) => `- ${approvalListTitle(record.diff) || item.toolName} (${item.toolName}): ${record.agent_outcome || item.status}`)
         .catch(() => `- ${item.toolName}: ${item.status}`)));
-      if (healthBusy.current || !healthRef.current) return;
-      void runTurn("note", `${PLAN_OUTCOME_INTRO}\n${lines.join("\n")}`);
+      if (stopped || planOutcomes.current !== waiting || abortRef.current) return;
+      if (healthBusy.current) { later(); return; }
+      planOutcomes.current = [];
+      void runTurnRef.current("note", `${PLAN_OUTCOME_INTRO}\n${lines.join("\n")}`);
     })(); }, PLAN_OUTCOME_GATHER_MS);
-    return () => clearTimeout(timer);
-  }, [sending, healthUnchecked, planOutcomeNonce, runTurn]);
+    return () => { stopped = true; clearTimeout(timer); };
+  }, [sending, healthUnchecked, planOutcomeNonce]);
   // Home Assistant restarting cancels the approvals it was still holding, so a
   // card left offering Approve and Reject is stale. When it answers again, every
   // unresolved card is verified the same way a restored one is.
@@ -2423,8 +2449,12 @@ export function AgentCliWindow({
               reason: record.closure_reason || undefined };
           });
           if (!pending) restoredApprovals.current.delete(id);
-        } catch {
-          // Keep unverified cards inert and retry transient failures.
+        } catch (err) {
+          // Keep unverified cards inert and retry transient failures. A request the server no longer
+          // holds was settled long ago, and asking again never answers.
+          if (disposed || (err as { status?: unknown } | null)?.status !== 404) return;
+          updateApprovalEntry(id, (entry) => ({ ...entry, checking: false, status: "resolved" }));
+          restoredApprovals.current.delete(id);
         }
       }));
       if (!disposed && restoredApprovals.current.size) timer = setTimeout(() => { void refresh(); }, 2000);
@@ -2447,7 +2477,7 @@ export function AgentCliWindow({
       notePlanOutcome(approvalId, status);
       // Unconditional for a matching id, exactly like the SSE handler: an
       // approval resolves once, so the server's status is authoritative.
-      updateApprovalEntry(approvalId, (e) => ({ ...e, status: status || "resolved" }));
+      updateApprovalEntry(approvalId, (e) => ({ ...e, checking: false, status: status || "resolved" }));
     },
     onClaimChanged: (approvalId, claimed) => {
       // Claimed: show it as being approved and take the buttons away. Released:
@@ -2464,9 +2494,27 @@ export function AgentCliWindow({
     },
   }), [notePlanOutcome, updateApprovalEntry]);
 
+  // Follow the pointer until it is released or the browser takes it over, or the window closes.
+  const stopFollowing = useRef<(() => void) | null>(null);
+  useEffect(() => () => stopFollowing.current?.(), []);
+  const followPointer = useCallback((move: (ev: PointerEvent) => void, settled: () => void) => {
+    stopFollowing.current?.();
+    const stop = () => {
+      stopFollowing.current = null;
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    const up = () => { stop(); settled(); };
+    stopFollowing.current = stop;
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  }, []);
+
   // --- drag ---
   const startDrag = useCallback((e: React.PointerEvent, phoneCircle = false) => {
-    if (maximized || poppedOut || docked) return;  // full screen, popup or docked: nothing to drag
+    if (maximized || poppedOut || docked || e.button > 0) return;  // full screen, popup or docked: nothing to drag
     if (!phoneCircle && (e.target as HTMLElement).closest("button, select")) return;
     e.preventDefault();
     circleDragged.current = false;
@@ -2498,10 +2546,7 @@ export function AgentCliWindow({
       };
       setActive(latest);
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
+    followPointer(move, () => {
       // Snap to a nearby edge or corner on release: each axis independently snaps
       // to its margin when the window's edge is within SNAP of the viewport edge,
       // so dragging into a corner clicks neatly into it. Skipped while minimized
@@ -2525,14 +2570,12 @@ export function AgentCliWindow({
       } else {
         patchDurable({ [persistKey]: final }, persistenceOwner);
       }
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-  }, [maximized, poppedOut, docked, minimized, pillPos, pos, size, persistenceOwner]);
+    });
+  }, [maximized, poppedOut, docked, minimized, pillPos, pos, size, persistenceOwner, followPointer]);
 
   // --- resize ---
   const startResize = useCallback((dir: string) => (e: React.PointerEvent) => {
+    if (e.button > 0) return;
     e.preventDefault();
     e.stopPropagation();
     const startX = e.clientX, startY = e.clientY;
@@ -2549,14 +2592,8 @@ export function AgentCliWindow({
       setSize(latestSize);
       setPos(latestPos);
     };
-    const up = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      patchDurable({ size: latestSize, pos: latestPos }, persistenceOwner);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-  }, [size, pos, persistenceOwner]);
+    followPointer(move, () => patchDurable({ size: latestSize, pos: latestPos }, persistenceOwner));
+  }, [size, pos, persistenceOwner, followPointer]);
 
   // Mode transitions. The pill and the restored window each remember their own
   // position, so each transition seeds or clamps only the geometry it enters.
@@ -2930,8 +2967,8 @@ export function AgentCliWindow({
             {noInstances && (
               <div className="agentcli-empty">{t("agentchat.noProvider")}</div>
             )}
-            {displayed.map((e, i) => (
-              <ChatItem key={i} entry={e} verbose={options.verbose} showTs={showTimestamps} away={away} presentation={presentation}
+            {displayed.map(({ entry, key }) => (
+              <ChatItem key={key} entry={entry} verbose={options.verbose} showTs={showTimestamps} away={away} presentation={presentation}
                         onResolve={resolveApproval} onReview={reviewFromItem}
                       />
             ))}

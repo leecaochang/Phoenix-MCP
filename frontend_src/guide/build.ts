@@ -8,8 +8,8 @@
 
 import { existsSync, readdirSync, readFileSync } from "fs";
 import { resolve } from "path";
-import { GUIDE_FORMAT, compileGuide, translationProblems, type GuideBundle } from "./compile";
-import { DETAIL_LABELS, REFERENCE_FILE, guideSources, referenceText, shipReference, toolTextBlocks, type ReferenceData } from "./reference";
+import { GUIDE_FORMAT, compileGuide, translationProblems, type GuideBundle } from "./compile.ts";
+import { DETAIL_LABELS, REFERENCE_FILE, guideSources, referenceText, shipReference, toolTextBlocks, type ReferenceData } from "./reference.ts";
 
 export interface GuideBuild {
   /** Each language's bundle as compiled, reference pages in full, English first. */

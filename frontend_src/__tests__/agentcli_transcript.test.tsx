@@ -19,7 +19,7 @@ vi.mock("../utils/markdown", async (importOriginal) => {
 });
 
 import { AgentCliWindow } from "../components/AgentCliWindow";
-import { __reloadFromStorage, __resetAgentCliState, getSessionTurns, getSessionUsage, setSessionTurns } from "../utils/agentcli_state";
+import { __reloadFromStorage, __resetAgentCliState, getDurable, getSessionTurns, getSessionUsage, patchDurable, setSessionTurns } from "../utils/agentcli_state";
 import type { AccessKeyRecord, AgentCliInstance } from "../types";
 
 const KEYS = [{ id: "k1", name: "one" }] as AccessKeyRecord[];
@@ -99,6 +99,24 @@ describe("what redraws", () => {
     const transcript = document.querySelector(".agentcli-body") as HTMLElement;
     expect(await within(transcript).findByText("first second")).toBeTruthy();
     expect(screen.getAllByRole("status").some((region) => region.textContent === "first second")).toBe(true);
+  });
+});
+
+describe("opened reasoning", () => {
+  it("stays open when the line naming the running tool above it goes", async () => {
+    patchDurable({ options: { ...getDurable().options, verbose: true } });
+    await send(await openWindow());
+    await act(async () => {
+      emit("tool_call", { id: "1", name: "get_states", arguments: {} });
+      emit("thinking_delta", { text: "Two lights are on." });
+    });
+    const reasoning = document.querySelector<HTMLDetailsElement>("details.agentcli-thinking")!;
+    reasoning.open = true;
+    await act(async () => { emit("tool_call", { id: "2", name: "get_states", arguments: {} }); });
+    expect(document.querySelector("details.agentcli-thinking")).toBe(reasoning);
+    await act(async () => { finish(); });
+    expect(document.querySelector("details.agentcli-thinking")).toBe(reasoning);
+    expect(reasoning.open).toBe(true);
   });
 });
 

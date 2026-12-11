@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { AgentCliWindow, memoryMessages, memoryStart, type Turn } from "../components/AgentCliWindow";
 import { agentCliChat, setHass } from "../api";
-import { ConnectionLostError, homeAssistantReachable, __resetConnectionState } from "../utils/connection";
+import { ConnectionLostError, homeAssistantReachable, __resetConnectionState, __setAwayGrace } from "../utils/connection";
 import { __resetAgentCliState, setSessionTurns } from "../utils/agentcli_state";
 import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
 
@@ -28,6 +28,7 @@ function droppingStream(...frames: Uint8Array[]): Response {
 
 const INSTANCES = [{ id: "i", kind: "claude", name: "A", model: "m" }] as never;
 const KEYS = [{ id: "k", name: "k" }] as never;
+const UNREACHED = en.panel.common.serverUnreachable;
 
 function serve(chat: () => Response) {
   setHass({
@@ -82,6 +83,17 @@ describe("a stream dropped mid-turn", () => {
     expect(homeAssistantReachable()).toBe(true);
   });
 
+  it("lets go of a reply nothing reads any more, so the turn does not run on", async () => {
+    const cancelled = vi.fn();
+    setHass({ user: { id: "test-admin" }, fetchWithAuth: async () => new Response(new ReadableStream({
+      start(controller) { controller.enqueue(frame("ready", {})); },
+      cancel: cancelled,
+    }), { status: 200 }) });
+    await expect(agentCliChat({ access_key_id: "k", instance_id: "i", messages: [] }, () => { throw new RangeError("handler"); }))
+      .rejects.toBeInstanceOf(RangeError);
+    expect(cancelled).toHaveBeenCalled();
+  });
+
   it("says the connection went, keeps the provider out of it, and gives the text back", async () => {
     serve(() => droppingStream(frame("ready", {})));
     const box = await sendInWindow("restart home assistant");
@@ -98,6 +110,26 @@ describe("a stream dropped mid-turn", () => {
     expect(screen.getByText("The connection to Home Assistant dropped before this reply finished.", { selector: ".agentcli-notice" })).toBeTruthy();
     expect(box.value).toBe("");
   });
+});
+
+describe("a message Home Assistant never answered", () => {
+  const offline = () => { throw new TypeError("Failed to fetch"); };
+  const proxyPage = () => new Response("<html>Bad Gateway</html>", { status: 502 });
+
+  it.each([["no connection", offline], ["a proxy answering for it", proxyPage]])(
+    "comes back to the composer with the reason, through %s, before the panel counts it as away", async (_name, chat) => {
+      // As in a browser: a failure counts as Home Assistant being away only after a moment.
+      __setAwayGrace();
+      let sent = 0;
+      serve(() => { sent += 1; return chat(); });
+      const box = await sendInWindow("turn off the lights");
+      expect(homeAssistantReachable()).toBe(true);
+      expect(box.value).toBe("turn off the lights");
+      expect(screen.getByText(UNREACHED, { selector: ".agentcli-notice" })).toBeTruthy();
+      expect(document.querySelector(".agentcli-error")).toBeNull();
+      // Sending it again is the reader's choice.
+      expect(sent).toBe(1);
+    });
 });
 
 describe("a request the server refuses", () => {
@@ -303,7 +335,7 @@ describe("what a screen reader hears when a turn ends early", () => {
       },
     });
     await sendInWindow("x");
-    expect(announced()).toBe(en.panel.shell.offlineBody);
+    expect(announced()).toBe(UNREACHED);
   });
 
   it("says a streamed error, not the earlier text of that turn", async () => {

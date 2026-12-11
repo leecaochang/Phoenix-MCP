@@ -564,10 +564,15 @@ def normalize_tool_args(tool: str, args: dict[str, Any]) -> tuple[dict[str, Any]
                 return out, 'scope kind home takes id "all": it covers every holder in the home.'
             out["home"] = True
             return out, None
+        if isinstance(scope, dict) and scope.get("kind") == "dashboard":
+            if not isinstance(scope_id, str) or not scope_id.strip():
+                return out, 'scope kind dashboard takes one URL path as its id; the default dashboard is "lovelace".'
+            out["dashboard"] = scope_id.strip()
+            return out, None
         if (not isinstance(scope, dict) or scope.get("kind") not in {"entity", "device", "integration", "area", "label"}
                 or not (isinstance(scope_id, str) or (isinstance(scope_id, list) and scope_id
                                                       and all(isinstance(item, str) for item in scope_id)))):
-            return out, "scope must contain a supported kind and an id (a string, or a list of strings), or be {\"kind\":\"home\",\"id\":\"all\"}."
+            return out, "scope must contain a supported kind and an id (a string, or a list of strings), or be {\"kind\":\"dashboard\",\"id\":\"<url_path>\"} or {\"kind\":\"home\",\"id\":\"all\"}."
         out[f"{scope['kind']}_id" if scope["kind"] in {"entity", "device"} else scope["kind"]] = scope["id"]
     elif tool == "get_logbook":
         target = out.pop("target", None)

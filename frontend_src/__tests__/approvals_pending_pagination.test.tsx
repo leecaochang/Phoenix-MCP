@@ -154,10 +154,47 @@ describe("Approvals pending pagination", () => {
     const { update, findByText, findByRole } = renderApprovals({ refreshSignal: 0 });
     fireEvent.click(await findByText("Front door notify"));
     await findByRole("button", { name: "Reject" });
-    vi.mocked(api.getApproval).mockRejectedValue(new Error("Not found"));
+    vi.mocked(api.getApproval).mockRejectedValue(Object.assign(new Error("Not found"), { status: 404 }));
     vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [], total: 0, limit: 50, offset: 0 });
     update({ refreshSignal: 1 });
     expect(await findByText("Select a request to review.")).toBeTruthy();
+  });
+
+  it("keeps the request in Review while Home Assistant cannot answer, and asks again", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [record({ id: "appr_1", diff: { summary: "Front door notify" } })], total: 1, limit: 50, offset: 0 });
+      const { update, findByText, findByRole } = renderApprovals({ refreshSignal: 0 });
+      fireEvent.click(await findByText("Front door notify"));
+      await findByRole("button", { name: "Reject" });
+      vi.mocked(api.getApproval).mockRejectedValueOnce(Object.assign(new Error("Unavailable"), { status: 503 }))
+        .mockResolvedValue(record({ id: "appr_1", status: "rejected", closure_reason: "not now", resolved_at: "2026-01-01T00:05:00Z" }));
+      update({ refreshSignal: 1 });
+      await waitFor(() => expect(api.getApproval).toHaveBeenCalledTimes(1));
+      await act(async () => {});
+      expect(within(reviewWindow()).getByRole("button", { name: "Reject" })).toBeTruthy();
+      await act(async () => { await vi.advanceTimersByTimeAsync(3_100); });
+      expect(within(reviewWindow()).getByText(/not now/)).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps the load error until a background update succeeds", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      vi.mocked(api.listApprovals).mockRejectedValue(new Error("Server error"));
+      const { findByText, queryByText } = renderApprovals();
+      await findByText("Server error");
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_100); });
+      expect(api.listApprovals).toHaveBeenCalledTimes(2);
+      expect(queryByText("Server error")).toBeTruthy();
+      vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [], total: 0, limit: 50, offset: 0 });
+      await act(async () => { await vi.advanceTimersByTimeAsync(10_100); });
+      expect(queryByText("Server error")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

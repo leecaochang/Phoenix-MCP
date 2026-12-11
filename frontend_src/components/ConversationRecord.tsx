@@ -161,22 +161,28 @@ export function TextEvidence({ value, code = false, inFold = false }: { value: u
     </CopyBox>)}</div>;
 }
 
-const OPERATION_KEYS: Record<string, string> = {
+export const OPERATION_KEYS: Record<string, string> = {
   get_state: "conversations.operation.state",
-  get_states: "conversations.operation.state",
   call_service: "conversations.operation.action",
   get_automation: "conversations.operation.read",
   get_script: "conversations.operation.read",
-  get_dashboard: "conversations.operation.read",
+  get_dashboard_config: "conversations.operation.read",
   create_automation: "conversations.operation.write",
-  update_automation: "conversations.operation.write",
+  edit_automation: "conversations.operation.write",
   delete_automation: "conversations.operation.write",
   create_script: "conversations.operation.write",
-  update_script: "conversations.operation.write",
-  update_dashboard: "conversations.operation.write",
+  edit_script: "conversations.operation.write",
+  delete_script: "conversations.operation.write",
+  create_dashboard: "conversations.operation.write",
+  edit_dashboard: "conversations.operation.write",
+  delete_dashboard: "conversations.operation.write",
+  set_dashboard_config: "conversations.operation.write",
+  patch_dashboard: "conversations.operation.write",
+  add_dashboard_card: "conversations.operation.write",
+  edit_dashboard_card: "conversations.operation.write",
+  delete_dashboard_card: "conversations.operation.write",
   search_entities: "conversations.operation.search",
-  list_entities: "conversations.operation.search",
-  delegate: "conversations.operation.delegate",
+  home_request: "conversations.operation.delegate",
 };
 
 export type Signal = "neutral" | "success" | "warning" | "error";

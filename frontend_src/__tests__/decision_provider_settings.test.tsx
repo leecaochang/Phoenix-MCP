@@ -16,6 +16,7 @@ vi.mock("../api", () => ({ api: {
   setDecisionThreshold: mocks.threshold,
 } }));
 import { DecisionProviderSettings } from "../components/DecisionProviderSettings";
+import { WorkspaceVisibleContext } from "../shell/visibility";
 const types = [
   { kind: "typesafe", label: "TypeSafe / JEV", fields: [{ id: "api_key", type: "secret", label_key: "settings.agentcliApiKey", required: true }] },
 ];
@@ -558,4 +559,47 @@ it("names a local server's account Local, in the panel's language, with its mode
   fireEvent.click(await screen.findByRole("button", { name: t("settings.accountChangeModel") }));
   const picker = await screen.findByLabelText(t("routing.accountModel", { name: t("routing.localAccount") }));
   await waitFor(() => expect(within(picker).getAllByRole("option").map(option => option.textContent)).toEqual(["clef-flash", "clef"]));
+});
+
+/** The window in one workspace, on screen or hidden behind another. */
+const copy = (visible: boolean, props: Parameters<typeof DecisionProviderSettings>[0]) =>
+  <WorkspaceVisibleContext.Provider value={visible}><DecisionProviderSettings {...props} /></WorkspaceVisibleContext.Provider>;
+
+it("leaves a default another workspace's copy stored alone, and reads the accounts again once shown", async () => {
+  const change = vi.fn();
+  const stored = (id: string) => ({ ...settings, decision_provider_id: id, decision_provider_default_id: id });
+  mocks.list.mockResolvedValue({ instances: [two[0]], provider_types: types });
+  const view = render(copy(true, { settings: stored("a"), onChange: change, saving: false }));
+  await screen.findByRole("radio", { name: /\(a\)/ });
+  view.rerender(copy(false, { settings: stored("a"), onChange: change, saving: false }));
+  // The copy on screen adds an account, which becomes the default.
+  mocks.list.mockResolvedValue({ instances: two, provider_types: types });
+  await act(async () => view.rerender(copy(false, { settings: stored("b"), onChange: change, saving: false })));
+  expect(change).not.toHaveBeenCalled();
+  expect(mocks.list).toHaveBeenCalledTimes(1);
+  view.rerender(copy(true, { settings: stored("b"), onChange: change, saving: false }));
+  expect(await screen.findByRole("radio", { name: /\(b\)/ })).toBeChecked();
+  expect(change).not.toHaveBeenCalled();
+});
+
+it("reads the accounts again before choosing a default when the stored one is not in its list", async () => {
+  const change = vi.fn();
+  mocks.list.mockResolvedValueOnce({ instances: two, provider_types: types }).mockResolvedValue({ instances: [two[1]], provider_types: types });
+  const view = render(copy(true, { settings: { ...settings, decision_provider_default_id: "a" }, onChange: change, saving: false }));
+  await screen.findByRole("radio", { name: /\(a\)/ });
+  // Account a was removed in another tab, which cleared the default with it.
+  view.rerender(copy(true, { settings, onChange: change, saving: false }));
+  await waitFor(() => expect(change).toHaveBeenCalled());
+  expect(change).toHaveBeenCalledExactlyOnceWith("decision_provider_default_id", "b");
+});
+
+it("does not send a default again after the server refuses it", async () => {
+  const change = vi.fn();
+  mocks.list.mockResolvedValue({ instances: two, provider_types: types });
+  const view = render(copy(true, { settings, onChange: change, saving: false }));
+  await waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith("decision_provider_default_id", "a"));
+  for (const saving of [true, false, true, false]) {
+    await act(async () => view.rerender(copy(true, { settings, onChange: change, saving })));
+  }
+  expect(change).toHaveBeenCalledTimes(1);
 });

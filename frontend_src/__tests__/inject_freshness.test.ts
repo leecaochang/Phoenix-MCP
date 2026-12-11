@@ -7,6 +7,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { BTN_CLASS } from "../inject/dom";
 import type { RuleMode, RuleTable } from "../types";
+import { announceRulesChanged } from "../utils/guardrails";
 
 const stored = vi.hoisted(() => ({
   rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} } as RuleTable,
@@ -110,9 +111,23 @@ it("repaints the button when its window saves a rule", async () => {
   row.querySelector<HTMLButtonElement>(`.${BTN_CLASS}`)!.click();
   await vi.advanceTimersByTimeAsync(200);
   setRule("entities", "light.saved", "read_only");
-  modal()!.dispatchEvent(new CustomEvent("phx-rule-saved", { bubbles: true, composed: true }));
+  const before = stored.reads;
+  announceRulesChanged("popover");
   await vi.advanceTimersByTimeAsync(200);
   expect(state(row)).toBe("read_only");
+  // One change, one read.
+  expect(stored.reads).toBe(before + 1);
+});
+
+it("gives a row back its full width when Home Assistant reuses it for something that is not an entity", async () => {
+  const row = entityRow("light.a");
+  await boot();
+  const cell = row.querySelector('[role="cell"]')!;
+  expect(cell.hasAttribute("data-phx-widen")).toBe(true);
+  Object.assign(row, { rowId: "group header" });
+  await vi.advanceTimersByTimeAsync(2500);
+  expect(row.querySelector(`.${BTN_CLASS}`)).toBeNull();
+  expect(cell.hasAttribute("data-phx-widen")).toBe(false);
 });
 
 it("opens a detail page's window on its own level and key, read again before opening", async () => {

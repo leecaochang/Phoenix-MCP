@@ -2226,7 +2226,12 @@
       "todoRemovalWarning": "할 일 항목 제거는 영구적입니다. Phoenix는 사본을 보관하지 않으므로 복원할 수 없습니다.",
       "todoStatusCompleted": "완료됨",
       "todoStatusNeedsAction": "완료되지 않음",
-      "reviewedActions": "다음을 추가하므로 검토가 필요합니다: {actions}",
+      "reviewedActions": "다음을 추가하거나 변경하므로 검토가 필요합니다: {actions}",
+      "previewCardsAria": "변경된 카드",
+      "previewNotDrawn": {
+        "one": "미리 보기에 변경 {count}개가 표시되지 않습니다. 차이에서 확인할 수 있습니다.",
+        "other": "미리 보기에 변경 {count}개가 표시되지 않습니다. 차이에서 확인할 수 있습니다."
+      },
       "scopeAllHelp": "대기 중인 요청과 Phoenix가 아직 보관 중인 결정된 요청입니다.",
       "scopeApprovedHelp": "승인한 요청입니다.",
       "scopeRejectedHelp": "거부한 요청입니다.",
@@ -3186,6 +3191,7 @@
       "diffPreview": "줄 단위 비교와 이 변경의 시각적 미리 보기 사이를 전환합니다.",
       "previewSide": "미리 보기를 변경 전 또는 변경 후의 모습으로 표시합니다.",
       "previewView": "이 대시보드 보기를 미리 보기에 표시합니다.",
+      "previewCard": "이 카드를 미리 보기에 표시합니다.",
       "copyCardErrors": "카드 오류를 에이전트에 붙여 넣을 수 있게 복사합니다.",
       "changesType": "한 유형의 항목 변경만 표시합니다. 바꾸면 비교에 열린 변경이 해제됩니다.",
       "changesAction": "한 가지 작업의 변경만 표시합니다. 바꾸면 비교에 열린 변경이 해제됩니다.",

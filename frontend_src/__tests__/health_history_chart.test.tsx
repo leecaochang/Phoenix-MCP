@@ -1,9 +1,18 @@
 /**
- * The history charts' value axis and durations: every value sits inside the axis, however far it
+ * The charts' table view and bad timestamps, and the history charts' value axis and durations: every value sits inside the axis, however far it
  * lies from the physical limits drawn beside it, and a duration reads in minutes, hours or days.
  */
-import { afterEach, describe, expect, it } from "vitest";
-import { render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render } from "@testing-library/react";
+
+// The rows each drawing of the table view was given, and how many cells were written for them.
+const grid = vi.hoisted(() => ({ drawn: [] as unknown[], cells: 0 }));
+vi.mock("../components/EvidenceGrid", () => ({
+  sortedBy: (value: unknown, sort: unknown) => { grid.cells += 1; return { value, sort }; },
+  EvidenceGrid: ({ rows }: { rows: unknown[] }) => { grid.drawn.push(rows); return <div>{rows.length}</div>; },
+}));
+
+import { HealthChart } from "../components/HealthChart";
 import { durationText, HealthHistoryChart, ticks } from "../components/HealthHistoryChart";
 import { localeCount, setFormatLocale } from "../i18n/format";
 import { primeTranslations } from "../i18n";
@@ -73,5 +82,62 @@ describe("the summary's sentences", () => {
 describe("counts in running text", () => {
   it.each([[0, "zero"], [1, "one"], [9, "nine"], [10, "10"], [34, "34"], [2.5, "2.5"]])("%d reads as %s in English", (value, text) => {
     expect(localeCount(value)).toBe(text);
+  });
+});
+
+describe("the table view", () => {
+  beforeEach(() => { grid.drawn = []; grid.cells = 0; });
+  const day = (n: number) => `2026-11-${20 + n}T00:00:00+00:00`;
+  const CHARTS: [string, typeof HealthHistoryChart, HealthSeries][] = [
+    ["battery", HealthChart, { ref: "b", kind: "battery", projection: [],
+      points: [0, 1, 2].map((n) => ({ t: day(n), mean: 90 - n, min: 80, max: 95 })) }],
+    ["reading", HealthHistoryChart, { ref: "r", kind: "reading", projection: [],
+      points: [0, 1, 2].map((n) => ({ t: day(n), value: n })) }],
+    ["availability", HealthHistoryChart, { ref: "a", kind: "availability", projection: [], points: [],
+      start: day(0), end: day(2), spells: [{ start: day(0), end: "2026-11-20T01:00:00+00:00" }] }],
+    ["rate", HealthHistoryChart, { ref: "q", kind: "rate", projection: [],
+      points: [0, 1, 2].map((n) => ({ t: day(n), count: n })) }],
+  ];
+
+  it.each(CHARTS)("of a %s chart is written once when opened, not as the crosshair moves", (_name, Chart, series) => {
+    const view = render(<Chart series={series} />);
+    const plot = view.container.querySelector("svg[aria-keyshortcuts]")!;
+    fireEvent.keyDown(plot, { key: "ArrowLeft" });
+    expect(view.container.querySelector(".phx-chart-crosshair")).not.toBeNull();
+    expect(grid.cells).toBe(0);
+    fireEvent.click(view.container.querySelector(".phx-health-chart-toggle")!);
+    const rows = grid.drawn[0];
+    fireEvent.keyDown(plot, { key: "ArrowRight" });
+    fireEvent.blur(plot);
+    expect(view.container.querySelector(".phx-chart-crosshair")).toBeNull();
+    expect(grid.drawn.every((drawn) => drawn === rows)).toBe(true);
+    // Another series writes its own.
+    view.rerender(<Chart series={{ ...series }} />);
+    expect(grid.drawn[grid.drawn.length - 1]).not.toBe(rows);
+  });
+});
+
+describe("the battery chart", () => {
+  const battery = (end: string): HealthSeries => ({ ref: "b", kind: "battery", empty_level: 10,
+    points: [{ t: "2026-12-01T00:00:00Z", mean: 90, min: 88, max: 92 }, { t: "2026-12-10T00:00:00Z", mean: 60, min: 58, max: 62 }],
+    projection: [{ t: "2026-12-10T00:00:00Z", level: 60 }, { t: end, level: 0 }] });
+
+  it("draws the readings without the projection when its end is no date", () => {
+    const { container } = render(<HealthChart series={battery("not-a-timestamp")} />);
+    expect(container.querySelector(".phx-chart-line")).not.toBeNull();
+    expect(container.querySelector(".phx-chart-projection")).toBeNull();
+    expect(render(<HealthChart series={battery("2026-12-20T00:00:00Z")} />).container.querySelector(".phx-chart-projection")).not.toBeNull();
+  });
+
+  it("picks no point while the plot has no width, and the nearest one once it has", () => {
+    const { container } = render(<HealthChart series={battery("2026-12-20T00:00:00Z")} />);
+    const plot = container.querySelector<SVGSVGElement>("svg[aria-keyshortcuts]")!;
+    const box = vi.spyOn(plot, "getBoundingClientRect");
+    box.mockReturnValue({ left: 0, top: 0, width: 0, height: 0 } as DOMRect);
+    fireEvent.mouseMove(plot, { clientX: 5 });
+    expect(container.querySelector(".phx-chart-crosshair")).toBeNull();
+    box.mockReturnValue({ left: 0, top: 0, width: 560, height: 200 } as DOMRect);
+    fireEvent.mouseMove(plot, { clientX: 45 });
+    expect(container.querySelector(".phx-chart-crosshair")).not.toBeNull();
   });
 });

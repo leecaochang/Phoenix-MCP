@@ -38,6 +38,25 @@ describe("the connection watcher", () => {
     stop();
   });
 
+  it("hears a reply that reached another of the page's bundles while it waits", async () => {
+    vi.resetModules();
+    const other = await import("../utils/connection");
+    vi.useFakeTimers();
+    __setAwayGrace();
+    const seen: boolean[] = [];
+    const stop = onConnectionChange((up) => seen.push(up));
+    noteConnection(false);
+    vi.advanceTimersByTime(300);
+    other.noteConnection(true);
+    vi.advanceTimersByTime(2000);
+    expect(seen).toEqual([]);
+    // A reply from before the failure says nothing about it.
+    noteConnection(false);
+    vi.advanceTimersByTime(800);
+    expect(seen).toEqual([false]);
+    stop();
+  });
+
   it("does not count requests the browser cancels while the page reloads or closes", () => {
     vi.useFakeTimers();
     __setAwayGrace();

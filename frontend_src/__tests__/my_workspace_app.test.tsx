@@ -408,6 +408,13 @@ describe("Agent Chat in My Workspace", () => {
     const slot = setDock.mock.lastCall![0].slot as HTMLElement;
     expect(slot.closest('[data-phx-window="agentChat"]')).toBeTruthy();
 
+    // A bridge installed again, as after an update, is told the slot too.
+    const replacement = vi.fn();
+    (window as unknown as { __phxAgentChat: Record<string, unknown> }).__phxAgentChat.setDock = replacement;
+    act(() => { window.dispatchEvent(new CustomEvent("phx-agentchat-ready")); });
+    expect(replacement).toHaveBeenLastCalledWith(expect.objectContaining({ docked: true, slot }));
+    (window as unknown as { __phxAgentChat: Record<string, unknown> }).__phxAgentChat.setDock = setDock;
+
     act(() => { toolbarButton(el, "Logs").click(); });
     await waitFor(() => expect(setDock).toHaveBeenLastCalledWith(expect.objectContaining({ docked: true, slot: null })));
 

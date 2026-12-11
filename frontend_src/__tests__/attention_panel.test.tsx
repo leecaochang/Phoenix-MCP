@@ -150,3 +150,22 @@ it("preserves escaped request metadata", async () => {
   expect(await view.findByText(/<script>unsafe<\/script>/)).toBeVisible();
   expect(view.container.querySelector("script")).toBeNull();
 });
+
+it("asks for nothing while the page is hidden, and again once it is shown", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+  try {
+    render(<AttentionPanel />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_100); });
+    expect(api.listAttention).toHaveBeenCalledTimes(2);
+    hidden.mockReturnValue(true);
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+    expect(api.listAttention).toHaveBeenCalledTimes(2);
+    hidden.mockReturnValue(false);
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(api.listAttention).toHaveBeenCalledTimes(3);
+  } finally {
+    hidden.mockRestore();
+    vi.useRealTimers();
+  }
+});

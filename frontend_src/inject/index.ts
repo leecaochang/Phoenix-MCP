@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * In-context guardrail buttons.
  *
@@ -49,6 +48,8 @@ const timeouts = new Set<number>();
 const intervals = new Set<number>();
 const listeners: Array<{ type: string; handler: EventListener }> = [];
 let disposed = false;
+/** Between start() for an administrator and dispose(): an answer arriving outside it paints nothing. */
+let running = false;
 let identityGeneration = 0;
 let debounceTimer: number | undefined;
 
@@ -69,7 +70,6 @@ function trackedInterval(fn: () => void, delay: number): number {
 
 function log(...args: unknown[]): void {
   // Quiet by default; visible with verbose console logging.
-  // eslint-disable-next-line no-console
   console.debug(LOG, ...args);
 }
 
@@ -83,7 +83,6 @@ const DEBUG: boolean = (() => {
   }
 })();
 function dbg(...args: unknown[]): void {
-  // eslint-disable-next-line no-console
   if (DEBUG) console.info(LOG, ...args);
 }
 
@@ -196,7 +195,10 @@ function decorateRow(row: HTMLElement): void {
   for (const button of row.querySelectorAll<HTMLButtonElement>(`.${BTN_CLASS}`)) {
     if (button.dataset.phxKey !== entityId) button.remove();
   }
-  if (!entityId) return;
+  if (!entityId) {
+    for (const cell of row.querySelectorAll("[data-phx-widen]")) cell.removeAttribute("data-phx-widen");
+    return;
+  }
   const buttons = row.querySelectorAll<HTMLButtonElement>(`.${BTN_CLASS}`);
   if (buttons.length) {
     if (buttons.length > 1) dbg("DUPLICATE buttons", entityId, "count=", buttons.length);
@@ -234,6 +236,7 @@ function ensureColumnWidth(sr: ShadowRoot): void {
 // an else-branch, so a new surface can never silently claim the wrong scope by
 // falling through to another scope's scanner.
 function scan(): void {
+  if (!running) return;
   releaseDetachedRoots();
   // Each scope's list is read once, by the first page that can show its buttons: most pages cannot.
   // Nothing paints until it arrives, so a target with a guardrail does not start with the empty look.
@@ -500,10 +503,6 @@ async function openEditor(scope: Scope, key: string): Promise<void> {
   el.setAttribute("key", key);
   // A device id is a 32-character registry value, so the window is titled with its name.
   el.setAttribute("label", displayKey(scope, key));
-  el.addEventListener("phx-rule-saved", () => {
-    dbg("phx-rule-saved", scope, key);
-    refreshRules().then(() => debouncedScan("saved"));
-  });
   document.body.appendChild(el);
 }
 
@@ -559,6 +558,7 @@ function start(): void {
     trackedTimeout(() => safe(start), POLL_MS);
     return;
   }
+  running = true;
   setHass(hass);
   // Opportunistic card-catalog harvest, only on a dashboard page: there Home
   // Assistant has already imported the Lovelace resources, which keeps the
@@ -620,6 +620,7 @@ controller = {
   dispose: () => {
     if (disposed) return;
     disposed = true;
+    running = false;
     if (debounceTimer !== undefined) window.clearTimeout(debounceTimer);
     for (const id of timeouts) window.clearTimeout(id);
     for (const id of intervals) window.clearInterval(id);

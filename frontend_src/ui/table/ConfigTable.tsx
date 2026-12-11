@@ -18,6 +18,7 @@ import { Icon } from "../Icon";
 import { MenuButton, useContextMenu, type MenuEntry } from "../Menu";
 import { MIN_COLUMN_WIDTH, useTableSettings, type SortState, type TableSettings } from "./settings";
 import { RowLimitContext } from "./rowLimit";
+import { useWorkspaceVisible } from "../../shell/visibility";
 
 export interface Column<Row> {
   id: string;
@@ -121,7 +122,11 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   selectedKey?: string | null;
   /** Choosing a row; receives the rows in their shown order, for stepping through them. */
   onSelect?: (row: Row, ordered: Row[]) => void;
-  /** The rows in their shown order, each time it changes (new rows, a new sort). */
+  /**
+   * The rows in their shown order, each time it changes (new rows, a new sort) and each time the table's
+   * workspace comes on screen with rows to show. Never called while that workspace is hidden: My Workspace
+   * can hold the same list with other filters, and only the list on screen decides what is chosen from it.
+   */
   onOrder?: (ordered: Row[]) => void;
   rowLabel?: (row: Row) => string;
   rowClass?: (row: Row) => string;
@@ -160,6 +165,8 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   const sort = settings.sort && byId.get(settings.sort.column)?.sortValue ? settings.sort : defaultSort;
   // Fitted widths only grow while the table is shown, so rows arriving never make a column jump narrower.
   const [fitted, setFitted] = useState<Record<string, number>>({});
+  // Whether the table has a size: one in a folded window or a hidden workspace has none to measure until it is shown.
+  const [drawn, setDrawn] = useState(false);
   // A fitted width also stays within the column's current maxWidth, so a column that may grow only to a share of
   // a narrowing window narrows with it; a width the user set is kept as set.
   const fittedWidth = (c: Column<Row>) => (fitted[c.id] === undefined ? undefined : Math.min(fitted[c.id], c.maxWidth ?? FIT_MAX));
@@ -202,7 +209,15 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   }, [ordered, maxRows, expand, sortRows, rowKey]);
   const onOrderRef = useRef(onOrder);
   onOrderRef.current = onOrder;
-  useEffect(() => { onOrderRef.current?.(sorted); }, [sorted]);
+  const onScreen = useWorkspaceVisible();
+  // Back on screen with nothing to show: a choice made in another workspace stays until this list has rows to lose.
+  const cameBack = useRef(false);
+  useEffect(() => {
+    if (!onScreen) { cameBack.current = true; return; }
+    if (cameBack.current && !sorted.length) return;
+    cameBack.current = false;
+    onOrderRef.current?.(sorted);
+  }, [onScreen, sorted]);
 
   const update = (patch: Partial<TableSettings>) => saveSettings(clean({ ...settings, ...patch }));
   const focusHeader = (cid: string) => requestAnimationFrame(() => head.current?.querySelector<HTMLElement>(`th[data-column="${cid}"] .phx-th-label`)?.focus());
@@ -259,9 +274,35 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
     return items;
   };
 
+  const endPress = useRef<(() => void) | null>(null);
+  useEffect(() => () => endPress.current?.(), []);
+  /**
+   * Follow the pointer that pressed until it lifts. A press the browser cancels (a scroll, a system gesture) or the
+   * table going away ends it with `lifted` false, so nothing is kept of it.
+   */
+  const follow = (pointerId: number, onMove: (ev: PointerEvent) => void, onEnd: (lifted: boolean) => void) => {
+    endPress.current?.();
+    const move = (ev: PointerEvent) => { if (ev.pointerId === pointerId) onMove(ev); };
+    const end = (lifted: boolean) => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      endPress.current = null;
+      onEnd(lifted);
+    };
+    const up = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(true); };
+    const cancel = (ev: PointerEvent) => { if (ev.pointerId === pointerId) end(false); };
+    endPress.current = () => end(false);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+  };
+
   // Drag a header to move its column; a line shows where it will go. A press without movement sorts.
   const startDrag = (col: Column<Row>) => (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.button !== 0) return;
+    // A drag released away from its header leaves no click to clear this.
+    justDragged.current = false;
     const x0 = e.clientX;
     let dragging = false;
     let target = -1;
@@ -276,20 +317,14 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
       const edge = target < headers.length ? headers[target].getBoundingClientRect().left : headers[headers.length - 1].getBoundingClientRect().right;
       setDrag({ id: col.id, marker: edge - box.left + wrap.current.scrollLeft });
     };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+    follow(e.pointerId, onMove, (lifted) => {
       setDrag(null);
-      if (!dragging) return;
+      if (!dragging || !lifted) return;
       justDragged.current = true;
       const from = visible.findIndex((c) => c.id === col.id);
       // Dropping just before or after itself leaves the order alone.
       if (target >= 0 && target !== from && target !== from + 1) placeAt(col.id, target > from ? target - 1 : target);
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+    });
   };
 
   const startResize = (col: Column<Row>) => (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -303,16 +338,10 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
       width = Math.round(Math.min(MAX_WIDTH, Math.max(MIN_COLUMN_WIDTH, w0 + ev.clientX - x0)));
       setLiveWidth({ id: col.id, width });
     };
-    const onUp = () => {
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerup", onUp);
-      window.removeEventListener("pointercancel", onUp);
+    follow(e.pointerId, onMove, (lifted) => {
       setLiveWidth(null);
-      if (width !== w0) update({ widths: { ...settings.widths, [col.id]: width } });
-    };
-    window.addEventListener("pointermove", onMove);
-    window.addEventListener("pointerup", onUp);
-    window.addEventListener("pointercancel", onUp);
+      if (lifted && width !== w0) update({ widths: { ...settings.widths, [col.id]: width } });
+    });
   };
   const resizeKeys = (col: Column<Row>) => (e: KeyboardEvent<HTMLDivElement>) => {
     const step = e.key === "ArrowRight" ? RESIZE_STEP : e.key === "ArrowLeft" ? -RESIZE_STEP : 0;
@@ -322,6 +351,7 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
   };
 
   const headerKeys = (col: Column<Row>) => (e: KeyboardEvent<HTMLButtonElement>) => {
+    justDragged.current = false;
     if (!e.altKey || !e.shiftKey || (e.key !== "ArrowLeft" && e.key !== "ArrowRight")) return;
     e.preventDefault();
     move(col.id, e.key === "ArrowLeft" ? -1 : 1);
@@ -407,7 +437,10 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
     const scroller = wrap.current;
     if (!scroller) return;
     // A chosen row's detail stays within the visible width while a wide table scrolls sideways.
-    const visibleWidth = () => scroller.style.setProperty("--phx-table-visible", `${scroller.clientWidth}px`);
+    const visibleWidth = () => {
+      scroller.style.setProperty("--phx-table-visible", `${scroller.clientWidth}px`);
+      setDrawn(scroller.clientWidth > 0);
+    };
     visibleWidth();
     if (typeof ResizeObserver === "undefined") return;
     const again = () => {
@@ -492,7 +525,7 @@ export function ConfigTable<Row>({ id, label, columns, rows, rowKey, defaultSort
       if (width > (fitted[col.id] ?? 0)) next[col.id] = width;
     });
     if (Object.keys(next).length) setFitted((prev) => ({ ...prev, ...next }));
-  }, [fitColumns, rows, visibleIds, settings.widths, columns]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fitColumns, drawn, rows, visibleIds, settings.widths, columns]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // On a phone a list is at most one step of rows tall (ten) and scrolls inside itself, so rows added by
   // Load More never make its window taller. Measured, since rows holding chips or two lines are taller.

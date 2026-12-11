@@ -408,6 +408,25 @@ def test_an_approval_keeps_whole_mesa_text_and_a_tool_result_keeps_what_the_mode
     assert events["tool_result"]["content"][0]["text"] == sent
 
 
+def test_a_card_drawing_stays_with_the_request_and_out_of_the_log(conversation_data):
+    """Review keeps the whole cards to draw; the log keeps the diff that says what changed, and the request is untouched."""
+    data, _ = conversation_data
+    log = history.recorder(data)
+    handle = log.begin("agent_chat", prompt="repair the card")
+    cards = [{"path": ["views", 0, "cards", 0], "before": {"type": "entities"}, "after": {"type": "entities", "title": "x"}}]
+    approval = SimpleNamespace(
+        id="approval-one", tool_name="patch_dashboard", status="pending", closure_reason=None, result=None,
+        diff={"before": "old", "after": "new", "preview": {"url_path": "home", "cards": cards}})
+    context = history._current.set(handle)
+    try:
+        log.approval(approval)
+    finally:
+        history._current.reset(context)
+    (event,) = only(log)["events"]
+    assert event["payload"]["diff"] == {"before": "old", "after": "new", "preview": {"url_path": "home"}}
+    assert approval.diff["preview"]["cards"] == cards
+
+
 @pytest.mark.asyncio
 async def test_storage_failure_is_reported_without_raw_exception(conversation_data, caplog):
     data, _ = conversation_data

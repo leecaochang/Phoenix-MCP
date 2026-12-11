@@ -1258,7 +1258,12 @@
       "todoRemovalWarning": "Att ta bort objekt från att göra-listor är permanent. Phoenix sparar ingen kopia, så de kan inte återställas.",
       "todoStatusCompleted": "Slutförd",
       "todoStatusNeedsAction": "Ej slutförd",
-      "reviewedActions": "Behöver granskas eftersom det lägger till: {actions}",
+      "reviewedActions": "Behöver granskas eftersom det lägger till eller ändrar: {actions}",
+      "previewCardsAria": "Ändrade kort",
+      "previewNotDrawn": {
+        "one": "Förhandsgranskningen visar inte {count} ändring. Den syns i diffen.",
+        "other": "Förhandsgranskningen visar inte {count} ändringar. De syns i diffen."
+      },
       "scopeAllHelp": "Väntande begäranden samt avgjorda begäranden som Phoenix fortfarande sparar.",
       "scopeApprovedHelp": "Begäranden som du godkände.",
       "scopeRejectedHelp": "Begäranden som du avvisade.",
@@ -3186,6 +3191,7 @@
       "diffPreview": "Växla mellan en rad-för-rad-diff och en visuell förhandsgranskning av ändringen.",
       "previewSide": "Visa förhandsgranskningen som den ser ut före ändringen, eller efter.",
       "previewView": "Visa den här kontrollpanelsvyn i förhandsgranskningen.",
+      "previewCard": "Visa det här kortet i förhandsgranskningen.",
       "copyCardErrors": "Kopiera kortfelen, klara att klistra in till agenten.",
       "changesType": "Visa bara ändringar av en typ av objekt. En ändring här rensar ändringen som är öppen i Jämförelse.",
       "changesAction": "Visa bara ändringar med en viss åtgärd. En ändring här rensar ändringen som är öppen i Jämförelse.",

@@ -1258,7 +1258,12 @@
       "todoRemovalWarning": "Fjerning av gjøremål er permanent. Phoenix beholder ingen kopi, så de kan ikke gjenopprettes.",
       "todoStatusCompleted": "Fullført",
       "todoStatusNeedsAction": "Ikke fullført",
-      "reviewedActions": "Må gjennomgås fordi det legger til: {actions}",
+      "reviewedActions": "Må gjennomgås fordi det legger til eller endrer: {actions}",
+      "previewCardsAria": "Endrede kort",
+      "previewNotDrawn": {
+        "one": "Forhåndsvisningen viser ikke {count} endring. Den vises i diffen.",
+        "other": "Forhåndsvisningen viser ikke {count} endringer. De vises i diffen."
+      },
       "scopeAllHelp": "Ventende forespørsler, pluss avgjorte forespørsler som Phoenix fortsatt beholder.",
       "scopeApprovedHelp": "Forespørsler du godkjente.",
       "scopeRejectedHelp": "Forespørsler du avviste.",
@@ -3186,6 +3191,7 @@
       "diffPreview": "Bytt mellom en linjeforskjell og en visuell forhåndsvisning av denne endringen.",
       "previewSide": "Vis forhåndsvisningen slik den ser ut før endringen, eller etter den.",
       "previewView": "Vis denne dashbordvisningen i forhåndsvisningen.",
+      "previewCard": "Vis dette kortet i forhåndsvisningen.",
       "copyCardErrors": "Kopier kortfeilene, klare til å lime inn hos agenten.",
       "changesType": "Vis bare endringer av én type element. Endrer du det, lukkes endringen som er åpen i Sammenligning.",
       "changesAction": "Vis bare endringer med én handling. Endrer du det, lukkes endringen som er åpen i Sammenligning.",

@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import type { PermissionTree, NodeState, EntityTree } from "../types";
-import { t } from "../i18n";
+import { displayedLanguage, t } from "../i18n";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { companionCap, companionDomainCap, type CompanionCap, type CompanionDomains } from "../utils/companion_reach";
 
@@ -113,6 +113,7 @@ function resolvedState(
 
 const BY_TYPE = { column: "type", dir: "asc" } as const;
 const keyOf = (item: SummaryItem) => `${item.type}:${item.id}`;
+const nameOf = (item: SummaryItem) => (item.friendlyName !== item.id ? item.friendlyName : "");
 
 export function PermissionSummary({ permissions, entityTree, onEntityClick, companion = null }: Props) {
   const [chosen, setChosen] = useState<string | null>(null);
@@ -152,38 +153,29 @@ export function PermissionSummary({ permissions, entityTree, onEntityClick, comp
     return result;
   }, [permissions, entityNames, deviceNames]);
 
-  if (items.length === 0) {
-    return (
-      <p className="perm-summary-empty" data-guide="window.permissionSummary#empty">{t("perms.summaryEmpty")}</p>
-    );
-  }
-
-  const stateOf = (item: SummaryItem) => resolvedState(permissions, item, entityToDevice, deviceDomain, deviceParent);
-  const capOf = (item: SummaryItem, d: CompanionDomains): CompanionCap => item.type === "entity"
-    ? companionCap(item.id, d)
-    : item.type === "domain" ? companionDomainCap(item.id, d)
-      // A device reaches as far as the widest of its domains.
-      : (deviceDomain.get(item.id) ?? []).map((domain) => companionDomainCap(domain, d))
-        .reduce<CompanionCap>((best, cap) => (best === "control" || cap === "control" ? "control" : best ?? cap), null);
+  const language = displayedLanguage();
   // What the State column shows: the rule's state, or what a Home Companion key really gets from it.
-  const shown = (item: SummaryItem): { cls: string; label: string; order: number } => {
-    let state = stateOf(item);
-    if (companion) {
-      const cap = capOf(item, companion);
-      if (cap === null) return { cls: STATE_CLASS.GREY, label: t("perms.stateNoAccess"), order: STATE_ORDER.GREY + 1 };
-      if (cap === "read" && state === "GREEN") state = "YELLOW";
-    }
-    return { cls: STATE_CLASS[state], label: t(STATE_LABEL_KEYS[state]), order: STATE_ORDER[state] };
-  };
-  // Choosing a rule finds it in the Permissions tree: an entity itself, or a device's or domain's first entity.
-  const target = (item: SummaryItem): { entity: string; depth: "entity" | "device" | "domain" } | null => {
-    const entity = item.type === "entity" ? item.id : item.type === "domain" ? domainFirstEntity.get(item.id) : deviceFirstEntity.get(item.id);
-    return entity ? { entity, depth: item.type } : null;
-  };
-  const nameOf = (item: SummaryItem) => (item.friendlyName !== item.id ? item.friendlyName : "");
+  const shown = useMemo(() => {
+    const stateOf = (item: SummaryItem) => resolvedState(permissions, item, entityToDevice, deviceDomain, deviceParent);
+    const capOf = (item: SummaryItem, d: CompanionDomains): CompanionCap => item.type === "entity"
+      ? companionCap(item.id, d)
+      : item.type === "domain" ? companionDomainCap(item.id, d)
+        // A device reaches as far as the widest of its domains.
+        : (deviceDomain.get(item.id) ?? []).map((domain) => companionDomainCap(domain, d))
+          .reduce<CompanionCap>((best, cap) => (best === "control" || cap === "control" ? "control" : best ?? cap), null);
+    return (item: SummaryItem): { cls: string; label: string; order: number } => {
+      let state = stateOf(item);
+      if (companion) {
+        const cap = capOf(item, companion);
+        if (cap === null) return { cls: STATE_CLASS.GREY, label: t("perms.stateNoAccess"), order: STATE_ORDER.GREY + 1 };
+        if (cap === "read" && state === "GREEN") state = "YELLOW";
+      }
+      return { cls: STATE_CLASS[state], label: t(STATE_LABEL_KEYS[state]), order: STATE_ORDER[state] };
+    };
+  }, [permissions, entityToDevice, deviceDomain, deviceParent, companion, language]); // eslint-disable-line react-hooks/exhaustive-deps -- the label is translated
   // A configurable table like the other workspaces' lists. Name and ID stay narrow
   // enough for all four columns to fit half the workspace; their full text is in the tooltip.
-  const columns: Column<SummaryItem>[] = [
+  const columns = useMemo((): Column<SummaryItem>[] => [
     { id: "type", label: t("perms.colType"), width: 100, sortValue: (item) => TYPE_ORDER[item.type], cell: (item) => t(TYPE_LABEL_KEYS[item.type]) },
     { id: "name", label: t("perms.colName"), width: 180, maxWidth: 180, sortValue: nameOf, title: (item) => nameOf(item) || undefined,
       cell: (item) => (
@@ -194,8 +186,19 @@ export function PermissionSummary({ permissions, entityTree, onEntityClick, comp
     { id: "id", label: t("perms.colId"), width: 180, maxWidth: 180, sortValue: (item) => item.id, title: (item) => item.id, cell: (item) => item.id, className: "phx-cell-mono" },
     { id: "state", label: t("perms.colState"), width: 100, sortValue: (item) => shown(item).order,
       cell: (item) => { const s = shown(item); return <span className={s.cls}>{s.label}</span>; } },
-  ];
+  ], [shown, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (items.length === 0) {
+    return (
+      <p className="perm-summary-empty" data-guide="window.permissionSummary#empty">{t("perms.summaryEmpty")}</p>
+    );
+  }
+
+  // Choosing a rule finds it in the Permissions tree: an entity itself, or a device's or domain's first entity.
+  const target = (item: SummaryItem): { entity: string; depth: "entity" | "device" | "domain" } | null => {
+    const entity = item.type === "entity" ? item.id : item.type === "domain" ? domainFirstEntity.get(item.id) : deviceFirstEntity.get(item.id);
+    return entity ? { entity, depth: item.type } : null;
+  };
   return (
     <ConfigTable
       id="permissionSummary"

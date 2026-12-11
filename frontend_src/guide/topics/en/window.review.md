@@ -45,6 +45,8 @@ How the change is shown depends on what the request does:
 
 - Configuration and YAML: {{label:common.before}} and {{label:common.after}} side by side. Switch between **{{label:changes.lineViewShort}}** and **{{label:changes.codeEditorShort}}**, or stack the two sides. In Pro, {{label:common.after}} also shows each file that a YAML change newly loads.
 - Dashboards, cards, and the Energy dashboard: **{{label:common.diff}}** or **{{label:common.preview}}**. **{{label:common.preview}}** runs your cards with your access, but you can't click them. Requests open on whichever you last chose, and on **{{label:common.preview}}** at first.
+- One card changed, even deep inside another card: **{{label:common.preview}}** draws the whole outer card, with **{{label:common.before}}** and **{{label:common.after}}**.
+- Several cards changed: select one in the row of buttons. If the preview leaves out any changes, a note says so, and **{{label:common.diff}}** shows them.
 - Actions on devices: the action, its targets, and what the guardrails allow, hold, or refuse.
 - Deletes, renames, helpers, integrations, and other system actions: why the request needs your approval and what happens. {{label:workspace.review}} also lists what uses the item and which Phoenix settings refer to it. Unfold **{{label:approvals.previewAllDetails}}** to see everything.
 - One registry change on many entities: each entity with its own before and after, and the verdict of any guardrail that holds it. When you approve, Phoenix checks each entity again and skips any that no longer pass.

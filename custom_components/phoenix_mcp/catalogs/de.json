@@ -143,7 +143,12 @@
       "todoRemovalWarning": "Das Entfernen von To-do-Einträgen ist endgültig. Phoenix behält keine Kopie, daher können sie nicht wiederhergestellt werden.",
       "todoStatusCompleted": "Erledigt",
       "todoStatusNeedsAction": "Unerledigt",
-      "reviewedActions": "Muss geprüft werden, weil es Folgendes hinzufügt: {actions}",
+      "reviewedActions": "Muss geprüft werden, weil es Folgendes hinzufügt oder ändert: {actions}",
+      "previewCardsAria": "Geänderte Karten",
+      "previewNotDrawn": {
+        "one": "Die Vorschau zeigt {count} Änderung nicht. Im Diff ist sie zu sehen.",
+        "other": "Die Vorschau zeigt {count} Änderungen nicht. Im Diff sind sie zu sehen."
+      },
       "scopeAllHelp": "Ausstehende Anfragen sowie entschiedene Anfragen, die Phoenix noch aufbewahrt.",
       "scopeApprovedHelp": "Von dir genehmigte Anfragen.",
       "scopeRejectedHelp": "Von dir abgelehnte Anfragen.",
@@ -3180,6 +3185,7 @@
       "diffPreview": "Zwischen einem Zeilendiff und einer visuellen Vorschau dieser Änderung wechseln.",
       "previewSide": "Die Vorschau so zeigen, wie sie vor oder nach der Änderung aussieht.",
       "previewView": "Diese Dashboard-Ansicht in der Vorschau zeigen.",
+      "previewCard": "Diese Karte in der Vorschau zeigen.",
       "copyCardErrors": "Die Kartenfehler kopieren, bereit zum Einfügen für den Agenten.",
       "changesType": "Nur Änderungen an einer Art von Element zeigen. Wenn du dies änderst, wird die in Vergleich geöffnete Änderung geschlossen.",
       "changesAction": "Nur Änderungen mit einer Aktion zeigen. Wenn du dies änderst, wird die in Vergleich geöffnete Änderung geschlossen.",

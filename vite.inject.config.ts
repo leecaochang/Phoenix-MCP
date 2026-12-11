@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "path";
-import { chunkQueryCacheBust } from "./vite.cachebust";
+import { chunkQueryCacheBust } from "./vite.cachebust.ts";
 
 // Second build target: the in-context profile injector. Emitted alongside the
 // panel bundle into custom_components/phoenix_mcp/frontend/ (emptyOutDir: false so it does
@@ -16,7 +16,7 @@ export default defineConfig({
     outDir: "custom_components/phoenix_mcp/frontend",
     emptyOutDir: false,
     rollupOptions: {
-      input: resolve(__dirname, "frontend_src/inject/index.ts"),
+      input: resolve(import.meta.dirname, "frontend_src/inject/index.ts"),
       output: {
         format: "es",
         entryFileNames: "phoenix-mcp-inject.js",

@@ -5,37 +5,29 @@
  * the system action laid out by ActionPreview, with what it removes.
  */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { ApprovalRecord } from "../types";
 import { BeforeAfter, RemovedPane } from "./DiffView";
-import { collectPreviewViews, DashboardPreview, rememberPreviewMode, SegmentedToggle, singleCardPreviewConfig, storedPreviewMode, useHuiCardReady, wrapCardPreviewConfig } from "./DashboardPreview";
+import { collectPreviewViews, DashboardPreview, rememberPreviewMode, SegmentedToggle, storedPreviewMode, useHuiCardReady, wrapCardPreviewConfig } from "./DashboardPreview";
 import { ActionPreview, RulesFold } from "./ActionPreview";
 import { DetailFacts } from "./DetailParts";
 import { approvalListTitle, diffSummary } from "../utils/approval_text";
 import { ENERGY_SOURCE_LABEL_KEYS } from "../utils/approval_summary";
-import { labelPrefix, t } from "../i18n";
+import { labelPrefix, t, tn } from "../i18n";
+import { localeCount } from "../i18n/format";
 import { isSentenceSibling, storedText, storedTexts } from "../utils/stored_text";
 import { renderMarkdown } from "../utils/markdown";
 
-const CARD_OP_TOOLS = new Set(["add_dashboard_card", "edit_dashboard_card", "delete_dashboard_card"]);
+/** One top-level card a dashboard change alters, whole: null before for an added card, null after for a removed one. */
+interface CardChange { path: string; before: unknown; after: unknown }
 
-/** True when a patch_dashboard record addresses a CARD, so the card preview applies.
- *
- * patch_dashboard can target anything in a layout (a view title, a badge), and
- * feeding a non-card to hui-card would show the approver a picture of something
- * other than what they are approving, which is worse than no picture. So the
- * preview is offered only when the path runs through a "cards" list; everything
- * else falls back to the text diff.
+/**
+ * The cards the server recorded for this review. The server follows each card through the request, so
+ * the panel never works one out from the arguments: a path there can address a view option or a badge,
+ * which drawn as a card would picture something other than the change.
  */
-function isCardPatchRecord(record: { tool_name: string; args?: Record<string, unknown> | null }): boolean {
-  if (record.tool_name !== "patch_dashboard") return false;
-  const path = record.args?.path;
-  return Array.isArray(path) && path.includes("cards");
-}
-
-/** A patch whose op removes the value has only a Before side to show. */
-function isRemovePatch(record: { tool_name: string; args?: Record<string, unknown> | null }): boolean {
-  return record.tool_name === "patch_dashboard" && record.args?.op === "remove";
+function cardChanges(preview: Record<string, unknown> | undefined): CardChange[] {
+  return Array.isArray(preview?.cards) ? preview.cards as CardChange[] : [];
 }
 
 /** The proposed change itself: the exact code or configuration first, with an inert preview where one exists. */
@@ -50,51 +42,30 @@ export function ApprovalChange({ record }: {
   // Preview runs the card's own code in this administrator's session.
   const [mode, setModeState] = useState<"diff" | "preview">(() => storedPreviewMode());
   const setMode = (m: "diff" | "preview") => { rememberPreviewMode(m); setModeState(m); };
-  // A card op previews Before (the card being removed/replaced) or After (the
-  // card being added/that replaced it); a whole-layout write only ever has an
-  // After to show (see below). Defaults to whichever side a delete has.
-  const showsBeforeFirst = record.tool_name === "delete_dashboard_card" || isRemovePatch(record);
-  const [side, setSide] = useState<"before" | "after">(showsBeforeFirst ? "before" : "after");
-  useEffect(() => {
-    setModeState(storedPreviewMode());
-    setSide(showsBeforeFirst ? "before" : "after");
-  }, [record.id, record.tool_name, showsBeforeFirst]);
-
   const isWholeLayout = record.tool_name === "set_dashboard_config";
   // Energy preferences have their own structured configuration preview.
-  const energyPreview = (diff.preview as Record<string, unknown> | undefined)?.energy as
-    { before?: unknown; after?: unknown } | undefined;
-  const isCardOp = CARD_OP_TOOLS.has(record.tool_name) || isCardPatchRecord(record);
-  // Whole-layout writes: only args.config (the full proposed layout) is
-  // previewable. diff.before/after are truncated strings and the record
-  // carries no untruncated current config, so only the After side exists.
-  const wholeConfig = isWholeLayout ? (record.args?.config as unknown) : null;
-  // Card ops: the After side comes from args.card, the full untruncated
-  // object the approval carries for the executor (a single big card, e.g. a
-  // multi-series chart, can exceed the diff string's truncation bound, and a
-  // truncated diff.after does not parse). The Before side (the prior card on
-  // edit/delete) only exists in diff.before, wrapped from its JSON;
-  // unparseable disables just that side.
-  const beforeCardConfig = isCardOp ? singleCardPreviewConfig(diff.before ?? null) : null;
-  // patch_dashboard carries its card under args.value rather than args.card; both
-  // are the full untruncated object the executor will apply.
-  const afterCardConfig = isCardOp
-    ? (wrapCardPreviewConfig(record.args?.card ?? record.args?.value)
-       ?? singleCardPreviewConfig(diff.after ?? null))
-    : null;
-  const cardSideOk = {
-    before: beforeCardConfig !== null && collectPreviewViews(beforeCardConfig) !== null,
-    after: afterCardConfig !== null && collectPreviewViews(afterCardConfig) !== null,
-  };
-  const canPreview = !!energyPreview || (huiReady && (
-    isWholeLayout ? collectPreviewViews(wholeConfig) !== null
-    : isCardOp ? (cardSideOk.before || cardSideOk.after)
-    : false
-  ));
-  // If the selected side is not actually previewable for this op (e.g. "after"
-  // on a delete, which has none), fall back to whichever side is.
-  const previewSide = cardSideOk[side] ? side : (cardSideOk.before ? "before" : "after");
-  const previewConfig = isWholeLayout ? wholeConfig : (previewSide === "before" ? beforeCardConfig : afterCardConfig);
+  const energyPreview = diff.preview?.energy as { before?: unknown; after?: unknown } | undefined;
+  const cards = cardChanges(diff.preview);
+  const notDrawn = typeof diff.preview?.not_drawn === "number" ? diff.preview.not_drawn : 0;
+  const [cardIndex, setCardIndex] = useState(0);
+  const [side, setSide] = useState<"before" | "after">("after");
+  useEffect(() => {
+    setModeState(storedPreviewMode());
+    setCardIndex(0);
+    setSide("after");
+  }, [record.id]);
+
+  const shownIndex = Math.min(cardIndex, cards.length - 1);
+  const card = cards[shownIndex] as CardChange | undefined;
+  const before = card?.before;
+  const after = card?.after;
+  // Kept between renders: a new configuration object would build the drawing again.
+  const sides = useMemo(() => ({ before: wrapCardPreviewConfig(before), after: wrapCardPreviewConfig(after) }), [before, after]);
+  // A removed card has only its Before, an added one only its After.
+  const previewSide = sides[side] ? side : side === "after" ? "before" : "after";
+  // A whole layout has only an After: the record keeps no complete current layout.
+  const previewConfig = isWholeLayout ? record.args?.config : sides[previewSide];
+  const canPreview = !!energyPreview || (huiReady && collectPreviewViews(previewConfig) !== null);
 
   if (kind === "yaml_diff" || kind === "config_diff") {
     const reviewed = storedTexts({ ...diff }, "reviewed_actions");
@@ -107,16 +78,21 @@ export function ApprovalChange({ record }: {
         options={[{ value: "diff", label: t("common.diff") }, { value: "preview", label: t("common.preview") }]}
       />
     ) : undefined;
-    if (!canPreview || mode !== "preview") {
+    const previewing = canPreview && mode === "preview";
+    // The diff shows every change, so it needs the note only when there is no drawing to leave any out of.
+    const leftOut = notDrawn > 0 && (previewing || cards.length === 0);
+    const notes = reviewed.length || leftOut ? (
+      <ul className="preview-warnings">
+        {reviewed.length > 0 && <li>{t("approvals.reviewedActions", { actions: reviewed.join(t("common.listSeparator")) })}</li>}
+        {leftOut && <li>{tn("approvals.previewNotDrawn", notDrawn, { count: localeCount(notDrawn) })}</li>}
+      </ul>
+    ) : null;
+    if (!previewing) {
       // Diff mode: the Diff|Preview switch rides in the diff's own toolbar,
       // right next to the side-by-side/stacked layout toggle.
       return (
         <>
-          {reviewed.length ? (
-            <ul className="preview-warnings">
-              <li>{t("approvals.reviewedActions", { actions: reviewed.join(t("common.listSeparator")) })}</li>
-            </ul>
-          ) : null}
+          {notes}
           <BeforeAfter before={diff.before ?? null} after={diff.after ?? null} toolbarExtra={modeToggle} />
         </>
       );
@@ -129,13 +105,29 @@ export function ApprovalChange({ record }: {
         </div>
       );
     }
-    const showSideToggle = isCardOp && cardSideOk.before && cardSideOk.after;
     return (
       <div className="change-diff-wrap">
+        {notes}
         <div className="change-diff-toolbar">
           {modeToggle}
         </div>
-        {showSideToggle && (
+        {cards.length > 1 && (
+          <div className="dash-preview-tabs" role="group" aria-label={t("approvals.previewCardsAria")}>
+            {cards.map((item, index) => (
+              <button
+                key={index}
+                type="button"
+                aria-pressed={index === shownIndex}
+                className={`approval-detail-tab${index === shownIndex ? " active" : ""}`}
+                data-help="help.previewCard"
+                onClick={() => setCardIndex(index)}
+              >
+                {item.path}
+              </button>
+            ))}
+          </div>
+        )}
+        {sides.before && sides.after && (
           <div className="diff-mode-row">
             <SegmentedToggle
               value={previewSide}
@@ -146,7 +138,7 @@ export function ApprovalChange({ record }: {
             />
           </div>
         )}
-        <DashboardPreview key={previewSide} config={previewConfig} />
+        <DashboardPreview key={`${shownIndex}.${previewSide}`} config={previewConfig} />
       </div>
     );
   }

@@ -1002,7 +1002,14 @@
       "todoRemovalWarning": "Usunięcie elementów listy zadań jest trwałe. Phoenix nie zachowuje ich kopii, więc nie można ich przywrócić.",
       "todoStatusCompleted": "Ukończone",
       "todoStatusNeedsAction": "Nieukończone",
-      "reviewedActions": "Wymaga sprawdzenia, ponieważ dodaje: {actions}",
+      "reviewedActions": "Wymaga sprawdzenia, ponieważ dodaje lub zmienia: {actions}",
+      "previewCardsAria": "Zmienione karty",
+      "previewNotDrawn": {
+        "one": "Podgląd nie pokazuje {count} zmiany. Widać ją w widoku Diff.",
+        "few": "Podgląd nie pokazuje {count} zmian. Widać je w widoku Diff.",
+        "many": "Podgląd nie pokazuje {count} zmian. Widać je w widoku Diff.",
+        "other": "Podgląd nie pokazuje {count} zmiany. Widać je w widoku Diff."
+      },
       "scopeAllHelp": "Żądania oczekujące oraz rozstrzygnięte żądania, które Phoenix nadal przechowuje.",
       "scopeApprovedHelp": "Zatwierdzone przez Ciebie żądania.",
       "scopeRejectedHelp": "Odrzucone przez Ciebie żądania.",
@@ -3329,6 +3336,7 @@
       "diffPreview": "Przełączaj między porównaniem wiersz po wierszu a wizualnym podglądem tej zmiany.",
       "previewSide": "Pokaż podgląd tak, jak wygląda przed zmianą albo po niej.",
       "previewView": "Pokaż ten widok panelu w podglądzie.",
+      "previewCard": "Pokaż tę kartę w podglądzie.",
       "copyCardErrors": "Skopiuj błędy kart, gotowe do wklejenia agentowi.",
       "changesType": "Pokaż tylko zmiany jednego typu elementów. Zmiana tego ustawienia czyści zmianę otwartą w Porównaniu.",
       "changesAction": "Pokaż tylko zmiany z jedną akcją. Zmiana tego ustawienia czyści zmianę otwartą w Porównaniu.",

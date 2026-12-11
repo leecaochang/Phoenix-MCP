@@ -32,4 +32,15 @@ describe("smaller Access Keys fixes", () => {
     await waitFor(() => expect(api.patchAccessKey).toHaveBeenCalledTimes(2));
     finish();
   });
+
+  it("sends nothing for Deny on a capability the key does not hold, which shows as denied", async () => {
+    vi.mocked(api.patchAccessKey).mockReset();
+    const key = { id: "k" } as unknown as AccessKeyRecord;
+    vi.mocked(api.patchAccessKey).mockResolvedValue(key);
+    render(<CapabilityMatrix accessKey={key} onUpdate={vi.fn()} />);
+    fireEvent.click(screen.getAllByRole("button", { name: /^Deny/ })[0]);
+    expect(api.patchAccessKey).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Allow/ })[0]);
+    await waitFor(() => expect(api.patchAccessKey).toHaveBeenCalledTimes(1));
+  });
 });

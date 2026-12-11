@@ -56,10 +56,8 @@ import { setAgentCliOwner } from "./utils/agentcli_state";
 
 const BASE = "/api/phoenix-mcp/admin";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 let hassInstance: any = null;
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function setHass(hass: any) {
   hassInstance = hass;
   setAgentCliOwner(typeof hass?.user?.id === "string" ? hass.user.id : null);
@@ -71,10 +69,8 @@ export function setHass(hass: any) {
 // one stood down by the singleton guard); without the live lookup its requests
 // would carry no Authorization header and HA would 401 and ban-log them. The
 // panel reads the same object either way.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function authHass(): any {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const live = (document.querySelector("home-assistant") as any)?.hass;
     if (typeof live?.fetchWithAuth === "function") return live;
   } catch { /* use the object most recently supplied by the panel */ }
@@ -175,20 +171,21 @@ async function _doReq<T>(method: string, path: string, body?: unknown, extraHead
   return json as T;
 }
 
-const accessKeyMutations = new Map<string, Promise<unknown>>();
+/** Changes to one access key, or to one guardrail, go to the server one at a time in the order they were made. */
+const mutationQueues = new Map<string, Promise<unknown>>();
 
 async function req<T>(method: string, path: string, body?: unknown, extraHeaders?: Record<string, string>): Promise<T> {
-  const accessKey = method === "GET" ? undefined : /^\/access-keys\/([^/]+)(?:\/|$)/.exec(path)?.[1];
-  if (!accessKey) return _doReq<T>(method, path, body, extraHeaders);
+  const target = method === "GET" ? undefined : /^\/(?:access-keys\/[^/]+|rules\/[^/]+\/[^/]+)(?=\/|$)/.exec(path)?.[0];
+  if (!target) return _doReq<T>(method, path, body, extraHeaders);
   const owner = authHass()?.user?.id;
-  const previous = accessKeyMutations.get(accessKey);
+  const previous = mutationQueues.get(target);
   const result = (previous ?? Promise.resolve()).catch(() => {}).then(() => {
     if (authHass()?.user?.id !== owner) throw new ApiError(401, "unauthorized", t("common.noSession"));
     return _doReq<T>(method, path, body, extraHeaders);
   });
-  accessKeyMutations.set(accessKey, result);
+  mutationQueues.set(target, result);
   try { return await result; }
-  finally { if (accessKeyMutations.get(accessKey) === result) accessKeyMutations.delete(accessKey); }
+  finally { if (mutationQueues.get(target) === result) mutationQueues.delete(target); }
 }
 
 function buildQuery(params?: AuditQueryParams): string {
@@ -422,7 +419,7 @@ export const api = {
     req<BatchApproveResult>("POST", "/approvals/batch/approve", {
       approval_ids: ids, ...(continueOnFailure ? { continue_on_failure: true } : {}),
     }),
-  cancelApproval: (id: string) => req<void>("DELETE", `/approvals/${encodeURIComponent(id)}`),
+  cancelApproval: (id: string) => req<ApprovalRecord>("DELETE", `/approvals/${encodeURIComponent(id)}`),
 
   listVersions: (params?: { resource_type?: string; resource_id?: string; limit?: number; offset?: number }) => {
     const p = new URLSearchParams();
@@ -516,7 +513,6 @@ export interface AgentCliChatBody {
   // Images attached to the new user message, as base64 JPEG bytes.
   attachments?: { mime_type: string; data: string }[];
   // One-turn Home-focused override. Valid only alongside a new user message.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   options?: Record<string, any>;
 }
 
@@ -549,8 +545,8 @@ export async function agentCliChat(
     });
   } catch (e: unknown) {
     // An aborted turn is the user stopping it, not Home Assistant going away.
-    if (!signal?.aborted) noteConnection(false);
-    throw e;
+    if (signal?.aborted) throw e;
+    throw serverAway();
   }
   if (!res.ok || !res.body) {
     const j: unknown = await res.json().catch(() => null);
@@ -579,28 +575,34 @@ export async function agentCliChat(
     try { payload = JSON.parse(dataLines.join("\n")); } catch { payload = null; }
     onEvent(name, payload);
   };
-  for (;;) {
-    let chunk: ReadableStreamReadResult<Uint8Array>;
-    try {
-      chunk = await reader.read();
-    } catch (e: unknown) {
-      if (signal?.aborted) throw e;
-      // The headers already arrived, so this is the server or the page going away
-      // mid-reply. The away probe clears the state if the server still answers.
-      noteConnection(false);
-      throw new ConnectionLostError();
+  try {
+    for (;;) {
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch (e: unknown) {
+        if (signal?.aborted) throw e;
+        // The headers already arrived, so this is the server or the page going away
+        // mid-reply. The away probe clears the state if the server still answers.
+        noteConnection(false);
+        throw new ConnectionLostError();
+      }
+      const { done, value } = chunk;
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let idx: number;
+      while ((idx = buffer.indexOf("\n\n")) !== -1) {
+        const frame = buffer.slice(0, idx);
+        buffer = buffer.slice(idx + 2);
+        if (frame.trim()) flush(frame);
+      }
     }
-    const { done, value } = chunk;
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let idx: number;
-    while ((idx = buffer.indexOf("\n\n")) !== -1) {
-      const frame = buffer.slice(0, idx);
-      buffer = buffer.slice(idx + 2);
-      if (frame.trim()) flush(frame);
-    }
+    if (buffer.trim()) flush(buffer);
+  } catch (e: unknown) {
+    // Nothing reads the rest, and a turn runs on while its stream stays open.
+    void reader.cancel().catch(() => undefined);
+    throw e;
   }
-  if (buffer.trim()) flush(buffer);
 }
 
 export { ApiError };

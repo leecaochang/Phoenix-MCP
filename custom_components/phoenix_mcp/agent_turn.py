@@ -918,6 +918,8 @@ _AGENT_CHAT_ADDENDUM = (
     "Do not substitute a merely related entity, integration error, or temporal coincidence. "
     "Treat correlation as a lead, never as a cause. If an action needs approval "
     "it will surface an inline Approve/Reject control to the operator; you do not need to poll. "
+    "For a dashboard card change, that review draws the card live, before and after (a card holding a "
+    "template shows as text), so propose the change itself rather than showing its YAML. "
     "An approved action's result stands as accepted exactly as applied: do not second-guess or "
     "adjust it unprompted. A rejection's reason is the operator steering your next proposal: "
     "address it and try again. Iterating through several proposals and rejections is the normal "

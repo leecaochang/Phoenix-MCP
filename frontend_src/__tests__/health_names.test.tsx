@@ -53,6 +53,9 @@ describe("Phoenix's own names", () => {
     use("de", GERMAN);
     expect(named({ evidence: { reason: "Home Assistant can't find or read this integration's files." } }).evidence.reason).toBe("Dateien fehlen.");
     expect(named({ evidence: { reason: "Timeout" } }).evidence.reason).toBe("Timeout");
+    // A word every JavaScript object knows is only text here.
+    expect(named({ object_id: "constructor", name: "Constructor" }).name).toBe("Constructor");
+    expect(named({ evidence: { reason: "constructor" } }).evidence.reason).toBe("constructor");
   });
 });
 

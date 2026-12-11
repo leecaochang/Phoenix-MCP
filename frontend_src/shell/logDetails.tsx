@@ -77,6 +77,8 @@ export class LogSelection {
   private value: LogRecord | null = null;
   /** Each log's rows in their last shown order, so a record chosen from elsewhere lands on its row. */
   private shown = new Map<LogKind, LogRecord["entry"][]>();
+  /** Logs that have already said they show no row, so reading nothing again clears no later choice. */
+  private empty = new Set<LogKind>();
   private listeners = new Set<() => void>();
   private version = 0;
   /** Called after a selection, so the shell can bring Log Details into view. */
@@ -121,14 +123,21 @@ export class LogSelection {
    * The log's rows in their current shown order, so Previous and Next reach new rows and follow a re-sort.
    * With nothing chosen yet, the record this tab had chosen before is chosen again once its row is shown;
    * `make` builds the record as the log's own choice would. A log that has finished reading (`settled`)
-   * and shows no row at all has nothing chosen, so Log Details clears.
+   * and has come to show no row at all has nothing chosen, so Log Details clears; a conversation opened
+   * from the Audit Log while its own log shows none stays.
    */
   reorder(kind: LogRecord["kind"], ordered: LogRecord["entry"][], make?: (entry: LogRecord["entry"]) => LogRecord, settled = true): void {
     this.shown.set(kind, ordered);
     const v = this.value;
-    if (v?.kind === kind && settled && ordered.length === 0) {
-      this.set(null, false);
-      return;
+    if (ordered.length) this.empty.delete(kind);
+    else if (settled) {
+      const before = this.empty.has(kind);
+      this.empty.add(kind);
+      if (before) return;
+      if (v?.kind === kind) {
+        this.set(null, false);
+        return;
+      }
     }
     if (!v && make) {
       const remembered = readSticky("log");
@@ -168,11 +177,13 @@ export class LogSelection {
 }
 
 export const LogSelectionContext = createContext<LogSelection | null>(null);
+const noSubscribe = () => () => {};
+const noVersion = () => 0;
 
 /** The shared selection, following its changes; null outside the shell. */
 export function useLogSelection(): LogSelection | null {
   const selection = useContext(LogSelectionContext);
-  useSyncExternalStore(selection?.subscribe ?? (() => () => {}), selection?.getVersion ?? (() => 0));
+  useSyncExternalStore(selection?.subscribe ?? noSubscribe, selection?.getVersion ?? noVersion);
   return selection;
 }
 

@@ -1,7 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, fireEvent, waitFor, within } from "@testing-library/react";
+import { act, render, fireEvent, waitFor, within } from "@testing-library/react";
 import { AuditView } from "../views/AuditView";
-import { LogDetailsContent, LogSelection, LogSelectionContext } from "../shell/logDetails";
+import { AuditFocus, AuditFocusContext, LogDetailsContent, LogSelection, LogSelectionContext } from "../shell/logDetails";
+import { WorkspaceVisibleContext } from "../shell/visibility";
 import { api } from "../api";
 import type { AuditEntry } from "../types";
 
@@ -255,4 +256,25 @@ describe("AuditView", () => {
     next.resolve({ entries: [entry({ request_id: "r9", outcome: "denied" })], total: 1 });
     await waitFor(() => expect(queryByText("Load More")).toBeNull());
   });
+});
+
+it("gives a request Needs Attention asks for to the Audit Log on screen, not to a hidden copy", async () => {
+  sessionStorage.clear();
+  vi.mocked(api.getAudit).mockResolvedValue({ entries: [entry()], total: 1 });
+  const focus = new AuditFocus();
+  const copies = (front: "logs" | "my", mounted: ("logs" | "my")[] = ["logs", "my"]) => (
+    <AuditFocusContext.Provider value={focus}>
+      {mounted.map((id) => (
+        <WorkspaceVisibleContext.Provider key={id} value={front === id}><section aria-label={id}><AuditView accessKeys={[]} /></section></WorkspaceVisibleContext.Provider>
+      ))}
+    </AuditFocusContext.Provider>
+  );
+  const view = render(copies("my", ["my"]));
+  const asked = (id: string) => within(view.getByRole("region", { name: id })).queryByDisplayValue("r-42");
+  // The shell brings the Logs workspace forward as it asks; visited for the first time, its windows come after.
+  act(() => { focus.ask("r-42"); view.rerender(copies("logs", ["my"])); });
+  view.rerender(copies("logs"));
+  await waitFor(() => expect(asked("logs")).not.toBeNull());
+  expect(asked("my")).toBeNull();
+  sessionStorage.clear();
 });

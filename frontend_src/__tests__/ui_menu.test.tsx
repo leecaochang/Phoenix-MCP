@@ -67,6 +67,31 @@ describe("menu button", () => {
     expect(document.activeElement).toBe(button);
   });
 
+  it("keeps presses, clicks and keys on an item from the control the menu was opened from", () => {
+    // A title bar drags on a press and a row opens on a click; React hands both what happens in the menu drawn elsewhere.
+    const around = vi.fn();
+    const run = vi.fn();
+    render(
+      <div onPointerDown={around} onClick={around} onKeyDown={around} onContextMenu={around}>
+        <MenuButton label="Window menu" icon={<span>m</span>} items={[{ id: "a", label: "A", onSelect: run }]} />
+      </div>,
+    );
+    const button = screen.getByRole("button", { name: "Window menu" });
+    fireEvent.click(button);
+    expect(around).toHaveBeenCalledOnce();
+    around.mockClear();
+    const item = () => screen.getByRole("menuitem", { name: "A" });
+    fireEvent.pointerDown(item());
+    fireEvent.contextMenu(item());
+    fireEvent.click(item());
+    expect(run).toHaveBeenCalledOnce();
+    fireEvent.click(button);
+    around.mockClear();
+    fireEvent.keyDown(item(), { key: "Enter" });
+    expect(run).toHaveBeenCalledTimes(2);
+    expect(around).not.toHaveBeenCalled();
+  });
+
   it("ignores clicks on an unavailable item", () => {
     const run = vi.fn();
     const button = setup([{ id: "a", label: "A", disabled: true, onSelect: run }]);

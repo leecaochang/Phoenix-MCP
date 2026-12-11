@@ -41,7 +41,7 @@ function hasWriteScope(k: AccessKeyRecord): boolean {
 }
 
 function toolGatingChanged(a: AccessKeyRecord, b: AccessKeyRecord): boolean {
-  const capCrossedDeny = CAP_NAMES.some((c) => (a[c] === "deny") !== (b[c] === "deny"));
+  const capCrossedDeny = CAP_NAMES.some((c) => (capMode(a, c) === "deny") !== (capMode(b, c) === "deny"));
   return capCrossedDeny || a.pass_through !== b.pass_through || a.announce_all_tools !== b.announce_all_tools
     || hasWriteScope(a) !== hasWriteScope(b);
 }
@@ -515,7 +515,7 @@ function PresetsCard({ accessKey, onUpdate }: { accessKey: AccessKeyRecord; onUp
 // reject a name that clashes with another access key. Escape cancels.
 const ACCESS_KEY_NAME_RE = /^[A-Za-z0-9_-]{3,32}$/;
 
-export function EditableAccessKeyName({ accessKey, onRenamed, onDone, onError }: {
+export function EditableAccessKeyName({ accessKey, onRenamed, onDone, onError, errorId }: {
   accessKey: AccessKeyRecord;
   onRenamed: (t: AccessKeyRecord) => void;
   /** Called when editing ends: saved, unchanged, cancelled or refused. */
@@ -526,6 +526,8 @@ export function EditableAccessKeyName({ accessKey, onRenamed, onDone, onError }:
    * Called with null once there is nothing to say.
    */
   onError?: (message: string | null) => void;
+  /** The id of the element that shows what `onError` reported. */
+  errorId?: string;
 }) {
   const [value, setValue] = useState(accessKey.name);
   const [err, setErrState] = useState<string | null>(null);
@@ -572,7 +574,7 @@ export function EditableAccessKeyName({ accessKey, onRenamed, onDone, onError }:
         maxLength={32}
         aria-label={t("accessKeys.accessKeyNameAria")}
         aria-invalid={!!err}
-        aria-describedby={err && onError ? "access-key-rename-error" : undefined}
+        aria-describedby={err && onError ? errorId : undefined}
         title={t("accessKeys.accessKeyRenameTitle")}
         onChange={(e) => setValue(e.target.value)}
         onBlur={commit}
@@ -718,6 +720,9 @@ const SelectedAccessKey = memo(function SelectedAccessKey({
   }, [onReveal]);
   const [collapseTreeKey, setCollapseTreeKey] = useState(0);
 
+  // False once another key is chosen: what this one's requests still answer must not deselect that key.
+  const live = useRef(true);
+  useEffect(() => { live.current = true; return () => { live.current = false; }; }, []);
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -728,7 +733,7 @@ const SelectedAccessKey = memo(function SelectedAccessKey({
       // The remembered key is gone, deleted or purged elsewhere: nothing here can
       // be shown or corrected for it, so the windows go back to asking for a key.
       if ((e as { status?: number }).status === 404) {
-        onDeselect();
+        if (live.current) onDeselect();
         return;
       }
       setError(e instanceof Error ? e.message : t("accessKeys.loadFailed"));
@@ -762,7 +767,7 @@ const SelectedAccessKey = memo(function SelectedAccessKey({
       // (and let the user submit against) an access key that no longer works.
       window.dispatchEvent(new CustomEvent("phx-access-keys-changed"));
       announceOAuthChange(accessKeyId);
-      onDeselect();
+      if (live.current) onDeselect();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : t("accessKeys.revokeFailed"));
       endAction();

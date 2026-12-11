@@ -119,6 +119,30 @@ class TestNesting:
         assert button["within"] == ["vertical-stack", "horizontal-stack"]
         assert {m["view"] for m in _search(card_type="badge")[0]} == {"Home"}
 
+    def test_a_nested_match_names_the_top_level_card_around_it(self):
+        button, = _search(card_type="button")[0]
+        assert button["card_path"] == ["views", 0, "sections", 0, "cards", 2]
+        assert all("card_path" not in match for match in _search(card_type="heading")[0])
+
+    def test_a_view_is_found_by_its_whole_title_or_url_path(self):
+        layout = {"views": [
+            {"title": "Utility Room", "path": "utility", "badges": ["light.a"], "header": {"card": {"type": "clock"}}, "cards": [
+                {"type": "vertical-stack", "cards": [{"type": "tile", "entity": "light.a"}]}]},
+            {"title": "Utility", "cards": [{"type": "tile", "entity": "light.a"}]},
+            {"path": "Utility-Two", "cards": [{"type": "tile", "entity": "light.a"}]}]}
+        for name in ("utility room", "UTILITY ROOM"):
+            assert {tuple(match["path"][:2]) for match in _search(layout, view=name, entity_id="light.a")[0]} == {("views", 0)}
+        # One name can be a view's path and another's title; part of a name finds nothing.
+        assert {match["path"][1] for match in _search(layout, view="utility", card_type="tile")[0]} == {0, 1}
+        assert _search(layout, view="util", card_type="tile")[0] == []
+        tile, = _search(layout, view="utility-two")[0]
+        assert (tile["view"], tile["view_path"]) == ("Utility-Two", "Utility-Two")
+        matches, _ = _search(layout, view="Utility Room")
+        # Alone it lists the view's own cards, whose configs hold the cards nested in them.
+        assert _paths(matches) == [("views", 0, "header", "card"), ("views", 0, "cards", 0)]
+        assert {(match["view"], match["view_path"]) for match in matches} == {("Utility Room", "utility")}
+        assert "view_path" not in _search(layout, view="Utility", card_type="tile")[0][1]
+
     def test_features_rows_and_elements_stay_with_their_card(self):
         assert _search(card_type="light-brightness")[0] == []
         assert _search(card_type="attribute")[0] == []
@@ -328,8 +352,70 @@ class TestToolSearch:
         assert outcome == "denied" and "boolean" not in content["content"][0]["text"]
 
 
+WRAPPED = {"type": "custom:mod-card", "style": "ha-card { border: 2px solid teal; }", "card": {
+    "type": "custom:vertical-stack-in-card", "cards": [
+        {"type": "entities", "entities": ["light.gone", "sensor.secret", "light.kitchen"]}]}}
+
+
+class TestPartRead:
+    @pytest.fixture
+    async def wrapped(self, boards):
+        await async_save_lovelace_config(boards, "board-a", {"views": [
+            {"title": "Rooms", "path": "rooms", "cards": [{"type": "clock"}, WRAPPED]}]})
+        return boards
+
+    async def test_a_nested_match_leads_to_the_whole_card_around_it(self, wrapped):
+        found = _body((await _call(wrapped, "get_dashboard_config", {
+            "url_path": "board-a", "view": "rooms", "entity_id": "light.kitchen"}))[0])
+        match, = found["dashboards"][0]["matches"]
+        assert match["card_path"] == ["views", 0, "cards", 1] and match["view_path"] == "rooms"
+        content, outcome, _ = await _call(wrapped, "get_dashboard_config", {"url_path": "board-a", "path": match["card_path"]})
+        body = _body(content)
+        assert outcome == "allowed" and (body["url_path"], body["path"]) == ("board-a", match["card_path"])
+        assert body["config"]["style"] == WRAPPED["style"] and body["content_hash"] == found["content_hash"]
+        # A missing entity and a hidden one read the same.
+        assert body["config"]["card"]["cards"][0]["entities"] == ["<redacted>", "<redacted>", "light.kitchen"]
+
+    async def test_a_path_reads_any_part_and_an_empty_one_the_whole(self, wrapped):
+        for path, part in ((["views", 0, "title"], "Rooms"), (["views", 0, "cards", 1, "card", "cards", 0, "entities", 1], "<redacted>")):
+            assert _body((await _call(wrapped, "get_dashboard_config", {"url_path": "board-a", "path": path}))[0])["config"] == part
+        body = _body((await _call(wrapped, "get_dashboard_config", {"url_path": "board-a", "path": []}))[0])
+        assert "path" not in body and len(body["config"]["views"]) == 1
+
+    async def test_a_part_carries_only_its_own_warnings(self, wrapped):
+        deep: dict = {"type": "markdown", "content": "bottom"}
+        for _ in range(DASHBOARD_SCRUB_MAX_DEPTH):
+            deep = {"type": "vertical-stack", "cards": [deep]}
+        await async_save_lovelace_config(wrapped, "board-a", {"views": [{"cards": [deep, {"type": "clock"}]}]})
+        for index, warned in ((0, True), (1, False)):
+            body = _body((await _call(wrapped, "get_dashboard_config", {"url_path": "board-a", "path": ["views", 0, "cards", index]}))[0])
+            assert ("warnings" in body) is warned
+
+    @pytest.mark.parametrize("args,needle", [
+        ({"path": ["views", 0, "cards", 1], "query": "x"}, "not both"),
+        ({"path": ["views", 0, "cards", 1], "all_dashboards": True}, "at least one"),
+        ({"path": ["views", 4]}, "0..0"),
+        ({"path": ["views", 0, "theme"]}, "views[0].theme does not exist"),
+        ({"path": ["views", -1]}, "integer in"),
+        ({"path": "views"}, "path"),
+    ])
+    async def test_a_path_that_names_nothing_or_joins_a_search_is_refused(self, wrapped, args, needle):
+        content, outcome, _ = await _call(wrapped, "get_dashboard_config", {
+            **({} if "all_dashboards" in args else {"url_path": "board-a"}), **args})
+        assert outcome == "invalid_request" and needle in content["content"][0]["text"]
+
+    async def test_a_key_naming_a_hidden_entity_reads_as_one_that_is_not_there(self, wrapped):
+        await async_save_lovelace_config(wrapped, "board-a", {"views": [{"cards": [
+            {"type": "custom:map-card", "colors": {"sensor.secret": "red", "light.kitchen": "blue"}}]}]})
+        at = ["views", 0, "cards", 0, "colors"]
+        said = [(await _call(wrapped, "get_dashboard_config", {"url_path": "board-a", "path": [*at, name]}))[0]
+                ["content"][0]["text"].replace(name, "X") for name in ("sensor.secret", "sensor.nowhere")]
+        assert said[0] == said[1] and "does not exist" in said[0]
+
+
 class TestYamlMode:
-    @pytest.mark.parametrize("args", [{"url_path": "yaml-board"}, {"url_path": "yaml-board", "query": "grafana"}])
+    @pytest.mark.parametrize("args", [
+        {"url_path": "yaml-board"}, {"url_path": "yaml-board", "query": "grafana"}, {"url_path": "yaml-board", "path": ["views", 0]}])
     async def test_yaml_layouts_are_withheld(self, boards, args):
         content, outcome, _ = await _call(boards, "get_dashboard_config", args)
         text = content["content"][0]["text"]

@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "path";
-import { chunkQueryCacheBust } from "./vite.cachebust";
+import { chunkQueryCacheBust } from "./vite.cachebust.ts";
 
 // Third build target: the global Agent Chat window module. Loaded on every HA
 // page via the frontend extra-module mechanism (like the profile injector) so the
@@ -16,7 +16,7 @@ export default defineConfig({
     outDir: "custom_components/phoenix_mcp/frontend",
     emptyOutDir: false,
     rollupOptions: {
-      input: resolve(__dirname, "frontend_src/inject/agentchat.ts"),
+      input: resolve(import.meta.dirname, "frontend_src/inject/agentchat.ts"),
       output: {
         format: "es",
         entryFileNames: "phoenix-mcp-agentchat.js",

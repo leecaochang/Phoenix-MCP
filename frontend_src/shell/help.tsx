@@ -124,9 +124,12 @@ export class HelpTracker {
 
 export const HelpContext = createContext<HelpTracker | null>(null);
 
+const noSubscribe = () => () => {};
+const noVersion = () => 0;
+
 export function HelpWindow() {
   const tracker = useContext(HelpContext);
-  useSyncExternalStore(tracker?.subscribe ?? (() => () => {}), tracker?.getVersion ?? (() => 0));
+  useSyncExternalStore(tracker?.subscribe ?? noSubscribe, tracker?.getVersion ?? noVersion);
   const text = tracker?.text();
   // With nothing to explain, Help also names the keys that move between areas.
   return <p className={`phx-help-text${text ? "" : " is-idle"}`}>{text ?? t("help.idle")}</p>;

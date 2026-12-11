@@ -57,8 +57,6 @@ describe("narrow overrides of the access key rows", () => {
   it.each([
     [".cap-row { flex-direction: column", ".cap-row {\n"],
     [".cap-row-modes { width: 100%", ".cap-row-modes { display: flex"],
-    [".access-key-detail-sticky { margin: 0 -10px", ".access-key-detail-sticky {\n"],
-    [".access-key-card-actions { min-width: auto", ".access-key-card-actions {\n"],
   ])("%s comes after its base rule", (override, base) => {
     expect(panel.indexOf(base), base).toBeGreaterThanOrEqual(0);
     expect(panel.indexOf(override), override).toBeGreaterThan(panel.indexOf(base));

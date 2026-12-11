@@ -365,11 +365,11 @@ export function CapabilityMatrix({ accessKey, onUpdate, esphome }: Props) {
   const panelId = (tier: CapTier) => `phx-cap-panel-${tier}-${uid}`;
 
   async function setMode(cap: CapName, mode: CapMode) {
-    if (saving.has(cap) || accessKey[cap] === mode) return;
+    if (saving.has(cap) || capMode(accessKey, cap) === mode) return;
     setSaving((prev) => new Set(prev).add(cap));
     setError(null);
     try {
-      const body = { [cap]: mode } as unknown as PatchAccessKeyBody;
+      const body: PatchAccessKeyBody = { [cap]: mode };
       const updated = await api.patchAccessKey(accessKey.id, body);
       onUpdate(updated);
     } catch (e: unknown) {

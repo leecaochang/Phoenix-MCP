@@ -87,7 +87,8 @@ grain of the model gives the smoothest results and avoids dead ends.
   area, already filtered by your capabilities and the guardrails.
 - `get_relationships`: what still USES something, before you change or remove
   it. Pass one `scope` object with `kind` (`entity`, `device`, `integration`,
-  `area`, or `label`) and its `id`. Reach for the
+  `area`, `label`, or `dashboard` by its URL path, which lists the references
+  there that no longer exist) and its `id`. Reach for the
   broadest one that answers your question: "what references this integration"
   is one call, where asking per entity can be dozens. Results are grouped by
   consumer with the entities and roles each one touches, which is the edit list.
@@ -424,7 +425,9 @@ Writes save a durable receipt before dispatch. Use `get_calendar_write(entity_id
   (`test_trigger`, `test_condition`), then write, then verify with a trace.
 - Reference only entities you can actually access; a config that points at
   out-of-scope entities will not behave as written. In a dashboard read, an
-  entity id returned as `<redacted>` is outside your scope; do not write it back.
+  entity id returned as `<redacted>` is outside your scope or no longer exists
+  (`get_relationships` with scope kind `dashboard` lists the missing ones); do not
+  write it back.
 - After editing automations, scripts, or scenes they are reloaded automatically;
   you do not need to restart Home Assistant for those changes.
 
@@ -496,9 +499,10 @@ mode: single
 ### Dashboards and cards
 
 - To add, change, or remove ONE card, find it with a `get_dashboard_config` search,
-  not a full read: give a `query`, `entity_id`, `card_type` or `heading` (add
+  not a full read: give a `query`, `entity_id`, `card_type`, `heading` or `view` (add
   `all_dashboards: true` to search every dashboard). Each match has its view, a
-  `path` and the card's config, including cards nested inside other cards, and the
+  `path` and the card's config, including cards nested inside other cards. To see
+  a nested card's wrapper and styles, read `path` with the match's `card_path`. The
   result carries the `content_hash`. That is everything the write tools need, so do
   not also read the whole layout. A top-level match's path gives the
   `view_index`, `section_index` and `card_index` for `add_dashboard_card`,

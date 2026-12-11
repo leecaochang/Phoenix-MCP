@@ -207,7 +207,6 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
   // unmount an open fallback window at arbitrary moments (e.g. a theme toggle).
   // The bootstrap dispatches phx-agentchat-ready when it installs.
   const [globalChatReady, setGlobalChatReady] = useState<boolean>(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     () => !!(window as any).__phxAgentChat?.ready,
   );
   // Bumped each time the window is opened from a button so it remounts and
@@ -364,15 +363,20 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
     }
   }, []);
 
-  const loadAgentCliInstances = useCallback(() => api.getAgentCliProviders()
-    .then((r) => {
-      setAgentCliInstances(r.instances);
-      setAgentCliInstancesLoaded(true);
-    })
-    .catch(() => {
-      // Read again when Home Assistant answers or Chat is opened.
-      setAgentCliListFailed(true);
-    }), []);
+  const beginInstancesRead = useNewestAnswer();
+  const loadAgentCliInstances = useCallback(() => {
+    const isNewest = beginInstancesRead();
+    return api.getAgentCliProviders()
+      .then((r) => {
+        if (!isNewest()) return;
+        setAgentCliInstances(r.instances);
+        setAgentCliInstancesLoaded(true);
+      })
+      .catch(() => {
+        // Read again when Home Assistant answers or Chat is opened.
+        if (isNewest()) setAgentCliListFailed(true);
+      });
+  }, [beginInstancesRead]);
 
   // Anything read once at mount and lost to a failure is read again, or the
   // windows that wait for it would wait until a manual page reload.
@@ -434,7 +438,6 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
       accessKeyId,
       preservePosition ? undefined : { w: window.innerWidth, h: window.innerHeight },
     ));
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const g = (window as any).__phxAgentChat;
     if (settings?.agentcli_global && g?.ready) {
       g.open(accessKeyId);
@@ -468,7 +471,6 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
     return registerAgentChatShortcut(() => hass as { enableShortcuts?: boolean }, () => {
       // The injected listener normally handles global mode first. This branch
       // keeps the toggle correct if the panel listener happened to register first.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const globalChat = (window as any).__phxAgentChat;
       if (settings.agentcli_global && globalChat?.ready && globalChat.toggle) {
         void globalChat.toggle();
@@ -489,7 +491,6 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
     window.addEventListener("phx-agentchat-ready", onReady);
     // The bootstrap may have installed between the state initializer and this
     // listener attaching; re-read so the flip is never missed.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if ((window as any).__phxAgentChat?.ready) setGlobalChatReady(true);
     return () => window.removeEventListener("phx-agentchat-ready", onReady);
   }, []);
@@ -501,7 +502,6 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
   useEffect(() => {
     if (globalChatReady && settings?.agentcli_global && agentCliOpen) {
       setAgentCliOpen(false);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const globalChat = (window as any).__phxAgentChat;
       // Navigating into this panel can mount it underneath an Agent Chat that
       // already owns the global host. A visible window needs no action; a fresh
@@ -518,7 +518,6 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
     if (settings?.kill_switch) {
       setAgentCliOpen(false);
       patchAgentCliDurable({ open: false });
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (window as any).__phxAgentChat?.close?.();
     }
   }, [settings?.kill_switch]);
@@ -564,9 +563,15 @@ export function PanelDataProvider({ hass, narrow, theme, onThemeChange, language
   useEffect(() => {
     void refreshPendingCount();
     // Poll as a fallback (in case the event subscription below is unavailable or
-    // an event is missed); the subscription makes the common case instant.
-    const id = setInterval(refreshPendingCount, 5_000);
-    return () => clearInterval(id);
+    // an event is missed); the subscription makes the common case instant. A
+    // hidden page waits, and reads the count again once it is shown.
+    const shown = () => { if (!document.hidden) void refreshPendingCount(); };
+    const id = setInterval(shown, 5_000);
+    document.addEventListener("visibilitychange", shown);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", shown);
+    };
   }, [refreshPendingCount]);
 
   // Instant approval updates: subscribe to the HA event bus so a queued or

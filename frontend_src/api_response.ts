@@ -7,6 +7,39 @@ function records(value: unknown): value is Record<string, unknown>[] {
   return Array.isArray(value) && value.every(object);
 }
 
+const RULE_LEVELS = ["entities", "devices", "areas", "integrations", "domains"];
+const EXCLUSION_KINDS = ["areas", "labels", "integrations", "devices", "entities"];
+
+/**
+ * What the panel reads from an answer without asking first, by route: an answer without it would fail while
+ * a view draws. Only fields the server has always sent belong here, so an older stored record still passes.
+ */
+const REQUIRED: { route: RegExp; methods: string[]; valid: (value: Record<string, unknown>) => boolean }[] = [
+  { route: /^\/agentcli\/providers$/, methods: ["GET"], valid: (v) => records(v.instances) && records(v.provider_types) },
+  { route: /^\/agentcli\/providers\/[^/]+\/models$/, methods: ["GET"], valid: (v) => Array.isArray(v.models) },
+  { route: /^\/approvals\/batch\/approve$/, methods: ["POST"], valid: (v) => records(v.applied) && Array.isArray(v.remaining) },
+  { route: /^\/approvals\/[^/]+$/, methods: ["GET"], valid: (v) => approval(v) && typeof v.status === "string" },
+  { route: /^\/versions\/[^/]+$/, methods: ["GET"], valid: (v) =>
+    ["id", "resource_type", "resource_id", "action", "timestamp"].every((field) => typeof v[field] === "string") },
+  { route: /^\/rules$/, methods: ["GET"], valid: (v) => ruleTable(v.rules) && object(v.integration_names) },
+  { route: /^\/rules$/, methods: ["DELETE"], valid: (v) => ruleTable(v.rules) },
+  { route: /^\/health\/report$/, methods: ["GET"], valid: (v) =>
+    (v.scan === null || object(v.scan)) && records(v.findings) && records(v.resolved) },
+  { route: /^\/health\/settings$/, methods: ["GET", "PUT"], valid: (v) => object(v.sections) },
+  { route: /^\/health\/exclusions$/, methods: ["GET", "PUT"], valid: (v) => EXCLUSION_KINDS.every((kind) => Array.isArray(v[kind])) },
+  { route: /^\/health\/findings\/[^/]+\/series$/, methods: ["GET"], valid: (v) => records(v.points) && records(v.projection) },
+  { route: /^\/oauth\/summary$/, methods: ["GET"], valid: (v) => object(v.keys) },
+  { route: /^\/settings$/, methods: ["GET", "PATCH"], valid: (v) => typeof v.kill_switch === "boolean" },
+];
+
+function approval(value: Record<string, unknown>): boolean {
+  return typeof value.id === "string" && object(value.args) && object(value.diff);
+}
+
+function ruleTable(value: unknown): boolean {
+  return object(value) && RULE_LEVELS.every((level) => object(value[level]));
+}
+
 /** Unknown optional fields remain compatible with newer server revisions. */
 export function validApiResponse(path: string, method: string, value: unknown): boolean {
   const route = path.split("?")[0];
@@ -15,6 +48,7 @@ export function validApiResponse(path: string, method: string, value: unknown): 
   }
   if (method === "GET" && /^\/access-keys\/[^/]+\/audit$/.test(route)) return records(value);
   if (!object(value)) return false;
+  if (!REQUIRED.every((rule) => !rule.methods.includes(method) || !rule.route.test(route) || rule.valid(value))) return false;
   if (route.startsWith("/attention/") && method === "POST") return value.reviewed === true;
   if (route === "/attention" && method === "GET") {
     return records(value.items) && value.items.every(row => typeof row.id === "string"
@@ -28,7 +62,7 @@ export function validApiResponse(path: string, method: string, value: unknown): 
   if (field) {
     if (!records(value[field])) return false;
     if (!Number.isSafeInteger(value.total) || (value.total as number) < 0) return false;
-    if (field === "approvals" && !value[field].every(row => typeof row.id === "string" && object(row.args) && object(row.diff))) return false;
+    if (field === "approvals" && !value[field].every(approval)) return false;
   }
   if (route === "/conversations" && method === "GET") {
     const summary = (row: Record<string, unknown>) => typeof row.id === "string" && typeof row.excerpt === "string"

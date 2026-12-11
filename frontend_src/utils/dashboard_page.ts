@@ -6,7 +6,6 @@
  * so a configuration page never runs a resource it would not load itself. Kept
  * free of imports so the always-loaded Agent Chat bootstrap stays small.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function onDashboardPage(hass: any, path: string = window.location.pathname): boolean {
   const urlPath = path.split("/").filter(Boolean)[0];
   if (!urlPath) return false;

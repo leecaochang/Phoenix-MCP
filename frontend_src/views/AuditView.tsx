@@ -20,7 +20,7 @@ import { useLatestRequest } from "../utils/latest_request";
 import { AuditFocusContext, useLogSelection } from "../shell/logDetails";
 import { useOnToolbar, useToolbarTools } from "../shell/tools";
 import { pauseUpdatesTool, useLogSettingsTool } from "../shell/settings";
-import { useWindowVisible } from "../shell/visibility";
+import { useWindowVisible, useWorkspaceVisible } from "../shell/visibility";
 import { ActionButton } from "../ui/ActionButton";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { shownCount, useRowLimit } from "../ui/table/rowLimit";
@@ -108,8 +108,10 @@ export function AuditView({ accessKeys }: Props) {
   // A request asked for by Needs Attention replaces the filters, so the one row it means is what shows.
   const focus = useContext(AuditFocusContext);
   const focusVersion = useSyncExternalStore(focus?.subscribe ?? noSubscribe, focus?.getVersion ?? noVersion);
+  // My Workspace can hold the Audit Log too: only the one on screen takes the request.
+  const onScreen = useWorkspaceVisible();
   useEffect(() => {
-    const asked = focus?.take();
+    const asked = onScreen ? focus?.take() : null;
     if (!asked) return;
     setRequestFilter(asked);
     setOutcomeFilter("");
@@ -119,7 +121,7 @@ export function AuditView({ accessKeys }: Props) {
     setResourceFilter("");
     setIpFilter("");
     setFiltersOpen(true);
-  }, [focus, focusVersion, setAccessKeyFilter, setFiltersOpen, setIpFilter, setMethodFilter, setOutcomeFilter, setRequestFilter, setResourceFilter, setTimeWindow]);
+  }, [focus, focusVersion, onScreen, setAccessKeyFilter, setFiltersOpen, setIpFilter, setMethodFilter, setOutcomeFilter, setRequestFilter, setResourceFilter, setTimeWindow]);
 
   /** The query for one load, its time window counted back from now so Past 5 Minutes slides. */
   const query = useCallback((offset: number) => {

@@ -149,6 +149,25 @@ describe("changes across Settings windows", () => {
     expect(kill).not.toHaveAttribute("aria-disabled", "true");
   });
 
+  it("reads the settings again when two changes overlap, since the server may not have taken them in order", async () => {
+    const first = deferred<GlobalSettings>();
+    const second = deferred<GlobalSettings>();
+    vi.mocked(api.patchSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+    const both = { ...BASE_SETTINGS, kill_switch: true, log_allowed: false } as GlobalSettings;
+    vi.mocked(api.getSettings).mockResolvedValue(both);
+    const { state, onSettingsChange } = renderSettings();
+    await act(async () => {
+      void state.current!.patch({ kill_switch: true });
+      void state.current!.patch({ log_allowed: false });
+    });
+    // The server took the second change first, so its answer does not have the kill switch on.
+    await act(async () => { second.resolve({ ...BASE_SETTINGS, log_allowed: false } as GlobalSettings); });
+    expect(api.getSettings).not.toHaveBeenCalled();
+    await act(async () => { first.resolve(both); });
+    expect(api.getSettings).toHaveBeenCalledTimes(1);
+    expect(onSettingsChange).toHaveBeenLastCalledWith(both);
+  });
+
   it("clears saving even when a queued refresh fails", async () => {
     const mutation = deferred<GlobalSettings>();
     vi.mocked(api.patchSettings).mockReturnValueOnce(mutation.promise);

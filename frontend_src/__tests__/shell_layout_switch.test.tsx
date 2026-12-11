@@ -3,7 +3,9 @@
  * windows for the phone stack and each layout's saved record: the workspace on
  * screen stays, though the phone record last showed another; and with no key
  * chosen the phone stack shows only the key list, as the desktop does, not the
- * key's windows hidden in place.
+ * key's windows hidden in place. My Workspace keeps its saved arrangement when
+ * its record arrives late, and a change not saved yet stays with the layout it
+ * was made in. Leaving the panel stops Log Details following its content.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, waitFor } from "@testing-library/react";
@@ -54,6 +56,10 @@ const { apiMock } = vi.hoisted(() => {
     // Agent Chat is on the toolbar only with a provider to talk to.
     getAgentCliProviders: async () => ({ instances: [{ id: "p1", kind: "anthropic", name: "Claude", model: "model-1" }], default_instance_id: "p1" }),
     listArchivedAccessKeys: async () => [],
+    getAudit: async () => ({ total: 2, entries: ["r1", "r2"].map((id) => ({
+      request_id: id, timestamp: "2026-01-01T00:00:00Z", access_key_id: accessKey.id, access_key_name: accessKey.name,
+      method: "tools/call", resource: `resource-${id}`, outcome: "allowed", client_ip: "127.0.0.1", pass_through: false,
+    })) }),
   };
   return { apiMock };
 });
@@ -66,11 +72,16 @@ vi.mock("../api", async (importOriginal) => {
 // The panel's width, read by the shell when it mounts and reported by its ResizeObserver after.
 let panelWidth = 1400;
 const shellObservers: Array<(entries: unknown[]) => void> = [];
+/** Observers of Log Details' content that nobody has stopped. */
+const detailsObservers = new Set<object>();
 class WidthObserver {
   constructor(private readonly callback: (entries: unknown[]) => void) {}
-  observe(target: Element) { if (target.classList.contains("phx-shell")) shellObservers.push(this.callback); }
+  observe(target: Element) {
+    if (target.classList.contains("phx-shell")) shellObservers.push(this.callback);
+    if (target.classList.contains("phx-log-details")) detailsObservers.add(this);
+  }
   unobserve() {}
-  disconnect() {}
+  disconnect() { detailsObservers.delete(this); }
 }
 globalThis.ResizeObserver = WidthObserver as unknown as typeof ResizeObserver;
 const rect = HTMLElement.prototype.getBoundingClientRect;
@@ -177,5 +188,123 @@ describe("opening a link while another browser saved a newer layout", () => {
     const el = open("/phoenix-mcp");
     await adopted();
     await waitFor(() => expect(desktopFrame(el)).toHaveAttribute("data-workspace", "settings"));
+  });
+});
+
+describe("My Workspace's saved arrangement when another record takes over", () => {
+  // The Approvals window above the Audit Log, the reverse of the order they were added in.
+  const leaf = (id: string, group: string, size: number) => ({ type: "leaf", data: { views: [id], activeView: id, id: group }, size });
+  const panelOf = (id: string) => ({ id, contentComponent: id, title: id });
+  const desktop = {
+    schema: 1, savedAt: 1, rev: 7, lastWorkspace: "my",
+    myWindows: ["auditLog", "approvals"],
+    help: { show: false, workspaces: {} },
+    workspaces: { my: {
+      dock: {
+        grid: { root: { type: "branch", data: [leaf("approvals", "1", 440), leaf("auditLog", "2", 520)], size: 800 }, width: 800, height: 960, orientation: "VERTICAL" },
+        panels: { approvals: panelOf("approvals"), auditLog: panelOf("auditLog") },
+        activeGroup: "1",
+      },
+      heights: { approvals: 440, auditLog: 520 },
+    } },
+  };
+  type Stored = { toolbar?: { dock: string }; workspaces: { my?: { heights: Record<string, number>; dock: { grid: { root: { data: Array<{ data: { views: string[] } }> } } } } } };
+  const storedOf = (env: string) => JSON.parse(localStorage.getItem(`phx-ui:u1:${env}`)!) as Stored;
+  const order = (el: Panel) => [...desktopFrame(el)!.querySelectorAll(".phx-workspace .phx-window-title-text")].map((n) => n.textContent);
+  /** Past the delay after which a changed arrangement is saved. */
+  const saved = () => act(async () => { await new Promise((done) => setTimeout(done, 1300)); });
+  const expectKept = (el: Panel) => {
+    expect(order(el)).toEqual(["Approvals", "Audit Log"]);
+    const my = storedOf("desktop").workspaces.my!;
+    expect(my.dock.grid.root.data.map((leafNode) => leafNode.data.views[0])).toEqual(["approvals", "auditLog"]);
+    expect(my.heights).toMatchObject({ approvals: 440, auditLog: 520 });
+  };
+  const mount = (connection?: unknown) => {
+    const el = document.createElement("phoenix-mcp-panel") as Panel;
+    document.body.appendChild(el);
+    el.hass = { user: { id: "u1" }, ...(connection ? { connection } : {}) };
+    return el;
+  };
+
+  it("loads as saved when the panel starts on a desktop", async () => {
+    localStorage.setItem("phx-ui:u1:desktop", JSON.stringify(desktop));
+    const el = mount();
+    await waitFor(() => expect(desktopFrame(el)).toHaveAttribute("data-workspace", "my"));
+    await saved();
+    expectKept(el);
+  });
+
+  it("survives the panel growing from the phone layout, whose My Workspace is empty", async () => {
+    localStorage.setItem("phx-ui:u1:desktop", JSON.stringify(desktop));
+    localStorage.setItem("phx-ui:u1:mobile", JSON.stringify({ schema: 1, savedAt: 1, workspaces: {}, lastWorkspace: "my" }));
+    panelWidth = 600;
+    const el = mount();
+    await waitFor(() => expect(phoneStack(el)).toHaveAttribute("data-workspace", "my"));
+    resize(1400);
+    await waitFor(() => expect(desktopFrame(el)).toHaveAttribute("data-workspace", "my"));
+    await saved();
+    expectKept(el);
+  });
+
+  it("survives adopting a newer copy from Home Assistant", async () => {
+    localStorage.setItem("phx-ui:u1:desktop", JSON.stringify({ schema: 1, savedAt: 1, workspaces: {}, lastWorkspace: "my" }));
+    const el = mount({
+      sendMessagePromise: vi.fn(async () => undefined),
+      subscribeMessage: vi.fn(async (cb: (event: { value: unknown }) => void) => {
+        await new Promise((done) => setTimeout(done, 50));
+        cb({ value: desktop });
+        return () => undefined;
+      }),
+    });
+    await waitFor(() => expect(desktopFrame(el)).toHaveAttribute("data-workspace", "my"));
+    await waitFor(() => expect(order(el)).toHaveLength(2));
+    await saved();
+    expectKept(el);
+  });
+
+  it("saves a change made just before a resize with the layout it was made in", async () => {
+    const el = mount();
+    await waitFor(() => expect(desktopFrame(el)).not.toBeNull());
+    const toolbar = sr(el).querySelector<HTMLElement>(".phx-toolbar")!;
+    act(() => { toolbar.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, composed: true, cancelable: true })); });
+    const item = [...sr(el).querySelectorAll<HTMLElement>('.phx-menu [role^="menuitem"]')].find((i) => i.textContent?.includes("Left"))!;
+    act(() => { item.click(); });
+    expect(sr(el).querySelector(".phx-shell")).toHaveAttribute("data-toolbar", "left");
+    resize(600);
+    await waitFor(() => expect(phoneStack(el)).not.toBeNull());
+    await saved();
+    expect(storedOf("desktop").toolbar?.dock).toBe("left");
+    expect(storedOf("mobile").toolbar?.dock ?? "top").toBe("top");
+    resize(1400);
+    await waitFor(() => expect(sr(el).querySelector(".phx-shell")).toHaveAttribute("data-toolbar", "left"));
+  });
+});
+
+describe("Log Details following its content", () => {
+  it("stops for the record before when another is chosen a frame later, and altogether when the panel goes", async () => {
+    localStorage.setItem("phx-ui:u1:desktop", JSON.stringify({ schema: 1, savedAt: 1, workspaces: {}, lastWorkspace: "logs" }));
+    const el = document.createElement("phoenix-mcp-panel") as Panel;
+    document.body.appendChild(el);
+    el.hass = { user: { id: "u1" } };
+    const rows = () => desktopFrame(el)!.querySelectorAll<HTMLElement>('[data-phx-window="auditLog"] tbody tr[data-row]');
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const frames = new Map<number, FrameRequestCallback>();
+    let last = 0;
+    const request = vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => { frames.set(++last, callback); return last; });
+    const cancel = vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => { frames.delete(id); });
+    const nextFrame = () => act(() => { const due = [...frames.values()]; frames.clear(); for (const run of due) run(0); });
+    try {
+      act(() => { rows()[0].click(); });
+      nextFrame();
+      act(() => { rows()[1].click(); });
+      nextFrame();
+      nextFrame();
+      expect(detailsObservers.size).toBe(1);
+      act(() => { el.remove(); });
+      expect(detailsObservers.size).toBe(0);
+    } finally {
+      request.mockRestore();
+      cancel.mockRestore();
+    }
   });
 });

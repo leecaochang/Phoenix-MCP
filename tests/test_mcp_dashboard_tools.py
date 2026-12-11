@@ -36,6 +36,7 @@ from custom_components.phoenix_mcp.ws_dispatch import (
     WsDashboardNotFoundError,
     WsDispatchError,
     async_get_lovelace_config,
+    async_save_lovelace_config,
 )
 from tests.runtime_fixtures import with_expected_hash
 
@@ -372,7 +373,7 @@ class TestSetDashboardDiff:
     async def test_before_empty_for_new_dashboard(self, hass, lovelace_env):
         h, _light = lovelace_env
         diff = await _build_diff_set_dashboard_config(
-            {"config": {"views": [{"title": "A"}]}}, _access_key(), h)
+            {"config": {"views": [{"title": "A"}]}}, h)
         assert diff["kind"] == "yaml_diff"
         assert diff["before"] is None  # nothing stored yet
         assert "A" in diff["after"]
@@ -385,19 +386,22 @@ class TestSetDashboardDiff:
         # The approval diff for a subsequent set must show the CURRENT layout as
         # "before", not a hard-coded None.
         diff = await _build_diff_set_dashboard_config(
-            {"config": {"views": [{"title": "B"}]}}, access_key, h)
+            {"config": {"views": [{"title": "B"}]}}, h)
         assert diff["before"] is not None and "A" in diff["before"]
         assert "B" in diff["after"]
 
-    async def test_before_redacts_out_of_scope_entities(self, hass, lovelace_env):
+    async def test_before_shows_the_reviewer_hidden_entities_and_masks_only_a_sign_in(self, hass, lovelace_env):
         h, light = lovelace_env
         access_key = _access_key(tree=PermissionTree(domains={"light": PermissionNode(state="GREEN")}))
         data, _v = _data()
         cfg = {"views": [{"cards": [{"type": "entities", "entities": [light, "sensor.secret"]}]}]}
         await _call("set_dashboard_config", {"config": cfg}, access_key, h, data)
-        diff = await _build_diff_set_dashboard_config({"config": {"views": []}}, access_key, h)
-        assert diff["before"] is not None
-        assert "sensor.secret" not in diff["before"] and "<redacted>" in diff["before"]
+        diff = await _build_diff_set_dashboard_config({"config": {"views": []}}, h)
+        assert "sensor.secret" in diff["before"] and "<redacted>" not in diff["before"]
+        await async_save_lovelace_config(h, None, {"views": [{"cards": [
+            {"type": "custom:camera-card", "access_token": "c2lnbi1pbi12YWx1ZQ"}]}]})
+        diff = await _build_diff_set_dashboard_config({"config": {"views": []}}, h)
+        assert "c2lnbi1pbi12YWx1ZQ" not in diff["before"] and "<redacted>" in diff["before"]
 
 
 class TestDashboardRestore:

@@ -141,7 +141,6 @@ export function setLanguagePreference(pref: string): void {
 }
 
 /** The language to actually fetch: the override, else HA's profile language. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function resolveLanguage(hass: any): string {
   const pref = getLanguagePreference();
   if (pref !== LANGUAGE_AUTO) return pref;
@@ -150,7 +149,6 @@ export function resolveLanguage(hass: any): string {
 
 /** The language a chat message is written in: the displayed one, or Home Assistant's own when Phoenix has no
  *  catalog for it. Command routing knows more languages than the panel is translated into. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function messageLanguage(hass: any): string {
   const language: unknown = hass?.language;
   return getLanguagePreference() === LANGUAGE_AUTO && normalizeLanguageTag(language) && !knownLanguage(language)
@@ -174,10 +172,8 @@ const catalogRequests = new Map<string, Promise<Record<string, string> | null>>(
 // The injected bundles can outlive one <home-assistant> root while HA replaces
 // it during navigation or a frontend reload. Prefer the current root whenever
 // it exposes HA's authenticated fetch, then fall back to the captured object.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function catalogHass(fallback: any): any {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const live = (document.querySelector("home-assistant") as any)?.hass;
     if (typeof live?.fetchWithAuth === "function") return live;
   } catch { /* use the caller's object */ }
@@ -192,7 +188,11 @@ export function isI18nReady(): boolean {
 // Assistant itself may run in one, and its document direction must not leak
 // into a Phoenix root showing a left-to-right catalog.
 const RTL_LANGUAGES = new Set(["ar", "fa", "he", "ur", "yi"]);
-const languageRoots = new Set<HTMLElement>();
+/**
+ * Held weakly, so a closed window's root is forgotten with it. Being out of the page is no reason to drop one:
+ * Agent Chat leaves the page while a dialog is open and comes back as the same element.
+ */
+const languageRoots = new Set<WeakRef<HTMLElement>>();
 
 /** The language of the catalog on display, which Home Assistant's own document does not follow. */
 export function displayedLanguage(): string {
@@ -211,14 +211,15 @@ function applyLanguage(root: HTMLElement): void {
  * glyph forms and hyphenation, from lang; dir decides the layout direction.
  */
 export function registerLanguageRoot(root: HTMLElement): void {
-  languageRoots.add(root);
+  languageRoots.add(new WeakRef(root));
   applyLanguage(root);
 }
 
 function applyLanguageToRoots(): void {
-  for (const root of languageRoots) {
-    if (root.isConnected) applyLanguage(root);
-    else languageRoots.delete(root);
+  for (const ref of languageRoots) {
+    const root = ref.deref();
+    if (root) applyLanguage(root);
+    else languageRoots.delete(ref);
   }
 }
 
@@ -256,7 +257,6 @@ export function primeTranslations(catalog: unknown, language = "en"): void {
  * Marks the catalog ready even on failure: a panel rendering raw keys is a
  * visibly broken deploy, which beats a spinner that never resolves.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function loadTranslations(hass: any, language: string): Promise<boolean> {
   const resolved = canonicalLanguage(language || "en");
   if (Date.now() < (retryAfter.get(resolved) ?? 0)) return false;
@@ -316,7 +316,6 @@ export async function loadTranslations(hass: any, language: string): Promise<boo
  * load. Callers can run this on every hass update, since it is a comparison
  * until something actually differs.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function syncTranslations(hass: any): Promise<boolean> {
   const want = resolveLanguage(hass);
   if (want === loaded) {

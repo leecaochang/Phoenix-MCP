@@ -31,9 +31,10 @@ from tests.runtime_fixtures import make_mcp_access_key, make_mcp_data
 PACKAGE = pathlib.Path(__file__).resolve().parents[1] / "custom_components" / "phoenix_mcp"
 PANEL = json.loads((PACKAGE / "catalogs" / "en.json").read_text(encoding="utf-8"))["panel"]
 SENTENCES = {"approval_reason", "warning", "warnings", "note", "reason"}
-# Functions whose plain sentence no approval shows: an agent's own answer, and the reason a service
-# preview stores beside each blocked entity, where Review names the guardrail instead.
+# Functions whose plain sentence no approval shows: an agent's own answer, the reason a service preview
+# stores beside each blocked entity, where Review names the guardrail instead, and the log's copy of a request.
 EXEMPT = {
+    "conversation_log.py": {"approval"},
     "rules_gate.py": {"build_rules_service_diff"},
     "tools/discovery.py": {"_rules_preview"},
     "tools/helper.py": {"_helper_rule_preview"},

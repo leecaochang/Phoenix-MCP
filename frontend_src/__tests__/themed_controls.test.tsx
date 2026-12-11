@@ -102,6 +102,48 @@ it("takes its marks off the dropdown and cancels its close when it goes away", (
   }
 });
 
+it("cancels its close in the window the dropdown was in, not the panel's", () => {
+  const frame = document.createElement("iframe");
+  document.body.appendChild(frame);
+  const popup = frame.contentWindow! as Window & typeof globalThis;
+  const root = popup.document.createElement("div");
+  popup.document.body.appendChild(root);
+  const Host = ({ open }: { open: boolean }) => <>{open && <SelectPopupHost root={root} />}</>;
+  const view = render(<Host open />);
+  try {
+    root.insertAdjacentHTML("beforeend", '<select class="input" aria-label="Letter"><option value="a">Alpha</option></select>');
+    const started = vi.spyOn(popup, "setTimeout");
+    root.querySelector("select")!.dispatchEvent(new popup.MouseEvent("pointerdown", { bubbles: true, composed: true, button: 0 }));
+    fireEvent.keyDown(root.querySelector('[role="listbox"]')!, { key: "Escape" });
+    const closing = started.mock.results[started.mock.results.length - 1].value as unknown as number;
+    const here = vi.spyOn(window, "clearTimeout");
+    const there = vi.spyOn(popup, "clearTimeout");
+    view.rerender(<Host open={false} />);
+    expect(there).toHaveBeenCalledWith(closing);
+    expect(here).not.toHaveBeenCalledWith(closing);
+    here.mockRestore();
+  } finally {
+    view.unmount();
+    frame.remove();
+  }
+});
+
+it("forgets a press the system took away, so a later release chooses nothing", () => {
+  const press = (cancel: boolean) => {
+    const pick = vi.fn();
+    const view = render(<Dropdown onPick={pick} />);
+    const at = (type: string, x: number, target: Element) => fireEvent(target, new MouseEvent(type, { bubbles: true, composed: true, clientX: x, clientY: 0 }));
+    at("pointerdown", 0, select());
+    if (cancel) at("pointercancel", 0, select());
+    at("pointermove", 40, choice("Delta"));
+    at("pointerup", 40, choice("Delta"));
+    view.unmount();
+    return pick;
+  };
+  expect(press(false)).toHaveBeenCalledExactlyOnceWith("d");
+  expect(press(true)).not.toHaveBeenCalled();
+});
+
 it("jumps by typed letters without regard to case or accents", () => {
   function Accented() {
     const [root, setRoot] = useState<HTMLDivElement | null>(null);

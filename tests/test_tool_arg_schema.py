@@ -97,7 +97,7 @@ NORMALIZED_ARGS = {
     "logs.py": {"context_id"},
     "registry.py": {"add_aliases", "add_labels", "area_id", "categories", "device_class", "display_precision", "enabled", "hidden", "icon", "name", "new_entity_id", "remove_aliases", "remove_labels", "unit_of_measurement", "use_device_name"},
     "service.py": {"area_id", "device_id", "domain", "entity_id", "service_data"},
-    "discovery.py": {"area_id", "home", "service_data"},
+    "discovery.py": {"area_id", "dashboard", "home", "service_data"},
     "energy.py": {"device_name", "name", "new_statistic", "op", "source_type", "statistic"},
     "lovelace.py": {"op", "path", "value"},
 }

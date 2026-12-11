@@ -6,12 +6,12 @@
  * result. Their shared state is `shell/approvals.tsx`.
  */
 
-import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import type { ApprovalRecord, ApprovalStatus, BatchApproveResult } from "../types";
 import { ApprovalChange } from "../components/ApprovalChange";
 import { ErrorMsg, Loading, ResultCount, StatusRegion } from "../components/common";
 import { YamlView, toYaml } from "../components/YamlView";
-import { hasMessage, localeNumber, t, tn, type Params } from "../i18n";
+import { displayedLanguage, hasMessage, localeNumber, t, tn, type Params } from "../i18n";
 import { APPROVALS_PAGE, APPROVALS_SCOPES, MAX_BATCH_APPROVALS, isOverdue, needsSecretValue, useApprovals, type ApprovalsScope, type ApprovalsState } from "../shell/approvals";
 import { useToolbarTools, type Tool, type ToolGroup } from "../shell/tools";
 import { useWorkspaceReset } from "../shell/windowTools";
@@ -173,10 +173,15 @@ function InlineTools({ groups }: { groups: ToolGroup[] }) {
   );
 }
 
-function listColumns(a: ApprovalsState): Column<ApprovalRecord>[] {
+/** Newest request first, as every table with a time sorts by default. */
+const NEWEST_REQUEST = { column: "requested", dir: "desc" } as const;
+const keyOf = (r: ApprovalRecord): string => r.id;
+const neverClaimed = (): boolean => false;
+
+function listColumns(isClaimed: ApprovalsState["isClaimed"]): Column<ApprovalRecord>[] {
   return [
     { id: "request", label: t("approvals.colRequest"), width: 220, maxWidth: 360, sortValue: (r) => approvalListTitle(r.diff), cell: (r) => approvalListTitle(r.diff), title: (r) => approvalListTitle(r.diff) },
-    { id: "status", label: t("approvals.metaStatus"), width: 140, sortValue: (r) => (a.isClaimed(r) ? t("approvals.processing") : approvalStatusLabel(r.status)), cell: (r) => <ApprovalStatusLabel record={r} claimed={a.isClaimed(r)} /> },
+    { id: "status", label: t("approvals.metaStatus"), width: 140, sortValue: (r) => (isClaimed(r) ? t("approvals.processing") : approvalStatusLabel(r.status)), cell: (r) => <ApprovalStatusLabel record={r} claimed={isClaimed(r)} /> },
     { id: "accessKey", label: t("approvals.colAccessKey"), width: 140, hidden: true, sortValue: (r) => r.access_key_name, cell: (r) => r.access_key_name },
     { id: "tool", label: t("approvals.metaTool"), width: 170, hidden: true, sortValue: (r) => friendlyToolName(r.tool_name), cell: (r) => <code>{friendlyToolName(r.tool_name)}</code> },
     { id: "requested", label: t("approvals.colRequested"), width: 160, hidden: true, sortValue: (r) => r.created_at, cell: (r) => formatDateTime(r.created_at) },
@@ -211,6 +216,10 @@ export function ApprovalsListWindow() {
   // Details clear. (A request opened from a link may be shown with no list row; that one stays.)
   const clearChosen = !!a && !!a.search.trim() && !a.loading && !(a.hasMore && !a.error) && a.shown.length === 0 && !!a.current;
   useEffect(() => { if (clearChosen) a?.select(null); }, [clearChosen, a]);
+  // The headings are translated, so a change of language rebuilds them.
+  const language = displayedLanguage();
+  const isClaimed = a?.isClaimed ?? neverClaimed;
+  const columns = useMemo(() => listColumns(isClaimed), [isClaimed, language]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!a) return null;
 
   const reading = !!a.search.trim() && a.hasMore && !a.error;
@@ -241,12 +250,11 @@ export function ApprovalsListWindow() {
       <ConfigTable
         id="approvals"
         label={t("shell.tabApprovals")}
-        // Newest request first, as every table with a time sorts by default.
-        defaultSort={{ column: "requested", dir: "desc" }}
-        columns={listColumns(a)}
+        defaultSort={NEWEST_REQUEST}
+        columns={columns}
         rows={a.shown}
         maxRows={a.batchMode ? null : rowLimit.limit}
-        rowKey={(r) => r.id}
+        rowKey={keyOf}
         selectedKey={a.current?.id ?? null}
         onSelect={(r, ordered) => a.select(r, ordered.map((o) => o.id))}
         onOrder={(ordered) => a.follow(ordered.map((o) => o.id))}

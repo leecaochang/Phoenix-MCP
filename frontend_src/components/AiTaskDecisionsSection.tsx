@@ -49,7 +49,6 @@ export function AiTaskDecisionsSection({
   useEffect(() => {
     if (unavailable) { setPref(null); return; }
     loadPref();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, accessKeyId, settings.decision_provider_id, unavailable]);
 
   async function setEnabled(on: boolean) {

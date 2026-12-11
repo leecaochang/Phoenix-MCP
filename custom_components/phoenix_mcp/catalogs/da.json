@@ -1258,7 +1258,12 @@
       "todoRemovalWarning": "Fjernelse af opgaveelementer er permanent. Phoenix gemmer ingen kopi, så de kan ikke gendannes.",
       "todoStatusCompleted": "Fuldført",
       "todoStatusNeedsAction": "Ikke afsluttet",
-      "reviewedActions": "Skal gennemgås, fordi det tilføjer: {actions}",
+      "reviewedActions": "Skal gennemgås, fordi det tilføjer eller ændrer: {actions}",
+      "previewCardsAria": "Ændrede kort",
+      "previewNotDrawn": {
+        "one": "Forhåndsvisningen viser ikke {count} ændring. Den kan ses i diffen.",
+        "other": "Forhåndsvisningen viser ikke {count} ændringer. De kan ses i diffen."
+      },
       "scopeAllHelp": "Afventende anmodninger samt afgjorte anmodninger, som Phoenix stadig gemmer.",
       "scopeApprovedHelp": "Anmodninger, du godkendte.",
       "scopeRejectedHelp": "Anmodninger, du afviste.",
@@ -3186,6 +3191,7 @@
       "diffPreview": "Skift mellem en linje-for-linje-forskel og en visuel forhåndsvisning af denne ændring.",
       "previewSide": "Vis forhåndsvisningen, som den ser ud før ændringen eller efter den.",
       "previewView": "Vis denne visning af betjeningspanelet i forhåndsvisningen.",
+      "previewCard": "Vis dette kort i forhåndsvisningen.",
       "copyCardErrors": "Kopiér kortfejlene, klar til at indsætte hos agenten.",
       "changesType": "Vis kun ændringer af én type element. Ændres det, ryddes den ændring, der er åben i Sammenligning.",
       "changesAction": "Vis kun ændringer med én handling. Ændres det, ryddes den ændring, der er åben i Sammenligning.",

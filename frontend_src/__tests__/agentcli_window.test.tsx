@@ -860,6 +860,55 @@ describe("AgentCliWindow pop-out", () => {
     expect(chat.style.top).toBe(`${safeTop}px`);
   });
 
+  describe.each([
+    ["the title bar", ".agentcli-titlebar"],
+    ["a resize edge", ".agentcli-resize-se"],
+  ])("a drag of %s", (_name, selector) => {
+    function open() {
+      patchDurable({ maximized: false, minimized: false, pos: { x: 100, y: 120 }, size: { w: 440, h: 400 } });
+      const view = render(<AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000}
+                                          initialAccessKeyId="t1" onClose={() => {}} />);
+      const chat = screen.getByRole("dialog", { name: "Agent Chat" });
+      const box = () => [chat.style.left, chat.style.top, chat.style.width, chat.style.height].join(" ");
+      return { view, box, handle: chat.querySelector<HTMLElement>(selector)! };
+    }
+
+    it("ends when the browser takes the touch over", () => {
+      const { box, handle } = open();
+      const before = box();
+      fireEvent.pointerDown(handle, { button: 0, clientX: 200, clientY: 200 });
+      fireEvent.pointerMove(window, { clientX: 230, clientY: 230 });
+      const dragged = box();
+      expect(dragged).not.toBe(before);
+      fireEvent.pointerCancel(window);
+      fireEvent.pointerMove(window, { clientX: 300, clientY: 300 });
+      expect(box()).toBe(dragged);
+    });
+
+    it("starts with the main button only", () => {
+      const { box, handle } = open();
+      const before = box();
+      fireEvent.pointerDown(handle, { button: 2, clientX: 200, clientY: 200 });
+      fireEvent.pointerMove(window, { clientX: 230, clientY: 230 });
+      expect(box()).toBe(before);
+      fireEvent.pointerUp(window);
+    });
+
+    it("ends with the window, leaving nothing listening", () => {
+      const { view, handle } = open();
+      const added = vi.spyOn(window, "addEventListener");
+      const removed = vi.spyOn(window, "removeEventListener");
+      fireEvent.pointerDown(handle, { button: 0, clientX: 200, clientY: 200 });
+      const listening = () => {
+        const pointer = (calls: unknown[][]) => calls.filter(([type]) => String(type).startsWith("pointer")).length;
+        return pointer(added.mock.calls) - pointer(removed.mock.calls);
+      };
+      expect(listening()).toBeGreaterThan(0);
+      view.unmount();
+      expect(listening()).toBe(0);
+    });
+  });
+
   it("moves the live chat into a minimal popup and back into Home Assistant", async () => {
     const { popup, iframe } = createPopupWindow();
     const open = vi.spyOn(window, "open").mockReturnValue(popup);
@@ -1172,6 +1221,51 @@ describe("AgentCliWindow streaming", () => {
       view.unmount();
     } finally {
       vi.useRealTimers();
+    }
+  });
+
+  it("settles a restored approval the server no longer holds, and stops asking about it", async () => {
+    vi.useFakeTimers();
+    try {
+      setSessionTurns([{ entries: [{ kind: "approval", approvalId: "gone", toolName: "create_helper", status: "pending" }], messages: [] }]);
+      getApproval.mockReset();
+      // A failure that says nothing about the request is asked again.
+      getApproval.mockRejectedValueOnce(Object.assign(new Error("Busy."), { status: 500 }));
+      getApproval.mockRejectedValue(Object.assign(new Error("Approval not found."), { status: 404 }));
+      const view = render(<AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000}
+                                         initialAccessKeyId="t1" onClose={() => {}} />);
+      await act(async () => {});
+      const status = () => document.querySelector(".agentcli-approval-status")?.textContent;
+      expect(status()).toBe("Loading...");
+      await act(async () => vi.advanceTimersByTimeAsync(2000));
+      expect(status()).toBe("Resolved");
+      await act(async () => vi.advanceTimersByTimeAsync(10000));
+      expect(getApproval).toHaveBeenCalledTimes(2);
+      view.unmount();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("shows how a restored approval ended as soon as the bus says so", async () => {
+    const handlers: Record<string, (ev: unknown) => void> = {};
+    const el = document.createElement("home-assistant");
+    (el as unknown as { hass: unknown }).hass = { connection: {
+      subscribeEvents: (cb: (ev: unknown) => void, event: string) => {
+        handlers[event] = cb;
+        return Promise.resolve(() => {});
+      },
+    } };
+    document.body.appendChild(el);
+    try {
+      setSessionTurns([{ entries: [{ kind: "approval", approvalId: "slow", toolName: "create_helper", status: "pending" }], messages: [] }]);
+      getApproval.mockImplementationOnce(() => new Promise(() => {}));
+      render(<AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000}
+                             initialAccessKeyId="t1" onClose={() => {}} />);
+      act(() => handlers.phoenix_mcp_approval_resolved({ data: { approval_id: "slow", status: "approved" } }));
+      expect(document.querySelector(".agentcli-approval-status")).toHaveTextContent("Approved");
+    } finally {
+      el.remove();
     }
   });
 

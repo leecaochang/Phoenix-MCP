@@ -160,6 +160,10 @@ LIST_FILES_MAX_LIMIT = 1000
 LAYOUT_SHAPE_MAX_DEPTH = 10
 # One patch_dashboard call applies at most this many changes under one approval.
 PATCH_DASHBOARD_MAX_CHANGES = 20
+# The cards an approval stores for Review to draw, before and after, and their characters
+# together. A card past either bound is shown in the diff alone.
+DASHBOARD_PREVIEW_MAX_CARDS = 10
+DASHBOARD_PREVIEW_MAX_CHARS = 200_000
 # A dashboard layout read is scrubbed this many levels deep; anything deeper is
 # returned as the redaction placeholder and reported, never silently emptied.
 DASHBOARD_SCRUB_MAX_DEPTH = 100
@@ -1486,7 +1490,8 @@ YAML_MAX_EXPANDED_NODES = 100_000
 
 # Targeted public-input diagnostics; unrelated extra arguments stay tolerated.
 UNKNOWN_ARGUMENT_PROTECTED_FIELDS = MappingProxyType({
-    "get_dashboard_config": ("url_path", "query", "entity_id", "card_type", "heading", "all_dashboards"),
+    "get_dashboard_config": (
+        "url_path", "query", "entity_id", "card_type", "heading", "view", "path", "all_dashboards"),
     "set_dashboard_config": ("url_path", "expected_hash"),
     "add_dashboard_card": ("url_path", "view_index", "section_index", "position", "expected_hash"),
     "edit_dashboard_card": ("url_path", "view_index", "section_index", "card_index", "expected_hash"),

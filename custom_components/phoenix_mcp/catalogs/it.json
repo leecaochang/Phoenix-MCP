@@ -1106,7 +1106,12 @@
       "todoRemovalWarning": "La rimozione degli elementi delle liste di cose da fare è definitiva. Phoenix non ne conserva alcuna copia, quindi non possono essere ripristinati.",
       "todoStatusCompleted": "Completato",
       "todoStatusNeedsAction": "Non completato",
-      "reviewedActions": "Richiede la tua revisione perché aggiunge: {actions}",
+      "reviewedActions": "Richiede la tua revisione perché aggiunge o modifica: {actions}",
+      "previewCardsAria": "Schede modificate",
+      "previewNotDrawn": {
+        "one": "L'anteprima non mostra {count} modifica. È visibile nelle differenze.",
+        "other": "L'anteprima non mostra {count} modifiche. Sono visibili nelle differenze."
+      },
       "scopeAllHelp": "Le richieste in attesa, più le richieste decise che Phoenix conserva ancora.",
       "scopeApprovedHelp": "Richieste che hai approvato.",
       "scopeRejectedHelp": "Richieste che hai rifiutato.",
@@ -3180,6 +3185,7 @@
       "diffPreview": "Passa da un confronto riga per riga a un'anteprima visiva di questa modifica.",
       "previewSide": "Mostra l'anteprima com'è prima della modifica, oppure dopo.",
       "previewView": "Mostra questa vista della plancia nell'anteprima.",
+      "previewCard": "Mostra questa scheda nell'anteprima.",
       "copyCardErrors": "Copia gli errori delle schede, pronti da incollare all'agente.",
       "changesType": "Mostra solo le modifiche a un tipo di elemento. Cambiarlo deseleziona la modifica aperta in Confronto.",
       "changesAction": "Mostra solo le modifiche con una determinata azione. Cambiarlo deseleziona la modifica aperta in Confronto.",

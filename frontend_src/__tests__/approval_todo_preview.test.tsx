@@ -87,7 +87,7 @@ describe("reviewed actions", () => {
 
   it("says what sent the change to a person", () => {
     const { container } = render(<ApprovalChange record={change(["shell_command.wipe", "hassio.host_shutdown"])} />);
-    expect(container.textContent).toContain("Needs your review because it adds: shell_command.wipe");
+    expect(container.textContent).toContain("Needs your review because it adds or changes: shell_command.wipe");
     expect(container.textContent).toContain("hassio.host_shutdown");
   });
 

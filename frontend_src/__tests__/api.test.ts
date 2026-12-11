@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { api, setHass, ApiError, localizedApiMessage, agentCliChat } from "../api";
+import { validApiResponse } from "../api_response";
 import { primeTranslations, setLanguagePreference } from "../i18n";
 import { __resetConnectionState, __setAwayGrace, homeAssistantReachable } from "../utils/connection";
 import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
@@ -225,26 +226,26 @@ describe("api.patchSettings", () => {
   });
 
   it("binds and unbinds the Assist access key", async () => {
-    globalThis.fetch = mockFetchResponse(200, { assist_bound_access_key_id: "tok-1" });
+    globalThis.fetch = mockFetchResponse(200, { kill_switch: false, assist_bound_access_key_id: "tok-1" });
     await api.patchSettings({ assist_bound_access_key_id: "tok-1" });
     let [, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(JSON.parse(opts.body)).toEqual({ assist_bound_access_key_id: "tok-1" });
 
-    globalThis.fetch = mockFetchResponse(200, { assist_bound_access_key_id: null });
+    globalThis.fetch = mockFetchResponse(200, { kill_switch: false, assist_bound_access_key_id: null });
     await api.patchSettings({ assist_bound_access_key_id: null });
     [, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(JSON.parse(opts.body)).toEqual({ assist_bound_access_key_id: null });
   });
 
   it("patches voice-agent config fields", async () => {
-    globalThis.fetch = mockFetchResponse(200, {});
+    globalThis.fetch = mockFetchResponse(200, { kill_switch: false });
     await api.patchSettings({ voice_agent_enabled: true, voice_agent_provider_id: "i1" });
     const [, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(JSON.parse(opts.body)).toEqual({ voice_agent_enabled: true, voice_agent_provider_id: "i1" });
   });
 
   it("patches AI Task config fields", async () => {
-    globalThis.fetch = mockFetchResponse(200, {});
+    globalThis.fetch = mockFetchResponse(200, { kill_switch: false });
     await api.patchSettings({ ai_task_enabled: true, ai_task_provider_id: "i1" });
     const [, opts] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(JSON.parse(opts.body)).toEqual({ ai_task_enabled: true, ai_task_provider_id: "i1" });
@@ -394,7 +395,7 @@ describe("api version history", () => {
   });
 
   it("getVersion fetches a single record", async () => {
-    globalThis.fetch = mockFetchResponse(200, { id: "v1" });
+    globalThis.fetch = mockFetchResponse(200, { id: "v1", resource_type: "automation", resource_id: "a", action: "edit", timestamp: "2026-12-01T00:00:00+00:00" });
     await api.getVersion("v1");
     const [url] = (fetch as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(url).toBe("/api/phoenix-mcp/admin/versions/v1");
@@ -532,6 +533,23 @@ it("reports an unreachable server in the panel's words, not the browser's", asyn
   expect(error.message).not.toContain("Failed to fetch");
 });
 
+it("sends changes to one guardrail in the order they were chosen, without holding up another's", async () => {
+  const waiting: ((response: unknown) => void)[] = [];
+  const requests = vi.fn((_url: string, _init: RequestInit) => new Promise((resolve) => { waiting.push(resolve); }));
+  setHass({ user: { id: "admin" }, fetchWithAuth: requests });
+  const ok = { ok: true, status: 200, json: async () => ({ level: "domains", key: "lock", mode: null }) };
+  const first = api.setRule("domains", "lock", "allow");
+  const second = api.removeRule("domains", "lock");
+  const other = api.setRule("domains", "fan", "hide");
+  await vi.waitFor(() => expect(requests).toHaveBeenCalledTimes(2));
+  expect(requests.mock.calls.map(([url, init]) => `${init.method} ${url.split("/rules/")[1]}`)).toEqual(["PUT domains/lock", "PUT domains/fan"]);
+  waiting.splice(0).forEach((answer) => answer(ok));
+  await vi.waitFor(() => expect(requests).toHaveBeenCalledTimes(3));
+  expect(requests.mock.calls[2][1].method).toBe("DELETE");
+  waiting.splice(0).forEach((answer) => answer(ok));
+  await Promise.all([first, second, other]);
+});
+
 it("accepts the access key audit endpoint's list envelope", async () => {
   globalThis.fetch = mockFetchResponse(200, [{ request_id: "request" }]);
   expect(await api.getAccessKeyAudit("access_key")).toEqual([{ request_id: "request" }]);
@@ -553,4 +571,50 @@ it("keeps Phoenix's own words for a refused chat turn", async () => {
   globalThis.fetch = mockFetchResponse(403, { error: "kill_switch", message: "Stopped.", message_key: "common.noSession" });
   await expect(agentCliChat({ access_key_id: "a", instance_id: "i", messages: [] }, () => {}))
     .rejects.toMatchObject({ code: "kill_switch", message: localizedApiMessage("Stopped.", "common.noSession") });
+});
+
+// One whole answer per route as the server sends it, and what the panel reads from each without asking first.
+const ENVELOPES: [string, string, Record<string, unknown>, string[]][] = [
+  ["GET", "/agentcli/providers", { instances: [{ id: "a", kind: "openai" }], provider_types: [{ kind: "openai" }] }, ["instances", "provider_types"]],
+  ["GET", "/agentcli/providers?purpose=decision", { instances: [], provider_types: [] }, ["instances", "provider_types"]],
+  ["GET", "/agentcli/providers/a/models", { models: [] }, ["models"]],
+  ["GET", "/agentcli/providers/a/models?purpose=image", { models: ["m"] }, ["models"]],
+  ["POST", "/approvals/batch/approve", { applied: [], failed: { approval_id: "p1", status: 409 }, remaining: ["p2"] }, ["applied", "remaining"]],
+  ["POST", "/approvals/batch/approve", { applied: [{ approval_id: "p1" }], failed: null, remaining: [], failures: [] }, ["applied", "remaining"]],
+  // Saved before the optional fields existed: no app, plan or approval time.
+  ["GET", "/approvals/p1", { id: "p1", status: "pending", args: {}, diff: {} }, ["id", "status", "args", "diff"]],
+  ["GET", "/versions/v1", { id: "v1", resource_type: "automation", resource_id: "a", action: "create", before: null, after: {},
+    timestamp: "2026-12-01T00:00:00+00:00" }, ["id", "resource_type", "resource_id", "action", "timestamp"]],
+  ["GET", "/rules", { rules: { domains: {}, integrations: {}, areas: {}, devices: {}, entities: {} }, unreadable: null,
+    integration_names: {}, area_names: {} }, ["rules", "integration_names"]],
+  ["DELETE", "/rules", { rules: { domains: {}, integrations: {}, areas: {}, devices: {}, entities: {} }, unreadable: null }, ["rules"]],
+  // A home never scanned, then a scan from before the review's language was kept.
+  ["GET", "/health/report?language=en", { scan: null, findings: [], resolved: [], failure: null, settings: {} }, ["scan", "findings", "resolved"]],
+  ["GET", "/health/report?language=en", { scan: { id: "s" }, findings: [{ ref: "a" }], resolved: [{ ref: "b" }], settings: {} }, ["scan", "findings", "resolved"]],
+  ["GET", "/health/settings", { sections: {} }, ["sections"]],
+  ["PUT", "/health/settings", { sections: { outside: true } }, ["sections"]],
+  ["GET", "/health/exclusions", { areas: [], labels: [], integrations: [], devices: [], entities: [] }, ["areas", "labels", "integrations", "devices", "entities"]],
+  ["GET", "/health/findings/a/series", { ref: "a", points: [], projection: [] }, ["points", "projection"]],
+  ["GET", "/oauth/summary", { keys: {}, kill_switch: false }, ["keys"]],
+  ["GET", "/settings", { kill_switch: false }, ["kill_switch"]],
+  ["PATCH", "/settings", { kill_switch: true, debug_capture_all: false }, ["kill_switch"]],
+];
+
+it.each(ENVELOPES)("%s %s takes a whole answer and refuses one missing a field the panel reads", (method, path, body, required) => {
+  expect(validApiResponse(path, method, body)).toBe(true);
+  expect(validApiResponse(path, method, {})).toBe(false);
+  for (const field of required) {
+    const { [field]: _missing, ...rest } = body;
+    expect(validApiResponse(path, method, rest), `without ${field}`).toBe(false);
+  }
+});
+
+it.each([
+  ["DELETE", "/health/report", { cleared: true }],
+  ["POST", "/versions/v1/restore", { restored: true }],
+  ["DELETE", "/approvals/p1", { id: "p1" }],
+  ["POST", "/agentcli/providers", { instance: null }],
+  ["DELETE", "/agentcli/providers/a", { deleted: "a" }],
+])("%s %s keeps its own answer, not its GET's", (method, path, body) => {
+  expect(validApiResponse(path, method, body)).toBe(true);
 });

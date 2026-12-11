@@ -7,7 +7,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
  *
  * The host element is fixed and full-viewport so the dialog stays independent of the page's layout.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { EffectiveRule, RuleLevel, RuleMode } from "../types";
 import { api } from "../api";
@@ -31,10 +31,8 @@ export function parseButtonLevel(raw: string | null): RuleLevel {
   return BUTTON_LEVELS.find((level) => level === raw) ?? "entities";
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function pageHass(): any {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     return (document.querySelector("home-assistant") as any)?.hass ?? null;
   } catch {
     return null;
@@ -58,12 +56,11 @@ function sourceName(rule: EffectiveRule): string {
   return rule.key;
 }
 
-export function RulePopoverApp({ level, ruleKey, label, onClose, onSaved }: {
+export function RulePopoverApp({ level, ruleKey, label, onClose }: {
   level: RuleLevel;
   ruleKey: string;
   label: string;
   onClose: () => void;
-  onSaved: () => void;
 }) {
   const [own, setOwn] = useState<RuleMode | null | undefined>(undefined);
   const [inherited, setInherited] = useState<EffectiveRule | null>(null);
@@ -71,41 +68,62 @@ export function RulePopoverApp({ level, ruleKey, label, onClose, onSaved }: {
   // An unreadable rules file refuses every change, so the control says so instead of failing on use.
   const [unreadable, setUnreadable] = useState(false);
   const [ready, setReady] = useState(() => hasMessage("rules.windowTitle"));
+  /** The target's own rule as the server last gave or took it; a failed save goes back to it. */
+  const held = useRef<RuleMode | null>(null);
+  /** Counts the saves, so only the newest one that fails changes what is shown. */
+  const saves = useRef(0);
 
   useEffect(() => {
     let live = true;
-    Promise.all([api.getRules(), ensureStrings(),
+    const strings = ensureStrings().finally(() => { if (live) setReady(true); });
+    Promise.all([api.getRules(), strings,
       level === "entities" ? api.getEntityRule(ruleKey) : level === "devices" ? api.getDeviceRule(ruleKey) : Promise.resolve(null)])
       .then(([rules, , effective]) => {
         if (!live) return;
-        setReady(true);
-        setOwn(rules.rules[level][ruleKey] ?? null);
+        held.current = rules.rules[level][ruleKey] ?? null;
+        setOwn(held.current);
         setUnreadable(!!rules.unreadable);
         setInherited(effective?.inherited ?? null);
       })
       .catch((e) => {
         if (!live) return;
-        setReady(true);
         setError(e instanceof Error ? e.message : t("rules.loadFailed"));
       });
     return () => { live = false; };
   }, [level, ruleKey]);
 
   async function change(mode: RuleMode | null) {
-    const before = own;
+    const save = ++saves.current;
     setOwn(mode);
     setError(null);
     try {
       if (mode) await api.setRule(level, ruleKey, mode); else await api.removeRule(level, ruleKey);
+      held.current = mode;
       announceRulesChanged("popover");
-      onSaved();
     } catch (e) {
-      setOwn(before);
+      if (save !== saves.current) return;
+      setOwn(held.current);
       setError(e instanceof Error ? e.message : t("rules.saveFailed"));
+      // The save may have reached the server before its answer was lost.
+      api.getRules().then((rules) => {
+        if (save !== saves.current) return;
+        held.current = rules.rules[level][ruleKey] ?? null;
+        setOwn(held.current);
+        setUnreadable(!!rules.unreadable);
+        if (held.current === mode) announceRulesChanged("popover");
+      }).catch(() => undefined);
     }
   }
 
-  if (!ready) return null;
+  // The element covers the page, so there is a window to close from the start; its words follow with the strings.
+  if (!ready) {
+    return (
+      <Modal titleId="phx-rule-title" onClose={onClose}>
+        <h3 id="phx-rule-title" className="modal-title">{label}</h3>
+        <div className="loading-wrap"><div className="spinner" aria-hidden="true" /></div>
+      </Modal>
+    );
+  }
   return (
     <Modal titleId="phx-rule-title" onClose={onClose}>
       <ModalHeader id="phx-rule-title" title={t("rules.windowTitle", { name: label })} closeLabel={t("common.close")} onClose={onClose} />
@@ -151,8 +169,7 @@ class RulePopoverElement extends HTMLElement {
     this._root = createRoot(mount);
     this._root.render(
       <ErrorBoundary onClose={() => this._close()}>
-        <RulePopoverApp level={level} ruleKey={key} label={label} onClose={() => this._close()}
-          onSaved={() => this.dispatchEvent(new CustomEvent("phx-rule-saved", { detail: { level, key }, bubbles: true, composed: true }))} />
+        <RulePopoverApp level={level} ruleKey={key} label={label} onClose={() => this._close()} />
       </ErrorBoundary>,
     );
   }
@@ -160,7 +177,6 @@ class RulePopoverElement extends HTMLElement {
   private _applyTheme() {
     let dark: boolean | undefined;
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       dark = (document.querySelector("home-assistant") as any)?.hass?.themes?.darkMode;
     } catch {
       // Leave to prefers-color-scheme.

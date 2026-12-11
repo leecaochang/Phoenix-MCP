@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { cardHasTemplate, collectConfigErrors, collectPreviewViews, DashboardPreview, singleCardPreviewConfig } from "../components/DashboardPreview";
+import { cardHasTemplate, collectConfigErrors, collectPreviewViews, DashboardPreview, wrapCardPreviewConfig } from "../components/DashboardPreview";
 import { loadLovelaceResources } from "../utils/card_harvest";
 
 vi.mock("../utils/card_harvest", () => ({ loadLovelaceResources: vi.fn().mockResolvedValue(undefined) }));
@@ -116,25 +116,13 @@ describe("collectPreviewViews", () => {
   });
 });
 
-describe("singleCardPreviewConfig", () => {
-  it("returns null for null, undefined, or empty input", () => {
-    expect(singleCardPreviewConfig(null)).toBeNull();
-    expect(singleCardPreviewConfig(undefined)).toBeNull();
-    expect(singleCardPreviewConfig("")).toBeNull();
-  });
-
-  it("returns null for unparseable JSON (e.g. a truncated string)", () => {
-    expect(singleCardPreviewConfig('{"type": "markdown", "conte')).toBeNull();
-  });
-
-  it("returns null when the parsed value is not an object", () => {
-    expect(singleCardPreviewConfig("42")).toBeNull();
-    expect(singleCardPreviewConfig("[1,2,3]")).toBeNull();
-    expect(singleCardPreviewConfig('"just a string"')).toBeNull();
+describe("wrapCardPreviewConfig", () => {
+  it("returns null for anything but a card object", () => {
+    for (const value of [null, undefined, "", 42, [1, 2, 3], '{"type":"markdown"}']) expect(wrapCardPreviewConfig(value)).toBeNull();
   });
 
   it("wraps a valid card into a one-card, one-view dashboard config", () => {
-    const wrapped = singleCardPreviewConfig('{"type":"markdown","content":"hi"}');
+    const wrapped = wrapCardPreviewConfig({ type: "markdown", content: "hi" });
     expect(wrapped).toEqual({ views: [{ cards: [{ type: "markdown", content: "hi" }] }] });
     // The wrapped config must itself be previewable by collectPreviewViews.
     const views = collectPreviewViews(wrapped)!;

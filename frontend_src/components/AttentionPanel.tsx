@@ -18,7 +18,7 @@ export interface AttentionState {
   review: (item: AttentionItem) => Promise<void>;
 }
 
-/** Items needing review, polled every 15 s and on window focus; a review never dispatches the action again. */
+/** Items needing review, polled every 15 s while the page is shown, and on window focus; a review never dispatches the action again. */
 export function useAttention(): AttentionState {
   const [items, setItems] = useState<AttentionItem[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -43,12 +43,15 @@ export function useAttention(): AttentionState {
   useEffect(() => {
     alive.current = true;
     void load();
-    const timer = window.setInterval(() => { void load(); }, 15000);
+    const update = () => { if (!document.hidden) void load(); };
+    const timer = window.setInterval(update, 15000);
     window.addEventListener("focus", load);
+    document.addEventListener("visibilitychange", update);
     return () => {
       alive.current = false;
       window.clearInterval(timer);
       window.removeEventListener("focus", load);
+      document.removeEventListener("visibilitychange", update);
     };
   }, [load]);
 

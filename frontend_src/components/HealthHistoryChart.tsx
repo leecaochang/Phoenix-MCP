@@ -7,7 +7,7 @@
  */
 
 import { useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
-import { localeNumber, t, tn } from "../i18n";
+import { displayedLanguage, localeNumber, t, tn } from "../i18n";
 import { formatSignature, localeClock, localeCount, localeDayStarts, localeDuration, localeMonthDay, localePercent } from "../i18n/format";
 import type { HealthSeries } from "../types";
 import { formatDate, formatDateTime } from "../utils";
@@ -59,15 +59,24 @@ export function ticks(low: number, high: number): number[] {
   return out;
 }
 
+export interface ChartTable { headers: string[]; rows: GridCell[][] }
+
+/** A chart's table view, written only while it is open and once per series, so moving the crosshair leaves it alone. */
+export function useChartTable(open: boolean, series: HealthSeries, build: () => ChartTable): ChartTable | null {
+  const locale = `${displayedLanguage()}|${formatSignature()}`;
+  return useMemo(() => (open ? build() : null), [open, series, locale]); // eslint-disable-line react-hooks/exhaustive-deps -- build reads nothing else that changes
+}
+
 /** The frame every history chart shares: title, summary, the plot with its tooltip, and the table view. */
-function ChartFrame({ title, summary, height, focus, wide, onToggleWide, onMove, onLeave, onStep, children, table }: {
+function ChartFrame({ title, summary, height, focus, wide, onToggleWide, onMove, onLeave, onStep, children, series, tableId, buildTable }: {
   title: string; summary: string; height: number; focus: Focus | null; wide: boolean; onToggleWide?: () => void;
   onMove: (svgX: number, svgY: number) => void; onLeave: () => void; onStep: (step: number) => void; children: ReactNode;
-  table: { id: string; headers: string[]; rows: GridCell[][] };
+  series: HealthSeries; tableId: string; buildTable: () => ChartTable;
 }) {
   const id = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const [tableOpen, setTableOpen] = useState(false);
+  const table = useChartTable(tableOpen, series, buildTable);
   const move = (e: MouseEvent<SVGSVGElement>) => {
     const rect = svgRef.current?.getBoundingClientRect();
     if (rect && rect.width && rect.height) onMove((e.clientX - rect.left) / rect.width * WIDTH, (e.clientY - rect.top) / rect.height * height);
@@ -118,8 +127,8 @@ function ChartFrame({ title, summary, height, focus, wide, onToggleWide, onMove,
           <Icon name={tableOpen ? "expand" : "folded"} size={14} />
           {t("health.chartTable")}
         </button>
-        {tableOpen && (table.rows.length
-          ? <EvidenceGrid id={table.id} label={t("health.chartTable")} className="is-numeric" headers={table.headers} rows={table.rows} />
+        {table && (table.rows.length
+          ? <EvidenceGrid id={tableId} label={t("health.chartTable")} className="is-numeric" headers={table.headers} rows={table.rows} />
           : <p className="audit-empty">{t("health.chartNoRows")}</p>)}
       </div>
     </figure>
@@ -186,15 +195,15 @@ function ReadingChart({ series, wide, onToggleWide }: { series: HealthSeries; wi
         cursor.setIndex(best);
       }}
       onLeave={() => cursor.setIndex(null)} onStep={cursor.step}
-      table={{
-        id: hourly ? "readingsHourly" : "readings",
+      series={series} tableId={hourly ? "readingsHourly" : "readings"}
+      buildTable={() => ({
         headers: hourly ? [t("health.chartTime"), t("health.chartMean"), t("health.chartMin"), t("health.chartMax")] : [t("health.chartTime"), t("health.chartReading")],
         rows: [...known].reverse().map((p) => {
           const when = sortedBy(formatDateTime(new Date(p.at).toISOString()), p.at);
           const value = (v: number) => sortedBy(valueText(v, unit), v);
           return hourly ? [when, value(p.value), value(p.min ?? p.value), value(p.max ?? p.value)] : [when, value(p.value)];
         }),
-      }}>
+      })}>
       {axis.map((value) => (
         <g key={value}>
           <line className="phx-chart-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(value)} y2={y(value)} />
@@ -287,14 +296,14 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
         cursor.setIndex(nearest && gap(nearest) <= HIT_SLACK_PX ? nearest.index : null);
       }}
       onLeave={() => cursor.setIndex(null)} onStep={cursor.step}
-      table={{
-        id: "availability",
+      series={series} tableId="availability"
+      buildTable={() => ({
         headers: [t("health.chartWentOffline"), t("health.chartCameBack"), t("health.chartLasted"), ...(counted ? [t("health.chartCountedHeader")] : [])],
         rows: [...spells].reverse().map((s) => [sortedBy(formatDateTime(new Date(s.start).toISOString()), s.start),
           sortedBy(s.ongoing ? t("health.chartNotYet") : formatDateTime(new Date(s.end).toISOString()), s.ongoing ? Infinity : s.end),
           sortedBy(durationText(s.end - s.start), s.end - s.start),
           ...(counted ? [s.counted ? t("health.chartCountedCell") : ""] : [])]),
-      }}>
+      })}>
       {rows.map((midnight, i) => {
         const from = Math.max(start, midnight);
         const to = Math.min(end, rowEnd(i));
@@ -348,11 +357,11 @@ function RateChart({ series, wide, onToggleWide }: { series: HealthSeries; wide:
         lines: [tn("health.chartStates", shown.count, { count: localeNumber(shown.count) })] } : null}
       onMove={(svgX) => cursor.setIndex(Math.min(Math.max(Math.floor((svgX - PAD.left) / slot), 0), points.length - 1))}
       onLeave={() => cursor.setIndex(null)} onStep={cursor.step}
-      table={{
-        id: "rate",
+      series={series} tableId="rate"
+      buildTable={() => ({
         headers: [t("health.chartHour"), t("health.chartStatesHeader")],
         rows: [...points].reverse().map((p) => [sortedBy(formatDateTime(new Date(p.at).toISOString()), p.at), sortedBy(localeNumber(p.count), p.count)]),
-      }}>
+      })}>
       {axis.map((value) => (
         <g key={value}>
           <line className="phx-chart-grid" x1={PAD.left} x2={WIDTH - PAD.right} y1={y(value)} y2={y(value)} />

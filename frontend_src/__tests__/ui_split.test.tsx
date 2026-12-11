@@ -1,5 +1,8 @@
-/** The divider between two columns follows the pointer and the arrow keys in the direction the panel is laid out. */
-import { afterEach, describe, expect, it } from "vitest";
+/**
+ * The divider between two columns follows the pointer and the arrow keys in the
+ * direction the panel is laid out, and leaves a right press to the browser.
+ */
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { useSplit } from "../ui/split";
 
@@ -24,6 +27,19 @@ describe("the column divider", () => {
   it.each(["ltr", "rtl"])("follows the pointer in a left-to-right panel when Home Assistant's document is %s", (page) => {
     document.dir = page;
     expect(dragTo300("ltr")).toBe(30);
+  });
+
+  it("leaves a right press alone, whose menu can take the release", () => {
+    const view = render(<Split />);
+    view.getByTestId("box").getBoundingClientRect = () => ({ left: 0, right: 1000, width: 1000 }) as DOMRect;
+    const bar = view.getByRole("separator");
+    bar.setPointerCapture = vi.fn();
+    const press = new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button: 2, clientX: 300 });
+    fireEvent(bar, press);
+    fireEvent(bar, new MouseEvent("pointermove", { bubbles: true, clientX: 400 }));
+    expect(bar).toHaveAttribute("aria-valuenow", "50");
+    expect(press.defaultPrevented).toBe(false);
+    expect(bar.setPointerCapture).not.toHaveBeenCalled();
   });
 
   it("measures from the right in a right-to-left panel, where Left widens the first column", () => {

@@ -44,6 +44,8 @@ export function useSplit({ id, label, help, className = "" }: {
     <div className={`phx-split${className ? ` ${className}` : ""}`} role="separator" aria-orientation="vertical" tabIndex={0} aria-label={label}
       data-help={help} aria-valuenow={Math.round(shown * 100)} aria-valuemin={SPLIT_MIN * 100} aria-valuemax={(1 - SPLIT_MIN) * 100}
       onPointerDown={(event) => {
+        // A right press opens the browser's menu, which can take the release and leave the divider following the pointer.
+        if (event.button !== 0) return;
         event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         setDragging(at(event.clientX));

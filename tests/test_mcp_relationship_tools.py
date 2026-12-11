@@ -17,6 +17,7 @@ import yaml
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -1318,6 +1319,62 @@ class TestWholeHomeDangling:
         for scope in ({"kind": "home", "id": "x"}, {"kind": "home", "id": ["all"]}):
             content, outcome, _ = await self._home(hass, monkeypatch, key, scope=scope)
             assert outcome == "invalid_request" and 'takes id "all"' in content["content"][0]["text"], scope
+
+
+class TestDashboardDangling:
+    """Scope kind dashboard: what one dashboard's cards name that no longer exists."""
+
+    CARD = {"type": "custom:mod-card", "style": "ha-card { border: 0 }", "card": {
+        "type": "custom:vertical-stack-in-card", "cards": [
+            {"type": "entities", "entities": ["light.gone", "sensor.secret", "light.kitchen"]}]}}
+
+    @pytest.fixture
+    async def boards(self, hass, hass_admin_user, rel_env):
+        from custom_components.phoenix_mcp.ws_dispatch import async_save_lovelace_config, async_ws_command
+        assert await async_setup_component(hass, "lovelace", {"lovelace": {}})
+        for url_path in ("board-a", "board-empty"):
+            await async_ws_command(hass, "lovelace/dashboards/create", {"url_path": url_path, "title": url_path})
+        await async_save_lovelace_config(hass, "board-a", {"views": [{"cards": [{"type": "clock"}, self.CARD]}]})
+        await async_save_lovelace_config(hass, None, {"views": [{"cards": [{"type": "tile", "entity": "light.default_gone"}]}]})
+        return hass
+
+    async def _ask(self, hass, scope_id, **caps):
+        return await _call_tool("get_relationships", {"scope": {"kind": "dashboard", "id": scope_id}},
+                                _access_key(**{"cap_lovelace_write": "allow", **caps}), hass, MagicMock())
+
+    async def test_it_names_the_missing_entity_with_its_card_path_and_never_the_hidden_one(self, boards):
+        _write(os.path.join(boards.config.config_dir, "automations.yaml"), [
+            {"id": "auto1", "alias": "Morning", "trigger": [{"platform": "state", "entity_id": "light.gone"}],
+             "action": [{"service": "light.turn_on", "target": {"entity_id": "light.other_gone"}}]}])
+        content, outcome, resource = await self._ask(boards, "board-a")
+        body = _json(content)
+        assert (outcome, resource, body["scope"]) == ("allowed", "dashboard:board-a", {"kind": "dashboard", "id": "board-a"})
+        dead, = body["dangling_references"]
+        assert dead["entity_id"] == "light.gone" and body["dangling_count"] == 1
+        # The automation naming it too is another holder, outside this scope.
+        holder, = dead["referenced_by"]
+        assert (holder["kind"], holder["id"]) == ("dashboard", "board-a")
+        assert holder["paths"] == [["views", 0, "cards", 1, "card", "cards", 0, "entities", 0]]
+        assert "sensor.secret" not in content["content"][0]["text"] and body["searched"] == ["dashboard"]
+
+    async def test_the_default_dashboard_goes_by_the_name_the_search_gives_it(self, boards):
+        assert _dangling(_json((await self._ask(boards, "lovelace"))[0])) == ["light.default_gone"]
+
+    async def test_it_needs_the_capability_a_dashboard_read_needs(self, boards):
+        content, outcome, _ = await self._ask(boards, "board-a", cap_lovelace_write="deny")
+        assert outcome == "denied" and "light.gone" not in content["content"][0]["text"]
+        content, outcome, _ = await self._ask(boards, "board-a", cap_search="deny")
+        assert outcome == "denied"
+
+    @pytest.mark.parametrize("scope_id,outcome,needle", [
+        ("board-none", "invalid_request", "Could not read dashboard"),
+        ("board-empty", "not_found", "stores no cards"),
+        (["board-a"], "invalid_request", "one URL path"),
+        (" ", "invalid_request", "one URL path"),
+    ])
+    async def test_a_dashboard_without_stored_cards_is_never_reported_clean(self, boards, scope_id, outcome, needle):
+        content, got, _ = await self._ask(boards, scope_id)
+        assert got == outcome and needle in content["content"][0]["text"]
 
 
 class TestTemplateReferences:

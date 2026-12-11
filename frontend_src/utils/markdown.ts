@@ -36,7 +36,6 @@ const GUIDE_TOPIC_RE = /^guide:([A-Za-z0-9][A-Za-z0-9._-]*)?(?:#([a-z0-9]+(?:-[a
 // \x0D). Built via RegExp() with escaped strings so no literal control bytes
 // live in this source file.
 const CONTROL_CLASS = "\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F";
-// eslint-disable-next-line no-control-regex
 const CONTROL_RE = new RegExp("[" + CONTROL_CLASS + "]", "g");
 
 export function stripControlChars(s: string): string {
@@ -50,7 +49,6 @@ export function stripControlChars(s: string): string {
 // neutralizes such content by escaping it to plain text; this flag lets the UI
 // tell the user that neutralization happened, so a reply full of literal tags is
 // not mistaken for a bug.
-// eslint-disable-next-line no-control-regex
 const UNSAFE_RE = new RegExp(
   "<\\s*(?:script|iframe|object|embed|link|style|meta|svg|math|base)\\b" +
     "|\\son[a-z]+\\s*=|javascript:|data:text/html|[" + CONTROL_CLASS + "]",
@@ -85,13 +83,11 @@ function emphasize(s: string): string {
 // A piece of finished markup held out of the text while emphasis runs. Control
 // characters are stripped from the source before any line gets here, so the
 // text cannot contain a held marker of its own.
-// eslint-disable-next-line no-control-regex
 const HELD_RE = /\x01(\d+)\x02/g;
 
 // What ends a link's address: its closing parenthesis, or something an address
 // cannot hold. A held marker is one of those, because that markup would land
 // inside the href attribute.
-// eslint-disable-next-line no-control-regex
 const ADDRESS_END_RE = /[)\s\x01]/g;
 
 /**

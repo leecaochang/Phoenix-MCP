@@ -90,10 +90,13 @@ export class TableSettingsStore {
 /** The workspace's table settings, provided by the window a table is drawn in. */
 export const TableSettingsContext = createContext<TableSettingsStore | null>(null);
 
+const noSubscribe = () => () => {};
+const noVersion = () => 0;
+
 /** One table's settings and a setter: the workspace's when there is one, otherwise the table's own. */
 export function useTableSettings(id: string): [TableSettings, (next: TableSettings) => void] {
   const store = useContext(TableSettingsContext);
-  useSyncExternalStore(store?.subscribe ?? (() => () => {}), store?.getVersion ?? (() => 0));
+  useSyncExternalStore(store?.subscribe ?? noSubscribe, store?.getVersion ?? noVersion);
   const [local, setLocal] = useState<TableSettings>({});
   const set = useCallback((next: TableSettings) => (store ? store.set(id, next) : setLocal(next)), [store, id]);
   return [store ? store.get(id) : local, set];

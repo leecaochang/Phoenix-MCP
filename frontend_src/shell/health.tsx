@@ -100,7 +100,8 @@ export interface HealthState {
   /** Show the review's text as written, though a translation exists. */
   showingOriginal: boolean;
   setShowingOriginal: (original: boolean) => void;
-  busy: string | null;
+  /** The actions under way, by name: one can run beside another, and each keeps only its own control busy. */
+  busy: ReadonlySet<string>;
   actionError: string | null;
   /** Why the last action on findings (a fix, Check Again) failed, and the findings it was on: shown in Finding Details. */
   findingError: { refs: string[]; message: string } | null;
@@ -181,7 +182,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   const [consent, setConsent] = useState<null | { then?: "scan"; ask?: HealthFinding[]; check?: string; translate?: boolean;
     fix?: string; groupFix?: string[]; chat?: FixChat }>(null);
   const [showingOriginal, setShowingOriginal] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ReadonlySet<string>>(() => new Set());
+  const mark = useCallback((name: string, on: boolean) => {
+    setBusy((now) => { const next = new Set(now); if (on) next.add(name); else next.delete(name); return next; });
+  }, []);
   const [queued, setQueued] = useState<Record<string, string>>({});
   const [actionError, setActionError] = useState<string | null>(null);
   const [findingError, setFindingError] = useState<{ refs: string[]; message: string } | null>(null);
@@ -219,9 +223,11 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     }).finally(() => { if (isLatest()) setLoading(false); });
   }, [latest, dropDecided]);
 
-  const applyGrant = useCallback((next: HealthGrant | null) => {
+  // A scan this panel saw end stays ended, whatever an answer asked for before that says of it.
+  const scansEnded = useRef(0);
+  const applyGrant = useCallback((next: HealthGrant | null, endedWhenAsked = scansEnded.current) => {
     setGrant(next);
-    if (next?.scan) { setScan(next.scan); setScanning(true); }
+    if (next?.scan && endedWhenAsked === scansEnded.current) { setScan(next.scan); setScanning(true); }
     window.dispatchEvent(new CustomEvent(HEALTH_GRANT_EVENT, { detail: next }));
   }, []);
 
@@ -235,18 +241,20 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     const newest = newestRead();
     if (!enabled || stopped) { newest(); applyGrant(null); return; }
     const changes = grantChanges.current;
+    const ended = scansEnded.current;
     const current = () => changes === grantChanges.current && newest();
-    api.getHealthGrant().then((next) => { if (current()) applyGrant(next); })
+    api.getHealthGrant().then((next) => { if (current()) applyGrant(next, ended); })
       // A failed read changes nothing: the access may well still run.
       .catch((e) => { if (GRANT_REFUSED.has(statusOf(e)) && current()) applyGrant(null); });
   }, [enabled, stopped, applyGrant, newestRead]);
   /** Start, extend or end access: the newest change's answer stands over any read. */
   const changeGrant = useCallback(async (change: () => Promise<HealthGrant>): Promise<HealthGrant> => {
     const mine = ++grantChanges.current;
+    const ended = scansEnded.current;
     const next = await change();
     if (mine === grantChanges.current) {
       grantChanges.current += 1;
-      applyGrant(next);
+      applyGrant(next, ended);
     }
     return next;
   }, [applyGrant]);
@@ -263,6 +271,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     return () => window.clearInterval(timer);
   }, [active, refreshGrant]);
 
+  const newestScan = useNewestAnswer();
   // Follow a running scan; when it ends, read the new report, and only then leave the scanning view,
   // so the last results never show for a moment before the new ones.
   useEffect(() => {
@@ -273,6 +282,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       ending = true;
       await refresh();
       if (disposed) return;
+      scansEnded.current += 1;
       setScanning(false);
       setCancelling(false);
       // A scan that stopped early also ended Health access.
@@ -280,8 +290,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     };
     const timer = window.setInterval(() => {
       if (ending) return;
+      // A read slower than the timer can answer after the next one: the progress never goes back.
+      const newest = newestScan();
       api.getHealthScan().then((state) => {
-        if (ending) return;
+        if (ending || !newest()) return;
         if (state.progress) setScan(state.progress);
         if (!state.running) void finish();
       })
@@ -289,7 +301,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
         .catch((e) => { if (!ending && SCAN_REFUSED.has(statusOf(e))) void finish(); });
     }, SCAN_POLL_MS);
     return () => { disposed = true; ending = true; window.clearInterval(timer); };
-  }, [scanning, refresh, refreshGrant]);
+  }, [scanning, refresh, refreshGrant, newestScan]);
 
   // The kill switch cancels a running scan and ends every access, so neither is waited for.
   useEffect(() => {
@@ -297,6 +309,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     refreshGrant();
     setConsent(null);
     if (!scanning) return;
+    scansEnded.current += 1;
     setScanning(false);
     setCancelling(false);
     void refresh();
@@ -387,20 +400,24 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     const translateNext = consent?.translate;
     const fix = consent?.fix;
     const groupFix = consent?.groupFix;
-    setBusy("grant");
+    mark("grant", true);
     setActionError(null);
     try {
       // Access the panel thought was off may have started elsewhere since (the copy here can be up to a poll old):
       // then the scan or the question goes on under it, so access and the fixes waiting under it carry on.
       // Otherwise agreeing starts access first.
+      const newest = newestRead();
+      const changes = grantChanges.current;
+      const ended = scansEnded.current;
       const fresh = then === "scan" || ask ? await api.getHealthGrant().catch(() => null) : null;
+      if (fresh?.active && changes === grantChanges.current && newest()) applyGrant(fresh, ended);
       const granted = fresh?.active ? fresh : await changeGrant(api.startHealthGrant);
       setConsent(null);
       if (then === "scan") await startScan();
       // Agreeing to access was the user's way to ask: the question goes on at once, under the new access.
       if (ask && granted?.active && granted.id) offerHealthPrompt({ grantId: granted.id, text: askAgentText(ask) });
       if (check && granted?.active) { await api.checkHealthFinding(check); refresh(); }
-      if (translateNext && granted?.active) { setBusy("translate"); await sendTranslate(); }
+      if (translateNext && granted?.active) { mark("grant", false); mark("translate", true); await sendTranslate(); }
       if (fix && granted?.active) await sendFix(fix, consent?.chat, granted.id).catch((e) => refusedInChat(granted.id, consent?.chat, e));
       if (groupFix && granted?.active) {
         await sendGroupFix(groupFix, consent?.chat, granted.id).catch((e) => refusedInChat(granted.id, consent?.chat, e));
@@ -408,9 +425,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
     } catch (e) {
       setActionError(message(e, t("health.grantFailed")));
     } finally {
-      setBusy(null);
+      mark("grant", false);
+      if (translateNext) mark("translate", false);
     }
-  }, [consent, changeGrant, startScan, refresh, sendTranslate, sendFix, sendGroupFix, refusedInChat]);
+  }, [consent, mark, newestRead, applyGrant, changeGrant, startScan, refresh, sendTranslate, sendFix, sendGroupFix, refusedInChat]);
 
   // The fixes waiting for a decision: those the report names, and any this panel queued since it was read.
   const allQueued = useMemo(() => {
@@ -449,7 +467,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
 
   // An action on findings reports its failure beside them in Finding Details; any other, in Health Summary.
   const run = useCallback(async (name: string, work: () => Promise<unknown>, refs?: string[]) => {
-    setBusy(name);
+    mark(name, true);
     setActionError(null);
     setFindingError(null);
     try {
@@ -459,9 +477,9 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       if (refs?.length) setFindingError({ refs, message: text });
       else setActionError(text);
     } finally {
-      setBusy(null);
+      mark(name, false);
     }
-  }, []);
+  }, [mark]);
 
   // Follow Up under running access goes straight to Agent Chat, opened on the click itself; the question follows once
   // the server confirms the access (the copy here can be up to a poll old). Without access, the consent dialog asks
@@ -581,7 +599,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
         </Modal>
       )}
       {consent && (
-        <Modal titleId="health-consent-title" onClose={busy === "grant" ? undefined : () => setConsent(null)} overWorkspace>
+        <Modal titleId="health-consent-title" onClose={busy.has("grant") ? undefined : () => setConsent(null)} overWorkspace>
           <h3 className="modal-title" id="health-consent-title">{t(consent.then === "scan" ? "health.consentScanTitle" : consent.ask ? "health.consentAskTitle" : "health.consentTitle")}</h3>
           <p className="modal-body-text">{t("health.consentIntro")}</p>
           <ul className="phx-health-consent">
@@ -593,10 +611,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
           </ul>
           {actionError && <div className="banner banner-error" role="alert">{actionError}</div>}
           <div className="modal-actions">
-            <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" onClick={() => setConsent(null)} busy={busy === "grant"} />
+            <ActionButton icon="undo" label={t("settings.cancel")} className="btn btn-outline btn-sm" onClick={() => setConsent(null)} busy={busy.has("grant")} />
             <ActionButton icon={consent.then === "scan" ? "scan" : consent.ask ? "followUp" : "check"}
               label={t(consent.then === "scan" ? "health.scanStart" : consent.ask ? "health.toolAsk" : "health.consentAgree")}
-              className="btn btn-primary btn-sm" onClick={() => void confirmConsent()} busy={busy === "grant"} />
+              className="btn btn-primary btn-sm" onClick={() => void confirmConsent()} busy={busy.has("grant")} />
           </div>
         </Modal>
       )}

@@ -145,4 +145,20 @@ describe("global Agent Chat approval-review layer", () => {
     act(() => view.unmount());
     setAgentChatDock(null);
   });
+
+  it("steps aside from a dialog opened while it was docked, once it floats again", () => {
+    const resumes = frames();
+    const slot = document.createElement("div");
+    document.body.appendChild(slot);
+    showAgentChat("access-key-1");
+    setAgentChatDock({ slot, docked: true, toggle: () => {} });
+    const host = document.querySelector("[data-js-build]") as HTMLElement;
+    const view = render(dialog("a"));
+    expect(host.isConnected).toBe(true);
+    setAgentChatDock(null);
+    expect(host.isConnected).toBe(false);
+    act(() => view.unmount());
+    resumes[resumes.length - 1]?.(performance.now());
+    expect(host.isConnected).toBe(true);
+  });
 });

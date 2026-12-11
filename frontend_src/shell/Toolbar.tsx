@@ -165,6 +165,9 @@ function ToolRow({ registry, workspace, order, groups }: { registry: ToolRegistr
   );
 }
 
+const noSubscribe = () => () => {};
+const noVersion = () => 0;
+
 export function Toolbar({ controller, shellRoot, env, state, onChange, documentation, onAgentChat, options, myEmpty = false }: {
   /** The visible workspace's controller; absent in the phone stack. */
   controller: WorkspaceController | null;
@@ -188,8 +191,8 @@ export function Toolbar({ controller, shellRoot, env, state, onChange, documenta
   const showMenu = useContextMenu();
   const registry = useContext(ToolRegistryContext);
   const actions = useContext(WorkspaceActionsContext);
-  useSyncExternalStore(registry?.subscribe ?? (() => () => {}), registry?.getVersion ?? (() => 0));
-  useSyncExternalStore(controller?.subscribe ?? (() => () => {}), controller?.getVersion ?? (() => 0));
+  useSyncExternalStore(registry?.subscribe ?? noSubscribe, registry?.getVersion ?? noVersion);
+  useSyncExternalStore(controller?.subscribe ?? noSubscribe, controller?.getVersion ?? noVersion);
 
   useEffect(() => {
     if (menuRef.current) {

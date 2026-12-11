@@ -161,6 +161,20 @@ describe("the lists Agent Chat chooses from", () => {
     expect(panel.agentCliListsLoaded).toBe(true);
   });
 
+  it("keep the newest answer when an older read of the accounts answers last", async () => {
+    await mount();
+    const answers: Array<(value: unknown) => void> = [];
+    api.getAgentCliProviders.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+    const account = (id: string) => ({ instances: [{ id, kind: "anthropic", name: id, model: "m" }] });
+    await act(async () => {
+      window.dispatchEvent(new Event("phx-agentcli-providers-changed"));
+      window.dispatchEvent(new Event("phx-agentcli-providers-changed"));
+    });
+    await act(async () => { answers[1](account("after")); });
+    await act(async () => { answers[0](account("before")); });
+    expect(panel.agentCliInstances.map((i) => i.id)).toEqual(["after"]);
+  });
+
   it("stay loaded when a later read fails", async () => {
     await mount();
     api.listAccessKeys.mockRejectedValueOnce(new Error("offline"));
@@ -190,5 +204,27 @@ describe("the Approvals badge", () => {
     await act(async () => { handlers.get("phoenix_mcp_approval_claimed")?.({ data: { approval_id: "appr_b", claimed: true } }); });
     expect(panel.pendingCount).toBe(0);
     expect(panel.claimedApprovals.has("appr_b")).toBe(true);
+  });
+
+  it("waits while the page is hidden, and is read again once it is shown", async () => {
+    vi.useFakeTimers();
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    try {
+      await mount();
+      api.listApprovals.mockClear();
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_000); });
+      expect(api.listApprovals).toHaveBeenCalledOnce();
+
+      hidden.mockReturnValue(true);
+      await act(async () => { await vi.advanceTimersByTimeAsync(20_000); });
+      expect(api.listApprovals).toHaveBeenCalledOnce();
+
+      hidden.mockReturnValue(false);
+      await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+      expect(api.listApprovals).toHaveBeenCalledTimes(2);
+    } finally {
+      hidden.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

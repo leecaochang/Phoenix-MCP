@@ -9,6 +9,7 @@ import { ProviderAddForm } from "./ProviderAddForm";
 import type { AgentCliInstance, AgentCliProviderType, GlobalSettings } from "../types";
 import { NumberField } from "../ui/NumberField";
 import { modelLabel } from "../utils";
+import { useWorkspaceVisible } from "../shell/visibility";
 
 const THRESHOLD_DEFAULT = 0.9;
 const THRESHOLD_MIN = 0.7;
@@ -47,13 +48,28 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
   const [thresholdDraft, setThresholdDraft] = useState("");
   useEffect(() => { setRequestLimit(String(settings.decision_request_budget ?? 0)); }, [settings.decision_request_budget]);
 
+  // The window can be open in a second workspace, where an account added or removed in this copy is
+  // unknown. A list read before the stored default changed, or before this copy was last hidden, is
+  // read again before anything is saved from it.
+  const visible = useWorkspaceVisible();
+  const storedDefault = settings.decision_provider_default_id || settings.decision_provider_id || "";
+  const storedNow = useRef(storedDefault);
+  storedNow.current = storedDefault;
+  /** The stored default when the accounts were last read; null until they are, and after a spell out of sight. */
+  const [readFor, setReadFor] = useState<string | null>(null);
+  /** The account last sent as the default, so one the server refuses is not sent again. */
+  const offered = useRef("");
+
   async function load() {
     const current = ++generation.current;
+    const readAt = storedNow.current;
     try {
       const response = await api.getDecisionProviders();
       if (!mounted.current || current !== generation.current) return;
       setAccounts(response.instances);
       setAccountsLoaded(true);
+      setReadFor(readAt);
+      offered.current = "";
       setTypes(response.provider_types);
       setError("");
     } catch {
@@ -63,7 +79,6 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
   useEffect(() => {
     mounted.current = true;
     const pendingGeneration = generation;
-    void load();
     return () => { mounted.current = false; pendingGeneration.current++; };
   }, []);
 
@@ -164,19 +179,24 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
   // One account must always be selected while any exists. The stored default can
   // be absent (older installs, or the default account was removed), so the first
   // account is selected for the operator rather than leaving the group empty.
-  const storedDefault = settings.decision_provider_default_id || settings.decision_provider_id || "";
   const defaultId = accounts.some(account => account.id === storedDefault) ? storedDefault : (accounts[0]?.id ?? "");
   // Until the accounts have loaded, show what the setting says rather than
   // claiming the provider is off; a failed read leaves the switch locked.
   const inUse = accountsLoaded
     ? hasAccounts && !!settings.decision_provider_id && accounts.some(account => account.id === settings.decision_provider_id)
     : !!settings.decision_provider_id;
+  useEffect(() => { if (!visible) setReadFor(null); }, [visible]);
   useEffect(() => {
-    if (accountsLoaded && hasAccounts && !saving && defaultId && defaultId !== settings.decision_provider_default_id) {
-      onChange("decision_provider_default_id", defaultId);
+    if (!visible || busy) return;
+    if (readFor === null || (!saving && readFor !== storedDefault && defaultId !== storedDefault)) {
+      void load();
+      return;
     }
+    if (saving || !defaultId || defaultId === settings.decision_provider_default_id || offered.current === defaultId) return;
+    offered.current = defaultId;
+    onChange("decision_provider_default_id", defaultId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [accountsLoaded, hasAccounts, defaultId, settings.decision_provider_default_id, saving]);
+  }, [visible, busy, readFor, storedDefault, defaultId, settings.decision_provider_default_id, saving]);
 
   // A click anywhere but the open account and its options closes them; changing the model,
   // and a Remove waiting for its answer, cancel the same way. A running action keeps them.

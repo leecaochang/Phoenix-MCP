@@ -1,11 +1,11 @@
-import { useState, useEffect, type ReactNode } from "react";
+import { useState, useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 import type { AccessKeyRecord, ArchivedAccessKeyRecord, OAuthSummary } from "../types";
 import { AccessKeyCreateForm } from "../components/AccessKeyCreate";
 import { ArchivedAccessKeyTable } from "../components/ArchivedAccessKeyTable";
 import { api } from "../api";
 import { Loading, ErrorMsg, ResultCount } from "../components/common";
 import { formatDate, accessKeyStatus, accessKeyStatusLabel } from "../utils";
-import { foldForSearch, localeDateTime, t, tn } from "../i18n";
+import { displayedLanguage, foldForSearch, localeDateTime, t, tn } from "../i18n";
 import { useToolbarTools, type ToolGroup } from "../shell/tools";
 import { InlineTools } from "../shell/windowTools";
 import { useWindowVisible } from "../shell/visibility";
@@ -54,8 +54,8 @@ function connectionText(k: AccessKeyRecord, entry: OAuthEntry | undefined): stri
   return apps > 0 ? tn("accessKeys.connOAuthApps", apps) : t("accessKeys.connOAuth");
 }
 
-/** Each OAuth key's signed-in apps and open window, refreshed with the list. */
-function useOAuthSummary(accessKeys: AccessKeyRecord[]): OAuthSummary["keys"] {
+/** Each OAuth key's signed-in apps and open window, refreshed with the list while it is on screen. */
+function useOAuthSummary(accessKeys: AccessKeyRecord[], visible: boolean): OAuthSummary["keys"] {
   const [keys, setKeys] = useState<OAuthSummary["keys"]>({});
   // A window opened, stopped or used elsewhere on the page shows here at once.
   const [changes, setChanges] = useState(0);
@@ -63,16 +63,18 @@ function useOAuthSummary(accessKeys: AccessKeyRecord[]): OAuthSummary["keys"] {
   const anyOAuth = accessKeys.some((k) => k.oauth_enabled);
   useEffect(() => {
     if (!anyOAuth) { setKeys({}); return; }
+    if (!visible) return;
     let live = true;
     const load = () => api.getOAuthSummary().then((s) => { if (live) setKeys(s.keys); }).catch(() => {});
     load();
     const timer = window.setInterval(() => { if (!document.hidden) load(); }, UPDATE_MS);
     return () => { live = false; window.clearInterval(timer); };
-  }, [anyOAuth, accessKeys, changes]);
+  }, [anyOAuth, accessKeys, changes, visible]);
   return keys;
 }
 
 const BY_NAME = { column: "name", dir: "asc" } as const;
+const keyOf = (k: AccessKeyRecord): string => k.id;
 
 /**
  * The revoked and expired keys, in a window of its own that Show Archived
@@ -147,25 +149,34 @@ export function AccessKeyListView({
     return () => clearInterval(timer);
   }, [visible, onUpdate]);
 
-  const oauth = useOAuthSummary(accessKeys);
+  const oauth = useOAuthSummary(accessKeys, visible);
 
-  const filtered = accessKeys.filter((k) => {
+  // The headings and statuses are translated, so a change of language rebuilds them.
+  const language = displayedLanguage();
+  const filtered = useMemo(() => accessKeys.filter((k) => {
     const q = foldForSearch(filter);
     if (!q) return true;
     const status = accessKeyStatus(k);
     return [k.name, status, accessKeyStatusLabel(status)]
       .some((value) => foldForSearch(value).includes(q));
-  });
+  }), [accessKeys, filter, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // My Workspace can show this list too, so the refused name's id is this copy's own.
+  const renameErrorId = useId();
+  // Read when used: the handlers are new on every render, and new columns make the table sort and measure again.
+  const rename = useRef({ onRenamed, onRenameEnd, onStartRename });
+  rename.current = { onRenamed, onRenameEnd, onStartRename };
+  const canRename = !!onRenamed;
+  const canStartRename = !!onStartRename;
   // The list as a configurable table like the other workspaces' lists.
-  const columns: Column<AccessKeyRecord>[] = [
+  const columns = useMemo((): Column<AccessKeyRecord>[] => [
     // Up to 16 characters of a name show; a longer one is cut off.
     { id: "name", label: t("accessKeys.colName"), width: 160, maxWidth: 320, maxChars: 16, sortValue: (k) => k.name.toLowerCase(), title: (k) => k.name,
-      cell: (k) => (k.id === renamingId && onRenamed
-        ? <EditableAccessKeyName accessKey={k} onRenamed={onRenamed} onDone={() => onRenameEnd?.()} onError={setRenameError} />
+      cell: (k) => (k.id === renamingId && canRename
+        ? <EditableAccessKeyName accessKey={k} onRenamed={(updated) => rename.current.onRenamed?.(updated)} onDone={() => rename.current.onRenameEnd?.()} onError={setRenameError} errorId={renameErrorId} />
         // A double-click on a name renames it; the second press does not select the text.
-        : <span className="access-key-name" onDoubleClick={onStartRename ? () => onStartRename(k.id) : undefined}
-          onMouseDown={(e) => { if (e.detail > 1 && onStartRename) e.preventDefault(); }}>{k.name}</span>) },
+        : <span className="access-key-name" onDoubleClick={canStartRename ? () => rename.current.onStartRename?.(k.id) : undefined}
+          onMouseDown={(e) => { if (e.detail > 1 && canStartRename) e.preventDefault(); }}>{k.name}</span>) },
     { id: "mode", label: t("accessKeys.colMode"), width: 130, sortValue: (k) => (k.pass_through ? 1 : 0), cell: (k) => <AccessKeyMode passThrough={k.pass_through} /> },
     { id: "connection", label: t("accessKeys.colConnection"), width: 170,
       sortValue: (k) => (k.oauth_enabled ? 1 + (oauth[k.id]?.sign_ins ?? 0) : 0),
@@ -178,7 +189,7 @@ export function AccessKeyListView({
     { id: "expires", label: t("accessKeys.colExpires"), width: 120, sortValue: (k) => k.expires_at ?? "9999", cell: (k) => formatDate(k.expires_at) },
     { id: "lastUsed", label: t("accessKeys.colLastUsed"), width: 120, sortValue: (k) => k.last_used_at ?? "",
       title: (k) => (k.last_used_at ? localeDateTime(k.last_used_at) : undefined), cell: (k) => relativeTime(k.last_used_at) },
-  ];
+  ], [renamingId, canRename, canStartRename, renameErrorId, oauth, language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // In the workspace shell the list's buttons and the selected key's actions sit on the toolbar.
   const groups: ToolGroup[] = [
@@ -261,7 +272,7 @@ export function AccessKeyListView({
           defaultSort={BY_NAME}
           columns={columns}
           rows={filtered}
-          rowKey={(k) => k.id}
+          rowKey={keyOf}
           selectedKey={selectedId}
           rowHelp="help.accessKeyRow"
           // Choosing an active key hides the archived ones.
@@ -269,7 +280,7 @@ export function AccessKeyListView({
           rowLabel={(k) => [k.name, k.pass_through ? t("accessKeys.passThrough") : t("accessKeys.scoped"), accessKeyStatusLabel(accessKeyStatus(k))].join(t("common.listSeparator"))}
           // A refused new name reads under the row being renamed, not squeezed into it.
           detail={(k) => (k.id === renamingId && renameError
-            ? <div id="access-key-rename-error" className="banner banner-error access-key-rename-error" role="alert">{renameError}</div> : null)}
+            ? <div id={renameErrorId} className="banner banner-error access-key-rename-error" role="alert">{renameError}</div> : null)}
           empty={<p className="audit-empty">{filter ? t("accessKeys.emptyFiltered") : t("accessKeys.empty")}</p>}
         />
       )}

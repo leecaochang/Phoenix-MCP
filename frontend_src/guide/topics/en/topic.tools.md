@@ -212,7 +212,8 @@ Every tool in this group, with its parameters: [Tool Reference](guide:topic.tool
 
 Agents list, create, edit, and delete dashboards, read and search their layouts, change cards, and list the installed custom cards. All of it needs {{label:caps.cap_lovelace_write.label}}, reads included.
 
-- The tree and guardrails don't limit dashboard changes. Entities the key can't read show as `<redacted>`, and Phoenix refuses a change that still contains one.
+- The tree and guardrails don't limit dashboard changes. Entities the key can't read show as `<redacted>`, and so do entities that no longer exist. Phoenix refuses a change that still contains one of these marks.
+- To repair a broken card, the agent can list the entities a dashboard names that no longer exist.
 - Phoenix refuses a layout that wouldn't display, and a change to a dashboard in YAML mode.
 - Deleting a dashboard saves its layout first, so it can be restored.
 - The custom card list comes from a browser that opened the panel, refreshed at most every 10 minutes.

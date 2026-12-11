@@ -6,13 +6,14 @@ import { afterEach, expect, it, vi } from "vitest";
 import { BTN_CLASS } from "../inject/dom";
 
 const harvest = vi.hoisted(() => ({ calls: 0 }));
-const rulesCalls = vi.hoisted(() => ({ calls: 0 }));
+const rulesCalls = vi.hoisted(() => ({ calls: 0, wait: undefined as Promise<void> | undefined }));
 
 vi.mock("../api", () => ({
   setHass: vi.fn(),
   api: {
     getRules: async () => {
       rulesCalls.calls += 1;
+      await rulesCalls.wait;
       return { rules: { entities: {}, devices: {}, areas: {}, integrations: {}, domains: {} }, unreadable: null, integration_names: {} };
     },
   },
@@ -33,6 +34,7 @@ afterEach(() => {
   localStorage.clear();
   harvest.calls = 0;
   rulesCalls.calls = 0;
+  rulesCalls.wait = undefined;
   vi.useRealTimers();
   vi.resetModules();
 });
@@ -88,6 +90,20 @@ it("opens no editor when the user stopped being an admin after the click", async
   button.click();
   await vi.advanceTimersByTimeAsync(200);
   expect(document.querySelector("phx-rule-popover-gate-test")).toBeNull();
+});
+
+it("reads and paints nothing when an answer asked for as an administrator arrives after the user stopped being one", async () => {
+  const ha = page("/config/entities", { id: "admin", is_admin: true });
+  await boot();
+  let answer!: () => void;
+  rulesCalls.wait = new Promise((resolve) => { answer = resolve; });
+  window.dispatchEvent(new CustomEvent("phx-rules-changed", { detail: { source: "panel" } }));
+  ha.hass = { ...ha.hass, user: { id: "admin", is_admin: false } };
+  await vi.advanceTimersByTimeAsync(6000);
+  rulesCalls.calls = 0;
+  answer();
+  await vi.advanceTimersByTimeAsync(6000);
+  expect(rulesCalls.calls).toBe(0);
 });
 
 it("harvests cards on a dashboard page", async () => {

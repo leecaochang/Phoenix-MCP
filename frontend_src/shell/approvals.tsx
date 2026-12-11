@@ -28,6 +28,8 @@ export type ApprovalsScope = "pending" | "history" | "all" | Exclude<ApprovalSta
 export const APPROVALS_SCOPES: readonly ApprovalsScope[] = ["pending", "history", "all", "approved", "rejected", "failed", "expired", "cancelled"];
 
 const POLL_INTERVAL_MS = 10_000;
+/** How long after a read of one request got no answer it is tried again. */
+const RETRY_MS = 3_000;
 export const APPROVALS_PAGE = 50;
 /** The server's MAX_BATCH_APPROVALS: a larger batch is refused whole. */
 export const MAX_BATCH_APPROVALS = 50;
@@ -52,6 +54,25 @@ export function needsSecretValue(record: ApprovalRecord): boolean {
 export function isOverdue(r: ApprovalRecord, now: number = Date.now()): boolean {
   const expires = Date.parse(r.expires_at);
   return r.status === "pending" && !Number.isNaN(expires) && expires <= now;
+}
+
+/**
+ * Read one request for Review. Home Assistant refusing it means it is gone; no answer, or a server that
+ * cannot answer now, says nothing about the request, so it is asked for again. Returns what stops it.
+ */
+function readRequest(id: string, found: (record: ApprovalRecord) => void, gone: () => void): () => void {
+  let stopped = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  const read = () => {
+    api.getApproval(id).then((record) => { if (!stopped) found(record); }, (e: unknown) => {
+      if (stopped) return;
+      const status = (e as { status?: unknown } | null)?.status;
+      if (typeof status === "number" && status >= 400 && status < 500 && status !== 401 && status !== 429) gone();
+      else retry = setTimeout(read, RETRY_MS);
+    });
+  };
+  read();
+  return () => { stopped = true; clearTimeout(retry); };
 }
 
 export interface ApprovalsState {
@@ -150,6 +171,8 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Why a batch or plan failed, kept apart from a failed load so a background update does not clear it.
+  const [actionError, setActionError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [rawOffset, setRawOffset] = useState(0);
   // Pre-slice total from the pending fetch, not the loaded rows: the list pages,
@@ -168,7 +191,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   const loadPending = useCallback(async (offset = 0, quiet = false) => {
     if (offset > 0) pendingWindow.current = Math.max(pendingWindow.current, offset + APPROVALS_PAGE);
     const isLatest = beginLoad();
-    setError(null);
+    if (!quiet) { setError(null); setActionError(null); }
     try {
       const approvals: ApprovalRecord[] = [];
       let nextOffset = 0;
@@ -183,6 +206,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
         nextOffset += resp.approvals.length;
         if (!resp.approvals.length) break;
       } while (nextOffset < total && pages < Math.ceil(pendingWindow.current / APPROVALS_PAGE));
+      setError(null);
       setRecords([...new Map(approvals.map((record) => [record.id, record])).values()]);
       setRawOffset(nextOffset);
       setPendingTotal(total);
@@ -202,7 +226,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   // History and the other scopes page by offset; History leaves pending requests out.
   const loadOthers = useCallback(async (offset: number, quiet = false) => {
     const isLatest = beginLoad();
-    setError(null);
+    if (!quiet) { setError(null); setActionError(null); }
     try {
       const resp = await api.listApprovals({
         status: scope === "history" || scope === "all" ? undefined : scope,
@@ -210,6 +234,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
         offset,
       });
       if (!isLatest()) return;
+      setError(null);
       const page = scope === "history" ? resp.approvals.filter((r) => r.status !== "pending") : resp.approvals;
       setRecords((prev) => {
         if (offset === 0 && !quiet) return page;
@@ -237,10 +262,10 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     }
   }, [scope, beginLoad]);
 
-  const reload = useCallback(() => {
-    if (scope === "pending") void loadPending();
-    else void loadOthers(0);
-  }, [scope, loadPending, loadOthers]);
+  const reload = useCallback((): Promise<void> => (scope === "pending" ? loadPending() : loadOthers(0)), [scope, loadPending, loadOthers]);
+  // A decision can end after Show changed: what follows it reads the list shown then, not the one it began in.
+  const shownList = useRef({ scope, reload });
+  shownList.current = { scope, reload };
 
   // (Re)load when the scope changes.
   useEffect(() => {
@@ -248,9 +273,8 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     pendingWindow.current = APPROVALS_PAGE;
     othersRead.current = 0;
     setRecords([]);
-    if (scope === "pending") void loadPending();
-    else void loadOthers(0);
-  }, [scope, loadPending, loadOthers]);
+    void reload();
+  }, [reload]);
 
   // Every scope updates itself while the workspace is on screen, so there is no Refresh
   // button; approval events make a new or decided request instant.
@@ -268,12 +292,12 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   useEffect(() => {
     if (refreshSignal === lastSignal.current) return;
     lastSignal.current = refreshSignal;
-    reload();
+    void reload();
   }, [refreshSignal, reload]);
 
   const refresh = useCallback(() => {
     setLoading(true);
-    reload();
+    void reload();
   }, [reload]);
 
   const loadMore = useCallback(() => {
@@ -385,24 +409,19 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     reconcileSignal.current = refreshSignal;
     if (!selected || selected.status !== "pending") return;
     const id = selected.id;
-    let cancelled = false;
-    api.getApproval(id)
-      .then((rec) => {
-        if (cancelled || rec.status === "pending") return;
-        notifyAgentChatReviewDecided(id);
-        setLinkedId((cur) => (cur === id ? null : cur));
-        setSelected((cur) => (cur?.id === id ? rec : cur));
-        setRejecting(false);
-        onCountChange?.();
-      })
-      .catch(() => {
-        if (cancelled) return;
-        // Gone: nothing is left to review.
-        notifyAgentChatReviewDecided(id);
-        setLinkedId((cur) => (cur === id ? null : cur));
-        setSelected((cur) => (cur?.id === id ? null : cur));
-      });
-    return () => { cancelled = true; };
+    return readRequest(id, (rec) => {
+      if (rec.status === "pending") return;
+      notifyAgentChatReviewDecided(id);
+      setLinkedId((cur) => (cur === id ? null : cur));
+      setSelected((cur) => (cur?.id === id ? rec : cur));
+      setRejecting(false);
+      onCountChange?.();
+    }, () => {
+      // Gone: nothing is left to review.
+      notifyAgentChatReviewDecided(id);
+      setLinkedId((cur) => (cur === id ? null : cur));
+      setSelected((cur) => (cur?.id === id ? null : cur));
+    });
   }, [refreshSignal, selected, onCountChange]);
 
   const revealRef = useRef(onReveal);
@@ -414,24 +433,18 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
       consumedDeepLink.current = null;
       return;
     }
-    let cancelled = false;
-    api.getApproval(openApprovalId)
-      .then((rec) => {
-        if (cancelled) return;
-        onScopeChange(rec.status === "pending" ? "pending" : "history");
-        setLinkedId(rec.id);
-        setSelected(rec);
-        setRejecting(false);
-        revealRef.current?.();
-      })
-      .catch(() => {
-        if (cancelled) return;
-        notifyAgentChatReviewClosed(openApprovalId);
-        // A stale or unknown id cannot be opened, so it is safe to discard.
-        consumedDeepLink.current = openApprovalId;
-        onConsumedDeepLink?.();
-      });
-    return () => { cancelled = true; };
+    return readRequest(openApprovalId, (rec) => {
+      onScopeChange(rec.status === "pending" ? "pending" : "history");
+      setLinkedId(rec.id);
+      setSelected(rec);
+      setRejecting(false);
+      revealRef.current?.();
+    }, () => {
+      notifyAgentChatReviewClosed(openApprovalId);
+      // A stale or unknown id cannot be opened, so it is safe to discard.
+      consumedDeepLink.current = openApprovalId;
+      onConsumedDeepLink?.();
+    });
   }, [openApprovalId, onConsumedDeepLink, onScopeChange]);
 
   // Clear the route only after the requested record is in Review, so the panel
@@ -447,13 +460,15 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   const resolved = useCallback((updated: ApprovalRecord) => {
     clearReasonDraft(updated.id);
     setSelected((cur) => (cur?.id === updated.id ? updated : cur));
-    setRejecting(false);
-    setRecords((prev) => (scope === "pending" ? prev.filter((r) => r.id !== updated.id) : prev.map((r) => (r.id === updated.id ? updated : r))));
-    if (scope === "pending") void loadPending();
+    // Another request chosen meanwhile keeps the rejection being written for it.
+    if (chosen.current === updated.id) setRejecting(false);
+    const { scope: now, reload: read } = shownList.current;
+    setRecords((prev) => (now === "pending" ? prev.filter((r) => r.id !== updated.id) : prev.map((r) => (r.id === updated.id ? updated : r))));
+    if (now === "pending") void read();
     onCountChange?.();
     notifyAgentChatReviewDecided(updated.id);
     setLinkedId((cur) => (cur === updated.id ? null : cur));
-  }, [scope, loadPending, onCountChange]);
+  }, [onCountChange]);
 
   const decide = useCallback(async (kind: "approve" | "reject", secretValue?: string) => {
     const r = current;
@@ -521,6 +536,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     if (ids.length === 0 || batchBusy) return;
     setBatchBusy(true);
     setBatchResult(null);
+    setActionError(null);
     try {
       const result = await api.batchApproveApprovals(ids);
       setBatchResult(result);
@@ -528,15 +544,14 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
       // exactly the remainder once the operator has dealt with the cause.
       setPicked(new Set(result.remaining));
       if (!result.remaining.length) setBatchMode(false);
-      if (scope === "pending") await loadPending(0);
-      else await loadOthers(0);
+      await shownList.current.reload();
       onCountChange?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("approvals.approveFailed"));
+      setActionError(e instanceof Error ? e.message : t("approvals.approveFailed"));
     } finally {
       setBatchBusy(false);
     }
-  }, [selectableIds, picked, batchBusy, scope, loadPending, loadOthers, onCountChange]);
+  }, [selectableIds, picked, batchBusy, onCountChange]);
 
   const planOf = useCallback((record: ApprovalRecord) => (record.plan_id
     ? records.filter((r) => r.plan_id === record.plan_id && r.status === "pending" && !isOverdue(r))
@@ -565,18 +580,17 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     }
     try {
       // Read again whatever happened, so the list shows what is still pending.
-      if (scope === "pending") await loadPending(0);
-      else await loadOthers(0);
+      await shownList.current.reload();
       onCountChange?.();
       // After the reload, which clears the error shown.
-      if (failure !== null) setError(failure instanceof Error ? failure.message : t("approvals.approveFailed"));
+      if (failure !== null) setActionError(failure instanceof Error ? failure.message : t("approvals.approveFailed"));
     } finally {
       setBatchBusy(false);
     }
-  }, [batchBusy, scope, loadPending, loadOthers, onCountChange]);
+  }, [batchBusy, onCountChange]);
 
   const value: ApprovalsState = {
-    scope, setScope: chooseScope, search, setSearch, shown, loading, loadingMore, error, hasMore, pendingTotal, refresh, loadMore, isClaimed,
+    scope, setScope: chooseScope, search, setSearch, shown, loading, loadingMore, error: error ?? actionError, hasMore, pendingTotal, refresh, loadMore, isClaimed,
     current, select, follow, neighbour, step, locked,
     deciding: (current && deciding.get(current.id)) ?? null,
     decisionError: current && decisionError?.id === current.id ? decisionError.message : null,

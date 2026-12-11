@@ -14,6 +14,7 @@ import { formatDate } from "../utils";
 import { healthDuration } from "../utils/health_duration";
 import { Icon } from "../ui/Icon";
 import { EvidenceGrid, sortedBy } from "./EvidenceGrid";
+import { useChartTable } from "./HealthHistoryChart";
 
 const WIDTH = 560;
 const HEIGHT = 200;
@@ -38,7 +39,13 @@ export function HealthChart({ series, wide = false, onToggleWide }: {
     .filter((p) => p.mean != null)
     .map((p) => ({ at: Date.parse(p.t), mean: p.mean as number, min: p.min ?? (p.mean as number), max: p.max ?? (p.mean as number) }))
     .filter((p) => Number.isFinite(p.at)), [series.points]);
-  const projection = series.projection.map((p) => ({ at: Date.parse(p.t), level: p.level }));
+  const projection = series.projection.map((p) => ({ at: Date.parse(p.t), level: p.level })).filter((p) => Number.isFinite(p.at));
+  const table = useChartTable(tableOpen, series, () => ({
+    headers: [t("health.chartDay"), t("health.chartMean"), t("health.chartMin"), t("health.chartMax")],
+    rows: [...points].reverse().map((p) => [sortedBy(formatDate(new Date(p.at).toISOString()), p.at),
+      sortedBy(localePercent(Math.round(p.mean)), p.mean), sortedBy(localePercent(Math.round(p.min)), p.min),
+      sortedBy(localePercent(Math.round(p.max)), p.max)]),
+  }));
   if (points.length < 2) return <p className="audit-empty">{t("health.chartNoData")}</p>;
 
   const start = points[0].at;
@@ -54,7 +61,7 @@ export function HealthChart({ series, wide = false, onToggleWide }: {
 
   const nearest = (clientX: number) => {
     const rect = svgRef.current?.getBoundingClientRect();
-    if (!rect) return null;
+    if (!rect?.width) return null;
     const at = start + ((clientX - rect.left) / rect.width * WIDTH - PAD.left) / PLOT_W * (end - start);
     let best = 0;
     points.forEach((p, i) => { if (Math.abs(p.at - at) < Math.abs(points[best].at - at)) best = i; });
@@ -138,13 +145,7 @@ export function HealthChart({ series, wide = false, onToggleWide }: {
           <Icon name={tableOpen ? "expand" : "folded"} size={14} />
           {t("health.chartTable")}
         </button>
-        {tableOpen && (
-          <EvidenceGrid id="battery" label={t("health.chartTable")} className="is-numeric"
-            headers={[t("health.chartDay"), t("health.chartMean"), t("health.chartMin"), t("health.chartMax")]}
-            rows={[...points].reverse().map((p) => [sortedBy(formatDate(new Date(p.at).toISOString()), p.at),
-              sortedBy(localePercent(Math.round(p.mean)), p.mean), sortedBy(localePercent(Math.round(p.min)), p.min),
-              sortedBy(localePercent(Math.round(p.max)), p.max)])} />
-        )}
+        {table && <EvidenceGrid id="battery" label={t("health.chartTable")} className="is-numeric" headers={table.headers} rows={table.rows} />}
       </div>
     </figure>
   );

@@ -247,19 +247,19 @@ async def test_a_yaml_dashboard_write_stores_no_resolved_secret(hass, yaml_dashb
     result = await lovelace._execute_set_dashboard_config(args, key, hass, data)
     assert result[1] == "invalid_request" and "YAML-mode" in result[0]["content"][0]["text"]
     assert data.config_recovery.records() == []
-    diff = await lovelace._build_diff_set_dashboard_config(args, key, hass)
+    diff = await lovelace._build_diff_set_dashboard_config(args, hass)
     assert "s3cr3tvalue" not in json.dumps(diff, default=str)
 
 
 async def test_card_and_patch_writes_refuse_a_yaml_dashboard_before_any_snapshot(hass, yaml_dashboard):
-    key, data = _key(cap_lovelace_write="allow"), _runtime()
+    data = _runtime()
     refused = await lovelace._dashboard_card_current({"url_path": YAML_BOARD}, hass, "delete_dashboard_card")
     assert isinstance(refused, tuple) and "YAML-mode" in refused[0]["content"][0]["text"]
     args = {"url_path": YAML_BOARD, "view_index": 0, "card_index": 0}
-    diff = await lovelace._build_diff_dashboard_card(args, "delete", key, hass)
+    diff = await lovelace._build_diff_dashboard_card(args, "delete", hass)
     assert "s3cr3tvalue" not in json.dumps(diff, default=str)
     changes = {"url_path": YAML_BOARD, "changes": [{"op": "remove", "path": ["views", 0, "cards", 0]}]}
-    diff = await lovelace._build_diff_patch_dashboard(changes, key, hass)
+    diff = await lovelace._build_diff_patch_dashboard(changes, hass)
     assert "s3cr3tvalue" not in json.dumps(diff, default=str)
     assert data.config_recovery.records() == []
 

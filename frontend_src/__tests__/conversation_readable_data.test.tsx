@@ -6,7 +6,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render } from "@testing-library/react";
 import yaml from "js-yaml";
-import { MAX_READABLE_DATA, TextEvidence, readableData } from "../components/ConversationRecord";
+import { MAX_READABLE_DATA, OPERATION_KEYS, TextEvidence, readableData } from "../components/ConversationRecord";
+import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -37,5 +38,13 @@ describe("readable recorded data", () => {
     expect(container.querySelector("pre")?.textContent).toContain("state: 'on'");
     rerender(<TextEvidence value={{ ...value }} code />);
     expect(dump).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("what a recorded tool call is called", () => {
+  it("names only tools Phoenix has, in words the catalog has", () => {
+    expect(Object.keys(OPERATION_KEYS).filter((name) => !(name in en.guideTools.summary))).toEqual([]);
+    const words = en.panel.conversations.operation as Record<string, string>;
+    expect(Object.values(OPERATION_KEYS).filter((key) => !words[key.split(".").pop()!])).toEqual([]);
   });
 });

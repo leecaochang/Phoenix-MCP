@@ -605,7 +605,12 @@
       "todoRemovalWarning": "La eliminación de tareas pendientes es permanente. Phoenix no guarda ninguna copia, por lo que no se pueden restaurar.",
       "todoStatusCompleted": "Completado",
       "todoStatusNeedsAction": "Sin completar",
-      "reviewedActions": "Requiere tu revisión porque añade: {actions}",
+      "reviewedActions": "Requiere tu revisión porque añade o cambia: {actions}",
+      "previewCardsAria": "Tarjetas modificadas",
+      "previewNotDrawn": {
+        "one": "La vista previa no muestra {count} cambio. Las diferencias lo muestran.",
+        "other": "La vista previa no muestra {count} cambios. Las diferencias los muestran."
+      },
       "scopeAllHelp": "Las solicitudes pendientes, más las solicitudes decididas que Phoenix aún conserva.",
       "scopeApprovedHelp": "Solicitudes que aprobaste.",
       "scopeRejectedHelp": "Solicitudes que rechazaste.",
@@ -3180,6 +3185,7 @@
       "diffPreview": "Alterna entre un diff línea a línea y una vista previa visual de este cambio.",
       "previewSide": "Muestra la vista previa tal como se ve antes del cambio, o después.",
       "previewView": "Muestra esta vista del panel de control en la vista previa.",
+      "previewCard": "Muestra esta tarjeta en la vista previa.",
       "copyCardErrors": "Copia los errores de tarjetas, listos para pegarlos al agente.",
       "changesType": "Muestra solo los cambios de un tipo de elemento. Al cambiarlo se cierra el cambio abierto en Comparación.",
       "changesAction": "Muestra solo los cambios con una acción concreta. Al cambiarlo se cierra el cambio abierto en Comparación.",

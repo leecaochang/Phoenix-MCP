@@ -23,10 +23,11 @@ import { api } from "../api";
 import { CAP_NAMES } from "../components/CapabilityMatrix";
 import { DisplayModeContext, type DisplayMode } from "../ui/ActionButton";
 import type { AccessKeyRecord } from "../types";
-import { AccessKeyDetailProvider, CapabilitiesWindow, KeySettingsWindow, PermissionsWindow, PersonaWindow, PresetsWindow } from "../views/AccessKeyDetail";
+import { AccessKeyDetailProvider, useAccessKeyDetail, type AccessKeyDetail, CapabilitiesWindow, KeySettingsWindow, PermissionsWindow, PersonaWindow, PresetsWindow } from "../views/AccessKeyDetail";
 import { ArchivedAccessKeyTable } from "../components/ArchivedAccessKeyTable";
 import { AccessKeyCreateForm } from "../components/AccessKeyCreate";
 import { AccessKeyListView } from "../views/AccessKeyList";
+import { WindowVisibleContext } from "../shell/visibility";
 import { MenuRootContext } from "../ui/Menu";
 import { PERSONA_CAP_DEFAULTS } from "../personas";
 import { guideTargetFor } from "../shell/guideTarget";
@@ -44,6 +45,8 @@ vi.mock("../api", () => ({
     getRules: vi.fn(),
     deleteArchivedAccessKey: vi.fn(),
     createAccessKey: vi.fn(),
+    revokeAccessKey: vi.fn(),
+    getOAuthSummary: vi.fn(async () => ({ keys: {} })),
     listArchivedAccessKeys: vi.fn(),
   },
   // Home Assistant's connection, recording which events the tree follows.
@@ -301,6 +304,55 @@ describe("Choosing another key", () => {
   });
 });
 
+describe("a key left behind", () => {
+  function choose() {
+    const onDeselect = vi.fn();
+    let detail: AccessKeyDetail | null = null;
+    const Probe = () => { detail = useAccessKeyDetail(); return null; };
+    const of = (id: string) => <AccessKeyDetailProvider accessKeyId={id} onDeselect={onDeselect}><Probe /></AccessKeyDetailProvider>;
+    const view = render(of("k1"));
+    return { onDeselect, detail: () => detail!, next: () => view.rerender(of("k2")) };
+  }
+
+  it.each([[true, 0], [false, 1]])("a late answer that it is gone leaves the key chosen since alone (moved on: %s)", async (movedOn, times) => {
+    let refuse!: (reason: unknown) => void;
+    vi.mocked(api.getAccessKey).mockImplementationOnce(() => new Promise((_resolve, reject) => { refuse = reject; }));
+    const { onDeselect, next } = choose();
+    if (movedOn) next();
+    await act(async () => refuse(Object.assign(new Error("Access key not found."), { status: 404 })));
+    expect(onDeselect).toHaveBeenCalledTimes(times);
+  });
+
+  it.each([[true, 0], [false, 1]])("its revocation ending late leaves the key chosen since alone (moved on: %s)", async (movedOn, times) => {
+    let done!: () => void;
+    vi.mocked(api.revokeAccessKey).mockReturnValue(new Promise((resolve) => { done = () => resolve(undefined as never); }));
+    const { onDeselect, detail, next } = choose();
+    await waitFor(() => expect(detail()?.accessKey).not.toBeNull());
+    act(() => detail().openAction("revoke"));
+    act(() => detail().runAction());
+    expect(api.revokeAccessKey).toHaveBeenCalledWith("k1");
+    if (movedOn) next();
+    await act(async () => done());
+    expect(onDeselect).toHaveBeenCalledTimes(times);
+  });
+});
+
+describe("the reconnect reminder", () => {
+  it.each([["deny", false], ["allow", true]] as const)("reads a capability the key's record does not hold yet as denied (now %s)", async (mode, reminds) => {
+    const cap = CAP_NAMES[0];
+    current = accessKey({ last_used_at: "2026-01-01T00:00:00Z" });
+    const bare = { ...current };
+    delete (bare as Partial<AccessKeyRecord>)[cap];
+    vi.mocked(api.getAccessKey).mockResolvedValue(bare);
+    let detail: AccessKeyDetail | null = null;
+    const Probe = () => { detail = useAccessKeyDetail(); return null; };
+    show(<Probe />);
+    await waitFor(() => expect(detail?.accessKey).toBeTruthy());
+    act(() => detail!.applyUpdate({ ...current, [cap]: mode }));
+    expect(detail!.reconnectNeeded).toBe(reminds);
+  });
+});
+
 describe("Custom persona", () => {
   it("brings back the key's own capabilities after another persona was tried", async () => {
     const mine = { cap_config_read: "allow", cap_automation_write: "confirm" } as const;
@@ -458,6 +510,23 @@ describe("Key list", () => {
     expect(onUpdate).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(1); });
     expect(onUpdate).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the key list off screen", () => {
+  it("reads no OAuth sign-ins until it is shown", async () => {
+    const keys = [accessKey({ oauth_enabled: true } as Partial<AccessKeyRecord>)];
+    const list = (visible: boolean) => (
+      <WindowVisibleContext.Provider value={visible}>
+        <AccessKeyListView accessKeys={keys} loading={false} error={null} onRefresh={vi.fn()} onOpenDetail={vi.fn()} onLaunchWizard={vi.fn()} showCreate={false}
+          onOpenCreate={vi.fn()} onCloseCreate={vi.fn()} onOpenSettings={vi.fn()} />
+      </WindowVisibleContext.Provider>
+    );
+    const view = render(list(false));
+    expect(api.getOAuthSummary).not.toHaveBeenCalled();
+    view.rerender(list(true));
+    await act(async () => {});
+    expect(api.getOAuthSummary).toHaveBeenCalledOnce();
   });
 });
 

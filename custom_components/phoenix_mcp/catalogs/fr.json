@@ -180,7 +180,12 @@
       "todoRemovalWarning": "La suppression d'éléments de liste de tâches est définitive. Phoenix n'en conserve aucune copie, ils ne peuvent donc pas être restaurés.",
       "todoStatusCompleted": "Terminé",
       "todoStatusNeedsAction": "Non terminé",
-      "reviewedActions": "À vérifier, car cela ajoute : {actions}",
+      "reviewedActions": "À vérifier, car cela ajoute ou modifie : {actions}",
+      "previewCardsAria": "Cartes modifiées",
+      "previewNotDrawn": {
+        "one": "L'aperçu n'affiche pas {count} modification. La comparaison la montre.",
+        "other": "L'aperçu n'affiche pas {count} modifications. La comparaison les montre."
+      },
       "scopeAllHelp": "Les demandes en attente, ainsi que les demandes tranchées que Phoenix conserve encore.",
       "scopeApprovedHelp": "Demandes que vous avez approuvées.",
       "scopeRejectedHelp": "Demandes que vous avez rejetées.",
@@ -3180,6 +3185,7 @@
       "diffPreview": "Basculez entre un diff ligne par ligne et un aperçu visuel de cette modification.",
       "previewSide": "Affichez l'aperçu tel qu'il est avant la modification, ou après.",
       "previewView": "Affichez cette vue du tableau de bord dans l'aperçu.",
+      "previewCard": "Affichez cette carte dans l'aperçu.",
       "copyCardErrors": "Copiez les erreurs de cartes, prêtes à coller pour l'agent.",
       "changesType": "Affichez seulement les modifications d'un type d'élément. Le changer ferme la modification ouverte dans Comparaison.",
       "changesAction": "Affichez seulement les modifications d'une action. Le changer ferme la modification ouverte dans Comparaison.",

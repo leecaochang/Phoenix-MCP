@@ -26,6 +26,7 @@ function isSorted(cell: GridCell): cell is SortedCell {
 }
 
 interface GridRow { key: string; cells: GridCell[] }
+const keyOf = (row: GridRow): string => row.key;
 
 /** Room for the table's borders and a scrollbar, taken off the width before it is shared out. */
 const EDGE = 16;
@@ -91,7 +92,7 @@ export function EvidenceGrid({ id, rows, label, headers, labelled = false, class
   const gridRows = useMemo(() => rows.map((cells, i) => ({ key: String(i), cells })), [rows]);
   return (
     <div ref={wrap} className="phx-health-grid" data-help="help.healthEvidenceList">
-      <ConfigTable id={`healthEvidence.${id}`} label={label} columns={columns} rows={gridRows} rowKey={(row) => row.key} />
+      <ConfigTable id={`healthEvidence.${id}`} label={label} columns={columns} rows={gridRows} rowKey={keyOf} />
     </div>
   );
 }

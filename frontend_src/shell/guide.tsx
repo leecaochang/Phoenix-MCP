@@ -793,7 +793,7 @@ export function GuideWindow({ workspace, controller, language, rect, onRect, onC
    */
   opensItself?: ReadonlySet<string>;
 }) {
-  useSyncExternalStore(controller?.subscribe ?? (() => () => {}), controller?.getVersion ?? (() => 0));
+  useSyncExternalStore(controller?.subscribe ?? noSubscribe, controller?.getVersion ?? noVersion);
   const active = controller?.activeWindow ?? null;
   const guide = useGuideTopic(workspace, active && opensItself.has(active) ? null : active, language, topicId);
   const placed = () => fitGuideRect(rect ?? defaultGuideRect(window.innerWidth, window.innerHeight), window.innerWidth, window.innerHeight);

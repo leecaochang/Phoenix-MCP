@@ -9,7 +9,9 @@ import { api } from "../api";
 import { compareStrings } from "../i18n/format";
 import { t } from "../i18n";
 import type { EffectiveRule, EntityInfo, EntityTree, RuleLevel, RuleMode, RulesResponse, RuleTable } from "../types";
+import { onConnectionChange } from "../utils/connection";
 import { EMPTY_RULES, announceRulesChanged, watchRules } from "../utils/guardrails";
+import { useLatestRequest } from "../utils/latest_request";
 
 const GUARDRAILS_SOURCE = "guardrails";
 
@@ -79,6 +81,13 @@ export function useGuardrailsData(): GuardrailsData | null {
   return useContext(GuardrailsDataContext);
 }
 
+/** The rules with one target's set, or removed when `mode` is undefined. */
+function withRule(rules: RulesResponse, level: RuleLevel, key: string, mode: RuleMode | undefined): RulesResponse {
+  const table = { ...rules.rules[level] };
+  if (mode) table[key] = mode; else delete table[key];
+  return { ...rules, rules: { ...rules.rules, [level]: table } };
+}
+
 /** Loads once the workspace is first shown, so a panel that never opens it fetches nothing. */
 export function GuardrailsDataProvider({ active = true, children }: { active?: boolean; children: ReactNode }) {
   const [tree, setTree] = useState<EntityTree | null>(null);
@@ -90,71 +99,92 @@ export function GuardrailsDataProvider({ active = true, children }: { active?: b
   /** Every save begun, and the newest one for each rule: an older one that fails leaves a newer value alone. */
   const saved = useRef(0);
   const newest = useRef(new Map<string, number>());
-  // The rules a save rolls back to; read through a ref so overlapping saves see the latest.
-  const current = useRef<RulesResponse | null>(null);
-  current.current = rules;
+  /** What the server is known to hold, without the saves still on their way; a failed save goes back to it. */
+  const held = useRef<RulesResponse | null>(null);
+  const saving = useRef(0);
+  /** A read is due once no save is on its way: one was asked for meanwhile, or a save failed. */
+  const readDue = useRef(false);
+  const beginRead = useLatestRequest();
+
+  const accept = useCallback((ruleList: RulesResponse) => {
+    readDue.current = false;
+    held.current = ruleList;
+    setRules(ruleList);
+  }, []);
+  const read = useCallback(() => {
+    if (!started.current) return;
+    // Read during a save, the answer could be from before it or after it.
+    if (saving.current > 0) { readDue.current = true; return; }
+    const isLatest = beginRead();
+    const saves = saved.current;
+    api.getRules().then((ruleList) => {
+      if (!isLatest()) return;
+      if (saves === saved.current) accept(ruleList); else read();
+    }).catch(() => undefined);
+  }, [accept, beginRead]);
 
   useEffect(() => {
     if (!active || started.current) return;
     started.current = true;
+    const isLatest = beginRead();
+    const saves = saved.current;
     void (async () => {
       try {
         const [entityTree, ruleList] = await Promise.all([api.getEntityTree(), api.getRules()]);
         setTree(entityTree);
-        setRules(ruleList);
+        // A newer read that has answered has the rules already.
+        if (!held.current || (isLatest() && saves === saved.current)) accept(ruleList);
         setError(null);
       } catch (e) {
         started.current = false;
         setError(e instanceof Error ? e.message : t("rules.loadFailed"));
       }
     })();
-  }, [active]);
+  }, [active, accept, beginRead]);
 
   // A rule changed elsewhere on the page (the buttons on Home Assistant's pages) or in another tab. Nothing is
   // watched while another workspace shows, so coming back reads them again.
   const left = useRef(false);
   useEffect(() => {
     if (!active) return undefined;
-    const read = () => {
-      const saves = saved.current;
-      api.getRules().then((ruleList) => {
-        // An answer asked for before a save began would put the old rule back.
-        if (started.current && saves === saved.current) setRules(ruleList);
-      }).catch(() => undefined);
-    };
-    if (left.current && started.current) read();
+    if (left.current) read();
     const stop = watchRules(read, GUARDRAILS_SOURCE);
-    return () => { left.current = true; stop(); };
-  }, [active]);
+    // The read after a failed save fails with it while Home Assistant is away.
+    const stopConnection = onConnectionChange((up) => { if (up && readDue.current) read(); });
+    return () => { left.current = true; stop(); stopConnection(); };
+  }, [active, read]);
 
   const model = useMemo(() => (tree ? flatten(tree) : null), [tree]);
   const names = useMemo(() => rules?.integration_names ?? {}, [rules]);
 
   const change = useCallback(async (level: RuleLevel, key: string, mode: RuleMode | null) => {
-    const before = current.current;
-    if (!before) return;
-    const had = before.rules[level][key];
+    // An unreadable rules file refuses every change.
+    if (!held.current || held.current.unreadable) return;
     // One rule at a time: another save may be in flight, so only this key is set and, on a
     // failure, put back. The whole table is never replaced by an older copy.
-    const put = (value: RuleMode | undefined) => setRules((now) => {
-      if (!now) return now;
-      const table = { ...now.rules[level] };
-      if (value) table[key] = value; else delete table[key];
-      return { ...now, rules: { ...now.rules, [level]: table } };
-    });
+    const put = (value: RuleMode | undefined) => setRules((now) => now && withRule(now, level, key, value));
     const save = saved.current += 1;
+    saving.current += 1;
     const target = `${level}:${key}`;
     newest.current.set(target, save);
     put(mode ?? undefined);
     setSaveError(null);
     try {
       if (mode) await api.setRule(level, key, mode); else await api.removeRule(level, key);
+      held.current = withRule(held.current, level, key, mode ?? undefined);
       announceRulesChanged(GUARDRAILS_SOURCE);
     } catch (e) {
-      if (newest.current.get(target) === save) put(had);
-      setSaveError(e instanceof Error ? e.message : t("rules.saveFailed"));
+      // The save may have reached the server before its answer was lost, so the rules are read again.
+      readDue.current = true;
+      if (newest.current.get(target) === save) {
+        put(held.current.rules[level][key]);
+        setSaveError(e instanceof Error ? e.message : t("rules.saveFailed"));
+      }
+    } finally {
+      saving.current -= 1;
+      if (saving.current === 0 && readDue.current) read();
     }
-  }, []);
+  }, [read]);
 
   const nameOf = useCallback((level: RuleLevel, key: string): string => {
     const name = level === "devices" ? model?.devices[key]?.name

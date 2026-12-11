@@ -278,15 +278,22 @@ function SelectList({ state, closing, onClose, onChoose, keysRef }: {
       if (Math.abs(e.clientX - press.x) > DRAG_SLOP || Math.abs(e.clientY - press.y) > DRAG_SLOP) armed.current = true;
     };
     const up = (e: PointerEvent) => {
-      view.removeEventListener("pointermove", move, true);
+      stop();
       if (!armed.current) return;
       const row = (e.composedPath().find((n) => n instanceof view.HTMLElement && n.getAttribute("role") === "option") as HTMLElement | undefined);
       const index = row ? Number(row.dataset.index) : -1;
       if (index >= 0 && !choices[index]?.disabled) onChoose(choices[index].value);
     };
+    // Also ends a press the system takes away: its release never comes, and the next one belongs to another press.
+    const stop = () => {
+      view.removeEventListener("pointermove", move, true);
+      view.removeEventListener("pointerup", up, true);
+      view.removeEventListener("pointercancel", stop, true);
+    };
     view.addEventListener("pointermove", move, true);
-    view.addEventListener("pointerup", up, { capture: true, once: true });
-    return () => { view.removeEventListener("pointermove", move, true); view.removeEventListener("pointerup", up, true); };
+    view.addEventListener("pointerup", up, true);
+    view.addEventListener("pointercancel", stop, true);
+    return stop;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rowHeightGuess = compact ? 26 : 30;
@@ -337,7 +344,8 @@ function SelectList({ state, closing, onClose, onChoose, keysRef }: {
 export function SelectPopupHost({ root }: { root: HTMLElement | null }) {
   const [state, setState] = useState<OpenState | null>(null);
   const [closing, setClosing] = useState(false);
-  const closeTimer = useRef<number | null>(null);
+  /** Cancels the close under way, in the window that timed it: Agent Chat moves between windows. */
+  const cancelClose = useRef<(() => void) | null>(null);
   const stateRef = useRef<OpenState | null>(null);
   const closingRef = useRef(false);
   const keysRef = useRef<ListKeys | null>(null);
@@ -353,15 +361,16 @@ export function SelectPopupHost({ root }: { root: HTMLElement | null }) {
     if (refocus) current.select.focus({ preventScroll: true });
     setClosing(true);
     const view = current.select.ownerDocument.defaultView ?? window;
-    if (closeTimer.current) view.clearTimeout(closeTimer.current);
-    closeTimer.current = view.setTimeout(() => { setState(null); setClosing(false); closeTimer.current = null; }, CLOSE_MS);
+    cancelClose.current?.();
+    const timer = view.setTimeout(() => { setState(null); setClosing(false); cancelClose.current = null; }, CLOSE_MS);
+    cancelClose.current = () => { view.clearTimeout(timer); cancelClose.current = null; };
   }, []);
 
   const open = useCallback((select: HTMLSelectElement, pressAt: OpenState["pressAt"]) => {
     if (unavailable(select)) return;
     const choices = choicesOf(select);
     if (!choices.length) return;
-    if (closeTimer.current) { (select.ownerDocument.defaultView ?? window).clearTimeout(closeTimer.current); closeTimer.current = null; }
+    cancelClose.current?.();
     flushSync(() => setClosing(false));
     // Opening one dropdown while another's list is still up leaves nothing behind on the other.
     if (stateRef.current && stateRef.current.select !== select) release(stateRef.current.select);
@@ -381,8 +390,7 @@ export function SelectPopupHost({ root }: { root: HTMLElement | null }) {
 
   // A host that goes away with its list open takes the close timer and the dropdown's marks with it.
   useEffect(() => () => {
-    if (closeTimer.current) window.clearTimeout(closeTimer.current);
-    closeTimer.current = null;
+    cancelClose.current?.();
     if (stateRef.current) release(stateRef.current.select);
   }, []);
 

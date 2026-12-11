@@ -61,10 +61,13 @@ function homeAssistant() {
 
 function popover(level: RuleLevel, ruleKey: string, label = ruleKey) {
   const onClose = vi.fn();
-  const onSaved = vi.fn();
-  render(<RulePopoverApp level={level} ruleKey={ruleKey} label={label} onClose={onClose} onSaved={onSaved} />);
-  return { onClose, onSaved };
+  render(<RulePopoverApp level={level} ruleKey={ruleKey} label={label} onClose={onClose} />);
+  return { onClose };
 }
+
+/** Every guardrail change the window announces, which is how the buttons and the panel hear of it. */
+const announced = vi.fn();
+window.addEventListener("phx-rules-changed", announced);
 
 const control = (label: string, mode: string) => screen.getByRole("button", { name: `Guardrail for ${label}: ${mode}` });
 
@@ -125,35 +128,35 @@ describe("RulePopoverApp", () => {
     expect(mocks.getDeviceRule).not.toHaveBeenCalled();
   });
 
-  it("saves the mode chosen at the target's level and key, then tells the injector", async () => {
-    const { onSaved } = popover("integrations", "hue", "hue");
+  it("saves the mode chosen at the target's level and key, then announces it", async () => {
+    popover("integrations", "hue", "hue");
     await waitFor(() => expect(control("hue", "Inherit").getAttribute("aria-pressed")).toBe("true"));
     fireEvent.click(control("hue", "Read-Only"));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(announced).toHaveBeenCalledTimes(1));
     expect(mocks.setRule).toHaveBeenCalledWith("integrations", "hue", "read_only");
     expect(control("hue", "Read-Only").getAttribute("aria-pressed")).toBe("true");
   });
 
   it("removes the rule when its active mode is chosen again", async () => {
     mocks.getRules.mockResolvedValue(rules({ devices: { [DEVICE_ID]: "hide" } }));
-    const { onSaved } = popover("devices", DEVICE_ID, "Pantry Light ZB");
+    popover("devices", DEVICE_ID, "Pantry Light ZB");
     await waitFor(() => expect(control("Pantry Light ZB", "Hide").getAttribute("aria-pressed")).toBe("true"));
     fireEvent.click(control("Pantry Light ZB", "Hide"));
-    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(announced).toHaveBeenCalledTimes(1));
     expect(mocks.removeRule).toHaveBeenCalledWith("devices", DEVICE_ID);
     expect(mocks.setRule).not.toHaveBeenCalled();
     expect(control("Pantry Light ZB", "Inherit").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("puts the control back and says why when a save fails, and tells the injector nothing", async () => {
+  it("puts the control back and says why when a save fails, and announces nothing", async () => {
     mocks.getRules.mockResolvedValue(rules({ entities: { "light.desk": "allow" } }));
     mocks.setRule.mockRejectedValueOnce(new Error("The rule could not be saved, so the previous rules still apply."));
-    const { onSaved } = popover("entities", "light.desk", "Desk lamp");
+    popover("entities", "light.desk", "Desk lamp");
     await waitFor(() => expect(control("Desk lamp", "Allow").getAttribute("aria-pressed")).toBe("true"));
     fireEvent.click(control("Desk lamp", "Hide"));
     expect(await screen.findByRole("alert")).toHaveTextContent("The rule could not be saved, so the previous rules still apply.");
     expect(control("Desk lamp", "Allow").getAttribute("aria-pressed")).toBe("true");
-    expect(onSaved).not.toHaveBeenCalled();
+    expect(announced).not.toHaveBeenCalled();
   });
 
   it("says why when the rules cannot be read, with Close still offered", async () => {
@@ -187,6 +190,44 @@ describe("RulePopoverApp", () => {
     await screen.findByRole("dialog");
     expect(loadTranslations).toHaveBeenCalledTimes(1);
     expect(vi.mocked(loadTranslations).mock.calls[0][0]).toMatchObject({ language: "en" });
+  });
+
+  it("can be closed while its strings are still loading, so it never blocks the page", async () => {
+    vi.mocked(hasMessage).mockReturnValue(false);
+    let loaded!: (value: boolean) => void;
+    vi.mocked(loadTranslations).mockReturnValueOnce(new Promise((resolve) => { loaded = resolve; }));
+    const { onClose } = popover("entities", "light.desk", "Desk lamp");
+    expect(screen.getByRole("dialog", { name: "Desk lamp" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await act(async () => loaded(true));
+    expect(screen.getByRole("heading", { name: "Guardrail for Desk lamp" })).toBeTruthy();
+  });
+
+  it("goes back to the rule the server holds when two saves in a row fail", async () => {
+    const fail: ((e: Error) => void)[] = [];
+    mocks.setRule.mockImplementation(() => new Promise((_, reject) => { fail.push(reject); }));
+    popover("entities", "light.desk", "Desk lamp");
+    await waitFor(() => expect(control("Desk lamp", "Inherit").getAttribute("aria-pressed")).toBe("true"));
+    fireEvent.click(control("Desk lamp", "Allow"));
+    fireEvent.click(control("Desk lamp", "Hide"));
+    await act(async () => fail[0](new Error("first")));
+    // The newer save is still on its way, so nothing is put back or reported yet.
+    expect(control("Desk lamp", "Hide").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("alert")).toBeNull();
+    await act(async () => fail[1](new Error("second")));
+    expect(screen.getByRole("alert")).toHaveTextContent("second");
+    expect(control("Desk lamp", "Inherit").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows what the server holds after a save whose answer was lost", async () => {
+    popover("entities", "light.desk", "Desk lamp");
+    await waitFor(() => expect(control("Desk lamp", "Inherit").getAttribute("aria-pressed")).toBe("true"));
+    mocks.setRule.mockRejectedValueOnce(new Error("Home Assistant is not answering."));
+    mocks.getRules.mockResolvedValue(rules({ entities: { "light.desk": "hide" } }));
+    fireEvent.click(control("Desk lamp", "Hide"));
+    await screen.findByRole("alert");
+    await waitFor(() => expect(control("Desk lamp", "Hide").getAttribute("aria-pressed")).toBe("true"));
   });
 
   it("does not load strings again when the catalog is already loaded", async () => {
@@ -257,24 +298,6 @@ describe("guardrail window element", () => {
     expect(mocks.getEntityRule).toHaveBeenCalledWith("light.desk");
   });
 
-  it("announces a saved rule with an event that leaves its shadow root", async () => {
-    const heard = vi.fn();
-    document.addEventListener("phx-rule-saved", heard);
-    try {
-      const el = await mount({ level: "areas", key: "hall", label: "Hallway" });
-      const hide = await waitFor(() => inShadow(el).getByRole("button", { name: "Guardrail for Hallway: Hide" }));
-      await act(async () => { fireEvent.click(hide); });
-      await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
-      const event = heard.mock.calls[0][0] as CustomEvent;
-      expect(event.detail).toEqual({ level: "areas", key: "hall" });
-      expect(event.bubbles).toBe(true);
-      expect(event.composed).toBe(true);
-      expect(mocks.setRule).toHaveBeenCalledWith("areas", "hall", "hide");
-    } finally {
-      document.removeEventListener("phx-rule-saved", heard);
-    }
-  });
-
   it("takes itself out of the page when closed", async () => {
     const el = await mount({ level: "entities", key: "light.desk", label: "Desk lamp" });
     const close = await waitFor(() => inShadow(el).getByRole("button", { name: "Close" }));
@@ -290,18 +313,5 @@ describe("guardrail window element", () => {
     expect(control("Desk lamp", "Hide")).toBeDisabled();
     fireEvent.click(control("Desk lamp", "Hide"));
     expect(mocks.setRule).not.toHaveBeenCalled();
-  });
-
-  it("tells the rest of the page that a rule changed", async () => {
-    const heard = vi.fn();
-    window.addEventListener("phx-rules-changed", heard);
-    try {
-      popover("entities", "light.desk", "Desk lamp");
-      await waitFor(() => expect(control("Desk lamp", "Inherit").getAttribute("aria-pressed")).toBe("true"));
-      fireEvent.click(control("Desk lamp", "Hide"));
-      await waitFor(() => expect(heard).toHaveBeenCalledTimes(1));
-    } finally {
-      window.removeEventListener("phx-rules-changed", heard);
-    }
   });
 });

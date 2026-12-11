@@ -99,7 +99,7 @@ describe("a request opened from a link", () => {
   it("tells Agent Chat the review closed when the link cannot be opened, and clears the route", async () => {
     const onConsumedDeepLink = vi.fn();
     vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [], total: 0, limit: 50, offset: 0 });
-    vi.mocked(api.getApproval).mockRejectedValue(new Error("Not found"));
+    vi.mocked(api.getApproval).mockRejectedValue(Object.assign(new Error("Not found"), { status: 404 }));
     renderApprovals({ openApprovalId: "gone", onConsumedDeepLink });
     await waitFor(() => expect(onConsumedDeepLink).toHaveBeenCalledOnce());
     expect(closed).toHaveBeenCalledOnce();
@@ -143,6 +143,25 @@ describe("a request opened from a link", () => {
     fireEvent.click(listRows()[0]);
     fireEvent.click(listRows()[1]);
     expect(closed).not.toHaveBeenCalled();
+  });
+
+  it("keeps the link while Home Assistant cannot answer, and opens it once it can", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const onConsumedDeepLink = vi.fn();
+      vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [record("a")], total: 1, limit: 50, offset: 0 });
+      vi.mocked(api.getApproval).mockRejectedValueOnce(Object.assign(new Error("Unreachable"), { status: 0 })).mockResolvedValue(record("a"));
+      renderApprovals({ openApprovalId: "a", onConsumedDeepLink });
+      await waitFor(() => expect(api.getApproval).toHaveBeenCalledTimes(1));
+      await act(async () => {});
+      expect(onConsumedDeepLink).not.toHaveBeenCalled();
+      expect(closed).not.toHaveBeenCalled();
+      await act(async () => { await vi.advanceTimersByTimeAsync(3_100); });
+      expect(within(reviewWindow()).getByRole("heading", { name: "Edit a" })).toBeTruthy();
+      expect(onConsumedDeepLink).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("leaves an unconsumed deep-link intact when the panel unmounts mid-fetch", async () => {

@@ -20,8 +20,8 @@
  * the reader copy each language puts in them ships in that language's Guide file.
  */
 
-import { PRO_CAPABILITIES, PRO_TOOLS } from "../edition/pro_names";
-import { HEADING, lengthProblems, parseTopic, voiceProblems, type GuideBundle } from "./compile";
+import { PRO_CAPABILITIES, PRO_TOOLS } from "../edition/pro_names.ts";
+import { HEADING, lengthProblems, parseTopic, voiceProblems, type GuideBundle } from "./compile.ts";
 
 export interface ToolData {
   name: string;

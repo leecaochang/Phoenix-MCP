@@ -317,6 +317,8 @@ describe("Guardrails window", () => {
     fireEvent.click(control("light", "Hide"));
     fireEvent.click(control("sensor", "Confirm"));
     await waitFor(() => expect(mocks.setRule).toHaveBeenCalledTimes(2));
+    // What the server holds once both have answered.
+    mocks.getRules.mockResolvedValue(rules({ domains: { sensor: "confirm" } }));
     failFirst(new Error("save failed"));
     await screen.findByRole("alert");
     expect(control("sensor", "Confirm").getAttribute("aria-pressed")).toBe("true");

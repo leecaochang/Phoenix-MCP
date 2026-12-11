@@ -92,7 +92,10 @@ function MenuList({ label, entries, place, focusFirst, onClose, listRef }: {
   const checkColumn = entries.some((e) => e !== "separator" && e.checked !== undefined);
   return createPortal(
     <div ref={listRef} className="phx-menu" role="menu" aria-label={label} tabIndex={-1}
-      style={{ top: pos.top, left: pos.left }} onKeyDown={onKeyDown} onContextMenu={(e) => e.preventDefault()}>
+      style={{ top: pos.top, left: pos.left }} onKeyDown={onKeyDown}
+      // React hands these on to whatever the menu was opened from, where a title bar would take a press for a drag.
+      onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}
+      onContextMenu={(e) => { e.preventDefault(); e.stopPropagation(); }}>
       {entries.map((item, i) => item === "separator"
         ? <div key={`sep-${i}`} className="phx-menu-separator" role="separator" />
         : (() => {
@@ -108,7 +111,7 @@ function MenuList({ label, entries, place, focusFirst, onClose, listRef }: {
             aria-disabled={item.disabled || undefined}
             aria-describedby={note ? `${noteId}-${i}` : undefined}
             onClick={() => run(item)}
-            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); run(item); } }}>
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); run(item); } }}>
             {checkColumn && <span className="phx-menu-check" aria-hidden="true">{item.checked && <Icon name="check" size={14} />}</span>}
             {note
               ? <span className="phx-menu-text"><span className="phx-menu-label">{item.label}</span><span id={`${noteId}-${i}`} className="phx-menu-note">{note}</span></span>

@@ -48,7 +48,7 @@ vi.mock("../utils/approval_events", () => ({
 }));
 
 import { AgentCliWindow } from "../components/AgentCliWindow";
-import { __reloadFromStorage, __resetAgentCliState } from "../utils/agentcli_state";
+import { __reloadFromStorage, __resetAgentCliState, getDurable, patchDurable } from "../utils/agentcli_state";
 import { HEALTH_GRANT_EVENT, HEALTH_SETTINGS_EVENT, offerHealthPrompt, takeHealthPrompt } from "../utils/health_bridge";
 import type { AccessKeyRecord, AgentCliInstance } from "../types";
 
@@ -59,9 +59,9 @@ const INSTANCES: AgentCliInstance[] = [
 ];
 const EXPIRES = "2026-11-22T12:00:00Z";
 
-function renderChat() {
+function renderChat(instances = INSTANCES) {
   return render(
-    <AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000}
+    <AgentCliWindow accessKeys={ACCESS_KEYS} instances={instances} memoryChars={960000}
       initialAccessKeyId="t1" onClose={() => {}} />,
   );
 }
@@ -366,6 +366,49 @@ describe("Agent Chat Health mode", () => {
     expect(body(3)).toMatchObject({ access_key_id: "t2", instance_id: "i-azure" });
   });
 
+  describe("when a key or account is removed while it runs", () => {
+    const chat = (accessKeys: AccessKeyRecord[], instances: AgentCliInstance[]) => (
+      <AgentCliWindow accessKeys={accessKeys} instances={instances} memoryChars={960000} initialAccessKeyId="t1" onClose={() => {}} />);
+
+    it.each([
+      ["the chat's own key", "i-claude", ACCESS_KEYS.slice(1), INSTANCES, true],
+      ["the chat's own account, which Health does not use", "i-claude", ACCESS_KEYS, INSTANCES.slice(1), true],
+      ["the chat's own account, which Health uses too", "", ACCESS_KEYS, INSTANCES.slice(1), false],
+      // The next message goes to another account, which reads the history in its own format.
+      ["the Health account", "i-claude", ACCESS_KEYS, INSTANCES.slice(0, 1), false],
+    ])("%s", async (_name, account, keys, accounts, kept) => {
+      const view = render(chat(ACCESS_KEYS, INSTANCES));
+      await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+      act(() => followUp("Look at finding f1.", account));
+      await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("ok"));
+      view.rerender(chat(keys, accounts));
+      await act(async () => {});
+      expect(screen.queryByText("Look at finding f1.") !== null).toBe(kept);
+      type("next");
+      await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2));
+      expect((agentCliChat.mock.calls[1][0] as { messages: unknown[] }).messages.length > 0).toBe(kept);
+    });
+  });
+
+  it.each(["a ready fix", "its restart"])("adds no card for %s to a chat that left Health mode meanwhile", async (which) => {
+    let answer: (record: unknown) => void = () => {};
+    const slow = new Promise((resolve) => { answer = resolve; });
+    const record = (id: string) => ({ id, access_key_id: "health_abc", tool_name: "fix_security_finding", status: "pending", diff: { kind: "config_diff" } });
+    const late = which === "a ready fix" ? "appr_fix" : "appr_restart";
+    getApproval.mockImplementation((id: string) => (id === late ? slow : Promise.resolve(record(id))));
+    approveApproval.mockResolvedValue({ id: "appr_fix", status: "approved" });
+    queueHealthRestart.mockResolvedValue({ outcome: "pending_approval", approval_id: "appr_restart" });
+    renderChat();
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => offerHealthPrompt({ grantId: "health_abc", text: "Fix it", fix: { approvals: ["appr_fix"], reply: "Decide below." } }));
+    if (late === "appr_restart") fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+    await waitFor(() => expect(getApproval).toHaveBeenCalledWith(late));
+    fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+    await act(async () => { answer(record(late)); });
+    expect(document.querySelector(".agentcli-approval")).toBeNull();
+  });
+
   it("returns to Health mode after a reload while its access lasts, with its turns", async () => {
     const first = renderChat();
     await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
@@ -467,6 +510,89 @@ describe("Agent Chat Health mode", () => {
       + "- Rename the porch light (set_entity): Renamed. Note: the operator reviewed this exact change and approved it.\n"
       + "- Delete the old sensor (delete_entity): This action was not applied (it was rejected). Reason: keep it for now.");
     expect(screen.getByRole("log")).not.toHaveTextContent("The operator decided");
+  });
+
+  it.each([
+    ["the account's default model", ""],
+    ["a model chosen in Health Settings", "gpt-5.5"],
+  ])("sends the options %s takes", async (_name, model) => {
+    patchDurable({ options: { ...getDurable().options, effort: "high", temperature: "0.7" } });
+    renderChat([...INSTANCES, { id: "i-openai", kind: "chatgpt", name: "OpenAI", model: "gpt-5.5" }]);
+    await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+    act(() => followUp("Look at finding f1.", "i-openai", model));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(1));
+    const { options } = agentCliChat.mock.calls[0][0] as { options: Record<string, unknown> };
+    expect(options.effort).toBe("high");
+    // A reasoning model refuses a temperature.
+    expect(options).not.toHaveProperty("temperature");
+  });
+
+  describe("while a decided fix's outcome is being read", () => {
+    /** A plan's fix is rejected after its turn ended, and its outcome stays unread until `answer` runs. */
+    async function decided() {
+      let answer: () => void = () => {};
+      getApproval.mockReturnValue(new Promise((resolve) => {
+        answer = () => resolve({ id: "appr_1", status: "rejected", agent_outcome: "Not applied.", diff: { kind: "system_action" } });
+      }));
+      agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
+        onEvent("assistant_delta", { text: "Queued a fix." });
+        onEvent("approval_required", { approval_id: "appr_1", tool_name: "set_entity", plan_id: "plan_1" });
+        onEvent("messages", { messages: [{ role: "user", content: "q" }, { role: "assistant", content: "Queued a fix." }] });
+        onEvent("done", { stop_reason: "end_turn" });
+      });
+      const view = renderChat();
+      await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+      act(() => followUp("Look at finding f1.", "i-claude"));
+      await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("Queued a fix."));
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_1", "rejected"); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(1600); });
+      expect(getApproval).toHaveBeenCalledTimes(1);
+      return { view, answer: () => act(async () => { answer(); await vi.advanceTimersByTimeAsync(50); }) };
+    }
+    afterEach(() => { vi.useRealTimers(); });
+
+    it("tells the agent once the outcome arrives", async () => {
+      const { answer } = await decided();
+      await answer();
+      expect(agentCliChat).toHaveBeenCalledTimes(2);
+      expect(body(1).user).toContain("(set_entity): Not applied.");
+    });
+
+    it("lets a message you send run alone, then tells the agent", async () => {
+      const { answer } = await decided();
+      let finish: () => void = () => {};
+      let signal: AbortSignal | undefined;
+      agentCliChat.mockImplementationOnce((_body, _onEvent, abort: AbortSignal) => {
+        signal = abort;
+        return new Promise<void>((resolve) => { finish = resolve; });
+      });
+      type("Why that one?");
+      expect(agentCliChat).toHaveBeenCalledTimes(2);
+      await answer();
+      expect(agentCliChat).toHaveBeenCalledTimes(2);
+      // Stop still reaches the reply on screen.
+      expect(signal?.aborted).toBe(false);
+      await act(async () => { finish(); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(1700); });
+      expect(agentCliChat).toHaveBeenCalledTimes(3);
+      expect(body(2).user).toContain("(set_entity): Not applied.");
+    });
+
+    it("says nothing into a conversation cleared meanwhile", async () => {
+      const { answer } = await decided();
+      type("/clear");
+      await answer();
+      await act(async () => { await vi.advanceTimersByTimeAsync(1700); });
+      expect(agentCliChat).toHaveBeenCalledTimes(1);
+    });
+
+    it("starts no turn after the window closed", async () => {
+      const { view, answer } = await decided();
+      view.unmount();
+      await answer();
+      expect(agentCliChat).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("cancels the fixes the conversation still waits on when you leave, since no agent would hear them", async () => {

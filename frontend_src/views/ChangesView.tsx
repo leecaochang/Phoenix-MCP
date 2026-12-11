@@ -6,17 +6,18 @@
  * state is `shell/changes.tsx`.
  */
 
-import { useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStickyState } from "../utils/stickySelection";
 import type { VersionSummary } from "../types";
 import { ErrorMsg, Loading, ResultCount } from "../components/common";
 import { CodeToggle, diffLines, LayoutToggle, RawDiffPane, rememberCodeView, rememberDiffLayout, storedCodeView, storedDiffLayout } from "../components/DiffView";
 import { collectPreviewViews, DashboardPreview, rememberPreviewMode, SegmentedToggle, storedPreviewMode, useHuiCardReady } from "../components/DashboardPreview";
 import { YamlView, toYaml } from "../components/YamlView";
-import { hasMessage, localeNumber, t } from "../i18n";
+import { displayedLanguage, hasMessage, localeNumber, t } from "../i18n";
 import { CHANGES_PAGE, changeLabel, RAW_CONTENT_TYPES, rawSide, restoreAvailability, useChanges, type ChangesState, type RestoreSide } from "../shell/changes";
 import { useOnToolbar, useToolbarTools, type ToolGroup } from "../shell/tools";
 import { InlineTools, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
+import { useWorkspaceVisible } from "../shell/visibility";
 import { ActionButton, DisplayModeContext, showsIcon } from "../ui/ActionButton";
 import { Icon, type IconName } from "../ui/Icon";
 import { InlineConfirm } from "../ui/InlineConfirm";
@@ -114,6 +115,30 @@ function versionSummary(v: { summary?: string | null; summary_key?: string | nul
 
 /** Every table with a time column starts sorted by it, newest first. */
 const NEWEST_FIRST = { column: "time", dir: "desc" } as const;
+const NO_NAMES = new Map<string, string>();
+const NO_CHANGES: VersionSummary[] = [];
+const keyOf = (v: VersionSummary): string => v.id;
+
+/** The Changes list's columns: time first and every column shown; the Item cell is the item's name alone. */
+function listColumns(names: Map<string, string>): Column<VersionSummary>[] {
+  return [
+    { id: "time", label: t("audit.rowTime"), width: 160, sortValue: (v) => v.timestamp, cell: (v) => formatDateTime(v.timestamp) },
+    { id: "item", label: t("changes.colName"), width: 220, maxWidth: 360, sortValue: (v) => changeLabel(v), title: (v) => changeLabel(v), cell: (v) => changeLabel(v) },
+    { id: "action", label: t("changes.colAction"), width: 120, sortValue: (v) => actionLabel(v.action), cell: (v) => <ChangeAction action={v.action} /> },
+    { id: "type", label: t("changes.colType"), width: 150, sortValue: (v) => resourceTypeLabel(v.resource_type), cell: (v) => resourceTypeLabel(v.resource_type) },
+    { id: "by", label: t("changes.colBy"), width: 140, sortValue: (v) => whoNow(v, names), cell: (v) => whoNow(v, names), title: (v) => whoNow(v, names) },
+  ];
+}
+
+/** Item History's columns: every row is the same item, so the summary says what each change did. */
+function historyColumns(names: Map<string, string>): Column<VersionSummary>[] {
+  return [
+    { id: "time", label: t("audit.rowTime"), width: 170, sortValue: (v) => v.timestamp, cell: (v) => formatDateTime(v.timestamp) },
+    { id: "action", label: t("changes.colAction"), width: 130, sortValue: (v) => actionLabel(v.action), cell: (v) => <ChangeAction action={v.action} /> },
+    { id: "by", label: t("changes.colBy"), width: 140, hidden: true, sortValue: (v) => whoNow(v, names), cell: (v) => whoNow(v, names) },
+    { id: "summary", label: t("changes.colSummary"), width: 260, maxWidth: 360, sortValue: (v) => versionSummary(v), cell: (v) => versionSummary(v), title: (v) => versionSummary(v) || undefined },
+  ];
+}
 
 export function ChangesListWindow() {
   const c = useChanges();
@@ -135,7 +160,9 @@ export function ChangesListWindow() {
   const filterQuery = `${search}|${type}|${action}`;
   const filtering = activeFilters > 0;
   const reading = filtering && !!c?.hasMore && !c.error;
-  const canRead = reading && !c?.loading && !c?.loadingMore;
+  // Changes can be in My Workspace too: only the copy on screen reads, or both would ask for the same page.
+  const onScreen = useWorkspaceVisible();
+  const canRead = onScreen && reading && !c?.loading && !c?.loadingMore;
   useEffect(() => { if (canRead) c?.loadRest(); }, [canRead, c?.feed.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const resetRows = rowLimit.reset;
   useEffect(() => { resetRows(); }, [filterQuery, resetRows]);
@@ -149,6 +176,15 @@ export function ChangesListWindow() {
     ],
   }] : [];
   const onToolbar = useToolbarTools(groups);
+  // The headings and names are translated, so a change of language rebuilds them.
+  const language = displayedLanguage();
+  const names = c?.names ?? NO_NAMES;
+  const columns = useMemo(() => listColumns(names), [names, language]); // eslint-disable-line react-hooks/exhaustive-deps
+  const feed = c?.feed ?? NO_CHANGES;
+  const shown = useMemo(() => (!filtersApply ? feed : feed.filter((v) => (!type || v.resource_type === type)
+    && (!action || v.action === action)
+    && matchesListSearch(`${changeLabel(v)} ${v.resource_id} ${v.resource_type} ${resourceTypeLabel(v.resource_type)} ${v.action} ${actionLabel(v.action)} ${whoNow(v, names)} ${versionSummary(v)}`, search))),
+  [feed, filtersApply, type, action, search, names, language]); // eslint-disable-line react-hooks/exhaustive-deps -- the search reads translated text
   if (!c) return null;
   const showFilters = !onToolbar || filtersOpen;
   /**
@@ -158,17 +194,6 @@ export function ChangesListWindow() {
   const forget = () => c?.select(null);
   const clearFilters = () => { forget(); setType(""); setAction(""); setSearch(""); };
 
-  const shown = !filtersApply ? c.feed : c.feed.filter((v) => (!type || v.resource_type === type)
-    && (!action || v.action === action)
-    && matchesListSearch(`${changeLabel(v)} ${v.resource_id} ${v.resource_type} ${resourceTypeLabel(v.resource_type)} ${v.action} ${actionLabel(v.action)} ${whoNow(v, c.names)} ${versionSummary(v)}`, search));
-  // Time first and every column shown; the Item cell is the item's name alone.
-  const columns: Column<VersionSummary>[] = [
-    { id: "time", label: t("audit.rowTime"), width: 160, sortValue: (v) => v.timestamp, cell: (v) => formatDateTime(v.timestamp) },
-    { id: "item", label: t("changes.colName"), width: 220, maxWidth: 360, sortValue: (v) => changeLabel(v), title: (v) => changeLabel(v), cell: (v) => changeLabel(v) },
-    { id: "action", label: t("changes.colAction"), width: 120, sortValue: (v) => actionLabel(v.action), cell: (v) => <ChangeAction action={v.action} /> },
-    { id: "type", label: t("changes.colType"), width: 150, sortValue: (v) => resourceTypeLabel(v.resource_type), cell: (v) => resourceTypeLabel(v.resource_type) },
-    { id: "by", label: t("changes.colBy"), width: 140, sortValue: (v) => whoNow(v, c.names), cell: (v) => whoNow(v, c.names), title: (v) => whoNow(v, c.names) },
-  ];
 
   return (
     <div className="phx-list-view changes-list-view">
@@ -201,7 +226,7 @@ export function ChangesListWindow() {
         columns={columns}
         rows={shown}
         maxRows={rowLimit.limit}
-        rowKey={(v) => v.id}
+        rowKey={keyOf}
         selectedKey={c.selectedId}
         onSelect={(v, ordered) => { c.select(v.id, ordered.map((o) => o.id), "changes"); ensureOpen("comparison"); }}
         onOrder={(ordered) => c.follow("changes", ordered.map((o) => o.id))}
@@ -362,7 +387,7 @@ export function ComparisonWindow() {
   // Item History opens by itself once a chosen change's item has other changes; once the user
   // closes it, it stays closed until reopened from Workspace Options or the workspace is reset.
   const history = useWindowToggle("itemHistory");
-  const hasHistory = !!c?.record && c.record.id === c.selectedId && c.history.length > 1;
+  const hasHistory = !!c?.record && c.record.id === c.selectedId && (c.history?.length ?? 0) > 1;
   useEffect(() => { if (hasHistory) history?.autoOpen(); }, [hasHistory, c?.selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c || !c.selectedId) return <p className="phx-window-empty">{t("workspace.comparisonEmpty")}</p>;
   if (c.recordError) return <div className="phx-detail"><ErrorMsg msg={c.recordError} /></div>;
@@ -397,13 +422,10 @@ export function ComparisonWindow() {
 export function ItemHistoryWindow() {
   const c = useChanges();
   const ensureOpen = useEnsureOpen();
+  const language = displayedLanguage();
+  const names = c?.names ?? NO_NAMES;
+  const columns = useMemo(() => historyColumns(names), [names, language]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!c || !c.selectedId || !c.record) return <p className="phx-window-empty">{t("workspace.itemHistoryEmpty")}</p>;
-  const columns: Column<VersionSummary>[] = [
-    { id: "time", label: t("audit.rowTime"), width: 170, sortValue: (v) => v.timestamp, cell: (v) => formatDateTime(v.timestamp) },
-    { id: "action", label: t("changes.colAction"), width: 130, sortValue: (v) => actionLabel(v.action), cell: (v) => <ChangeAction action={v.action} /> },
-    { id: "by", label: t("changes.colBy"), width: 140, hidden: true, sortValue: (v) => whoNow(v, c.names), cell: (v) => whoNow(v, c.names) },
-    { id: "summary", label: t("changes.colSummary"), width: 260, maxWidth: 360, sortValue: (v) => versionSummary(v), cell: (v) => versionSummary(v), title: (v) => versionSummary(v) || undefined },
-  ];
   return (
     <div className="phx-list-view">
       <ConfigTable
@@ -412,12 +434,13 @@ export function ItemHistoryWindow() {
         label={t("workspace.itemHistory")}
         defaultSort={NEWEST_FIRST}
         columns={columns}
-        rows={c.history}
-        rowKey={(v) => v.id}
+        rows={c.history ?? NO_CHANGES}
+        rowKey={keyOf}
         selectedKey={c.selectedId}
         onSelect={(v, ordered) => { c.select(v.id, ordered.map((o) => o.id), "history"); ensureOpen("comparison"); }}
         onOrder={(ordered) => c.follow("history", ordered.map((o) => o.id))}
         rowLabel={(v) => [actionLabel(v.action), formatDateTime(v.timestamp)].join(t("common.listSeparator"))}
+        empty={c.history ? undefined : <Loading />}
       />
     </div>
   );

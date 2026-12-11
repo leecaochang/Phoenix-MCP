@@ -75,6 +75,10 @@ _DASHBOARD_SEARCH_FIRST = (
     "its matches carry the paths and content_hash this tool needs. "
 )
 _DASHBOARD_ACTIVE = "Adding or changing a template, a custom: card or an absolute URL always needs approval. "
+_DASHBOARD_REVIEW = (
+    "If the change waits for approval, its review draws the card live, before and after (a template card shows as "
+    "text), so send the change itself, not YAML, a copy of the card or manual steps. "
+)
 _DASHBOARD_SAVED = (
     "A successful result confirms the change and returns the new content_hash; do not re-read to check it."
 )
@@ -3011,7 +3015,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     {
         "name": "get_relationships",
         "description": (
-            "Find what still USES a set of entities, before you change or remove anything. Pass "
+            "Find what still USES a set of entities, before you change or remove anything, or which references "
+            "point at entities that no longer exist (scope kind dashboard or home). Pass "
             "one required scope object: kind entity, device, integration, area, or label plus its id, or a "
             "list of ids. Ask it the broadest way you can: 'what references this integration' is one call, "
             "and every helper type or every script is one list, where the same question per entity can be "
@@ -3027,7 +3032,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "checked and 'not_searched' names any unavailable, unreadable, unmodeled, or capability-skipped source, so a partial "
             "answer is marked incomplete. Only readable consumers are returned; hidden or unmapped identities are omitted. 'dangling_references' reports entity IDs "
             "referenced by something but no longer existing anywhere; a dashboard holder counts the paths that sit inside "
-            "custom cards, whose fields may not be entity ids. Scope kind home with id \"all\" checks every "
+            "custom cards, whose fields may not be entity ids. An ID inside a template or other text is never listed there. "
+            "Scope kind dashboard (id: its url_path, or \"lovelace\" for the default dashboard) returns only that "
+            "dashboard's dangling_references, with card paths. Scope kind home with id \"all\" checks every "
             "readable holder in the home and returns only dangling_references. With an entity scope it also "
             "returns 'references': what that automation or script itself uses; when configuration "
             "branches could not be read, 'references_not_searched' explains that this list is incomplete."
@@ -3036,7 +3043,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "scope": {"type": "object", "description": "The one scope to inspect.", "additionalProperties": False, "properties": {"kind": {"type": "string", "enum": ["entity", "device", "integration", "area", "label", "home"], "description": "Scope kind."}, "id": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}], "description": "Identifier for the selected scope, or a list of them; \"all\" for kind home."}}, "required": ["kind", "id"]},
+                "scope": {"type": "object", "description": "The one scope to inspect.", "additionalProperties": False, "properties": {"kind": {"type": "string", "enum": ["entity", "device", "integration", "area", "label", "dashboard", "home"], "description": "Scope kind."}, "id": {"oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}], "description": "Identifier for the selected scope, or a list of them; a url_path for kind dashboard, \"all\" for kind home."}}, "required": ["kind", "id"]},
             },
             "required": ["scope"],
         },
@@ -3933,14 +3940,16 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "get_dashboard_config",
         "description": (
             "Find cards on a Lovelace dashboard, or read its whole view and card layout. To find a card to "
-            "change, search: give any of query, entity_id, card_type and heading, and a card must match "
+            "change, search: give any of query, entity_id, card_type, heading and view, and a card must match "
             "all given. Each match carries its view, its path and its config, and the result carries the "
             "dashboard's content_hash, which is everything patch_dashboard and the card tools need, so do "
             "not also read the whole layout, in the same turn or after. Search reaches cards nested "
-            "inside other cards, view badges and header cards. Without criteria the call returns the "
+            "inside other cards, view badges and header cards; for a nested match, card_path is the top-level "
+            "card around it, which path reads with its wrapper and styles. Without criteria or path the call returns the "
             "whole layout, which only restructuring a dashboard needs. Omit url_path for the default "
             "dashboard, or pass a url_path from list_dashboards. Entity IDs outside this access key's "
-            "read scope, and content nested too deep to return, come back as \"<redacted>\"; do not "
+            "read scope or that no longer exist, and content nested too deep to return, all come back as "
+            "\"<redacted>\"; get_relationships with scope kind dashboard lists the ones that no longer exist. Do not "
             "write a redacted read back with set_dashboard_config. Pass content_hash as expected_hash "
             "to a dashboard write tool to refuse the write if the layout changed since. YAML-mode "
             "dashboards are withheld because Home Assistant resolves their !secret values; read their "
@@ -3954,7 +3963,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
                 "query": {"type": "string", "description": "Search: text in a card's values, case-insensitive; an underscore matches a space."},
                 "entity_id": {"type": "string", "description": "Search: an entity ID a card references; * matches any characters, as in light.*."},
                 "card_type": {"type": "string", "description": "Search: a card type such as tile or custom:button-card; badge lists view badges."},
-                "heading": {"type": "string", "description": "Search: cards under a heading card whose text contains this; not a view title (matches name their view)."},
+                "heading": {"type": "string", "description": "Search: cards under a heading card whose text contains this; not a view title (use view)."},
+                "view": {"type": "string", "description": "Search: a view's whole title or URL path, case-insensitive; alone it lists that view's cards."},
+                "path": {"type": "array", "items": {"type": ["string", "integer"]}, "description": "Read one part of the layout by its key and index path, such as a match's card_path. Not with search criteria."},
                 "all_dashboards": {"type": "boolean", "description": "Search every stored dashboard; any not searched are listed in not_searched."},
             },
         },
@@ -3994,7 +4005,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "description": (
             "Add ONE card to a Lovelace dashboard view without resending the whole "
             "layout (prefer this over set_dashboard_config for a single-card change). "
-            + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_ACTIVE +
+            + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_ACTIVE + _DASHBOARD_REVIEW +
             "A match's path [\"views\", V, \"sections\", S, \"cards\", C] gives view_index V and "
             "section_index S for a card beside it; read the layout only when the target view has no "
             "card to search for. Omit url_path for the default dashboard. Storage-mode dashboards "
@@ -4019,7 +4030,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "edit_dashboard_card",
         "description": (
             "Replace ONE card's config on a Lovelace dashboard without resending the "
-            "whole layout. " + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_ACTIVE +
+            "whole layout. " + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_ACTIVE + _DASHBOARD_REVIEW +
             "A top-level match's path [\"views\", V, \"sections\", S, \"cards\", C] gives "
             "view_index V, section_index S and card_index C; change a card nested inside another "
             "card with patch_dashboard and its path. Omit url_path for the default dashboard. "
@@ -4072,7 +4083,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Change path-addressed values anywhere in a Lovelace dashboard without resending the layout. Use "
             "this for what the card tools cannot reach (a view-level badge, a view option, a single field inside "
             "a card) and for several related edits at once, such as repointing every card get_relationships "
-            "listed for a replaced entity. " + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_ACTIVE + "Read the whole layout only "
+            "listed for a replaced entity. " + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_ACTIVE + _DASHBOARD_REVIEW + "Read the whole layout only "
             "for something search cannot find, such as a view option. Each change's path is an array of keys and 0-based indexes, e.g. [\"views\", 0, "
             "\"badges\", 4, \"entity\"]; kind set replaces or adds the value there, append adds to a list it "
             "addresses, remove deletes it. Changes apply in order, each to the layout the previous one left, "

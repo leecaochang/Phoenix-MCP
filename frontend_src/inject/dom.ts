@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 
 import type { RuleLevel, RuleMode } from "../types";
 /**

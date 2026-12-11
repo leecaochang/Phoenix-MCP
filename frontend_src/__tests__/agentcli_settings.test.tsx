@@ -37,6 +37,7 @@ vi.mock("../api", () => ({
 
 import { AgentCliSettings } from "../components/AgentCliSettings";
 import { LlmProviderSettings } from "../components/LlmProviderSettings";
+import { WorkspaceVisibleContext } from "../shell/visibility";
 import type { GlobalSettings } from "../types";
 import { t } from "../i18n";
 import { tPlain } from "../i18n/rich";
@@ -1288,5 +1289,53 @@ describe("AgentCliSettings announces capability changes", () => {
     // the check just established never appears and the check looks broken.
     await waitFor(() => expect(seen).toHaveBeenCalled());
     window.removeEventListener("phx-agentcli-providers-changed", seen);
+  });
+});
+
+describe("accounts changed outside the window", () => {
+  const account = (id: string, name: string) => ({ id, kind: "deepseek", name, model: "deepseek-v4-flash" });
+  const copy = (visible: boolean) => <WorkspaceVisibleContext.Provider value={visible}>
+    <LlmProviderSettings settings={{} as GlobalSettings} onChange={onSettingChange} saving={false} adding={false} onAddingChange={() => {}} />
+  </WorkspaceVisibleContext.Provider>;
+  const changed = () => act(async () => { window.dispatchEvent(new CustomEvent("phx-agentcli-providers-changed")); });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    getAgentCliModels.mockResolvedValue({ models: ["deepseek-v4-flash"] });
+    getAgentCliProviders.mockResolvedValue({ instances: [account("i1", "First")] });
+  });
+
+  it("are listed at once on screen, and once shown again in a hidden workspace's copy", async () => {
+    const view = render(copy(true));
+    await screen.findByRole("row", { name: /First/ });
+    getAgentCliProviders.mockResolvedValue({ instances: [account("i1", "First"), account("i2", "Second")] });
+    await changed();
+    expect(await screen.findByRole("row", { name: /Second/ })).toBeTruthy();
+
+    view.rerender(copy(false));
+    getAgentCliProviders.mockClear();
+    getAgentCliProviders.mockResolvedValue({ instances: [account("i2", "Second")] });
+    await changed();
+    expect(getAgentCliProviders).not.toHaveBeenCalled();
+    view.rerender(copy(true));
+    await waitFor(() => expect(screen.queryByRole("row", { name: /First/ })).toBeNull());
+    expect(getAgentCliProviders).toHaveBeenCalledTimes(1);
+  });
+
+  it("stay listed when reading them again fails, and an older answer never replaces a newer one", async () => {
+    render(copy(true));
+    await screen.findByRole("row", { name: /First/ });
+    getAgentCliProviders.mockRejectedValueOnce(new Error("offline"));
+    await changed();
+    expect(screen.getByRole("row", { name: /First/ })).toBeTruthy();
+
+    let late!: (value: unknown) => void;
+    getAgentCliProviders.mockReturnValueOnce(new Promise((resolve) => { late = resolve; }));
+    await changed();
+    getAgentCliProviders.mockResolvedValue({ instances: [account("i2", "Second")] });
+    await changed();
+    await screen.findByRole("row", { name: /Second/ });
+    await act(async () => late({ instances: [account("i1", "First")] }));
+    expect(screen.queryByRole("row", { name: /First/ })).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ import { BusyButton } from "../components/BusyButton";
 import { RefreshIcon, ResultCount, StatusRegion } from "../components/common";
 import { SignalIcon, conversationTitle, label, outcomeIcon, outcomeSignal, rowStatus } from "../components/ConversationRecord";
 import { displayedLanguage, localeDateTime, localeDateTimeShort, localeNumber, t } from "../i18n";
-import { useWindowVisible } from "../shell/visibility";
+import { useWindowVisible, useWorkspaceVisible } from "../shell/visibility";
 import { useLogSelection } from "../shell/logDetails";
 import { useOnToolbar, useToolbarTools } from "../shell/tools";
 import { pauseUpdatesTool, useLogSettingsTool } from "../shell/settings";
@@ -50,6 +50,7 @@ const OUTCOME_HELP: Record<string, string> = {
 };
 
 const NO_KEYS: AccessKeyRecord[] = [];
+const keyOf = (entry: ConversationSummary): string => entry.id;
 
 export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: AccessKeyRecord[] }) {
   const accessKeyNames = useMemo(() => Object.fromEntries(accessKeys.map(key => [key.id, key.name])), [accessKeys]);
@@ -78,6 +79,9 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
   const generation = useRef(0);
   const clearingRef = useRef(false);
   const logSelection = useLogSelection();
+  // My Workspace can hold this log too, with other filters: only the one on screen moves the shared choice.
+  const onScreenRef = useRef(true);
+  onScreenRef.current = useWorkspaceVisible();
   const selectionRef = useRef(logSelection);
   selectionRef.current = logSelection;
   useEffect(() => { const timer = window.setTimeout(() => setDebouncedSearch(search), 300); return () => clearTimeout(timer); }, [search]);
@@ -104,7 +108,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
       const unique = [...new Map(result.entries.map(entry => [entry.id, entry])).values()];
       setEntries(unique); setLoaded(true); setTotal(result.total); setEnabled(result.enabled); setAvailable(result.available); setError("");
       // The conversation shown in Log Details follows its newer copy.
-      selectionRef.current?.follow(unique);
+      if (onScreenRef.current) selectionRef.current?.follow(unique);
     } catch {
       // A failed background update keeps what is shown, as in the Audit Log; the next one or Refresh retries.
       if (own === generation.current && !quiet) setError(t("conversations.loadFailed"));
@@ -213,7 +217,7 @@ export function ConversationsView({ accessKeys = NO_KEYS }: { accessKeys?: Acces
         label={t("conversations.title")}
         columns={columns}
         rows={entries}
-        rowKey={(e) => e.id}
+        rowKey={keyOf}
         defaultSort={SERVER_SORT}
         selectedKey={logSelection?.selectedKey("conversation")}
         onOrder={(ordered) => logSelection?.reorder("conversation", ordered, (entry) => ({ kind: "conversation", entry: entry as typeof ordered[number], ordered, accessKeyNames }), loaded && !loading)}

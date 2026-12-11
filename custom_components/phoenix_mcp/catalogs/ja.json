@@ -180,7 +180,12 @@
       "todoRemovalWarning": "To-do 項目の削除は取り消せません。Phoenix はコピーを保持しないため、復元できません。",
       "todoStatusCompleted": "完了",
       "todoStatusNeedsAction": "未完了",
-      "reviewedActions": "次を追加するため確認が必要です: {actions}",
+      "reviewedActions": "次を追加または変更するため確認が必要です: {actions}",
+      "previewCardsAria": "変更されたカード",
+      "previewNotDrawn": {
+        "one": "プレビューには {count} 件の変更が表示されません。差分で確認できます。",
+        "other": "プレビューには {count} 件の変更が表示されません。差分で確認できます。"
+      },
       "scopeAllHelp": "承認待ちのリクエストと、Phoenix がまだ保持している決定済みのリクエストです。",
       "scopeApprovedHelp": "承認したリクエストです。",
       "scopeRejectedHelp": "拒否したリクエストです。",
@@ -3180,6 +3185,7 @@
       "diffPreview": "行単位の差分と、この変更の視覚的なプレビューを切り替えます。",
       "previewSide": "プレビューを変更前または変更後の見た目で表示します。",
       "previewView": "このダッシュボードのビューをプレビューに表示します。",
+      "previewCard": "このカードをプレビューに表示します。",
       "copyCardErrors": "カードのエラーをコピーし、エージェントに貼り付けられるようにします。",
       "changesType": "一つの種類の項目の変更だけを表示します。変えると「比較」で開いている変更は閉じます。",
       "changesAction": "一つの操作の変更だけを表示します。変えると「比較」で開いている変更は閉じます。",

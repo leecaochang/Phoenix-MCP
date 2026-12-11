@@ -1,5 +1,5 @@
 import { BusyInput, BusySelect } from "./BusyButton";
-import { useId, useMemo, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useId, useMemo, useEffect, useRef, useState, type RefObject } from "react";
 import { readSticky, writeSticky } from "../utils/stickySelection";
 import { api } from "../api";
 import { ActionButton } from "../ui/ActionButton";
@@ -13,6 +13,8 @@ import { tPlain } from "../i18n/rich";
 import { ProviderAddForm } from "./ProviderAddForm";
 import { isImeKey } from "../utils/ime";
 import { NumberField } from "../ui/NumberField";
+import { useWorkspaceVisible } from "../shell/visibility";
+import { useLatestRequest } from "../utils/latest_request";
 
 // Which account warnings the operator has closed. Persisted so a closed
 // warning stays closed across visits.
@@ -137,9 +139,7 @@ function cardResultText(r: CardResult): string {
   return [tn("settings.agentcliProbed", r.calls, { found }), vision].filter(Boolean).join(t("common.sentenceSeparator"));
 }
 
-function notifyChanged() {
-  window.dispatchEvent(new CustomEvent("phx-agentcli-providers-changed"));
-}
+const PROVIDERS_CHANGED = "phx-agentcli-providers-changed";
 
 interface Props {
   settings: GlobalSettings;
@@ -177,14 +177,41 @@ export function LlmProviderSettings({ settings, onChange, saving, adding, onAddi
   const [probeOnSave, setProbeOnSave] = useState(true);
   const [modelError, setModelError] = useState<string | null>(null);
 
-  const load = () => api.getAgentCliProviders().then((response) => {
-    setInstances(response.instances);
-    setProviderTypes(response.provider_types ?? []);
-  }).catch(() => {
-    setInstances([]);
-    setProviderTypes([]);
-  });
-  useEffect(() => { void load(); }, []);
+  const beginLoad = useLatestRequest();
+  const load = useCallback(() => {
+    const isLatest = beginLoad();
+    return api.getAgentCliProviders().then((response) => {
+      if (!isLatest()) return;
+      setInstances(response.instances);
+      setProviderTypes(response.provider_types ?? []);
+    }).catch(() => {
+      // Accounts already listed stay: a reload that fails does not mean they are gone.
+      if (isLatest()) setInstances((shown) => shown ?? []);
+    });
+  }, [beginLoad]);
+  useEffect(() => { void load(); }, [load]);
+
+  // Accounts also change in Agent Chat, the setup wizard and this window's copy in another workspace. A hidden
+  // copy waits until it is shown, since each load asks every provider for its models.
+  const visible = useWorkspaceVisible();
+  const announcing = useRef(false);
+  const stale = useRef(false);
+  useEffect(() => {
+    const reload = () => { stale.current = false; void load(); };
+    if (visible && stale.current) reload();
+    const onChanged = () => {
+      if (announcing.current) return;
+      if (visible) reload(); else stale.current = true;
+    };
+    window.addEventListener(PROVIDERS_CHANGED, onChanged);
+    return () => window.removeEventListener(PROVIDERS_CHANGED, onChanged);
+  }, [visible, load]);
+  /** Tell the rest of the page that the accounts changed; this copy has loaded them itself. */
+  const notifyChanged = () => {
+    announcing.current = true;
+    window.dispatchEvent(new CustomEvent(PROVIDERS_CHANGED));
+    announcing.current = false;
+  };
 
   // Refresh every account's model list when the card is shown. A model list is
   // a cheap authenticated GET that costs no completion tokens. Best-effort and

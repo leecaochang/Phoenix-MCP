@@ -683,9 +683,13 @@ class ConversationLog:
             handle = (self, entry["id"], self._generation) if entry else None
         if entry is None or entry.get("capture_closed") or self.entry(handle) is None:
             return
+        diff = approval.diff
+        if isinstance(diff, dict) and isinstance(diff.get("preview"), dict) and "cards" in diff["preview"]:
+            # Review draws the whole cards; the diff's own text already says what changed.
+            diff = {**diff, "preview": {key: value for key, value in diff["preview"].items() if key != "cards"}}
         self.event(handle, "approval_resolved" if resolved else "approval_requested", {
             "approval_id": approval.id, "tool_name": approval.tool_name, "status": approval.status,
-            "diff": approval.diff, "result": approval.result, "reason": approval.closure_reason,
+            "diff": diff, "result": approval.result, "reason": approval.closure_reason,
         })
 
     @contextmanager

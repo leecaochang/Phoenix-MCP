@@ -8,10 +8,12 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 
 const listApprovals = vi.fn();
 const getApproval = vi.fn();
+const approveApproval = vi.fn();
+const batchApproveApprovals = vi.fn();
 const listVersions = vi.fn();
 const listAccessKeys = vi.fn();
 const listArchivedAccessKeys = vi.fn();
@@ -20,16 +22,16 @@ vi.mock("../api", () => ({
   api: {
     listApprovals: (...a: unknown[]) => listApprovals(...a),
     getApproval: (...a: unknown[]) => getApproval(...a),
-    approveApproval: vi.fn(),
+    approveApproval: (...a: unknown[]) => approveApproval(...a),
     rejectApproval: vi.fn(),
-    batchApproveApprovals: vi.fn(),
+    batchApproveApprovals: (...a: unknown[]) => batchApproveApprovals(...a),
     listVersions: (...a: unknown[]) => listVersions(...a),
     listAccessKeys: (...a: unknown[]) => listAccessKeys(...a),
     listArchivedAccessKeys: (...a: unknown[]) => listArchivedAccessKeys(...a),
   },
 }));
 
-import { renderApprovals } from "./approvals_harness";
+import { listRows, pickBoxes, renderApprovals, reviewWindow } from "./approvals_harness";
 import { renderChanges } from "./changes_harness";
 
 /** A promise whose resolution this test controls. */
@@ -112,6 +114,56 @@ describe("the Approvals list discards a superseded response", () => {
 
     await waitFor(() => expect(screen.queryByText(/Update new-row/)).not.toBeNull());
     expect(screen.queryByText(/Update stale-row/)).toBeNull();
+  });
+
+  /** Two pending requests, and one approved one in the list Show: Approved loads. */
+  const byStatus = () => listApprovals.mockImplementation(async (params: { status?: string }) => {
+    const rows = params.status === "pending" ? [approval("p1", "pending"), approval("p2", "pending")] : [approval("done", "approved")];
+    return { approvals: rows, total: rows.length, limit: 50, offset: 0 };
+  });
+  const showApproved = async () => {
+    fireEvent.change(screen.getByRole("combobox", { name: "Show" }), { target: { value: "approved" } });
+    await waitFor(() => expect(listRows().map((row) => row.dataset.row)).toEqual(["done"]));
+  };
+
+  it("a decision that ends after Show changed leaves the list Show names", async () => {
+    byStatus();
+    const slow = deferred<unknown>();
+    approveApproval.mockReturnValueOnce(slow.promise);
+    renderApprovals();
+    fireEvent.click((await screen.findByText(/Update p1/)).closest("tr")!);
+    fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Approve" }));
+    await showApproved();
+    await act(async () => slow.resolve({ ...approval("p1", "approved"), resolved_at: "2026-01-01T00:01:00Z" }));
+    expect(listRows().map((row) => row.dataset.row)).toEqual(["done"]);
+  });
+
+  it("a batch that ends after Show changed leaves the list Show names", async () => {
+    byStatus();
+    const slow = deferred<unknown>();
+    batchApproveApprovals.mockReturnValueOnce(slow.promise);
+    renderApprovals();
+    await screen.findByText(/Update p1/);
+    fireEvent.click(screen.getByRole("button", { name: "Select Multiple" }));
+    pickBoxes().forEach((box) => fireEvent.click(box));
+    fireEvent.click(screen.getByRole("button", { name: /Approve Selected/ }));
+    await showApproved();
+    await act(async () => slow.resolve({ applied: [{ approval_id: "p1" }, { approval_id: "p2" }], failed: null, remaining: [] }));
+    expect(listRows().map((row) => row.dataset.row)).toEqual(["done"]);
+  });
+
+  it("a decision on one request leaves the rejection being written for another open", async () => {
+    byStatus();
+    const slow = deferred<unknown>();
+    approveApproval.mockReturnValueOnce(slow.promise);
+    renderApprovals();
+    fireEvent.click((await screen.findByText(/Update p1/)).closest("tr")!);
+    fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Approve" }));
+    fireEvent.click(listRows().find((row) => row.dataset.row === "p2")!);
+    fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Reject" }));
+    expect(within(reviewWindow()).getByRole("button", { name: "Confirm Rejection" })).toBeTruthy();
+    await act(async () => slow.resolve({ ...approval("p1", "approved"), resolved_at: "2026-01-01T00:01:00Z" }));
+    expect(within(reviewWindow()).getByRole("button", { name: "Confirm Rejection" })).toBeTruthy();
   });
 });
 

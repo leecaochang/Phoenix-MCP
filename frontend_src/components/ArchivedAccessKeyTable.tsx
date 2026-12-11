@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { readSticky, writeSticky } from "../utils/stickySelection";
 import type { ArchivedAccessKeyRecord } from "../types";
 import { api } from "../api";
 import { accessKeyStatusLabel, formatDate } from "../utils";
-import { t } from "../i18n";
+import { displayedLanguage, t } from "../i18n";
 import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { ActionButton } from "../ui/ActionButton";
 import { useClickAway } from "../ui/useClickAway";
@@ -15,6 +15,8 @@ interface Props {
 }
 
 const NEWEST_ARCHIVED = { column: "archived", dir: "desc" } as const;
+const keyOf = (k: ArchivedAccessKeyRecord): string => k.id;
+const statusOf = (k: ArchivedAccessKeyRecord) => (k.revoked ? "Revoked" : "Expired");
 
 /** Revoked and expired keys, on the same configurable table as the key list, each with Delete Permanently. */
 export function ArchivedAccessKeyTable({ accessKeys, onDeleted }: Props) {
@@ -42,12 +44,11 @@ export function ArchivedAccessKeyTable({ accessKeys, onDeleted }: Props) {
     }
   }
 
-  if (accessKeys.length === 0) {
-    return <p className="archived-empty">{t("accessKeys.archivedEmpty")}</p>;
-  }
-
-  const statusOf = (k: ArchivedAccessKeyRecord) => (k.revoked ? "Revoked" : "Expired");
-  const columns: Column<ArchivedAccessKeyRecord>[] = [
+  // The table sorts and measures itself again for new columns, so they change only with what they show.
+  const deleteRef = useRef(deletePermanently);
+  deleteRef.current = deletePermanently;
+  const language = displayedLanguage();
+  const columns = useMemo((): Column<ArchivedAccessKeyRecord>[] => [
     // Up to 16 characters of a name show, as in the key list.
     { id: "name", label: t("accessKeys.colName"), width: 160, maxWidth: 320, maxChars: 16, sortValue: (k) => k.name.toLowerCase(), title: (k) => k.name, cell: (k) => k.name },
     { id: "status", label: t("accessKeys.colStatus"), width: 120, sortValue: statusOf, cell: (k) => <AccessKeyStatus status={statusOf(k)} /> },
@@ -63,10 +64,14 @@ export function ArchivedAccessKeyTable({ accessKeys, onDeleted }: Props) {
           )}
           <ActionButton icon="delete" help="help.archivedDelete" guide="window.archivedAccessKeys#delete-permanently" label={confirmId === k.id ? t("accessKeys.confirmDelete") : t("accessKeys.deletePermanently")}
             className={confirmId === k.id ? "btn btn-danger btn-sm" : "btn btn-ghost btn-sm"} busy={deleting === k.id}
-            onClick={() => (confirmId === k.id ? void deletePermanently(k.id) : setConfirmId(k.id))} />
+            onClick={() => (confirmId === k.id ? void deleteRef.current(k.id) : setConfirmId(k.id))} />
         </span>
       ) },
-  ];
+  ], [confirmId, deleting, language]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (accessKeys.length === 0) {
+    return <p className="archived-empty">{t("accessKeys.archivedEmpty")}</p>;
+  }
 
   return (
     <div>
@@ -77,7 +82,7 @@ export function ArchivedAccessKeyTable({ accessKeys, onDeleted }: Props) {
         defaultSort={NEWEST_ARCHIVED}
         columns={columns}
         rows={accessKeys}
-        rowKey={(k) => k.id}
+        rowKey={keyOf}
         selectedKey={chosen}
         onSelect={(k) => setChosen(k.id)}
         rowLabel={(k) => [k.name, accessKeyStatusLabel(statusOf(k))].join(t("common.listSeparator"))}

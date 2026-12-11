@@ -32,7 +32,7 @@ from custom_components.phoenix_mcp.tools.lovelace import (
     _build_diff_dashboard_card,
     _execute_dashboard_card,
 )
-from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
+from custom_components.phoenix_mcp.access_key_store import PermissionTree, AccessKeyRecord
 from custom_components.phoenix_mcp.tool_common import RefusedBeforeWrite
 from custom_components.phoenix_mcp.version_store import VersionStore
 from custom_components.phoenix_mcp.ws_dispatch import async_get_lovelace_config, async_save_lovelace_config
@@ -460,29 +460,29 @@ class TestCardOpDiff:
         h, _light = lovelace_env
         await _seed(h)
         diff = await _build_diff_dashboard_card(
-            {"view_index": 0, "card": NEW_CARD}, "add", _access_key(), h)
+            {"view_index": 0, "card": NEW_CARD}, "add", h)
         assert diff["kind"] == "yaml_diff"
         assert "history-graph" in diff["summary"]
         assert diff["before"] is None and "history-graph" in diff["after"]
         assert diff["preview"]["view_index"] == 0 and diff["preview"]["position"] == "append"
 
-    async def test_delete_diff_shows_prior_card_redacted(self, hass, lovelace_env):
+    async def test_delete_diff_shows_the_reviewer_the_prior_card_as_stored(self, hass, lovelace_env):
         h, light = lovelace_env
-        access_key = _access_key(tree=PermissionTree(domains={"light": PermissionNode(state="GREEN")}))
         await _seed(h, {"views": [{"cards": [
             {"type": "entities", "entities": [light, "sensor.secret"]}]}]})
         diff = await _build_diff_dashboard_card(
-            {"view_index": 0, "card_index": 0}, "delete", access_key, h)
+            {"view_index": 0, "card_index": 0}, "delete", h)
         assert diff["after"] is None
         assert diff["before"] is not None
-        assert light in diff["before"]
-        assert "sensor.secret" not in diff["before"] and "<redacted>" in diff["before"]
+        assert json.loads(diff["before"])["entities"] == [light, "sensor.secret"]
+        assert diff["preview"]["cards"] == [{
+            "path": "views[0].cards[0]", "after": None, "before": {"type": "entities", "entities": [light, "sensor.secret"]}}]
 
     async def test_edit_diff_shows_both_sides(self, hass, lovelace_env):
         h, _light = lovelace_env
         await _seed(h)
         diff = await _build_diff_dashboard_card(
-            {"view_index": 0, "card_index": 1, "card": NEW_CARD}, "edit", _access_key(), h)
+            {"view_index": 0, "card_index": 1, "card": NEW_CARD}, "edit", h)
         assert "button" in diff["before"]  # the replaced card
         assert "history-graph" in diff["after"]
 
@@ -500,12 +500,10 @@ class TestCardOpDiff:
         h, _light = lovelace_env
         await _seed(h, {"views": [{"cards": [dict(big_card)]}]})
         diff = await _build_diff_dashboard_card(
-            {"view_index": 0, "card_index": 0, "card": big_card}, "edit", _access_key(), h)
+            {"view_index": 0, "card_index": 0, "card": big_card}, "edit", h)
         assert "more characters)" not in diff["after"]
         assert "more characters)" not in diff["before"]
-        # Whole JSON on both sides: parses, all 30 series intact. (The before
-        # side's entity ids are redacted to scope as usual, since these are
-        # ghosts, so assert on non-entity fields.)
+        # Whole JSON on both sides: parses, all 30 series intact.
         assert json.loads(diff["after"])["series"][29]["name"] == "Room 29"
         before = json.loads(diff["before"])
         assert len(before["series"]) == 30 and before["series"][29]["name"] == "Room 29"

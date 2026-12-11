@@ -31,11 +31,12 @@ from ..const import (
     APPROVAL_REVIEWED_HASH_KEY,
     BUILTIN_CARD_TYPES,
     CAP_DENY,
+    DASHBOARD_PREVIEW_MAX_CARDS,
+    DASHBOARD_PREVIEW_MAX_CHARS,
     DASHBOARD_SCRUB_MAX_DEPTH,
     DASHBOARD_SEARCH_MAX_MATCHES,
     DASHBOARD_SEARCH_MAX_WARNINGS,
     LAYOUT_SHAPE_MAX_DEPTH,
-    MAX_DIFF_INLINE_BYTES,
     REDACTION_SENTINEL,
 )
 from ..data import PhoenixData
@@ -48,7 +49,7 @@ from ..catalog_text import (
     diff_summary_fields as _summary, review_fields, review_text, version_summary_fields as _version_summary,
 )
 from ..capability import effective_cap
-from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text
+from ..redaction import instance_entity_domains, redact_inaccessible_entity_ids_in_text, scrub_sign_in_structure, signs_in
 from .dashboard_search import Criteria, parse_criteria, search_layout
 from ..policy_engine import Permission, filter_service_response, is_sensitive_key, resolve_registry_access
 from ..access_key_store import AccessKeyRecord
@@ -945,7 +946,7 @@ def _bounded_warnings(warnings: list[dict]) -> dict:
 async def _tool_get_dashboard_config(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> tuple[dict, str, str]:
-    """MCP tool: read a dashboard's view/card layout, or search its cards, scrubbed to scope."""
+    """MCP tool: read a dashboard's view/card layout or one part of it, or search its cards, scrubbed to scope."""
     tool = "get_dashboard_config"
     if effective_cap(access_key, "cap_lovelace_write") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", tool
@@ -966,8 +967,13 @@ async def _tool_get_dashboard_config(
         return _tool_error("Pass url_path to search one dashboard or all_dashboards to search every one, not both."), "invalid_request", tool
     if all_dashboards and criteria is None:
         return _tool_error(
-            "all_dashboards searches every dashboard, so give at least one of query, entity_id, card_type or heading."
+            "all_dashboards searches every dashboard, so give at least one of query, entity_id, card_type, heading or view."
         ), "invalid_request", tool
+    # An empty path, like a blank criterion, is one the model left out.
+    path = None if args.get("path") == [] else args.get("path")
+    if path is not None and criteria is not None:
+        return _tool_error(
+            "Pass path to read one part of the layout, or search criteria to find cards, not both."), "invalid_request", tool
     if criteria is not None:
         return await _search_dashboards(criteria, url_path, bool(all_dashboards), access_key, hass)
     try:
@@ -979,10 +985,20 @@ async def _tool_get_dashboard_config(
     if config is None:
         return _tool_error(_no_stored_config_message(url_path)), "not_found", f"dashboard:{url_path or 'lovelace'}"
     redacted, warnings = _scrub_layout(config, access_key, hass, entity_domains=instance_entity_domains(hass))
+    part: dict[str, Any] = {}
+    if path is not None:
+        # Resolved on the scrubbed layout, so a key hidden from this access key reads as missing.
+        container, key, reason = resolve_json_path(redacted, path)
+        if reason is None and isinstance(container, dict) and key not in container:
+            reason = f"{_patch_path_label(path)} does not exist."
+        if reason is not None:
+            return _tool_error(reason), "invalid_request", tool
+        part, redacted = {"path": path}, container[key]
+        warnings = [warning for warning in warnings if warning["path"][:len(path)] == path]
     # content_hash is over the RAW (unredacted) config the executor re-reads, so
     # redaction of the returned config does not affect the optimistic-lock guard.
     return _tool_success(json.dumps({
-        "url_path": url_path, "config": redacted, "content_hash": content_hash(config),
+        "url_path": url_path, **part, "config": redacted, "content_hash": content_hash(config),
         **_bounded_warnings(warnings),
     }, default=str)), "allowed", f"dashboard:{url_path or 'lovelace'}"
 
@@ -1053,9 +1069,15 @@ async def _search_dashboards(
     )
 
 
-async def _build_diff_set_dashboard_config(
-    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, reviewed: Any = _UNREAD,
-) -> dict:
+def _review_json(value: Any) -> str:
+    """A layout part as the reviewing administrator reads it: as stored, masking only what signs someone in.
+
+    No agent or model is given it. A credential no longer matches once encoded or cut, so it is masked first.
+    """
+    return _truncate(json.dumps(scrub_sign_in_structure(value), indent=2, default=str))
+
+
+async def _build_diff_set_dashboard_config(args: dict, hass: HomeAssistant, *, reviewed: Any = _UNREAD) -> dict:
     config = dict_arg(args.get("config"))
     url_path = str(args.get("url_path") or "").strip() or None
     label = url_path or "(default dashboard)"
@@ -1065,8 +1087,7 @@ async def _build_diff_set_dashboard_config(
         current = reviewed if reviewed is not _UNREAD else await async_get_lovelace_config(
             hass, url_path, storage_only=True)
         if current is not None:
-            # Redact out-of-scope entity ids the same way get_dashboard_config does.
-            before = _truncate(json.dumps(filter_service_response(current, access_key, hass), indent=2, default=str))
+            before = _review_json(current)
     except WsDashboardNotFoundError:
         pass  # a new dashboard has no before
     except WsYamlDashboardError:
@@ -1078,7 +1099,7 @@ async def _build_diff_set_dashboard_config(
         **_summary("set_dashboard_config", label=label),
         "target": {"type": "dashboard", "id": url_path, "label": label},
         "before": before,
-        "after": _truncate(json.dumps(config, indent=2, default=str)),
+        "after": _review_json(config),
         "preview": {"url_path": url_path, "views": len(views) if isinstance(views, list) else None},
     }
 
@@ -1168,7 +1189,7 @@ async def _tool_set_dashboard_config(
         "cap_lovelace_write", access_key, hass, data,
         tool_name="set_dashboard_config", args=args, request_id=request_id, client_ip=client_ip,
         diff=_noting_reviewed_actions(
-            lambda: _build_diff_set_dashboard_config(args, access_key, hass, reviewed=current), active),
+            lambda: _build_diff_set_dashboard_config(args, hass, reviewed=current), active),
         review=bool(active),
     )
     if blocked is not None:
@@ -1462,9 +1483,33 @@ def _card_op_conflict(args: dict, config: dict, op: str, tool_name: str) -> tupl
 _CARD_OP_VERSION_KEYS = {"add": "card.added", "edit": "card.edited", "delete": "card.deleted"}
 
 
-async def _build_diff_dashboard_card(
-    args: dict, op: str, access_key: AccessKeyRecord, hass: HomeAssistant, *, reviewed: Any = _UNREAD,
-) -> dict:
+def _card_preview(cards: list[dict], other_changes: int = 0) -> dict:
+    """What Review draws of a card change: the cards' path, before and after, masked as _review_json does.
+
+    Each card also comes with its number of changes. Cards past the bounds are left to the diff;
+    not_drawn counts the changes no kept card shows. card_drawing is present when Review can draw a
+    card, which it never does for one holding Jinja.
+    """
+    kept: list[dict] = []
+    size = 0
+    for card in cards:
+        shown = scrub_sign_in_structure({key: card[key] for key in ("path", "before", "after")})
+        size_with = size + len(json.dumps(shown, default=str))
+        if len(kept) >= DASHBOARD_PREVIEW_MAX_CARDS or size_with > DASHBOARD_PREVIEW_MAX_CHARS:
+            other_changes += card["changes"]
+            continue
+        size = size_with
+        kept.append(shown)
+    preview: dict[str, Any] = {"cards": kept} if kept else {}
+    if cards and other_changes:
+        preview["not_drawn"] = other_changes
+    if any(isinstance(side, dict) and not is_template(json.dumps(side, default=str))
+           for card in kept for side in (card["before"], card["after"])):
+        preview["card_drawing"] = True
+    return preview
+
+
+async def _build_diff_dashboard_card(args: dict, op: str, hass: HomeAssistant, *, reviewed: Any = _UNREAD) -> dict:
     url_path = str(args.get("url_path") or "").strip() or None
     label = url_path or "(default dashboard)"
     view_index = args.get("view_index")
@@ -1472,27 +1517,19 @@ async def _build_diff_dashboard_card(
     raw_card = args.get("card")
     # None, not {}: a delete op has no card, and the diff must show no `after`.
     card = raw_card if isinstance(raw_card, dict) else None
-    before = None
     prior = None
+    index = args.get("card_index") if op != "add" else args.get("position")
     try:
         current = reviewed if reviewed is not _UNREAD else await async_get_lovelace_config(
             hass, url_path, storage_only=True)
         if isinstance(current, dict):
             _, prior, _ = _apply_dashboard_card_op(current, op, args)
+            if op == "add" and index is None and (target := _reviewed_card_target(current, op, args)):
+                index = len(target["cards"])
     except WsYamlDashboardError:
         pass  # a YAML-mode layout carries resolved secrets; the precheck refuses it
     except Exception as exc:  # diagnostic only; the precheck already validated
         log_fail_open(_LOGGER, "the approval diff of a dashboard card has no before side", exc)
-    if prior is not None:
-        # Redact out-of-scope entity ids the same way get_dashboard_config does.
-        # Card diffs truncate at the version-snapshot bound, not the 4000-char
-        # display default: the panel PARSES diff.before to render the Before
-        # side of the live preview, and a large card (a multi-series chart) can
-        # alone exceed 4000 chars, which would break that parse.
-        before = _truncate(
-            json.dumps(filter_service_response(prior, access_key, hass), indent=2, default=str),
-            max_chars=MAX_DIFF_INLINE_BYTES,
-        )
     card_type = (card or {}).get("type") if op != "delete" else (prior or {}).get("type") if isinstance(prior, dict) else None
     _card_key = f"dashboard_card.{op}" + (".section" if section_index is not None else "")
     _card_params: dict[str, Any] = {"label": label, "view_index": view_index}
@@ -1511,12 +1548,14 @@ async def _build_diff_dashboard_card(
         preview["card_index"] = args.get("card_index")
     if card_type:
         preview["card_type"] = card_type
+    path = ["views", view_index, *(["sections", section_index] if section_index is not None else []), "cards", index]
+    preview.update(_card_preview([{"path": _patch_path_label(path), "before": prior, "after": card, "changes": 1}]))
     return {
         "kind": "yaml_diff",
         **_summary(_card_key, **_card_params),
         "target": {"type": "dashboard", "id": url_path, "label": label},
-        "before": before,
-        "after": _truncate(json.dumps(card, indent=2, default=str), max_chars=MAX_DIFF_INLINE_BYTES) if card is not None else None,
+        "before": _review_json(prior) if prior is not None else None,
+        "after": _review_json(card) if card is not None else None,
         "preview": preview,
     }
 
@@ -1551,7 +1590,7 @@ async def _tool_dashboard_card(
         "cap_lovelace_write", access_key, hass, data,
         tool_name=tool_name, args=args, request_id=request_id, client_ip=client_ip,
         diff=_noting_reviewed_actions(
-            lambda: _build_diff_dashboard_card(args, op, access_key, hass, reviewed=current), active),
+            lambda: _build_diff_dashboard_card(args, op, hass, reviewed=current), active),
         review=bool(active),
     )
     if blocked is not None:
@@ -1695,7 +1734,8 @@ def _apply_one_patch(config: dict, change: dict) -> tuple[Any, str | None]:
         return prior, None
     if "value" not in change:
         return None, f"value is required for op '{op}'."
-    value = change["value"]
+    # A copy: a later change may edit inside this value, which must leave the request itself unchanged.
+    value = copy.deepcopy(change["value"])
     # The caller's own value is the ONLY thing that can introduce a sentinel here:
     # every other byte of the layout is untouched because it was never resent,
     # which is the entire reason this tool exists.
@@ -1768,6 +1808,107 @@ def _reviewed_patch_target(config: dict, args: dict) -> list | None:
     return witnesses
 
 
+# Where a layout keeps its top-level cards, as the start of a patch path.
+_CARD_SLOTS: tuple[tuple[Any, ...], ...] = (
+    ("views", int, "cards", int), ("views", int, "header", "card"), ("views", int, "sections", int, "cards", int),
+)
+
+
+def _top_card_path(layout: dict, path: list) -> list | None:
+    """The start of a patch path that addresses the top-level card it lies at or under, or None.
+
+    A card stored in a view or section that a strategy generates is never shown, so it does not count.
+    """
+    for slot in _CARD_SLOTS:
+        if len(path) < len(slot) or not all(
+                isinstance(step, int) if want is int else step == want for step, want in zip(path, slot)):
+            continue
+        node: Any = layout
+        for step in path[:len(slot) - 1]:
+            if isinstance(node, dict) and "strategy" in node:
+                return None
+            node = node[step]
+        return None if isinstance(node, dict) and "strategy" in node else path[:len(slot)]
+    return None
+
+
+def _top_cards(layout: dict) -> list[tuple[list, dict]]:
+    """Every top-level card object of a layout with its path."""
+    found: list[tuple[list, dict]] = []
+
+    def add(cards: Any, at: list) -> None:
+        found.extend(([*at, index], card) for index, card in enumerate(cards if isinstance(cards, list) else [])
+                     if isinstance(card, dict))
+
+    views = layout.get("views")
+    for view_index, view in enumerate(views if isinstance(views, list) else []):
+        if not isinstance(view, dict):
+            continue
+        at = ["views", view_index]
+        add(view.get("cards"), [*at, "cards"])
+        header = view.get("header")
+        if isinstance(header, dict) and isinstance(header.get("card"), dict):
+            found.append(([*at, "header", "card"], header["card"]))
+        sections = view.get("sections")
+        for index, section in enumerate(sections if isinstance(sections, list) else []):
+            if isinstance(section, dict):
+                add(section.get("cards"), [*at, "sections", index, "cards"])
+    return found
+
+
+def _patched_cards(config: dict, changes: list[dict]) -> tuple[list[dict], int]:
+    """The top-level cards a valid patch changes, for _card_preview, and how many changes lie elsewhere.
+
+    Each card is followed as an object, not by its index, which an earlier change can shift. Its path
+    is where it is now, or where it will be when the patch adds it. A card inside a view or list the
+    patch replaces as a whole belongs to that change, not to the cards.
+    """
+    layout = copy.deepcopy(config)
+    stored = _top_cards(layout)
+    rows: list[dict] = []
+    elsewhere = 0
+    for change in changes:
+        path, op = change["path"], _patch_op_arg(change)
+        container, key, _ = resolve_json_path(layout, path)
+        if op == "append" and _top_card_path(layout, [*path, 0]) == [*path, 0]:
+            _apply_one_patch(layout, change)
+            rows.append({"path": None, "before": None, "card": container[key][-1], "changes": 1})
+            continue
+        top = _top_card_path(layout, path)
+        if top is None:
+            _apply_one_patch(layout, change)
+            elsewhere += 1
+            continue
+        holder, slot, _ = resolve_json_path(layout, top)
+        card = holder.get(slot) if isinstance(holder, dict) else holder[slot]
+        row = next((row for row in rows if row["card"] is card), None) if isinstance(card, dict) else None
+        if row is None:
+            origin = next((at for at, known in stored if known is card), None)
+            if isinstance(card, dict) and origin is None:
+                _apply_one_patch(layout, change)
+                elsewhere += 1
+                continue
+            row = {"path": origin or (top if card is not None else None), "before": copy.deepcopy(card), "changes": 0}
+            rows.append(row)
+        _apply_one_patch(layout, change)
+        row["changes"] += 1
+        if len(path) > len(top):
+            row["card"] = card
+        else:
+            row["card"] = None if op == "remove" else holder[slot]
+    placed = _top_cards(layout)
+    cards: list[dict] = []
+    for row in rows:
+        after = row["card"]
+        now_at = next((at for at, card in placed if card is after), None)
+        if not any(isinstance(side, dict) for side in (row["before"], after)) or (after is not None and now_at is None):
+            elsewhere += row["changes"]
+            continue
+        cards.append({"path": _patch_path_label(row["path"] or now_at), "before": row["before"], "after": after,
+                      "changes": row["changes"]})
+    return cards, elsewhere
+
+
 def _patch_summary_fields(args: dict, label: str) -> dict:
     """One-change summaries keep their own wording; several are counted."""
     changes = args.get("changes") or []
@@ -1777,35 +1918,38 @@ def _patch_summary_fields(args: dict, label: str) -> dict:
     return _summary("patch_dashboard.multi", label=label, count=len(changes))
 
 
-async def _build_diff_patch_dashboard(
-    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, reviewed: Any = _UNREAD,
-) -> dict:
+async def _build_diff_patch_dashboard(args: dict, hass: HomeAssistant, *, reviewed: Any = _UNREAD) -> dict:
     url_path = str_arg(args.get("url_path")).strip() or None
     label = url_path or "(default dashboard)"
     changes = [change for change in args.get("changes") or [] if isinstance(change, dict)]
     priors: list[Any] = []
+    drawn: dict[str, Any] = {}
     try:
         current = reviewed if reviewed is not _UNREAD else await async_get_lovelace_config(
             hass, url_path, storage_only=True)
         if isinstance(current, dict):
-            _, priors, _ = _apply_dashboard_patch(current, args)
+            patched, priors, _ = _apply_dashboard_patch(current, args)
+            if patched is not None:
+                drawn = _card_preview(*_patched_cards(current, changes))
     except WsYamlDashboardError:
         pass  # a YAML-mode layout carries resolved secrets; the precheck refuses it
     except Exception as exc:  # diagnostic only; the precheck already validated
         log_fail_open(_LOGGER, "the approval diff of a dashboard patch has no before side", exc)
 
-    def render(value: Any) -> str:
-        return _truncate(json.dumps(value, indent=2, default=str), max_chars=MAX_DIFF_INLINE_BYTES)
+    def masked(change: dict, value: Any) -> Any:
+        # A value on its own has lost the key that says it signs someone in.
+        path = change.get("path")
+        return REDACTION_SENTINEL if any(signs_in(step, value) for step in path or [] if isinstance(step, str)) else value
 
     single = len(changes) == 1
-    befores = [filter_service_response(prior, access_key, hass) for prior in priors]
-    afters = [change.get("value") if _patch_op_arg(change) != "remove" and "value" in change else None
+    priors = [masked(change, prior) for change, prior in zip(changes, priors)]
+    afters = [masked(change, change.get("value")) if _patch_op_arg(change) != "remove" and "value" in change else None
               for change in changes]
-    before = (render(befores[0]) if single and befores and befores[0] is not None
-              else render([{"path": _patch_path_label(c.get("path")), "before": b} for c, b in zip(changes, befores)])
-              if not single and befores else None)
-    after = (render(afters[0]) if single and afters[0] is not None
-             else render([{"path": _patch_path_label(c.get("path")), "op": _patch_op_arg(c), "value": a}
+    before = (_review_json(priors[0]) if single and priors and priors[0] is not None
+              else _review_json([{"path": _patch_path_label(c.get("path")), "before": b} for c, b in zip(changes, priors)])
+              if not single and priors else None)
+    after = (_review_json(afters[0]) if single and afters[0] is not None
+             else _review_json([{"path": _patch_path_label(c.get("path")), "op": _patch_op_arg(c), "value": a}
                           for c, a in zip(changes, afters)]) if not single else None)
     return {
         "kind": "yaml_diff",
@@ -1814,7 +1958,7 @@ async def _build_diff_patch_dashboard(
         "before": before,
         "after": after,
         "preview": {"url_path": url_path, "changes": [
-            {"path": _patch_path_label(change.get("path")), "op": _patch_op_arg(change)} for change in changes]},
+            {"path": _patch_path_label(change.get("path")), "op": _patch_op_arg(change)} for change in changes], **drawn},
     }
 
 
@@ -1853,7 +1997,7 @@ async def _tool_patch_dashboard(
         "cap_lovelace_write", access_key, hass, data,
         tool_name=tool, args=args, request_id=request_id, client_ip=client_ip,
         diff=_noting_reviewed_actions(
-            lambda: _build_diff_patch_dashboard(args, access_key, hass, reviewed=current), active),
+            lambda: _build_diff_patch_dashboard(args, hass, reviewed=current), active),
         review=bool(active),
     )
     if blocked is not None:

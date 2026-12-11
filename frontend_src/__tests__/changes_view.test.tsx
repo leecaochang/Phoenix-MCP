@@ -1,9 +1,12 @@
 import { EDITION_RESTORABLE_TYPES } from "../edition/active";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { api } from "../api";
 import type { VersionListResponse, VersionRecord, VersionSummary } from "../types";
 import { Notifications } from "../ui/notify";
+import { ChangesProvider, useChanges, type ChangesState } from "../shell/changes";
+import { WorkspaceVisibleContext } from "../shell/visibility";
+import { ChangesListWindow } from "../views/ChangesView";
 import { comparisonWindow, historyWindow, listWindow, renderChanges, rowsOf } from "./changes_harness";
 
 vi.mock("../api", () => ({
@@ -230,6 +233,42 @@ describe("the Changes list", () => {
     expect(view.getByText("Showing 1 of 42")).toBeTruthy();
   });
 
+  it("keeps the load error until a background update succeeds, and asks for none while the page is hidden", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(false);
+    try {
+      vi.mocked(api.listVersions).mockRejectedValue(new Error("Server error"));
+      const view = renderChanges({ active: true });
+      await view.findByText("Server error");
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_100); });
+      expect(api.listVersions).toHaveBeenCalledTimes(2);
+      expect(view.getByText("Server error")).toBeTruthy();
+      hidden.mockReturnValue(true);
+      await act(async () => { await vi.advanceTimersByTimeAsync(15_000); });
+      expect(api.listVersions).toHaveBeenCalledTimes(2);
+      hidden.mockReturnValue(false);
+      vi.mocked(api.listVersions).mockResolvedValue(page([version()]));
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_100); });
+      expect(view.queryByText("Server error")).toBeNull();
+    } finally {
+      hidden.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it("keeps its subscription when Home Assistant hands the panel a new hass on the same connection", async () => {
+    vi.mocked(api.listVersions).mockResolvedValue(page([]));
+    const unsubscribe = vi.fn();
+    const connection = { subscribeEvents: vi.fn(async () => unsubscribe) };
+    const shown = (hass: unknown) => <ChangesProvider hass={hass} active={false}><ChangesListWindow /></ChangesProvider>;
+    const view = render(shown({ connection, states: {} }));
+    await waitFor(() => expect(connection.subscribeEvents).toHaveBeenCalledTimes(1));
+    view.rerender(shown({ connection, states: { changed: true } }));
+    await act(async () => {});
+    expect(connection.subscribeEvents).toHaveBeenCalledTimes(1);
+    expect(unsubscribe).not.toHaveBeenCalled();
+  });
+
   it("lets a newer config-change refresh release an older foreground load", async () => {
     const foreground = deferred<VersionListResponse>();
     const background = deferred<VersionListResponse>();
@@ -354,7 +393,7 @@ describe("Comparison and Restore", () => {
     await choose("My automation");
     fireEvent.click(openRestore()[0]);
     const confirm = within(comparisonWindow()).getByRole("group", { name: "Restore" });
-    expect(confirm.textContent).toContain("Needs your review because it adds: {{ }}, custom:button-card");
+    expect(confirm.textContent).toContain("Needs your review because it adds or changes: {{ }}, custom:button-card");
     fireEvent.click(within(confirm).getByRole("button", { name: "Cancel Restore" }));
     fireEvent.click(openRestore()[1]);
     expect(within(comparisonWindow()).getByRole("group", { name: "Restore" }).textContent).not.toContain("Needs your review");
@@ -436,6 +475,112 @@ describe("Comparison and Restore", () => {
     await waitFor(() => expect(center.history[0]?.text).toBe("My automation has changed since you chose to restore it. Review the comparison and try again."));
     expect(api.restoreVersion).not.toHaveBeenCalled();
     expect(within(comparisonWindow()).queryByRole("group", { name: "Restore" })).toBeNull();
+  });
+
+  /** Two items, each with one later change so both sides could be restored, and their histories. */
+  function twoItems() {
+    const of = (resource_id: string, alias: string, ids: [string, string]) => [
+      version({ id: ids[0], resource_id, alias: `${alias} again`, action: "edit", has_before: true, timestamp: "2026-01-02T00:00:00Z" }),
+      version({ id: ids[1], resource_id, alias, action: "edit", has_before: true }),
+    ];
+    const hall = of("hall", "Hall lights", ["h2", "h1"]);
+    const porch = of("porch", "Porch lights", ["p2", "p1"]);
+    const all = [...hall, ...porch];
+    vi.mocked(api.getVersion).mockImplementation(async (id: string) => record(all.find((v) => v.id === id)!));
+    vi.mocked(api.listVersions).mockImplementation(async (params) => page(params?.resource_id ? all.filter((v) => v.resource_id === params.resource_id) : all));
+    return { hall, porch };
+  }
+  const restoreMenuReady = () => waitFor(() => expect(openRestore()[0]).not.toHaveAttribute("aria-disabled", "true"));
+
+  it("waits for the chosen item's own history before it offers Restore", async () => {
+    const { porch } = twoItems();
+    renderChanges();
+    await choose("Hall lights");
+    await waitFor(() => expect(rowsOf(historyWindow())).toHaveLength(2));
+    const read = deferred<VersionListResponse>();
+    vi.mocked(api.listVersions).mockReturnValue(read.promise);
+    fireEvent.click(within(listWindow()).getByText("Porch lights again"));
+    await waitFor(() => expect(within(comparisonWindow()).getByRole("heading", { name: "Porch lights again" })).toBeTruthy());
+    expect(rowsOf(historyWindow())).toHaveLength(0);
+    // The newest change's After is the current state: without the history that cannot be known.
+    for (const side of openRestore()) expect(side).toHaveAttribute("aria-disabled", "true");
+    await act(async () => read.resolve(page(porch)));
+    expect(rowsOf(historyWindow())).toHaveLength(2);
+    await restoreMenuReady();
+    expect(screen.getAllByRole("menuitem")[1]).toHaveAttribute("aria-disabled", "true");
+  });
+
+  it("reads the history again when it could not be read", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { hall } = twoItems();
+      const answer = vi.mocked(api.listVersions).getMockImplementation()!;
+      let down = true;
+      vi.mocked(api.listVersions).mockImplementation(async (params) => { if (params?.resource_id && down) throw new Error("Unavailable"); return answer(params); });
+      renderChanges({ active: true });
+      await choose("Hall lights");
+      expect(rowsOf(historyWindow())).toHaveLength(0);
+      down = false;
+      await act(async () => { await vi.advanceTimersByTimeAsync(5_100); });
+      expect(rowsOf(historyWindow())).toHaveLength(hall.length);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("restores once however often Confirm Restore is pressed", async () => {
+    twoItems();
+    vi.mocked(api.restoreVersion).mockResolvedValue({ restored: true, version_id: "h1", resource_type: "automation", resource_id: "hall" });
+    renderChanges();
+    await choose("Hall lights");
+    await restoreMenuReady();
+    fireEvent.click(screen.getAllByRole("menuitem")[0]);
+    const confirm = within(comparisonWindow()).getByRole("button", { name: "Confirm Restore" });
+    act(() => { confirm.click(); confirm.click(); });
+    await waitFor(() => expect(api.restoreVersion).toHaveBeenCalled());
+    await act(async () => {});
+    expect(api.restoreVersion).toHaveBeenCalledTimes(1);
+  });
+
+  it("reports a restore that fails after another change was chosen as a notice, and leaves that change's confirmation", async () => {
+    twoItems();
+    const center = new Notifications();
+    let refuse!: (reason: unknown) => void;
+    vi.mocked(api.restoreVersion).mockReturnValue(new Promise((_resolve, reject) => { refuse = reject; }));
+    renderChanges({ center });
+    await choose("Hall lights");
+    await restoreMenuReady();
+    fireEvent.click(screen.getAllByRole("menuitem")[0]);
+    fireEvent.click(within(comparisonWindow()).getByRole("button", { name: "Confirm Restore" }));
+    await waitFor(() => expect(api.restoreVersion).toHaveBeenCalled());
+    fireEvent.click(within(listWindow()).getByText("Porch lights"));
+    await waitFor(() => expect(within(comparisonWindow()).getByRole("heading", { name: "Porch lights" })).toBeTruthy());
+    await restoreMenuReady();
+    fireEvent.click(screen.getAllByRole("menuitem")[0]);
+    await act(async () => refuse(new Error("The automation could not be saved.")));
+    expect(center.history[0].text).toContain("The automation could not be saved.");
+    expect(comparisonWindow().querySelector(".banner-error")).toBeNull();
+    expect(within(comparisonWindow()).getByRole("group", { name: "Restore" }).textContent).toContain("Porch lights");
+  });
+
+  it("does not call a completed restore failed when the history cannot be read afterwards", async () => {
+    twoItems();
+    const center = new Notifications();
+    const answer = vi.mocked(api.listVersions).getMockImplementation()!;
+    vi.mocked(api.restoreVersion).mockImplementation(async () => {
+      vi.mocked(api.listVersions).mockRejectedValue(new Error("Unavailable"));
+      return { restored: true, version_id: "h1", resource_type: "automation", resource_id: "hall" };
+    });
+    vi.mocked(api.listVersions).mockImplementation(answer);
+    renderChanges({ center });
+    await choose("Hall lights");
+    await restoreMenuReady();
+    fireEvent.click(screen.getAllByRole("menuitem")[0]);
+    fireEvent.click(within(comparisonWindow()).getByRole("button", { name: "Confirm Restore" }));
+    await waitFor(() => expect(center.history[0]?.text).toMatch(/^Restored Hall lights/));
+    await act(async () => {});
+    expect(comparisonWindow().querySelector(".banner-error")).toBeNull();
+    expect(center.history).toHaveLength(1);
   });
 
   it("closes a pending confirmation when another change is chosen", async () => {
@@ -533,4 +678,47 @@ describe("Comparison of device YAML", () => {
     expect(container.querySelectorAll(".diff-line").length).toBe(0);
   });
 
+});
+
+describe("Changes open in two workspaces", () => {
+  beforeEach(() => { vi.clearAllMocks(); localStorage.clear(); sessionStorage.clear(); });
+
+  /** The state the windows share, read as they read it, with a copy of the list in each workspace. */
+  function both() {
+    let state: ChangesState | null = null;
+    const Probe = () => { state = useChanges(); return null; };
+    const copies = (front: "changes" | "my") => (
+      <ChangesProvider hass={null} active={false}>
+        {(["changes", "my"] as const).map((id) => (
+          <WorkspaceVisibleContext.Provider key={id} value={front === id}><section aria-label={id}><ChangesListWindow /></section></WorkspaceVisibleContext.Provider>
+        ))}
+        <Probe />
+      </ChangesProvider>
+    );
+    const view = render(copies("my"));
+    return { state: () => state!, mine: within(view.getByRole("region", { name: "my" })), show: (front: "changes" | "my") => view.rerender(copies(front)) };
+  }
+
+  it("steps through the filtered list on screen, not the other copy's", async () => {
+    const all = ["a", "b", "c"].map((id, i) => version({ id, resource_id: id, alias: `Item ${id}`, resource_type: id === "b" ? "script" : "automation", timestamp: `2026-01-0${9 - i}T00:00:00Z` }));
+    pagedHistory(all);
+    vi.mocked(api.getVersion).mockImplementation(async (id: string) => record(all.find((v) => v.id === id)!));
+    const { state, mine, show } = both();
+    await mine.findByText("Item a");
+    fireEvent.change(mine.getByLabelText("Type"), { target: { value: "automation" } });
+    fireEvent.click(mine.getByText("Item a"));
+    await act(async () => {});
+    expect(state().neighbour(1)).toBe("c");
+    // In its own workspace the list has no filter, and its order applies there.
+    show("changes");
+    expect(state().neighbour(1)).toBe("b");
+  });
+
+  it("reads the rest of the history for a filter once, from the copy on screen", async () => {
+    pagedHistory(Array.from({ length: 150 }, (_, i) => version({ id: `v${i}`, alias: `Item ${i}` })));
+    sessionStorage.setItem("phx-state:changes:type", JSON.stringify("automation"));
+    const { mine } = both();
+    expect(await mine.findByText("Showing 100 of 150")).toBeTruthy();
+    expect(vi.mocked(api.listVersions).mock.calls.map(([params]) => params?.offset)).toEqual([0, 100]);
+  });
 });

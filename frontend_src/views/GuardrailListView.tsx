@@ -6,7 +6,7 @@
 
 import { useMemo, useState } from "react";
 import { ErrorMsg, Loading } from "../components/common";
-import { RuleSelector } from "../components/RuleSelector";
+import { RuleSelector, RulesLockedContext } from "../components/RuleSelector";
 import { t } from "../i18n";
 import { GuardrailsDataProvider, useGuardrailsData, type GuardrailsData } from "../shell/guardrails";
 import { useEnsureOpen } from "../shell/windowTools";
@@ -91,6 +91,7 @@ function GuardrailList({ data }: { data: GuardrailsData }) {
   ];
 
   return (
+    <RulesLockedContext.Provider value={unreadable}>
     <div className="guardrail-list" data-guide="window.guardrailList">
       {unreadable && <div className="banner banner-error" role="alert">{t("rules.unreadableBanner")}</div>}
       {saveError && <ErrorMsg msg={saveError} />}
@@ -113,5 +114,6 @@ function GuardrailList({ data }: { data: GuardrailsData }) {
         }}
       />}
     </div>
+    </RulesLockedContext.Provider>
   );
 }

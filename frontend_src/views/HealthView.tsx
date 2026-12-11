@@ -12,6 +12,7 @@
  */
 
 import { Fragment, useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useLatestRequest } from "../utils/latest_request";
 import { useStickyState } from "../utils/stickySelection";
 import { api, currentHass } from "../api";
 import { BusySelect } from "../components/BusyButton";
@@ -892,7 +893,7 @@ function languageTools(h: HealthState): Tool[] {
   }
   if (!h.canTranslate) return [];
   return [{ id: "translate", label: t("health.translateInto", { language: endonym(displayedLanguage()) }), icon: "translate",
-    help: "help.healthTranslate", busy: h.busy === "translate", disabled: h.stopped || h.scanning, onSelect: () => void h.translate() }];
+    help: "help.healthTranslate", busy: h.busy.has("translate"), disabled: h.stopped || h.scanning, onSelect: () => void h.translate() }];
 }
 
 const SUMMARY_GROUPS = [
@@ -1373,15 +1374,15 @@ function accessTools(h: HealthState): ToolGroup[] {
     // Access that ended can start again on its own, after consent, without a new scan.
     ...(!active && h.report?.scan ? [
       { id: "reopen", label: t("health.accessReopen"), icon: "timer" as IconName, help: h.stopped ? "adminError.serviceDisabled" : "help.healthAccessReopen",
-        disabled: h.stopped || h.busy === "grant", onSelect: () => h.requestAccess() },
+        disabled: h.stopped || h.busy.has("grant"), onSelect: () => h.requestAccess() },
     ] : []),
     ...(active ? [
       { id: "extend", label: t("health.accessExtend"), short: t("health.accessExtendShort"), icon: "timer" as IconName,
-        help: h.stopped ? "adminError.serviceDisabled" : "help.healthAccessExtend", disabled: h.stopped || h.busy === "extend", onSelect: () => void h.extend() },
-      { id: "end", label: t("health.accessEnd"), icon: "timerOff" as IconName, help: "help.healthAccessEnd", disabled: h.busy === "end", onSelect: () => void h.end() },
+        help: h.stopped ? "adminError.serviceDisabled" : "help.healthAccessExtend", disabled: h.stopped || h.busy.has("extend"), onSelect: () => void h.extend() },
+      { id: "end", label: t("health.accessEnd"), icon: "timerOff" as IconName, help: "help.healthAccessEnd", disabled: h.busy.has("end"), onSelect: () => void h.end() },
     ] : []),
     ...(h.report?.scan ? [
-      { id: "clear", label: t("health.clearResults"), icon: "clearList" as IconName, help: "help.healthClearResults", disabled: h.scanning || h.busy === "clear", onSelect: h.askClear },
+      { id: "clear", label: t("health.clearResults"), icon: "clearList" as IconName, help: "help.healthClearResults", disabled: h.scanning || h.busy.has("clear"), onSelect: h.askClear },
     ] : []),
     ...languageTools(h),
   ];
@@ -1424,6 +1425,26 @@ export function findingsCsv(findings: HealthFinding[]): string {
 function downloadFindings(findings: HealthFinding[]): void {
   const day = sortableDateTime(Date.now()).slice(0, 10);
   downloadBlob(new Blob([findingsCsv(findings)], { type: "text/csv;charset=utf-8" }), `phoenix-health-findings-${day}.csv`);
+}
+
+const FINDINGS_ORDER = ["severity", "section", "name", "problem"];
+const FINDINGS_SORT = { column: "severity", dir: "asc" } as const;
+const rowKey = (row: { key: string }): string => row.key;
+// The Probably Fine row opens on its findings even when it holds only one.
+const rowsWithin = (r: Row): Row[] | null => (r.members.length > 1 || r.key === FINE_KEY ? r.members.map(findingRow) : null);
+
+/** Findings' columns in the panel's language now. */
+function findingColumns(): Column<Row>[] {
+  return [
+    { id: "severity", label: t("health.colSeverity"), width: 110, sortValue: (r) => (r.fine ? 4 : SEVERITY_ORDER[r.severity] ?? 3),
+      cell: (r) => (r.fine ? <FineChip /> : <SeverityChip severity={r.severity} />) },
+    { id: "section", label: t("health.colSection"), width: 140, sortValue: (r) => sectionLabel(r.section), cell: (r) => sectionLabel(r.section) },
+    { id: "name", label: t("health.colItem"), width: 220, maxWidth: 360, sortValue: (r) => r.name, title: (r) => r.name, cell: (r) => r.name },
+    { id: "problem", label: t("health.colProblem"), width: 280, maxWidth: 480, sortValue: (r) => rowProblem(r), title: (r) => rowProblem(r), cell: (r) => rowProblem(r) },
+    { id: "area", label: t("health.colArea"), width: 120, sortValue: (r) => r.area ?? "", cell: (r) => r.area ?? "" },
+    { id: "status", label: t("health.colStatus"), width: 120, sortValue: (r) => (r.members.length === 1 ? statusText(r.members[0]) : ""),
+      cell: (r) => (r.members.length === 1 ? statusText(r.members[0]) : "") },
+  ];
 }
 
 /** How many rows Findings shows at a time. */
@@ -1483,6 +1504,14 @@ export function HealthFindingsWindow() {
       && matchesListSearch(`${f.name} ${f.object_id} ${sectionLabel(f.section)} ${problemText(f)} ${f.area ?? ""}`, search));
   }, [h?.report, filtersApply, section, severity, search, language]); // eslint-disable-line react-hooks/exhaustive-deps -- the search reads translated text
   const rows = useMemo(() => rowsOf(shown), [shown]);
+  const columns = useMemo(findingColumns, [language]); // the columns' text follows the panel's language
+  const expand = useMemo(() => ({
+    children: rowsWithin,
+    open: expanded,
+    onToggle: (key: string) => setExpanded((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; }),
+    label: (r: Row, open: boolean) => t(open ? "health.collapseRow" : "health.expandRow", { name: midSentence(r.name) }),
+    help: "help.healthExpandRow",
+  }), [expanded]);
   // A page of rows at a time (folded rows count once), as in the other long lists; a new filter starts again.
   const rowLimit = useRowLimit(FINDINGS_PAGE);
   const resetRows = rowLimit.reset;
@@ -1498,18 +1527,6 @@ export function HealthFindingsWindow() {
   // The last results stay out of sight while a scan runs, and come back if it does not finish.
   if (h.scanning) return <p className="audit-empty">{t("health.whileScanning")}</p>;
   const showFilters = !onToolbar || filtersOpen;
-  const columns: Column<Row>[] = [
-    { id: "severity", label: t("health.colSeverity"), width: 110, sortValue: (r) => (r.fine ? 4 : SEVERITY_ORDER[r.severity] ?? 3),
-      cell: (r) => (r.fine ? <FineChip /> : <SeverityChip severity={r.severity} />) },
-    { id: "section", label: t("health.colSection"), width: 140, sortValue: (r) => sectionLabel(r.section), cell: (r) => sectionLabel(r.section) },
-    { id: "name", label: t("health.colItem"), width: 220, maxWidth: 360, sortValue: (r) => r.name, title: (r) => r.name, cell: (r) => r.name },
-    { id: "problem", label: t("health.colProblem"), width: 280, maxWidth: 480, sortValue: (r) => rowProblem(r), title: (r) => rowProblem(r), cell: (r) => rowProblem(r) },
-    { id: "area", label: t("health.colArea"), width: 120, sortValue: (r) => r.area ?? "", cell: (r) => r.area ?? "" },
-    { id: "status", label: t("health.colStatus"), width: 120, sortValue: (r) => (r.members.length === 1 ? statusText(r.members[0]) : ""),
-      cell: (r) => (r.members.length === 1 ? statusText(r.members[0]) : "") },
-  ];
-  // The Probably Fine row opens on its findings even when it holds only one.
-  const children = (r: Row): Row[] | null => (r.members.length > 1 || r.key === FINE_KEY ? r.members.map(findingRow) : null);
   return (
     <div className="phx-list-view phx-health-findings">
       {askSecurity && (
@@ -1549,29 +1566,23 @@ export function HealthFindingsWindow() {
         <ConfigTable
           id="healthFindings"
           label={t("health.findings")}
-          defaultSort={{ column: "severity", dir: "asc" }}
-          thenBy={["severity", "section", "name", "problem"]}
+          defaultSort={FINDINGS_SORT}
+          thenBy={FINDINGS_ORDER}
           columns={columns}
           rows={rows}
           maxRows={rowLimit.limit}
-          rowKey={(r) => r.key}
+          rowKey={rowKey}
           selectedKey={h.selectedRef}
           onSelect={(r) => { h.select(r.key); ensureOpen("healthDetails"); }}
           onOrder={(shown) => {
             h.setOrder(shown.map((r) => r.key));
             // A read report the filters leave no row of has nothing chosen, so Finding Details clears.
-            if (!shown.length && h.report && !h.loading && h.selectedRef) h.select(null);
+            if (!shown.length && h.report && h.selectedRef) h.select(null);
           }}
           rowLabel={(r) => (r.key === FINE_KEY ? [t("health.verdictExpected"), r.name]
             : [r.fine ? t("health.verdictExpected") : t(SEVERITY_KEYS[r.severity]), sectionLabel(r.section), r.name, rowProblem(r)]).join(t("common.listSeparator"))}
           rowHelp="help.healthRow"
-          expand={{
-            children,
-            open: expanded,
-            onToggle: (key) => setExpanded((prev) => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; }),
-            label: (r, open) => t(open ? "health.collapseRow" : "health.expandRow", { name: midSentence(r.name) }),
-            help: "help.healthExpandRow",
-          }}
+          expand={expand}
           empty={h.loading ? null : <p className="audit-empty">{t(!h.report?.scan ? "health.neverScanned" : activeFilters ? "health.noFindingsMatch" : "health.noFindings")}</p>}
         />
       </div>
@@ -2393,7 +2404,7 @@ function groupFix(h: HealthState, members: HealthFinding[]): { tool: Tool; waiti
   return {
     tool: { id: "groupFix", label: t(config.label, { count: localeNumber(open.length) }), icon: config.icon,
       help: h.stopped ? "adminError.serviceDisabled" : config.help,
-      busy: h.busy === `group:${open[0].ref}`, disabled: h.scanning || h.stopped || waiting.length === open.length,
+      busy: h.busy.has(`group:${open[0].ref}`), disabled: h.scanning || h.stopped || waiting.length === open.length,
       onSelect: () => void h.queueGroupFix(open.map((f) => f.ref), {
         request: t("common.labelValue", { label: t(config.label, { count: localeNumber(open.length) }),
           value: counted("health.groupName", open.length) }),
@@ -2496,7 +2507,7 @@ function useForgetPlace(finding: HealthFinding): { tools: Tool[]; status: ReactN
 function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], openKey: (() => void) | null = null): Tool[] {
   const path = haPath(finding);
   const direct = directFix(finding);
-  const verdictBusy = h.busy === `verdict:${finding.ref}`;
+  const verdictBusy = h.busy.has(`verdict:${finding.ref}`);
   const tools: Tool[] = [];
   // The main action sits first: a ready fix takes Follow Up's place, as the agent would only propose it.
   // A finding its fix already fixed offers neither: there is nothing left to fix.
@@ -2504,7 +2515,7 @@ function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], op
     // Nothing: Check Again below still reads it again.
   } else if (direct) {
     tools.push({ id: "fix", label: t(direct.label), icon: direct.icon ?? "scan", help: h.stopped ? "adminError.serviceDisabled" : direct.help,
-      busy: h.busy === `fix:${finding.ref}`, disabled: h.scanning || h.stopped || finding.ref in h.queued,
+      busy: h.busy.has(`fix:${finding.ref}`), disabled: h.scanning || h.stopped || finding.ref in h.queued,
       // Agent Chat opens on the request and the approval, as a Follow Up's fix would.
       onSelect: () => void h.queueFix(finding.ref, {
         request: t("common.labelValue", { label: t(direct.label), value: finding.name }),
@@ -2518,7 +2529,7 @@ function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], op
   }
   // Always offered: without Health access it asks for access first, as Follow Up does.
   tools.push({ id: "check", label: t("health.checkAgain"), icon: "refresh", help: h.stopped ? "adminError.serviceDisabled" : "help.healthCheckAgain",
-    busy: h.busy === `check:${finding.ref}`, disabled: h.scanning || h.stopped, onSelect: () => void h.check(finding.ref) });
+    busy: h.busy.has(`check:${finding.ref}`), disabled: h.scanning || h.stopped, onSelect: () => void h.check(finding.ref) });
   if (path) {
     tools.push({ id: "open", label: t("health.openInHa"), short: t("health.toolOpenInHa"), icon: "openExternal", help: "help.healthOpenInHa",
       onSelect: () => { window.history.pushState(null, "", path); window.dispatchEvent(new CustomEvent("location-changed")); } });
@@ -2882,7 +2893,7 @@ export function HealthIgnoredWindow() {
             <span>{f.name}</span>
             <small>{problemText(f)}{t("common.listSeparator")}{t(IGNORE_KEYS[(f.ignore?.mode ?? "always") as keyof typeof IGNORE_KEYS] ?? "health.ignoreAlways")}</small>
           </div>
-          <ActionButton icon="undo" label={t("health.unignore")} help="help.healthUnignore" busy={h.busy === `unignore:${f.ref}`} onClick={() => void h.unignore(f.ref)} />
+          <ActionButton icon="undo" label={t("health.unignore")} help="help.healthUnignore" busy={h.busy.has(`unignore:${f.ref}`)} onClick={() => void h.unignore(f.ref)} />
         </div>
       ))}
     </div>
@@ -2935,11 +2946,24 @@ function HealthNumberRow({ item, value, saving, save }: { item: NumberSetting; v
 function HealthModelChoice({ settings, saving, save }: { settings: HealthSettings; saving: boolean; save: Save }) {
   const [accounts, setAccounts] = useState<AgentCliInstance[] | null>(null);
   const [models, setModels] = useState<string[]>([]);
-  useEffect(() => { api.getAgentCliProviders().then((r) => setAccounts(r.instances)).catch(() => setAccounts([])); }, []);
+  const latestAccounts = useLatestRequest();
+  useEffect(() => {
+    // Accounts are added and removed in another window; a failed read keeps the list there was.
+    const load = () => {
+      const current = latestAccounts();
+      api.getAgentCliProviders().then((r) => { if (current()) setAccounts(r.instances); })
+        .catch(() => { if (current()) setAccounts((now) => now ?? []); });
+    };
+    load();
+    window.addEventListener("phx-agentcli-providers-changed", load);
+    return () => window.removeEventListener("phx-agentcli-providers-changed", load);
+  }, [latestAccounts]);
   useEffect(() => {
     setModels([]);
-    if (!settings.instance_id) return;
-    api.getAgentCliModels(settings.instance_id).then((r) => setModels(r.models)).catch(() => setModels([]));
+    if (!settings.instance_id) return undefined;
+    let active = true;
+    api.getAgentCliModels(settings.instance_id).then((r) => { if (active) setModels(r.models); }).catch(() => undefined);
+    return () => { active = false; };
   }, [settings.instance_id]);
   const account = accounts?.find((item) => item.id === settings.instance_id);
   return (
@@ -2976,6 +3000,9 @@ export function HealthSettingsBody() {
   const [error, setError] = useState<string | null>(null);
   const savingRef = useRef(false);
   savingRef.current = saving;
+  // A save, here or in another window, outdates every read sent before it; of two saves the newest answer counts.
+  const latestRead = useLatestRequest();
+  const latestSave = useLatestRequest();
   const batteriesId = useId();
   const checksId = useId();
   // The settings are shared: another Health Settings window, another administrator or the API may
@@ -2983,9 +3010,15 @@ export function HealthSettingsBody() {
   // again when the page comes back into focus, so a choice never shows what is no longer saved.
   useEffect(() => {
     let live = true;
-    const load = () => api.getHealthSettings().then((next) => { if (live && !savingRef.current) setSettings(next); })
-      .catch((e) => { if (live) setError(e instanceof Error ? e.message : t("health.loadFailed")); });
-    const saved = (e: Event) => { const next = (e as CustomEvent<HealthSettings>).detail; if (live && next) setSettings(next); };
+    const load = () => {
+      const current = latestRead();
+      return api.getHealthSettings().then((next) => { if (live && current() && !savingRef.current) setSettings(next); })
+        .catch((e) => { if (live && current()) setError(e instanceof Error ? e.message : t("health.loadFailed")); });
+    };
+    const saved = (e: Event) => {
+      const next = (e as CustomEvent<HealthSettings>).detail;
+      if (live && next) { latestRead(); setSettings(next); }
+    };
     const visible = () => { if (document.visibilityState === "visible") void load(); };
     void load();
     window.addEventListener(HEALTH_SETTINGS_EVENT, saved);
@@ -2997,20 +3030,22 @@ export function HealthSettingsBody() {
       window.removeEventListener("focus", visible);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, []);
+  }, [latestRead]);
   if (error && !settings) return <ErrorMsg msg={error} />;
   if (!settings) return <Loading />;
   const save = async (patch: Partial<HealthSettings>) => {
+    const current = latestSave();
+    latestRead();
     setSaving(true);
     setError(null);
     try {
       const next = await api.putHealthSettings(patch);
-      setSettings(next);
-      window.dispatchEvent(new CustomEvent(HEALTH_SETTINGS_EVENT, { detail: next }));
+      // Every Health Settings window takes it from the event, this one too.
+      if (current()) window.dispatchEvent(new CustomEvent(HEALTH_SETTINGS_EVENT, { detail: next }));
     } catch (e) {
       setError(e instanceof Error ? e.message : t("health.actionFailed"));
     } finally {
-      setSaving(false);
+      if (current()) setSaving(false);
     }
   };
   // Outside lookups say what leaves the home; every other section shares one line.
@@ -3225,6 +3260,9 @@ function useExclusionOptions(): Record<ExclusionKind, Option[]> | null {
   }, [tree, entries]);
 }
 
+/** Fired with the saved exclusions, for every open Checkup Scope. */
+const EXCLUSIONS_EVENT = "phx-health-exclusions-changed";
+
 /** Items Checkup Scope lists at a time, before Load More. */
 const SCOPE_PAGE = 200;
 
@@ -3246,7 +3284,16 @@ export function HealthScopeWindow() {
   // A long home lists its items a page at a time; a new filter or search starts again from the first page.
   const [pages, setPages] = useState(1);
   useEffect(() => { setPages(1); }, [kind, search]);
-  useEffect(() => { api.getHealthExclusions().then(setRules).catch((e) => setError(e instanceof Error ? e.message : t("health.loadFailed"))); }, []);
+  const latest = useLatestRequest();
+  useEffect(() => {
+    const current = latest();
+    api.getHealthExclusions().then((next) => { if (current()) setRules(next); })
+      .catch((e) => { if (current()) setError(e instanceof Error ? e.message : t("health.loadFailed")); });
+    // A save writes the whole list, so the window's other copy takes what this one saved before it saves its own.
+    const saved = (e: Event) => { latest(); setRules((e as CustomEvent<HealthExclusions>).detail); };
+    window.addEventListener(EXCLUSIONS_EVENT, saved);
+    return () => window.removeEventListener(EXCLUSIONS_EVENT, saved);
+  }, [latest]);
   if (error && !rules) return <ErrorMsg msg={error} />;
   if (!rules || !options) return <Loading />;
   // A switch turned off excludes its item; turned back on, the item is checked again.
@@ -3255,7 +3302,7 @@ export function HealthScopeWindow() {
     setSaving(true);
     setError(null);
     try {
-      setRules(await api.putHealthExclusions(next));
+      window.dispatchEvent(new CustomEvent(EXCLUSIONS_EVENT, { detail: await api.putHealthExclusions(next) }));
     } catch (e) {
       setError(e instanceof Error ? e.message : t("health.actionFailed"));
     } finally {

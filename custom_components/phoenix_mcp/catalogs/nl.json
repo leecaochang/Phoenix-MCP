@@ -992,7 +992,12 @@
       "todoRemovalWarning": "Het verwijderen van takenlijstitems is definitief. Phoenix bewaart geen kopie, dus ze kunnen niet worden hersteld.",
       "todoStatusCompleted": "Voltooid",
       "todoStatusNeedsAction": "Niet voltooid",
-      "reviewedActions": "Moet worden beoordeeld omdat dit wordt toegevoegd: {actions}",
+      "reviewedActions": "Moet worden beoordeeld omdat dit wordt toegevoegd of gewijzigd: {actions}",
+      "previewCardsAria": "Gewijzigde kaarten",
+      "previewNotDrawn": {
+        "one": "Het voorbeeld toont {count} wijziging niet. De diff toont die wel.",
+        "other": "Het voorbeeld toont {count} wijzigingen niet. De diff toont ze wel."
+      },
       "scopeAllHelp": "Verzoeken in afwachting, plus besliste verzoeken die Phoenix nog bewaart.",
       "scopeApprovedHelp": "Verzoeken die je hebt goedgekeurd.",
       "scopeRejectedHelp": "Verzoeken die je hebt afgewezen.",
@@ -3267,6 +3272,7 @@
       "diffPreview": "Wissel tussen een regel-voor-regelvergelijking en een visueel voorbeeld van deze wijziging.",
       "previewSide": "Toon het voorbeeld zoals het eruitziet vóór de wijziging, of erna.",
       "previewView": "Toon deze dashboardweergave in het voorbeeld.",
+      "previewCard": "Toon deze kaart in het voorbeeld.",
       "copyCardErrors": "Kopieer de kaartfouten, klaar om aan de agent te plakken.",
       "changesType": "Toon alleen wijzigingen aan één type item. Dit wijzigen wist de wijziging die in Vergelijking is geopend.",
       "changesAction": "Toon alleen wijzigingen met één actie. Dit wijzigen wist de wijziging die in Vergelijking is geopend.",

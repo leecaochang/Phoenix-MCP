@@ -671,7 +671,7 @@ export const DOCK_COMPONENTS: Record<string, FunctionComponent<IDockviewPanelPro
 export function EmptyWorkspace(_props: IWatermarkPanelProps) {
   const controller = useContext(ControllerContext);
   const actions = useContext(WorkspaceActionsContext);
-  useSyncExternalStore(controller?.subscribe ?? (() => () => {}), controller?.getVersion ?? (() => 0));
+  useSyncExternalStore(controller?.subscribe ?? noSubscribe, controller?.getVersion ?? noVersion);
   if (!controller) return null;
   const mine = controller.id === "my";
   const toolWindows: readonly string[] = WORKSPACES[controller.id as WorkspaceId]?.toolWindows ?? [];

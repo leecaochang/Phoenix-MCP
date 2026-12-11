@@ -12,6 +12,11 @@ export function useWindowVisible(): boolean {
   return useContext(WindowVisibleContext);
 }
 
+/** Whether the workspace a view is drawn in is on screen, its window folded or not. */
+export function useWorkspaceVisible(): boolean {
+  return useContext(WorkspaceVisibleContext);
+}
+
 /**
  * A window's content in the workspace on screen. A window added to My
  * Workspace exists in two workspaces; the hidden one's copy is used only when

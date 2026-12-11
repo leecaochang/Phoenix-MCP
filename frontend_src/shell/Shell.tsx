@@ -63,6 +63,16 @@ const SAVE_DELAY_MS = 1000;
 const TRANSIENT = new Set([ATTENTION_WINDOW]);
 const EMPTY_IDS: readonly string[] = [];
 
+/** The parts of a record the shell shows as its own state. */
+type ShownParts = Required<Pick<ShellRecord, "toolbar" | "help" | "guide" | "myWindows" | "phone">>;
+const partsOf = (record: ShellRecord | null): ShownParts => ({
+  toolbar: record?.toolbar ?? DEFAULT_TOOLBAR,
+  help: record?.help ?? DEFAULT_HELP,
+  guide: record?.guide ?? GUIDE_CLOSED,
+  myWindows: record?.myWindows ?? [],
+  phone: record?.phone ?? {},
+});
+
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
 
 /** Every section a record holds, to send a whole record to Home Assistant. */
@@ -154,21 +164,41 @@ export function Shell() {
   // from defaults and never write over it.
   const recordKey = `${userId ?? ""}:${env}`;
   const [store, setStore] = useState(() => ({ key: recordKey, record: readRecord(userId, env), generation: 0 }));
-  if (store.key !== recordKey) setStore({ key: recordKey, record: readRecord(userId, env), generation: store.generation + 1 });
   const record = store.record;
+  // What the shell shows of the record. Another record brings its parts in the same render as itself:
+  // a workspace loads its saved layout as soon as it mounts, and My Workspace drops every window from
+  // it that it does not know yet.
+  const [toolbar, setToolbar] = useState<ToolbarState>(() => partsOf(record).toolbar);
+  // The Quick Help setting and the workspaces where Quick Help was reopened or closed against it.
+  const [help, setHelp] = useState<HelpPrefs>(() => partsOf(record).help);
+  // The Guide, one window over every workspace: open or not, where it was put, folded or not.
+  const [guide, setGuide] = useState<GuideState>(() => partsOf(record).guide);
+  // The windows added to My Workspace, in the order added.
+  const [myWindows, setMyWindows] = useState<string[]>(() => partsOf(record).myWindows);
+  // Phones: each workspace's stack as the user arranged it.
+  const [phone, setPhone] = useState<Partial<Record<WorkspaceId, PhoneLayout>>>(() => partsOf(record).phone);
+  const showRecord = useCallback((key: string, next: ShellRecord | null) => {
+    const parts = partsOf(next);
+    setStore((st) => ({ key, record: next, generation: st.generation + 1 }));
+    setToolbar(parts.toolbar);
+    setHelp(parts.help);
+    setGuide(parts.guide);
+    setMyWindows(parts.myWindows);
+    setPhone(parts.phone);
+  }, []);
+  // What the layout just left showed, for a save still waiting when it was left.
+  const leftParts = useRef<{ key: string; parts: ShownParts } | null>(null);
+  if (store.key !== recordKey) {
+    leftParts.current = { key: store.key, parts: { toolbar, help, guide, myWindows, phone } };
+    showRecord(recordKey, readRecord(userId, env));
+  }
   // One holder per user and environment: a save still under way for the layout just left keeps
   // reading and updating its own record, never the one now shown.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const recordRef = useMemo(() => ({ current: null as ShellRecord | null }), [recordKey]);
   if (store.key === recordKey) recordRef.current = record;
-  // The Quick Help setting and the workspaces where Quick Help was reopened or closed against it.
-  const [help, setHelp] = useState<HelpPrefs>(() => record?.help ?? DEFAULT_HELP);
-  useEffect(() => { setHelp(record?.help ?? DEFAULT_HELP); }, [record]);
   const helpRef = useRef(help);
   helpRef.current = help;
-  // The Guide, one window over every workspace: open or not, where it was put, folded or not.
-  const [guide, setGuide] = useState<GuideState>(() => record?.guide ?? GUIDE_CLOSED);
-  useEffect(() => { setGuide(record?.guide ?? GUIDE_CLOSED); }, [record]);
   const guideRef = useRef(guide);
   guideRef.current = guide;
   // The start workspace was read before the panel's width was known, so possibly from the
@@ -194,16 +224,11 @@ export function Shell() {
   useEffect(() => {
     if (d.settings && d.workspace === "health" && !workspaceEnabled("health", d.settings)) d.navigate("settings");
   }, [d.settings, d.workspace]); // eslint-disable-line react-hooks/exhaustive-deps
-  // The windows added to My Workspace, in the order added.
-  const [myWindows, setMyWindows] = useState<string[]>(() => record?.myWindows ?? []);
-  useEffect(() => { setMyWindows(record?.myWindows ?? []); }, [record]);
   const myWindowsRef = useRef(myWindows);
   myWindowsRef.current = myWindows;
-  // Phones: each workspace's stack as the user arranged it, and the window maximized over it (never saved).
-  const [phone, setPhone] = useState<Partial<Record<WorkspaceId, PhoneLayout>>>(() => record?.phone ?? {});
-  useEffect(() => { setPhone(record?.phone ?? {}); }, [record]);
   const phoneRef = useRef(phone);
   phoneRef.current = phone;
+  // Phones: the window maximized over each workspace's stack (never saved).
   const [phoneMax, setPhoneMax] = useState<Partial<Record<WorkspaceId, string | null>>>({});
   /** Close Agent Chat, whichever window shows it; set once the chat state below is known. */
   const closeChatRef = useRef<() => void>(() => {});
@@ -314,14 +339,16 @@ export function Shell() {
     };
     const later = () => { if (!frame) frame = requestAnimationFrame(measure); };
     let observer: ResizeObserver | null = null;
-    const start = requestAnimationFrame(() => requestAnimationFrame(() => {
-      measure();
-      const content = visibleWindowEl(root.current, "logDetails")?.querySelector(".phx-log-details");
-      if (content && typeof ResizeObserver !== "undefined") {
-        observer = new ResizeObserver(later);
-        observer.observe(content);
-      }
-    }));
+    let start = requestAnimationFrame(() => {
+      start = requestAnimationFrame(() => {
+        measure();
+        const content = visibleWindowEl(root.current, "logDetails")?.querySelector(".phx-log-details");
+        if (content && typeof ResizeObserver !== "undefined") {
+          observer = new ResizeObserver(later);
+          observer.observe(content);
+        }
+      });
+    });
     const timer = window.setTimeout(() => stopSizing.current(), SIZE_FOLLOW_MS);
     stopSizing.current = () => {
       cancelAnimationFrame(start);
@@ -353,9 +380,6 @@ export function Shell() {
   const navigate = d.navigate;
   const showSettings = useCallback(() => navigate("settings"), [navigate]);
 
-  // Toolbar placement, display mode and collapsed state, remembered with the arrangement.
-  const [toolbar, setToolbar] = useState<ToolbarState>(() => record?.toolbar ?? DEFAULT_TOOLBAR);
-  useEffect(() => { setToolbar(record?.toolbar ?? DEFAULT_TOOLBAR); }, [record]);
   const toolbarRef = useRef(toolbar);
   toolbarRef.current = toolbar;
 
@@ -386,20 +410,23 @@ export function Shell() {
     const rec = recordRef.current;
     if (!rec || !dirty.current.size) return;
     const changed: Section[] = [];
+    // The refs already hold the layout shown next when this saves the one just left.
+    const shown: ShownParts = leftParts.current?.key === recordKey ? leftParts.current.parts
+      : { toolbar: toolbarRef.current, help: helpRef.current, guide: guideRef.current, myWindows: myWindowsRef.current, phone: phoneRef.current };
     for (const section of dirty.current) {
       if (section === "toolbar") {
-        if (!same(rec.toolbar, toolbarRef.current)) { rec.toolbar = toolbarRef.current; changed.push(section); }
+        if (!same(rec.toolbar, shown.toolbar)) { rec.toolbar = shown.toolbar; changed.push(section); }
       } else if (section === "help") {
-        if (!same(rec.help, helpRef.current)) { rec.help = helpRef.current; changed.push(section); }
+        if (!same(rec.help, shown.help)) { rec.help = shown.help; changed.push(section); }
       } else if (section === "guide") {
-        if (!same(rec.guide ?? GUIDE_CLOSED, guideRef.current)) { rec.guide = guideRef.current; changed.push(section); }
+        if (!same(rec.guide ?? GUIDE_CLOSED, shown.guide)) { rec.guide = shown.guide; changed.push(section); }
       } else if (section === "lastWorkspace") {
         if (rec.lastWorkspace !== workspaceRef.current) { rec.lastWorkspace = workspaceRef.current; changed.push(section); }
       } else if (section === "myWindows") {
-        if (!same(rec.myWindows ?? [], myWindowsRef.current)) { rec.myWindows = myWindowsRef.current; changed.push(section); }
+        if (!same(rec.myWindows ?? [], shown.myWindows)) { rec.myWindows = shown.myWindows; changed.push(section); }
       } else if (section.startsWith("phone:")) {
         const id = section.slice(6) as WorkspaceId;
-        const layout = phoneRef.current[id];
+        const layout = shown.phone[id];
         if (!same(layout, rec.phone?.[id])) {
           const next = { ...rec.phone };
           if (layout) next[id] = layout; else delete next[id];
@@ -415,7 +442,7 @@ export function Shell() {
     }
     dirty.current.clear();
     commit(changed, now);
-  }, [commit, controllers, recordRef]);
+  }, [commit, controllers, recordKey, recordRef]);
   const markChanged = useCallback((sections: Section[], now = false) => {
     for (const section of sections) dirty.current.add(section);
     if (now) {
@@ -461,7 +488,7 @@ export function Shell() {
         dirty.current.clear();
         const adopted = { ...stored, pending: false };
         writeRecord(userId, env, adopted);
-        setStore((st) => ({ ...st, record: adopted, generation: st.generation + 1 }));
+        showRecord(recordKey, adopted);
         return;
       }
       if (!stored || startPending || (local.rev ?? 0) > (stored.rev ?? 0)) sync.schedule(allSections(local));
@@ -881,7 +908,11 @@ export function Shell() {
   // The global Chat follows the slot through its bridge; without the panel it floats.
   useEffect(() => {
     if (!globalChat) return;
-    chatBridge()?.setDock?.(env === "desktop" ? { slot: chatSlot, docked: chatDocked, toggle: dockToggle } : null);
+    const send = () => chatBridge()?.setDock?.(env === "desktop" ? { slot: chatSlot, docked: chatDocked, toggle: dockToggle } : null);
+    send();
+    // A bridge installed again while the panel is open, as after an update, starts without the slot.
+    window.addEventListener("phx-agentchat-ready", send);
+    return () => window.removeEventListener("phx-agentchat-ready", send);
   }, [globalChat, env, chatSlot, chatDocked, dockToggle]);
   useEffect(() => () => { chatBridge()?.setDock?.(null); }, []);
   // The toolbar's Agent Chat: in My Workspace, its docked window; elsewhere, Chat floats.

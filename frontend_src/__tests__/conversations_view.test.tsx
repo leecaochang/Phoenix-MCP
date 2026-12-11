@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ConversationsView } from "../views/ConversationsView";
 import { ToolRegistry, ToolRegistryContext, WindowPlaceContext } from "../shell/tools";
 import { LogDetailsContent, LogSelection, LogSelectionContext } from "../shell/logDetails";
+import { WorkspaceVisibleContext } from "../shell/visibility";
 import { api } from "../api";
 import { validApiResponse } from "../api_response";
 import type { AccessKeyRecord, ConversationEntry, ConversationListResponse, ConversationSummary } from "../types";
@@ -438,4 +439,64 @@ it("keeps the conversation chosen in Log Details while the reopened log is still
   selection.set({ kind: "conversation", entry: summary, ordered: [summary], accessKeyNames: {} }, false);
   render(<LogSelectionContext.Provider value={selection}><ConversationsView accessKeys={[]} /></LogSelectionContext.Provider>);
   expect(selection.get()).not.toBeNull();
+});
+
+describe("the Conversation Log open in two workspaces", () => {
+  const other: ConversationSummary = { ...summary, id: "two", excerpt: "Second question", started_at: "2026-10-02T00:00:00Z", updated_at: "2026-10-02T00:00:01Z" };
+  const asked: ConversationSummary = { ...summary, excerpt: "First question" };
+
+  /** The hidden copy, whose workspace comes first, was left while its read was still under way: `answer` ends it. */
+  async function both(hidden: ConversationSummary[], shown: ConversationSummary[]) {
+    const selection = new LogSelection();
+    const late = deferred<ConversationListResponse>();
+    vi.mocked(api.getConversations).mockReturnValueOnce(late.promise).mockResolvedValueOnce(list(shown));
+    const copies = (front: "logs" | "my") => (
+      <LogSelectionContext.Provider value={selection}>
+        {(["logs", "my"] as const).map((id) => (
+          <WorkspaceVisibleContext.Provider key={id} value={front === id}><section aria-label={id}><ConversationsView /></section></WorkspaceVisibleContext.Provider>
+        ))}
+      </LogSelectionContext.Provider>
+    );
+    const view = render(copies("my"));
+    const mine = within(view.getByRole("region", { name: "my" }));
+    const row = (await mine.findByText("First question")).closest("tr")!;
+    return { selection, mine, row, answer: () => act(async () => late.resolve(list(hidden))), show: (front: "logs" | "my") => view.rerender(copies(front)) };
+  }
+
+  it("keeps the conversation chosen while the hidden copy's filter shows none, and on going there", async () => {
+    const { selection, row, answer, show } = await both([], [asked, other]);
+    fireEvent.click(row);
+    await answer();
+    expect(selection.selectedKey("conversation")).toBe("one");
+    show("logs");
+    expect(selection.selectedKey("conversation")).toBe("one");
+  });
+
+  it("steps through the list on screen, whatever order the hidden copy has", async () => {
+    const { selection, row, answer } = await both([other, asked, { ...other, id: "three" }], [asked, other]);
+    fireEvent.click(row);
+    await answer();
+    const record = selection.get();
+    expect(record?.ordered.map((e) => (e as ConversationSummary).id)).toEqual(["one", "two"]);
+  });
+
+  it("clears the choice when the list on screen is filtered to nothing", async () => {
+    const { selection, mine, row } = await both([asked], [asked, other]);
+    fireEvent.click(row);
+    vi.mocked(api.getConversations).mockResolvedValue(list([]));
+    fireEvent.change(mine.getByRole("searchbox"), { target: { value: "nothing like it" } });
+    await waitFor(() => expect(selection.get()).toBeNull());
+  });
+});
+
+it("shows a conversation opened from the Audit Log while this log's filter hides every row", async () => {
+  vi.mocked(api.getConversations).mockResolvedValue(list([]));
+  const selection = new LogSelection();
+  const view = render(<LogSelectionContext.Provider value={selection}><ConversationsView /></LogSelectionContext.Provider>);
+  await view.findByText("No conversations yet").catch(() => undefined);
+  act(() => selection.openConversation(summary, {}));
+  fireEvent.click(view.getByRole("button", { name: /refresh/i }));
+  await waitFor(() => expect(vi.mocked(api.getConversations).mock.calls.length).toBeGreaterThan(1));
+  await act(async () => {});
+  expect(selection.selectedKey("conversation")).toBe("one");
 });

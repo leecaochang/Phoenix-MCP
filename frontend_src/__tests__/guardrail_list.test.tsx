@@ -160,6 +160,26 @@ describe("Your Guardrails", () => {
     expect(within(tree).queryByText("No Area")).toBeNull();
   });
 
+  it("leaves the Guardrails window as the reader set it when a guardrail changes after a row was shown there", async () => {
+    await openBoth(SET);
+    const filter = screen.getByRole("textbox", { name: "Filter guardrails" }) as HTMLInputElement;
+    fireEvent.click(rowFor("entities:light.desk"));
+    await waitFor(() => expect(filter.value).toBe("light.desk"));
+    fireEvent.change(filter, { target: { value: "lamp" } });
+    fireEvent.click(listControl("Hall", "Confirm"));
+    await waitFor(() => expect(listControl("Hall", "Confirm").getAttribute("aria-pressed")).toBe("true"));
+    expect(filter.value).toBe("lamp");
+  });
+
+  it("offers no change on any row while the file cannot be read", async () => {
+    mocks.getRules.mockResolvedValue(rules({ domains: { lock: "confirm" } }, "The rules file is corrupt."));
+    render(<GuardrailListWindow />);
+    const hide = await screen.findByRole("button", { name: "Guardrail for lock: Hide" });
+    expect(hide).toBeDisabled();
+    fireEvent.click(hide);
+    expect(mocks.setRule).not.toHaveBeenCalled();
+  });
+
   it("says so when no guardrail is set", async () => {
     await openBoth(rules());
     // In the table's own empty row, as the other lists show theirs.

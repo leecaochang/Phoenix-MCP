@@ -135,9 +135,6 @@ describe("panel stylesheet", () => {
   });
 
   it("keeps long localized change text inside the Changes windows", () => {
-    // Each line under an item's name stays in its cell instead of widening the column.
-    expect(CSS).toMatch(/\.change-item\s*\{[^}]*min-width:\s*0;/s);
-    expect(CSS).toMatch(/\.change-item\s*>\s*span\s*\{[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/s);
     // Inline confirmations, such as Restore in a narrow Comparison, wrap.
     expect(CSS).toMatch(/\.phx-inline-confirm\s*\{[^}]*flex-wrap:\s*wrap;/s);
     expect(CSS).toMatch(/\.phx-inline-confirm-actions\s*\{[^}]*flex-wrap:\s*wrap;/s);

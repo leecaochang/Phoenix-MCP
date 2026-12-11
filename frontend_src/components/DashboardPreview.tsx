@@ -171,24 +171,9 @@ export function collectConfigErrors(root: Element): string[] {
 }
 
 /** Wraps one card config object into a one-card dashboard config previewable
- * by collectPreviewViews/DashboardPreview; null for anything but a dict. The
- * approval card feeds an add/edit's After side from the approval's own
- * args.card, which is always the full object (diff strings can truncate). */
+ * by collectPreviewViews/DashboardPreview; null for anything but a dict. */
 export function wrapCardPreviewConfig(card: unknown): Record<string, unknown> | null {
   return isDict(card) ? { views: [{ cards: [card] }] } : null;
-}
-
-/** Same, from a card-tool diff side's JSON string (diff.before/diff.after).
- * Null input, unparseable JSON (a card large enough to hit the diff's
- * truncation bound), or a non-object result all return null, so callers treat
- * it exactly like "not previewable". */
-export function singleCardPreviewConfig(cardJson: string | null | undefined): Record<string, unknown> | null {
-  if (!cardJson) return null;
-  try {
-    return wrapCardPreviewConfig(JSON.parse(cardJson));
-  } catch {
-    return null;
-  }
 }
 
 /** Normalize an agent-proposed (possibly garbage) dashboard config into

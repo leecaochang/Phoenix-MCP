@@ -8,6 +8,7 @@ import { describe, it, expect, vi } from "vitest";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { ConfigTable, columnOrder, type Column } from "../ui/table/ConfigTable";
 import { TableSettingsContext, TableSettingsStore, readTableSettings } from "../ui/table/settings";
+import { WorkspaceVisibleContext } from "../shell/visibility";
 
 interface Row { id: string; name: string; size: number }
 const ROWS: Row[] = [
@@ -81,6 +82,59 @@ describe("configurable table", () => {
     // The click that ends a drag does not also sort.
     fireEvent.click(label);
     expect(t.store.get("things").sort).toBeUndefined();
+  });
+
+  it("keeps the order and the next click when the browser cancels a drag", () => {
+    const t = mount();
+    const label = within(screen.getAllByRole("columnheader")[0]).getByText("Name").closest("button")!;
+    fireEvent.pointerDown(label, { button: 0, clientX: 20 });
+    fireEvent.pointerMove(window, { clientX: 190 });
+    fireEvent.pointerCancel(window);
+    expect(document.querySelector(".phx-table-drop")).toBeNull();
+    expect(t.headers()).toEqual(["Name", "Size"]);
+    fireEvent.click(label);
+    expect(t.store.get("things").sort).toEqual({ column: "name", dir: "asc" });
+  });
+
+  it("sorts on the click after a drag that ended away from the header", () => {
+    const t = mount();
+    const label = within(screen.getAllByRole("columnheader")[0]).getByText("Name").closest("button")!;
+    fireEvent.pointerDown(label, { button: 0, clientX: 20 });
+    fireEvent.pointerMove(window, { clientX: 190 });
+    // Released elsewhere, so the browser sends the header no click to end the drag with.
+    fireEvent.pointerUp(window);
+    fireEvent.pointerDown(label, { button: 0, clientX: 20 });
+    fireEvent.pointerUp(window);
+    fireEvent.click(label);
+    expect(t.store.get("things").sort).toEqual({ column: "name", dir: "asc" });
+  });
+
+  it("keeps a column's width when the browser cancels a resize", () => {
+    const t = mount();
+    const handle = screen.getByRole("separator", { name: "Resize Name Column" });
+    fireEvent.pointerDown(handle, { button: 0, clientX: 100 });
+    fireEvent.pointerMove(window, { clientX: 160 });
+    expect(handle).toHaveAttribute("aria-valuenow", "180");
+    fireEvent.pointerCancel(window);
+    expect(handle).toHaveAttribute("aria-valuenow", "120");
+    expect(t.store.get("things").widths).toBeUndefined();
+  });
+
+  it.each(["Name", "Resize Name Column"])("lets go of the window when the table goes away mid-drag of %s", (name) => {
+    const t = mount();
+    const added = vi.spyOn(window, "addEventListener");
+    const removed = vi.spyOn(window, "removeEventListener");
+    const target = name === "Name" ? within(screen.getAllByRole("columnheader")[0]).getByText(name).closest("button")! : screen.getByRole("separator", { name });
+    fireEvent.pointerDown(target, { button: 0, clientX: 20 });
+    fireEvent.pointerMove(window, { clientX: 60 });
+    t.unmount();
+    const of = (spy: typeof added | typeof removed) => spy.mock.calls.map(([type]) => String(type)).filter((type) => type.startsWith("pointer")).sort();
+    expect(of(added)).toEqual(["pointercancel", "pointermove", "pointerup"]);
+    expect(of(removed)).toEqual(of(added));
+    fireEvent.pointerUp(window);
+    expect(t.store.get("things")).toEqual({});
+    added.mockRestore();
+    removed.mockRestore();
   });
 
   it("sorts by clicking a header, numbers as numbers and text by the locale, and says so", () => {
@@ -192,5 +246,82 @@ describe("keeping the chosen row in view", () => {
     } finally {
       HTMLElement.prototype.scrollIntoView = original;
     }
+  });
+});
+
+describe("fitting columns to their contents", () => {
+  it("fits once the table has a size, and again only for new rows or columns", () => {
+    // A table drawn in a folded window or a hidden workspace has no size until it is shown.
+    let width = 0;
+    let resized: () => void = () => {};
+    vi.stubGlobal("ResizeObserver", class { constructor(callback: () => void) { resized = callback; } observe() {} disconnect() {} });
+    const size = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => width);
+    const text = vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(() => (width ? 120 : 0));
+    const original = Range.prototype.getBoundingClientRect;
+    Range.prototype.getBoundingClientRect = () => ({ width: 10 }) as DOMRect;
+    const measured = vi.spyOn(document, "createRange");
+    try {
+      const key = (r: Row) => r.id;
+      const view = (rows: Row[]) => <ConfigTable id="things" label="Things" columns={COLUMNS} rows={rows} rowKey={key} onSelect={() => {}} />;
+      const { rerender } = render(view(ROWS));
+      const shown = () => screen.getByRole("separator", { name: "Resize Name Column" }).getAttribute("aria-valuenow");
+      expect(shown()).toBe("120");
+      width = 600;
+      act(() => resized());
+      expect(shown()).toBe("182");
+      const before = measured.mock.calls.length;
+      rerender(view(ROWS));
+      act(() => resized());
+      expect(measured).toHaveBeenCalledTimes(before);
+      rerender(view([...ROWS]));
+      expect(measured).toHaveBeenCalledTimes(before + 1);
+    } finally {
+      Range.prototype.getBoundingClientRect = original;
+      vi.unstubAllGlobals();
+      size.mockRestore();
+      text.mockRestore();
+      measured.mockRestore();
+    }
+  });
+});
+
+describe("reporting the shown order", () => {
+  function report() {
+    const onOrder = vi.fn();
+    const key = (r: Row) => r.id;
+    const view = (onScreen: boolean, rows: Row[]) => (
+      <WorkspaceVisibleContext.Provider value={onScreen}>
+        <ConfigTable id="things" label="Things" columns={COLUMNS} rows={rows} rowKey={key} onOrder={onOrder} />
+      </WorkspaceVisibleContext.Provider>
+    );
+    return { onOrder, view };
+  }
+
+  it("says nothing while its workspace is hidden, and reports its rows on coming back", () => {
+    const { onOrder, view } = report();
+    const { rerender } = render(view(true, ROWS));
+    expect(onOrder).toHaveBeenCalledTimes(1);
+    rerender(view(false, ROWS));
+    rerender(view(false, ROWS.slice(1)));
+    expect(onOrder).toHaveBeenCalledTimes(1);
+    rerender(view(true, ROWS.slice(1)));
+    expect(onOrder).toHaveBeenCalledTimes(2);
+    expect(onOrder).toHaveBeenLastCalledWith(ROWS.slice(1));
+  });
+
+  it("reports an empty list on screen, but not one it only comes back with", () => {
+    const { onOrder, view } = report();
+    const { rerender } = render(view(true, ROWS));
+    rerender(view(true, []));
+    expect(onOrder).toHaveBeenLastCalledWith([]);
+    expect(onOrder).toHaveBeenCalledTimes(2);
+    rerender(view(false, []));
+    rerender(view(true, []));
+    // A background read that finds nothing again is still not news.
+    rerender(view(true, []));
+    expect(onOrder).toHaveBeenCalledTimes(2);
+    rerender(view(true, ROWS));
+    rerender(view(true, []));
+    expect(onOrder).toHaveBeenCalledTimes(4);
   });
 });

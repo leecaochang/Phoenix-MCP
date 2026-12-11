@@ -326,6 +326,7 @@ _REVIEW_SECTIONS = {
     "phoenix_configuration": "Phoenix MCP settings that name the target",
     "rules": "the guardrail that holds the target",
     "warning": "a warning about the action",
+    "card_drawing": "a live drawing of each changed card, before and after",
 }
 
 

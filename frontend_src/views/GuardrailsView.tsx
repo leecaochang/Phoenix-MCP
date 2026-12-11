@@ -232,6 +232,9 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
 
   // A guardrail chosen in the list: group so its row exists, filter to it, then bring it into view.
   const scrollTo = useRef<string | null>(null);
+  // Read through a ref: names load again with every change to the guardrails, which must not show the target again.
+  const nameOfRef = useRef(nameOf);
+  nameOfRef.current = nameOf;
   useEffect(() => {
     if (!revealed) return;
     const grouping = GROUP_FOR[revealed.level];
@@ -243,11 +246,11 @@ function GuardrailsTree({ data }: { data: GuardrailsData }) {
       setOpen((prior) => new Set(prior).add(`${revealed.level}:${revealed.key}`));
     } else {
       setOnly("");
-      setFilter(revealed.level === "entities" ? revealed.key : nameOf(revealed.level, revealed.key));
+      setFilter(revealed.level === "entities" ? revealed.key : nameOfRef.current(revealed.level, revealed.key));
     }
     setSelected(`${revealed.level}:${revealed.key}`);
     scrollTo.current = `${revealed.level}:${revealed.key}`;
-  }, [revealed, setGroupBy, nameOf]);
+  }, [revealed, setGroupBy]);
   // A chosen group that no longer exists (its last entity moved) shows the whole list again.
   useEffect(() => {
     if (only && model && !groups.some((g) => g.key === only)) setOnly("");

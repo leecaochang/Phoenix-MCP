@@ -36,6 +36,7 @@ vi.mock("../components/ConnectInstructions", () => ({
 import { OnboardingWizard } from "../views/OnboardingWizard";
 import { WizardGuideContext, type WizardGuideStep } from "../shell/guide";
 import { WizardProgressContext, type WizardProgress } from "../views/wizardProgress";
+import { WorkspaceVisibleContext } from "../shell/visibility";
 import { DisplayModeContext } from "../ui/ActionButton";
 import { getDurable, setSessionTurns, __resetAgentCliState } from "../utils/agentcli_state";
 
@@ -261,5 +262,70 @@ describe("the wizard mounted again", () => {
     render(inProgress(progress));
     expect(heading()).toBe("Choose How to Connect");
     expect(screen.getByRole("button", { name: /^Agent Chat in Home Assistant/ })).toHaveAttribute("aria-pressed", "false");
+  });
+});
+
+describe("the wizard open in two workspaces", () => {
+  it("runs in the workspace on screen and carries on in the other, with fields of its own", async () => {
+    const progress: WizardProgress = new Map();
+    const report = vi.fn<(step: WizardGuideStep | null) => void>();
+    const copies = (front: string) => (
+      <WizardProgressContext.Provider value={progress}>
+        <WizardGuideContext.Provider value={{ report, guideBeside: true }}>
+          {["accessKeys", "my"].map((id) => (
+            <WorkspaceVisibleContext.Provider key={id} value={front === id}>
+              <section aria-label={id} hidden={front !== id}><OnboardingWizard onCancel={vi.fn()} onFinish={vi.fn()} /></section>
+            </WorkspaceVisibleContext.Provider>
+          ))}
+        </WizardGuideContext.Provider>
+      </WizardProgressContext.Provider>
+    );
+    const view = render(copies("accessKeys"));
+    // Only the copy on screen asks the server anything and places the Guide.
+    expect(mocks.getSettings).toHaveBeenCalledOnce();
+    expect(report).toHaveBeenCalledTimes(1);
+    press(/^Connect an External App/);
+    press("Next");
+    fireEvent.change(screen.getByRole("textbox", { name: /^Name/ }), { target: { value: "hall_agent" } });
+
+    view.rerender(copies("my"));
+    const name = screen.getByRole("textbox", { name: /^Name/ });
+    expect(name).toHaveValue("hall_agent");
+    expect(screen.getByRole("region", { name: "my" })).toContainElement(name);
+    expect(document.querySelectorAll(`[id="${name.id}"]`)).toHaveLength(1);
+    expect(report.mock.lastCall![0]?.part).toBe(name.closest("[data-guide-part]"));
+    press("Create Access Key");
+    await waitFor(() => expect(heading()).toBe("Grant Access to One Light"));
+
+    // Back in the first workspace the key is there already, so it can't be created twice.
+    view.rerender(copies("accessKeys"));
+    expect(heading()).toBe("Grant Access to One Light");
+    expect(report.mock.lastCall![0]?.step).toBe("access");
+  });
+
+  it("keeps what was typed while its workspace is off screen, and stops asking whether an agent connected", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const progress: WizardProgress = new Map();
+      const shown = (onScreen: boolean) => (
+        <WizardProgressContext.Provider value={progress}>
+          <WorkspaceVisibleContext.Provider value={onScreen}><OnboardingWizard onCancel={vi.fn()} onFinish={vi.fn()} /></WorkspaceVisibleContext.Provider>
+        </WizardProgressContext.Provider>
+      );
+      const view = render(shown(true));
+      await toAccess("Connect an External App");
+      press("Grant desk");
+      press("Next");
+      const card = document.querySelector(".wizard-body");
+      view.rerender(shown(false));
+      mocks.getAccessKeyConnection.mockClear();
+      await act(async () => { await vi.advanceTimersByTimeAsync(7_000); });
+      expect(mocks.getAccessKeyConnection).not.toHaveBeenCalled();
+      view.rerender(shown(true));
+      expect(document.querySelector(".wizard-body")).toBe(card);
+      await waitFor(() => expect(mocks.getAccessKeyConnection).toHaveBeenCalled());
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

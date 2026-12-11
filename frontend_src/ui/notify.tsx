@@ -89,10 +89,13 @@ export class Notifications {
 
 export const NotificationsContext = createContext<Notifications | null>(null);
 
+const noSubscribe = () => () => {};
+const noVersion = () => 0;
+
 /** Follow a notification store; renders again on every change. */
 export function useNotifications(): Notifications | null {
   const center = useContext(NotificationsContext);
-  useSyncExternalStore(center?.subscribe ?? (() => () => {}), center?.getVersion ?? (() => 0));
+  useSyncExternalStore(center?.subscribe ?? noSubscribe, center?.getVersion ?? noVersion);
   return center;
 }
 

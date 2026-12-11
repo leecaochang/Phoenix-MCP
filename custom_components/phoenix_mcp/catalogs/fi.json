@@ -1258,7 +1258,12 @@
       "todoRemovalWarning": "Tehtävien poistaminen on pysyvää. Phoenix ei säilytä niistä kopiota, joten niitä ei voi palauttaa.",
       "todoStatusCompleted": "Valmis",
       "todoStatusNeedsAction": "Ei valmis",
-      "reviewedActions": "Vaatii tarkistuksen, koska se lisää: {actions}",
+      "reviewedActions": "Vaatii tarkistuksen, koska se lisää tai muuttaa: {actions}",
+      "previewCardsAria": "Muuttuneet kortit",
+      "previewNotDrawn": {
+        "one": "Esikatselu ei näytä {count} muutosta. Se näkyy vertailussa.",
+        "other": "Esikatselu ei näytä {count} muutosta. Ne näkyvät vertailussa."
+      },
       "scopeAllHelp": "Odottavat pyynnöt sekä ratkaistut pyynnöt, jotka Phoenix vielä säilyttää.",
       "scopeApprovedHelp": "Hyväksymäsi pyynnöt.",
       "scopeRejectedHelp": "Hylkäämäsi pyynnöt.",
@@ -3186,6 +3191,7 @@
       "diffPreview": "Vaihda rivivertailun ja tämän muutoksen visuaalisen esikatselun välillä.",
       "previewSide": "Näytä esikatselu sellaisena kuin se on ennen muutosta tai sen jälkeen.",
       "previewView": "Näytä tämä kojelaudan näkymä esikatselussa.",
+      "previewCard": "Näytä tämä kortti esikatselussa.",
       "copyCardErrors": "Kopioi korttivirheet valmiiksi liitettäväksi agentille.",
       "changesType": "Näytä vain yhden kohdetyypin muutokset. Muuttaminen tyhjentää Vertailu-ikkunassa avoinna olevan muutoksen.",
       "changesAction": "Näytä vain muutokset, joilla on yksi toiminto. Muuttaminen tyhjentää Vertailu-ikkunassa avoinna olevan muutoksen.",

@@ -60,14 +60,16 @@ const REFUSAL_KEYS: Record<string, string> = {
   entity_missing: "changes.refusalEntityMissing",
 };
 
-/** Whether a side of a change can be restored, and the reason when it cannot. */
-export function restoreAvailability(record: VersionRecord, history: VersionSummary[], side: RestoreSide): { ok: true } | { ok: false; reason: string } {
+/** Whether a side of a change can be restored, and the reason when it cannot; `history` is null until the item's is read. */
+export function restoreAvailability(record: VersionRecord, history: VersionSummary[] | null, side: RestoreSide): { ok: true } | { ok: false; reason: string } {
   if (HISTORY_ONLY_TYPES.has(record.resource_type)) return { ok: false, reason: t("changes.historyOnly") };
   const value = side === "before" ? record.before : record.after;
   if (value == null) return { ok: false, reason: t(side === "before" ? "changes.noBefore" : "changes.noAfter") };
   if (RAW_CONTENT_TYPES.has(record.resource_type) && rawSide(value)?.content == null) return { ok: false, reason: t("changes.tooLarge") };
   const refusal = record.restore_refusals?.[side];
   if (refusal) return { ok: false, reason: t(REFUSAL_KEYS[refusal] ?? "adminError.restoreNotApplicable") };
+  // Restore names the item's newest change for the stale check, so neither side is offered before it is known.
+  if (!history) return { ok: false, reason: t("common.loading") };
   // The newest change's After is the item's current state, so restoring it changes nothing.
   if (side === "after" && history[0]?.id === record.id) return { ok: false, reason: t("changes.alreadyLatest") };
   return { ok: true };
@@ -86,12 +88,17 @@ export const CHANGES_PAGE = 100;
 /** How many changes one read asks for while a filter reads the rest of the history: the server's limit. */
 const CHANGES_FILTER_READ = 500;
 const FEED_POLL_MS = 5_000;
+/** How many changes' saved Before and After are kept once read. */
+const RECORDS_KEPT = 20;
+
+/** The item a change belongs to, to tell one item's history from another's. */
+const itemOf = (v: { resource_type: string; resource_id: string }): string => `${v.resource_type}|${v.resource_id}`;
 
 // hass.connection.subscribeEvents, typed loosely (the panel receives an untyped
 // hass). Returns an unsubscribe function, or null if unavailable.
 type Unsub = () => void;
-async function subscribeConfigChanged(hass: unknown, cb: () => void): Promise<Unsub | null> {
-  const conn = (hass as { connection?: { subscribeEvents?: (cb: () => void, ev: string) => Promise<Unsub> } } | null)?.connection;
+type Connection = { subscribeEvents?: (cb: () => void, ev: string) => Promise<Unsub> };
+async function subscribeConfigChanged(conn: Connection | undefined, cb: () => void): Promise<Unsub | null> {
   if (!conn?.subscribeEvents) return null;
   try {
     return await conn.subscribeEvents(cb, "phoenix_mcp_config_changed");
@@ -130,8 +137,8 @@ export interface ChangesState {
   record: VersionRecord | null;
   recordLoading: boolean;
   recordError: string | null;
-  /** Every recorded change of the chosen change's item, newest first. */
-  history: VersionSummary[];
+  /** Every recorded change of the chosen change's item, newest first; null until they are read. */
+  history: VersionSummary[] | null;
 
   /** The side being confirmed, with the item's latest change when Restore was chosen. */
   confirm: { side: RestoreSide; latestId: string | null } | null;
@@ -195,10 +202,11 @@ export function ChangesProvider({ hass, active = true, children }: {
     const isLatest = beginLoad();
     if (!background && offset === 0) setLoading(true);
     if (offset > 0) setLoadingMore(true);
-    setError(null);
+    if (!background) setError(null);
     try {
       const resp = await api.listVersions({ limit, offset });
       if (!isLatest()) return;
+      setError(null);
       setFeed((prev) => {
         if (offset > 0) {
           readTo.current = offset + resp.versions.length;
@@ -239,7 +247,10 @@ export function ChangesProvider({ hass, active = true, children }: {
   const [record, setRecord] = useState<VersionRecord | null>(null);
   const [recordLoading, setRecordLoading] = useState(false);
   const [recordError, setRecordError] = useState<string | null>(null);
-  const [history, setHistory] = useState<VersionSummary[]>([]);
+  // Kept with the item it belongs to: the change before can be of another item, whose newest change says
+  // nothing about what may be restored here.
+  const [itemHistory, setItemHistory] = useState<{ item: string; versions: VersionSummary[] } | null>(null);
+  const history = record && itemHistory?.item === itemOf(record) ? itemHistory.versions : null;
   const [confirm, setConfirm] = useState<ChangesState["confirm"]>(null);
   const [restoring, setRestoring] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
@@ -249,13 +260,18 @@ export function ChangesProvider({ hass, active = true, children }: {
   // the active content a restore would bring back, follow the item as it is now: choosing a change reads it
   // again, and Restore checks once more before it applies.
   const recordCache = useRef(new Map<string, VersionRecord>());
-  const fetchRecord = useCallback((id: string): Promise<VersionRecord> =>
-    api.getVersion(id).then((r) => { recordCache.current.set(id, r); return r; }), []);
+  const fetchRecord = useCallback((id: string): Promise<VersionRecord> => api.getVersion(id).then((r) => {
+    const cache = recordCache.current;
+    // A record holds the item's whole configuration twice, so only the ones read last are kept.
+    cache.delete(id);
+    cache.set(id, r);
+    if (cache.size > RECORDS_KEPT) cache.delete(cache.keys().next().value!);
+    return r;
+  }), []);
   const beginRecord = useLatestRequest();
   useEffect(() => {
     if (!selectedId) {
       setRecord(null);
-      setHistory([]);
       return;
     }
     const isLatest = beginRecord();
@@ -268,8 +284,9 @@ export function ChangesProvider({ hass, active = true, children }: {
         if (!isLatest()) return;
         setRecord(r);
         return api.listVersions({ resource_type: r.resource_type, resource_id: r.resource_id })
-          .then((resp) => { if (isLatest()) setHistory(resp.versions); })
-          .catch(() => { if (isLatest()) setHistory([]); });
+          .then((resp) => { if (isLatest()) setItemHistory({ item: itemOf(r), versions: resp.versions }); })
+          // The next background update reads it again.
+          .catch(() => undefined);
       })
       .catch((e: unknown) => {
         if (!isLatest()) return;
@@ -299,27 +316,35 @@ export function ChangesProvider({ hass, active = true, children }: {
       .catch(() => undefined);
     try {
       const resp = await api.listVersions({ resource_type: r.resource_type, resource_id: r.resource_id });
-      if (isLatest() && recordRef.current?.id === r.id) setHistory(resp.versions);
+      if (isLatest() && recordRef.current?.id === r.id) setItemHistory({ item: itemOf(r), versions: resp.versions });
     } catch {
       // The history shown stays as it was; the restore check reads it again anyway.
     }
   }, [beginHistory, fetchRecord]);
 
   // Live: Phoenix fires phoenix_mcp_config_changed when an agent or a restore records a change.
+  // Home Assistant hands the panel a new hass on every state change; the connection behind it stays.
+  const connection = (hass as { connection?: Connection } | null)?.connection;
   useEffect(() => {
     let unsub: Unsub | null = null;
     let cancelled = false;
-    void subscribeConfigChanged(hass, () => { void loadFeed(0, true); void reloadHistory(); })
+    void subscribeConfigChanged(connection, () => { void loadFeed(0, true); void reloadHistory(); })
       .then((u) => { if (cancelled) u?.(); else unsub = u; });
     return () => { cancelled = true; unsub?.(); };
-  }, [hass, loadFeed, reloadHistory]);
+  }, [connection, loadFeed, reloadHistory]);
 
   // Poll as a fallback (a dropped event or a reconnect) while the workspace is on screen.
+  const historyMissing = useRef(false);
+  historyMissing.current = !!record && !history;
   useEffect(() => {
     if (!active) return;
-    const id = setInterval(() => { void loadFeed(0, true); }, FEED_POLL_MS);
+    const id = setInterval(() => {
+      if (document.hidden) return;
+      void loadFeed(0, true);
+      if (historyMissing.current) void reloadHistory();
+    }, FEED_POLL_MS);
     return () => clearInterval(id);
-  }, [active, loadFeed]);
+  }, [active, loadFeed, reloadHistory]);
 
   const [order, setOrder] = useState<readonly string[]>([]);
   const orderList = useRef<ChangesList>("changes");
@@ -354,15 +379,21 @@ export function ChangesProvider({ hass, active = true, children }: {
 
   const askRestore = useCallback((side: RestoreSide) => {
     // Not while the shown change is the previous choice, still on screen as the new one loads.
-    if (!record || record.id !== selectedRef.current || !restoreAvailability(record, history, side).ok) return;
+    if (!record || !history || record.id !== selectedRef.current || !restoreAvailability(record, history, side).ok) return;
     setRestoreError(null);
     setConfirm({ side, latestId: history[0]?.id ?? null });
   }, [record, history]);
 
+  // A second press arrives before `restoring` has drawn.
+  const restoreRunning = useRef(false);
   const restore = useCallback(async () => {
     const r = record;
     const c = confirm;
-    if (!r || !c || restoring) return;
+    if (!r || !c || restoreRunning.current) return;
+    restoreRunning.current = true;
+    const item = itemOf(r);
+    // Choosing another change closes this confirmation; what it opened since is its own.
+    const closeConfirm = () => { if (selectedRef.current === r.id) setConfirm(null); };
     const name = changeLabel(r);
     const side = t(c.side === "before" ? "common.before" : "common.after");
     setRestoring(true);
@@ -377,38 +408,42 @@ export function ChangesProvider({ hass, active = true, children }: {
       ]);
       const fresh = versions.versions;
       if (selectedRef.current !== r.id) return;
-      setHistory(fresh);
+      setItemHistory({ item, versions: fresh });
       setRecord(current);
       const named = r.restore_active_content?.[c.side] ?? [];
       const unnamed = (current.restore_active_content?.[c.side] ?? []).some((item) => !named.includes(item));
       if ((fresh[0]?.id ?? null) !== c.latestId || unnamed || !restoreAvailability(current, fresh, c.side).ok) {
-        setConfirm(null);
+        closeConfirm();
         notify(t("changes.restoreStale", { name }), "error");
         return;
       }
       await api.restoreVersion(r.id, c.side, c.latestId);
-      setConfirm(null);
+      closeConfirm();
       notify(t("changes.restored", { name, side, time: formatDateTime(r.timestamp) }));
       await loadFeed(0, true);
-      // A restore records a change of its own: show it.
-      const after = (await api.listVersions({ resource_type: r.resource_type, resource_id: r.resource_id })).versions;
-      if (selectedRef.current !== r.id) return;
-      setHistory(after);
+      // A restore records a change of its own: show it. The restore is done, so a read that fails here is not its failure.
+      const after = await api.listVersions({ resource_type: r.resource_type, resource_id: r.resource_id }).then((resp) => resp.versions, () => null);
+      if (!after || selectedRef.current !== r.id) return;
+      setItemHistory({ item, versions: after });
       // It joins the order Previous and Next step through, at the top where the list shows it.
       if (after[0] && after[0].id !== c.latestId && after[0].id !== r.id) select(after[0].id, [after[0].id, ...order.filter((id) => id !== after[0].id)]);
     } catch (e: unknown) {
-      setConfirm(null);
+      closeConfirm();
       // The server's own stale check: another change landed between the panel's check and the restore.
       if (errorCode(e) === "stale_version") {
         notify(t("changes.restoreStale", { name }), "error");
         void reloadHistory();
       } else {
-        setRestoreError(e instanceof Error ? e.message : t("changes.restoreFailed"));
+        const message = e instanceof Error ? e.message : t("changes.restoreFailed");
+        if (selectedRef.current === r.id) setRestoreError(message);
+        // Comparison shows another change by now, so the failure names the item it belongs to.
+        else notify(t("common.labelValue", { label: name, value: message }), "error");
       }
     } finally {
+      restoreRunning.current = false;
       setRestoring(false);
     }
-  }, [record, confirm, restoring, notify, loadFeed, select, reloadHistory, order, fetchRecord]);
+  }, [record, confirm, notify, loadFeed, select, reloadHistory, order, fetchRecord]);
 
   const value: ChangesState = {
     feed, loading, loadingMore, error, hasMore, total,

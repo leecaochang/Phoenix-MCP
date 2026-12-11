@@ -196,7 +196,8 @@ export function SettingsProvider({ settings, onSettingsChange, theme, onThemeCha
     setSaving(true);
     try {
       const updated = await api.patchSettings(body);
-      if (isLatest()) onSettingsChange(updated);
+      // An overlapped answer is dropped, and the newest may come from before the server took this change.
+      if (isLatest()) onSettingsChange(updated); else refreshQueued.current = true;
       return { error: null, saved: updated };
     } catch (e: unknown) {
       refreshQueued.current = true;

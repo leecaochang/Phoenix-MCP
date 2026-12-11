@@ -5,8 +5,10 @@ import { renderApprovals } from "./approvals_harness";
 import type { ApprovalRecord } from "../types";
 
 // Every dashboard-write tool must offer the Diff|Preview toggle once <hui-card>
-// is registered, not only set_dashboard_config: the card-level
-// add/edit/delete_dashboard_card approvals need it too.
+// is registered, not only set_dashboard_config: the card tools and
+// patch_dashboard record the cards they change in diff.preview.cards, whole,
+// and the panel draws those. The records here have the shape the server stores
+// (tests/test_dashboard_card_previews.py holds it to that shape).
 //
 // The "not registered" case is asserted FIRST, before this file ever calls
 // customElements.define: jsdom's custom element registry is shared for the whole
@@ -38,6 +40,34 @@ function record(over: Partial<ApprovalRecord> = {}): ApprovalRecord {
     ...over,
   };
 }
+
+type Card = Record<string, unknown>;
+const change = (path: string, before: Card | null, after: Card | null) => ({ path, before, after });
+
+// The card of a real repair: a wrapper's styles around a stack around an entities card that
+// names an entity that is gone and one hidden from the key.
+const wrapped = (first: string): Card => ({
+  type: "custom:mod-card", style: "ha-card { border: 2px solid teal; }",
+  card: { type: "custom:vertical-stack-in-card", title: "Utility", cards: [
+    { type: "entities", entities: [first, "sensor.hidden_meter", "light.utility"] }] },
+});
+const ROW = ["views", 0, "cards", 1, "card", "cards", 0, "entities", 0];
+
+/** A queued patch_dashboard, with the arguments and preview the server stores for it. */
+function patchRecord(changes: { path: (string | number)[]; op: string; value?: unknown }[], preview: Record<string, unknown>,
+  diff: Partial<ApprovalRecord["diff"]> = {}): ApprovalRecord {
+  return record({
+    tool_name: "patch_dashboard", args: { changes, expected_hash: "0a1b2c3d4e5f6071" },
+    diff: {
+      kind: "yaml_diff", summary: "Change dashboard", before: '"old"', after: '"new"',
+      preview: { url_path: null, changes: changes.map(({ path, op }) => ({ path: path.join("."), op })), ...preview }, ...diff,
+    },
+  });
+}
+
+/** The configurations of the cards drawn now. */
+const drawn = (container: HTMLElement) =>
+  [...container.querySelectorAll(".dash-preview-card-slot hui-card")].map((el) => (el as unknown as { config: unknown }).config);
 
 async function openDetail(rec: ApprovalRecord) {
   vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [rec], total: 1, limit: 50, offset: 0 });
@@ -85,6 +115,7 @@ describe("dashboard preview toggle in Review", () => {
       diff: {
         kind: "yaml_diff", summary: "Add 'history-graph' to dashboard",
         after: JSON.stringify({ type: "history-graph", entities: ["sensor.solar"] }),
+        preview: { cards: [change("views[0].cards[0]", null, { type: "history-graph", entities: ["sensor.solar"] })] },
       },
       args: { view_index: 0, card: { type: "history-graph", entities: ["sensor.solar"] } },
     }));
@@ -98,7 +129,8 @@ describe("dashboard preview toggle in Review", () => {
     const card = { type: "markdown", content: "{{ states('lock.front') }}" };
     const { container, findByRole } = await openDetail(record({
       tool_name: "add_dashboard_card",
-      diff: { kind: "yaml_diff", summary: "Add 'markdown' to dashboard", after: JSON.stringify(card) },
+      diff: { kind: "yaml_diff", summary: "Add 'markdown' to dashboard", after: JSON.stringify(card),
+        preview: { cards: [change("views[0].cards[0]", null, card)] } },
       args: { view_index: 0, card },
     }));
     fireEvent.click(await findByRole("button", { name: "Preview" }));
@@ -114,6 +146,7 @@ describe("dashboard preview toggle in Review", () => {
         kind: "yaml_diff", summary: "Replace card 1 on dashboard",
         before: JSON.stringify({ type: "markdown", content: "old" }),
         after: JSON.stringify({ type: "markdown", content: "new" }),
+        preview: { cards: [change("views[0].cards[1]", { type: "markdown", content: "old" }, { type: "markdown", content: "new" })] },
       },
       args: { view_index: 0, card_index: 1, card: { type: "markdown", content: "new" } },
     }));
@@ -130,6 +163,7 @@ describe("dashboard preview toggle in Review", () => {
       diff: {
         kind: "yaml_diff", summary: "Delete card 0 from dashboard",
         before: JSON.stringify({ type: "markdown", content: "gone" }),
+        preview: { cards: [change("views[0].cards[0]", { type: "markdown", content: "gone" }, null)] },
       },
       args: { view_index: 0, card_index: 0 },
     }));
@@ -146,10 +180,9 @@ describe("dashboard preview toggle in Review", () => {
     expect(queryByRole("button", { name: "Preview" })).toBeNull();
   });
 
-  it("offers Preview for a big card whose diff string was truncated, via args.card (the reported gap)", async () => {
+  it("offers Preview for a big card whose diff string was truncated", async () => {
     // A multi-series chart card can exceed the diff's truncation bound, so
-    // diff.after is cut mid-JSON and unparseable; the full card object still
-    // rides on the approval's args and must feed the preview instead.
+    // diff.after is cut mid-JSON and unparseable; the recorded card is whole.
     const bigCard = {
       type: "custom:apexcharts-card",
       series: Array.from({ length: 30 }, (_, i) => ({ entity: `sensor.t_${i}`, name: `Room ${i}` })),
@@ -157,7 +190,8 @@ describe("dashboard preview toggle in Review", () => {
     const truncated = `${JSON.stringify(bigCard, null, 2).slice(0, 4000)}\n... (1735 more characters)`;
     const { container, findByRole } = await openDetail(record({
       tool_name: "add_dashboard_card",
-      diff: { kind: "yaml_diff", summary: "Add 'custom:apexcharts-card' to dashboard", after: truncated },
+      diff: { kind: "yaml_diff", summary: "Add 'custom:apexcharts-card' to dashboard", after: truncated,
+        preview: { cards: [change("views[0].cards[0]", null, bigCard)] } },
       args: { view_index: 0, card: bigCard },
     }));
     fireEvent.click(await findByRole("button", { name: "Preview" }));
@@ -187,45 +221,73 @@ describe("dashboard preview toggle in Review", () => {
     expect(second.container.querySelector(".dash-preview-card-slot")).toBeNull();
   });
 
-  it("offers Preview for a patch_dashboard approval that targets a card", async () => {
-    const { container, findByRole } = await openDetail(record({
-      tool_name: "patch_dashboard",
-      diff: {
-        kind: "yaml_diff", summary: "Set views[0].cards[1] on dashboard",
-        after: JSON.stringify({ type: "markdown", content: "patched" }),
-      },
-      args: { path: ["views", 0, "cards", 1], value: { type: "markdown", content: "patched" } },
-    }));
-    fireEvent.click(await findByRole("button", { name: "Preview" }));
-    expect(container.querySelector(".dash-preview-card-slot")).toBeTruthy();
+  it("draws the whole card around a nested patch, wrapper and hidden entities included, After first", async () => {
+    const { container, findByRole, getByRole } = await openDetail(patchRecord(
+      [{ path: ROW, op: "set", value: "sensor.washer" }],
+      { cards: [change("views[0].cards[1]", wrapped("sensor.washer_gone"), wrapped("sensor.washer"))], card_drawing: true }));
+    // Preview is what a request opens on.
+    expect(await findByRole("button", { name: "Preview" })).toHaveAttribute("aria-pressed", "true");
+    await waitFor(() => expect(drawn(container)).toEqual([wrapped("sensor.washer")]));
+    expect(getByRole("button", { name: "After" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(getByRole("button", { name: "Before" }));
+    await waitFor(() => expect(drawn(container)).toEqual([wrapped("sensor.washer_gone")]));
   });
 
-  it("offers NO Preview for a patch_dashboard approval that targets a badge", async () => {
+  it("offers NO Preview for a patch of a badge or a view option", async () => {
     // A badge is its own config shape. Feeding it to hui-card would render
     // something that is not what the approver is approving, which is worse than
     // showing no picture, so these fall back to the text diff on purpose.
-    const { queryByRole } = await openDetail(record({
-      tool_name: "patch_dashboard",
-      diff: {
-        kind: "yaml_diff", summary: "Set views[0].badges[4].entity on dashboard",
-        after: JSON.stringify("sensor.laundry_remaining"),
-      },
-      args: { path: ["views", 0, "badges", 4, "entity"], value: "sensor.laundry_remaining" },
-    }));
+    const { queryByRole, queryByText } = await openDetail(patchRecord(
+      [{ path: ["views", 0, "badges", 4, "entity"], op: "set", value: "sensor.laundry_remaining" }], {}));
     expect(queryByRole("button", { name: "Preview" })).toBeNull();
+    expect(queryByText(/doesn't draw/)).toBeNull();
   });
 
-  it("defaults a remove patch to the Before side, since it has no After", async () => {
-    const { container, findByRole } = await openDetail(record({
-      tool_name: "patch_dashboard",
-      diff: {
-        kind: "yaml_diff", summary: "Remove views[0].cards[1] from dashboard",
-        before: JSON.stringify({ type: "markdown", content: "going away" }),
-      },
-      args: { path: ["views", 0, "cards", 1], op: "remove" },
-    }));
-    fireEvent.click(await findByRole("button", { name: "Preview" }));
-    expect(container.querySelector(".dash-preview-card-slot")).toBeTruthy();
+  it("shows a card a patch removes as its Before, since it has no After", async () => {
+    const gone = { type: "markdown", content: "going away" };
+    const { container, queryByRole } = await openDetail(patchRecord(
+      [{ path: ["views", 0, "cards", 1], op: "remove" }], { cards: [change("views[0].cards[1]", gone, null)] }));
+    await waitFor(() => expect(drawn(container)).toEqual([gone]));
+    expect(queryByRole("button", { name: "Before" })).toBeNull();
+  });
+
+  it("steps through the cards of one patch, each on its own sides", async () => {
+    const gone = { type: "markdown", content: "going away" };
+    const kept = [{ type: "markdown", content: "old" }, { type: "markdown", content: "new" }];
+    const { container, findByRole, getByRole, queryByRole } = await openDetail(patchRecord([
+      { path: ["views", 0, "cards", 0], op: "remove" },
+      { path: ["views", 0, "cards", 0, "content"], op: "set", value: "new" },
+    ], { cards: [change("views[0].cards[0]", gone, null), change("views[0].cards[1]", kept[0], kept[1])] }));
+    const cards = await findByRole("group", { name: "Changed cards" });
+    expect([...cards.querySelectorAll("button")].map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([
+      ["views[0].cards[0]", "true"], ["views[0].cards[1]", "false"]]);
+    await waitFor(() => expect(drawn(container)).toEqual([gone]));
+    expect(queryByRole("button", { name: "After" })).toBeNull();
+    fireEvent.click(getByRole("button", { name: "views[0].cards[1]" }));
+    // The next card opens on its After again, though the one before it had only a Before.
+    await waitFor(() => expect(drawn(container)).toEqual([kept[1]]));
+    expect(getByRole("button", { name: "After" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps why a patch needs review, and what is not drawn, in view beside the drawing", async () => {
+    const { findByText, getByRole, queryByText, getByText } = await openDetail(patchRecord([
+      { path: ["views", 0, "title"], op: "set", value: "Home" },
+      { path: ["views", 0, "cards", 0, "content"], op: "set", value: "new" },
+    ], { cards: [change("views[0].cards[0]", { type: "markdown", content: "old" }, { type: "markdown", content: "new" })], not_drawn: 1 },
+    { reviewed_actions: ["custom:mod-card"] }));
+    expect(await findByText("The preview doesn't draw one change. The diff shows it.")).toBeTruthy();
+    expect(getByText(/Needs your review because it adds or changes: custom:mod-card/)).toBeTruthy();
+    fireEvent.click(getByRole("button", { name: "Diff" }));
+    expect(queryByText(/doesn't draw/)).toBeNull();
+    expect(getByText(/Needs your review because it adds or changes: custom:mod-card/)).toBeTruthy();
+  });
+
+  it("says so when every changed card is too large to draw", async () => {
+    const { findByText, queryByRole } = await openDetail(patchRecord(
+      [{ path: ["views", 0, "cards", 0, "title"], op: "set", value: "T" }, { path: ["views", 0, "cards", 1, "title"], op: "set", value: "T" }],
+      { not_drawn: 2 }));
+    expect(await findByText("The preview doesn't draw two changes. The diff shows them.")).toBeTruthy();
+    expect(queryByRole("button", { name: "Preview" })).toBeNull();
   });
 
   it("renders the Diff|Preview switch inside the diff toolbar next to the layout toggle", async () => {

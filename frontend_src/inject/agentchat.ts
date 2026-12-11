@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 /**
  * Global Agent Chat bootstrap.
  *
@@ -55,7 +54,6 @@ function trackedTimeout(fn: () => void, delay: number): number {
     if (disposed) return;
     // These run on every Home Assistant page, so a failure here never reaches it.
     try { fn(); } catch (e) {
-      // eslint-disable-next-line no-console
       console.debug(LOG, "deferred step failed", e);
     }
   }, delay);
@@ -81,7 +79,6 @@ async function open(accessKeyId?: string): Promise<void> {
     const module = await ensureMod();
     if (!disposed && generation === identityGeneration && getHass()?.user?.is_admin) module.showAgentChat(accessKeyId);
   } catch (e) {
-    // eslint-disable-next-line no-console
     console.debug(LOG, "open failed", e);
   }
 }
@@ -142,7 +139,6 @@ function startOrRetry(): void {
   try {
     start();
   } catch (e) {
-    // eslint-disable-next-line no-console
     console.debug(LOG, "start failed", e);
     if (!bridge) trackedTimeout(startOrRetry, 2000);
   }
@@ -206,7 +202,6 @@ function start(): void {
   // hass, so it can win or lose that race); announce readiness so the panel
   // switches from its fallback window as state, not on a later unrelated re-render.
   window.dispatchEvent(new CustomEvent("phx-agentchat-ready"));
-  // eslint-disable-next-line no-console
   console.debug(LOG, "ready", "build", JS_BUILD);
 }
 
@@ -226,6 +221,9 @@ controller = {
     unregisterShortcut?.();
     unregisterShortcut = null;
     winMod?.hideAgentChat();
+    // Without the bridge the panel cannot take its slot back when it closes.
+    latestDock = null;
+    winMod?.setAgentChatDock(null);
     if ((window as any).__phxAgentChat === bridge) delete (window as any).__phxAgentChat;
     bridge = null;
     if (controllerHost[FLAG] === controller) delete controllerHost[FLAG];
@@ -234,7 +232,6 @@ controller = {
 
 if (!claimInjectController(controllerHost, FLAG, controller)) {
   disposed = true;
-  // eslint-disable-next-line no-console
   console.debug(LOG, "an equal or newer build is already active; standing down");
 } else {
   startOrRetry();

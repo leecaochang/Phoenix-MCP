@@ -573,7 +573,7 @@ export interface OAuthSignInRequest {
   keys: OAuthEligibleKey[];
 }
 
-export interface PatchAccessKeyBody extends Partial<CapabilityFlagsMap> {
+export interface PatchAccessKeyBody extends Partial<CapabilityFlagsMap>, Partial<Record<EditionCapName, CapMode>> {
   name?: string;
   notes?: string | null;
   oauth_enabled?: boolean;
@@ -910,7 +910,8 @@ export interface ConversationEvent {
   omission?: ConversationOmission;
 }
 
-export interface ConversationEntry extends ConversationSummary {
+/** One recorded entry whole. Its list row's excerpt and the like are worked out for the list alone. */
+export interface ConversationEntry extends Omit<ConversationSummary, "excerpt" | "prompt_attachments" | "health_step"> {
   prompt: unknown;
   response: unknown;
   metadata: Record<string, unknown>;

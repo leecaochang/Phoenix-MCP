@@ -60,4 +60,12 @@ describe("the global Agent Chat's dock bridge", () => {
     bridge.setDock(null);
     expect(setAgentChatDock).toHaveBeenLastCalledWith(null);
   });
+
+  it("forgets the slot when it stops, since the panel can no longer take it back", async () => {
+    const bridge = await boot();
+    bridge.setDock({ slot: document.createElement("div"), docked: true, toggle: () => {} });
+    await vi.waitFor(() => expect(setAgentChatDock).toHaveBeenCalled());
+    ((window as unknown as Record<string, unknown>)[FLAG] as { dispose: () => void }).dispose();
+    expect(setAgentChatDock).toHaveBeenLastCalledWith(null);
+  });
 });

@@ -26,7 +26,6 @@ import { ensurePhoenixFont } from "../ui/fonts";
 import { applyThemeClass, resolveThemeClass } from "../ui/theme";
 import { ActionButton } from "../ui/ActionButton";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function getHass(): any {
   return (document.querySelector("home-assistant") as any)?.hass ?? null;
 }
@@ -199,7 +198,12 @@ function watchApprovalReview(): void {
   window.addEventListener(DIALOG_OPENED_EVENT, dialogOpened);
   window.addEventListener(DIALOG_CLOSED_EVENT, dialogClosed);
   // A dialog already open when the window appears is stepped aside from too.
-  for (const dialog of openDialogs()) if (dialog.isConnected && covers(dialog)) away.add(dialog);
+  for (const dialog of coveredDialogs()) away.add(dialog);
+}
+
+/** The dialogs open now that the floating window would cover. */
+function coveredDialogs(): HTMLElement[] {
+  return [...openDialogs()].filter((dialog) => dialog.isConnected && covers(dialog));
 }
 
 function unwatchApprovalReview(): void {
@@ -239,7 +243,10 @@ function paintAgentChat(): void {
 export function setAgentChatDock(next: AgentChatDock | null): void {
   dockState = next;
   // A slot never opens Chat: a Chat closed elsewhere stays closed in My Workspace.
-  if (host) paintAgentChat();
+  if (!host) return;
+  paintAgentChat();
+  // A dialog opened over the docked window is covered once the window floats again.
+  for (const dialog of coveredDialogs()) stepAside(dialog);
 }
 
 export function isAgentChatVisible(): boolean {
