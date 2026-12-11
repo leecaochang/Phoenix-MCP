@@ -4590,6 +4590,7 @@
       "reviewed.computedOption": "ESPHome 讀取檔案時才計算出的選項",
       "reviewed.coreConfiguration": "對 Home Assistant 核心設定的變更（{settings}）",
       "reviewed.homeAction": "裝置在 Home Assistant 中執行的操作",
+      "reviewed.homeSharing": "會把您家中的資訊分享給其他系統的整合（{integrations}）",
       "reviewed.outsideCode": "來自裝置檔案之外的程式碼",
       "reviewed.pattern": "依模式選擇實體的篩選條件",
       "reviewed.query": "資料庫查詢",

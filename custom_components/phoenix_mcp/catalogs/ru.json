@@ -4781,6 +4781,7 @@
       "reviewed.computedOption": "параметр, который ESPHome вычисляет при чтении файла",
       "reviewed.coreConfiguration": "изменение основной конфигурации Home Assistant ({settings})",
       "reviewed.homeAction": "действие, которое устройство выполняет в Home Assistant",
+      "reviewed.homeSharing": "интеграция, которая делится данными вашего дома с другой системой ({integrations})",
       "reviewed.outsideCode": "код не из файла устройства",
       "reviewed.pattern": "фильтр, выбирающий объекты по шаблону имени",
       "reviewed.query": "запрос к базе данных",

@@ -4590,6 +4590,7 @@
       "reviewed.computedOption": "en indstilling, som ESPHome beregner, når den læser filen",
       "reviewed.coreConfiguration": "en ændring af Home Assistants kernekonfiguration ({settings})",
       "reviewed.homeAction": "en handling, som enheden kører i Home Assistant",
+      "reviewed.homeSharing": "en integration, der deler dit hjem med et andet system ({integrations})",
       "reviewed.outsideCode": "kode uden for enhedsfilen",
       "reviewed.pattern": "et filter, der vælger entiteter efter mønster",
       "reviewed.query": "en databaseforespørgsel",

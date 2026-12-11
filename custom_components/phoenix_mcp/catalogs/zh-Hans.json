@@ -4584,6 +4584,7 @@
       "reviewed.computedOption": "ESPHome 读取文件时才计算出的选项",
       "reviewed.coreConfiguration": "对 Home Assistant 核心配置的更改（{settings}）",
       "reviewed.homeAction": "设备在 Home Assistant 中运行的动作",
+      "reviewed.homeSharing": "会把您家中的信息共享给其他系统的集成（{integrations}）",
       "reviewed.outsideCode": "来自设备文件之外的代码",
       "reviewed.pattern": "按模式选择实体的筛选条件",
       "reviewed.query": "数据库查询",

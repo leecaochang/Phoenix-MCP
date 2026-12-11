@@ -578,6 +578,7 @@ REVIEW_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "reviewed.homeAction": "an action the device runs in Home Assistant",
     "reviewed.computedOption": "an option that ESPHome works out when it reads the file",
     "reviewed.coreConfiguration": "a change to Home Assistant's core configuration ({settings})",
+    "reviewed.homeSharing": "an integration that shares your home with another system ({integrations})",
     # Zigbee, Thread, Matter and Z-Wave.
     "zigbee.join.close": "The network closes to new devices immediately.",
     "zigbee.join.open": "Any Zigbee device nearby can join while the network is open.",

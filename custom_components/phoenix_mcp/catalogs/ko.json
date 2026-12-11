@@ -4590,6 +4590,7 @@
       "reviewed.computedOption": "ESPHome이 파일을 읽을 때 값을 정하는 옵션",
       "reviewed.coreConfiguration": "Home Assistant 코어 구성의 변경({settings})",
       "reviewed.homeAction": "기기가 Home Assistant에서 실행하는 액션",
+      "reviewed.homeSharing": "집의 정보를 다른 시스템과 공유하는 통합 구성 요소({integrations})",
       "reviewed.outsideCode": "기기 파일 외부의 코드",
       "reviewed.pattern": "패턴으로 엔티티를 고르는 필터",
       "reviewed.query": "데이터베이스 쿼리",

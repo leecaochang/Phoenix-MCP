@@ -4671,6 +4671,7 @@
       "reviewed.computedOption": "een optie die ESPHome bepaalt wanneer het het bestand leest",
       "reviewed.coreConfiguration": "een wijziging van de kernconfiguratie van Home Assistant ({settings})",
       "reviewed.homeAction": "een actie die het apparaat in Home Assistant uitvoert",
+      "reviewed.homeSharing": "een integratie die je huis met een ander systeem deelt ({integrations})",
       "reviewed.outsideCode": "code van buiten het apparaatbestand",
       "reviewed.pattern": "een filter dat entiteiten op patroon kiest",
       "reviewed.query": "een databasequery",

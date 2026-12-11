@@ -4584,6 +4584,7 @@
       "reviewed.computedOption": "ESPHome がファイルを読み取るときに値を決めるオプション",
       "reviewed.coreConfiguration": "Home Assistant のコア設定の変更（{settings}）",
       "reviewed.homeAction": "デバイスが Home Assistant で実行するアクション",
+      "reviewed.homeSharing": "ご自宅の情報を別のシステムと共有する統合（{integrations}）",
       "reviewed.outsideCode": "デバイスファイルの外部にあるコード",
       "reviewed.pattern": "パターンでエンティティを選ぶフィルター",
       "reviewed.query": "データベースクエリ",

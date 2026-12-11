@@ -4584,6 +4584,7 @@
       "reviewed.computedOption": "una opción que ESPHome calcula al leer el archivo",
       "reviewed.coreConfiguration": "un cambio en la configuración principal de Home Assistant ({settings})",
       "reviewed.homeAction": "una acción que el dispositivo ejecuta en Home Assistant",
+      "reviewed.homeSharing": "una integración que comparte tu casa con otro sistema ({integrations})",
       "reviewed.outsideCode": "código de fuera del archivo del dispositivo",
       "reviewed.pattern": "un filtro que elige entidades por patrón",
       "reviewed.query": "una consulta a la base de datos",

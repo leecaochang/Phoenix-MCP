@@ -63,6 +63,8 @@
 
 - `shell_command`、`command_line`、`rest_command`、`python_script`、`pyscript`、`hassio` 或 `panel_custom` 条目，它们会运行代码或发送请求
 - 家的名称、位置、时区、国家、货币、语言或单位，以及内部或外部地址
+- 会把您的家共享给其他系统的集成，例如 `homekit`、`google_assistant`、`prometheus`、`mqtt_statestream` 或 `emulated_hue`
+- 记录器的数据库地址 `db_url`
 - 按域或模式选取实体的筛选器，但记录器、历史和日志簿的筛选器除外
 - Phoenix 读不出其中实体的模板
 - 数据库查询

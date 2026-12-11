@@ -4590,6 +4590,7 @@
       "reviewed.computedOption": "asetus, jonka ESPHome laskee lukiessaan tiedoston",
       "reviewed.coreConfiguration": "muutos Home Assistantin ydinkonfiguraatioon ({settings})",
       "reviewed.homeAction": "toiminto, jonka laite suorittaa Home Assistantissa",
+      "reviewed.homeSharing": "integraatio, joka jakaa kotisi toisen järjestelmän kanssa ({integrations})",
       "reviewed.outsideCode": "koodi, joka tulee laitetiedoston ulkopuolelta",
       "reviewed.pattern": "suodatin, joka valitsee entiteetit hahmon perusteella",
       "reviewed.query": "tietokantakysely",

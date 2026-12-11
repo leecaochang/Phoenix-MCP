@@ -4603,6 +4603,7 @@
       "reviewed.computedOption": "an option that ESPHome works out when it reads the file",
       "reviewed.coreConfiguration": "a change to Home Assistant's core configuration ({settings})",
       "reviewed.homeAction": "an action the device runs in Home Assistant",
+      "reviewed.homeSharing": "an integration that shares your home with another system ({integrations})",
       "reviewed.outsideCode": "code from outside the device file",
       "reviewed.pattern": "a filter that picks entities by pattern",
       "reviewed.query": "a database query",

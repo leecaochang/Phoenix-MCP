@@ -63,6 +63,8 @@ With [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write)
 
 - A `shell_command`, `command_line`, `rest_command`, `python_script`, `pyscript`, `hassio`, or `panel_custom` entry, which runs code or sends requests
 - The home's name, location, time zone, country, currency, language, or units, or its internal or external address
+- An integration that shares your home with another system, such as `homekit`, `google_assistant`, `prometheus`, `mqtt_statestream`, or `emulated_hue`
+- The Recorder's database address, `db_url`
 - A filter that picks entities by domain or pattern, except for the Recorder, history, and logbook
 - A template whose entities Phoenix can't read
 - A database query
