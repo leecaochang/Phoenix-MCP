@@ -4775,7 +4775,11 @@
       "evidenceSourceless": "Pliki skompilowane bez źródła",
       "evidenceUnchecked": "Pliki skompilowane nigdy nieporównywane ze źródłem",
       "evidenceNative": "Moduły natywne zamiast plików źródłowych",
-      "evidenceRequirements": "Wymagania"
+      "evidenceRequirements": "Wymagania",
+      "evidenceRequiredBy": "Zainstalowany przez",
+      "evidenceExposure": "Dlaczego nie wysoki",
+      "exposureHomeOnly": "Home Assistant jest niedostępny spoza domu",
+      "exposureLocalAttack": "Atakujący potrzebuje dostępu do samego urządzenia"
     },
     "rules": {
       "levelArea": "Obszar",

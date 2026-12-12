@@ -4582,7 +4582,11 @@
       "evidenceSourceless": "Käännetyt tiedostot ilman lähdekoodia",
       "evidenceUnchecked": "Käännetyt tiedostot, joita ei koskaan verrata lähdekoodiin",
       "evidenceNative": "Natiivimoduulit lähdetiedostojen sijaan",
-      "evidenceRequirements": "Vaatimukset"
+      "evidenceRequirements": "Vaatimukset",
+      "evidenceRequiredBy": "Asennettu paketin mukana",
+      "evidenceExposure": "Miksi ei korkea",
+      "exposureHomeOnly": "Home Assistantiin ei pääse kodin ulkopuolelta",
+      "exposureLocalAttack": "Hyökkääjä tarvitsee pääsyn itse laitteeseen"
     },
     "rules": {
       "levelArea": "Huone",

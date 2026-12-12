@@ -4576,7 +4576,11 @@
       "evidenceSourceless": "没有源文件的编译文件",
       "evidenceUnchecked": "从不与源文件比对的编译文件",
       "evidenceNative": "代替源文件的原生模块",
-      "evidenceRequirements": "依赖项"
+      "evidenceRequirements": "依赖项",
+      "evidenceRequiredBy": "由以下软件包引入",
+      "evidenceExposure": "为何不是高",
+      "exposureHomeOnly": "无法从家庭外部访问 Home Assistant",
+      "exposureLocalAttack": "攻击者需要能直接访问这台机器"
     },
     "rules": {
       "levelArea": "区域",

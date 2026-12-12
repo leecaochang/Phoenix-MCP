@@ -4582,7 +4582,11 @@
       "evidenceSourceless": "소스 없는 컴파일된 파일",
       "evidenceUnchecked": "소스와 비교하지 않는 컴파일된 파일",
       "evidenceNative": "소스 파일 대신 쓰이는 네이티브 모듈",
-      "evidenceRequirements": "필요 패키지"
+      "evidenceRequirements": "필요 패키지",
+      "evidenceRequiredBy": "함께 설치한 패키지",
+      "evidenceExposure": "높음이 아닌 이유",
+      "exposureHomeOnly": "집 밖에서 Home Assistant에 접근할 수 없습니다",
+      "exposureLocalAttack": "공격자가 장치 자체에 접근해야 합니다"
     },
     "rules": {
       "levelArea": "영역",

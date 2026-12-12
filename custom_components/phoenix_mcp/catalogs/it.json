@@ -4576,7 +4576,11 @@
       "evidenceSourceless": "File compilati senza sorgente",
       "evidenceUnchecked": "File compilati mai confrontati con il sorgente",
       "evidenceNative": "Moduli nativi al posto dei file sorgente",
-      "evidenceRequirements": "Requisiti"
+      "evidenceRequirements": "Requisiti",
+      "evidenceRequiredBy": "Installato da",
+      "evidenceExposure": "Perché non alta",
+      "exposureHomeOnly": "Home Assistant non è raggiungibile dall'esterno di casa",
+      "exposureLocalAttack": "Un attaccante deve avere accesso alla macchina stessa"
     },
     "rules": {
       "levelArea": "Area",

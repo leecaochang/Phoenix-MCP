@@ -4576,7 +4576,11 @@
       "evidenceSourceless": "Kompilierte Dateien ohne Quelle",
       "evidenceUnchecked": "Kompilierte Dateien, die nie mit ihrer Quelle verglichen werden",
       "evidenceNative": "Native Module anstelle von Quelldateien",
-      "evidenceRequirements": "Abhängigkeiten"
+      "evidenceRequirements": "Abhängigkeiten",
+      "evidenceRequiredBy": "Mitinstalliert durch",
+      "evidenceExposure": "Warum nicht hoch",
+      "exposureHomeOnly": "Home Assistant ist von außerhalb deines Zuhauses nicht erreichbar",
+      "exposureLocalAttack": "Ein Angreifer braucht Zugang zum Gerät selbst"
     },
     "rules": {
       "levelArea": "Bereich",

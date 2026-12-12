@@ -4663,7 +4663,11 @@
       "evidenceSourceless": "Gecompileerde bestanden zonder bron",
       "evidenceUnchecked": "Gecompileerde bestanden die nooit met de bron worden vergeleken",
       "evidenceNative": "Native modules in plaats van bronbestanden",
-      "evidenceRequirements": "Vereisten"
+      "evidenceRequirements": "Vereisten",
+      "evidenceRequiredBy": "Meegeïnstalleerd door",
+      "evidenceExposure": "Waarom niet hoog",
+      "exposureHomeOnly": "Home Assistant is niet bereikbaar van buiten je huis",
+      "exposureLocalAttack": "Een aanvaller heeft toegang tot de machine zelf nodig"
     },
     "rules": {
       "levelArea": "Ruimte",

@@ -4576,7 +4576,11 @@
       "evidenceSourceless": "ソースのないコンパイル済みファイル",
       "evidenceUnchecked": "ソースと比較されないコンパイル済みファイル",
       "evidenceNative": "ソースファイルの代わりのネイティブモジュール",
-      "evidenceRequirements": "必要なパッケージ"
+      "evidenceRequirements": "必要なパッケージ",
+      "evidenceRequiredBy": "取り込んだパッケージ",
+      "evidenceExposure": "高にしない理由",
+      "exposureHomeOnly": "Home Assistant には家の外から到達できません",
+      "exposureLocalAttack": "攻撃者はマシン自体へのアクセスが必要です"
     },
     "rules": {
       "levelArea": "エリア",

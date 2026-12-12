@@ -4775,7 +4775,11 @@
       "evidenceSourceless": "Скомпилированные файлы без исходников",
       "evidenceUnchecked": "Скомпилированные файлы, которые не сверяются с исходниками",
       "evidenceNative": "Нативные модули вместо исходных файлов",
-      "evidenceRequirements": "Зависимости"
+      "evidenceRequirements": "Зависимости",
+      "evidenceRequiredBy": "Установлен вместе с",
+      "evidenceExposure": "Почему не высокий",
+      "exposureHomeOnly": "Home Assistant недоступен извне дома",
+      "exposureLocalAttack": "Злоумышленнику нужен доступ к самой машине"
     },
     "rules": {
       "levelArea": "Пространство",

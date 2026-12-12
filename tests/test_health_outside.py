@@ -206,10 +206,89 @@ def test_advisories_are_merged_with_their_aliases_ranked_and_withdrawn_ones_drop
     assert found[0]["severity"] == "high" and found[0]["fixed"] == ["2.32.1"]
 
 
+def _per_package(osv):
+    """A batch lookup built from a per-package one; a package it raises for is unanswered."""
+    async def many(hass, packages):
+        out = {}
+        for package in packages:
+            try:
+                out[package.name] = await osv(hass, package)
+            except outside.OutsideError:
+                out[package.name] = None
+        return out
+    return many
+
+
 def test_home_assistant_s_own_requirements_and_missing_packages_are_left_out():
     packages = outside._installed_packages({"My Cloud": ["aiohttp>=3", "pytest==99.0", "no-such-package-x==1"],
                                             "Other": ["PyTest"]})
-    assert [(package.name, package.integrations) for package in packages] == [("pytest", ["My Cloud", "Other"])]
+    assert (packages[0].name, packages[0].integrations, packages[0].via) == ("pytest", ["My Cloud", "Other"], [])
+    # What pytest pulls in, less what Home Assistant itself needs at any depth, follows with who pulled it in.
+    pulled = packages[1:]
+    core = outside._closure(["homeassistant"])
+    assert pulled and all(package.via == ["pytest"] and package.name not in core for package in pulled)
+    assert "pluggy" in {package.name for package in pulled}
+
+
+def test_a_requirement_only_an_extra_installs_is_not_followed():
+    assert outside._requirement_names(["anyio>=4", "trio; extra == 'trio'", "uvloop ; sys_platform != 'win32'"]) == [
+        "anyio", "uvloop"]
+
+
+def test_cwe_506_is_malware_whatever_the_id():
+    found = outside.advisories([{"id": "GHSA-q", "summary": "Backdoor", "database_specific": {"cwe_ids": ["CWE-506"]}}])
+    assert (found[0]["malicious"], found[0]["severity"]) == (True, "high")
+
+
+async def test_one_batch_query_then_each_record_once(hass: HomeAssistant, monkeypatch):
+    asked: list[str] = []
+    record = {"id": "GHSA-b", "summary": "Remote code", "database_specific": {"severity": "HIGH"}}
+
+    async def fetch(_hass, url, *, max_bytes, body=None, seconds=None):
+        asked.append(url)
+        if url.endswith("/v1/querybatch"):
+            assert [query["package"]["name"] for query in body["queries"]] == ["requests", "urllib3", "clean"]
+            return json.dumps({"results": [{"vulns": [{"id": "GHSA-b"}]}, {"vulns": [{"id": "GHSA-b"}, {"id": "PYSEC-9"}]},
+                                           {}]}).encode()
+        if url.endswith("/GHSA-b"):
+            return json.dumps(record).encode()
+        raise outside.OutsideError("down")
+
+    monkeypatch.setattr(outside, "fetch", fetch)
+    packages = [outside.Package("requests", "2.0"), outside.Package("urllib3", "1.0"), outside.Package("clean", "1.0")]
+    found = await outside._osv_many(hass, packages)
+    assert [item["id"] for item in found["requests"]] == ["GHSA-b"]
+    assert found["urllib3"] is None and found["clean"] == []
+    assert asked == ["https://api.osv.dev/v1/querybatch", "https://api.osv.dev/v1/vulns/GHSA-b",
+                     "https://api.osv.dev/v1/vulns/PYSEC-9"]
+
+
+async def test_a_record_id_of_an_odd_shape_fails_the_batch(hass: HomeAssistant, monkeypatch):
+    async def fetch(_hass, url, *, max_bytes, body=None, seconds=None):
+        return json.dumps({"results": [{"vulns": [{"id": "../../admin"}]}]}).encode()
+
+    monkeypatch.setattr(outside, "fetch", fetch)
+    assert await outside._osv_many(hass, [outside.Package("requests", "2.0")]) == {"requests": None}
+
+
+@pytest.mark.parametrize(("reachable", "vector", "severity", "exposure"), [
+    (True, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "high", None),
+    (False, "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "medium", "home_only"),
+    (True, "CVSS:3.1/AV:L/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H", "medium", "local_attack"),
+])
+async def test_high_needs_a_home_reachable_from_outside_and_a_network_attack(hass: HomeAssistant, monkeypatch, reachable,
+                                                                                vector, severity, exposure):
+    monkeypatch.setattr(outside, "async_get_custom_components", AsyncMock(return_value={
+        "mycloud": SimpleNamespace(name="My Cloud", requirements=["requests==1"])}))
+    monkeypatch.setattr(outside, "_installed_packages", lambda requirements: [outside.Package("requests", "2.0", ["My Cloud"])])
+
+    async def osv(_hass, package):
+        return outside.advisories([{"id": "PYSEC-1", "summary": "Bad", "severity": [{"type": "CVSS_V3", "score": vector}]}])
+
+    monkeypatch.setattr(outside, "_osv_many", _per_package(osv))
+    ctx = SimpleNamespace(hass=hass, cover=lambda name: Coverage(), excluded_integration=lambda domain: False)
+    [finding] = await outside.vulnerable_packages(ctx, reachable)
+    assert finding.severity == severity and finding.evidence.get("exposure") == exposure
 
 
 async def test_a_vulnerable_package_is_one_finding_and_an_unanswered_one_not_checked(hass: HomeAssistant, monkeypatch):
@@ -225,7 +304,7 @@ async def test_a_vulnerable_package_is_one_finding_and_an_unanswered_one_not_che
         return outside.advisories([{"id": "GHSA-b", "summary": "Remote code", "database_specific": {"severity": "HIGH"},
                                     "affected": [{"ranges": [{"events": [{"fixed": "2.31.0"}]}]}]}])
 
-    monkeypatch.setattr(outside, "_osv", osv)
+    monkeypatch.setattr(outside, "_osv_many", _per_package(osv))
     covers: dict[str, Coverage] = {}
     ctx = SimpleNamespace(hass=hass, cover=lambda name: covers.setdefault(name, Coverage()),
                           excluded_integration=lambda domain: domain == "skipped")
@@ -316,7 +395,7 @@ async def test_a_malicious_package_is_its_own_finding_with_removal_advice(hass: 
             {"id": "MAL-2025-6794", "summary": "Malicious code", "affected": [{"ranges": [{"events": [{"fixed": "8.3.42"}]}]}]},
         ])
 
-    monkeypatch.setattr(outside, "_osv", osv)
+    monkeypatch.setattr(outside, "_osv_many", _per_package(osv))
     ctx = SimpleNamespace(hass=hass, cover=lambda name: Coverage(), excluded_integration=lambda domain: False)
     found = {f.object_id: f for f in await outside.vulnerable_packages(ctx)}
     bad = found["ultralytics"]
@@ -349,9 +428,16 @@ def test_many_advisories_merge_quickly_and_are_bounded():
     assert len(found) == outside.MAX_ADVISORY_RECORDS and max(len(item["id"]) for item in found) <= 64
 
 
-def test_an_osv_answer_of_an_unknown_shape_is_unanswered():
+async def test_an_osv_record_of_an_unknown_shape_is_unanswered(hass: HomeAssistant, monkeypatch):
+    async def fetch(_hass, url, *, max_bytes, body=None, seconds=None):
+        if url.endswith("/v1/querybatch"):
+            return json.dumps({"results": [{"vulns": [{"id": "X"}]}]}).encode()
+        return json.dumps({"id": "X", "aliases": 5}).encode()
+
+    monkeypatch.setattr(outside, "fetch", fetch)
+    assert await outside._osv_many(hass, [outside.Package("requests", "2.0")]) == {"requests": None}
     with pytest.raises(outside.OutsideError):
-        outside._osv_answer(json.dumps({"vulns": [{"id": "X", "aliases": 5}]}).encode())
+        outside._batch_ids(json.dumps({"results": []}).encode(), 1)
 
 
 async def test_a_prerelease_fixed_version_does_not_hide_a_malicious_package(hass: HomeAssistant, monkeypatch):
@@ -362,8 +448,13 @@ async def test_a_prerelease_fixed_version_does_not_hide_a_malicious_package(hass
                              {"id": "GHSA-c", "affected": [{"ranges": [{"events": [{"fixed": "not a version"}]}]}]}]},
     }
 
-    async def fetch(_hass, _url, *, max_bytes, body=None):
-        return json.dumps(answers[body["package"]["name"]]).encode()
+    records = {vuln["id"]: vuln for answer in answers.values() for vuln in answer["vulns"]}
+
+    async def fetch(_hass, url, *, max_bytes, body=None, seconds=None):
+        if body is not None:
+            return json.dumps({"results": [{"vulns": [{"id": vuln["id"]} for vuln in answers[query["package"]["name"]]["vulns"]]}
+                                           for query in body["queries"]]}).encode()
+        return json.dumps(records[url.rsplit("/", 1)[1]]).encode()
 
     monkeypatch.setattr(outside, "async_get_custom_components", AsyncMock(return_value={
         "evil": SimpleNamespace(name="Evil", requirements=["badpkg"]),
@@ -388,7 +479,7 @@ async def test_packages_past_the_cap_count_as_not_checked(hass: HomeAssistant, m
     monkeypatch.setattr(outside, "async_get_custom_components", AsyncMock(return_value={}))
     monkeypatch.setattr(outside, "_installed_packages", lambda _requirements: [
         outside.Package(f"pkg{index:03}", "1.0", ["Many"]) for index in range(outside.MAX_PACKAGES + extra)])
-    monkeypatch.setattr(outside, "_osv", osv)
+    monkeypatch.setattr(outside, "_osv_many", _per_package(osv))
     covers: dict[str, Coverage] = {}
     ctx = SimpleNamespace(hass=hass, cover=lambda name: covers.setdefault(name, Coverage()),
                           excluded_integration=lambda domain: False)

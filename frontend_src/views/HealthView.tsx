@@ -1863,6 +1863,8 @@ const EVIDENCE_KEYS: Record<string, string> = {
   unchecked: "health.evidenceUnchecked",
   native: "health.evidenceNative",
   requirements: "health.evidenceRequirements",
+  required_by: "health.evidenceRequiredBy",
+  exposure: "health.evidenceExposure",
   description: "health.evidenceDescription",
   behind_it: "health.evidenceBehindIt",
   routed_through_it: "health.evidenceRoutedThroughIt",
@@ -1893,6 +1895,11 @@ const APP_STATE_KEYS: Record<string, string> = {
 };
 
 /** Why a sign-in place ranks High. */
+/** Why a vulnerability is not ranked High: the home is not reachable from outside, or an attacker needs local access. */
+const EXPOSURE_KEYS: Record<string, string> = {
+  home_only: "health.exposureHomeOnly", local_attack: "health.exposureLocalAttack",
+};
+
 const UNUSUAL_KEYS: Record<string, string> = {
   new_country: "health.unusualNewCountry",
   data_centre: "health.unusualDataCentre",
@@ -1995,6 +2002,7 @@ function evidenceValue(key: string, value: unknown, finding?: HealthFinding) {
     })}</ul>;
   }
   if (key === "location" && value && typeof value === "object") return placeText(value) || null;
+  if (key === "exposure" && typeof value === "string") return EXPOSURE_KEYS[value] ? t(EXPOSURE_KEYS[value]) : null;
   if (key === "unusual" && Array.isArray(value)) {
     const reasons = value.filter((item): item is string => typeof item === "string" && !!UNUSUAL_KEYS[item]);
     return reasons.length ? <ul>{reasons.map((item) => <li key={item}>{t(UNUSUAL_KEYS[item])}</li>)}</ul> : null;

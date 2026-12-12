@@ -4595,7 +4595,11 @@
       "evidenceSourceless": "Compiled files with no source",
       "evidenceUnchecked": "Compiled files never compared with their source",
       "evidenceNative": "Native modules in place of source files",
-      "evidenceRequirements": "Requirements"
+      "evidenceRequirements": "Requirements",
+      "evidenceRequiredBy": "Pulled in by",
+      "evidenceExposure": "Why not High",
+      "exposureHomeOnly": "Home Assistant isn't reachable from outside your home",
+      "exposureLocalAttack": "An attacker needs access to the machine itself"
     },
     "rules": {
       "levelArea": "Area",

@@ -4576,7 +4576,11 @@
       "evidenceSourceless": "Archivos compilados sin fuente",
       "evidenceUnchecked": "Archivos compilados que nunca se comparan con su fuente",
       "evidenceNative": "Módulos nativos en lugar de archivos fuente",
-      "evidenceRequirements": "Requisitos"
+      "evidenceRequirements": "Requisitos",
+      "evidenceRequiredBy": "Instalado por",
+      "evidenceExposure": "Por qué no es alta",
+      "exposureHomeOnly": "Home Assistant no es accesible desde fuera de tu casa",
+      "exposureLocalAttack": "Un atacante necesita acceso a la propia máquina"
     },
     "rules": {
       "levelArea": "Área",

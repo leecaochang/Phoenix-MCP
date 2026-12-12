@@ -4582,7 +4582,11 @@
       "evidenceSourceless": "沒有原始檔的編譯檔",
       "evidenceUnchecked": "從不與原始檔比對的編譯檔",
       "evidenceNative": "代替原始檔的原生模組",
-      "evidenceRequirements": "相依套件"
+      "evidenceRequirements": "相依套件",
+      "evidenceRequiredBy": "由以下套件引入",
+      "evidenceExposure": "為何不是高",
+      "exposureHomeOnly": "無法從家庭外部存取 Home Assistant",
+      "exposureLocalAttack": "攻擊者需要能直接存取這台機器"
     },
     "rules": {
       "levelArea": "分區",

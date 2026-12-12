@@ -4582,7 +4582,11 @@
       "evidenceSourceless": "Kompilerade filer utan källa",
       "evidenceUnchecked": "Kompilerade filer som aldrig jämförs med källan",
       "evidenceNative": "Inbyggda moduler i stället för källfiler",
-      "evidenceRequirements": "Krav"
+      "evidenceRequirements": "Krav",
+      "evidenceRequiredBy": "Indraget av",
+      "evidenceExposure": "Varför inte hög",
+      "exposureHomeOnly": "Home Assistant kan inte nås utanför ditt hem",
+      "exposureLocalAttack": "En angripare behöver åtkomst till själva maskinen"
     },
     "rules": {
       "levelArea": "Område",

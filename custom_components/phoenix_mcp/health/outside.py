@@ -67,7 +67,7 @@ OSV_MAX_BYTES = 2_000_000
 # Release posts kept once read: their backward-incompatible changes do not change.
 RELEASES_KEPT = 12
 # Packages asked about per scan; the rest count as not checked.
-MAX_PACKAGES = 60
+MAX_PACKAGES = 200
 OSV_PARALLEL = 4
 # An answer is outside text: what is read of it is bounded, so a hostile or broken one costs little
 # time and storage. A real release post lists a few dozen changes, a package a few dozen advisories.
@@ -97,6 +97,12 @@ _REQUIREMENT = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 _GHSA_SEVERITY = {"CRITICAL": "high", "HIGH": "high", "MODERATE": "medium", "MEDIUM": "medium", "LOW": "low"}
 # OSV's malicious-packages records: code written to do harm, not a mistake to update past.
 _MALWARE_PREFIX = "MAL-"
+# CWE-506, Embedded Malicious Code: a record naming it is malware whatever its id says.
+_MALWARE_CWE = "CWE-506"
+# An OSV record id as it may travel in a lookup's address.
+_RECORD_ID = re.compile(r"[A-Za-z0-9._:-]{1,64}")
+# A requirement Python installs only for an extra the requirer asked for is not followed.
+_EXTRA_MARKER = re.compile(r";.*\bextra\s*==")
 # CVSS 3.x base metric weights (FIRST's specification, section 7.4); PR changes with the scope.
 _CVSS3_WEIGHTS: dict[str, dict[str, float]] = {
     "AV": {"N": 0.85, "A": 0.62, "L": 0.55, "P": 0.2}, "AC": {"L": 0.77, "H": 0.44},
@@ -298,27 +304,50 @@ def is_core_update(ctx_or_hass: Any, entity_id: str) -> bool:
 
 @dataclass
 class Package:
-    """One package custom integrations require, with its installed version and who needs it."""
+    """One package custom integrations require, with its installed version and who needs it; a package
+    another one pulls in names those in ``via``."""
 
     name: str
     version: str
     integrations: list[str] = field(default_factory=list)
+    via: list[str] = field(default_factory=list)
+
+
+def _requirement_names(items: list[str] | None) -> list[str]:
+    """Normalized package names a requirement list names, without those only an extra installs."""
+    names = []
+    for item in items or []:
+        if _EXTRA_MARKER.search(item) or (match := _REQUIREMENT.match(item)) is None:
+            continue
+        names.append(match.group(1).lower().replace("_", "-"))
+    return names
+
+
+def _closure(roots: list[str]) -> set[str]:
+    """Every installed package the roots need, at any depth, the roots included."""
+    seen: set[str] = set()
+    waiting = list(roots)
+    while waiting:
+        name = waiting.pop()
+        if name in seen:
+            continue
+        try:
+            requires = metadata.requires(name)
+        except metadata.PackageNotFoundError:
+            continue
+        seen.add(name)
+        waiting.extend(_requirement_names(requires))
+    return seen
 
 
 def _installed_packages(requirements: dict[str, list[str]]) -> list[Package]:
-    """Installed versions of the packages custom integrations require, without Home Assistant's own."""
-    try:
-        core = {_REQUIREMENT.match(item).group(1).lower().replace("_", "-")  # type: ignore[union-attr]
-                for item in metadata.requires("homeassistant") or [] if _REQUIREMENT.match(item)}
-    except metadata.PackageNotFoundError:
-        core = set()
+    """Installed versions of the packages custom integrations require and of those they pull in,
+    without Home Assistant's own (at any depth). Direct ones first. Executor only."""
+    core = _closure(["homeassistant"])
     packages: dict[str, Package] = {}
+    pulled: dict[str, Package] = {}
     for integration, items in sorted(requirements.items()):
-        for item in items:
-            match = _REQUIREMENT.match(item)
-            if match is None:
-                continue
-            name = match.group(1).lower().replace("_", "-")
+        for name in _requirement_names(items):
             if name in core:
                 continue
             try:
@@ -326,7 +355,17 @@ def _installed_packages(requirements: dict[str, list[str]]) -> list[Package]:
             except metadata.PackageNotFoundError:
                 continue
             packages.setdefault(name, Package(name, version)).integrations.append(integration)
-    return list(packages.values())
+            for other in sorted(_closure([name]) - {name} - core):
+                try:
+                    other_version = metadata.version(other)
+                except metadata.PackageNotFoundError:
+                    continue
+                package = pulled.setdefault(other, Package(other, other_version))
+                if integration not in package.integrations:
+                    package.integrations.append(integration)
+                if name not in package.via:
+                    package.via.append(name)
+    return [*packages.values(), *(package for name, package in pulled.items() if name not in packages)]
 
 
 def _roundup(value: float) -> float:
@@ -367,8 +406,19 @@ def _cvss_severity(vuln: dict[str, Any]) -> str | None:
 
 
 def malicious(vuln: dict[str, Any]) -> bool:
-    """Whether OSV records this as a malicious package, under its own id or an alias."""
-    return any(str(name).startswith(_MALWARE_PREFIX) for name in [vuln.get("id"), *(vuln.get("aliases") or [])])
+    """Whether OSV records this as a malicious package: a malware id or alias, or CWE-506."""
+    specific = vuln.get("database_specific")
+    cwes = specific.get("cwe_ids") if isinstance(specific, dict) else None
+    return (any(str(name).startswith(_MALWARE_PREFIX) for name in [vuln.get("id"), *(vuln.get("aliases") or [])])
+            or (isinstance(cwes, list) and _MALWARE_CWE in cwes))
+
+
+def network_reachable(vuln: dict[str, Any]) -> bool:
+    """Whether a record's CVSS 3.x vectors let an attacker reach it over the network; a record with
+    no such vector counts as reachable."""
+    vectors = [str(item.get("score") or "") for item in vuln.get("severity") or [] if isinstance(item, dict)]
+    vectors = [vector for vector in vectors if vector.startswith("CVSS:3")]
+    return not vectors or any("/AV:N" in vector for vector in vectors)
 
 
 def _severity(vuln: dict[str, Any]) -> str:
@@ -420,14 +470,15 @@ def advisories(vulns: list[Any]) -> list[dict[str, Any]]:
         item = groups[0] if groups else None
         if item is None:
             item = {"id": str(vuln.get("id"))[:_ID_CHARS], "summary": _plain_text(str(vuln.get("summary") or ""))[:160],
-                    "severity": "low", "fixed": {}, "malicious": False, "_names": set(), "_order": len(merged),
-                    "_joined": False}
+                    "severity": "low", "fixed": {}, "malicious": False, "network": False, "_names": set(),
+                    "_order": len(merged), "_joined": False}
             merged.append(item)
         for other in groups[1:]:
             # A record aliasing two groups joins them.
             item["_names"] |= other["_names"]
             item["fixed"].update(other["fixed"])
             item["malicious"] |= other["malicious"]
+            item["network"] |= other["network"]
             item["severity"] = min(item["severity"], other["severity"], key=SEVERITY_ORDER.__getitem__)
             other["_joined"] = True
             for name in other["_names"]:
@@ -435,6 +486,7 @@ def advisories(vulns: list[Any]) -> list[dict[str, Any]]:
         item["_names"] |= names
         item["fixed"].update(dict.fromkeys(_fixed(vuln)))
         item["malicious"] |= malicious(vuln)
+        item["network"] |= network_reachable(vuln)
         item["severity"] = min(item["severity"], _severity(vuln), key=SEVERITY_ORDER.__getitem__)
         for name in names:
             owner[name] = item
@@ -444,27 +496,79 @@ def advisories(vulns: list[Any]) -> list[dict[str, Any]]:
     return out
 
 
-def _osv_answer(raw: bytes) -> list[dict[str, Any]]:
-    """The advisories in one OSV answer; runs in the executor."""
+def _json(raw: bytes) -> Any:
     try:
-        answer = json.loads(raw) if raw.strip() else {}
+        return json.loads(raw) if raw.strip() else {}
     except (ValueError, RecursionError) as err:
         raise OutsideError("OSV answered something that is not JSON") from err
-    vulns = answer.get("vulns") if isinstance(answer, dict) else None
+
+
+def _batch_ids(raw: bytes, count: int) -> list[list[str]]:
+    """The record ids one querybatch answer gives each query, in order; runs in the executor."""
+    answer = _json(raw)
+    results = answer.get("results") if isinstance(answer, dict) else None
+    if not isinstance(results, list) or len(results) != count:
+        raise OutsideError("OSV answered a batch of an unknown shape")
+    out: list[list[str]] = []
+    for result in results:
+        vulns = result.get("vulns") if isinstance(result, dict) else None
+        ids = [str(item.get("id")) for item in vulns if isinstance(item, dict)] if isinstance(vulns, list) else []
+        if not all(_RECORD_ID.fullmatch(ident) for ident in ids):
+            raise OutsideError("OSV answered a record id of an unknown shape")
+        out.append(ids[:MAX_ADVISORY_RECORDS])
+    return out
+
+
+def _record(raw: bytes) -> dict[str, Any]:
+    record = _json(raw)
+    if not isinstance(record, dict):
+        raise OutsideError("OSV answered a record of an unknown shape")
+    return record
+
+
+async def _osv_many(hass: HomeAssistant, packages: list[Package]) -> dict[str, list[dict[str, Any]] | None]:
+    """Advisories per package name, None for one OSV could not answer for: one batch query for the
+    record ids, then each distinct record once. A failed batch leaves every package unanswered."""
+    if not packages:
+        return {}
+    body = {"queries": [{"package": {"name": package.name, "ecosystem": "PyPI"}, "version": package.version}
+                        for package in packages]}
     try:
-        return advisories(vulns if isinstance(vulns, list) else [])
-    except (TypeError, ValueError, AttributeError) as err:
-        raise OutsideError("OSV answered records of an unknown shape") from err
+        raw = await fetch(hass, f"https://{OSV_HOST}/v1/querybatch", max_bytes=OSV_MAX_BYTES, body=body)
+        ids_per = await hass.async_add_executor_job(_batch_ids, raw, len(packages))
+    except OutsideError:
+        _LOGGER.debug("OSV could not answer the batch", exc_info=True)
+        return {package.name: None for package in packages}
+    limit = asyncio.Semaphore(OSV_PARALLEL)
+    records: dict[str, dict[str, Any] | None] = {}
+
+    async def read(ident: str) -> None:
+        async with limit:
+            try:
+                raw = await fetch(hass, f"https://{OSV_HOST}/v1/vulns/{ident}", max_bytes=OSV_MAX_BYTES)
+                records[ident] = await hass.async_add_executor_job(_record, raw)
+            except OutsideError:
+                _LOGGER.debug("OSV could not answer for record %s", ident, exc_info=True)
+                records[ident] = None
+
+    await asyncio.gather(*(read(ident) for ident in sorted({ident for ids in ids_per for ident in ids})))
+    out: dict[str, list[dict[str, Any]] | None] = {}
+    for package, ids in zip(packages, ids_per, strict=True):
+        found = [records.get(ident) for ident in ids]
+        if any(record is None for record in found):
+            out[package.name] = None
+            continue
+        try:
+            out[package.name] = await hass.async_add_executor_job(advisories, found)
+        except (TypeError, ValueError, AttributeError):
+            out[package.name] = None
+    return out
 
 
-async def _osv(hass: HomeAssistant, package: Package) -> list[dict[str, Any]]:
-    raw = await fetch(hass, f"https://{OSV_HOST}/v1/query", max_bytes=OSV_MAX_BYTES,
-                      body={"package": {"name": package.name, "ecosystem": "PyPI"}, "version": package.version})
-    return await hass.async_add_executor_job(_osv_answer, raw)
-
-
-async def vulnerable_packages(ctx: ScanContext) -> list[Finding]:
-    """Known vulnerabilities in the packages custom integrations require, one finding per package."""
+async def vulnerable_packages(ctx: ScanContext, outside: bool = True) -> list[Finding]:
+    """Known vulnerabilities in the packages custom integrations require or pull in, one finding per
+    package. Short of malware, High needs the home reachable from outside (``outside``) and an
+    advisory an attacker can reach over the network; else it is Medium."""
     hass = ctx.hass
     custom = await async_get_custom_components(hass)
     requirements = {str(integration.name or domain): list(integration.requirements or [])
@@ -474,18 +578,10 @@ async def vulnerable_packages(ctx: ScanContext) -> list[Finding]:
     # Packages past the cap are not asked about, and say so.
     cover.not_checked += max(len(packages) - MAX_PACKAGES, 0)
     packages = packages[:MAX_PACKAGES]
-    limit = asyncio.Semaphore(OSV_PARALLEL)
-
-    async def check(package: Package) -> tuple[Package, list[dict[str, Any]] | None]:
-        async with limit:
-            try:
-                return package, await _osv(hass, package)
-            except OutsideError:
-                _LOGGER.debug("OSV could not answer for %s", package.name, exc_info=True)
-                return package, None
-
+    answers = await _osv_many(hass, packages)
     findings = []
-    for package, found in await asyncio.gather(*(check(package) for package in packages)):
+    for package in packages:
+        found = answers.get(package.name)
         if found is None:
             cover.not_checked += 1
             continue
@@ -496,11 +592,19 @@ async def vulnerable_packages(ctx: ScanContext) -> list[Finding]:
         # Malware already ran: a later version undoes nothing, so it is removed and the home's
         # credentials changed. A fixed version is still named, as the record gives it.
         malware = found[0]["malicious"]
+        severity = found[0]["severity"]
+        exposure: dict[str, str] = {}
+        if not malware and severity == "high":
+            reachable = any(item["network"] for item in found if item["severity"] == "high")
+            if not outside or not reachable:
+                severity = "medium"
+                exposure = {"exposure": "home_only" if not outside else "local_attack"}
         findings.append(Finding(
-            OUTSIDE, "package_malicious" if malware else "package_vulnerable", found[0]["severity"], "package",
+            OUTSIDE, "package_malicious" if malware else "package_vulnerable", severity, "package",
             package.name, f"{package.name} {package.version}", params={"count": len(found)},
             evidence={"integrations": sorted(set(package.integrations)),
+                      **({"required_by": sorted(package.via)} if package.via else {}),
                       "advisories": [f"{item['id']}: {item['summary']}" for item in found[:_ADVISORIES_SHOWN]],
-                      **({"fixed_in": fixed[-1]} if fixed and not malware else {})},
+                      **({"fixed_in": fixed[-1]} if fixed and not malware else {}), **exposure},
             manual="remove_malicious_package" if malware else "update_custom_integration"))
     return findings

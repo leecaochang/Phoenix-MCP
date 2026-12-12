@@ -1637,7 +1637,8 @@ async def outside(ctx: ScanContext) -> list[Finding]:
     """Known vulnerabilities in custom integrations' packages, asked of OSV, and custom integrations
     installed by hand that the HACS removed list names; Core release posts are read by the update
     review while this section is on."""
-    return [*await outside_lookups.vulnerable_packages(ctx), *await notice_checks.removed_integrations(ctx)]
+    return [*await outside_lookups.vulnerable_packages(ctx, security.reachable_from_outside(ctx.hass)),
+            *await notice_checks.removed_integrations(ctx)]
 
 
 async def notices(ctx: ScanContext) -> list[Finding]:
