@@ -4258,6 +4258,7 @@
       "manualConfirmCriticalRemoval": "它已被解除安裝。檢查曾使用它的內容是否需要處理，然後在 Home Assistant 中確認該修復項。",
       "manualReadAlert": "在修復項中閱讀該警報，並依其說明操作。",
       "manualRemoveCustomIntegration": "將它從 custom_components 資料夾中移除，並換成仍在維護的替代品。",
+      "manualRemoveUnusedIntegration": "如果不再需要，請從 Marketplace 或 HACS 解除安裝它，或從 custom_components 中刪除它的資料夾。",
       "evidenceRemovalRecord": "移除記錄",
       "evidenceAlert": "警報",
       "coverageNoApps": "（此安裝中沒有應用程式）",
@@ -4416,6 +4417,7 @@
       "whyExposurePlainHttp": "沒有加密時，密碼和存取權杖會以明文形式在網際網路上傳輸。",
       "whyExposureWwwFiles": "Home Assistant 會在 /local/ 提供 www 資料夾中的所有內容，不要求任何人登入。這樣儀表板就能用一般連結載入卡片和圖片，但任何能連到 Home Assistant 的人也都能下載這些檔案。",
       "whyExposureWwwUnused": "自動化和整合經常把檔案存在 www 資料夾中，例如攝影機快照。任何能連到 Home Assistant、並且知道或猜到檔案名稱的人都能下載這些檔案。",
+      "whyExposureWwwNotShown": "這些檔案由整合、實體或自動化使用，但沒有儀表板使用。攝影機快照是常見的例子。任何能連到 Home Assistant 並知道或猜到檔名的人都可以下載它們。",
       "whySecretInFiles": "設定檔經常被分享、貼到論壇或加入 Git。存放在 secrets.yaml 中的值，在您分享其他檔案時會留在原處。",
       "whyProtectionMode": "保護模式會阻止應用程式取得完全硬體存取、Docker API 或主機處理程序的存取權，即使應用程式要求這些權限也一樣。有些應用程式會要求您停用保護模式，才能使用需要這些權限的功能。",
       "whyAppOpenPort": "此應用程式執行自己的網頁或網路服務。Home Assistant 的登入和封鎖不涵蓋它，所以它需要自己的密碼。",
@@ -4431,6 +4433,12 @@
         "other": "包含 {count} 個 Home Assistant 中沒有任何地方連結、且任何人不需登入即可下載的檔案"
       },
       "problemExposureWwwUnusedGroup": "包含 Home Assistant 中沒有任何地方連結、且任何人不需登入即可下載的檔案",
+      "problemExposureWwwNotShown": {
+        "one": "包含 {count} 個由整合或自動化使用、任何人無需登入即可下載的檔案",
+        "other": "包含 {count} 個由整合或自動化使用、任何人無需登入即可下載的檔案"
+      },
+      "problemExposureWwwNotShownGroup": "包含由整合或自動化使用、任何人無需登入即可下載的檔案",
+      "manualMoveUsedWwwFiles": "確認該整合或自動化能否把這些檔案存放在別處。如果這些檔案公開也無妨，請忽略此發現。",
       "manualMoveUnusedWwwFiles": "找出是哪個自動化或整合在寫入此資料夾，以及它能否將檔案存放在別處。如果這些檔案公開也無妨，請忽略此發現。",
       "durationMinutes": {
         "one": "{count} 分鐘",
@@ -4586,6 +4594,7 @@
       "problemIntegrationRequirementUrl": "從套件索引之外安裝套件",
       "problemIntegrationUnused": "已安裝，但沒有任何地方設定它",
       "problemBlueprintUnused": "沒有自動化或腳本使用它",
+      "problemBlueprintExampleUnused": "Home Assistant 內建的範例，沒有自動化或腳本使用它",
       "whyIntegrationOpenView": "任何能存取 Home Assistant 的人都無需登入即可開啟這些位址，而對其他網站開放的位址可以從您造訪的任何網頁呼叫。有些整合會檢查自己的金鑰；請確認這個整合的做法。",
       "whyPhoenixOpenView": "Phoenix 提供這些網址，讓 AI 應用程式可以連線。每個網址都需要 Phoenix 存取金鑰、需要您核准 OAuth 登入，或只說明如何連線。如果存取金鑰或 OAuth 權杖外洩，持有者在任何能存取 Home Assistant 的地方都能在該金鑰的權限範圍內使用它。",
       "whyIntegrationOpenWebhook": "網際網路上任何知道 Webhook ID 的人都可以無需登入呼叫它。這類呼叫能做什麼由整合決定。",

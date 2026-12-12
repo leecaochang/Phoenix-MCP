@@ -105,6 +105,9 @@ class WwwFiles:
     # Files that are not code and that nothing links to, by top-level folder (WWW_ROOT for files
     # straight in www). Empty when the caller did not ask.
     unused: dict[str, UnusedFiles] = field(default_factory=dict)
+    # Files that are not code and that something links to, but no dashboard or theme: what an
+    # integration, entity or automation reads, such as a camera's snapshot. By folder, as ``unused``.
+    not_shown: dict[str, UnusedFiles] = field(default_factory=dict)
 
 
 @dataclass
@@ -226,12 +229,14 @@ def _www_sensitive(path: str, name: str) -> bool | None:
     return bool(spots.keys or spots.urls)
 
 
-def scan_www(config_dir: str, links: str | None = None, folders_in_use: Collection[str] = ()) -> WwwFiles:
+def scan_www(config_dir: str, links: str | None = None, folders_in_use: Collection[str] = (),
+             shown: str | None = None) -> WwwFiles:
     """Files under the www folder that Home Assistant serves to anyone at /local/.
 
     With ``links``, every text that dashboards, themes, states, automations, scripts and config
     entries hold that mentions /local/, joined, it also groups the files that nothing links to by
-    their top-level folder. A folder that holds code is a card or theme and is left out whole, as
+    their top-level folder. With ``shown``, the texts of dashboards and themes alone, it groups the
+    files the other texts link to but no dashboard or theme shows. A folder that holds code is a card or theme and is left out whole, as
     are ``folders_in_use``, where a template builds the file name. A file already reported as
     sensitive is not listed again.
     """
@@ -273,9 +278,14 @@ def scan_www(config_dir: str, links: str | None = None, folders_in_use: Collecti
                 if not top:
                     coded.add(folder)
                     found.unused.pop(folder, None)
+                    found.not_shown.pop(folder, None)
                 continue
-            if not sensitive and address not in links:
+            if sensitive:
+                continue
+            if address not in links:
                 found.unused.setdefault(folder, UnusedFiles()).add(address)
+            elif shown is not None and address not in shown:
+                found.not_shown.setdefault(folder, UnusedFiles()).add(address)
     return found
 
 

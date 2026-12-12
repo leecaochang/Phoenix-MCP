@@ -105,6 +105,15 @@ describe("a count of days", () => {
     expect(problemText({ problem: "device_offline", params: { hours: 72 } })).toBe("Offline for three days");
   });
 
+  it("names an example blueprint as one, and counts files only an integration uses", () => {
+    primeTranslations(en.panel, "en");
+    expect(problemText({ problem: "blueprint_unused", params: { example: true, unchanged_days: 40 } }))
+      .toBe("An example that came with Home Assistant, and no automation or script uses it");
+    expect(problemText({ problem: "blueprint_unused", params: { unchanged_days: 40 } })).toBe("No automation or script uses it");
+    expect(problemText({ problem: "exposure_www_not_shown", params: { file_count: 3 } }))
+      .toBe("Holds three files that an integration or automation uses and that anyone can download without signing in");
+  });
+
   it("leaves out an age the registry never recorded", () => {
     primeTranslations(en.panel, "en");
     expect(problemText({ problem: "automation_never_triggered", params: {} })).toBe("Never triggered since it was created");

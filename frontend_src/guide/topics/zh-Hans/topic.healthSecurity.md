@@ -30,6 +30,8 @@ Webhook 发现会显示 Webhook ID，机密发现会按原样显示每一行。�
 
 它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容链接到的文件，例如自动化保存的摄像头快照，每个文件夹一项发现。
 
+它还会报告由集成、实体或自动化使用、但没有仪表板显示的 `www` 文件，例如摄像头加载的静态图像。这些文件正在使用，但任何人仍然可以下载它们，因此每个文件夹一项{{label:health.severityLow}}发现。
+
 如果整台机器重新启动过（例如停电后），“{{label:health.sectionAccess}}”中该次重启的条目会显示“{{label:health.runHostRestarted}}”。
 
 Home Assistant 2026.12 及更高版本会记录长期访问令牌的每次使用。在更早的版本中，Phoenix 无法判断令牌是否未使用或曾从家庭网络外使用。它将这些令牌计为{{label:health.coverageNotCheckedLabel}}。

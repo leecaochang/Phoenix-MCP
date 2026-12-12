@@ -4258,6 +4258,7 @@
       "manualConfirmCriticalRemoval": "Den er allerede afinstalleret. Tjek, om noget, der brugte den, kræver din opmærksomhed, og bekræft derefter reparationen i Home Assistant.",
       "manualReadAlert": "Læs advarslen under Reparationer, og gør det, den siger.",
       "manualRemoveCustomIntegration": "Fjern den fra mappen custom_components, og erstat den med en, der stadig vedligeholdes.",
+      "manualRemoveUnusedIntegration": "Hvis du ikke længere har brug for den, så afinstaller den fra Marketplace eller HACS, eller fjern dens mappe fra custom_components.",
       "evidenceRemovalRecord": "Registrering af fjernelse",
       "evidenceAlert": "Advarsel",
       "coverageNoApps": "(ingen apps på denne installation)",
@@ -4416,6 +4417,7 @@
       "whyExposurePlainHttp": "Uden kryptering sendes adgangskoder og adgangstokens over internettet som almindelig tekst.",
       "whyExposureWwwFiles": "Home Assistant leverer alt i www-mappen på /local/ uden at bede nogen om at logge ind. Det gør, at betjeningspaneler kan indlæse kort og billeder med et almindeligt link, men alle, der kan nå Home Assistant, kan også hente filerne.",
       "whyExposureWwwUnused": "Automatiseringer og integrationer gemmer ofte filer i www-mappen, for eksempel snapshots fra kameraer. Alle, der kan nå Home Assistant og kender eller gætter navnet på en fil, kan hente den.",
+      "whyExposureWwwNotShown": "En integration, en enhed eller en automatisering bruger disse filer, men intet dashboard gør. Kamerabilleder er et almindeligt eksempel. Alle, der kan nå Home Assistant og kender eller gætter et filnavn, kan downloade dem.",
       "whySecretInFiles": "Mange deler konfigurationsfiler, indsætter dem i fora eller lægger dem i Git. Værdier, du gemmer i secrets.yaml, bliver tilbage, når du deler de andre filer.",
       "whyProtectionMode": "Beskyttelsestilstand forhindrer en app i at få fuld adgang til hardware, Docker-API eller adgang til værtens processer, selv når appen beder om det. Nogle apps beder dig slå den fra for funktioner, der kræver den adgang.",
       "whyAppOpenPort": "Appen kører sin egen web- eller netværkstjeneste. Home Assistants login og udelukkelser dækker den ikke, så den har brug for sin egen adgangskode.",
@@ -4431,6 +4433,12 @@
         "other": "Indeholder {count} filer, som intet i Home Assistant linker til, og som alle kan hente uden at logge ind"
       },
       "problemExposureWwwUnusedGroup": "Indeholder filer, som intet i Home Assistant linker til, og som alle kan hente uden at logge ind",
+      "problemExposureWwwNotShown": {
+        "one": "Indeholder {count} fil, som en integration eller automatisering bruger, og som alle kan downloade uden at logge ind",
+        "other": "Indeholder {count} filer, som en integration eller automatisering bruger, og som alle kan downloade uden at logge ind"
+      },
+      "problemExposureWwwNotShownGroup": "Indeholder filer, som en integration eller automatisering bruger, og som alle kan downloade uden at logge ind",
+      "manualMoveUsedWwwFiles": "Find ud af, om integrationen eller automatiseringen kan gemme filerne et andet sted. Hvis filerne gerne må være offentlige, så ignorer dette fund.",
       "manualMoveUnusedWwwFiles": "Find ud af, hvilken automatisering eller integration der skriver til denne mappe, og om den kan gemme sine filer et andet sted. Hvis filerne godt må være offentlige, kan du ignorere dette fund.",
       "durationMinutes": {
         "one": "{count} minut",
@@ -4586,6 +4594,7 @@
       "problemIntegrationRequirementUrl": "Installerer en pakke uden for pakkeindekset",
       "problemIntegrationUnused": "Installeret, men intet sætter den op",
       "problemBlueprintUnused": "Ingen automatisering eller script bruger den",
+      "problemBlueprintExampleUnused": "Et eksempel, der fulgte med Home Assistant, og ingen automatisering eller script bruger det",
       "whyIntegrationOpenView": "Alle, der kan nå Home Assistant, kan åbne disse adresser uden at logge ind, og adresser, der er åbne for andre websteder, kan kaldes fra enhver webside, du besøger. Nogle integrationer tjekker deres egen nøgle; tjek, hvad denne gør.",
       "whyPhoenixOpenView": "Phoenix leverer disse webadresser, så AI-apps kan forbinde sig. Hver af dem kræver en Phoenix-adgangsnøgle, kræver din godkendelse af et OAuth-login eller viser kun, hvordan man forbinder. Hvis en adgangsnøgle eller et OAuth-token lækker, kan den, der har den, bruge den fra alle steder, der kan nå Home Assistant, inden for nøglens tilladelser.",
       "whyIntegrationOpenWebhook": "Alle på internettet, der kender en webhooks id, kan kalde den uden login. Integrationen bestemmer, hvad et sådant kald kan gøre.",

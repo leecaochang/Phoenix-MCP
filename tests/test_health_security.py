@@ -791,6 +791,12 @@ def test_the_www_folder_scan_groups_files_nothing_links_to_by_folder(tmp_path):
     assert snaps.first[0] == "/local/snapshots/00.jpg"
     # Without links, nothing is judged as unused.
     assert scan_www(str(tmp_path)).unused == {}
+    # With the dashboards' and themes' links apart, a file only something else links to is not shown,
+    # though it is used; a card's folder stays out of both.
+    shown = local_links({"/local/plan%20(1).png"})
+    found = scan_www(str(tmp_path), links, {"icons"}, shown)
+    assert {folder: used.first for folder, used in found.not_shown.items()} == {"audio": ["/local/audio/doorbell.mp3"]}
+    assert set(found.unused) == {"audio", "snapshots", WWW_ROOT}
 
 
 def test_a_template_built_link_keeps_its_whole_folder_in_use():
@@ -814,21 +820,25 @@ async def test_unused_www_files_come_from_what_dashboards_and_states_link_to(has
     for name in ("audio/chime.mp3", "audio/cover.png", "snapshots/porch.jpg"):
         (tmp_path / "www" / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / "www" / name).write_text("x")
-    [unused] = await security._www_files(_ctx(hass))
+    unused, not_shown = await security._www_files(_ctx(hass))
     assert (unused.problem, unused.name, unused.severity) == ("exposure_www_unused", "/local/audio/", "low")
+    # The camera's snapshot is used, but only by the camera, never a dashboard: anyone can still download it.
+    assert (not_shown.problem, not_shown.name, not_shown.severity, not_shown.object_id, not_shown.manual) == (
+        "exposure_www_not_shown", "/local/snapshots/", "low", "www-used:snapshots", "move_used_www_files")
+    assert not_shown.params == {"file_count": 1} and not_shown.evidence == {"files": ["/local/snapshots/porch.jpg"]}
     assert unused.params == {"file_count": 1} and unused.evidence == {"files": ["/local/audio/chime.mp3"]}
     assert unused.manual == "move_unused_www_files" and unused.object_id == "www:audio"
     hass.config.external_url = "https://home.example"
-    [outside] = await security._www_files(_ctx(hass))
-    assert outside.severity == "medium"
+    outside, not_shown = await security._www_files(_ctx(hass))
+    assert outside.severity == "medium" and not_shown.severity == "low"
     # More files in the same folder are the same finding, so an ignored one stays ignored.
     (tmp_path / "www" / "audio" / "red_alert.mp3").write_text("x")
-    [more] = await security._www_files(_ctx(hass))
+    more, _not_shown = await security._www_files(_ctx(hass))
     assert more.params == {"file_count": 2} and more.seal().fingerprint == outside.seal().fingerprint
     # Another health scanner being installed changes nothing: Phoenix reports from the files themselves.
     hass.config.components.add("spook")
     try:
-        assert [item.problem for item in await security._www_files(_ctx(hass))] == ["exposure_www_unused"]
+        assert [item.problem for item in await security._www_files(_ctx(hass))] == ["exposure_www_unused", "exposure_www_not_shown"]
     finally:
         hass.config.components.remove("spook")
 

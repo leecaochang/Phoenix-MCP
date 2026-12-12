@@ -4339,6 +4339,7 @@
       "manualConfirmCriticalRemoval": "Ze is al verwijderd. Controleer of iets dat haar gebruikte je aandacht nodig heeft en bevestig daarna de reparatie in Home Assistant.",
       "manualReadAlert": "Lees de waarschuwing bij Reparaties en doe wat er staat.",
       "manualRemoveCustomIntegration": "Verwijder haar uit de map custom_components en vervang haar door een die nog onderhouden wordt.",
+      "manualRemoveUnusedIntegration": "Als je hem niet meer nodig hebt, verwijder hem dan via de Marketplace of HACS, of verwijder zijn map uit custom_components.",
       "evidenceRemovalRecord": "Verslag van de verwijdering",
       "evidenceAlert": "Waarschuwing",
       "coverageNoApps": "(geen apps op deze installatie)",
@@ -4497,6 +4498,7 @@
       "whyExposurePlainHttp": "Zonder versleuteling gaan wachtwoorden en toegangstokens als leesbare tekst over internet.",
       "whyExposureWwwFiles": "Home Assistant biedt alles in de www-map aan op /local/ zonder dat iemand zich hoeft aan te melden. Zo kunnen dashboards kaarten en afbeeldingen laden met een gewone link, maar iedereen die Home Assistant kan bereiken, kan de bestanden ook downloaden.",
       "whyExposureWwwUnused": "Automatiseringen en integraties slaan vaak bestanden op in de www-map, zoals camerasnapshots. Iedereen die Home Assistant kan bereiken en de naam van een bestand kent of raadt, kan het downloaden.",
+      "whyExposureWwwNotShown": "Een integratie, een entiteit of een automatisering gebruikt deze bestanden, maar geen dashboard. Camerasnapshots zijn een veelvoorkomend voorbeeld. Iedereen die Home Assistant kan bereiken en een bestandsnaam kent of raadt, kan ze downloaden.",
       "whySecretInFiles": "Mensen delen configuratiebestanden vaak, plakken ze in forums of voegen ze aan Git toe. Waarden die je in secrets.yaml bewaart, blijven achter als je de andere bestanden deelt.",
       "whyProtectionMode": "Beschermingsmodus voorkomt dat een app volledige hardwaretoegang, de Docker-API of toegang tot de processen van de host krijgt, ook als de app erom vraagt. Sommige apps vragen je de modus uit te zetten voor functies die die toegang nodig hebben.",
       "whyAppOpenPort": "De app draait een eigen web- of netwerkdienst. De aanmelding en blokkeringen van Home Assistant gelden daar niet voor, dus de dienst heeft een eigen wachtwoord nodig.",
@@ -4512,6 +4514,12 @@
         "other": "Bevat {count} bestanden waar niets in Home Assistant naar linkt en die iedereen zonder aanmelden kan downloaden"
       },
       "problemExposureWwwUnusedGroup": "Bevat bestanden waar niets in Home Assistant naar linkt en die iedereen zonder aanmelden kan downloaden",
+      "problemExposureWwwNotShown": {
+        "one": "Bevat {count} bestand dat een integratie of automatisering gebruikt en dat iedereen zonder inloggen kan downloaden",
+        "other": "Bevat {count} bestanden die een integratie of automatisering gebruikt en die iedereen zonder inloggen kan downloaden"
+      },
+      "problemExposureWwwNotShownGroup": "Bevat bestanden die een integratie of automatisering gebruikt en die iedereen zonder inloggen kan downloaden",
+      "manualMoveUsedWwwFiles": "Zoek uit of de integratie of automatisering deze bestanden ergens anders kan opslaan. Als de bestanden openbaar mogen zijn, negeer deze bevinding dan.",
       "manualMoveUnusedWwwFiles": "Zoek uit welke automatisering of integratie naar deze map schrijft, en of die de bestanden ergens anders kan bewaren. Als de bestanden openbaar mogen zijn, negeer deze bevinding dan.",
       "durationMinutes": {
         "one": "{count} minuut",
@@ -4667,6 +4675,7 @@
       "problemIntegrationRequirementUrl": "Installeert een pakket van buiten de pakketindex",
       "problemIntegrationUnused": "Geïnstalleerd, maar niets stelt hem in",
       "problemBlueprintUnused": "Geen automatisering of script gebruikt het",
+      "problemBlueprintExampleUnused": "Een voorbeeld dat met Home Assistant meekwam, en geen automatisering of script gebruikt het",
       "whyIntegrationOpenView": "Iedereen die Home Assistant kan bereiken, kan deze adressen openen zonder aan te melden, en adressen die open staan voor andere sites kunnen worden aangeroepen vanaf elke webpagina die je bezoekt. Sommige integraties controleren een eigen sleutel; controleer wat deze doet.",
       "whyPhoenixOpenView": "Phoenix biedt deze webadressen aan zodat AI-apps kunnen verbinden. Elk adres vraagt een Phoenix-toegangssleutel, vraagt jouw goedkeuring van een OAuth-aanmelding of toont alleen hoe je verbindt. Als een toegangssleutel of OAuth-token uitlekt, kan wie die heeft hem overal vandaan gebruiken waar Home Assistant bereikbaar is, binnen de rechten van de sleutel.",
       "whyIntegrationOpenWebhook": "Iedereen op internet die de ID van een webhook kent, kan die aanroepen zonder aan te melden. De integratie bepaalt wat zo'n aanroep kan doen.",

@@ -4258,6 +4258,7 @@
       "manualConfirmCriticalRemoval": "Sen asennus on jo poistettu. Tarkista, tarvitseeko jokin sitä käyttänyt huomiotasi, ja vahvista sitten korjaus Home Assistantissa.",
       "manualReadAlert": "Lue varoitus Korjauksista ja toimi sen mukaan.",
       "manualRemoveCustomIntegration": "Poista se custom_components-kansiosta ja korvaa se sellaisella, jota yhä ylläpidetään.",
+      "manualRemoveUnusedIntegration": "Jos et enää tarvitse sitä, poista se Marketplacesta tai HACSista tai poista sen kansio custom_components-kansiosta.",
       "evidenceRemovalRecord": "Poistotieto",
       "evidenceAlert": "Varoitus",
       "coverageNoApps": "(ei sovelluksia tässä asennuksessa)",
@@ -4416,6 +4417,7 @@
       "whyExposurePlainHttp": "Ilman salausta salasanat ja käyttötunnukset kulkevat internetin yli selväkielisinä.",
       "whyExposureWwwFiles": "Home Assistant jakaa kaiken www-kansion sisällön osoitteessa /local/ pyytämättä ketään kirjautumaan. Näin kojelaudat voivat ladata kortteja ja kuvia tavallisella linkillä, mutta myös kuka tahansa, joka tavoittaa Home Assistantin, voi ladata tiedostot.",
       "whyExposureWwwUnused": "Automaatiot ja integraatiot tallentavat usein tiedostoja www-kansioon, esimerkiksi kameroiden tilannekuvia. Kuka tahansa, joka tavoittaa Home Assistantin ja tietää tai arvaa tiedoston nimen, voi ladata sen.",
+      "whyExposureWwwNotShown": "Integraatio, entiteetti tai automaatio käyttää näitä tiedostoja, mutta mikään kojelauta ei. Kameran tilannekuvat ovat tavallinen esimerkki. Kuka tahansa, joka tavoittaa Home Assistantin ja tietää tai arvaa tiedoston nimen, voi ladata ne.",
       "whySecretInFiles": "Konfiguraatiotiedostoja jaetaan usein, liitetään foorumeille tai lisätään Gitiin. Arvot, jotka säilytät secrets.yaml-tiedostossa, jäävät pois, kun jaat muut tiedostot.",
       "whyProtectionMode": "Suojaustila estää sovellusta saamasta täyttä käyttöoikeutta laitteistoon, Docker API:a tai pääsyä isännän prosesseihin, vaikka sovellus pyytäisi niitä. Jotkin sovellukset pyytävät sinua kytkemään sen pois päältä ominaisuuksia varten, jotka tarvitsevat tätä käyttöoikeutta.",
       "whyAppOpenPort": "Sovelluksella on oma web- tai verkkopalvelu. Home Assistantin kirjautuminen ja estot eivät koske sitä, joten se tarvitsee oman salasanan.",
@@ -4431,6 +4433,12 @@
         "other": "Sisältää {count} tiedostoa, joihin mikään Home Assistantissa ei linkitä ja jotka kuka tahansa voi ladata kirjautumatta"
       },
       "problemExposureWwwUnusedGroup": "Sisältää tiedostoja, joihin mikään Home Assistantissa ei linkitä ja jotka kuka tahansa voi ladata kirjautumatta",
+      "problemExposureWwwNotShown": {
+        "one": "Sisältää {count} tiedoston, jota integraatio tai automaatio käyttää ja jonka kuka tahansa voi ladata kirjautumatta",
+        "other": "Sisältää {count} tiedostoa, joita integraatio tai automaatio käyttää ja jotka kuka tahansa voi ladata kirjautumatta"
+      },
+      "problemExposureWwwNotShownGroup": "Sisältää tiedostoja, joita integraatio tai automaatio käyttää ja jotka kuka tahansa voi ladata kirjautumatta",
+      "manualMoveUsedWwwFiles": "Selvitä, voiko integraatio tai automaatio tallentaa nämä tiedostot muualle. Jos tiedostot saavat olla julkisia, ohita tämä havainto.",
       "manualMoveUnusedWwwFiles": "Selvitä, mikä automaatio tai integraatio kirjoittaa tähän kansioon ja voisiko se säilyttää tiedostonsa muualla. Jos tiedostot saavat olla julkisia, voit ohittaa tämän havainnon.",
       "durationMinutes": {
         "one": "{count} minuutin",
@@ -4586,6 +4594,7 @@
       "problemIntegrationRequirementUrl": "Asentaa paketin pakettihakemiston ulkopuolelta",
       "problemIntegrationUnused": "Asennettu, mutta mikään ei ota sitä käyttöön",
       "problemBlueprintUnused": "Mikään automaatio tai skripti ei käytä sitä",
+      "problemBlueprintExampleUnused": "Home Assistantin mukana tullut esimerkki, eikä mikään automaatio tai skripti käytä sitä",
       "whyIntegrationOpenView": "Kuka tahansa, joka tavoittaa Home Assistantin, voi avata nämä osoitteet kirjautumatta, ja muille sivustoille avoimia osoitteita voi kutsua miltä tahansa vierailemaltasi verkkosivulta. Jotkin integraatiot tarkistavat oman avaimensa; tarkista, mitä tämä tekee.",
       "whyPhoenixOpenView": "Phoenix tarjoaa nämä verkko-osoitteet, jotta tekoälysovellukset voivat muodostaa yhteyden. Jokainen vaatii Phoenixin käyttöavaimen, vaatii hyväksyntäsi OAuth-kirjautumiselle tai näyttää vain, miten yhteys muodostetaan. Jos käyttöavain tai OAuth-tunnus vuotaa, sen haltija voi käyttää sitä mistä tahansa, mistä Home Assistant tavoitetaan, avaimen oikeuksien rajoissa.",
       "whyIntegrationOpenWebhook": "Kuka tahansa internetissä, joka tietää webhookin tunnuksen, voi kutsua sitä kirjautumatta. Integraatio päättää, mitä tällainen kutsu voi tehdä.",

@@ -4252,6 +4252,7 @@
       "manualConfirmCriticalRemoval": "È già disinstallata. Controlla se qualcosa che la usava richiede la tua attenzione, poi conferma la riparazione in Home Assistant.",
       "manualReadAlert": "Leggi l'avviso in Riparazioni e fai ciò che dice.",
       "manualRemoveCustomIntegration": "Rimuovila dalla cartella custom_components e sostituiscila con una ancora mantenuta.",
+      "manualRemoveUnusedIntegration": "Se non ti serve più, disinstallala dal Marketplace o da HACS, oppure rimuovi la sua cartella da custom_components.",
       "evidenceRemovalRecord": "Registro della rimozione",
       "evidenceAlert": "Avviso",
       "coverageNoApps": "(nessuna app in questa installazione)",
@@ -4410,6 +4411,7 @@
       "whyExposurePlainHttp": "Senza cifratura, password e token di accesso attraversano internet in chiaro.",
       "whyExposureWwwFiles": "Home Assistant serve tutto il contenuto della cartella www su /local/ senza chiedere a nessuno di accedere. Così le plance possono caricare schede e immagini con un semplice link, ma chiunque possa raggiungere Home Assistant può anche scaricare i file.",
       "whyExposureWwwUnused": "Automazioni e integrazioni spesso salvano file, come le istantanee delle telecamere, nella cartella www. Chiunque possa raggiungere Home Assistant e conosca o indovini il nome di un file può scaricarlo.",
+      "whyExposureWwwNotShown": "Un'integrazione, un'entità o un'automazione usa questi file, ma nessuna dashboard. Le istantanee delle telecamere sono un esempio comune. Chiunque possa raggiungere Home Assistant e conosca o indovini il nome di un file può scaricarli.",
       "whySecretInFiles": "Spesso i file di configurazione vengono condivisi, incollati nei forum o aggiunti a Git. I valori che tieni in secrets.yaml restano esclusi quando condividi gli altri file.",
       "whyProtectionMode": "La modalità di protezione impedisce a un'app di ottenere l'accesso completo all'hardware, l'API Docker o l'accesso ai processi dell'host, anche quando li richiede. Alcune app ti chiedono di disattivarla per funzioni che richiedono quell'accesso.",
       "whyAppOpenPort": "L'app esegue un proprio servizio web o di rete. L'accesso e i blocchi di Home Assistant non lo coprono, quindi gli serve una password propria.",
@@ -4425,6 +4427,12 @@
         "other": "Contiene {count} file a cui nulla in Home Assistant rimanda e che chiunque può scaricare senza accedere"
       },
       "problemExposureWwwUnusedGroup": "Contiene file a cui nulla in Home Assistant rimanda e che chiunque può scaricare senza accedere",
+      "problemExposureWwwNotShown": {
+        "one": "Contiene {count} file che un'integrazione o un'automazione usa e che chiunque può scaricare senza accedere",
+        "other": "Contiene {count} file che un'integrazione o un'automazione usa e che chiunque può scaricare senza accedere"
+      },
+      "problemExposureWwwNotShownGroup": "Contiene file che un'integrazione o un'automazione usa e che chiunque può scaricare senza accedere",
+      "manualMoveUsedWwwFiles": "Verifica se l'integrazione o l'automazione può salvare questi file altrove. Se possono essere pubblici, ignora questo risultato.",
       "manualMoveUnusedWwwFiles": "Scopri quale automazione o integrazione scrive in questa cartella e se può tenere i suoi file altrove. Se i file possono essere pubblici, ignora questo rilevamento.",
       "durationMinutes": {
         "one": "{count} minuto",
@@ -4580,6 +4588,7 @@
       "problemIntegrationRequirementUrl": "Installa un pacchetto dall'esterno dell'indice dei pacchetti",
       "problemIntegrationUnused": "Installata, ma niente la configura",
       "problemBlueprintUnused": "Nessuna automazione o script lo usa",
+      "problemBlueprintExampleUnused": "Un esempio fornito con Home Assistant, e nessuna automazione o script lo usa",
       "whyIntegrationOpenView": "Chiunque possa raggiungere Home Assistant può aprire questi indirizzi senza accedere, e gli indirizzi aperti ad altri siti possono essere chiamati da qualsiasi pagina web che visiti. Alcune integrazioni controllano una propria chiave; verifica cosa fa questa.",
       "whyPhoenixOpenView": "Phoenix serve questi indirizzi web perché le app di IA possano collegarsi. Ognuno richiede una chiave di accesso Phoenix, richiede la tua approvazione di un accesso OAuth o mostra solo come collegarsi. Se una chiave di accesso o un token OAuth trapela, chi lo possiede può usarlo da qualsiasi luogo che raggiunga Home Assistant, entro i permessi della chiave.",
       "whyIntegrationOpenWebhook": "Chiunque su internet conosca l'ID di un webhook può chiamarlo senza accedere. L'integrazione decide cosa può fare una tale chiamata.",

@@ -250,13 +250,26 @@ def _changed_at(path: str) -> float:
     return newest
 
 
+def _bundled(folders: dict[str, str]) -> set[str]:
+    """The domains whose folder is a link into another custom integration's folder: a part that
+    integration installs with itself and puts back at each start, such as an optional helper. Executor only."""
+    real = {domain: os.path.realpath(folder) for domain, folder in folders.items()}
+    return {domain for domain, path in real.items()
+            if any(other != domain and path.startswith(parent + os.sep) for other, parent in real.items())}
+
+
 async def unused_integrations(ctx: ScanContext, custom: dict[str, Any]) -> list[Finding]:
     """Custom integration folders that nothing sets up: no config entry, not loaded, not named in
-    any YAML file, and unchanged for ``UNUSED_DAYS``."""
+    any YAML file, unchanged for ``UNUSED_DAYS``, and not a part another custom integration links in."""
     hass = ctx.hass
     idle = {domain: integration for domain, integration in custom.items()
             if domain not in hass.config.components and not hass.config_entries.async_entries(domain)
             and not ctx.excluded_integration(domain)}
+    if not idle:
+        return []
+    bundled = await hass.async_add_executor_job(
+        _bundled, {domain: str(integration.file_path) for domain, integration in custom.items()})
+    idle = {domain: integration for domain, integration in idle.items() if domain not in bundled}
     if not idle:
         return []
     named = await hass.async_add_executor_job(yaml_mentions, hass.config.config_dir, list(idle))
@@ -273,7 +286,7 @@ async def unused_integrations(ctx: ScanContext, custom: dict[str, Any]) -> list[
             continue
         findings.append(Finding(TIDY, UNUSED_INTEGRATION, "low", "integration", domain,
                                 str(integration.manifest.get("name") or domain),
-                                params={"days": (ctx.now - changed).days}, manual="remove_custom_integration"))
+                                params={"unchanged_days": (ctx.now - changed).days}, manual="remove_unused_integration"))
     return findings
 
 
@@ -283,8 +296,7 @@ def _blueprints(config_dir: str) -> list[tuple[str, str, float]]:
     for domain in ("automation", "script"):
         base = os.path.join(config_dir, "blueprints", domain)
         for root, dirs, files in os.walk(base):
-            dirs[:] = [name for name in dirs if not name.startswith(".")
-                       and not (root == base and name == _CORE_BLUEPRINTS)]
+            dirs[:] = [name for name in dirs if not name.startswith(".")]
             for name in files:
                 if name.endswith((".yaml", ".yml")):
                     path = os.path.join(root, name)
@@ -309,7 +321,7 @@ def _used_blueprints(hass: HomeAssistant) -> tuple[set[tuple[str, str]], bool]:
 
 async def unused_blueprints(ctx: ScanContext) -> list[Finding]:
     """Blueprints no automation or script uses, unchanged for ``UNUSED_DAYS``. Core's own examples
-    are left alone."""
+    are said to be examples."""
     hass = ctx.hass
     files = await hass.async_add_executor_job(_blueprints, hass.config.config_dir)
     if not files:
@@ -325,7 +337,9 @@ async def unused_blueprints(ctx: ScanContext) -> list[Finding]:
         if (domain, path) in used or age < timedelta(days=UNUSED_DAYS):
             continue
         findings.append(Finding(TIDY, UNUSED_BLUEPRINT, "low", "blueprint", f"{domain}/{path}", path,
-                                params={"domain": domain, "days": age.days}, manual="remove_in_ha"))
+                                params={"domain": domain, "unchanged_days": age.days,
+                                        **({"example": True} if path.startswith(f"{_CORE_BLUEPRINTS}/") else {})},
+                                manual="remove_in_ha"))
     return findings
 
 

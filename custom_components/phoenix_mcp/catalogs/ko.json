@@ -4258,6 +4258,7 @@
       "manualConfirmCriticalRemoval": "이미 제거되었습니다. 이것을 사용하던 항목에 조치가 필요한지 확인한 다음 Home Assistant에서 문제 해결 항목을 확인하세요.",
       "manualReadAlert": "문제 해결에서 경고를 읽고 안내에 따르세요.",
       "manualRemoveCustomIntegration": "custom_components 폴더에서 제거하고, 아직 유지 관리되는 것으로 바꾸세요.",
+      "manualRemoveUnusedIntegration": "더 이상 필요하지 않으면 Marketplace 또는 HACS에서 제거하거나 custom_components에서 해당 폴더를 삭제하세요.",
       "evidenceRemovalRecord": "제거 기록",
       "evidenceAlert": "경고",
       "coverageNoApps": "(이 설치에 앱 없음)",
@@ -4416,6 +4417,7 @@
       "whyExposurePlainHttp": "암호화가 없으면 비밀번호와 액세스 토큰이 평문 그대로 인터넷을 지나갑니다.",
       "whyExposureWwwFiles": "Home Assistant는 www 폴더의 모든 것을 아무에게도 로그인을 요구하지 않고 /local/ 주소에서 제공합니다. 그래서 대시보드가 일반 링크로 카드와 사진을 불러올 수 있지만, Home Assistant에 접근할 수 있는 사람은 누구나 그 파일을 내려받을 수도 있습니다.",
       "whyExposureWwwUnused": "자동화와 통합 구성 요소는 카메라 스냅샷 같은 파일을 www 폴더에 저장하는 경우가 많습니다. Home Assistant에 접근할 수 있고 파일 이름을 알거나 추측할 수 있는 사람은 누구나 그 파일을 내려받을 수 있습니다.",
+      "whyExposureWwwNotShown": "통합 구성 요소, 엔티티 또는 자동화가 이 파일들을 사용하지만 대시보드는 사용하지 않습니다. 카메라 스냅샷이 흔한 예입니다. Home Assistant에 접속할 수 있고 파일 이름을 알거나 추측할 수 있는 사람은 누구나 다운로드할 수 있습니다.",
       "whySecretInFiles": "구성 파일은 공유되거나, 포럼에 붙여 넣어지거나, Git에 추가되는 일이 많습니다. secrets.yaml에 보관한 값은 다른 파일을 공유할 때 함께 나가지 않습니다.",
       "whyProtectionMode": "보호 모드는 앱이 요청하더라도 전체 하드웨어 접근 권한, Docker API, 호스트의 프로세스에 대한 접근을 막습니다. 일부 앱은 그런 접근이 필요한 기능을 위해 보호 모드를 끄라고 요청합니다.",
       "whyAppOpenPort": "이 앱은 자체 웹 서비스나 네트워크 서비스를 실행합니다. Home Assistant의 로그인과 차단은 여기에 적용되지 않으므로 자체 비밀번호가 필요합니다.",
@@ -4431,6 +4433,12 @@
         "other": "Home Assistant의 어디에서도 링크하지 않으며 누구나 로그인 없이 내려받을 수 있는 파일 {count}개가 있습니다"
       },
       "problemExposureWwwUnusedGroup": "Home Assistant의 어디에서도 링크하지 않으며 누구나 로그인 없이 내려받을 수 있는 파일이 있습니다",
+      "problemExposureWwwNotShown": {
+        "one": "통합 구성 요소나 자동화가 사용하며 로그인 없이 누구나 다운로드할 수 있는 파일 {count}개가 있습니다",
+        "other": "통합 구성 요소나 자동화가 사용하며 로그인 없이 누구나 다운로드할 수 있는 파일 {count}개가 있습니다"
+      },
+      "problemExposureWwwNotShownGroup": "통합 구성 요소나 자동화가 사용하며 로그인 없이 누구나 다운로드할 수 있는 파일이 있습니다",
+      "manualMoveUsedWwwFiles": "통합 구성 요소나 자동화가 이 파일들을 다른 곳에 저장할 수 있는지 확인하세요. 공개되어도 괜찮다면 이 항목을 무시하세요.",
       "manualMoveUnusedWwwFiles": "어떤 자동화나 통합 구성 요소가 이 폴더에 파일을 쓰는지, 그리고 그 파일을 다른 곳에 보관할 수 있는지 확인하세요. 파일이 공개되어도 괜찮다면 이 발견 항목을 무시하세요.",
       "durationMinutes": {
         "one": "{count}분",
@@ -4586,6 +4594,7 @@
       "problemIntegrationRequirementUrl": "패키지 색인 밖에서 패키지를 설치합니다",
       "problemIntegrationUnused": "설치되어 있지만 설정하는 곳이 없습니다",
       "problemBlueprintUnused": "어떤 자동화나 스크립트도 사용하지 않습니다",
+      "problemBlueprintExampleUnused": "Home Assistant와 함께 제공된 예제이며, 이를 사용하는 자동화나 스크립트가 없습니다",
       "whyIntegrationOpenView": "Home Assistant에 접근할 수 있는 누구나 로그인 없이 이 주소를 열 수 있고, 다른 사이트에 열린 주소는 방문하는 어떤 웹 페이지에서도 호출할 수 있습니다. 자체 키를 확인하는 통합 구성 요소도 있으니 이 통합 구성 요소가 무엇을 하는지 확인하세요.",
       "whyPhoenixOpenView": "Phoenix는 AI 앱이 연결할 수 있도록 이 웹 주소를 제공합니다. 각 주소는 Phoenix 액세스 키가 필요하거나, OAuth 로그인에 대한 승인이 필요하거나, 연결 방법만 보여 줍니다. 액세스 키나 OAuth 토큰이 유출되면 그것을 가진 사람은 Home Assistant에 접근할 수 있는 곳이라면 어디서든 그 키의 권한 안에서 사용할 수 있습니다.",
       "whyIntegrationOpenWebhook": "웹훅 ID를 아는 인터넷의 누구나 로그인 없이 호출할 수 있습니다. 그런 호출로 무엇을 할 수 있는지는 통합 구성 요소가 정합니다.",

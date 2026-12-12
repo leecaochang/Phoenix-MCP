@@ -4252,6 +4252,7 @@
       "manualConfirmCriticalRemoval": "Elle est déjà désinstallée. Vérifiez si quelque chose qui l'utilisait demande votre attention, puis confirmez la correction dans Home Assistant.",
       "manualReadAlert": "Lisez l'alerte dans Corrections et suivez ce qu'elle indique.",
       "manualRemoveCustomIntegration": "Supprimez-la du dossier custom_components et remplacez-la par une autre encore maintenue.",
+      "manualRemoveUnusedIntegration": "Si vous n'en avez plus besoin, désinstallez-la depuis le Marketplace ou HACS, ou supprimez son dossier de custom_components.",
       "evidenceRemovalRecord": "Trace du retrait",
       "evidenceAlert": "Alerte",
       "coverageNoApps": "(aucune application sur cette installation)",
@@ -4410,6 +4411,7 @@
       "whyExposurePlainHttp": "Sans chiffrement, les mots de passe et les jetons d'accès traversent internet en clair.",
       "whyExposureWwwFiles": "Home Assistant sert tout le contenu du dossier www sous /local/ sans demander à quiconque de se connecter. Cela permet aux tableaux de bord de charger des cartes et des images avec un simple lien, mais quiconque peut joindre Home Assistant peut aussi télécharger les fichiers.",
       "whyExposureWwwUnused": "Les automatisations et les intégrations enregistrent souvent des fichiers, comme des instantanés de caméra, dans le dossier www. Quiconque peut joindre Home Assistant et connaît ou devine le nom d'un fichier peut le télécharger.",
+      "whyExposureWwwNotShown": "Une intégration, une entité ou une automatisation utilise ces fichiers, mais aucun tableau de bord. Les instantanés de caméra en sont un exemple courant. Toute personne qui peut joindre Home Assistant et connaît ou devine le nom d'un fichier peut les télécharger.",
       "whySecretInFiles": "On partage souvent les fichiers de configuration, on les colle dans des forums ou on les ajoute à Git. Les valeurs que vous gardez dans secrets.yaml restent à l'écart quand vous partagez les autres fichiers.",
       "whyProtectionMode": "Le mode de protection empêche une application d'obtenir l'accès complet au matériel, l'API Docker ou l'accès aux processus de l'hôte, même quand elle les demande. Certaines applications vous demandent de le désactiver pour des fonctions qui ont besoin de cet accès.",
       "whyAppOpenPort": "L'application fait tourner son propre service web ou réseau. La connexion et les bannissements de Home Assistant ne le couvrent pas, il lui faut donc son propre mot de passe.",
@@ -4425,6 +4427,12 @@
         "other": "Contient {count} fichiers vers lesquels rien dans Home Assistant ne pointe et que n'importe qui peut télécharger sans connexion"
       },
       "problemExposureWwwUnusedGroup": "Contient des fichiers vers lesquels rien dans Home Assistant ne pointe et que n'importe qui peut télécharger sans connexion",
+      "problemExposureWwwNotShown": {
+        "one": "Contient {count} fichier qu'une intégration ou une automatisation utilise et que n'importe qui peut télécharger sans se connecter",
+        "other": "Contient {count} fichiers qu'une intégration ou une automatisation utilise et que n'importe qui peut télécharger sans se connecter"
+      },
+      "problemExposureWwwNotShownGroup": "Contient des fichiers qu'une intégration ou une automatisation utilise et que n'importe qui peut télécharger sans se connecter",
+      "manualMoveUsedWwwFiles": "Vérifiez si l'intégration ou l'automatisation peut enregistrer ces fichiers ailleurs. Si ces fichiers peuvent être publics, ignorez ce constat.",
       "manualMoveUnusedWwwFiles": "Trouvez quelle automatisation ou intégration écrit dans ce dossier, et si elle peut garder ses fichiers ailleurs. Si les fichiers peuvent être publics, ignorez ce constat.",
       "durationMinutes": {
         "one": "{count} minute",
@@ -4580,6 +4588,7 @@
       "problemIntegrationRequirementUrl": "Installe un paquet depuis l'extérieur de l'index des paquets",
       "problemIntegrationUnused": "Installée, mais rien ne la configure",
       "problemBlueprintUnused": "Aucune automatisation ni aucun script ne l'utilise",
+      "problemBlueprintExampleUnused": "Un exemple fourni avec Home Assistant, et aucune automatisation ni aucun script ne l'utilise",
       "whyIntegrationOpenView": "Toute personne qui peut joindre Home Assistant peut ouvrir ces adresses sans se connecter, et les adresses ouvertes aux autres sites peuvent être appelées depuis n'importe quelle page web que vous visitez. Certaines intégrations vérifient leur propre clé ; vérifiez ce que fait celle-ci.",
       "whyPhoenixOpenView": "Phoenix sert ces adresses web pour que les applications d'IA puissent se connecter. Chacune exige une clé d'accès Phoenix, exige votre approbation d'une connexion OAuth ou indique seulement comment se connecter. Si une clé d'accès ou un jeton OAuth fuit, quiconque le détient peut l'utiliser depuis tout endroit qui peut joindre Home Assistant, dans la limite des autorisations de la clé.",
       "whyIntegrationOpenWebhook": "N'importe qui sur internet qui connaît l'ID d'un webhook peut l'appeler sans se connecter. L'intégration décide de ce qu'un tel appel peut faire.",

@@ -30,6 +30,8 @@ Webhook 發現會顯示 Webhook ID，機密發現會原樣顯示每一行。智�
 
 它還會回報 `www` 資料夾中 Home Assistant 裡沒有任何內容連結到的檔案，例如自動化儲存的攝影機快照，每個資料夾一項發現。
 
+它還會回報由整合、實體或自動化使用、但沒有儀表板顯示的 `www` 檔案，例如攝影機載入的靜態影像。這些檔案正在使用，但任何人仍然可以下載它們，因此每個資料夾一項{{label:health.severityLow}}發現。
+
 如果整台機器重新啟動過（例如停電後），{{label:health.sectionAccess}}中該次重新啟動的項目會顯示「{{label:health.runHostRestarted}}」。
 
 Home Assistant 2026.12 及更新版本會記錄永久有效存取權杖的每次使用。在更早的版本中，Phoenix 無法判斷權杖是否未使用或曾從家庭網路外使用。它將這些權杖計為{{label:health.coverageNotCheckedLabel}}。

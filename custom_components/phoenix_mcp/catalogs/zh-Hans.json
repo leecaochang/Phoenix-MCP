@@ -4252,6 +4252,7 @@
       "manualConfirmCriticalRemoval": "它已被卸载。检查曾使用它的内容是否需要处理，然后在 Home Assistant 中确认该修复项。",
       "manualReadAlert": "在修复项中阅读该警报，并按其说明操作。",
       "manualRemoveCustomIntegration": "将它从 custom_components 文件夹中移除，并换成仍在维护的替代品。",
+      "manualRemoveUnusedIntegration": "如果不再需要，请从 Marketplace 或 HACS 卸载它，或从 custom_components 中删除它的文件夹。",
       "evidenceRemovalRecord": "移除记录",
       "evidenceAlert": "警报",
       "coverageNoApps": "（此安装中没有应用）",
@@ -4410,6 +4411,7 @@
       "whyExposurePlainHttp": "没有加密时，密码和访问令牌会以明文形式在互联网上传输。",
       "whyExposureWwwFiles": "Home Assistant 会在 /local/ 提供 www 文件夹中的所有内容，不要求任何人登录。这样仪表盘就可以用普通链接加载卡片和图片，但任何能访问 Home Assistant 的人也都能下载这些文件。",
       "whyExposureWwwUnused": "自动化和集成常常把文件保存在 www 文件夹中，例如摄像头快照。任何能访问 Home Assistant、并且知道或猜到文件名的人都可以下载这些文件。",
+      "whyExposureWwwNotShown": "这些文件由集成、实体或自动化使用，但没有仪表板使用。摄像头快照是常见的例子。任何能访问 Home Assistant 并知道或猜到文件名的人都可以下载它们。",
       "whySecretInFiles": "配置文件经常被分享、粘贴到论坛或添加到 Git。保存在 secrets.yaml 中的值，在您分享其他文件时会留在原处。",
       "whyProtectionMode": "保护模式会阻止应用获得完全硬件访问权限、Docker API 或主机进程的访问权限，即使应用请求这些权限也不行。有些应用会要求您关闭保护模式，以使用需要这些权限的功能。",
       "whyAppOpenPort": "该应用运行着自己的 Web 或网络服务。Home Assistant 的登录和封禁不覆盖它，所以它需要自己的密码。",
@@ -4425,6 +4427,12 @@
         "other": "包含 {count} 个 Home Assistant 中没有任何地方链接、且任何人无需登录即可下载的文件"
       },
       "problemExposureWwwUnusedGroup": "包含 Home Assistant 中没有任何地方链接、且任何人无需登录即可下载的文件",
+      "problemExposureWwwNotShown": {
+        "one": "包含 {count} 个由集成或自动化使用、任何人无需登录即可下载的文件",
+        "other": "包含 {count} 个由集成或自动化使用、任何人无需登录即可下载的文件"
+      },
+      "problemExposureWwwNotShownGroup": "包含由集成或自动化使用、任何人无需登录即可下载的文件",
+      "manualMoveUsedWwwFiles": "确认该集成或自动化能否把这些文件存放在别处。如果这些文件公开也无妨，请忽略此发现。",
       "manualMoveUnusedWwwFiles": "找出是哪个自动化或集成在向此文件夹写入文件，以及它能否把文件保存在别处。如果这些文件公开也没关系，请忽略此发现。",
       "durationMinutes": {
         "one": "{count} 分钟",
@@ -4580,6 +4588,7 @@
       "problemIntegrationRequirementUrl": "从软件包索引之外安装软件包",
       "problemIntegrationUnused": "已安装，但没有任何地方设置它",
       "problemBlueprintUnused": "没有自动化或脚本使用它",
+      "problemBlueprintExampleUnused": "Home Assistant 自带的示例，没有自动化或脚本使用它",
       "whyIntegrationOpenView": "任何能访问 Home Assistant 的人都无需登录即可打开这些地址，而对其他网站开放的地址可以从您访问的任何网页调用。有些集成会检查自己的密钥；请确认这个集成的做法。",
       "whyPhoenixOpenView": "Phoenix 提供这些网址，以便 AI 应用连接。每个网址都需要 Phoenix 访问密钥、需要您批准 OAuth 登录，或者只说明如何连接。如果访问密钥或 OAuth 令牌泄露，持有者在任何能访问 Home Assistant 的地方都能在该密钥的权限范围内使用它。",
       "whyIntegrationOpenWebhook": "互联网上任何知道 Webhook ID 的人都可以无需登录调用它。这类调用能做什么由集成决定。",

@@ -179,8 +179,31 @@ async def test_custom_integrations_nothing_sets_up(hass: HomeAssistant, tmp_path
     custom = {domain: SimpleNamespace(file_path=path, manifest={"name": domain.replace("_", " ").title()})
               for domain, path in folders.items()}
     found = await custom_code.unused_integrations(_ctx(hass), custom)
-    assert [(f.problem, f.object_id, f.manual) for f in found] == [("integration_unused", "old_pump", "remove_custom_integration")]
-    assert found[0].params["days"] >= 40
+    assert [(f.problem, f.object_id, f.manual) for f in found] == [("integration_unused", "old_pump", "remove_unused_integration")]
+    # How long its files have gone unchanged, never read as how long it has been unused.
+    assert found[0].params["unchanged_days"] >= 40 and "days" not in found[0].params
+
+
+async def test_a_part_another_custom_integration_links_in_is_not_reported(hass: HomeAssistant, tmp_path):
+    """An integration can link optional helpers of its own into custom_components and put them back
+    at each start; removing the link would not stay removed, and the helper is part of that integration."""
+    hass.config.config_dir = str(tmp_path)
+    base = tmp_path / "custom_components"
+    helper = base / "ghost" / "integrations" / "ghost_calibration"
+    helper.mkdir(parents=True)
+    (helper / "__init__.py").write_text("")
+    (base / "ghost_calibration").symlink_to(helper)
+    alone = base / "old_pump"
+    alone.mkdir()
+    (alone / "__init__.py").write_text("")
+    for folder in (helper, alone):
+        _age(folder, 40)
+    custom = {"ghost_calibration": SimpleNamespace(file_path=base / "ghost_calibration", manifest={"name": "Calibration"}),
+              "ghost": SimpleNamespace(file_path=base / "ghost", manifest={"name": "Ghost"}),
+              "old_pump": SimpleNamespace(file_path=alone, manifest={"name": "Old Pump"})}
+    hass.config.components.add("ghost")
+    found = await custom_code.unused_integrations(_ctx(hass), custom)
+    assert [f.object_id for f in found] == ["old_pump"]
 
 
 async def test_blueprints_nothing_uses(hass: HomeAssistant, tmp_path):
@@ -194,7 +217,10 @@ async def test_blueprints_nothing_uses(hass: HomeAssistant, tmp_path):
         "- id: a1\n  alias: Use it\n  use_blueprint:\n    path: garden/used.yaml\n    input: {}\n")
     (tmp_path / "configuration.yaml").write_text("automation: !include automations.yaml\n")
     found = await custom_code.unused_blueprints(_ctx(hass))
-    assert [(f.problem, f.object_id, f.name) for f in found] == [("blueprint_unused", "automation/garden/water.yaml", "garden/water.yaml")]
+    # Core's own examples are reported too, said to be examples.
+    assert sorted((f.problem, f.object_id, f.name, f.severity, f.params.get("example")) for f in found) == [
+        ("blueprint_unused", "automation/garden/water.yaml", "garden/water.yaml", "low", None),
+        ("blueprint_unused", "automation/homeassistant/motion_light.yaml", "homeassistant/motion_light.yaml", "low", True)]
 
 
 @pytest.mark.parametrize("flags", [0, 0b10])

@@ -30,6 +30,8 @@ A webhook finding shows the webhook ID, and a secrets finding shows each line as
 
 Phoenix also reports `www` files that nothing in Home Assistant links to, such as camera snapshots saved by an automation. You get one finding per folder.
 
+Phoenix also reports `www` files that an integration, entity, or automation uses but no dashboard shows, such as the still image a camera loads. These files are in use, but anyone can still download them, so you get one {{label:health.severityLow}} finding per folder.
+
 If the whole machine restarted, such as after a power outage, the entry for that restart under {{label:health.sectionAccess}} shows {{label:health.runHostRestarted}}.
 
 Home Assistant 2026.12 and later record each use of a long-lived access token. On earlier versions, Phoenix can't tell whether a token is unused or used from outside your home network. It counts these tokens as {{label:health.coverageNotCheckedLabel}}.

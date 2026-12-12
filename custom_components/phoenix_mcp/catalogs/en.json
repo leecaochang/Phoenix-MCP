@@ -4261,6 +4261,7 @@
       "manualConfirmCriticalRemoval": "It is already uninstalled. Check whether anything that used it needs your attention, then confirm the repair in Home Assistant.",
       "manualReadAlert": "Read the alert in Repairs and do what it says.",
       "manualRemoveCustomIntegration": "Remove it from the custom_components folder, and replace it with one that is still maintained.",
+      "manualRemoveUnusedIntegration": "If you no longer need it, uninstall it from the Marketplace or HACS, or remove its folder from custom_components.",
       "evidenceRemovalRecord": "Removal record",
       "evidenceAlert": "Alert",
       "coverageNoApps": "(no apps on this installation)",
@@ -4389,6 +4390,12 @@
         "other": "Holds {count} files that nothing in Home Assistant links to and that anyone can download without signing in"
       },
       "problemExposureWwwUnusedGroup": "Holds files that nothing in Home Assistant links to and that anyone can download without signing in",
+      "problemExposureWwwNotShown": {
+        "one": "Holds {count} file that an integration or automation uses and that anyone can download without signing in",
+        "other": "Holds {count} files that an integration or automation uses and that anyone can download without signing in"
+      },
+      "problemExposureWwwNotShownGroup": "Holds files that an integration or automation uses and that anyone can download without signing in",
+      "manualMoveUsedWwwFiles": "Find out whether the integration or automation can keep these files somewhere else. If the files are fine to be public, ignore this finding.",
       "manualMoveUnusedWwwFiles": "Find out which automation or integration writes to this folder, and whether it can keep its files somewhere else. If the files are fine to be public, ignore this finding.",
       "whyReferencesBroken": "An entity usually goes missing when its entity ID changes, its device is removed or replaced, or its integration stops providing it. Automations, scripts, and dashboards keep the old entity ID until you update them.",
       "whyReferencesPossiblyBroken": "A custom card's settings can hold text that looks like an entity ID but isn't one. Phoenix can't always tell whether the card really uses a missing entity.",
@@ -4454,6 +4461,7 @@
       "whyExposurePlainHttp": "Without encryption, passwords and access tokens cross the internet in plain text.",
       "whyExposureWwwFiles": "Home Assistant serves everything in the www folder at /local/ without asking anyone to sign in. That lets dashboards load cards and pictures with a plain link, but anyone who can reach Home Assistant can download the files too.",
       "whyExposureWwwUnused": "Automations and integrations often save files, such as camera snapshots, in the www folder. Anyone who can reach Home Assistant and knows or guesses a file's name can download it.",
+      "whyExposureWwwNotShown": "An integration, an entity, or an automation uses these files, but no dashboard does. Camera snapshots are a common example. Anyone who can reach Home Assistant and knows or guesses a file's name can download them.",
       "whySecretInFiles": "People often share configuration files, paste them into forums, or add them to Git. Values you keep in secrets.yaml stay behind when you share the other files.",
       "whyProtectionMode": "Protection mode stops an app from getting full hardware access, the Docker API, or access to the host's processes, even when the app asks for them. Some apps ask you to turn it off for features that need that access.",
       "whyAppOpenPort": "The app runs its own web or network service. Home Assistant's sign-in and bans don't cover it, so it needs its own password.",
@@ -4599,6 +4607,7 @@
       "problemIntegrationRequirementUrl": "Installs a package from outside the package index",
       "problemIntegrationUnused": "Installed, but nothing sets it up",
       "problemBlueprintUnused": "No automation or script uses it",
+      "problemBlueprintExampleUnused": "An example that came with Home Assistant, and no automation or script uses it",
       "whyIntegrationOpenView": "Anyone who can reach Home Assistant can open these addresses without signing in, and addresses open to other sites can be called from any web page you visit. Some integrations check their own key; check what this one does.",
       "whyPhoenixOpenView": "Phoenix serves these web addresses so AI apps can connect. Each one needs a Phoenix access key, needs your approval of an OAuth sign-in, or only shows how to connect. If an access key or OAuth token leaks, whoever has it can use it from anywhere that can reach Home Assistant, within the key's permissions.",
       "whyIntegrationOpenWebhook": "Anyone on the internet who knows a webhook's ID can call it, with no sign-in. The integration decides what such a call can do.",

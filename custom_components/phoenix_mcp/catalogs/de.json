@@ -4252,6 +4252,7 @@
       "manualConfirmCriticalRemoval": "Sie ist bereits deinstalliert. Prüfe, ob etwas, das sie genutzt hat, deine Aufmerksamkeit braucht, und bestätige dann die Reparatur in Home Assistant.",
       "manualReadAlert": "Lies die Warnung unter Reparaturen und folge ihr.",
       "manualRemoveCustomIntegration": "Entferne sie aus dem Ordner custom_components und ersetze sie durch eine, die noch gepflegt wird.",
+      "manualRemoveUnusedIntegration": "Wenn du sie nicht mehr brauchst, deinstalliere sie über den Marketplace oder HACS oder entferne ihren Ordner aus custom_components.",
       "evidenceRemovalRecord": "Eintrag zur Entfernung",
       "evidenceAlert": "Warnung",
       "coverageNoApps": "(keine Apps in dieser Installation)",
@@ -4410,6 +4411,7 @@
       "whyExposurePlainHttp": "Ohne Verschlüsselung gehen Passwörter und Zugriffstoken im Klartext durch das Internet.",
       "whyExposureWwwFiles": "Home Assistant stellt alles im www-Ordner unter /local/ bereit, ohne dass sich jemand anmelden muss. So können Dashboards Karten und Bilder über einen einfachen Link laden, aber jeder, der Home Assistant erreicht, kann die Dateien auch herunterladen.",
       "whyExposureWwwUnused": "Automationen und Integrationen speichern oft Dateien im www-Ordner, etwa Kamera-Schnappschüsse. Wer Home Assistant erreicht und den Namen einer Datei kennt oder errät, kann sie herunterladen.",
+      "whyExposureWwwNotShown": "Eine Integration, eine Entität oder eine Automation verwendet diese Dateien, aber kein Dashboard. Kamerabilder sind ein häufiges Beispiel. Wer Home Assistant erreicht und einen Dateinamen kennt oder errät, kann sie herunterladen.",
       "whySecretInFiles": "Konfigurationsdateien werden oft geteilt, in Foren eingefügt oder zu Git hinzugefügt. Werte, die du in secrets.yaml aufbewahrst, bleiben zurück, wenn du die anderen Dateien teilst.",
       "whyProtectionMode": "Der gesicherte Modus verhindert, dass eine App vollen Hardware-Zugriff, die Docker-API oder Zugriff auf die Prozesse des Hosts bekommt, selbst wenn die App danach fragt. Manche Apps bitten dich, ihn für Funktionen auszuschalten, die diesen Zugriff brauchen.",
       "whyAppOpenPort": "Die App betreibt ihren eigenen Web- oder Netzwerkdienst. Die Anmeldung und die Sperren von Home Assistant gelten dafür nicht, daher braucht er ein eigenes Passwort.",
@@ -4425,6 +4427,12 @@
         "other": "Enthält {count} Dateien, auf die nichts in Home Assistant verlinkt und die jeder ohne Anmeldung herunterladen kann"
       },
       "problemExposureWwwUnusedGroup": "Enthält Dateien, auf die nichts in Home Assistant verlinkt und die jeder ohne Anmeldung herunterladen kann",
+      "problemExposureWwwNotShown": {
+        "one": "Enthält {count} Datei, die eine Integration oder Automation verwendet und die jeder ohne Anmeldung herunterladen kann",
+        "other": "Enthält {count} Dateien, die eine Integration oder Automation verwendet und die jeder ohne Anmeldung herunterladen kann"
+      },
+      "problemExposureWwwNotShownGroup": "Enthält Dateien, die eine Integration oder Automation verwendet und die jeder ohne Anmeldung herunterladen kann",
+      "manualMoveUsedWwwFiles": "Finde heraus, ob die Integration oder Automation diese Dateien woanders ablegen kann. Wenn die Dateien öffentlich sein dürfen, ignoriere diesen Befund.",
       "manualMoveUnusedWwwFiles": "Finde heraus, welche Automation oder Integration in diesen Ordner schreibt und ob sie ihre Dateien woanders ablegen kann. Wenn die Dateien öffentlich sein dürfen, ignoriere diesen Befund.",
       "durationMinutes": {
         "one": "{count} Minute",
@@ -4580,6 +4588,7 @@
       "problemIntegrationRequirementUrl": "Installiert ein Paket von außerhalb des Paketindex",
       "problemIntegrationUnused": "Installiert, aber nichts richtet sie ein",
       "problemBlueprintUnused": "Keine Automation und kein Skript verwendet ihn",
+      "problemBlueprintExampleUnused": "Ein Beispiel, das mit Home Assistant kam, und keine Automation und kein Skript verwendet es",
       "whyIntegrationOpenView": "Jeder, der Home Assistant erreicht, kann diese Adressen ohne Anmeldung öffnen, und für andere Websites offene Adressen lassen sich von jeder Webseite aufrufen, die du besuchst. Manche Integrationen prüfen einen eigenen Schlüssel; prüfe, was diese tut.",
       "whyPhoenixOpenView": "Phoenix stellt diese Webadressen bereit, damit sich KI-Apps verbinden können. Jede braucht einen Phoenix-Zugriffsschlüssel, braucht deine Genehmigung einer OAuth-Anmeldung oder zeigt nur, wie man sich verbindet. Gelangt ein Zugriffsschlüssel oder OAuth-Token nach außen, kann ihn jeder, der ihn hat, von überall nutzen, wo Home Assistant erreichbar ist, im Rahmen der Berechtigungen des Schlüssels.",
       "whyIntegrationOpenWebhook": "Jeder im Internet, der die ID eines Webhooks kennt, kann ihn ohne Anmeldung aufrufen. Die Integration bestimmt, was ein solcher Aufruf bewirken kann.",

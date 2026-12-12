@@ -4252,6 +4252,7 @@
       "manualConfirmCriticalRemoval": "すでにアンインストールされています。それを使っていたものに対応が必要か確認してから、Home Assistant で修復を確定してください。",
       "manualReadAlert": "修復でアラートを読み、その指示に従ってください。",
       "manualRemoveCustomIntegration": "custom_components フォルダーから削除し、今も保守されているものに置き換えてください。",
+      "manualRemoveUnusedIntegration": "不要になった場合は、Marketplace または HACS からアンインストールするか、custom_components からそのフォルダーを削除してください。",
       "evidenceRemovalRecord": "削除の記録",
       "evidenceAlert": "アラート",
       "coverageNoApps": "（このインストールにはアプリなし）",
@@ -4410,6 +4411,7 @@
       "whyExposurePlainHttp": "暗号化がないと、パスワードやアクセストークンが平文のままインターネットを通ります。",
       "whyExposureWwwFiles": "Home Assistant は、www フォルダー内のすべてを、誰にもログインを求めずに /local/ で提供します。そのためダッシュボードは単純なリンクでカードや画像を読み込めますが、Home Assistant にアクセスできる人なら誰でもそのファイルをダウンロードできます。",
       "whyExposureWwwUnused": "オートメーションや統合は、カメラのスナップショットなどのファイルを www フォルダーに保存することがよくあります。Home Assistant にアクセスでき、ファイル名を知っているか推測できる人なら誰でも、そのファイルをダウンロードできます。",
+      "whyExposureWwwNotShown": "これらのファイルは統合、エンティティ、またはオートメーションが使っていますが、ダッシュボードは使っていません。カメラのスナップショットがよくある例です。Home Assistant にアクセスでき、ファイル名を知っているか推測できる人は誰でもダウンロードできます。",
       "whySecretInFiles": "設定ファイルは、共有されたり、フォーラムに貼り付けられたり、Git に追加されたりすることがよくあります。secrets.yaml に保存した値は、他のファイルを共有しても手元に残ります。",
       "whyProtectionMode": "保護モードは、アプリが求めても、ハードウェアへのフルアクセス、Docker API、ホストのプロセスへのアクセスを与えないようにします。そうしたアクセスが必要な機能のために、保護モードをオフにするよう求めるアプリもあります。",
       "whyAppOpenPort": "このアプリは独自の Web サービスやネットワークサービスを実行しています。Home Assistant のログインやアドレスの禁止はそこには及ばないため、独自のパスワードが必要です。",
@@ -4425,6 +4427,12 @@
         "other": "Home Assistant のどこからもリンクされておらず、ログインせずに誰でもダウンロードできるファイルが {count} 個あります"
       },
       "problemExposureWwwUnusedGroup": "Home Assistant のどこからもリンクされておらず、ログインせずに誰でもダウンロードできるファイルがあります",
+      "problemExposureWwwNotShown": {
+        "one": "統合やオートメーションが使っていて、ログインせずに誰でもダウンロードできるファイルが {count} 個あります",
+        "other": "統合やオートメーションが使っていて、ログインせずに誰でもダウンロードできるファイルが {count} 個あります"
+      },
+      "problemExposureWwwNotShownGroup": "統合やオートメーションが使っていて、ログインせずに誰でもダウンロードできるファイルがあります",
+      "manualMoveUsedWwwFiles": "統合やオートメーションがこれらのファイルを別の場所に保存できるか確認してください。公開されても問題ない場合は、この検出結果を無視してください。",
       "manualMoveUnusedWwwFiles": "このフォルダーに書き込んでいるオートメーションや統合を突き止め、ファイルを別の場所に保存できるか確認してください。ファイルが公開されても問題なければ、この検出結果は無視してください。",
       "durationMinutes": {
         "one": "{count} 分",
@@ -4580,6 +4588,7 @@
       "problemIntegrationRequirementUrl": "パッケージインデックス以外からパッケージをインストールしています",
       "problemIntegrationUnused": "インストールされていますが、何も設定していません",
       "problemBlueprintUnused": "どのオートメーションやスクリプトも使っていません",
+      "problemBlueprintExampleUnused": "Home Assistant に付属している例で、どのオートメーションやスクリプトも使っていません",
       "whyIntegrationOpenView": "Home Assistant に到達できる人は誰でもサインインせずにこれらのアドレスを開けます。また、他のサイトに開かれたアドレスは、あなたが訪れた任意の Web ページから呼び出せます。独自のキーを確認する統合もあります。この統合が何をしているか確認してください。",
       "whyPhoenixOpenView": "Phoenix は AI アプリが接続できるようにこれらの Web アドレスを提供しています。どのアドレスも Phoenix のアクセスキーが必要か、OAuth ログインへのあなたの承認が必要か、接続方法を示すだけです。アクセスキーや OAuth トークンが漏れると、それを持つ人は Home Assistant に到達できる場所ならどこからでも、そのキーの権限の範囲で使えます。",
       "whyIntegrationOpenWebhook": "Webhook の ID を知っていれば、インターネット上の誰でもサインインなしで呼び出せます。その呼び出しで何ができるかは統合が決めます。",

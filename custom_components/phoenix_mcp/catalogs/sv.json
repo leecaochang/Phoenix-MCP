@@ -4258,6 +4258,7 @@
       "manualConfirmCriticalRemoval": "Den är redan avinstallerad. Kontrollera om något som använde den behöver din uppmärksamhet och bekräfta sedan lagningen i Home Assistant.",
       "manualReadAlert": "Läs varningen under Lagningar och gör det den säger.",
       "manualRemoveCustomIntegration": "Ta bort den från mappen custom_components och ersätt den med en som fortfarande underhålls.",
+      "manualRemoveUnusedIntegration": "Om du inte längre behöver den kan du avinstallera den från Marketplace eller HACS, eller ta bort dess mapp från custom_components.",
       "evidenceRemovalRecord": "Uppgift om borttagning",
       "evidenceAlert": "Varning",
       "coverageNoApps": "(inga appar i den här installationen)",
@@ -4416,6 +4417,7 @@
       "whyExposurePlainHttp": "Utan kryptering skickas lösenord och åtkomsttokens över internet i klartext.",
       "whyExposureWwwFiles": "Home Assistant delar ut allt i www-mappen på /local/ utan att be någon logga in. Det gör att kontrollpaneler kan läsa in kort och bilder med en vanlig länk, men alla som kan nå Home Assistant kan också ladda ner filerna.",
       "whyExposureWwwUnused": "Automatiseringar och integrationer sparar ofta filer i www-mappen, till exempel ögonblicksbilder från kameror. Den som kan nå Home Assistant och känner till eller gissar en fils namn kan ladda ner den.",
+      "whyExposureWwwNotShown": "En integration, en entitet eller en automatisering använder de här filerna, men ingen instrumentpanel gör det. Kamerabilder är ett vanligt exempel. Alla som når Home Assistant och känner till eller gissar ett filnamn kan ladda ner dem.",
       "whySecretInFiles": "Många delar konfigurationsfiler, klistrar in dem i forum eller lägger dem i Git. Värden som du har i secrets.yaml stannar kvar när du delar de andra filerna.",
       "whyProtectionMode": "Skyddsläget hindrar en app från att få fullständig åtkomst till hårdvara, Docker-API:t eller åtkomst till värdens processer, även när appen ber om det. Vissa appar ber dig stänga av det för funktioner som behöver den åtkomsten.",
       "whyAppOpenPort": "Appen kör en egen webb- eller nätverkstjänst. Home Assistants inloggning och spärrar gäller inte för den, så den behöver ett eget lösenord.",
@@ -4431,6 +4433,12 @@
         "other": "Innehåller {count} filer som inget i Home Assistant länkar till och som vem som helst kan ladda ner utan inloggning"
       },
       "problemExposureWwwUnusedGroup": "Innehåller filer som inget i Home Assistant länkar till och som vem som helst kan ladda ner utan inloggning",
+      "problemExposureWwwNotShown": {
+        "one": "Innehåller {count} fil som en integration eller automatisering använder och som vem som helst kan ladda ner utan att logga in",
+        "other": "Innehåller {count} filer som en integration eller automatisering använder och som vem som helst kan ladda ner utan att logga in"
+      },
+      "problemExposureWwwNotShownGroup": "Innehåller filer som en integration eller automatisering använder och som vem som helst kan ladda ner utan att logga in",
+      "manualMoveUsedWwwFiles": "Ta reda på om integrationen eller automatiseringen kan spara filerna någon annanstans. Om filerna får vara offentliga kan du ignorera det här fyndet.",
       "manualMoveUnusedWwwFiles": "Ta reda på vilken automatisering eller integration som skriver till den här mappen och om den kan spara sina filer någon annanstans. Om filerna får vara offentliga kan du ignorera det här fyndet.",
       "durationMinutes": {
         "one": "{count} minut",
@@ -4586,6 +4594,7 @@
       "problemIntegrationRequirementUrl": "Installerar ett paket utanför paketindexet",
       "problemIntegrationUnused": "Installerad, men inget konfigurerar den",
       "problemBlueprintUnused": "Ingen automatisering eller skript använder den",
+      "problemBlueprintExampleUnused": "Ett exempel som följde med Home Assistant, och ingen automatisering eller skript använder det",
       "whyIntegrationOpenView": "Alla som når Home Assistant kan öppna dessa adresser utan att logga in, och adresser som är öppna för andra webbplatser kan anropas från vilken webbsida du än besöker. Vissa integrationer kontrollerar sin egen nyckel; kontrollera vad den här gör.",
       "whyPhoenixOpenView": "Phoenix tillhandahåller dessa webbadresser så att AI-appar kan ansluta. Var och en kräver en Phoenix-åtkomstnyckel, kräver ditt godkännande av en OAuth-inloggning eller visar bara hur man ansluter. Om en åtkomstnyckel eller en OAuth-token läcker kan den som har den använda den varifrån som helst som når Home Assistant, inom nyckelns behörigheter.",
       "whyIntegrationOpenWebhook": "Alla på internet som känner till en webhooks ID kan anropa den utan inloggning. Integrationen avgör vad ett sådant anrop kan göra.",

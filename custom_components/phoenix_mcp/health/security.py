@@ -757,8 +757,9 @@ def _collect_local(node: Any, found: set[str]) -> None:
             _collect_local(value, found)
 
 
-async def _local_link_texts(hass: HomeAssistant) -> set[str] | None:
-    """What dashboards, themes, states, automations, scripts and config entries say about /local/.
+async def _local_link_texts(hass: HomeAssistant) -> tuple[set[str], set[str]] | None:
+    """What dashboards and themes say about /local/, and what states, automations, scripts and
+    config entries say about it.
 
     None when a dashboard can't be read: without its links, files it shows would be reported.
     """
@@ -776,17 +777,18 @@ async def _local_link_texts(hass: HomeAssistant) -> set[str] | None:
             return None
         _collect_local(config, found)
     _collect_local(hass.data.get(DATA_THEMES, {}), found)
+    other: set[str] = set()
     for state in hass.states.async_all():
-        _collect_local(state.state, found)
-        _collect_local(dict(state.attributes), found)
+        _collect_local(state.state, other)
+        _collect_local(dict(state.attributes), other)
     for domain in _CONFIGURED_DOMAINS:
         if component := hass.data.get(DATA_INSTANCES, {}).get(domain):
             for entity in list(component.entities):
-                _collect_local(getattr(entity, "raw_config", None), found)
+                _collect_local(getattr(entity, "raw_config", None), other)
     for entry in hass.config_entries.async_entries():
-        _collect_local(dict(entry.data), found)
-        _collect_local(dict(entry.options), found)
-    return found
+        _collect_local(dict(entry.data), other)
+        _collect_local(dict(entry.options), other)
+    return found, other
 
 
 def _built_folders(texts: set[str]) -> set[str] | None:
@@ -806,12 +808,14 @@ async def _www_scan(ctx: ScanContext) -> tuple[WwwFiles, bool]:
     """The www walk, and whether it judged unused files: not when a link text is unreadable or a
     template builds the folder itself."""
     links: str | None = None
+    shown: str | None = None
     folders: set[str] = set()
-    texts = await _local_link_texts(ctx.hass)
+    read = await _local_link_texts(ctx.hass)
+    texts = read[0] | read[1] if read is not None else None
     built = _built_folders(texts) if texts is not None else None
-    if texts is not None and built is not None:
-        links, folders = local_links(texts), built
-    found: WwwFiles = await ctx.hass.async_add_executor_job(scan_www, ctx.hass.config.config_dir, links, folders)
+    if read is not None and texts is not None and built is not None:
+        links, shown, folders = local_links(texts), local_links(read[0]), built
+    found: WwwFiles = await ctx.hass.async_add_executor_job(scan_www, ctx.hass.config.config_dir, links, folders, shown)
     return found, links is not None
 
 
@@ -836,6 +840,12 @@ async def _www_files(ctx: ScanContext) -> list[Finding]:
             findings.append(Finding(EXPOSURE, "exposure_www_unused", "medium" if outside else "low", "file",
                                     f"www:{folder}", address, params={"file_count": unused.count},
                                     evidence={"files": unused.first}, manual="move_unused_www_files"))
+        for folder, used in sorted(found.not_shown.items()):
+            address = "/local/" if folder == WWW_ROOT else f"/local/{folder}/"
+            # Something needs these, so they stay; still, anyone can download them.
+            findings.append(Finding(EXPOSURE, "exposure_www_not_shown", "low", "file",
+                                    f"www-used:{folder}", address, params={"file_count": used.count},
+                                    evidence={"files": used.first}, manual="move_used_www_files"))
     return findings
 
 

@@ -236,6 +236,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   exposure_plain_http: "health.problemExposurePlainHttp",
   exposure_www_files: "health.problemExposureWwwFiles",
   exposure_www_unused: "health.problemExposureWwwUnused",
+  exposure_www_not_shown: "health.problemExposureWwwNotShown",
   exposure_no_monitor: "health.problemExposureNoMonitor",
   secret_in_yaml: "health.problemSecretInYaml",
   secret_in_url: "health.problemSecretInUrl",
@@ -272,6 +273,7 @@ const PROBLEM_KEYS: Record<string, string> = {
 /** A whole group's problem in general, for kinds whose one-finding text carries its own numbers or names. */
 const PROBLEM_GROUP_KEYS: Record<string, string> = {
   exposure_www_unused: "health.problemExposureWwwUnusedGroup",
+  exposure_www_not_shown: "health.problemExposureWwwNotShownGroup",
   references_broken: "health.problemReferencesBrokenGroup",
   references_possibly_broken: "health.problemReferencesPossiblyBrokenGroup",
   sensor_no_device_class: "health.problemSensorNoDeviceClassGroup",
@@ -462,6 +464,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   exposure_plain_http: "health.whyExposurePlainHttp",
   exposure_www_files: "health.whyExposureWwwFiles",
   exposure_www_unused: "health.whyExposureWwwUnused",
+  exposure_www_not_shown: "health.whyExposureWwwNotShown",
   secret_in_yaml: "health.whySecretInFiles",
   secret_in_url: "health.whySecretInFiles",
   app_unprotected: "health.whyProtectionMode",
@@ -520,6 +523,7 @@ const MANUAL_KEYS: Record<string, string> = {
   mqtt_own_user: "health.manualMqttOwnUser",
   move_www_files: "health.manualMoveWwwFiles",
   move_unused_www_files: "health.manualMoveUnusedWwwFiles",
+  move_used_www_files: "health.manualMoveUsedWwwFiles",
   check_for_alarm: "health.manualCheckForAlarm",
   check_for_smoke: "health.manualCheckForSmoke",
   check_for_gas: "health.manualCheckForGas",
@@ -562,6 +566,7 @@ const MANUAL_KEYS: Record<string, string> = {
   confirm_critical_removal: "health.manualConfirmCriticalRemoval",
   read_alert: "health.manualReadAlert",
   remove_custom_integration: "health.manualRemoveCustomIntegration",
+  remove_unused_integration: "health.manualRemoveUnusedIntegration",
   zwave_ping: "health.manualZwavePing",
   zwave_usb: "health.manualZwaveUsb",
 };
@@ -658,7 +663,8 @@ function counted(key: string, value: number, params: Record<string, string> = {}
 /** Problems that once said "{days} days" and now say how long in words. */
 const DAY_DURATIONS = new Set(["update_pending", "firmware_pending", "battery_empty_soon"]);
 
-const PLURAL_PARAMS: Record<string, string> = { log_errors: "errors", log_warnings: "warnings", exposure_www_unused: "file_count" };
+const PLURAL_PARAMS: Record<string, string> = { log_errors: "errors", log_warnings: "warnings", exposure_www_unused: "file_count",
+  exposure_www_not_shown: "file_count" };
 
 /** A failed integration's text by how it failed, with how long it has been so. */
 const BROKEN_KEYS: Record<string, string> = {
@@ -711,6 +717,7 @@ function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string 
   if (finding.problem === "repair_open" && typeof params.hours === "number") return "health.problemRepairOpenFor";
   if (finding.problem === "reading_impossible" && typeof params.hours === "number") return "health.problemReadingImpossibleFor";
   if (finding.problem === "ups_on_battery" && params.low === true) return "health.problemUpsLowBattery";
+  if (finding.problem === "blueprint_unused" && params.example === true) return "health.problemBlueprintExampleUnused";
   // Days counted over the window checked, which history caps, are a least; a real last run is exact.
   if (finding.problem === "script_unused" && params.at_least === true) return "health.problemScriptUnusedAtLeast";
   // An automation whose registry entry predates creation dates has no known age.
