@@ -348,6 +348,113 @@ class TestApprovalDiffCompleteness:
         assert "step 59 of a long automation body" in json.dumps(written)
 
 
+class TestEditKeepsStoredShape:
+    """An edit's review and write keep the stored id and key order, so only real changes show.
+
+    The agent's config carries no id and its own key order; a line diff against the stored entry
+    once showed the id as removed and reordered values as removed and added again.
+    """
+
+    _STORED = (
+        "- id: '1723269986615'\n"
+        "  alias: Bedroom AC\n"
+        "  triggers:\n"
+        "  - trigger: state\n"
+        "    entity_id: input_boolean.x\n"
+        "  actions:\n"
+        "  - action: homeassistant.turn_off\n"
+        "    data:\n"
+        "      note: low\n"
+        "    target:\n"
+        "      entity_id: input_boolean.old\n"
+    )
+
+    @staticmethod
+    def _sent(entity: str) -> dict:
+        """The agent's config: no id, target before data, and one changed value."""
+        return {
+            "alias": "Bedroom AC",
+            "triggers": [{"entity_id": "input_boolean.x", "trigger": "state"}],
+            "actions": [{"action": "homeassistant.turn_off", "target": {"entity_id": entity}, "data": {"note": "low"}}],
+        }
+
+    async def test_review_diff_shows_only_the_changed_value(self, hass, automation_env, isolated_config_dir):
+        import difflib
+        from custom_components.phoenix_mcp.tools.authoring import _build_diff_edit_automation
+
+        (isolated_config_dir / "automations.yaml").write_text(self._STORED, encoding="utf-8")
+        diff = await _build_diff_edit_automation(
+            {"automation_id": "1723269986615", "config": self._sent("input_boolean.new")},
+            _access_key(cap_automation_write="allow"), hass)
+        changed = [line for line in difflib.unified_diff(
+            diff["before"].splitlines(), diff["after"].splitlines(), lineterm="", n=0)
+            if line[:1] in "+-" and line[:3] not in ("+++", "---")]
+        assert changed == ['-        "entity_id": "input_boolean.old"', '+        "entity_id": "input_boolean.new"']
+
+    async def test_write_keeps_the_stored_order_and_id(self, hass, automation_env, isolated_config_dir):
+        path = isolated_config_dir / "automations.yaml"
+        path.write_text(self._STORED, encoding="utf-8")
+        data = _data()
+        access_key = _access_key(cap_automation_write="allow")
+        read = _json((await _call_tool("get_automation", {"automation_id": "1723269986615"}, access_key, hass, data))[0])
+        _r, outcome, _res = await _call_tool(
+            "edit_automation",
+            {"automation_id": "1723269986615", "config": self._sent("input_boolean.new"),
+             "expected_hash": read["content_hash"]},
+            access_key, hass, data,
+        )
+        assert outcome == "allowed"
+        stored = _read_automations_yaml(str(path))[0]
+        assert list(stored) == ["id", "alias", "triggers", "actions"]
+        assert list(stored["triggers"][0]) == ["trigger", "entity_id"]
+        assert list(stored["actions"][0]) == ["action", "data", "target"]
+        assert stored["actions"][0]["target"] == {"entity_id": "input_boolean.new"}
+
+    async def test_an_empty_placeholder_left_out_is_kept_on_the_same_action_only(self, hass, automation_env,
+                                                                                isolated_config_dir):
+        from custom_components.phoenix_mcp.tools.authoring import _build_diff_edit_automation
+
+        (isolated_config_dir / "automations.yaml").write_text(
+            "- id: '7'\n  alias: Fans\n  triggers:\n  - trigger: state\n    entity_id: input_boolean.x\n"
+            "  actions:\n  - action: fan.turn_off\n    metadata: {}\n    data: {}\n    target:\n"
+            "      entity_id: fan.a\n  - action: fan.set_percentage\n    metadata: {}\n    data:\n"
+            "      percentage: 16\n  - action: light.turn_on\n    metadata: {}\n    data: {}\n", encoding="utf-8")
+        sent = {"alias": "Fans", "triggers": [{"trigger": "state", "entity_id": "input_boolean.x"}], "actions": [
+            {"action": "fan.turn_off", "target": {"entity_id": "fan.a"}},
+            {"action": "fan.set_percentage", "data": {"percentage": 16}},
+            {"delay": {"seconds": 1}},
+        ]}
+        diff = await _build_diff_edit_automation({"automation_id": "7", "config": sent},
+                                                 _access_key(cap_automation_write="allow"), hass)
+        actions = json.loads(diff["after"])["actions"]
+        assert actions[0] == {"action": "fan.turn_off", "metadata": {}, "data": {}, "target": {"entity_id": "fan.a"}}
+        assert actions[1] == {"action": "fan.set_percentage", "metadata": {}, "data": {"percentage": 16}}
+        # A different step at that place takes nothing from the action it replaces.
+        assert actions[2] == {"delay": {"seconds": 1}}
+
+    async def test_script_diff_ignores_key_order(self, hass, isolated_config_dir):
+        from custom_components.phoenix_mcp.tools.authoring import _build_diff_edit_script
+
+        (isolated_config_dir / "scripts.yaml").write_text(
+            "morning:\n  alias: Morning\n  sequence:\n  - delay:\n      seconds: 1\n  mode: single\n",
+            encoding="utf-8")
+        diff = await _build_diff_edit_script(
+            {"script_id": "morning", "config": {"mode": "single", "sequence": [{"delay": {"seconds": 1}}],
+                                                "alias": "Morning"}},
+            _access_key(cap_script_write="allow"), hass)
+        assert diff["after"] == diff["before"]
+
+    async def test_scene_diff_keeps_the_stored_id(self, hass, isolated_config_dir):
+        from custom_components.phoenix_mcp.tools.authoring import _build_diff_edit_scene
+
+        (isolated_config_dir / "scenes.yaml").write_text(
+            "- id: '42'\n  name: Movie\n  entities:\n    light.lamp: 'on'\n", encoding="utf-8")
+        diff = await _build_diff_edit_scene(
+            {"scene_id": "42", "config": {"entities": {"light.lamp": "on"}, "name": "Movie"}},
+            _access_key(cap_scene_write="allow"), hass)
+        assert diff["after"] == diff["before"]
+
+
 class TestListTools:
     async def test_list_automations_reports_id_for_reading(self, hass):
         data = _data()

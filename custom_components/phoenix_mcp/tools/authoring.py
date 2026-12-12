@@ -39,7 +39,7 @@ from homeassistant.core import Context, State
 from ..authoring_validation import (
     CONFIG_ERRORS, async_template_refusal, async_validation_message, authoring_input_error, validation_message,
 )
-from ..const import APPROVAL_REVIEWED_HASH_KEY, CAP_DENY, DOMAIN, TRACE_SCOPE_MAX_DEPTH
+from ..const import APPROVAL_REVIEWED_HASH_KEY, CAP_DENY, DOMAIN, EDITOR_EMPTY_PLACEHOLDER_KEYS, TRACE_SCOPE_MAX_DEPTH
 from ..template_scope import HelperScopeError, caller_template_strings, is_template, template_entities
 from ..data import PhoenixData
 from ..entity_registration import async_observe_registration
@@ -245,6 +245,37 @@ async def _read_config_entry(hass: HomeAssistant, domain: str, entry_id: str) ->
     return await hass.async_add_executor_job(
         yaml_includes.read_entry, hass.config.config_dir, domain, entry_id,
     )
+
+
+def _in_stored_order(new: Any, old: Any) -> Any:
+    """`new` with each mapping's keys in `old`'s order where both have them, recursively.
+
+    Key order means nothing to Home Assistant. Matching the stored order keeps an edit's review
+    diff, and the change to the file, to the values that changed. Lists match item by item. An
+    empty editor placeholder (`metadata: {}`) that `new` leaves out of a call to the same action is
+    kept, since leaving it out changes nothing; any other key `new` lacks stays removed.
+    """
+    if isinstance(new, dict) and isinstance(old, dict):
+        called = new.get("action", new.get("service"))
+        same_call = called is not None and called == old.get("action", old.get("service"))
+        ordered = {key: _in_stored_order(new[key], old[key]) if key in new else {} for key in old
+                   if key in new or (same_call and key in EDITOR_EMPTY_PLACEHOLDER_KEYS and old[key] == {})}
+        ordered.update((key, value) for key, value in new.items() if key not in ordered)
+        return ordered
+    if isinstance(new, list) and isinstance(old, list):
+        return [_in_stored_order(item, old[i]) if i < len(old) else item for i, item in enumerate(new)]
+    return new
+
+
+def _edited_config(config: dict, current: Any, id_key: str | None, entry_id: str) -> dict:
+    """The config an edit writes: the stored id under id_key, keys in the stored entry's order.
+
+    The approval diff's after side and the write both come from here, so the review shows
+    exactly what is written and nothing the agent did not change.
+    """
+    if id_key is not None:
+        config = {**{k: v for k, v in config.items() if k != id_key}, id_key: entry_id}
+    return _in_stored_order(config, current)
 
 
 async def _added_reviewed_actions(
@@ -863,8 +894,7 @@ async def _execute_edit_automation(
             or _own_guardrail(hass, access_key, "automation", automation_id)[0]:
         return _tool_error(refusal), "denied", "edit_automation"
 
-    config = {k: v for k, v in config.items() if k != "id"}
-    config["id"] = automation_id
+    config = _edited_config(config, await _read_config_entry(hass, "automation", automation_id), "id", automation_id)
     checks, unbound = _review_checks(args, "edit_automation")
     if unbound is not None:
         return unbound
@@ -1263,6 +1293,7 @@ async def _execute_edit_script(
     if refusal := (await _authored_guardrails(hass, access_key, "script", script_id, config))[0] \
             or _own_guardrail(hass, access_key, "script", script_id)[0]:
         return _tool_error(refusal), "denied", "edit_script"
+    config = _edited_config(config, await _read_config_entry(hass, "script", script_id), None, script_id)
     # Both hashes are compared in the job that writes, so a change made during the approval
     # window or by a concurrent writer is caught before the write lands.
     checks, unbound = _review_checks(args, "edit_script")
@@ -2067,6 +2098,8 @@ async def _scene_write(
 
     config = {k: v for k, v in config.items() if k != "id"}
     config["id"] = scene_id
+    if replace:
+        config = _edited_config(config, await _read_config_entry(hass, "scene", scene_id), "id", scene_id)
 
     async def write(abandoned: threading.Event) -> tuple[dict, str, str] | None:
         check_request_authority()
@@ -2363,8 +2396,9 @@ async def _build_diff_edit_automation(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, reviewed: Any = _ENTRY_NOT_CAPTURED
 ) -> dict:
     automation_id = (args.get("automation_id") or "").strip()
-    config = dict_arg(args.get("config"))
-    before = await _entry_before_json(hass, "automation", automation_id, current=reviewed)
+    current = await _diff_current(hass, "automation", automation_id, reviewed)
+    config = _edited_config(dict_arg(args.get("config")), current, "id", automation_id)
+    before = await _entry_before_json(hass, "automation", automation_id, current=current)
     return {
         "kind": "yaml_diff",
         **_summary("edit_automation", automation_id=automation_id),
@@ -2418,6 +2452,13 @@ def _yaml_entry(hass: HomeAssistant, domain: str, entry_id: str) -> dict | None:
         return None
 
 
+async def _diff_current(hass: HomeAssistant, domain: str, entry_id: str, reviewed: Any) -> Any:
+    """The stored entry an edit diff compares with: the reviewed one, else read now (None if unreadable)."""
+    if reviewed is not _ENTRY_NOT_CAPTURED:
+        return reviewed
+    return await hass.async_add_executor_job(_yaml_entry, hass, domain, entry_id)
+
+
 async def _entry_before_json(
     hass: HomeAssistant,
     domain: str,
@@ -2464,8 +2505,9 @@ async def _build_diff_edit_scene(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, reviewed: Any = _ENTRY_NOT_CAPTURED
 ) -> dict:
     scene_id = str(args.get("scene_id") or "").strip()
-    config = dict_arg(args.get("config"))
-    before = await _entry_before_json(hass, "scene", scene_id, current=reviewed)
+    current = await _diff_current(hass, "scene", scene_id, reviewed)
+    config = _edited_config(dict_arg(args.get("config")), current, "id", scene_id)
+    before = await _entry_before_json(hass, "scene", scene_id, current=current)
     return {
         "kind": "yaml_diff",
         **_summary("edit_scene", scene_id=scene_id),
@@ -2513,8 +2555,9 @@ async def _build_diff_edit_script(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, *, reviewed: Any = _ENTRY_NOT_CAPTURED
 ) -> dict:
     script_id = (args.get("script_id") or "").strip()
-    config = dict_arg(args.get("config"))
-    before = await _entry_before_json(hass, "script", script_id, wrap_key=script_id, current=reviewed)
+    current = await _diff_current(hass, "script", script_id, reviewed)
+    config = _edited_config(dict_arg(args.get("config")), current, None, script_id)
+    before = await _entry_before_json(hass, "script", script_id, wrap_key=script_id, current=current)
     return {
         "kind": "yaml_diff",
         **_summary("edit_script", script_id=script_id),

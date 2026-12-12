@@ -1903,6 +1903,10 @@ HEALTH_STORAGE_KEY = "phoenix_mcp_health"
 # Health repairs section leaves them out; Phoenix reports the same problems only from Home
 # Assistant's own data.
 HEALTH_SECOND_HAND_DOMAINS: frozenset[str] = frozenset({"spook", "haghs"})
+
+# Keys Home Assistant's automation and script editor writes empty on every action. An edit that
+# leaves one out where the stored entry has it empty changes nothing, so the stored one is kept.
+EDITOR_EMPTY_PLACEHOLDER_KEYS: frozenset[str] = frozenset({"metadata", "data"})
 # Fired with no data when a re-check changed a finding's status, so an open Health panel reads the report again.
 HEALTH_UPDATED_EVENT = "phoenix_mcp_health_updated"
 # An integration whose own setup took this long while Home Assistant started is reported (Core
