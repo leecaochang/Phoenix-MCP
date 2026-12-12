@@ -74,6 +74,16 @@ _DASHBOARD_SEARCH_FIRST = (
     "Find cards with a get_dashboard_config search, not a full read that resends every card: "
     "its matches carry the paths and content_hash this tool needs. "
 )
+_DASHBOARD_WHICH = (
+    "Omit url_path only for the built-in Overview, which is not the dashboard Home Assistant opens by "
+    "default: when the operator names no dashboard, call list_dashboards and use its default_dashboard, "
+    "and say which one you used. "
+)
+_DASHBOARD_STYLE = (
+    "Unless the operator names a card type, search the target view for cards beside the new one (an entity, "
+    "heading or area in common) and use their card type and style, so the card looks like the rest of the "
+    "dashboard. "
+)
 _DASHBOARD_ACTIVE = "Adding or changing a template, a custom: card or an absolute URL always needs approval. "
 _DASHBOARD_REVIEW = (
     "If the change waits for approval, its review draws the card live, before and after (a template card shows as "
@@ -3033,7 +3043,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "answer is marked incomplete. Only readable consumers are returned; hidden or unmapped identities are omitted. 'dangling_references' reports entity IDs "
             "referenced by something but no longer existing anywhere; a dashboard holder counts the paths that sit inside "
             "custom cards, whose fields may not be entity ids. An ID inside a template or other text is never listed there. "
-            "Scope kind dashboard (id: its url_path, or \"lovelace\" for the default dashboard) returns only that "
+            "Scope kind dashboard (id: its url_path, or \"lovelace\" for the built-in Overview) returns only that "
             "dashboard's dangling_references, with card paths. Scope kind home with id \"all\" checks every "
             "readable holder in the home and returns only dangling_references. With an entity scope it also "
             "returns 'references': what that automation or script itself uses; when configuration "
@@ -3817,7 +3827,11 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
     },
     {
         "name": "list_dashboards",
-        "description": "List Lovelace dashboards.",
+        "description": (
+            "List Lovelace dashboards. default_dashboard is the url_path of the one Home Assistant opens "
+            "by default (null when that is the built-in Overview, absent when it could not be read): use it "
+            "when the operator names no dashboard."
+        ),
         "cap": "cap_lovelace_write",
         "inputSchema": {"type": "object", "properties": {}},
     },
@@ -3946,8 +3960,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "not also read the whole layout, in the same turn or after. Search reaches cards nested "
             "inside other cards, view badges and header cards; for a nested match, card_path is the top-level "
             "card around it, which path reads with its wrapper and styles. Without criteria or path the call returns the "
-            "whole layout, which only restructuring a dashboard needs. Omit url_path for the default "
-            "dashboard, or pass a url_path from list_dashboards. Entity IDs outside this access key's "
+            "whole layout, which only restructuring a dashboard needs. " + _DASHBOARD_WHICH + "Entity IDs outside this access key's "
             "read scope or that no longer exist, and content nested too deep to return, all come back as "
             "\"<redacted>\"; get_relationships with scope kind dashboard lists the ones that no longer exist. Do not "
             "write a redacted read back with set_dashboard_config. Pass content_hash as expected_hash "
@@ -3959,7 +3972,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "url_path": {"type": "string", "description": "Dashboard url_path (from list_dashboards). Omit for the default dashboard."},
+                "url_path": {"type": "string", "description": "Dashboard url_path (from list_dashboards). Omit only for the built-in Overview."},
                 "query": {"type": "string", "description": "Search: text in a card's values, case-insensitive; an underscore matches a space."},
                 "entity_id": {"type": "string", "description": "Search: an entity ID a card references; * matches any characters, as in light.*."},
                 "card_type": {"type": "string", "description": "Search: a card type such as tile or custom:button-card; badge lists view badges."},
@@ -3976,7 +3989,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Replace a Lovelace dashboard's ENTIRE view and card layout. For adding, "
             "changing, or removing a single card, prefer add_dashboard_card / "
             "edit_dashboard_card / delete_dashboard_card, which do not resend the whole "
-            "layout. Omit url_path for the default dashboard. Storage-mode dashboards "
+            "layout. " + _DASHBOARD_WHICH + "Storage-mode dashboards "
             "only (YAML-mode is rejected). " + _DASHBOARD_ACTIVE + "Every layout write first takes a safety copy of the current and the new layout, so the "
             "write is refused, naming the location, when either holds a credential or "
             "nests over 100 levels. "
@@ -3993,7 +4006,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "url_path": {"type": "string", "description": "Dashboard url_path. Omit for the default dashboard."},
+                "url_path": {"type": "string", "description": "Dashboard url_path (from list_dashboards). Omit only for the built-in Overview."},
                 "config": {"type": "object", "description": "The full dashboard config (views and cards)."},
                 "expected_hash": {"type": "string", "description": "The content_hash from get_dashboard_config. Required unless the dashboard has no stored layout yet; the write is refused if the layout changed since then."},
             },
@@ -4005,10 +4018,10 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "description": (
             "Add ONE card to a Lovelace dashboard view without resending the whole "
             "layout (prefer this over set_dashboard_config for a single-card change). "
-            + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_ACTIVE + _DASHBOARD_REVIEW +
+            + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_STYLE + _DASHBOARD_ACTIVE + _DASHBOARD_REVIEW +
             "A match's path [\"views\", V, \"sections\", S, \"cards\", C] gives view_index V and "
             "section_index S for a card beside it; read the layout only when the target view has no "
-            "card to search for. Omit url_path for the default dashboard. Storage-mode dashboards "
+            "card to search for. " + _DASHBOARD_WHICH + "Storage-mode dashboards "
             "with a stored config only. May require admin approval. Pass expected_hash (required): the "
             "write is refused if the layout changed since your read. " + _DASHBOARD_SAVED
         ),
@@ -4016,7 +4029,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "url_path": {"type": "string", "description": "Dashboard url_path. Omit for the default dashboard."},
+                "url_path": {"type": "string", "description": "Dashboard url_path (from list_dashboards). Omit only for the built-in Overview."},
                 "view_index": {"type": "integer", "description": "0-based index into the dashboard's views list."},
                 "section_index": {"type": "integer", "description": "0-based section index. Required when the target view uses sections; omit otherwise."},
                 "position": {"type": "integer", "description": "0-based insert position in the card list. Omit to append at the end."},
@@ -4033,7 +4046,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "whole layout. " + _DASHBOARD_SEARCH_FIRST + _DASHBOARD_ACTIVE + _DASHBOARD_REVIEW +
             "A top-level match's path [\"views\", V, \"sections\", S, \"cards\", C] gives "
             "view_index V, section_index S and card_index C; change a card nested inside another "
-            "card with patch_dashboard and its path. Omit url_path for the default dashboard. "
+            "card with patch_dashboard and its path. " + _DASHBOARD_WHICH +
             "Storage-mode dashboards only. May require admin approval. Pass expected_hash (required): "
             "the write is refused if the layout changed since your read, because card indexes shift "
             "when the layout changes. " + _DASHBOARD_SAVED
@@ -4042,7 +4055,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "url_path": {"type": "string", "description": "Dashboard url_path. Omit for the default dashboard."},
+                "url_path": {"type": "string", "description": "Dashboard url_path (from list_dashboards). Omit only for the built-in Overview."},
                 "view_index": {"type": "integer", "description": "0-based index into the dashboard's views list."},
                 "section_index": {"type": "integer", "description": "0-based section index. Required when the target view uses sections; omit otherwise."},
                 "card_index": {"type": "integer", "description": "0-based index of the card to replace."},
@@ -4059,7 +4072,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "layout. " + _DASHBOARD_SEARCH_FIRST +
             "A top-level match's path [\"views\", V, \"sections\", S, \"cards\", C] gives "
             "view_index V, section_index S and card_index C; remove a card nested inside another "
-            "card with patch_dashboard and its path. Omit url_path for the default dashboard. "
+            "card with patch_dashboard and its path. " + _DASHBOARD_WHICH +
             "Storage-mode dashboards only. May require admin approval. Pass expected_hash (required): "
             "the delete is refused if the layout changed since your read, because card indexes shift "
             "when the layout changes. " + _DASHBOARD_SAVED
@@ -4068,7 +4081,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "url_path": {"type": "string", "description": "Dashboard url_path. Omit for the default dashboard."},
+                "url_path": {"type": "string", "description": "Dashboard url_path (from list_dashboards). Omit only for the built-in Overview."},
                 "view_index": {"type": "integer", "description": "0-based index into the dashboard's views list."},
                 "section_index": {"type": "integer", "description": "0-based section index. Required when the target view uses sections; omit otherwise."},
                 "card_index": {"type": "integer", "description": "0-based index of the card to delete."},
@@ -4088,8 +4101,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "\"badges\", 4, \"entity\"]; kind set replaces or adds the value there, append adds to a list it "
             "addresses, remove deletes it. Changes apply in order, each to the layout the previous one left, "
             "and all of them or none are written, under one approval. Nothing is created along the way, so a "
-            "path whose parent does not exist is refused rather than built. Omit target.url_path for the "
-            "default dashboard. Storage-mode dashboards only. Pass expected_hash (required): the write is "
+            "path whose parent does not exist is refused rather than built. " + _DASHBOARD_WHICH + "Storage-mode dashboards only. Pass expected_hash (required): the write is "
             "refused if the layout changed since your read. " + _DASHBOARD_SAVED + " Values a read redacted are "
             "refused: writing the placeholder back would overwrite real configuration."
         ),
@@ -4097,7 +4109,7 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "target": {"type": "object", "description": "The dashboard to change; omit for the default dashboard.", "additionalProperties": False, "properties": {"url_path": {"type": "string", "description": "Dashboard URL path."}}},
+                "target": {"type": "object", "description": "The dashboard to change (url_path from list_dashboards); omit only for the built-in Overview.", "additionalProperties": False, "properties": {"url_path": {"type": "string", "description": "Dashboard URL path."}}},
                 "changes": {"type": "array", "minItems": 1, "maxItems": PATCH_DASHBOARD_MAX_CHANGES, "description": "Changes applied in order, all or none.", "items": {"type": "object", "additionalProperties": False, "properties": {"path": {"type": "array", "items": {"type": ["string", "integer"]}, "description": "Key/index path."}, "kind": {"type": "string", "enum": ["set", "append", "remove"], "description": "Change kind."}, "value": {"type": ["string", "number", "integer", "boolean", "object", "array", "null"], "description": "New value for set or append."}}, "required": ["path", "kind"]}},
                 "expected_hash": {"type": "string", "description": "The content_hash from a get_dashboard_config search or read, or from your last write to this dashboard; the write is refused if the layout changed since then."},
             },

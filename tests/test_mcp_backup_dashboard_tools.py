@@ -181,7 +181,7 @@ class TestDashboard:
         with _patch_lovelace_ws([{"url_path": "lovelace-x", "title": "X"}]) as m:
             content, outcome, _ = await _call("list_dashboards", {}, _access_key(), hass)
         assert outcome == "allowed"
-        assert m.await_args.args[1] == "lovelace/dashboards/list"
+        assert "lovelace/dashboards/list" in [call.args[1] for call in m.await_args_list]
 
     async def test_create(self, hass):
         with _patch_lovelace_ws({"id": "d1", "url_path": "lovelace-new", "title": "New"}) as m:

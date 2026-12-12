@@ -29,7 +29,7 @@ _WS_NEVER_ALLOWED = frozenset({
     "call_service", "execute_script", "render_template", "subscribe_events", "subscribe_trigger",
     # Families the core admits command by command (ws_dispatch), where what it leaves out stays out:
     # blueprint/import fetches any address, backup/restore replaces the home, matter opens commissioning.
-    "backup", "blueprint", "energy", "http", "logbook", "logger", "lovelace", "matter", "persistent_notification",
+    "backup", "blueprint", "energy", "frontend", "http", "logbook", "logger", "lovelace", "matter", "persistent_notification",
     "recorder", "search", "thread", "update", "zha", "zwave_js",
 })
 # Tools and a capability the core keeps outside its catalog, which an edition could otherwise take.

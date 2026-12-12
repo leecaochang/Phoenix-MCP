@@ -247,7 +247,7 @@ class TestCardOpValidationBeforeGate:
         assert outcome == "invalid_request"
         text = content["content"][0]["text"]
         assert "set_dashboard_config" in text
-        assert "DEFAULT dashboard" in text and "url_path" in text and "list_dashboards" in text
+        assert "built-in Overview" in text and "url_path" in text and "list_dashboards" in text
 
     def test_no_stored_config_message_names_a_specific_dashboard(self):
         from custom_components.phoenix_mcp.tools.lovelace import _no_stored_config_message

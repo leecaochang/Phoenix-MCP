@@ -27,6 +27,7 @@ from copy import deepcopy
 from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components.frontend.storage import async_setup_frontend_storage
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
@@ -172,8 +173,12 @@ def _nested_attacks(schema: dict) -> list[tuple[str, object]]:
 # ------------------------------------------------------------------- fixtures
 
 @pytest.fixture(autouse=True)
-def isolated_config_dir(hass: HomeAssistant, tmp_path):
-    """Anything that reaches a file write lands in a throwaway dir, not the shared config."""
+async def isolated_config_dir(hass: HomeAssistant, tmp_path):
+    """Anything that reaches a file write lands in a throwaway dir, not the shared config.
+
+    Frontend storage is set up as Home Assistant has it, since the integration depends on the frontend.
+    """
+    await async_setup_frontend_storage(hass)
     hass.config.config_dir = str(tmp_path)
     (tmp_path / "configuration.yaml").write_text(
         "automation: !include automations.yaml\nscript: !include scripts.yaml\n",

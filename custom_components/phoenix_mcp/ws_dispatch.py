@@ -78,6 +78,9 @@ ALLOWED_WS_COMMANDS: frozenset[str] = frozenset(
         "update/release_notes",
         "lovelace/dashboards/list", "lovelace/dashboards/create",
         "lovelace/dashboards/update", "lovelace/dashboards/delete",
+        # Read only, key "core" alone: the dashboard Home Assistant opens by default, which
+        # list_dashboards (tools/lovelace.py) is the only caller to report.
+        "frontend/get_system_data",
         # Storage-mode dashboard resources. HA's collection handlers validate the
         # type and URL; tools/dashboard_resources.py is the only caller and gates
         # them on cap_dashboard_resources. They are not registered in YAML mode.

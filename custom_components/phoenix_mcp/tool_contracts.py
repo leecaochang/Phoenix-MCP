@@ -566,7 +566,7 @@ def normalize_tool_args(tool: str, args: dict[str, Any]) -> tuple[dict[str, Any]
             return out, None
         if isinstance(scope, dict) and scope.get("kind") == "dashboard":
             if not isinstance(scope_id, str) or not scope_id.strip():
-                return out, 'scope kind dashboard takes one URL path as its id; the default dashboard is "lovelace".'
+                return out, 'scope kind dashboard takes one URL path as its id; the built-in Overview is "lovelace".'
             out["dashboard"] = scope_id.strip()
             return out, None
         if (not isinstance(scope, dict) or scope.get("kind") not in {"entity", "device", "integration", "area", "label"}

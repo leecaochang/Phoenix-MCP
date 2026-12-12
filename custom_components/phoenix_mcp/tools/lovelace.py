@@ -286,17 +286,44 @@ async def _recoverable_dashboard_save(
     return None
 
 
+async def _default_panel(hass: HomeAssistant) -> tuple[bool, Any]:
+    """Home Assistant's system default panel as (read, panel); a failed read is (False, None)."""
+    try:
+        result = await async_ws_command(hass, "frontend/get_system_data", {"key": "core"})
+    except WsDispatchError as exc:
+        log_fail_open(_LOGGER, "the default dashboard was not reported", exc)
+        return False, None
+    if not isinstance(result, dict):
+        return False, None
+    value = result.get("value")
+    return True, value.get("default_panel") if isinstance(value, dict) else None
+
+
 async def _tool_list_dashboards(
     args: dict, access_key: AccessKeyRecord, hass: HomeAssistant
 ) -> tuple[dict, str, str]:
-    """MCP tool: list Lovelace dashboards."""
+    """MCP tool: list Lovelace dashboards and name the one Home Assistant opens by default.
+
+    default_dashboard is that dashboard's url_path, or null for the built-in Overview; it is absent
+    when the default is unread or is a built-in page rather than a dashboard.
+    """
     if effective_cap(access_key, "cap_lovelace_write") == CAP_DENY:
         return _tool_error("Forbidden."), "denied", "list_dashboards"
     try:
         result = await async_ws_command(hass, "lovelace/dashboards/list", {})
     except WsDispatchError as exc:
         return _tool_error(f"Failed to list dashboards: {exc}"), "invalid_request", "list_dashboards"
-    return _tool_success(json.dumps({"dashboards": result}, default=str)), "allowed", "list_dashboards"
+    read, panel = await _default_panel(hass)
+    body: dict[str, Any] = {"dashboards": result}
+    stored = {row.get("url_path") for row in result if isinstance(row, dict)} if isinstance(result, list) else set()
+    usable = read and (panel is None or isinstance(panel, str))
+    if usable and panel in (None, "", "lovelace"):
+        body["default_dashboard"] = None
+        body["default_dashboard_note"] = (
+            "Home Assistant opens the built-in Overview by default; omit url_path to address it.")
+    elif usable and panel in stored:
+        body["default_dashboard"] = panel
+    return _tool_success(json.dumps(body, default=str)), "allowed", "list_dashboards"
 
 
 _EXAMPLE_DOTTED_TEXT = re.compile(r"[a-z0-9_]+(?:\.[a-z0-9_]+)+")
@@ -873,17 +900,17 @@ async def capturing_layout_delete(
 
 
 def _no_stored_config_message(url_path: str | None) -> str:
-    """Explain an auto-generated (no stored config) dashboard, naming the target.
+    """Explain a dashboard with no stored config, naming the target.
 
-    Omitting url_path addresses the default dashboard, so naming it stops an agent reading this as
-    contradicting a dashboard it just read.
+    Omitting url_path addresses the built-in Overview, which is not the dashboard Home Assistant
+    opens by default, so the message says so and names the call that finds that one.
     """
     if url_path is None:
         return (
-            "The DEFAULT dashboard (no url_path was given) has no stored config "
-            "(it is auto-generated). If you meant a specific dashboard, pass its "
-            "url_path (see list_dashboards); otherwise use set_dashboard_config "
-            "to store a layout for the default dashboard first."
+            "The built-in Overview (no url_path was given) has no stored config (it is "
+            "auto-generated). It is not necessarily the dashboard Home Assistant opens by default: "
+            "call list_dashboards, which names that one as default_dashboard, and pass its "
+            "url_path. Use set_dashboard_config only to store a layout for the Overview itself."
         )
     return (
         f"Dashboard {url_path!r} has no stored config (it is auto-generated). "
@@ -1109,7 +1136,7 @@ def _url_path_refusal(args: dict, tool_name: str) -> tuple[dict, str, str] | Non
     value = args.get("url_path")
     if value is None or isinstance(value, str):
         return None
-    return _tool_error("url_path must be a string; omit it for the default dashboard."), "invalid_request", tool_name
+    return _tool_error("url_path must be a string; omit it only for the built-in Overview."), "invalid_request", tool_name
 
 
 def _dashboard_write_precheck(args: dict, tool_name: str) -> tuple[dict, str, str] | None:
