@@ -3427,7 +3427,7 @@
       "healthScanCancel": "Zatrzymaj skanowanie i zakończ dostęp do przeglądu stanu.",
       "healthIgnoredOpen": "Pokaż lub ukryj wyniki zignorowane przez dowolnego administratora.",
       "healthScopeOpen": "Pokaż lub ukryj, co obejmuje skanowanie.",
-      "healthExport": "Zapisz wyniki z tej listy jako plik CSV.",
+      "healthExport": "Zapisz ustalenia wymienione w tym oknie jako plik.",
       "healthSectionFilter": "Filtruj wyniki według kategorii.",
       "healthExpandRow": "Pokaż lub ukryj wyniki z tego wiersza.",
       "healthEvidenceList": "Przewiń w bok, aby zobaczyć więcej z tej listy.",
@@ -3544,7 +3544,12 @@
       "wsGuardrails": "Ustaw bariery ochronne, których przestrzega każdy agent, niezależnie od tego, na co pozwala jego klucz dostępu.",
       "rejectExpired": "Zamknij to przeterminowane żądanie. Nie można go już wykonać.",
       "modify": "Poproś agenta o zmianę opisaną w wiadomości. To żądanie nie zostanie wykonane.",
-      "healthBackUpNow": "Dodaj do kolejki zatwierdzenie utworzenia kopii zapasowej z ustawieniami kopii zapasowych Home Assistant."
+      "healthBackUpNow": "Dodaj do kolejki zatwierdzenie utworzenia kopii zapasowej z ustawieniami kopii zapasowych Home Assistant.",
+      "healthExcludePattern": "Wpisz wzorzec ID encji, które skany Health mają pomijać, z * zamiast dowolnego tekstu, np. sensor.docker_*.",
+      "healthAddPattern": "Dodaj wpisany wzorzec do wzorców pomijanych przez skany Health.",
+      "healthRemovePattern": "Usuń ten wzorzec, aby skany Health znów sprawdzały pasujące encje.",
+      "healthExportCsv": "Zapisz ustalenia wymienione w tym oknie jako plik CSV.",
+      "healthExportReport": "Zapisz ustalenia wymienione w tym oknie jako raport Markdown z zastąpionymi nazwami, obszarami i ID encji."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4789,7 +4794,15 @@
       "manualUpdateCore": "Zaktualizuj Home Assistant Core w taki sam sposób, w jaki go zainstalowano, na przykład pobierając nowszy obraz kontenera. Najpierw przeczytaj informacje o wydaniu z każdego pomijanego miesiąca.",
       "evidenceMonthsBehind": "Miesiące opóźnienia",
       "backUpNow": "Utwórz kopię teraz",
-      "backUpNowExplain": "Tworzy teraz kopię zapasową tam i tak, jak wskazują ustawienia kopii zapasowych. Ta poprawka zostanie wykonana dopiero po twoim zatwierdzeniu."
+      "backUpNowExplain": "Tworzy teraz kopię zapasową tam i tak, jak wskazują ustawienia kopii zapasowych. Ta poprawka zostanie wykonana dopiero po twoim zatwierdzeniu.",
+      "excludePatterns": "Wzorce ID encji",
+      "addPattern": "Dodaj wzorzec",
+      "removePattern": "Usuń",
+      "removePatternNamed": "Usuń {pattern}",
+      "exportCsv": "Plik CSV",
+      "exportReport": "Raport do udostępnienia",
+      "reportTitle": "Raport o stanie Home Assistant",
+      "reportIntro": "Utworzono w Phoenix MCP {date}. Nazwy i ID encji zastąpiono zastępnikami, a ustalenia Security Checkup pominięto, więc możesz udostępnić ten raport."
     },
     "rules": {
       "levelArea": "Obszar",

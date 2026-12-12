@@ -3276,7 +3276,7 @@
       "healthScanCancel": "Detén el análisis y termina el acceso de salud.",
       "healthIgnoredOpen": "Muestra u oculta los hallazgos que ignoró cualquier administrador.",
       "healthScopeOpen": "Muestra u oculta lo que revisa el análisis.",
-      "healthExport": "Guarda los hallazgos de esta lista como un archivo CSV.",
+      "healthExport": "Guarda como archivo los hallazgos que muestra esta ventana.",
       "healthSectionFilter": "Filtra los hallazgos por categoría.",
       "healthExpandRow": "Muestra u oculta los hallazgos que contiene esta fila.",
       "healthEvidenceList": "Desplázate hacia los lados para ver más de esta lista.",
@@ -3393,7 +3393,12 @@
       "wsGuardrails": "Define las barreras de protección que sigue cada agente, permita lo que permita su clave de acceso.",
       "rejectExpired": "Cierra esta solicitud caducada. Ya no se puede ejecutar.",
       "modify": "Pide al agente la modificación que describe tu mensaje. Esta solicitud no se ejecutará.",
-      "healthBackUpNow": "Pon en cola una aprobación para crear una copia de seguridad con tus ajustes de copias de seguridad de Home Assistant."
+      "healthBackUpNow": "Pon en cola una aprobación para crear una copia de seguridad con tus ajustes de copias de seguridad de Home Assistant.",
+      "healthExcludePattern": "Introduce un patrón de ID de entidad que los análisis de Health deben omitir, con * para cualquier texto, como sensor.docker_*.",
+      "healthAddPattern": "Añade el patrón introducido a los patrones que omiten los análisis de Health.",
+      "healthRemovePattern": "Quita este patrón para que los análisis de Health vuelvan a revisar las entidades que coinciden.",
+      "healthExportCsv": "Guarda como archivo CSV los hallazgos que muestra esta ventana.",
+      "healthExportReport": "Guarda los hallazgos que muestra esta ventana como un informe Markdown con nombres, áreas e ID de entidad sustituidos."
     },
     "guide": {
       "title": "Guía",
@@ -4590,7 +4595,15 @@
       "manualUpdateCore": "Actualiza Home Assistant Core del mismo modo en que lo instalaste, por ejemplo descargando la imagen de contenedor más reciente. Lee antes las notas de cada mes que te saltes.",
       "evidenceMonthsBehind": "Meses de retraso",
       "backUpNow": "Crear copia ahora",
-      "backUpNowExplain": "Esto crea ahora una copia de seguridad donde y como indican tus ajustes de copias de seguridad. Esta corrección solo se ejecuta después de que la apruebes."
+      "backUpNowExplain": "Esto crea ahora una copia de seguridad donde y como indican tus ajustes de copias de seguridad. Esta corrección solo se ejecuta después de que la apruebes.",
+      "excludePatterns": "Patrones de ID de entidad",
+      "addPattern": "Añadir patrón",
+      "removePattern": "Quitar",
+      "removePatternNamed": "Quitar {pattern}",
+      "exportCsv": "Archivo CSV",
+      "exportReport": "Informe para compartir",
+      "reportTitle": "Informe de estado de Home Assistant",
+      "reportIntro": "Creado por Phoenix MCP el {date}. Los nombres y los ID de entidad se sustituyen por marcadores, y se omiten los hallazgos de Security Checkup, así que puedes compartir este informe."
     },
     "rules": {
       "levelArea": "Área",

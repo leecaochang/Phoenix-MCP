@@ -3363,7 +3363,7 @@
       "healthScanCancel": "Stop de scan en beëindig de gezondheidstoegang.",
       "healthIgnoredOpen": "Toon of verberg de bevindingen die een beheerder heeft genegeerd.",
       "healthScopeOpen": "Toont of verbergt wat de scan bekijkt.",
-      "healthExport": "Sla de bevindingen in deze lijst op als CSV-bestand.",
+      "healthExport": "Sla de bevindingen in dit venster op als bestand.",
       "healthSectionFilter": "Filter de bevindingen op categorie.",
       "healthExpandRow": "Toon of verberg de bevindingen in deze rij.",
       "healthEvidenceList": "Scroll zijwaarts om meer van deze lijst te zien.",
@@ -3480,7 +3480,12 @@
       "wsGuardrails": "Stel de vangrails in die elke agent volgt, wat zijn toegangssleutel ook toestaat.",
       "rejectExpired": "Sluit dit verlopen verzoek. Het kan niet meer worden uitgevoerd.",
       "modify": "Vraag de agent om de wijziging die je bericht beschrijft. Dit verzoek wordt niet uitgevoerd.",
-      "healthBackUpNow": "Zet een goedkeuring in de wachtrij om een back-up te maken met je back-upinstellingen van Home Assistant."
+      "healthBackUpNow": "Zet een goedkeuring in de wachtrij om een back-up te maken met je back-upinstellingen van Home Assistant.",
+      "healthExcludePattern": "Voer een patroon in voor entiteit-ID's die Health-scans moeten overslaan, met * voor willekeurige tekst, zoals sensor.docker_*.",
+      "healthAddPattern": "Voeg het ingevoerde patroon toe aan de patronen die Health-scans overslaan.",
+      "healthRemovePattern": "Verwijder dit patroon zodat Health-scans de overeenkomende entiteiten weer controleren.",
+      "healthExportCsv": "Sla de bevindingen in dit venster op als CSV-bestand.",
+      "healthExportReport": "Sla de bevindingen in dit venster op als Markdown-rapport met vervangen namen, ruimtes en entiteit-ID's."
     },
     "guide": {
       "title": "Gids",
@@ -4677,7 +4682,15 @@
       "manualUpdateCore": "Werk Home Assistant Core bij op de manier waarop je hem hebt geïnstalleerd, bijvoorbeeld door de nieuwere containerimage op te halen. Lees eerst de releaseopmerkingen van elke maand die je overslaat.",
       "evidenceMonthsBehind": "Maanden achter",
       "backUpNow": "Nu back-up maken",
-      "backUpNowExplain": "Dit maakt nu een back-up, waar en zoals je back-upinstellingen aangeven. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd."
+      "backUpNowExplain": "Dit maakt nu een back-up, waar en zoals je back-upinstellingen aangeven. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
+      "excludePatterns": "Patronen voor entiteit-ID's",
+      "addPattern": "Patroon toevoegen",
+      "removePattern": "Verwijderen",
+      "removePatternNamed": "{pattern} verwijderen",
+      "exportCsv": "CSV-bestand",
+      "exportReport": "Rapport om te delen",
+      "reportTitle": "Gezondheidsrapport van Home Assistant",
+      "reportIntro": "Gemaakt door Phoenix MCP op {date}. Namen en entiteit-ID's zijn vervangen door plaatsvervangers en bevindingen van de Security Checkup zijn weggelaten, zodat je dit rapport kunt delen."
     },
     "rules": {
       "levelArea": "Ruimte",

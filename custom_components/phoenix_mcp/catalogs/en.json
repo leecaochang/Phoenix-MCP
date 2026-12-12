@@ -1017,7 +1017,7 @@
       "healthScanCancel": "Stop the scan and end Health access.",
       "healthIgnoredOpen": "Show or hide the findings that any administrator ignored.",
       "healthScopeOpen": "Show or hide what the scan looks at.",
-      "healthExport": "Save the findings in this list as a CSV file.",
+      "healthExport": "Save the findings listed in this window as a file.",
       "healthSectionFilter": "Filter the findings by category.",
       "healthExpandRow": "Show or hide the findings this row holds.",
       "healthEvidenceList": "Scroll sideways to see more of this list.",
@@ -1127,7 +1127,12 @@
       "ruleListRow": "Find this item in the Guardrails window.",
       "rulesVerdict": "Show why the guardrails reached their decision on this request.",
       "wsGuardrails": "Set the guardrails every agent follows, whatever its access key allows.",
-      "healthBackUpNow": "Queue an approval to create a backup with your Home Assistant backup settings."
+      "healthBackUpNow": "Queue an approval to create a backup with your Home Assistant backup settings.",
+      "healthExcludePattern": "Enter an entity ID pattern for Health scans to skip, using * for any text, such as sensor.docker_*.",
+      "healthAddPattern": "Add the pattern you entered to the patterns Health scans skip.",
+      "healthRemovePattern": "Remove this pattern so Health scans check its matching entities again.",
+      "healthExportCsv": "Save the findings listed in this window as a CSV file.",
+      "healthExportReport": "Save the findings listed in this window as a Markdown report with names, areas, and entity IDs replaced."
     },
     "guide": {
       "title": "Guide",
@@ -4609,7 +4614,15 @@
       "manualUpdateCore": "Update Home Assistant Core the way you installed it, for example by pulling the newer container image. Read the release notes of each month you skip first.",
       "evidenceMonthsBehind": "Months behind",
       "backUpNow": "Back Up Now",
-      "backUpNowExplain": "This makes a backup now, where and as your backup settings say. This fix runs only after you approve it."
+      "backUpNowExplain": "This makes a backup now, where and as your backup settings say. This fix runs only after you approve it.",
+      "excludePatterns": "Entity ID patterns",
+      "addPattern": "Add Pattern",
+      "removePattern": "Remove",
+      "removePatternNamed": "Remove {pattern}",
+      "exportCsv": "CSV File",
+      "exportReport": "Shareable Report",
+      "reportTitle": "Home Assistant health report",
+      "reportIntro": "Made by Phoenix MCP on {date}. Names and entity IDs are replaced by stand-ins, and Security Checkup findings are left out, so you can share this report."
     },
     "rules": {
       "levelArea": "Area",

@@ -3276,7 +3276,7 @@
       "healthScanCancel": "スキャンを止めてヘルスアクセスを終了します。",
       "healthIgnoredOpen": "いずれかの管理者が無視した検出結果を表示または非表示にします。",
       "healthScopeOpen": "スキャンが調べる対象を表示または非表示にします。",
-      "healthExport": "この一覧の検出結果を CSV ファイルとして保存します。",
+      "healthExport": "このウィンドウに表示されている検出結果をファイルとして保存します。",
       "healthSectionFilter": "検出結果をカテゴリーで絞り込みます。",
       "healthExpandRow": "この行に含まれる検出結果を表示または非表示にします。",
       "healthEvidenceList": "横にスクロールして、この一覧をさらに表示します。",
@@ -3393,7 +3393,12 @@
       "wsGuardrails": "アクセスキーが何を許可していても、すべてのエージェントが従うガードレールを設定します。",
       "rejectExpired": "この期限切れのリクエストを閉じます。もう実行できません。",
       "modify": "メッセージに書いた変更をエージェントに依頼します。このリクエストは実行されません。",
-      "healthBackUpNow": "Home Assistant のバックアップ設定でバックアップを作成する承認をキューに追加します。"
+      "healthBackUpNow": "Home Assistant のバックアップ設定でバックアップを作成する承認をキューに追加します。",
+      "healthExcludePattern": "Health のスキャンで対象外にするエンティティ ID のパターンを、任意の文字列を * で表して入力します。例: sensor.docker_*。",
+      "healthAddPattern": "入力したパターンを、Health のスキャンで対象外にするパターンに追加します。",
+      "healthRemovePattern": "このパターンを削除し、Health のスキャンで一致するエンティティを再びチェックします。",
+      "healthExportCsv": "このウィンドウに表示されている検出結果を CSV ファイルとして保存します。",
+      "healthExportReport": "このウィンドウに表示されている検出結果を、名前、エリア、エンティティ ID を置き換えた Markdown レポートとして保存します。"
     },
     "guide": {
       "title": "ガイド",
@@ -4590,7 +4595,15 @@
       "manualUpdateCore": "インストールした方法で Home Assistant Core を更新してください。たとえば新しいコンテナーイメージを取得します。先に、飛ばす各月のリリースノートを読んでください。",
       "evidenceMonthsBehind": "遅れている月数",
       "backUpNow": "今すぐバックアップ",
-      "backUpNowExplain": "バックアップ設定のとおりの場所と方法で、今すぐバックアップを作成します。この修正は、あなたが承認した後にだけ実行されます。"
+      "backUpNowExplain": "バックアップ設定のとおりの場所と方法で、今すぐバックアップを作成します。この修正は、あなたが承認した後にだけ実行されます。",
+      "excludePatterns": "エンティティ ID のパターン",
+      "addPattern": "パターンを追加",
+      "removePattern": "削除",
+      "removePatternNamed": "{pattern} を削除",
+      "exportCsv": "CSV ファイル",
+      "exportReport": "共有用レポート",
+      "reportTitle": "Home Assistant の健全性レポート",
+      "reportIntro": "Phoenix MCP が {date} に作成しました。名前とエンティティ ID は代わりの名前に置き換え、Security Checkup の検出結果は除いているため、このレポートは共有できます。"
     },
     "rules": {
       "levelArea": "エリア",

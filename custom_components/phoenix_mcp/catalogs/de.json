@@ -3276,7 +3276,7 @@
       "healthScanCancel": "Beende den Scan und den Gesundheitszugriff.",
       "healthIgnoredOpen": "Die Befunde ein- oder ausblenden, die ein beliebiger Administrator ignoriert hat.",
       "healthScopeOpen": "Zeigt oder verbirgt, was der Scan prüft.",
-      "healthExport": "Speichere die Befunde dieser Liste als CSV-Datei.",
+      "healthExport": "Die in diesem Fenster aufgeführten Befunde als Datei speichern.",
       "healthSectionFilter": "Die Befunde nach Kategorie filtern.",
       "healthExpandRow": "Die Befunde dieser Zeile ein- oder ausblenden.",
       "healthEvidenceList": "Seitwärts scrollen, um mehr von dieser Liste zu sehen.",
@@ -3393,7 +3393,12 @@
       "wsGuardrails": "Die Leitplanken festlegen, denen jeder Agent folgt, egal was sein Zugriffsschlüssel erlaubt.",
       "rejectExpired": "Diese abgelaufene Anfrage schließen. Sie kann nicht mehr ausgeführt werden.",
       "modify": "Den Agenten um die in deiner Nachricht beschriebene Änderung bitten. Diese Anfrage wird nicht ausgeführt.",
-      "healthBackUpNow": "Eine Genehmigung einreihen, um eine Sicherung mit deinen Backup-Einstellungen in Home Assistant zu erstellen."
+      "healthBackUpNow": "Eine Genehmigung einreihen, um eine Sicherung mit deinen Backup-Einstellungen in Home Assistant zu erstellen.",
+      "healthExcludePattern": "Gib ein Muster für Entitäts-IDs ein, die Health-Scans überspringen sollen, mit * für beliebigen Text, etwa sensor.docker_*.",
+      "healthAddPattern": "Das eingegebene Muster zu den Mustern hinzufügen, die Health-Scans überspringen.",
+      "healthRemovePattern": "Dieses Muster entfernen, damit Health-Scans die passenden Entitäten wieder prüfen.",
+      "healthExportCsv": "Die in diesem Fenster aufgeführten Befunde als CSV-Datei speichern.",
+      "healthExportReport": "Die in diesem Fenster aufgeführten Befunde als Markdown-Bericht speichern, mit ersetzten Namen, Bereichen und Entitäts-IDs."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4590,7 +4595,15 @@
       "manualUpdateCore": "Aktualisiere Home Assistant Core so, wie du es installiert hast, etwa indem du das neuere Container-Image lädst. Lies vorher die Versionshinweise jedes übersprungenen Monats.",
       "evidenceMonthsBehind": "Monate zurück",
       "backUpNow": "Jetzt sichern",
-      "backUpNowExplain": "Das erstellt jetzt eine Sicherung, wohin und wie es deine Backup-Einstellungen vorgeben. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
+      "backUpNowExplain": "Das erstellt jetzt eine Sicherung, wohin und wie es deine Backup-Einstellungen vorgeben. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "excludePatterns": "Muster für Entitäts-IDs",
+      "addPattern": "Muster hinzufügen",
+      "removePattern": "Entfernen",
+      "removePatternNamed": "{pattern} entfernen",
+      "exportCsv": "CSV-Datei",
+      "exportReport": "Bericht zum Teilen",
+      "reportTitle": "Zustandsbericht für Home Assistant",
+      "reportIntro": "Erstellt von Phoenix MCP am {date}. Namen und Entitäts-IDs sind durch Platzhalter ersetzt, und Befunde des Security Checkup sind weggelassen, sodass du den Bericht teilen kannst."
     },
     "rules": {
       "levelArea": "Bereich",

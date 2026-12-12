@@ -3282,7 +3282,7 @@
       "healthScanCancel": "Stoppa skanningen och avsluta hälsoåtkomsten.",
       "healthIgnoredOpen": "Visa eller dölj fynden som någon administratör har ignorerat.",
       "healthScopeOpen": "Visar eller döljer vad skanningen tittar på.",
-      "healthExport": "Spara fynden i den här listan som en CSV-fil.",
+      "healthExport": "Spara fynden som listas i det här fönstret som en fil.",
       "healthSectionFilter": "Filtrera fynden efter kategori.",
       "healthExpandRow": "Visa eller dölj fynden i den här raden.",
       "healthEvidenceList": "Bläddra i sidled för att se mer av den här listan.",
@@ -3399,7 +3399,12 @@
       "wsGuardrails": "Ange de skyddsräcken som varje agent följer, oavsett vad dess åtkomstnyckel tillåter.",
       "rejectExpired": "Stäng den här utgångna begäran. Den kan inte längre köras.",
       "modify": "Be agenten om den ändring ditt meddelande beskriver. Den här begäran körs inte.",
-      "healthBackUpNow": "Köa ett godkännande för att skapa en säkerhetskopia med dina inställningar för säkerhetskopiering i Home Assistant."
+      "healthBackUpNow": "Köa ett godkännande för att skapa en säkerhetskopia med dina inställningar för säkerhetskopiering i Home Assistant.",
+      "healthExcludePattern": "Ange ett mönster för entitets-ID som Health-genomsökningar ska hoppa över, med * för valfri text, till exempel sensor.docker_*.",
+      "healthAddPattern": "Lägg till mönstret du angav bland mönstren som Health-genomsökningar hoppar över.",
+      "healthRemovePattern": "Ta bort det här mönstret så att Health-genomsökningar kontrollerar de matchande entiteterna igen.",
+      "healthExportCsv": "Spara fynden som listas i det här fönstret som en CSV-fil.",
+      "healthExportReport": "Spara fynden som listas i det här fönstret som en Markdown-rapport med namn, områden och entitets-ID:n ersatta."
     },
     "guide": {
       "title": "Guide",
@@ -4596,7 +4601,15 @@
       "manualUpdateCore": "Uppdatera Home Assistant Core på samma sätt som du installerade den, till exempel genom att hämta den nyare containeravbildningen. Läs först versionsinformationen för varje månad du hoppar över.",
       "evidenceMonthsBehind": "Månader efter",
       "backUpNow": "Säkerhetskopiera nu",
-      "backUpNowExplain": "Det här gör en säkerhetskopia nu, där och så som dina inställningar för säkerhetskopiering säger. Den här åtgärden körs först efter att du har godkänt den."
+      "backUpNowExplain": "Det här gör en säkerhetskopia nu, där och så som dina inställningar för säkerhetskopiering säger. Den här åtgärden körs först efter att du har godkänt den.",
+      "excludePatterns": "Mönster för entitets-ID",
+      "addPattern": "Lägg till mönster",
+      "removePattern": "Ta bort",
+      "removePatternNamed": "Ta bort {pattern}",
+      "exportCsv": "CSV-fil",
+      "exportReport": "Rapport att dela",
+      "reportTitle": "Hälsorapport för Home Assistant",
+      "reportIntro": "Skapad av Phoenix MCP {date}. Namn och entitets-ID:n är ersatta med platshållare, och fynd från Security Checkup är utelämnade, så du kan dela rapporten."
     },
     "rules": {
       "levelArea": "Område",

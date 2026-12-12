@@ -3276,7 +3276,7 @@
       "healthScanCancel": "Arrêtez l'analyse et mettez fin à l'accès santé.",
       "healthIgnoredOpen": "Affichez ou masquez les constats qu'un administrateur a ignorés.",
       "healthScopeOpen": "Affichez ou masquez ce que l'analyse examine.",
-      "healthExport": "Enregistrez les constats de cette liste dans un fichier CSV.",
+      "healthExport": "Enregistrez dans un fichier les constats listés dans cette fenêtre.",
       "healthSectionFilter": "Filtrez les constats par catégorie.",
       "healthExpandRow": "Affichez ou masquez les constats de cette ligne.",
       "healthEvidenceList": "Faites défiler horizontalement pour voir plus de cette liste.",
@@ -3393,7 +3393,12 @@
       "wsGuardrails": "Définissez les garde-fous que suit chaque agent, quoi que permette sa clé d'accès.",
       "rejectExpired": "Fermez cette demande expirée. Elle ne peut plus s'exécuter.",
       "modify": "Demander à l'agent la modification décrite dans votre message. Cette demande ne sera pas exécutée.",
-      "healthBackUpNow": "Mettez en file une approbation pour créer une sauvegarde avec vos paramètres de sauvegarde de Home Assistant."
+      "healthBackUpNow": "Mettez en file une approbation pour créer une sauvegarde avec vos paramètres de sauvegarde de Home Assistant.",
+      "healthExcludePattern": "Saisissez un modèle d'ID d'entité que les analyses Health doivent ignorer, avec * pour n'importe quel texte, comme sensor.docker_*.",
+      "healthAddPattern": "Ajoutez le modèle saisi aux modèles que les analyses Health ignorent.",
+      "healthRemovePattern": "Retirez ce modèle pour que les analyses Health vérifient à nouveau les entités qui y correspondent.",
+      "healthExportCsv": "Enregistrez dans un fichier CSV les constats listés dans cette fenêtre.",
+      "healthExportReport": "Enregistrez les constats listés dans cette fenêtre dans un rapport Markdown où les noms, les pièces et les ID d'entité sont remplacés."
     },
     "guide": {
       "title": "Guide",
@@ -4590,7 +4595,15 @@
       "manualUpdateCore": "Mettez à jour Home Assistant Core comme vous l'avez installé, par exemple en récupérant l'image de conteneur plus récente. Lisez d'abord les notes de version de chaque mois que vous sautez.",
       "evidenceMonthsBehind": "Mois de retard",
       "backUpNow": "Sauvegarder maintenant",
-      "backUpNowExplain": "Cela crée une sauvegarde maintenant, à l'endroit et de la façon prévus par vos paramètres de sauvegarde. Ce correctif ne s'exécute qu'après votre approbation."
+      "backUpNowExplain": "Cela crée une sauvegarde maintenant, à l'endroit et de la façon prévus par vos paramètres de sauvegarde. Ce correctif ne s'exécute qu'après votre approbation.",
+      "excludePatterns": "Modèles d'ID d'entité",
+      "addPattern": "Ajouter le modèle",
+      "removePattern": "Retirer",
+      "removePatternNamed": "Retirer {pattern}",
+      "exportCsv": "Fichier CSV",
+      "exportReport": "Rapport à partager",
+      "reportTitle": "Rapport de santé de Home Assistant",
+      "reportIntro": "Créé par Phoenix MCP le {date}. Les noms et les ID d'entité sont remplacés par des substituts, et les constats du Security Checkup sont omis : vous pouvez partager ce rapport."
     },
     "rules": {
       "levelArea": "Pièce",

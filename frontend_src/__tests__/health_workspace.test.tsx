@@ -415,6 +415,24 @@ describe("Health workspace", () => {
     expect(within(area("Findings")).queryByRole("button", { name: "Re-open Access" })).toBeNull();
   });
 
+  it("adds an entity ID pattern the server keeps and removes it again", async () => {
+    getEntityTree.mockResolvedValue({});
+    getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: [], entities: [], patterns: [] });
+    putHealthExclusions.mockImplementation(async (next) => next);
+    render(<HealthScopeWindow />);
+    const field = await screen.findByRole("textbox", { name: "Entity ID patterns" });
+    const add = screen.getByRole("button", { name: "Add Pattern" });
+    // Not an entity ID pattern: no wildcard.
+    fireEvent.change(field, { target: { value: "sensor.docker" } });
+    expect(add).toBeDisabled();
+    fireEvent.change(field, { target: { value: " Sensor.Docker_* " } });
+    fireEvent.click(add);
+    await waitFor(() => expect(putHealthExclusions).toHaveBeenLastCalledWith(expect.objectContaining({ patterns: ["sensor.docker_*"] })));
+    const remove = await screen.findByRole("button", { name: "Remove sensor.docker_*" });
+    fireEvent.click(remove);
+    await waitFor(() => expect(putHealthExclusions).toHaveBeenLastCalledWith(expect.objectContaining({ patterns: [] })));
+  });
+
   it("lists a long home a page at a time, with Load More for the rest", async () => {
     const entity_details = Object.fromEntries(Array.from({ length: 250 }, (_, i) => {
       const id = `sensor.s${String(i).padStart(3, "0")}`;

@@ -23,7 +23,7 @@ vi.mock("../api", () => ({
 vi.mock("../utils/download", () => ({ downloadBlob: (blob: Blob, name: string) => { downloads.push({ blob, name }); } }));
 
 import { HealthProvider } from "../shell/health";
-import { HealthFindingsWindow, findingsCsv } from "../views/HealthView";
+import { HealthFindingsWindow, findingsCsv, findingsReport } from "../views/HealthView";
 import { csvCell, csvSeparator, csvText } from "../utils/csv";
 import type { HealthFinding, HealthReport } from "../types";
 
@@ -114,7 +114,11 @@ describe("Findings as CSV", () => {
     render(<HealthProvider enabled active><HealthFindingsWindow /></HealthProvider>);
     const exportButton = await screen.findByRole("button", { name: "Export" });
     await waitFor(() => expect(exportButton).not.toBeDisabled());
-    fireEvent.click(exportButton);
+    const csv = async () => {
+      fireEvent.click(exportButton);
+      fireEvent.click(await screen.findByRole("menuitem", { name: "CSV File" }));
+    };
+    await csv();
     const dialog = await screen.findByRole("dialog");
     expect(dialog).toHaveTextContent("Include Security Checkup findings?");
     fireEvent.click(screen.getByRole("button", { name: "Exclude" }));
@@ -122,7 +126,7 @@ describe("Findings as CSV", () => {
     expect(rows.slice(1).map((row) => row[0])).toEqual(["dev_d1"]);
     expect(downloads[0].name).toMatch(/^phoenix-health-findings-\d{4}-\d\d-\d\d\.csv$/);
 
-    fireEvent.click(exportButton);
+    await csv();
     fireEvent.click(await screen.findByRole("button", { name: "Include" }));
     rows = await lines(downloads[1].blob);
     expect(rows.slice(1).map((row) => row[0]).sort()).toEqual(["dev_d1", "signin_failed"]);
@@ -134,7 +138,31 @@ describe("Findings as CSV", () => {
     const exportButton = await screen.findByRole("button", { name: "Export" });
     await waitFor(() => expect(exportButton).not.toBeDisabled());
     fireEvent.click(exportButton);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "CSV File" }));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(downloads).toHaveLength(1);
+    // The shareable report downloads as Markdown.
+    fireEvent.click(exportButton);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Shareable Report" }));
+    expect(downloads[1].name).toMatch(/^phoenix-health-report-\d{4}-\d\d-\d\d\.md$/);
   });
 });
+
+describe("the shareable report", () => {
+  it("replaces names, entity IDs and areas with stand-ins and leaves Security Checkup findings out", () => {
+    const text = findingsReport([
+      finding("a", { name: "Garden Pump", object_id: "dev_pump", area: "Shed", severity: "high" }),
+      finding("b", { section: "automations", problem: "automation_trigger_down", object_kind: "automation", object_id: "morning",
+        name: "Morning Lights", params: { trigger: "sensor.garden_motion" }, area: "Shed" }),
+      finding("c", { section: "signin", problem: "signin_new_place", name: "Alex", object_id: "user_alex", severity: "high" }),
+    ], "2026-12-12");
+    expect(text.startsWith("# Home Assistant health report\n\nMade by Phoenix MCP on 2026-12-12.")).toBe(true);
+    for (const secret of ["Garden Pump", "dev_pump", "Morning Lights", "garden_motion", "Shed", "Alex"]) expect(text).not.toContain(secret);
+    expect(text).toContain("Subject 1");
+    expect(text).toContain("Area 1");
+    expect(text).toContain("sensor.entity_001");
+    // One row per finding kept, after the header and its rule.
+    expect(text.trim().split("\n").filter((line) => line.startsWith("|"))).toHaveLength(4);
+  });
+});
+

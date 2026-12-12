@@ -3276,7 +3276,7 @@
       "healthScanCancel": "停止扫描并结束健康访问。",
       "healthIgnoredOpen": "显示或隐藏任何管理员已忽略的发现。",
       "healthScopeOpen": "显示或隐藏扫描查看的内容。",
-      "healthExport": "将此列表中的发现保存为 CSV 文件。",
+      "healthExport": "将此窗口中列出的发现保存为文件。",
       "healthSectionFilter": "按类别筛选发现。",
       "healthExpandRow": "显示或隐藏此行包含的发现。",
       "healthEvidenceList": "横向滚动以查看此列表的更多内容。",
@@ -3393,7 +3393,12 @@
       "wsGuardrails": "设置每个智能体都要遵守的护栏，无论其访问密钥允许什么。",
       "rejectExpired": "关闭此过期请求。它已无法执行。",
       "modify": "请智能体按您消息中的描述进行修改。此请求不会执行。",
-      "healthBackUpNow": "将一项审批加入队列，使用您的 Home Assistant 备份设置创建备份。"
+      "healthBackUpNow": "将一项审批加入队列，使用您的 Home Assistant 备份设置创建备份。",
+      "healthExcludePattern": "输入 Health 扫描要跳过的实体 ID 模式，用 * 代表任意文本，例如 sensor.docker_*。",
+      "healthAddPattern": "将您输入的模式添加到 Health 扫描要跳过的模式中。",
+      "healthRemovePattern": "移除此模式，让 Health 扫描重新检查与其匹配的实体。",
+      "healthExportCsv": "将此窗口中列出的发现保存为 CSV 文件。",
+      "healthExportReport": "将此窗口中列出的发现保存为替换了名称、区域和实体 ID 的 Markdown 报告。"
     },
     "guide": {
       "title": "指南",
@@ -4590,7 +4595,15 @@
       "manualUpdateCore": "按您安装 Home Assistant Core 的方式更新它，例如拉取更新的容器镜像。请先阅读跳过的每个月的发布说明。",
       "evidenceMonthsBehind": "落后月数",
       "backUpNow": "立即备份",
-      "backUpNowExplain": "这会按您的备份设置的位置和方式立即创建一个备份。此修复只会在您批准后运行。"
+      "backUpNowExplain": "这会按您的备份设置的位置和方式立即创建一个备份。此修复只会在您批准后运行。",
+      "excludePatterns": "实体 ID 模式",
+      "addPattern": "添加模式",
+      "removePattern": "移除",
+      "removePatternNamed": "移除 {pattern}",
+      "exportCsv": "CSV 文件",
+      "exportReport": "可分享的报告",
+      "reportTitle": "Home Assistant 健康报告",
+      "reportIntro": "由 Phoenix MCP 于 {date} 生成。名称和实体 ID 已替换为占位名称，并省略了 Security Checkup 的发现，因此可以分享此报告。"
     },
     "rules": {
       "levelArea": "区域",

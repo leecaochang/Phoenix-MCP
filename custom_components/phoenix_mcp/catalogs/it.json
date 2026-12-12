@@ -3276,7 +3276,7 @@
       "healthScanCancel": "Ferma l'analisi e termina l'accesso salute.",
       "healthIgnoredOpen": "Mostra o nascondi i rilevamenti ignorati da qualsiasi amministratore.",
       "healthScopeOpen": "Mostra o nascondi ciò che l'analisi esamina.",
-      "healthExport": "Salva i rilevamenti di questo elenco come file CSV.",
+      "healthExport": "Salva come file i risultati elencati in questa finestra.",
       "healthSectionFilter": "Filtra i rilevamenti per categoria.",
       "healthExpandRow": "Mostra o nascondi i rilevamenti di questa riga.",
       "healthEvidenceList": "Scorri lateralmente per vedere altro di questo elenco.",
@@ -3393,7 +3393,12 @@
       "wsGuardrails": "Imposta i guardrail che ogni agente segue, qualunque cosa consenta la sua chiave di accesso.",
       "rejectExpired": "Chiudi questa richiesta scaduta. Non può più essere eseguita.",
       "modify": "Chiedi all'agente la modifica descritta nel tuo messaggio. Questa richiesta non verrà eseguita.",
-      "healthBackUpNow": "Metti in coda un'approvazione per creare un backup con le impostazioni di backup di Home Assistant."
+      "healthBackUpNow": "Metti in coda un'approvazione per creare un backup con le impostazioni di backup di Home Assistant.",
+      "healthExcludePattern": "Inserisci un modello di ID entità che le scansioni di Health devono saltare, con * per qualsiasi testo, come sensor.docker_*.",
+      "healthAddPattern": "Aggiungi il modello inserito ai modelli che le scansioni di Health saltano.",
+      "healthRemovePattern": "Rimuovi questo modello così le scansioni di Health controllano di nuovo le entità corrispondenti.",
+      "healthExportCsv": "Salva come file CSV i risultati elencati in questa finestra.",
+      "healthExportReport": "Salva i risultati elencati in questa finestra come report Markdown con nomi, aree e ID entità sostituiti."
     },
     "guide": {
       "title": "Guida",
@@ -4590,7 +4595,15 @@
       "manualUpdateCore": "Aggiorna Home Assistant Core nel modo in cui l'hai installato, per esempio scaricando l'immagine del container più recente. Leggi prima le note di rilascio di ogni mese che salti.",
       "evidenceMonthsBehind": "Mesi di ritardo",
       "backUpNow": "Esegui backup ora",
-      "backUpNowExplain": "Crea ora un backup, dove e come indicano le impostazioni di backup. Questa correzione viene eseguita solo dopo la tua approvazione."
+      "backUpNowExplain": "Crea ora un backup, dove e come indicano le impostazioni di backup. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "excludePatterns": "Modelli di ID entità",
+      "addPattern": "Aggiungi modello",
+      "removePattern": "Rimuovi",
+      "removePatternNamed": "Rimuovi {pattern}",
+      "exportCsv": "File CSV",
+      "exportReport": "Report da condividere",
+      "reportTitle": "Report sullo stato di Home Assistant",
+      "reportIntro": "Creato da Phoenix MCP il {date}. Nomi e ID entità sono sostituiti da segnaposto e i risultati del Security Checkup sono esclusi, quindi puoi condividere questo report."
     },
     "rules": {
       "levelArea": "Area",

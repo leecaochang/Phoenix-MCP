@@ -3282,7 +3282,7 @@
       "healthScanCancel": "Stop scanningen, og afslut sundhedsadgangen.",
       "healthIgnoredOpen": "Vis eller skjul de fund, som en administrator har ignoreret.",
       "healthScopeOpen": "Viser eller skjuler, hvad scanningen kigger på.",
-      "healthExport": "Gem fundene på denne liste som en CSV-fil.",
+      "healthExport": "Gem resultaterne på listen i dette vindue som en fil.",
       "healthSectionFilter": "Filtrér fundene efter kategori.",
       "healthExpandRow": "Vis eller skjul de fund, som rækken rummer.",
       "healthEvidenceList": "Rul sidelæns for at se mere af denne liste.",
@@ -3399,7 +3399,12 @@
       "wsGuardrails": "Angiv de rækværker, som alle agenter følger, uanset hvad deres adgangsnøgle tillader.",
       "rejectExpired": "Luk denne udløbne anmodning. Den kan ikke længere køre.",
       "modify": "Bed agenten om den ændring, din besked beskriver. Denne anmodning køres ikke.",
-      "healthBackUpNow": "Sæt en godkendelse i kø for at oprette en sikkerhedskopi med dine backupindstillinger i Home Assistant."
+      "healthBackUpNow": "Sæt en godkendelse i kø for at oprette en sikkerhedskopi med dine backupindstillinger i Home Assistant.",
+      "healthExcludePattern": "Angiv et mønster for entitets-id'er, som Health-scanninger skal springe over, med * for vilkårlig tekst, fx sensor.docker_*.",
+      "healthAddPattern": "Føj det mønster, du har angivet, til de mønstre, Health-scanninger springer over.",
+      "healthRemovePattern": "Fjern dette mønster, så Health-scanninger tjekker de matchende entiteter igen.",
+      "healthExportCsv": "Gem resultaterne på listen i dette vindue som en CSV-fil.",
+      "healthExportReport": "Gem resultaterne på listen i dette vindue som en Markdown-rapport med navne, områder og entitets-id'er erstattet."
     },
     "guide": {
       "title": "Guide",
@@ -4596,7 +4601,15 @@
       "manualUpdateCore": "Opdater Home Assistant Core på samme måde, som du installerede den, fx ved at hente det nyere container-image. Læs først udgivelsesnoterne for hver måned, du springer over.",
       "evidenceMonthsBehind": "Måneder bagud",
       "backUpNow": "Sikkerhedskopiér nu",
-      "backUpNowExplain": "Dette laver en sikkerhedskopi nu, hvor og som dine backupindstillinger siger. Denne rettelse kører først, når du har godkendt den."
+      "backUpNowExplain": "Dette laver en sikkerhedskopi nu, hvor og som dine backupindstillinger siger. Denne rettelse kører først, når du har godkendt den.",
+      "excludePatterns": "Mønstre for entitets-id",
+      "addPattern": "Tilføj mønster",
+      "removePattern": "Fjern",
+      "removePatternNamed": "Fjern {pattern}",
+      "exportCsv": "CSV-fil",
+      "exportReport": "Rapport til deling",
+      "reportTitle": "Sundhedsrapport for Home Assistant",
+      "reportIntro": "Lavet af Phoenix MCP den {date}. Navne og entitets-id'er er erstattet af pladsholdere, og fund fra Security Checkup er udeladt, så du kan dele rapporten."
     },
     "rules": {
       "levelArea": "Område",

@@ -1473,6 +1473,67 @@ export function findingsCsv(findings: HealthFinding[]): string {
   return csvText(header, rows, csvSeparator(decimalSeparator()));
 }
 
+/** An entity ID as text names it: a domain, a dot and an object ID. */
+const ENTITY_ID_TEXT = /\b([a-z_]+)\.([a-z0-9_]+)\b/g;
+/** A Markdown table cell: one line, its pipes escaped. */
+const cell = (text: string) => text.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
+
+/**
+ * The findings as a Markdown report to share, in the panel's language. Security Checkup findings are left out;
+ * each subject and area becomes a numbered stand-in, and every entity ID in the text becomes its domain with a
+ * numbered object ID, the same one wherever it appears. Rows go by severity, category and finding, never by
+ * name, so the order says nothing about the names it hides.
+ */
+export function findingsReport(findings: HealthFinding[], day: string): string {
+  const kept = findings.filter((f) => !SECURITY_SECTIONS.has(f.section));
+  const subjects = new Map<string, string>();
+  const areas = new Map<string, string>();
+  const entities = new Map<string, string>();
+  const subject = (f: HealthFinding) => {
+    const key = `${f.object_kind}:${f.object_id}`;
+    if (!subjects.has(key)) subjects.set(key, `${t("health.colItem")} ${localeNumber(subjects.size + 1)}`);
+    return subjects.get(key)!;
+  };
+  const entity = (domain: string, objectId: string) => {
+    const id = `${domain}.${objectId}`;
+    if (!entities.has(id)) entities.set(id, `${domain}.entity_${String(entities.size + 1).padStart(3, "0")}`);
+    return entities.get(id)!;
+  };
+  const rank = (f: HealthFinding) => (f.verdict === "expected" ? 4 : SEVERITY_ORDER[f.severity] ?? 3);
+  const ordered = [...kept].sort((a, b) => rank(a) - rank(b)
+    || compareStrings(sectionLabel(a.section), sectionLabel(b.section)) || compareStrings(a.problem, b.problem));
+  const hide = (f: HealthFinding, text: string) => {
+    let out = text;
+    for (const name of [f.name, f.object_id].filter((value) => value && value.length > 2)) out = out.split(name).join(subject(f));
+    return out.replace(ENTITY_ID_TEXT, (match, domain: string, objectId: string) =>
+      /^\d+$/.test(objectId) ? match : entity(domain, objectId));
+  };
+  const header = ["health.colSeverity", "health.colSection", "health.colItem", "health.colArea", "health.colProblem",
+    "health.exportColAction"].map((key) => t(key));
+  const rows = ordered.map((f) => {
+    let area = "";
+    if (f.area) {
+      if (!areas.has(f.area)) areas.set(f.area, `${t("health.excludeKindArea")} ${localeNumber(areas.size + 1)}`);
+      area = areas.get(f.area)!;
+    }
+    return [f.verdict === "expected" ? t("health.verdictExpected") : t(SEVERITY_KEYS[f.severity] ?? f.severity),
+      sectionLabel(f.section), subject(f), area, hide(f, problemText(f)), hide(f, csvAction(f))].map(cell);
+  });
+  return [
+    `# ${t("health.reportTitle")}`, "",
+    t("health.reportIntro", { date: day }), "",
+    `| ${header.map(cell).join(" | ")} |`,
+    `| ${header.map(() => "---").join(" | ")} |`,
+    ...rows.map((row) => `| ${row.join(" | ")} |`), "",
+  ].join("\n");
+}
+
+/** Download the findings as a shareable Markdown report, named for today. */
+function downloadReport(findings: HealthFinding[]): void {
+  const day = sortableDateTime(Date.now()).slice(0, 10);
+  downloadBlob(new Blob([findingsReport(findings, day)], { type: "text/markdown;charset=utf-8" }), `phoenix-health-report-${day}.md`);
+}
+
 /** Download the findings as CSV, named for today. */
 function downloadFindings(findings: HealthFinding[]): void {
   const day = sortableDateTime(Date.now()).slice(0, 10);
@@ -1538,7 +1599,11 @@ export function HealthFindingsWindow() {
         icon: "filter", help: "help.filters", pressed: filtersOpen, badge: activeFilters || undefined, onSelect: () => setFiltersOpen((open) => !open) },
       // The findings shown, so the filters decide what the file holds.
       { id: "export", label: t("health.exportFindings"), icon: "export", help: "help.healthExport",
-        disabled: h.scanning || !(h.report?.findings ?? []).some((f) => !f.ignored), onSelect: () => exportShown() },
+        disabled: h.scanning || !(h.report?.findings ?? []).some((f) => !f.ignored),
+        menu: () => [
+          { id: "csv", label: t("health.exportCsv"), help: t("help.healthExportCsv"), onSelect: () => exportShown() },
+          { id: "report", label: t("health.exportReport"), help: t("help.healthExportReport"), onSelect: () => downloadReport(shown) },
+        ] },
       // Ignored Findings needs one ignored, or its window open.
       ...(h.report?.findings.some((f) => f.ignored) || ignoredWindow?.open ? [{ id: "ignored", label: t("health.ignoredTitle"), icon: "ignore" as IconName,
         help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() }] : []),
@@ -3352,7 +3417,48 @@ function SigninPlaces() {
 
 // ---- Checkup Scope ----------------------------------------------------------------------------
 
-type ExclusionKind = keyof HealthExclusions;
+/** The kinds Checkup Scope lists as items with a switch; entity ID patterns are typed in instead. */
+type ExclusionKind = Exclude<keyof HealthExclusions, "patterns">;
+
+/** An entity ID pattern the server keeps: entity ID letters, a dot, and at least one * or ? wildcard (health/store.py). */
+const ENTITY_PATTERN = /^(?=[^?*]*[?*])[a-z0-9_*?]+\.[a-z0-9_*?]+$/;
+
+/** Entity ID patterns the checkup skips, such as sensor.docker_*: each one matches the whole entity ID. */
+function ScopePatterns({ patterns, saving, save }: {
+  patterns: string[]; saving: boolean; save: (next: string[]) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState("");
+  const pattern = draft.trim().toLowerCase();
+  const valid = pattern.length <= 100 && ENTITY_PATTERN.test(pattern) && !patterns.includes(pattern);
+  const add = async () => {
+    if (!valid) return;
+    await save([...patterns, pattern]);
+    setDraft("");
+  };
+  return (
+    <section className="phx-health-scope-patterns" aria-label={t("health.excludePatterns")}>
+      <h5 className="phx-health-evidence-heading">{t("health.excludePatterns")}</h5>
+      <div className="filter-row">
+        <input className="input" value={draft} placeholder="sensor.docker_*" aria-label={t("health.excludePatterns")}
+          data-help="help.healthExcludePattern" disabled={saving} onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e)) void add(); }} />
+        <ActionButton icon="add" label={t("health.addPattern")} help="help.healthAddPattern" busy={saving}
+          disabled={!valid} onClick={() => void add()} />
+      </div>
+      {patterns.length > 0 && (
+        <ul className="phx-health-entity-list">
+          {patterns.map((item) => (
+            <li key={item}>
+              <code>{item}</code>
+              <ActionButton icon="delete" label={t("health.removePattern")} name={t("health.removePatternNamed", { pattern: item })}
+                help="help.healthRemovePattern" busy={saving} onClick={() => void save(patterns.filter((other) => other !== item))} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
 const EXCLUSION_KINDS: { kind: ExclusionKind; label: string; one: string }[] = [
   { kind: "areas", label: "health.excludeAreas", one: "health.excludeKindArea" },
   { kind: "labels", label: "health.excludeLabels", one: "health.excludeKindLabel" },
@@ -3446,6 +3552,17 @@ export function HealthScopeWindow() {
       setSaving(false);
     }
   };
+  const savePatterns = async (patterns: string[]) => {
+    setSaving(true);
+    setError(null);
+    try {
+      window.dispatchEvent(new CustomEvent(EXCLUSIONS_EVENT, { detail: await api.putHealthExclusions({ ...rules, patterns }) }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t("health.actionFailed"));
+    } finally {
+      setSaving(false);
+    }
+  };
   const everyKind = kind === "all" || kind === "enabled" || kind === "disabled";
   const kinds = everyKind ? EXCLUSION_KINDS : EXCLUSION_KINDS.filter((item) => item.kind === kind);
   const list = kinds.flatMap((item) => options[item.kind]
@@ -3498,6 +3615,7 @@ export function HealthScopeWindow() {
       </div>
       {shown}
       <ResultCount count={list.length} query={`${kind}|${search}`} />
+      <ScopePatterns patterns={rules.patterns ?? []} saving={saving} save={savePatterns} />
       {error && <ErrorMsg msg={error} />}
     </div>
   );

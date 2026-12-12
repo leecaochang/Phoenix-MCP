@@ -3282,7 +3282,7 @@
       "healthScanCancel": "Pysäytä skannaus ja lopeta kuntotarkastuksen käyttöoikeus.",
       "healthIgnoredOpen": "Näytä tai piilota havainnot, jotka jokin järjestelmänvalvoja ohitti.",
       "healthScopeOpen": "Näyttää tai piilottaa, mitä skannaus käy läpi.",
-      "healthExport": "Tallenna tämän luettelon havainnot CSV-tiedostoksi.",
+      "healthExport": "Tallenna tässä ikkunassa luetellut havainnot tiedostoksi.",
       "healthSectionFilter": "Suodata havaintoja kategorian mukaan.",
       "healthExpandRow": "Näytä tai piilota tämän rivin havainnot.",
       "healthEvidenceList": "Vieritä sivusuunnassa nähdäksesi enemmän tästä luettelosta.",
@@ -3399,7 +3399,12 @@
       "wsGuardrails": "Aseta suojakaiteet, joita jokainen agentti noudattaa, salli sen käyttöavain mitä tahansa.",
       "rejectExpired": "Sulje tämä vanhentunut pyyntö. Sitä ei voi enää suorittaa.",
       "modify": "Pyydä agentilta viestisi kuvaama muutos. Tätä pyyntöä ei suoriteta.",
-      "healthBackUpNow": "Lisää jonoon hyväksyntä varmuuskopion luomiseksi Home Assistantin varmuuskopioasetuksillasi."
+      "healthBackUpNow": "Lisää jonoon hyväksyntä varmuuskopion luomiseksi Home Assistantin varmuuskopioasetuksillasi.",
+      "healthExcludePattern": "Anna entiteettitunnusten malli, jonka Health-tarkistukset ohittavat, ja käytä *-merkkiä minkä tahansa tekstin tilalla, esimerkiksi sensor.docker_*.",
+      "healthAddPattern": "Lisää antamasi malli malleihin, jotka Health-tarkistukset ohittavat.",
+      "healthRemovePattern": "Poista tämä malli, jotta Health-tarkistukset tarkistavat siihen täsmäävät entiteetit taas.",
+      "healthExportCsv": "Tallenna tässä ikkunassa luetellut havainnot CSV-tiedostoksi.",
+      "healthExportReport": "Tallenna tässä ikkunassa luetellut havainnot Markdown-raporttina, jossa nimet, huoneet ja entiteettitunnukset on korvattu."
     },
     "guide": {
       "title": "Opas",
@@ -4596,7 +4601,15 @@
       "manualUpdateCore": "Päivitä Home Assistant Core samalla tavalla kuin asensit sen, esimerkiksi hakemalla uudemman konttikuvan. Lue ensin jokaisen ohittamasi kuukauden julkaisutiedot.",
       "evidenceMonthsBehind": "Kuukausia jäljessä",
       "backUpNow": "Varmuuskopioi nyt",
-      "backUpNowExplain": "Tämä tekee varmuuskopion nyt varmuuskopioasetustesi mukaiseen paikkaan ja tapaan. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen."
+      "backUpNowExplain": "Tämä tekee varmuuskopion nyt varmuuskopioasetustesi mukaiseen paikkaan ja tapaan. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
+      "excludePatterns": "Entiteettitunnusten mallit",
+      "addPattern": "Lisää malli",
+      "removePattern": "Poista",
+      "removePatternNamed": "Poista {pattern}",
+      "exportCsv": "CSV-tiedosto",
+      "exportReport": "Jaettava raportti",
+      "reportTitle": "Home Assistantin kuntoraportti",
+      "reportIntro": "Phoenix MCP loi tämän {date}. Nimet ja entiteettitunnukset on korvattu sijaisarvoilla, ja Security Checkupin havainnot on jätetty pois, joten voit jakaa raportin."
     },
     "rules": {
       "levelArea": "Huone",
