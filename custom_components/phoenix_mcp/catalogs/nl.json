@@ -3479,7 +3479,8 @@
       "rulesVerdict": "Toon waarom de vangrails tot hun beslissing over dit verzoek kwamen.",
       "wsGuardrails": "Stel de vangrails in die elke agent volgt, wat zijn toegangssleutel ook toestaat.",
       "rejectExpired": "Sluit dit verlopen verzoek. Het kan niet meer worden uitgevoerd.",
-      "modify": "Vraag de agent om de wijziging die je bericht beschrijft. Dit verzoek wordt niet uitgevoerd."
+      "modify": "Vraag de agent om de wijziging die je bericht beschrijft. Dit verzoek wordt niet uitgevoerd.",
+      "healthBackUpNow": "Zet een goedkeuring in de wachtrij om een back-up te maken met je back-upinstellingen van Home Assistant."
     },
     "guide": {
       "title": "Gids",
@@ -4674,7 +4675,9 @@
       "whyCoreBehind": "Elke maandelijkse release lost beveiligingsproblemen en fouten op, en integraties veranderen mee met Core. Hoe verder Core achterloopt, hoe groter de sprong bij het bijwerken.",
       "whyHostPressureNow": "De kernel telt hoe lang alle programma's tegelijk wachtten. Zonder de druksensoren van System Monitor is er geen geschiedenis, dus dit gaat alleen over de laatste vijf minuten. Zet die sensoren aan om te zien of het aanhoudt.",
       "manualUpdateCore": "Werk Home Assistant Core bij op de manier waarop je hem hebt geïnstalleerd, bijvoorbeeld door de nieuwere containerimage op te halen. Lees eerst de releaseopmerkingen van elke maand die je overslaat.",
-      "evidenceMonthsBehind": "Maanden achter"
+      "evidenceMonthsBehind": "Maanden achter",
+      "backUpNow": "Nu back-up maken",
+      "backUpNowExplain": "Dit maakt nu een back-up, waar en zoals je back-upinstellingen aangeven. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd."
     },
     "rules": {
       "levelArea": "Ruimte",

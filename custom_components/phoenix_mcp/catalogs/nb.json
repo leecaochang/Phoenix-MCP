@@ -3398,7 +3398,8 @@
       "rulesVerdict": "Vis hvorfor rekkverkene kom til sin avgjørelse om denne forespørselen.",
       "wsGuardrails": "Angi rekkverkene alle agenter følger, uansett hva tilgangsnøkkelen deres tillater.",
       "rejectExpired": "Lukk denne utløpte forespørselen. Den kan ikke kjøres lenger.",
-      "modify": "Be agenten om endringen meldingen din beskriver. Denne forespørselen kjøres ikke."
+      "modify": "Be agenten om endringen meldingen din beskriver. Denne forespørselen kjøres ikke.",
+      "healthBackUpNow": "Sett en godkjenning i kø for å lage en sikkerhetskopi med sikkerhetskopiinnstillingene dine i Home Assistant."
     },
     "guide": {
       "title": "Veiledning",
@@ -4593,7 +4594,9 @@
       "whyCoreBehind": "Hver månedlige utgivelse retter sikkerhetsproblemer og feil, og integrasjoner endres med Core. Jo lenger bak Core er, desto større blir hoppet når du oppdaterer.",
       "whyHostPressureNow": "Kjernen teller hvor lenge alle programmer ventet samtidig. Uten System Monitors trykksensorer finnes det ingen historikk, så dette gjelder bare de siste fem minuttene. Slå på disse sensorene for å se om det varer.",
       "manualUpdateCore": "Oppdater Home Assistant Core på samme måte som du installerte den, for eksempel ved å hente det nyere container-bildet. Les først utgivelsesnotatene for hver måned du hopper over.",
-      "evidenceMonthsBehind": "Måneder bak"
+      "evidenceMonthsBehind": "Måneder bak",
+      "backUpNow": "Sikkerhetskopier nå",
+      "backUpNowExplain": "Dette lager en sikkerhetskopi nå, der og slik sikkerhetskopiinnstillingene dine sier. Denne rettelsen kjører først etter at du har godkjent den."
     },
     "rules": {
       "levelArea": "Område",

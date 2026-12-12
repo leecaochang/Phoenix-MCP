@@ -3392,7 +3392,8 @@
       "rulesVerdict": "Mostra perché i guardrail hanno preso la loro decisione su questa richiesta.",
       "wsGuardrails": "Imposta i guardrail che ogni agente segue, qualunque cosa consenta la sua chiave di accesso.",
       "rejectExpired": "Chiudi questa richiesta scaduta. Non può più essere eseguita.",
-      "modify": "Chiedi all'agente la modifica descritta nel tuo messaggio. Questa richiesta non verrà eseguita."
+      "modify": "Chiedi all'agente la modifica descritta nel tuo messaggio. Questa richiesta non verrà eseguita.",
+      "healthBackUpNow": "Metti in coda un'approvazione per creare un backup con le impostazioni di backup di Home Assistant."
     },
     "guide": {
       "title": "Guida",
@@ -4587,7 +4588,9 @@
       "whyCoreBehind": "Ogni versione mensile corregge problemi di sicurezza e bug, e le integrazioni cambiano con Core. Più Core è indietro, più grande è il salto quando aggiorni.",
       "whyHostPressureNow": "Il kernel conta per quanto tempo tutti i programmi hanno atteso contemporaneamente. Senza i sensori di pressione di System Monitor non c'è storico, quindi riguarda solo gli ultimi cinque minuti. Attiva quei sensori per vedere se dura.",
       "manualUpdateCore": "Aggiorna Home Assistant Core nel modo in cui l'hai installato, per esempio scaricando l'immagine del container più recente. Leggi prima le note di rilascio di ogni mese che salti.",
-      "evidenceMonthsBehind": "Mesi di ritardo"
+      "evidenceMonthsBehind": "Mesi di ritardo",
+      "backUpNow": "Esegui backup ora",
+      "backUpNowExplain": "Crea ora un backup, dove e come indicano le impostazioni di backup. Questa correzione viene eseguita solo dopo la tua approvazione."
     },
     "rules": {
       "levelArea": "Area",

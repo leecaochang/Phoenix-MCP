@@ -387,6 +387,9 @@ async def test_an_old_backup_says_how_automatic_backups_are_set_up(hass, monkeyp
     [finding] = await _system_findings(hass, monkeypatch, {"backups": [_backup("Automatic backup", now - timedelta(days=20), nas)],
                                                            "agent_errors": {}})
     assert (finding.problem, finding.params["schedule"], finding.manual) == ("backup_old", schedule, step)
+    # With somewhere for backups to go, one can be made now beside the step; never set up, there is nowhere.
+    expected = None if schedule == "not_set_up" else {"kind": "backup_create", "tool": "create_backup", "target": "backup"}
+    assert finding.fix == expected
 
 
 async def test_backups_kept_only_on_the_home_assistant_server_are_their_own_finding(hass, monkeypatch):

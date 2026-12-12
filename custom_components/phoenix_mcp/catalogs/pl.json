@@ -3543,7 +3543,8 @@
       "rulesVerdict": "Pokaż, dlaczego bariery ochronne podjęły taką decyzję w sprawie tego żądania.",
       "wsGuardrails": "Ustaw bariery ochronne, których przestrzega każdy agent, niezależnie od tego, na co pozwala jego klucz dostępu.",
       "rejectExpired": "Zamknij to przeterminowane żądanie. Nie można go już wykonać.",
-      "modify": "Poproś agenta o zmianę opisaną w wiadomości. To żądanie nie zostanie wykonane."
+      "modify": "Poproś agenta o zmianę opisaną w wiadomości. To żądanie nie zostanie wykonane.",
+      "healthBackUpNow": "Dodaj do kolejki zatwierdzenie utworzenia kopii zapasowej z ustawieniami kopii zapasowych Home Assistant."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4786,7 +4787,9 @@
       "whyCoreBehind": "Każde comiesięczne wydanie naprawia problemy z bezpieczeństwem i błędy, a integracje zmieniają się razem z Core. Im bardziej Core jest w tyle, tym większy skok przy aktualizacji.",
       "whyHostPressureNow": "Jądro liczy, jak długo wszystkie programy czekały jednocześnie. Bez czujników presji System Monitor nie ma historii, więc dotyczy to tylko ostatnich pięciu minut. Włącz te czujniki, aby sprawdzić, czy to trwa.",
       "manualUpdateCore": "Zaktualizuj Home Assistant Core w taki sam sposób, w jaki go zainstalowano, na przykład pobierając nowszy obraz kontenera. Najpierw przeczytaj informacje o wydaniu z każdego pomijanego miesiąca.",
-      "evidenceMonthsBehind": "Miesiące opóźnienia"
+      "evidenceMonthsBehind": "Miesiące opóźnienia",
+      "backUpNow": "Utwórz kopię teraz",
+      "backUpNowExplain": "Tworzy teraz kopię zapasową tam i tak, jak wskazują ustawienia kopii zapasowych. Ta poprawka zostanie wykonana dopiero po twoim zatwierdzeniu."
     },
     "rules": {
       "levelArea": "Obszar",

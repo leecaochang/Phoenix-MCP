@@ -1126,7 +1126,8 @@
       "ruleSelectByValue": "Choose which group of guardrails to show.",
       "ruleListRow": "Find this item in the Guardrails window.",
       "rulesVerdict": "Show why the guardrails reached their decision on this request.",
-      "wsGuardrails": "Set the guardrails every agent follows, whatever its access key allows."
+      "wsGuardrails": "Set the guardrails every agent follows, whatever its access key allows.",
+      "healthBackUpNow": "Queue an approval to create a backup with your Home Assistant backup settings."
     },
     "guide": {
       "title": "Guide",
@@ -4606,7 +4607,9 @@
       "whyCoreBehind": "Each monthly release fixes security problems and bugs, and integrations change with Core. The further behind Core is, the bigger the jump when you update.",
       "whyHostPressureNow": "The kernel counts how long every program waited at once. Without System Monitor's pressure sensors there is no history, so this is the last five minutes only. Turn those sensors on to see whether it lasts.",
       "manualUpdateCore": "Update Home Assistant Core the way you installed it, for example by pulling the newer container image. Read the release notes of each month you skip first.",
-      "evidenceMonthsBehind": "Months behind"
+      "evidenceMonthsBehind": "Months behind",
+      "backUpNow": "Back Up Now",
+      "backUpNowExplain": "This makes a backup now, where and as your backup settings say. This fix runs only after you approve it."
     },
     "rules": {
       "levelArea": "Area",

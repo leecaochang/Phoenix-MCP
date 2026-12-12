@@ -3392,7 +3392,8 @@
       "rulesVerdict": "Muestra por qué las barreras de protección tomaron su decisión sobre esta solicitud.",
       "wsGuardrails": "Define las barreras de protección que sigue cada agente, permita lo que permita su clave de acceso.",
       "rejectExpired": "Cierra esta solicitud caducada. Ya no se puede ejecutar.",
-      "modify": "Pide al agente la modificación que describe tu mensaje. Esta solicitud no se ejecutará."
+      "modify": "Pide al agente la modificación que describe tu mensaje. Esta solicitud no se ejecutará.",
+      "healthBackUpNow": "Pon en cola una aprobación para crear una copia de seguridad con tus ajustes de copias de seguridad de Home Assistant."
     },
     "guide": {
       "title": "Guía",
@@ -4587,7 +4588,9 @@
       "whyCoreBehind": "Cada versión mensual corrige problemas de seguridad y errores, y las integraciones cambian con Core. Cuanto más atrasado esté Core, mayor será el salto al actualizar.",
       "whyHostPressureNow": "El kernel cuenta cuánto tiempo esperaron todos los programas a la vez. Sin los sensores de presión de System Monitor no hay historial, así que esto son solo los últimos cinco minutos. Activa esos sensores para ver si dura.",
       "manualUpdateCore": "Actualiza Home Assistant Core del mismo modo en que lo instalaste, por ejemplo descargando la imagen de contenedor más reciente. Lee antes las notas de cada mes que te saltes.",
-      "evidenceMonthsBehind": "Meses de retraso"
+      "evidenceMonthsBehind": "Meses de retraso",
+      "backUpNow": "Crear copia ahora",
+      "backUpNowExplain": "Esto crea ahora una copia de seguridad donde y como indican tus ajustes de copias de seguridad. Esta corrección solo se ejecuta después de que la apruebes."
     },
     "rules": {
       "levelArea": "Área",

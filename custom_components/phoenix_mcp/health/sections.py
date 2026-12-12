@@ -1897,10 +1897,14 @@ async def system(ctx: ScanContext) -> list[Finding]:
             params: dict[str, Any] = {"days": age_days}
             if schedule is not None:
                 params["schedule"] = schedule
+            # With somewhere for backups to go, one can be made now, as Home Assistant's settings say.
+            ready = bool(destinations) and schedule != "not_set_up"
             findings.append(Finding(
                 "system", "backup_old" if age_days is not None else "backup_none",
                 "high" if age_days is None or age_days > 14 else "medium", "system", "backup", "Backups",
-                params=params, evidence=evidence, manual=_BACKUP_STEPS.get(schedule or "", "check_backups")))
+                params=params, evidence=evidence,
+                fix={"kind": "backup_create", "tool": "create_backup", "target": "backup"} if ready else None,
+                manual=_BACKUP_STEPS.get(schedule or "", "check_backups")))
         elif completed is not None and (listed is None or completed - listed > _BACKUP_LIST_SLACK):
             # Backups are still made, but no location lists the newest one: where it went is
             # unreachable now, so it could not be restored from there today.

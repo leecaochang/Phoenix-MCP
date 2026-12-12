@@ -262,6 +262,10 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     FixKind("edit_scene", "edit_scene", lambda args: _string(args, "scene_id")),
     FixKind("patch_dashboard", "patch_dashboard", _dashboard_target),
     FixKind("restart", "restart_ha", lambda args: "homeassistant", plan=False),
+    # A backup made now, where and as Home Assistant's backup settings say: no name or location of its own.
+    FixKind("backup_create", "create_backup", lambda args: "backup", plan=False,
+            confine=lambda _choices, args: not {key for key in args if not key.startswith("_")},
+            direct=lambda fix: {}),
     # Tidy-ups: a device's area, or a sensor's device class from those its unit allows; nothing else.
     FixKind("device_area", "set_device", lambda args: _single(args, "device_id"), confine=device_area_confined,
             batch=_device_batch, group=_area_group, groupable=lambda fix: bool(fix.get("suggested"))),
@@ -335,7 +339,7 @@ _HEALTH_ALLOW = frozenset({
 _HEALTH_CONFIRM = frozenset({
     "cap_automation_write", "cap_script_write", "cap_scene_write", "cap_lovelace_write", "cap_statistics_write",
     "cap_integration_reconfigure", "cap_integration_write", "cap_restart", "cap_esphome_flash", "cap_registry_write",
-    "cap_radio_write", "cap_helper_write",
+    "cap_radio_write", "cap_helper_write", "cap_backup",
 })
 HEALTH_CAPS: Mapping[str, str] = MappingProxyType({
     name: CAP_ALLOW if name in _HEALTH_ALLOW else CAP_CONFIRM if name in _HEALTH_CONFIRM else CAP_DENY

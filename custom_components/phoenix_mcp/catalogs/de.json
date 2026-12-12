@@ -3392,7 +3392,8 @@
       "rulesVerdict": "Zeigen, warum die Leitplanken bei dieser Anfrage so entschieden haben.",
       "wsGuardrails": "Die Leitplanken festlegen, denen jeder Agent folgt, egal was sein Zugriffsschlüssel erlaubt.",
       "rejectExpired": "Diese abgelaufene Anfrage schließen. Sie kann nicht mehr ausgeführt werden.",
-      "modify": "Den Agenten um die in deiner Nachricht beschriebene Änderung bitten. Diese Anfrage wird nicht ausgeführt."
+      "modify": "Den Agenten um die in deiner Nachricht beschriebene Änderung bitten. Diese Anfrage wird nicht ausgeführt.",
+      "healthBackUpNow": "Eine Genehmigung einreihen, um eine Sicherung mit deinen Backup-Einstellungen in Home Assistant zu erstellen."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4587,7 +4588,9 @@
       "whyCoreBehind": "Jede monatliche Version behebt Sicherheitsprobleme und Fehler, und Integrationen ändern sich mit Core. Je weiter Core zurückliegt, desto größer ist der Sprung beim Update.",
       "whyHostPressureNow": "Der Kernel zählt, wie lange alle Programme gleichzeitig warteten. Ohne die Drucksensoren von System Monitor gibt es keinen Verlauf, daher sind das nur die letzten fünf Minuten. Schalte diese Sensoren ein, um zu sehen, ob es anhält.",
       "manualUpdateCore": "Aktualisiere Home Assistant Core so, wie du es installiert hast, etwa indem du das neuere Container-Image lädst. Lies vorher die Versionshinweise jedes übersprungenen Monats.",
-      "evidenceMonthsBehind": "Monate zurück"
+      "evidenceMonthsBehind": "Monate zurück",
+      "backUpNow": "Jetzt sichern",
+      "backUpNowExplain": "Das erstellt jetzt eine Sicherung, wohin und wie es deine Backup-Einstellungen vorgeben. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
     },
     "rules": {
       "levelArea": "Bereich",

@@ -3398,7 +3398,8 @@
       "rulesVerdict": "가드레일이 이 요청에 대해 그렇게 결정한 이유를 표시합니다.",
       "wsGuardrails": "액세스 키가 무엇을 허용하든 모든 에이전트가 따르는 가드레일을 설정합니다.",
       "rejectExpired": "만료된 이 요청을 닫습니다. 더 이상 실행할 수 없습니다.",
-      "modify": "메시지에 적은 수정을 에이전트에게 요청합니다. 이 요청은 실행되지 않습니다."
+      "modify": "메시지에 적은 수정을 에이전트에게 요청합니다. 이 요청은 실행되지 않습니다.",
+      "healthBackUpNow": "Home Assistant 백업 설정으로 백업을 만드는 승인을 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -4593,7 +4594,9 @@
       "whyCoreBehind": "매달 릴리스는 보안 문제와 버그를 수정하고, 통합 구성 요소도 Core와 함께 바뀝니다. Core가 뒤처질수록 업데이트할 때 변화가 커집니다.",
       "whyHostPressureNow": "커널은 모든 프로그램이 동시에 기다린 시간을 셉니다. System Monitor의 압력 센서가 없으면 기록이 없으므로 이 값은 지난 오 분뿐입니다. 계속되는지 보려면 그 센서를 켜세요.",
       "manualUpdateCore": "설치한 방식대로 Home Assistant Core를 업데이트하세요. 예를 들어 새 컨테이너 이미지를 받습니다. 먼저 건너뛰는 각 달의 릴리스 노트를 읽으세요.",
-      "evidenceMonthsBehind": "뒤처진 개월 수"
+      "evidenceMonthsBehind": "뒤처진 개월 수",
+      "backUpNow": "지금 백업",
+      "backUpNowExplain": "백업 설정에 따라 정해진 위치와 방식으로 지금 백업을 만듭니다. 이 수정은 승인한 후에만 실행됩니다."
     },
     "rules": {
       "levelArea": "영역",

@@ -3398,7 +3398,8 @@
       "rulesVerdict": "顯示護欄對此請求作出該決定的原因。",
       "wsGuardrails": "設定每個智慧體都要遵守的護欄，無論其存取金鑰允許什麼。",
       "rejectExpired": "關閉此過期請求。它已無法執行。",
-      "modify": "請智慧體依您訊息中的描述進行修改。此請求不會執行。"
+      "modify": "請智慧體依您訊息中的描述進行修改。此請求不會執行。",
+      "healthBackUpNow": "將一項核准加入佇列，使用您的 Home Assistant 備份設定建立備份。"
     },
     "guide": {
       "title": "指南",
@@ -4593,7 +4594,9 @@
       "whyCoreBehind": "每個月的版本都會修正安全問題和錯誤，整合也會隨 Core 一起變化。Core 落後得越多，更新時的跨度就越大。",
       "whyHostPressureNow": "核心會統計所有程式同時等待的時長。沒有 System Monitor 的壓力感測器就沒有歷史記錄，因此這裡只反映最近五分鐘。開啟這些感測器即可查看是否持續。",
       "manualUpdateCore": "依您安裝 Home Assistant Core 的方式更新它，例如拉取更新的容器映像。請先閱讀跳過的每個月的版本說明。",
-      "evidenceMonthsBehind": "落後月數"
+      "evidenceMonthsBehind": "落後月數",
+      "backUpNow": "立即備份",
+      "backUpNowExplain": "這會依您的備份設定的位置和方式立即建立一個備份。此修正只會在您核准後執行。"
     },
     "rules": {
       "levelArea": "分區",

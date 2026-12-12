@@ -3398,7 +3398,8 @@
       "rulesVerdict": "Visa varför skyddsräckena fattade sitt beslut om den här begäran.",
       "wsGuardrails": "Ange de skyddsräcken som varje agent följer, oavsett vad dess åtkomstnyckel tillåter.",
       "rejectExpired": "Stäng den här utgångna begäran. Den kan inte längre köras.",
-      "modify": "Be agenten om den ändring ditt meddelande beskriver. Den här begäran körs inte."
+      "modify": "Be agenten om den ändring ditt meddelande beskriver. Den här begäran körs inte.",
+      "healthBackUpNow": "Köa ett godkännande för att skapa en säkerhetskopia med dina inställningar för säkerhetskopiering i Home Assistant."
     },
     "guide": {
       "title": "Guide",
@@ -4593,7 +4594,9 @@
       "whyCoreBehind": "Varje månadsversion åtgärdar säkerhetsproblem och buggar, och integrationer ändras med Core. Ju längre efter Core ligger, desto större blir hoppet när du uppdaterar.",
       "whyHostPressureNow": "Kärnan räknar hur länge alla program väntade samtidigt. Utan System Monitors trycksensorer finns ingen historik, så detta gäller bara de senaste fem minuterna. Slå på de sensorerna för att se om det håller i sig.",
       "manualUpdateCore": "Uppdatera Home Assistant Core på samma sätt som du installerade den, till exempel genom att hämta den nyare containeravbildningen. Läs först versionsinformationen för varje månad du hoppar över.",
-      "evidenceMonthsBehind": "Månader efter"
+      "evidenceMonthsBehind": "Månader efter",
+      "backUpNow": "Säkerhetskopiera nu",
+      "backUpNowExplain": "Det här gör en säkerhetskopia nu, där och så som dina inställningar för säkerhetskopiering säger. Den här åtgärden körs först efter att du har godkänt den."
     },
     "rules": {
       "levelArea": "Område",

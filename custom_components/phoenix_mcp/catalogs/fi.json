@@ -3398,7 +3398,8 @@
       "rulesVerdict": "Näytä, miksi suojakaiteet päätyivät päätökseensä tässä pyynnössä.",
       "wsGuardrails": "Aseta suojakaiteet, joita jokainen agentti noudattaa, salli sen käyttöavain mitä tahansa.",
       "rejectExpired": "Sulje tämä vanhentunut pyyntö. Sitä ei voi enää suorittaa.",
-      "modify": "Pyydä agentilta viestisi kuvaama muutos. Tätä pyyntöä ei suoriteta."
+      "modify": "Pyydä agentilta viestisi kuvaama muutos. Tätä pyyntöä ei suoriteta.",
+      "healthBackUpNow": "Lisää jonoon hyväksyntä varmuuskopion luomiseksi Home Assistantin varmuuskopioasetuksillasi."
     },
     "guide": {
       "title": "Opas",
@@ -4593,7 +4594,9 @@
       "whyCoreBehind": "Jokainen kuukausiversio korjaa tietoturvaongelmia ja vikoja, ja integraatiot muuttuvat Coren mukana. Mitä kauempana Core on jäljessä, sitä suurempi on hyppy päivitettäessä.",
       "whyHostPressureNow": "Ydin laskee, kuinka kauan kaikki ohjelmat odottivat yhtä aikaa. Ilman System Monitorin paineantureita historiaa ei ole, joten tämä koskee vain viimeistä viittä minuuttia. Ota anturit käyttöön nähdäksesi, jatkuuko se.",
       "manualUpdateCore": "Päivitä Home Assistant Core samalla tavalla kuin asensit sen, esimerkiksi hakemalla uudemman konttikuvan. Lue ensin jokaisen ohittamasi kuukauden julkaisutiedot.",
-      "evidenceMonthsBehind": "Kuukausia jäljessä"
+      "evidenceMonthsBehind": "Kuukausia jäljessä",
+      "backUpNow": "Varmuuskopioi nyt",
+      "backUpNowExplain": "Tämä tekee varmuuskopion nyt varmuuskopioasetustesi mukaiseen paikkaan ja tapaan. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen."
     },
     "rules": {
       "levelArea": "Huone",

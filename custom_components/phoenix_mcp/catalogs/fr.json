@@ -3392,7 +3392,8 @@
       "rulesVerdict": "Affichez pourquoi les garde-fous ont pris leur décision sur cette demande.",
       "wsGuardrails": "Définissez les garde-fous que suit chaque agent, quoi que permette sa clé d'accès.",
       "rejectExpired": "Fermez cette demande expirée. Elle ne peut plus s'exécuter.",
-      "modify": "Demander à l'agent la modification décrite dans votre message. Cette demande ne sera pas exécutée."
+      "modify": "Demander à l'agent la modification décrite dans votre message. Cette demande ne sera pas exécutée.",
+      "healthBackUpNow": "Mettez en file une approbation pour créer une sauvegarde avec vos paramètres de sauvegarde de Home Assistant."
     },
     "guide": {
       "title": "Guide",
@@ -4587,7 +4588,9 @@
       "whyCoreBehind": "Chaque version mensuelle corrige des problèmes de sécurité et des bugs, et les intégrations évoluent avec Core. Plus Core a de retard, plus le saut est grand lors de la mise à jour.",
       "whyHostPressureNow": "Le noyau compte combien de temps tous les programmes ont attendu en même temps. Sans les capteurs de pression de System Monitor, il n'y a pas d'historique : il ne s'agit que des cinq dernières minutes. Activez ces capteurs pour voir si cela dure.",
       "manualUpdateCore": "Mettez à jour Home Assistant Core comme vous l'avez installé, par exemple en récupérant l'image de conteneur plus récente. Lisez d'abord les notes de version de chaque mois que vous sautez.",
-      "evidenceMonthsBehind": "Mois de retard"
+      "evidenceMonthsBehind": "Mois de retard",
+      "backUpNow": "Sauvegarder maintenant",
+      "backUpNowExplain": "Cela crée une sauvegarde maintenant, à l'endroit et de la façon prévus par vos paramètres de sauvegarde. Ce correctif ne s'exécute qu'après votre approbation."
     },
     "rules": {
       "levelArea": "Pièce",

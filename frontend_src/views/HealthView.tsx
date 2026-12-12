@@ -2579,6 +2579,7 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_theme_reset: { label: "health.useDefaultTheme", help: "help.healthUseDefaultTheme", explain: "health.useDefaultThemeExplain" },
   security_app_protect: { label: "health.protectApp", help: "help.healthProtectApp", explain: "health.protectAppExplain" },
   webhook_local_only: { label: "health.makeLocalOnly", help: "help.healthMakeLocalOnly", explain: "health.makeLocalOnlyExplain" },
+  backup_create: { label: "health.backUpNow", help: "help.healthBackUpNow", explain: "health.backUpNowExplain" },
   // Phoenix MCP Pro's repairs: only its scans give a finding one of these fixes.
   security_recorder_exclude: { label: "health.stopRecording", help: "help.healthStopRecording", explain: "health.stopRecordingExplain" },
   security_recorder_keep_days: { label: "health.shortenHistory", help: "help.healthShortenHistory", explain: "health.shortenHistoryExplain" },
@@ -2830,6 +2831,10 @@ function todoParts(h: HealthState, finding: HealthFinding, forgetStatus: ReactNo
       { script: () => cause ? <FindingLink h={h} finding={cause} /> : <EntityRef id={script} /> }, { name: cause?.name || script })}</p>);
   } else if (finding.fix) {
     if (direct) parts.push(<p key="fix">{t(direct.explain)}</p>);
+    // A backup made now answers today; why none were made is still the step.
+    if (finding.fix.kind === "backup_create" && manual && MANUAL_KEYS[manual]) {
+      parts.push(<p key="step">{t(MANUAL_KEYS[manual], { ask: t("health.toolAsk") })}</p>);
+    }
   } else if (manual && manual !== "open_in_ha") {
     const step = manual !== "no_fix" && MANUAL_KEYS[manual] ? t(MANUAL_KEYS[manual], { ask: t("health.toolAsk") }) : "";
     if (!step) parts.push(<p key="none">{t("health.manualNoFix")}</p>);

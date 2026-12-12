@@ -86,3 +86,16 @@ async def test_a_reboot_left_waiting_is_medium_after_a_day(hass: HomeAssistant):
     [today] = await sections.repairs(ctx(utcnow()))
     [later] = await sections.repairs(ctx(utcnow() + timedelta(days=2)))
     assert (today.severity, later.severity) == ("low", "medium")
+
+
+def test_a_backup_fix_binds_only_the_plain_call():
+    """Back Up Now makes the backup Home Assistant's settings describe: a name or location of its own is refused."""
+    from custom_components.phoenix_mcp.health.fixes import HEALTH_CAPS, matching_bindings
+    from custom_components.phoenix_mcp.health.scan import build_scope
+
+    finding = {"ref": "hf_backup", "name": "Backups", "fix": {"kind": "backup_create", "tool": "create_backup", "target": "backup"}}
+    scope = build_scope([finding], frozenset(), MagicMock())
+    assert [binding.ref for binding in matching_bindings(scope, "create_backup", {})] == ["hf_backup"]
+    assert matching_bindings(scope, "create_backup", {"name": "mine"}) == ()
+    assert matching_bindings(scope, "create_backup", {"agent_ids": ["backup.local"]}) == ()
+    assert HEALTH_CAPS["cap_backup"] == "confirm"

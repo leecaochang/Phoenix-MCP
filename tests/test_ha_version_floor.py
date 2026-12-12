@@ -310,6 +310,9 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         # Core's template-syntax predicate, verified in 2026.7.0 and long older.
         "is_template_string": "0.0.0",
         "Template": "0.0.0",
+        # Core's template environment and boolean reading, verified on the 2026.11.0 floor and long older.
+        "TemplateEnvironment": "0.0.0",
+        "result_as_boolean": "0.0.0",
     },
     "homeassistant.helpers.service": {
         # Present in 2024.1.0, older than any claimed floor.
@@ -355,8 +358,13 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "COLORS": "0.0.0",
         "color_name_to_rgb": "2024.5.0",
     },
+    # The base class of every Home Assistant web view, verified on the 2026.11.0 floor and long older.
+    "homeassistant.helpers.http": {
+        "HomeAssistantView": "0.0.0",
+    },
     "homeassistant.util.dt": {
         "as_utc": "0.0.0",
+        "utc_from_timestamp": "0.0.0",
         # The accessor that replaced reading DEFAULT_TIME_ZONE directly, in 2024.6.0.
         "get_default_time_zone": "2024.6.0",
         "parse_datetime": "0.0.0",

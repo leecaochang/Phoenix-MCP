@@ -3392,7 +3392,8 @@
       "rulesVerdict": "显示护栏对此请求作出该决定的原因。",
       "wsGuardrails": "设置每个智能体都要遵守的护栏，无论其访问密钥允许什么。",
       "rejectExpired": "关闭此过期请求。它已无法执行。",
-      "modify": "请智能体按您消息中的描述进行修改。此请求不会执行。"
+      "modify": "请智能体按您消息中的描述进行修改。此请求不会执行。",
+      "healthBackUpNow": "将一项审批加入队列，使用您的 Home Assistant 备份设置创建备份。"
     },
     "guide": {
       "title": "指南",
@@ -4587,7 +4588,9 @@
       "whyCoreBehind": "每个月的版本都会修复安全问题和错误，集成也会随 Core 一起变化。Core 落后得越多，更新时的跨度就越大。",
       "whyHostPressureNow": "内核会统计所有程序同时等待的时长。没有 System Monitor 的压力传感器就没有历史记录，因此这里只反映最近五分钟。打开这些传感器即可查看是否持续。",
       "manualUpdateCore": "按您安装 Home Assistant Core 的方式更新它，例如拉取更新的容器镜像。请先阅读跳过的每个月的发布说明。",
-      "evidenceMonthsBehind": "落后月数"
+      "evidenceMonthsBehind": "落后月数",
+      "backUpNow": "立即备份",
+      "backUpNowExplain": "这会按您的备份设置的位置和方式立即创建一个备份。此修复只会在您批准后运行。"
     },
     "rules": {
       "levelArea": "区域",

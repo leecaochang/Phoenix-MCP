@@ -3398,7 +3398,8 @@
       "rulesVerdict": "Vis, hvorfor rækværkerne traf deres afgørelse om denne anmodning.",
       "wsGuardrails": "Angiv de rækværker, som alle agenter følger, uanset hvad deres adgangsnøgle tillader.",
       "rejectExpired": "Luk denne udløbne anmodning. Den kan ikke længere køre.",
-      "modify": "Bed agenten om den ændring, din besked beskriver. Denne anmodning køres ikke."
+      "modify": "Bed agenten om den ændring, din besked beskriver. Denne anmodning køres ikke.",
+      "healthBackUpNow": "Sæt en godkendelse i kø for at oprette en sikkerhedskopi med dine backupindstillinger i Home Assistant."
     },
     "guide": {
       "title": "Guide",
@@ -4593,7 +4594,9 @@
       "whyCoreBehind": "Hver månedlig udgivelse retter sikkerhedsproblemer og fejl, og integrationer ændrer sig med Core. Jo længere bagud Core er, desto større bliver springet, når du opdaterer.",
       "whyHostPressureNow": "Kernen tæller, hvor længe alle programmer ventede på én gang. Uden System Monitors trykmålere er der ingen historik, så dette er kun de sidste fem minutter. Slå disse sensorer til for at se, om det varer ved.",
       "manualUpdateCore": "Opdater Home Assistant Core på samme måde, som du installerede den, fx ved at hente det nyere container-image. Læs først udgivelsesnoterne for hver måned, du springer over.",
-      "evidenceMonthsBehind": "Måneder bagud"
+      "evidenceMonthsBehind": "Måneder bagud",
+      "backUpNow": "Sikkerhedskopiér nu",
+      "backUpNowExplain": "Dette laver en sikkerhedskopi nu, hvor og som dine backupindstillinger siger. Denne rettelse kører først, når du har godkendt den."
     },
     "rules": {
       "levelArea": "Område",
