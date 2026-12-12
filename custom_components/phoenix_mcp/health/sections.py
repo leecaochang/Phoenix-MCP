@@ -20,7 +20,7 @@ from types import MappingProxyType
 from typing import Any
 
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryState
-from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, __version__ as HA_VERSION
 from homeassistant.core import CoreState, HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
@@ -54,7 +54,7 @@ from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_ge
 from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext, writable_by_grant
 from .control import control_map
-from .findings import Finding
+from .findings import SEVERITY_ORDER, Finding
 from . import outside as outside_lookups
 from ..repair_text import async_exception_strings, async_issue_strings, exception_text, issue_text, repair_actions
 from . import apps as app_checks, core_changes as core_change_checks, frontend_code, host as host_checks, notices as notice_checks, security
@@ -865,10 +865,47 @@ def _empty_in(days: float) -> dict[str, Any]:
 
 # Updates ------------------------------------------------------------------------------------
 
+# Months a Core release may lag the newest before it is reported, and before it is High (Home
+# Assistant supports a release for about six months).
+CORE_BEHIND_MONTHS = 4
+CORE_BEHIND_HIGH_MONTHS = 6
+
+
+def _months_between(older: Any, newer: Any) -> int | None:
+    first, second = outside_lookups.series(older), outside_lookups.series(newer)
+    if first is None or second is None:
+        return None
+    return (second[0] * 12 + second[1]) - (first[0] * 12 + first[1])
+
+
+def _core_behind_severity(months: int | None) -> str | None:
+    if months is None or months < CORE_BEHIND_MONTHS:
+        return None
+    return "high" if months >= CORE_BEHIND_HIGH_MONTHS else "medium"
+
+
+def _core_behind_by_calendar(ctx: ScanContext) -> Finding | None:
+    """Core months behind the calendar, where no update entity offers Core's own update. A release
+    comes out in the first week of its month, so a month counts from its eighth day."""
+    installed = HA_VERSION
+    now = ctx.now
+    index = now.year * 12 + now.month - 1 - (1 if now.day < 8 else 0)
+    months = _months_between(installed, f"{index // 12}.{index % 12 + 1}")
+    ctx.cover("updates").checked += 1
+    if (severity := _core_behind_severity(months)) is None:
+        return None
+    return Finding("updates", "core_behind", severity, "system", "core", "Home Assistant",
+                   params={"months": months, "installed": installed}, manual="update_core")
+
+
 async def updates(ctx: ScanContext) -> list[Finding]:
-    """Pending updates, aged from when Phoenix first saw each version offered."""
+    """Pending updates, aged from when Phoenix first saw each version offered; Core's own months
+    behind the newest release raise it, and without an update entity Core is aged by the calendar."""
     findings = []
     store = ctx.data.health_store
+    core_offered = any(outside_lookups.is_core_update(ctx, state.entity_id) for state in ctx.hass.states.async_all("update"))
+    if not core_offered and (behind := _core_behind_by_calendar(ctx)) is not None:
+        findings.append(behind)
     for state in ctx.states("update"):
         ctx.cover("updates").checked += 1
         if state.state != STATE_ON:
@@ -881,14 +918,21 @@ async def updates(ctx: ScanContext) -> list[Finding]:
         entry = ctx.entry(state.entity_id)
         device = ctx.devices.async_get(entry.device_id) if entry and entry.device_id else None
         firmware = (entry is not None and entry.platform == "esphome") or state.attributes.get("device_class") == "firmware"
+        severity = "medium" if age_days > 90 else "low"
+        months = None
+        if outside_lookups.is_core_update(ctx, state.entity_id):
+            months = _months_between(state.attributes.get("installed_version"), latest)
+            if (lag := _core_behind_severity(months)) is not None:
+                severity = min(severity, lag, key=SEVERITY_ORDER.__getitem__)
         finding = Finding(
-            "updates", "firmware_pending" if firmware else "update_pending", "medium" if age_days > 90 else "low",
+            "updates", "firmware_pending" if firmware else "update_pending", severity,
             "entity", state.entity_id, str(state.attributes.get("title") or state.name),
             params={"installed": state.attributes.get("installed_version"), "latest": latest, "days": age_days,
                     "hours": age_hours},
             since=first.isoformat(), area=ctx.area_name(state.entity_id),
             evidence={"release_url": web_link(state.attributes.get("release_url"), schemes=("https", "http")),
-                      "device": device.id if device else None},
+                      "device": device.id if device else None,
+                      **({"months_behind": months} if months is not None and months >= CORE_BEHIND_MONTHS else {})},
         )
         level = _device_battery_level(ctx, device.id) if (firmware and device is not None) else None
         if level is not None and level < 30:
@@ -902,6 +946,18 @@ async def updates(ctx: ScanContext) -> list[Finding]:
 
 
 # Repairs ------------------------------------------------------------------------------------
+
+# Repairs that say Home Assistant or its host waits for a restart: the Supervisor's reboot request
+# and a store's restart after an install or update (Core's names, read where Core raises them).
+_REBOOT_REPAIR = ("hassio", "issue_system_reboot_required")
+_RESTART_REPAIR_DOMAINS = frozenset({"marketplace", "hacs"})
+
+
+def _waits_for_restart(issue: Any) -> bool:
+    if (issue.domain, issue.translation_key) == _REBOOT_REPAIR:
+        return True
+    return issue.domain in _RESTART_REPAIR_DOMAINS and str(issue.translation_key) == "restart_required"
+
 
 async def repairs(ctx: ScanContext) -> list[Finding]:
     """Active Home Assistant repair issues; statistics ones are left to the statistics section, and
@@ -930,6 +986,10 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
             continue
         ctx.cover("repairs").checked += 1
         severity = {"critical": "high", "error": "high", "warning": "medium"}.get(str(issue.severity), "low")
+        if _waits_for_restart(issue):
+            # A restart or reboot left waiting: news today, a problem once a day has gone by.
+            waited = ctx.now - issue.created if issue.created else timedelta(0)
+            severity = "medium" if waited > _DAY else "low"
         placeholders = {key: _safe_repair_text(value, ctx.key, ctx.hass)
                         for key, value in (issue.translation_placeholders or {}).items()}
         title, description = issue_text(strings, issue.domain, issue.translation_key, placeholders)

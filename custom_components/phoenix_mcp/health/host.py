@@ -2,8 +2,9 @@
 
 Memory, processor load and temperature are judged over the past week from System Monitor's hourly
 long-term statistics, never from one reading, since the checkup itself loads the processor. Those
-sensors start disabled on a new setup, so a home without that history gets only one check made at
-scan time: memory almost gone, read from ``/proc/meminfo``. Swap is evidence beside memory rather
+sensors start disabled on a new setup, so a home without that history gets checks made at scan
+time instead: memory almost gone, read from ``/proc/meminfo``, and memory or disk stalls over the
+last five minutes from ``/proc/pressure`` for each whose System Monitor sensor is off. Swap is evidence beside memory rather
 than a finding: Home Assistant OS swaps to compressed memory (zram), so a full swap alone says little.
 Disk wear is the Supervisor's estimate of the system disk's rated life used (eMMC and NVMe only).
 
@@ -125,6 +126,46 @@ def read_meminfo(path: str = "/proc/meminfo") -> float | None:
     except (OSError, KeyError, ValueError):
         return None
     return available / total * 100 if total > 0 else None
+
+
+# The kernel's pressure files read at scan time, which line each reads and which System Monitor
+# sensor stands for it: the share of time every task waited. The processor is left out, since the
+# checkup itself loads it.
+_PRESSURE = {"memory": ("full", "memory_pressure_full_avg300", STALL_PERCENT),
+             "io": ("full", "io_pressure_full_avg300", STALL_PERCENT)}
+_PRESSURE_STEPS = {"memory": "reduce_memory", "io": "check_disk"}
+
+
+def read_pressure(kind: str, line: str, folder: str = "/proc/pressure") -> float | None:
+    """The kernel's five-minute stall share for one resource now (``avg300`` of the ``some`` or ``full``
+    line), or None where the kernel keeps none. Executor only."""
+    try:
+        with open(f"{folder}/{kind}", encoding="ascii") as handle:
+            for row in handle:
+                parts = row.split()
+                if parts and parts[0] == line:
+                    fields = dict(part.split("=", 1) for part in parts[1:] if "=" in part)
+                    return float(fields["avg300"])
+    except (OSError, KeyError, ValueError):
+        return None
+    return None
+
+
+async def _pressure_now(ctx: ScanContext, sensors: dict[str, str]) -> list[Finding]:
+    """Stalls the kernel counts now, for each resource System Monitor's pressure sensor does not watch."""
+    findings: list[Finding] = []
+    for kind, (line, sensor, threshold) in _PRESSURE.items():
+        if sensor in sensors:
+            continue
+        percent = await ctx.hass.async_add_executor_job(read_pressure, kind, line)
+        if percent is None:
+            continue
+        ctx.cover(SYSTEM).checked += 1
+        if percent >= threshold:
+            findings.append(Finding(SYSTEM, "host_pressure_now", "medium", SYSTEM, f"pressure_{kind}",
+                                    {"memory": "Memory", "io": "Disk"}[kind],
+                                    params={"kind": kind, "percent": round(percent, 1)}, manual=_PRESSURE_STEPS[kind]))
+    return findings
 
 
 def _memory(rows: list[dict[str, Any]], swap: list[dict[str, Any]] | None,
@@ -334,12 +375,14 @@ async def host_findings(ctx: ScanContext) -> list[Finding]:
         cover.checked += 1
         findings.append(_disk_slow(series["io_pressure_full_avg300"]))
     findings.append(await _disk_wear(ctx))
+    findings.extend(await _pressure_now(ctx, sensors))
     found = [finding for finding in findings if finding is not None]
     # Which app weighs most, beside a memory or processor finding: a hint for the step to take.
-    if any(finding.problem in ("memory_low", "memory_low_now", "cpu_busy") for finding in found):
+    if any(finding.problem in ("memory_low", "memory_low_now", "cpu_busy", "host_pressure_now") for finding in found):
         if apps := await _app_use(ctx):
             for finding in found:
-                if finding.problem in ("memory_low", "memory_low_now", "cpu_busy"):
+                if finding.problem in ("memory_low", "memory_low_now", "cpu_busy") or (
+                        finding.problem == "host_pressure_now" and finding.params["kind"] == "memory"):
                     # By what the finding is about: an app can fill the processor with little memory.
                     use = "cpu_percent" if finding.problem == "cpu_busy" else "memory_percent"
                     finding.evidence["heaviest_apps"] = sorted(apps, key=lambda row: -float(row[use]))[:HEAVIEST_SHOWN]

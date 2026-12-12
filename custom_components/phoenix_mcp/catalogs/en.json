@@ -4599,7 +4599,14 @@
       "evidenceRequiredBy": "Pulled in by",
       "evidenceExposure": "Why not High",
       "exposureHomeOnly": "Home Assistant isn't reachable from outside your home",
-      "exposureLocalAttack": "An attacker needs access to the machine itself"
+      "exposureLocalAttack": "An attacker needs access to the machine itself",
+      "problemCoreBehind": "Months behind the newest release: {months}",
+      "problemPressureNowMemory": "Programs waited for memory {percent}% of the last five minutes",
+      "problemPressureNowDisk": "Programs waited for the disk {percent}% of the last five minutes",
+      "whyCoreBehind": "Each monthly release fixes security problems and bugs, and integrations change with Core. The further behind Core is, the bigger the jump when you update.",
+      "whyHostPressureNow": "The kernel counts how long every program waited at once. Without System Monitor's pressure sensors there is no history, so this is the last five minutes only. Turn those sensors on to see whether it lasts.",
+      "manualUpdateCore": "Update Home Assistant Core the way you installed it, for example by pulling the newer container image. Read the release notes of each month you skip first.",
+      "evidenceMonthsBehind": "Months behind"
     },
     "rules": {
       "levelArea": "Area",

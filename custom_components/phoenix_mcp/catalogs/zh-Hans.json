@@ -4580,7 +4580,14 @@
       "evidenceRequiredBy": "由以下软件包引入",
       "evidenceExposure": "为何不是高",
       "exposureHomeOnly": "无法从家庭外部访问 Home Assistant",
-      "exposureLocalAttack": "攻击者需要能直接访问这台机器"
+      "exposureLocalAttack": "攻击者需要能直接访问这台机器",
+      "problemCoreBehind": "落后最新版本的月数：{months}",
+      "problemPressureNowMemory": "在最近五分钟中，程序有 {percent}% 的时间在等待内存",
+      "problemPressureNowDisk": "在最近五分钟中，程序有 {percent}% 的时间在等待磁盘",
+      "whyCoreBehind": "每个月的版本都会修复安全问题和错误，集成也会随 Core 一起变化。Core 落后得越多，更新时的跨度就越大。",
+      "whyHostPressureNow": "内核会统计所有程序同时等待的时长。没有 System Monitor 的压力传感器就没有历史记录，因此这里只反映最近五分钟。打开这些传感器即可查看是否持续。",
+      "manualUpdateCore": "按您安装 Home Assistant Core 的方式更新它，例如拉取更新的容器镜像。请先阅读跳过的每个月的发布说明。",
+      "evidenceMonthsBehind": "落后月数"
     },
     "rules": {
       "levelArea": "区域",

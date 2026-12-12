@@ -4586,7 +4586,14 @@
       "evidenceRequiredBy": "Asennettu paketin mukana",
       "evidenceExposure": "Miksi ei korkea",
       "exposureHomeOnly": "Home Assistantiin ei pääse kodin ulkopuolelta",
-      "exposureLocalAttack": "Hyökkääjä tarvitsee pääsyn itse laitteeseen"
+      "exposureLocalAttack": "Hyökkääjä tarvitsee pääsyn itse laitteeseen",
+      "problemCoreBehind": "Kuukausia jäljessä uusimmasta versiosta: {months}",
+      "problemPressureNowMemory": "Ohjelmat odottivat muistia {percent} % viimeisestä viidestä minuutista",
+      "problemPressureNowDisk": "Ohjelmat odottivat levyä {percent} % viimeisestä viidestä minuutista",
+      "whyCoreBehind": "Jokainen kuukausiversio korjaa tietoturvaongelmia ja vikoja, ja integraatiot muuttuvat Coren mukana. Mitä kauempana Core on jäljessä, sitä suurempi on hyppy päivitettäessä.",
+      "whyHostPressureNow": "Ydin laskee, kuinka kauan kaikki ohjelmat odottivat yhtä aikaa. Ilman System Monitorin paineantureita historiaa ei ole, joten tämä koskee vain viimeistä viittä minuuttia. Ota anturit käyttöön nähdäksesi, jatkuuko se.",
+      "manualUpdateCore": "Päivitä Home Assistant Core samalla tavalla kuin asensit sen, esimerkiksi hakemalla uudemman konttikuvan. Lue ensin jokaisen ohittamasi kuukauden julkaisutiedot.",
+      "evidenceMonthsBehind": "Kuukausia jäljessä"
     },
     "rules": {
       "levelArea": "Huone",

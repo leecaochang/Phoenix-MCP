@@ -4779,7 +4779,14 @@
       "evidenceRequiredBy": "Zainstalowany przez",
       "evidenceExposure": "Dlaczego nie wysoki",
       "exposureHomeOnly": "Home Assistant jest niedostępny spoza domu",
-      "exposureLocalAttack": "Atakujący potrzebuje dostępu do samego urządzenia"
+      "exposureLocalAttack": "Atakujący potrzebuje dostępu do samego urządzenia",
+      "problemCoreBehind": "Miesiące opóźnienia względem najnowszego wydania: {months}",
+      "problemPressureNowMemory": "Programy czekały na pamięć przez {percent}% ostatnich pięciu minut",
+      "problemPressureNowDisk": "Programy czekały na dysk przez {percent}% ostatnich pięciu minut",
+      "whyCoreBehind": "Każde comiesięczne wydanie naprawia problemy z bezpieczeństwem i błędy, a integracje zmieniają się razem z Core. Im bardziej Core jest w tyle, tym większy skok przy aktualizacji.",
+      "whyHostPressureNow": "Jądro liczy, jak długo wszystkie programy czekały jednocześnie. Bez czujników presji System Monitor nie ma historii, więc dotyczy to tylko ostatnich pięciu minut. Włącz te czujniki, aby sprawdzić, czy to trwa.",
+      "manualUpdateCore": "Zaktualizuj Home Assistant Core w taki sam sposób, w jaki go zainstalowano, na przykład pobierając nowszy obraz kontenera. Najpierw przeczytaj informacje o wydaniu z każdego pomijanego miesiąca.",
+      "evidenceMonthsBehind": "Miesiące opóźnienia"
     },
     "rules": {
       "levelArea": "Obszar",

@@ -4580,7 +4580,14 @@
       "evidenceRequiredBy": "取り込んだパッケージ",
       "evidenceExposure": "高にしない理由",
       "exposureHomeOnly": "Home Assistant には家の外から到達できません",
-      "exposureLocalAttack": "攻撃者はマシン自体へのアクセスが必要です"
+      "exposureLocalAttack": "攻撃者はマシン自体へのアクセスが必要です",
+      "problemCoreBehind": "最新リリースからの遅れ (月): {months}",
+      "problemPressureNowMemory": "直近 五分間の {percent}% でプログラムがメモリを待ちました",
+      "problemPressureNowDisk": "直近 五分間の {percent}% でプログラムがディスクを待ちました",
+      "whyCoreBehind": "毎月のリリースはセキュリティ問題やバグを修正し、統合も Core とともに変わります。Core が遅れているほど、更新時の変化が大きくなります。",
+      "whyHostPressureNow": "カーネルは、すべてのプログラムが同時に待った時間を数えます。System Monitor の圧力センサーがないと履歴がないため、これは直近 五分間だけの値です。続いているか確認するには、それらのセンサーを有効にしてください。",
+      "manualUpdateCore": "インストールした方法で Home Assistant Core を更新してください。たとえば新しいコンテナーイメージを取得します。先に、飛ばす各月のリリースノートを読んでください。",
+      "evidenceMonthsBehind": "遅れている月数"
     },
     "rules": {
       "levelArea": "エリア",

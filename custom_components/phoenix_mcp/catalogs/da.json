@@ -4586,7 +4586,14 @@
       "evidenceRequiredBy": "Trukket ind af",
       "evidenceExposure": "Hvorfor ikke høj",
       "exposureHomeOnly": "Home Assistant kan ikke nås udefra dit hjem",
-      "exposureLocalAttack": "En angriber skal have adgang til selve maskinen"
+      "exposureLocalAttack": "En angriber skal have adgang til selve maskinen",
+      "problemCoreBehind": "Måneder efter den nyeste udgivelse: {months}",
+      "problemPressureNowMemory": "Programmer ventede på hukommelse {percent} % af de sidste fem minutter",
+      "problemPressureNowDisk": "Programmer ventede på disken {percent} % af de sidste fem minutter",
+      "whyCoreBehind": "Hver månedlig udgivelse retter sikkerhedsproblemer og fejl, og integrationer ændrer sig med Core. Jo længere bagud Core er, desto større bliver springet, når du opdaterer.",
+      "whyHostPressureNow": "Kernen tæller, hvor længe alle programmer ventede på én gang. Uden System Monitors trykmålere er der ingen historik, så dette er kun de sidste fem minutter. Slå disse sensorer til for at se, om det varer ved.",
+      "manualUpdateCore": "Opdater Home Assistant Core på samme måde, som du installerede den, fx ved at hente det nyere container-image. Læs først udgivelsesnoterne for hver måned, du springer over.",
+      "evidenceMonthsBehind": "Måneder bagud"
     },
     "rules": {
       "levelArea": "Område",

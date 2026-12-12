@@ -890,7 +890,8 @@ def test_a_credential_written_on_one_line_with_others_is_found(text, keys):
 
 
 def test_hostile_or_changed_outside_answers_are_unreadable_never_clean():
-    for read, raw in ((outside._osv_answer, b"[" * 1_500_000), (notices.removed_list, b"[" * 900_000)):
+    for read, raw in ((lambda raw: outside._batch_ids(raw, 1), b"[" * 1_500_000), (outside._record, b"[" * 1_500_000),
+                      (notices.removed_list, b"[" * 900_000)):
         with pytest.raises(outside.OutsideError):
             read(raw)
     with pytest.raises(outside.OutsideError):

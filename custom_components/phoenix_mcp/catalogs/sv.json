@@ -4586,7 +4586,14 @@
       "evidenceRequiredBy": "Indraget av",
       "evidenceExposure": "Varför inte hög",
       "exposureHomeOnly": "Home Assistant kan inte nås utanför ditt hem",
-      "exposureLocalAttack": "En angripare behöver åtkomst till själva maskinen"
+      "exposureLocalAttack": "En angripare behöver åtkomst till själva maskinen",
+      "problemCoreBehind": "Månader efter den senaste versionen: {months}",
+      "problemPressureNowMemory": "Program väntade på minne {percent} % av de senaste fem minuterna",
+      "problemPressureNowDisk": "Program väntade på disken {percent} % av de senaste fem minuterna",
+      "whyCoreBehind": "Varje månadsversion åtgärdar säkerhetsproblem och buggar, och integrationer ändras med Core. Ju längre efter Core ligger, desto större blir hoppet när du uppdaterar.",
+      "whyHostPressureNow": "Kärnan räknar hur länge alla program väntade samtidigt. Utan System Monitors trycksensorer finns ingen historik, så detta gäller bara de senaste fem minuterna. Slå på de sensorerna för att se om det håller i sig.",
+      "manualUpdateCore": "Uppdatera Home Assistant Core på samma sätt som du installerade den, till exempel genom att hämta den nyare containeravbildningen. Läs först versionsinformationen för varje månad du hoppar över.",
+      "evidenceMonthsBehind": "Månader efter"
     },
     "rules": {
       "levelArea": "Område",

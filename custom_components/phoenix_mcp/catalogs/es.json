@@ -4580,7 +4580,14 @@
       "evidenceRequiredBy": "Instalado por",
       "evidenceExposure": "Por qué no es alta",
       "exposureHomeOnly": "Home Assistant no es accesible desde fuera de tu casa",
-      "exposureLocalAttack": "Un atacante necesita acceso a la propia máquina"
+      "exposureLocalAttack": "Un atacante necesita acceso a la propia máquina",
+      "problemCoreBehind": "Meses de retraso respecto a la última versión: {months}",
+      "problemPressureNowMemory": "Los programas esperaron memoria el {percent} % de los últimos cinco minutos",
+      "problemPressureNowDisk": "Los programas esperaron al disco el {percent} % de los últimos cinco minutos",
+      "whyCoreBehind": "Cada versión mensual corrige problemas de seguridad y errores, y las integraciones cambian con Core. Cuanto más atrasado esté Core, mayor será el salto al actualizar.",
+      "whyHostPressureNow": "El kernel cuenta cuánto tiempo esperaron todos los programas a la vez. Sin los sensores de presión de System Monitor no hay historial, así que esto son solo los últimos cinco minutos. Activa esos sensores para ver si dura.",
+      "manualUpdateCore": "Actualiza Home Assistant Core del mismo modo en que lo instalaste, por ejemplo descargando la imagen de contenedor más reciente. Lee antes las notas de cada mes que te saltes.",
+      "evidenceMonthsBehind": "Meses de retraso"
     },
     "rules": {
       "levelArea": "Área",

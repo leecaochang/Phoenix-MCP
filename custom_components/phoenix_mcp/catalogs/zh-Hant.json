@@ -4586,7 +4586,14 @@
       "evidenceRequiredBy": "由以下套件引入",
       "evidenceExposure": "為何不是高",
       "exposureHomeOnly": "無法從家庭外部存取 Home Assistant",
-      "exposureLocalAttack": "攻擊者需要能直接存取這台機器"
+      "exposureLocalAttack": "攻擊者需要能直接存取這台機器",
+      "problemCoreBehind": "落後最新版本的月數：{months}",
+      "problemPressureNowMemory": "在最近五分鐘中，程式有 {percent}% 的時間在等待記憶體",
+      "problemPressureNowDisk": "在最近五分鐘中，程式有 {percent}% 的時間在等待磁碟",
+      "whyCoreBehind": "每個月的版本都會修正安全問題和錯誤，整合也會隨 Core 一起變化。Core 落後得越多，更新時的跨度就越大。",
+      "whyHostPressureNow": "核心會統計所有程式同時等待的時長。沒有 System Monitor 的壓力感測器就沒有歷史記錄，因此這裡只反映最近五分鐘。開啟這些感測器即可查看是否持續。",
+      "manualUpdateCore": "依您安裝 Home Assistant Core 的方式更新它，例如拉取更新的容器映像。請先閱讀跳過的每個月的版本說明。",
+      "evidenceMonthsBehind": "落後月數"
     },
     "rules": {
       "levelArea": "分區",

@@ -4580,7 +4580,14 @@
       "evidenceRequiredBy": "Installé par",
       "evidenceExposure": "Pourquoi pas élevée",
       "exposureHomeOnly": "Home Assistant n'est pas joignable depuis l'extérieur de votre maison",
-      "exposureLocalAttack": "Un attaquant doit avoir accès à la machine elle-même"
+      "exposureLocalAttack": "Un attaquant doit avoir accès à la machine elle-même",
+      "problemCoreBehind": "Mois de retard sur la dernière version : {months}",
+      "problemPressureNowMemory": "Les programmes ont attendu la mémoire {percent} % des cinq dernières minutes",
+      "problemPressureNowDisk": "Les programmes ont attendu le disque {percent} % des cinq dernières minutes",
+      "whyCoreBehind": "Chaque version mensuelle corrige des problèmes de sécurité et des bugs, et les intégrations évoluent avec Core. Plus Core a de retard, plus le saut est grand lors de la mise à jour.",
+      "whyHostPressureNow": "Le noyau compte combien de temps tous les programmes ont attendu en même temps. Sans les capteurs de pression de System Monitor, il n'y a pas d'historique : il ne s'agit que des cinq dernières minutes. Activez ces capteurs pour voir si cela dure.",
+      "manualUpdateCore": "Mettez à jour Home Assistant Core comme vous l'avez installé, par exemple en récupérant l'image de conteneur plus récente. Lisez d'abord les notes de version de chaque mois que vous sautez.",
+      "evidenceMonthsBehind": "Mois de retard"
     },
     "rules": {
       "levelArea": "Pièce",

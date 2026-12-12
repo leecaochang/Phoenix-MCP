@@ -4667,7 +4667,14 @@
       "evidenceRequiredBy": "Meegeïnstalleerd door",
       "evidenceExposure": "Waarom niet hoog",
       "exposureHomeOnly": "Home Assistant is niet bereikbaar van buiten je huis",
-      "exposureLocalAttack": "Een aanvaller heeft toegang tot de machine zelf nodig"
+      "exposureLocalAttack": "Een aanvaller heeft toegang tot de machine zelf nodig",
+      "problemCoreBehind": "Maanden achter op de nieuwste release: {months}",
+      "problemPressureNowMemory": "Programma's wachtten {percent}% van de laatste vijf minuten op geheugen",
+      "problemPressureNowDisk": "Programma's wachtten {percent}% van de laatste vijf minuten op de schijf",
+      "whyCoreBehind": "Elke maandelijkse release lost beveiligingsproblemen en fouten op, en integraties veranderen mee met Core. Hoe verder Core achterloopt, hoe groter de sprong bij het bijwerken.",
+      "whyHostPressureNow": "De kernel telt hoe lang alle programma's tegelijk wachtten. Zonder de druksensoren van System Monitor is er geen geschiedenis, dus dit gaat alleen over de laatste vijf minuten. Zet die sensoren aan om te zien of het aanhoudt.",
+      "manualUpdateCore": "Werk Home Assistant Core bij op de manier waarop je hem hebt geïnstalleerd, bijvoorbeeld door de nieuwere containerimage op te halen. Lees eerst de releaseopmerkingen van elke maand die je overslaat.",
+      "evidenceMonthsBehind": "Maanden achter"
     },
     "rules": {
       "levelArea": "Ruimte",

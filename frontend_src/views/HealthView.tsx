@@ -109,6 +109,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   integration_requirement_url: "health.problemIntegrationRequirementUrl",
   integration_unused: "health.problemIntegrationUnused",
   blueprint_unused: "health.problemBlueprintUnused",
+  core_behind: "health.problemCoreBehind",
   template_state_number: "health.problemTemplateStateNumber",
   template_never_true: "health.problemTemplateNeverTrue",
   template_limited_call: "health.problemTemplateLimitedCall",
@@ -412,6 +413,8 @@ const BACKGROUND_KEYS: Record<string, string> = {
   integration_requirement_url: "health.whyIntegrationRequirementUrl",
   integration_unused: "health.whyIntegrationUnused",
   blueprint_unused: "health.whyBlueprintUnused",
+  core_behind: "health.whyCoreBehind",
+  host_pressure_now: "health.whyHostPressureNow",
   template_state_number: "health.whyTemplateStateNumber",
   template_never_true: "health.whyTemplateNeverTrue",
   template_limited_call: "health.whyTemplateLimitedCall",
@@ -538,6 +541,7 @@ const MANUAL_KEYS: Record<string, string> = {
   remove_malicious_package: "health.manualRemoveMaliciousPackage",
   remote_code_resource: "health.manualRemoteCodeResource",
   remove_resource: "health.manualRemoveResource",
+  update_core: "health.manualUpdateCore",
   remote_code_yaml: "health.manualRemoteCodeYaml",
   forwarded_headers: "health.manualForwardedHeaders",
   review_app: "health.manualReviewApp",
@@ -672,8 +676,16 @@ const STUCK_KEYS: Record<string, string> = {
 /** How long a problem has lasted, from its whole hours: under an hour, then hours up to two days, then days. */
 
 /** The text key for a finding: some problems read differently by their state or by what the scan knows. */
+/** A stall the kernel counted over the last five minutes, by what stalled. */
+const PRESSURE_KEYS: Record<string, string> = {
+  memory: "health.problemPressureNowMemory", io: "health.problemPressureNowDisk",
+};
+
 function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string | undefined {
   const params = finding.params ?? {};
+  if (finding.problem === "host_pressure_now" && typeof params.kind === "string" && PRESSURE_KEYS[params.kind]) {
+    return PRESSURE_KEYS[params.kind];
+  }
   if (finding.problem === "integration_broken" && typeof params.state === "string" && BROKEN_KEYS[params.state]) {
     return BROKEN_KEYS[params.state];
   }
@@ -1863,6 +1875,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   unchecked: "health.evidenceUnchecked",
   native: "health.evidenceNative",
   requirements: "health.evidenceRequirements",
+  months_behind: "health.evidenceMonthsBehind",
   required_by: "health.evidenceRequiredBy",
   exposure: "health.evidenceExposure",
   description: "health.evidenceDescription",

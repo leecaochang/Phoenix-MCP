@@ -1,0 +1,88 @@
+"""Checks of the system made at scan time: kernel stalls without System Monitor's pressure sensors,
+Core's months behind the newest release, and a restart or reboot left waiting."""
+
+from __future__ import annotations
+
+from datetime import timedelta
+from types import SimpleNamespace
+from unittest.mock import MagicMock
+
+from homeassistant.const import __version__ as HA_VERSION
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.util.dt import utcnow
+import pytest
+
+from custom_components.phoenix_mcp.health import host, sections
+from custom_components.phoenix_mcp.health.context import Coverage, ScanContext
+from custom_components.phoenix_mcp.health.store import HealthSettings
+
+
+def test_the_kernel_s_five_minute_share_is_read(tmp_path):
+    (tmp_path / "memory").write_text("some avg10=1.00 avg60=2.00 avg300=3.50 total=1\nfull avg10=0.5 avg60=1 avg300=12.25 total=2\n")
+    (tmp_path / "io").write_text("garbled\n")
+    assert host.read_pressure("memory", "full", str(tmp_path)) == 12.25
+    assert host.read_pressure("memory", "some", str(tmp_path)) == 3.5
+    assert host.read_pressure("io", "full", str(tmp_path)) is None
+    assert host.read_pressure("cpu", "some", str(tmp_path)) is None
+
+
+async def test_stalls_now_only_where_no_sensor_watches(hass: HomeAssistant, monkeypatch):
+    readings = {("memory", "full"): 25.0, ("io", "full"): 4.0}
+    monkeypatch.setattr(host, "read_pressure", lambda kind, line: readings.get((kind, line)))
+    covers: dict[str, Coverage] = {}
+    ctx = SimpleNamespace(hass=hass, cover=lambda name: covers.setdefault(name, Coverage()))
+    [finding] = await host._pressure_now(ctx, {})
+    assert (finding.problem, finding.object_id, finding.params, finding.manual) == (
+        "host_pressure_now", "pressure_memory", {"kind": "memory", "percent": 25.0}, "reduce_memory")
+    assert covers["system"].checked == 2
+    # System Monitor's sensor watches memory: its week of history judges, not one reading.
+    assert await host._pressure_now(ctx, {"memory_pressure_full_avg300": "sensor.x"}) == []
+
+
+def _scan_ctx(hass: HomeAssistant, now=None) -> ScanContext:
+    data = MagicMock()
+    data.health_store.first_seen = {}
+    ctx = ScanContext(hass, data, MagicMock(), HealthSettings(), {}, frozenset(), now or utcnow())
+    ctx.readable = lambda entity_id: True  # type: ignore[method-assign]
+    return ctx
+
+
+@pytest.mark.parametrize(("installed", "severity", "months"), [
+    ("2026.5.2", "high", 7), ("2026.8.0", "medium", 4), ("2026.10.1", "low", None)])
+async def test_core_months_behind_raise_its_update(hass: HomeAssistant, installed, severity, months):
+    entry = er.async_get(hass).async_get_or_create("update", "hassio", "home_assistant_core_version_latest",
+                                                    suggested_object_id="home_assistant_core_update")
+    hass.states.async_set(entry.entity_id, "on", {"installed_version": installed, "latest_version": "2026.12.1"})
+    ctx = _scan_ctx(hass)
+    [finding] = await sections.updates(ctx)
+    assert (finding.problem, finding.severity) == ("update_pending", severity)
+    assert finding.evidence.get("months_behind") == months
+
+
+async def test_without_an_update_entity_core_is_aged_by_the_calendar(hass: HomeAssistant):
+    year, month = (int(part) for part in HA_VERSION.split(".")[:2])
+    index = year * 12 + month - 1 + 4
+    later = utcnow().replace(year=index // 12, month=index % 12 + 1, day=10)
+    [finding] = await sections.updates(_scan_ctx(hass, later))
+    assert (finding.problem, finding.severity, finding.params["months"]) == ("core_behind", "medium", 4)
+    # In the first week of a month, that month's release may not be out yet.
+    early = later.replace(day=3)
+    assert await sections.updates(_scan_ctx(hass, early)) == []
+
+
+async def test_a_reboot_left_waiting_is_medium_after_a_day(hass: HomeAssistant):
+    ir.async_create_issue(hass, "hassio", "reboot_required_x", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                          translation_key="issue_system_reboot_required")
+    covers: dict[str, Coverage] = {}
+
+    def ctx(now):
+        return SimpleNamespace(hass=hass, now=now, key=MagicMock(), settings=HealthSettings(),
+                               cover=lambda name: covers.setdefault(name, Coverage()),
+                               excluded_integration=lambda domain: False, hidden_integration=lambda _domain: False,
+                               hidden_entry=lambda _entry: False)
+
+    [today] = await sections.repairs(ctx(utcnow()))
+    [later] = await sections.repairs(ctx(utcnow() + timedelta(days=2)))
+    assert (today.severity, later.severity) == ("low", "medium")
