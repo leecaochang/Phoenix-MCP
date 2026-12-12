@@ -23,4 +23,4 @@
 
 在健康模式下，對於大多數修復，智慧體不會等待您的決定。它把一次回答中提出的修復一起排隊，組成[一個計畫](guide:window.review#health-plan)。它們會在{{label:shell.tabApprovals}}中等待，直到您作出決定或離開健康模式。不會加入計畫的修復（例如韌體更新），與其他[聊天中的核准](guide:window.agentChat#approvals)運作方式相同。
 
-您核准或拒絕已排隊的修復後，智慧體會在聊天中回覆您的決定。
+您核准或拒絕已排隊的修復後，智慧體會在聊天中回覆您的決定。要改為請求變更，請在修復的卡片上選擇 **{{label:agentchat.modifyReject}}**，然後依照[聊天中的核准](guide:window.agentChat#approvals)操作。

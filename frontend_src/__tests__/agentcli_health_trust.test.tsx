@@ -6,6 +6,7 @@
  * finished turns, and what a screen reader is told.
  */
 
+import { AGENTCHAT_FOLLOW_UP_EVENT } from "../utils/agentchat_review";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { act, render, fireEvent, screen, waitFor } from "@testing-library/react";
 
@@ -14,6 +15,7 @@ const getHealthGrant = vi.fn();
 const getHealthSettings = vi.fn();
 const approveApproval = vi.fn();
 const getApproval = vi.fn();
+const rejectApproval = vi.fn();
 
 vi.mock("../api", () => ({
   agentCliChat: (...args: unknown[]) => agentCliChat(...args),
@@ -25,6 +27,7 @@ vi.mock("../api", () => ({
     putHealthSettings: vi.fn().mockResolvedValue({}),
     approveApproval: (...args: unknown[]) => approveApproval(...args),
     getApproval: (...args: unknown[]) => getApproval(...args),
+    rejectApproval: (...args: unknown[]) => rejectApproval(...args),
   },
 }));
 
@@ -94,7 +97,7 @@ beforeEach(() => {
   setAgentCliOwner(OWNER);
   __resetAgentCliState();
   takeHealthPrompt();
-  for (const fn of [agentCliChat, getHealthGrant, getHealthSettings, approveApproval, getApproval]) fn.mockReset();
+  for (const fn of [agentCliChat, getHealthGrant, getHealthSettings, approveApproval, getApproval, rejectApproval]) fn.mockReset();
   agentCliChat.mockImplementation(async (_body, onEvent: (n: string, p: unknown) => void) => {
     onEvent("assistant_delta", { text: "ok" });
     onEvent("messages", { messages: [{ role: "user", content: "q" }, { role: "assistant", content: "ok" }] });
@@ -302,6 +305,79 @@ describe("a Health chat's finished turns", () => {
     expect(status()).toContain("Approved");
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2), { timeout: 4000 });
     expect(body(1).user).toContain("- set_entity: approved");
+  });
+
+  it("asks what to modify on a queued fix, and sends the modification with the outcome", async () => {
+    rejectApproval.mockResolvedValue({ status: "rejected", closure_reason: "Keep the id out." });
+    getApproval.mockResolvedValue({ status: "rejected",
+      agent_outcome: "This action was not applied: the operator asked for a modification. Modification: Keep the id out." });
+    await queuedFix();
+    // The only fix waiting takes what is typed, as a request a reply waits on does.
+    expect(screen.getByPlaceholderText("Optional: tell the agent what you want to modify")).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText("Optional: tell the agent what you want to modify"),
+      { target: { value: "Keep the id out." } });
+    expect(screen.getAllByRole("button", { name: /^Modify$/ })).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /Modify \/ Reject/ })).toBeNull();
+    fireEvent.click(screen.getAllByRole("button", { name: /^Modify$/ })[0]);
+    await waitFor(() => expect(rejectApproval).toHaveBeenCalledWith("appr_1", { reason: "Keep the id out." }));
+    await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2), { timeout: 4000 });
+    expect(body(1).user).toContain("Modification: Keep the id out.");
+  });
+
+  it("shows a modification as one when the event bus settles the card before the answer", async () => {
+    let answer: (record: unknown) => void = () => {};
+    rejectApproval.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    getApproval.mockResolvedValue({ status: "rejected", closure_reason: "Keep the id out.", agent_outcome: "modification" });
+    await queuedFix();
+    fireEvent.change(screen.getByPlaceholderText("Optional: tell the agent what you want to modify"), { target: { value: "Keep the id out." } });
+    fireEvent.click(screen.getAllByRole("button", { name: /^Modify$/ })[0]);
+    act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_1", "rejected"); });
+    await act(async () => { answer({ status: "rejected", closure_reason: "Keep the id out." }); });
+    await waitFor(() => expect(status()).toContain("Modification requested"));
+    expect(status()).not.toContain("Rejected");
+  });
+
+  it("shows a modification asked for in Review on the card", async () => {
+    getApproval.mockResolvedValue({ status: "rejected", closure_reason: "Keep the id out.", agent_outcome: "modification" });
+    await queuedFix();
+    let read: (record: unknown) => void = () => {};
+    getApproval.mockReturnValueOnce(new Promise((resolve) => { read = resolve; }));
+    act(() => { for (const handlers of approvalHandlers) handlers.onResolved?.("appr_1", "rejected"); });
+    // Until the record says what was asked for, the card shows neither buttons nor Rejected.
+    expect(screen.queryByRole("button", { name: /^Approve/ })).toBeNull();
+    expect(status()).not.toContain("Rejected");
+    await act(async () => { read({ status: "rejected", closure_reason: "Keep the id out.", agent_outcome: "modification" }); });
+    expect(status()).toContain("Modification requested");
+    expect(getApproval).toHaveBeenCalledTimes(1);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 1700)); });
+    // The plan note reads the same record, not a second copy.
+    expect(getApproval).toHaveBeenCalledTimes(1);
+  });
+
+  it("hands the note's next request to Review as the one following the modified fix", async () => {
+    rejectApproval.mockResolvedValue({ status: "rejected", closure_reason: "Keep the id out." });
+    getApproval.mockResolvedValue({ status: "rejected", closure_reason: "Keep the id out.", agent_outcome: "modification" });
+    const followed = vi.fn();
+    const listen = (event: Event) => followed((event as CustomEvent).detail);
+    window.addEventListener(AGENTCHAT_FOLLOW_UP_EVENT, listen);
+    await queuedFix();
+    agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
+      onEvent("approval_required", { approval_id: "appr_2", tool_name: "set_entity", plan_id: "plan_2" });
+      onEvent("messages", { messages: [{ role: "user", content: "q" }, { role: "assistant", content: "Again." }] });
+      onEvent("done", { stop_reason: "end_turn" });
+    });
+    fireEvent.change(screen.getByPlaceholderText("Optional: tell the agent what you want to modify"), { target: { value: "Keep the id out." } });
+    fireEvent.click(screen.getAllByRole("button", { name: /^Modify$/ })[0]);
+    await waitFor(() => expect(followed).toHaveBeenCalledWith({ previousId: "appr_1", approvalId: "appr_2" }), { timeout: 4000 });
+    window.removeEventListener(AGENTCHAT_FOLLOW_UP_EVENT, listen);
+  });
+
+  it("rejects a chosen queued fix without a reason on Confirm", async () => {
+    rejectApproval.mockResolvedValue({ status: "rejected", closure_reason: null });
+    await queuedFix();
+    fireEvent.click(screen.getByRole("button", { name: /Modify \/ Reject/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^Confirm/ }));
+    await waitFor(() => expect(rejectApproval).toHaveBeenCalledWith("appr_1", {}));
   });
 
   it("brings the buttons back after a refused approval and says why", async () => {

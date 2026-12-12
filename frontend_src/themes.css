@@ -756,7 +756,8 @@
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="settings"] { --phx-action-icon: var(--phx-ws-settings); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="my"] { --phx-action-icon: var(--phx-ws-my); }
 :host([data-phx-palette="wayfinding"]) :is(.phx-workspace-frame, .phx-phone-stack)[data-workspace="health"] { --phx-action-icon: var(--phx-ws-health); }
-.phx-window-body :is(.btn, button.phx-action):not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not(.btn-primary):not(.btn-danger):not(.btn-warning):not(.btn-text-danger):not(.btn-text-warning) > svg:not(.phx-icon-delete) { color: var(--phx-action-icon); }
+/* Approve and Reject keep their green and red on the icon too, like a danger button. */
+.phx-window-body :is(.btn, button.phx-action):not(:disabled):not([aria-disabled="true"]):not([aria-pressed="true"]):not(.btn-primary):not(.btn-danger):not(.btn-warning):not(.btn-text-danger):not(.btn-text-warning):not(.phx-decision-approve):not(.phx-decision-reject):not(.agentcli-approve):not(.agentcli-reject) > svg:not(.phx-icon-delete) { color: var(--phx-action-icon); }
 /* Wayfinding also colors each window's own controls (fold, menu, float, maximize, close), its
    column menus and icon buttons, so every control icon in a workspace wears its hue. Status icons
    (an outcome, a warning) keep the color that carries their meaning. */

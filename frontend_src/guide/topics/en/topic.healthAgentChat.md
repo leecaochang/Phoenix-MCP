@@ -23,4 +23,4 @@ In Health mode, the agent explains in plain words. It uses the {{label:settings.
 
 In Health mode, the agent doesn't wait for your decision on most fixes. It queues the fixes from one answer as [one plan](guide:window.review#health-plan). The fixes keep waiting in {{label:shell.tabApprovals}} until you decide on them or leave Health mode. A fix that never joins a plan, such as a firmware update, works like any other [approval in the chat](guide:window.agentChat#approvals).
 
-When you approve or reject a queued fix, the agent replies to your decision in the chat.
+When you approve or reject a queued fix, the agent replies to your decision in the chat. To ask for a change instead, select **{{label:agentchat.modifyReject}}** on the fix's card and follow [Approvals in the chat](guide:window.agentChat#approvals).

@@ -2484,6 +2484,15 @@ async def test_run_agent_turn_repeated_rejections_stay_iteration_friendly(hass):
         assert "declined" not in text
 
 
+@pytest.mark.parametrize("reason", ["only remove the lamp", "only remove the lamp.", "why the id?", "只删除灯。"])
+def test_resolved_result_modification_ends_its_sentence_once(reason):
+    from types import SimpleNamespace
+    out = agent_turn._resolved_result("rejected", None, SimpleNamespace(closure_reason=reason, result=None))
+    message = json.loads(out["content"][0]["text"])["message"]
+    assert "the operator asked for a modification" in message
+    assert ".." not in message and "?." not in message and "。." not in message
+
+
 def test_resolved_result_reasonless_rejection_asks_instead_of_retrying():
     from types import SimpleNamespace
     out = agent_turn._resolved_result(

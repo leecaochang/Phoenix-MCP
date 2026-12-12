@@ -425,14 +425,21 @@ def approval_outcome(status: str, approval: Any) -> tuple[str, str]:
     # card gets built. Do not add a strict alternative (forbid variations, escalate
     # to a hard stop on the second rejection): models turn pedantic, give up, or
     # side-step the tools entirely. Only a reasonless rejection means ask first.
-    if status == "rejected" and reason:
-        if reason == APPROVAL_REASON_LEFT_OUT_OF_PLAN:
-            reason = "Left out of the Health plan"
+    if status == "rejected" and reason == APPROVAL_REASON_LEFT_OUT_OF_PLAN:
         return status, (
-            f"This action was not applied (it was rejected). Reason: {reason}. "
+            "This action was not applied (it was rejected). Reason: Left out of the Health plan. "
             "That reason is the operator's direction for what to do next: "
             "address it in your next proposal instead of resubmitting the "
             "same change."
+        )
+    # Text sent with a decision asks for a modification; a rejection never carries a reason
+    # of the operator's. The words match the panel's "Modification requested".
+    if status == "rejected" and reason:
+        stop = "" if reason.rstrip()[-1:] in ".!?\u3002\uff01\uff1f" else "."
+        return status, (
+            f"This action was not applied: the operator asked for a modification. Modification: {reason.rstrip()}{stop} "
+            "That is the operator's direction for what to do next: address it in your next "
+            "proposal instead of resubmitting the same change."
         )
     if status == "rejected":
         return status, (

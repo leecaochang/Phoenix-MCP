@@ -9,6 +9,8 @@ The Health agent needs Health access to read the home and propose fixes. If Heal
 
 While Health access is on, anything that needs it goes ahead without the dialog. **{{label:health.toolAsk}}** opens {{label:shell.agentChat}} and asks the Health agent about the finding.
 
+If Health access ends in less than five minutes, **{{label:health.toolAsk}}** opens the dialog first, so the agent isn't cut off while it answers. When you agree, Phoenix extends Health access by an hour, or starts it again if it has reached eight hours.
+
 Health access lasts one hour. While it's on, **{{label:health.accessExtend}}** on the toolbar adds an hour, up to eight hours after you agreed, and **{{label:health.accessEnd}}** ends it. After it ends, **{{label:health.accessReopen}}** starts it again for an hour without a new scan.
 
 Related: [How Health Access Works](guide:topic.healthAccess)

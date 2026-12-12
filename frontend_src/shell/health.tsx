@@ -142,6 +142,16 @@ export function findingNameForAgent(finding: HealthFinding): string {
 }
 
 /** The prompt Ask Agent sends, naming each finding by ref and, unless the name is personal, by name. */
+/** How long access must still run for a question to start under it: a few rounds with the model and its tools. */
+export const FOLLOW_UP_MIN_MS = 5 * 60 * 1000;
+
+/** Whether access runs long enough for the agent to answer a question under it. */
+export function lasting(grant: HealthGrant | null | undefined, now = Date.now()): boolean {
+  if (!grant?.active || !grant.id) return false;
+  const ends = grant.expires_at ? Date.parse(grant.expires_at) : NaN;
+  return Number.isNaN(ends) || ends - now > FOLLOW_UP_MIN_MS;
+}
+
 export function askAgentText(findings: HealthFinding[]): string {
   const items = findings.map((f) => {
     const name = findingNameForAgent(f);
@@ -411,7 +421,10 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
       const ended = scansEnded.current;
       const fresh = then === "scan" || ask ? await api.getHealthGrant().catch(() => null) : null;
       if (fresh?.active && changes === grantChanges.current && newest()) applyGrant(fresh, ended);
-      const granted = fresh?.active ? fresh : await changeGrant(api.startHealthGrant);
+      // For a question, access about to end gets its hour first, so the answer is not cut off; at its cap a new
+      // one starts.
+      const extended = ask && fresh?.active && !lasting(fresh) ? await changeGrant(() => api.changeHealthGrant("extend")) : fresh;
+      const granted = (ask ? lasting(extended) : extended?.active) ? extended : await changeGrant(api.startHealthGrant);
       setConsent(null);
       if (then === "scan") await startScan();
       // Agreeing to access was the user's way to ask: the question goes on at once, under the new access.
@@ -484,11 +497,13 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
   // Follow Up under running access goes straight to Agent Chat, opened on the click itself; the question follows once
   // the server confirms the access (the copy here can be up to a poll old). Without access, the consent dialog asks
   // first and then sends the question itself.
+  // Access that ends within a few minutes would stop the agent partway: the dialog asks first, and agreeing
+  // extends it.
   const askAgent = useCallback(async (findings: HealthFinding[]) => {
-    if (!grant?.active) { setConsent({ ask: findings }); return; }
+    if (!lasting(grant)) { setConsent({ ask: findings }); return; }
     window.dispatchEvent(new CustomEvent("phx-open-agentcli", { detail: {} }));
     const fresh = await api.getHealthGrant().catch(() => null);
-    if (fresh?.active && fresh.id) { offerHealthPrompt({ grantId: fresh.id, text: askAgentText(findings) }); return; }
+    if (lasting(fresh) && fresh?.id) { offerHealthPrompt({ grantId: fresh.id, text: askAgentText(findings) }); return; }
     refreshGrant();
     setConsent({ ask: findings });
   }, [grant, refreshGrant]);

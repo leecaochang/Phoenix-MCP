@@ -492,7 +492,7 @@ describe("Agent Chat Health mode", () => {
   it("passes each fix's outcome on in the words a turn that waited would have got, with your reason", async () => {
     getApproval.mockImplementation(async (id: string) => ({ id, diff: { kind: "system_action", summary: id === "appr_1" ? "Rename the porch light" : "Delete the old sensor" },
       agent_outcome: id === "appr_1" ? "Renamed. Note: the operator reviewed this exact change and approved it."
-        : "This action was not applied (it was rejected). Reason: keep it for now." }));
+        : "This action was not applied: the operator asked for a modification. Modification: keep it for now." }));
     agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
       onEvent("assistant_delta", { text: "Queued two fixes." });
       onEvent("approval_required", { approval_id: "appr_1", tool_name: "set_entity", plan_id: "plan_1" });
@@ -508,7 +508,7 @@ describe("Agent Chat Health mode", () => {
     await waitFor(() => expect(agentCliChat).toHaveBeenCalledTimes(2), { timeout: 4000 });
     expect(body(1).user).toBe("The operator decided the Health plan fixes you queued after your turn ended. Each one's outcome, as its tool result:\n"
       + "- Rename the porch light (set_entity): Renamed. Note: the operator reviewed this exact change and approved it.\n"
-      + "- Delete the old sensor (delete_entity): This action was not applied (it was rejected). Reason: keep it for now.");
+      + "- Delete the old sensor (delete_entity): This action was not applied: the operator asked for a modification. Modification: keep it for now.");
     expect(screen.getByRole("log")).not.toHaveTextContent("The operator decided");
   });
 

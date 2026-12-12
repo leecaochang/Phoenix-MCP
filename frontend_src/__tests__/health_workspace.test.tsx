@@ -13,6 +13,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 const getHealthReport = vi.fn();
 const getHealthGrant = vi.fn();
 const startHealthGrant = vi.fn();
+const changeHealthGrant = vi.fn();
 const startHealthScan = vi.fn();
 const getHealthScan = vi.fn();
 const getHealthSeries = vi.fn();
@@ -42,6 +43,7 @@ vi.mock("../api", () => ({
     getHealthReport: (...a: unknown[]) => getHealthReport(...a),
     getHealthGrant: (...a: unknown[]) => getHealthGrant(...a),
     startHealthGrant: (...a: unknown[]) => startHealthGrant(...a),
+    changeHealthGrant: (...a: unknown[]) => changeHealthGrant(...a),
     startHealthScan: (...a: unknown[]) => startHealthScan(...a),
     getHealthScan: (...a: unknown[]) => getHealthScan(...a),
     getHealthSeries: (...a: unknown[]) => getHealthSeries(...a),
@@ -98,7 +100,8 @@ function report(findings: HealthFinding[]): HealthReport {
 }
 
 const NO_GRANT = { active: false, id: null, expires_at: null, scan: null };
-const GRANT = { active: true, id: "health_abc", expires_at: "2026-11-22T12:00:00Z", scan: null };
+// Access with most of its hour left, so a Follow Up goes ahead under it.
+const GRANT = { active: true, id: "health_abc", expires_at: new Date(Date.now() + 50 * 60_000).toISOString(), scan: null };
 
 function Badge() {
   return <output aria-label="badge">{useHealth()?.highCount}</output>;
@@ -118,7 +121,7 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix, forgetHealthPlaces, getEntityTree, getHealthExclusions, putHealthExclusions]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, changeHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix, forgetHealthPlaces, getEntityTree, getHealthExclusions, putHealthExclusions]) fn.mockReset();
   clearHealthResults.mockResolvedValue({ cleared: true });
   cancelHealthScan.mockResolvedValue({ cancelled: true });
   setHealthVerdict.mockResolvedValue({});
@@ -1568,6 +1571,40 @@ describe("Health workspace", () => {
     window.removeEventListener("phx-open-agentcli", opened);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(startHealthGrant).not.toHaveBeenCalled();
+  });
+
+  it("asks before a Follow Up under access about to end, and extends it instead of starting another", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock", fixable: true, fix: { kind: "reload", tool: "reload_integration", target: "e1" } })]));
+    const ending = { ...GRANT, expires_at: new Date(Date.now() + 2 * 60_000).toISOString() };
+    getHealthGrant.mockResolvedValue(ending);
+    changeHealthGrant.mockResolvedValue(GRANT);
+    renderHealth();
+    await screen.findByRole("button", { name: "End Health Access" });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(within(area("Details")).getByRole("button", { name: "Follow Up" }));
+    const dialog = await screen.findByRole("dialog", { name: "Follow up with the Health agent?" });
+    expect(takeHealthPrompt()).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Follow Up" }));
+    await waitFor(() => expect(changeHealthGrant).toHaveBeenCalledWith("extend"));
+    await waitFor(() => expect(takeHealthPrompt()).toEqual(expect.objectContaining({ grantId: GRANT.id })));
+    expect(startHealthGrant).not.toHaveBeenCalled();
+  });
+
+  it("starts access again on a Follow Up when the ending access is at its cap", async () => {
+    getHealthReport.mockResolvedValue(report([finding("hi1", { severity: "high", name: "Front door lock", fixable: true, fix: { kind: "reload", tool: "reload_integration", target: "e1" } })]));
+    const ending = { ...GRANT, expires_at: new Date(Date.now() + 2 * 60_000).toISOString() };
+    getHealthGrant.mockResolvedValue(ending);
+    changeHealthGrant.mockResolvedValue(ending);
+    startHealthGrant.mockResolvedValue(GRANT);
+    renderHealth();
+    await screen.findByRole("button", { name: "End Health Access" });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(within(area("Details")).getByRole("button", { name: "Follow Up" }));
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Follow up with the Health agent?" })).getByRole("button", { name: "Follow Up" }));
+    await waitFor(() => expect(startHealthGrant).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(takeHealthPrompt()).toEqual(expect.objectContaining({ grantId: GRANT.id })));
   });
 
   it("opens Agent Chat on the consent click of a Follow Up without access, then sends the question", async () => {

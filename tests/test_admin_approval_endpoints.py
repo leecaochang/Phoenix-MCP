@@ -333,7 +333,8 @@ class TestApprovalReject:
         out = json.loads((await _Route(APPROVAL).get(_make_admin_request(), approval_id="appr_a")).text)
         heard = json.loads(out["agent_outcome"])
         assert heard["status"] == "rejected"
-        assert heard["message"].startswith("This action was not applied (it was rejected). Reason: keep it for now.")
+        assert heard["message"].startswith(
+            "This action was not applied: the operator asked for a modification. Modification: keep it for now.")
 
     @pytest.mark.asyncio
     async def test_reject_without_body(self):

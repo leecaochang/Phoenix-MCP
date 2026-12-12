@@ -9,6 +9,8 @@
 
 健康存取開啟期間，所有需要它的操作都會直接進行，不顯示對話方塊。**{{label:health.toolAsk}}** 會開啟 {{label:shell.agentChat}}，請健康檢查智慧體查看這個發現。
 
+如果健康存取將在五分鐘內結束，**{{label:health.toolAsk}}** 會先開啟對話方塊，以免智慧體回答到一半被中斷。您同意後，Phoenix 會將健康存取延長一小時；如果已達到八小時，則重新開啟。
+
 健康存取持續一小時。健康存取開啟期間，工具列上的 **{{label:health.accessExtend}}** 會增加一小時，最多到您同意後的八小時。**{{label:health.accessEnd}}** 會結束它。存取結束後，**{{label:health.accessReopen}}** 會再開啟一小時，但不會重新掃描。
 
 相關：[健康存取如何運作](guide:topic.healthAccess)

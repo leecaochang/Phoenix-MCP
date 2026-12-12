@@ -16,7 +16,7 @@ import {
 } from "../utils/agentcli_state";
 import { approvalStatusLabel, cannotCallTools, chatModelLabel, effortLevelLabel, friendlyToolName, modelLabel } from "../utils";
 import { clearReasonDraft, getReasonDraft } from "../utils/approval_reason_draft";
-import { localizedApprovalReason } from "../utils/approval_reason";
+import { asksForModification, localizedApprovalReason } from "../utils/approval_reason";
 import { chatNoticeText, failureDetailText } from "../utils/chat_notice";
 import { approvalListTitle, localizedExecutorError } from "../utils/approval_text";
 import { PAGE_SUSPEND } from "../edition/active";
@@ -1354,6 +1354,19 @@ export function AgentCliWindow({
   }, [turns, live]);
 
   // Health plan fixes decided after their turn ended, told to the agent together once no reply runs.
+  // The Health plan fix a plan note reports a modification for, until that note's turn queues its next request.
+  const noteFollows = useRef<string | null>(null);
+  // A decided request's record, read once for its card and its plan note: a request is decided only once.
+  const recordReads = useRef(new Map<string, Promise<ApprovalRecord>>());
+  const readRecord = useCallback((approvalId: string): Promise<ApprovalRecord> => {
+    let read = recordReads.current.get(approvalId);
+    if (!read) {
+      read = Promise.resolve().then(() => api.getApproval(approvalId));
+      recordReads.current.set(approvalId, read);
+      read.catch(() => recordReads.current.delete(approvalId));
+    }
+    return read;
+  }, []);
   const planOutcomes = useRef<{ approvalId: string; toolName: string; status: string }[]>([]);
 
   // Start a fresh conversation: drop the transcript and memory, cancel any turn
@@ -1850,7 +1863,11 @@ export function AgentCliWindow({
                      // A request that asks for a typed value is approved in Review, never from the chat.
                      ...(asksForValue(p.diff) ? { needsValue: true } : {}) });
               announce(t("agentchat.announceApproval", { name: friendlyToolName(String(p.tool_name ?? "")) }));
-              if (typeof p.follows === "string") notifyAgentChatFollowUp(p.follows, String(p.approval_id ?? ""));
+              {
+                const follows = typeof p.follows === "string" ? p.follows : noteFollows.current;
+                noteFollows.current = null;
+                if (follows) notifyAgentChatFollowUp(follows, String(p.approval_id ?? ""));
+              }
               break;
             case "approval_resolved":
               updateLive((prev) => prev.map((e) =>
@@ -2299,7 +2316,7 @@ export function AgentCliWindow({
     // clicks each fire another request whose conflict error lands in the
     // chat. Only a still-pending card is swapped, so a fast SSE resolution
     // is never overwritten.
-    // A reason typed here or drafted in Review goes with a rejection, and asks for a modification.
+    // Text typed here or drafted in Review asks for a modification; without it the request is rejected.
     const reason = approve ? "" : (message ?? getReasonDraft(approvalId)).trim();
     const marker = approve ? t("agentchat.approving") : reason ? t("agentchat.requestingModification") : t("agentchat.rejecting");
     updateApprovalEntry(approvalId, (e) => (e.status === "pending" ? { ...e, status: marker } : e));
@@ -2319,7 +2336,9 @@ export function AgentCliWindow({
       if (status) {
         notePlanOutcome(approvalId, status);
         const reason = record?.closure_reason || undefined;
-        updateApprovalEntry(approvalId, (e) => (e.status === marker ? { ...e, status, reason: reason ?? e.reason } : e));
+        // The event bus may have settled the card first, with the status alone: the answer still adds
+        // the reason, so a modification reads as one.
+        updateApprovalEntry(approvalId, (e) => (e.status === marker || e.status === status ? { ...e, status, reason: reason ?? e.reason } : e));
       }
       return true;
     } catch (err: unknown) {
@@ -2360,15 +2379,20 @@ export function AgentCliWindow({
     }
   }, [announce, notePlanOutcome, updateApprovalEntry, updateLive]);
 
-  // The requests the running turn waits on. Each can be modified or rejected with the composer as its
-  // message box: the one chosen with Modify / Reject, or the only one waiting. A Health plan's fixes and
-  // ready fixes have no turn waiting on them, so they keep a plain Reject.
-  const waiting = useMemo(() => (sending ? live.flatMap((e) =>
-    e.kind === "approval" && e.status === "pending" && !e.checking && !e.plan && !e.ready ? [e.approvalId] : []) : []),
-  [sending, live]);
+  // The requests an agent hears the decision on: those the running turn waits on, and a Health plan's
+  // fixes in this turn or an earlier one, whose outcomes reach the agent in the plan note. Each can be
+  // modified or rejected with the composer as its message box: the one chosen with Modify / Reject, or the
+  // only one waiting. Ready fixes keep a plain Reject.
+  const choosable = useMemo(() => {
+    const turnWaits = sending ? live.flatMap((e) =>
+      e.kind === "approval" && e.status === "pending" && !e.checking && !e.plan && !e.ready ? [e.approvalId] : []) : [];
+    const planFixes = [...turns.flatMap((turn) => turn.entries), ...live].flatMap((e) =>
+      e.kind === "approval" && e.status === "pending" && !e.checking && e.plan && !e.ready ? [e.approvalId] : []);
+    return [...turnWaits, ...planFixes];
+  }, [sending, turns, live]);
   const [chosen, setChosen] = useState<string | null>(null);
-  const armed = chosen !== null && waiting.includes(chosen) ? chosen : null;
-  const modifyTarget = armed ?? (waiting.length === 1 ? waiting[0] : null);
+  const armed = chosen !== null && choosable.includes(chosen) ? chosen : null;
+  const modifyTarget = armed ?? (choosable.length === 1 ? choosable[0] : null);
   const sendsChanges = modifyTarget !== null && input.trim() !== "" && !away && instances.length > 0;
   const composerRef = useRef({ input, modifyTarget });
   composerRef.current = { input, modifyTarget };
@@ -2408,18 +2432,25 @@ export function AgentCliWindow({
       const outcomes = [...waiting];
       if (!outcomes.length) return;
       // The agent hears each fix's outcome in the words a turn that waited would have got as the tool's
-      // result (the server's agent_outcome: an approval's result, or a rejection with its reason), so it
+      // result (the server's agent_outcome: an approval's result, a rejection, or a modification asked for), so it
       // answers as it would after any decision. Its cards already show the outcome: no bubble is added.
-      const lines = await Promise.all(outcomes.map((item) => Promise.resolve().then(() => api.getApproval(item.approvalId))
-        .then((record) => `- ${approvalListTitle(record.diff) || item.toolName} (${item.toolName}): ${record.agent_outcome || item.status}`)
+      const modified: string[] = [];
+      const lines = await Promise.all(outcomes.map((item) => readRecord(item.approvalId)
+        .then((record) => {
+          if (asksForModification(record.status, record.closure_reason)) modified.push(item.approvalId);
+          return `- ${approvalListTitle(record.diff) || item.toolName} (${item.toolName}): ${record.agent_outcome || item.status}`;
+        })
         .catch(() => `- ${item.toolName}: ${item.status}`)));
       if (stopped || planOutcomes.current !== waiting || abortRef.current) return;
       if (healthBusy.current) { later(); return; }
       planOutcomes.current = [];
+      // The note's turn answers the modification asked for, as a waiting turn's next request does: its first
+      // request follows the modified fix, so Review can move to it. Only one is clear to follow.
+      noteFollows.current = modified.length === 1 ? modified[0] : null;
       void runTurnRef.current("note", `${PLAN_OUTCOME_INTRO}\n${lines.join("\n")}`);
     })(); }, PLAN_OUTCOME_GATHER_MS);
     return () => { stopped = true; clearTimeout(timer); };
-  }, [sending, healthUnchecked, planOutcomeNonce]);
+  }, [sending, healthUnchecked, planOutcomeNonce, readRecord]);
   // Home Assistant restarting cancels the approvals it was still holding, so a
   // card left offering Approve and Reject is stale. When it answers again, every
   // unresolved card is verified the same way a restored one is.
@@ -2510,6 +2541,20 @@ export function AgentCliWindow({
   useEffect(() => subscribeApprovalEvents(null, {
     onResolved: (approvalId, status) => {
       notePlanOutcome(approvalId, status);
+      // A decision made here is settled by its own answer, which carries what was asked for.
+      if (resolvingApprovalsRef.current.has(approvalId)) return;
+      const card = [...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]
+        .find((e): e is Extract<ChatEntry, { kind: "approval" }> => e.kind === "approval" && e.approvalId === approvalId);
+      // The event carries no reason, and a rejection may have asked for a modification (in Review, say). The
+      // card waits for the record instead of reading Rejected for a moment.
+      if (status === "rejected" && card && !card.reason) {
+        updateApprovalEntry(approvalId, (e) => (e.status === "pending" ? { ...e, checking: true } : e));
+        void readRecord(approvalId).then(
+          (record) => updateApprovalEntry(approvalId, (e) => ({ ...e, checking: false, status: record.status || status,
+            reason: e.reason ?? (record.closure_reason || undefined) })),
+          () => updateApprovalEntry(approvalId, (e) => ({ ...e, checking: false, status })));
+        return;
+      }
       // Unconditional for a matching id, exactly like the SSE handler: an
       // approval resolves once, so the server's status is authoritative.
       updateApprovalEntry(approvalId, (e) => ({ ...e, checking: false, status: status || "resolved" }));
@@ -2527,7 +2572,7 @@ export function AgentCliWindow({
         return e.status === t("agentchat.approving") ? { ...e, status: "pending" } : e;
       });
     },
-  }), [notePlanOutcome, updateApprovalEntry]);
+  }), [notePlanOutcome, readRecord, updateApprovalEntry]);
 
   // Follow the pointer until it is released or the browser takes it over, or the window closes.
   const stopFollowing = useRef<(() => void) | null>(null);
@@ -3005,7 +3050,7 @@ export function AgentCliWindow({
             {displayed.map(({ entry, key }) => (
               <ChatItem key={key} entry={entry} verbose={options.verbose} showTs={showTimestamps} away={away} presentation={presentation}
                         onResolve={resolveApproval} onReview={reviewFromItem}
-                        decision={entry.kind !== "approval" || !waiting.includes(entry.approvalId) ? undefined
+                        decision={entry.kind !== "approval" || !choosable.includes(entry.approvalId) ? undefined
                           : sendsChanges && entry.approvalId === modifyTarget ? "modify" : entry.approvalId === armed ? "confirm" : "offer"}
                         armed={entry.kind === "approval" && entry.approvalId === armed}
                         onChoose={chooseWaiting} onRelease={releaseWaiting} onDecide={decideWaiting}

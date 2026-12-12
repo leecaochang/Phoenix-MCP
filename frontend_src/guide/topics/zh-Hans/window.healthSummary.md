@@ -11,6 +11,8 @@
 
 健康访问开启期间，所有需要它的操作都会直接进行，不显示对话框。**{{label:health.toolAsk}}** 会打开 {{label:shell.agentChat}}，请健康检查智能体查看这个发现。
 
+如果健康访问将在五分钟内结束，**{{label:health.toolAsk}}** 会先打开对话框，以免智能体回答到一半被中断。您同意后，Phoenix 会把健康访问延长一小时；如果已达到八小时，则重新开启。
+
 健康访问持续一小时。健康访问开启期间，工具栏上的 **{{label:health.accessExtend}}** 会增加一小时，最多到您同意后的八小时。**{{label:health.accessEnd}}** 会结束它。访问结束后，**{{label:health.accessReopen}}** 会再开启一小时，但不会重新扫描。
 
 相关：[健康访问如何运作](guide:topic.healthAccess)

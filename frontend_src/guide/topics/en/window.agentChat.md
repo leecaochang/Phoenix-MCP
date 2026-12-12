@@ -94,7 +94,9 @@ To modify, select **{{label:agentchat.modifyReject}}**, type what you want chang
 
 If only one request is waiting, you can type without selecting **{{label:agentchat.modifyReject}}** first. If more than one is waiting, select **{{label:agentchat.modifyReject}}** on the request you want to answer.
 
-If the agent isn't waiting for your decision on a request, its card shows **{{label:agentchat.reject}}**, which rejects it straight away. Such a request can be a command Phoenix carries out without your AI model, a {{label:personas.home_companion.label}} request, or a {{label:settings.healthLabel}} fix.
+A fix the agent queued in [Health mode](guide:topic.healthAgentChat#answers) has **{{label:agentchat.modifyReject}}** too. After you decide, the agent replies in the chat and reads any change you asked for.
+
+For other requests the agent isn't waiting on, the card shows **{{label:agentchat.reject}}**. Select it to reject the request straight away. These include a command that Phoenix runs without your AI model, a {{label:personas.home_companion.label}} request, and a fix that {{label:settings.healthLabel}} queued without the agent.
 
 If the action needs a value you enter, such as a password, the card has no **{{label:agentchat.approve}}**. Select **{{label:agentchat.review}}** and approve it there.
 

@@ -23,4 +23,4 @@
 
 在健康模式下，智能体不会等待您对大多数修复的决定。它把一次回答中的修复一起排队，组成[一个计划](guide:window.review#health-plan)。这些修复会在{{label:shell.tabApprovals}}中等待，直到您作出决定或离开健康模式。从不加入计划的修复（例如固件更新）与其他[聊天中的审批](guide:window.agentChat#approvals)一样处理。
 
-您批准或拒绝已排队的修复后，智能体会在聊天中回复您的决定。
+您批准或拒绝已排队的修复后，智能体会在聊天中回复您的决定。要改为请求更改，请在修复的卡片上选择 **{{label:agentchat.modifyReject}}**，然后按照[聊天中的审批](guide:window.agentChat#approvals)操作。

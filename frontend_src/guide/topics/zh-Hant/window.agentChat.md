@@ -94,7 +94,9 @@
 
 如果只有一個請求在等待，不必先選擇 **{{label:agentchat.modifyReject}}** 即可輸入。如果有多個請求在等待，請在您要回答的請求上選擇 **{{label:agentchat.modifyReject}}**。
 
-如果智慧體沒有在等待您對某個請求的決定，它的卡片會顯示 **{{label:agentchat.reject}}**，選擇後立即拒絕。這類請求可能是 Phoenix 不經您的 AI 模型執行的命令、{{label:personas.home_companion.label}} 請求或{{label:settings.healthLabel}}修復。
+智慧體在[健康模式](guide:topic.healthAgentChat#answers)中排隊的修復也有 **{{label:agentchat.modifyReject}}**。您做出決定後，智慧體會在聊天中回覆，並讀取您要求的變更。
+
+對於智慧體沒有在等待的其他請求，卡片會顯示 **{{label:agentchat.reject}}**。選擇它會立即拒絕該請求。這類請求包括 Phoenix 不經您的 AI 模型執行的命令、{{label:personas.home_companion.label}} 請求，以及{{label:settings.healthLabel}}未經智慧體排隊的修復。
 
 如果操作需要您輸入一個值，例如密碼，卡片上沒有 **{{label:agentchat.approve}}**。選擇 **{{label:agentchat.review}}**，在那裡核准。
 
