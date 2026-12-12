@@ -4603,7 +4603,13 @@
       "exportCsv": "CSV 文件",
       "exportReport": "可分享的报告",
       "reportTitle": "Home Assistant 健康报告",
-      "reportIntro": "由 Phoenix MCP 于 {date} 生成。名称和实体 ID 已替换为占位名称，并省略了 Security Checkup 的发现，因此可以分享此报告。"
+      "reportIntro": "由 Phoenix MCP 于 {date} 生成。名称和实体 ID 已替换为占位名称，并省略了 Security Checkup 的发现，因此可以分享此报告。",
+      "problemAreaUnused": "此区域中没有设备或实体",
+      "problemFloorUnused": "此楼层没有区域",
+      "problemLabelUnused": "没有任何内容带有此标签",
+      "whyAreaUnused": "空区域仍会出现在区域列表和语音请求中，但不起任何作用。请将其移除，或把设备移入其中。",
+      "whyFloorUnused": "楼层用于归组区域。没有区域时，它只会在楼层列表中多出一个空选项。请将其移除，或为它添加区域。",
+      "whyLabelUnused": "没有任何实体、设备或区域带有此标签，也没有 YAML 文件提到它。如果不再需要，请将其移除。"
     },
     "rules": {
       "levelArea": "区域",

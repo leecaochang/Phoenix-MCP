@@ -4609,7 +4609,13 @@
       "exportCsv": "CSV-fil",
       "exportReport": "Rapport for deling",
       "reportTitle": "Helserapport for Home Assistant",
-      "reportIntro": "Laget av Phoenix MCP {date}. Navn og entitets-ID-er er erstattet med plassholdere, og funn fra Security Checkup er utelatt, så du kan dele rapporten."
+      "reportIntro": "Laget av Phoenix MCP {date}. Navn og entitets-ID-er er erstattet med plassholdere, og funn fra Security Checkup er utelatt, så du kan dele rapporten.",
+      "problemAreaUnused": "Ingen enhet eller entitet er i dette området",
+      "problemFloorUnused": "Ingen områder er i denne etasjen",
+      "problemLabelUnused": "Ingenting har denne etiketten",
+      "whyAreaUnused": "Et tomt område vises fortsatt i områdelister og taleforespørsler, der det ikke gjør noe. Fjern det, eller flytt enhetene inn i det.",
+      "whyFloorUnused": "En etasje samler områder. Uten noen områder legger den bare til et tomt valg i etasjelister. Fjern den, eller plasser områder i den.",
+      "whyLabelUnused": "Ingen entitet, enhet eller område har denne etiketten, og ingen YAML-fil nevner den. Fjern den hvis du ikke lenger trenger den."
     },
     "rules": {
       "levelArea": "Område",

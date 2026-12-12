@@ -4603,7 +4603,13 @@
       "exportCsv": "File CSV",
       "exportReport": "Report da condividere",
       "reportTitle": "Report sullo stato di Home Assistant",
-      "reportIntro": "Creato da Phoenix MCP il {date}. Nomi e ID entità sono sostituiti da segnaposto e i risultati del Security Checkup sono esclusi, quindi puoi condividere questo report."
+      "reportIntro": "Creato da Phoenix MCP il {date}. Nomi e ID entità sono sostituiti da segnaposto e i risultati del Security Checkup sono esclusi, quindi puoi condividere questo report.",
+      "problemAreaUnused": "Nessun dispositivo o entità si trova in quest'area",
+      "problemFloorUnused": "Nessuna area si trova su questo piano",
+      "problemLabelUnused": "Niente ha questa etichetta",
+      "whyAreaUnused": "Un'area vuota compare ancora negli elenchi delle aree e nelle richieste vocali, dove non fa nulla. Rimuovila o spostaci i suoi dispositivi.",
+      "whyFloorUnused": "Un piano raggruppa aree. Senza aree aggiunge solo una scelta vuota agli elenchi dei piani. Rimuovilo o assegnagli delle aree.",
+      "whyLabelUnused": "Nessuna entità, dispositivo o area ha questa etichetta e nessun file YAML la nomina. Rimuovila se non ti serve più."
     },
     "rules": {
       "levelArea": "Area",

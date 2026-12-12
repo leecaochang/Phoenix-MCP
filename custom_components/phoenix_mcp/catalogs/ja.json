@@ -4603,7 +4603,13 @@
       "exportCsv": "CSV ファイル",
       "exportReport": "共有用レポート",
       "reportTitle": "Home Assistant の健全性レポート",
-      "reportIntro": "Phoenix MCP が {date} に作成しました。名前とエンティティ ID は代わりの名前に置き換え、Security Checkup の検出結果は除いているため、このレポートは共有できます。"
+      "reportIntro": "Phoenix MCP が {date} に作成しました。名前とエンティティ ID は代わりの名前に置き換え、Security Checkup の検出結果は除いているため、このレポートは共有できます。",
+      "problemAreaUnused": "このエリアにはデバイスもエンティティもありません",
+      "problemFloorUnused": "このフロアにはエリアがありません",
+      "problemLabelUnused": "このラベルが付いたものはありません",
+      "whyAreaUnused": "空のエリアもエリア一覧や音声リクエストに表示されますが、何もしません。削除するか、デバイスをそのエリアに移してください。",
+      "whyFloorUnused": "フロアはエリアをまとめるものです。エリアがなければ、フロア一覧に空の選択肢が増えるだけです。削除するか、エリアを割り当ててください。",
+      "whyLabelUnused": "このラベルが付いたエンティティ、デバイス、エリアはなく、どの YAML ファイルも名前を挙げていません。不要なら削除してください。"
     },
     "rules": {
       "levelArea": "エリア",

@@ -169,6 +169,7 @@ async def integrations(ctx: ScanContext) -> list[Finding]:
                      for flow in ctx.hass.config_entries.flow.async_progress_by_handler(entry.domain))
         if reauth:
             kind, severity = "sign_in", "high"
+            _claim_repair(ctx, "homeassistant", f"config_entry_reauth_{entry.domain}_{entry.entry_id}")
         elif state == "setup_retry" and age < grace:
             kind, severity = "glitch", "low"
         else:
@@ -953,6 +954,15 @@ _REBOOT_REPAIR = ("hassio", "issue_system_reboot_required")
 _RESTART_REPAIR_DOMAINS = frozenset({"marketplace", "hacs"})
 
 
+_CLAIMED = "claimed_repairs"
+
+
+def _claim_repair(ctx: ScanContext, domain: str, issue_id: str) -> None:
+    """A repair a section already reported from Home Assistant's own data (Core's issue names): the
+    repairs section, which runs later, leaves it out so one problem is one finding."""
+    ctx.shared.setdefault(_CLAIMED, set()).add((domain, issue_id))
+
+
 def _waits_for_restart(issue: Any) -> bool:
     if (issue.domain, issue.translation_key) == _REBOOT_REPAIR:
         return True
@@ -972,7 +982,7 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
     for issue in registry.issues.values():
         if not issue.active or issue.dismissed_version is not None or hidden(issue):
             continue
-        if issue.domain in HEALTH_SECOND_HAND_DOMAINS:
+        if issue.domain in HEALTH_SECOND_HAND_DOMAINS or (issue.domain, issue.issue_id) in ctx.shared.get(_CLAIMED, ()):
             continue
         if notices_run and notice_checks.notice_kind(issue) is not None:
             continue
@@ -1868,6 +1878,7 @@ async def system(ctx: ScanContext) -> list[Finding]:
         if entry.platform == "rpi_power" and entry.domain == "binary_sensor":
             state = hass.states.get(entry.entity_id)
             if state is not None and state.state == STATE_ON:
+                _claim_repair(ctx, "rpi_power", "under_voltage_detected")
                 findings.append(Finding("system", "under_voltage", "high", "entity", entry.entity_id,
                                         state.name, manual="device_visit",
                                         agent_hidden=ctx.shown_state(entry.entity_id) is None))
@@ -1887,6 +1898,7 @@ async def system(ctx: ScanContext) -> list[Finding]:
         if newest:
             evidence |= {"backup_name": newest.get("name"), "backup_locations": newest.get("agents")}
         if attempted is not None and (completed is None or attempted > completed) and ctx.now - attempted < timedelta(days=2):
+            _claim_repair(ctx, "backup", "automatic_backup_failed")
             findings.append(Finding(
                 "system", "backup_failed", "high", "system", "backup", "Backups",
                 params={"days": age_days}, evidence=evidence | {"last_attempt": attempted.isoformat()},

@@ -4603,7 +4603,13 @@
       "exportCsv": "Fichier CSV",
       "exportReport": "Rapport à partager",
       "reportTitle": "Rapport de santé de Home Assistant",
-      "reportIntro": "Créé par Phoenix MCP le {date}. Les noms et les ID d'entité sont remplacés par des substituts, et les constats du Security Checkup sont omis : vous pouvez partager ce rapport."
+      "reportIntro": "Créé par Phoenix MCP le {date}. Les noms et les ID d'entité sont remplacés par des substituts, et les constats du Security Checkup sont omis : vous pouvez partager ce rapport.",
+      "problemAreaUnused": "Aucun appareil ni aucune entité ne se trouve dans cette pièce",
+      "problemFloorUnused": "Aucune pièce ne se trouve à cet étage",
+      "problemLabelUnused": "Rien ne porte cette étiquette",
+      "whyAreaUnused": "Une pièce vide apparaît toujours dans les listes de pièces et les demandes vocales, où elle ne fait rien. Supprimez-la ou déplacez-y ses appareils.",
+      "whyFloorUnused": "Un étage regroupe des pièces. Sans aucune, il ajoute seulement un choix vide aux listes d'étages. Supprimez-le ou placez-y des pièces.",
+      "whyLabelUnused": "Aucune entité, aucun appareil ni aucune pièce ne porte cette étiquette, et aucun fichier YAML ne la nomme. Supprimez-la si vous n'en avez plus besoin."
     },
     "rules": {
       "levelArea": "Pièce",

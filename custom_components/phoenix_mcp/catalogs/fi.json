@@ -4609,7 +4609,13 @@
       "exportCsv": "CSV-tiedosto",
       "exportReport": "Jaettava raportti",
       "reportTitle": "Home Assistantin kuntoraportti",
-      "reportIntro": "Phoenix MCP loi tämän {date}. Nimet ja entiteettitunnukset on korvattu sijaisarvoilla, ja Security Checkupin havainnot on jätetty pois, joten voit jakaa raportin."
+      "reportIntro": "Phoenix MCP loi tämän {date}. Nimet ja entiteettitunnukset on korvattu sijaisarvoilla, ja Security Checkupin havainnot on jätetty pois, joten voit jakaa raportin.",
+      "problemAreaUnused": "Tässä huoneessa ei ole laitetta eikä entiteettiä",
+      "problemFloorUnused": "Tässä kerroksessa ei ole huonetta",
+      "problemLabelUnused": "Millään ei ole tätä tunnistetta",
+      "whyAreaUnused": "Tyhjä huone näkyy yhä huoneluetteloissa ja äänipyynnöissä, joissa se ei tee mitään. Poista se tai siirrä sen laitteet siihen.",
+      "whyFloorUnused": "Kerros ryhmittelee huoneita. Ilman huoneita se vain lisää tyhjän vaihtoehdon kerrosluetteloihin. Poista se tai lisää siihen huoneita.",
+      "whyLabelUnused": "Millään entiteetillä, laitteella tai huoneella ei ole tätä tunnistetta, eikä mikään YAML-tiedosto mainitse sitä. Poista se, jos et enää tarvitse sitä."
     },
     "rules": {
       "levelArea": "Huone",

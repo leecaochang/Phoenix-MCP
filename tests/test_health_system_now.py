@@ -81,7 +81,7 @@ async def test_a_reboot_left_waiting_is_medium_after_a_day(hass: HomeAssistant):
         return SimpleNamespace(hass=hass, now=now, key=MagicMock(), settings=HealthSettings(),
                                cover=lambda name: covers.setdefault(name, Coverage()),
                                excluded_integration=lambda domain: False, hidden_integration=lambda _domain: False,
-                               hidden_entry=lambda _entry: False)
+                               hidden_entry=lambda _entry: False, shared={})
 
     [today] = await sections.repairs(ctx(utcnow()))
     [later] = await sections.repairs(ctx(utcnow() + timedelta(days=2)))

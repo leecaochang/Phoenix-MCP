@@ -7,22 +7,26 @@ integrations and blueprints from the folders, the config entries and the YAML.
 
 from __future__ import annotations
 
+from datetime import timedelta
 import importlib.util
 import os
 from pathlib import Path
 import time
 from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 from aiohttp import web
 from homeassistant.components import webhook
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar, entity_registry as er, floor_registry as fr, label_registry as lr
 from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 import pytest
 
 from custom_components.phoenix_mcp.health import custom_code
-from custom_components.phoenix_mcp.health.context import Coverage
+from custom_components.phoenix_mcp.health.context import Coverage, ScanContext
+from custom_components.phoenix_mcp.health.store import HealthSettings
 
 
 class _GardenStatus(HomeAssistantView):
@@ -146,3 +150,26 @@ def test_a_plain_or_checked_compiled_module_with_its_source_is_fine(tmp_path, fl
     (tmp_path / "pump.py").write_text("")
     _pyc(tmp_path / "__pycache__" / "pump.cpython-314.pyc", flags)
     assert custom_code.hidden_code(str(tmp_path)) == ({"sourceless": [], "unchecked": [], "native": []}, True)
+
+
+async def test_areas_floors_and_labels_nothing_uses(hass: HomeAssistant, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    attic = fr.async_get(hass).async_create("Attic")
+    fr.async_get(hass).async_create("Loft")
+    kitchen = ar.async_get(hass).async_create("Kitchen", floor_id=attic.floor_id)
+    ar.async_get(hass).async_create("Old Porch")
+    ar.async_get(hass).async_create("Pantry")
+    seasonal = lr.async_get(hass).async_create("Seasonal")
+    lr.async_get(hass).async_create("Spare")
+    used = lr.async_get(hass).async_create("Used")
+    entity = er.async_get(hass).async_get_or_create("light", "demo", "lamp")
+    er.async_get(hass).async_update_entity(entity.entity_id, area_id=kitchen.id, labels={used.label_id})
+    # An automation names the pantry and the seasonal label, so they are in use.
+    (tmp_path / "automations.yaml").write_text(f"- id: a1\n  actions:\n    - action: light.turn_on\n"
+                                               f"      target: {{area_id: pantry, label_id: {seasonal.label_id}}}\n")
+    later = utcnow() + timedelta(days=20)
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {"areas": [], "labels": []}, frozenset(), later)
+    found = sorted((f.problem, f.name) for f in await custom_code._unused_registry(ctx))
+    assert found == [("area_unused", "Old Porch"), ("floor_unused", "Loft"), ("label_unused", "Spare")]
+    # Made today, they may still be waiting to be filled.
+    assert await custom_code._unused_registry(ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())) == []

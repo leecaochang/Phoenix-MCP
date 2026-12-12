@@ -4690,7 +4690,13 @@
       "exportCsv": "CSV-bestand",
       "exportReport": "Rapport om te delen",
       "reportTitle": "Gezondheidsrapport van Home Assistant",
-      "reportIntro": "Gemaakt door Phoenix MCP op {date}. Namen en entiteit-ID's zijn vervangen door plaatsvervangers en bevindingen van de Security Checkup zijn weggelaten, zodat je dit rapport kunt delen."
+      "reportIntro": "Gemaakt door Phoenix MCP op {date}. Namen en entiteit-ID's zijn vervangen door plaatsvervangers en bevindingen van de Security Checkup zijn weggelaten, zodat je dit rapport kunt delen.",
+      "problemAreaUnused": "Er staat geen apparaat of entiteit in deze ruimte",
+      "problemFloorUnused": "Er ligt geen ruimte op deze verdieping",
+      "problemLabelUnused": "Niets heeft dit label",
+      "whyAreaUnused": "Een lege ruimte verschijnt nog in ruimtelijsten en spraakverzoeken, waar ze niets doet. Verwijder haar of verplaats de apparaten erheen.",
+      "whyFloorUnused": "Een verdieping groepeert ruimtes. Zonder ruimtes voegt ze alleen een lege keuze toe aan verdiepingslijsten. Verwijder haar of plaats er ruimtes op.",
+      "whyLabelUnused": "Geen entiteit, apparaat of ruimte heeft dit label, en geen YAML-bestand noemt het. Verwijder het als je het niet meer nodig hebt."
     },
     "rules": {
       "levelArea": "Ruimte",

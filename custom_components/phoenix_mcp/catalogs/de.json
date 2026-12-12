@@ -4603,7 +4603,13 @@
       "exportCsv": "CSV-Datei",
       "exportReport": "Bericht zum Teilen",
       "reportTitle": "Zustandsbericht für Home Assistant",
-      "reportIntro": "Erstellt von Phoenix MCP am {date}. Namen und Entitäts-IDs sind durch Platzhalter ersetzt, und Befunde des Security Checkup sind weggelassen, sodass du den Bericht teilen kannst."
+      "reportIntro": "Erstellt von Phoenix MCP am {date}. Namen und Entitäts-IDs sind durch Platzhalter ersetzt, und Befunde des Security Checkup sind weggelassen, sodass du den Bericht teilen kannst.",
+      "problemAreaUnused": "Kein Gerät und keine Entität ist in diesem Bereich",
+      "problemFloorUnused": "Kein Bereich liegt auf dieser Etage",
+      "problemLabelUnused": "Nichts trägt dieses Label",
+      "whyAreaUnused": "Ein leerer Bereich erscheint weiter in Bereichslisten und Sprachanfragen, wo er nichts bewirkt. Entferne ihn oder verschiebe seine Geräte hinein.",
+      "whyFloorUnused": "Eine Etage fasst Bereiche zusammen. Ohne Bereiche fügt sie Etagenlisten nur eine leere Auswahl hinzu. Entferne sie oder ordne ihr Bereiche zu.",
+      "whyLabelUnused": "Keine Entität, kein Gerät und kein Bereich trägt dieses Label, und keine YAML-Datei nennt es. Entferne es, wenn du es nicht mehr brauchst."
     },
     "rules": {
       "levelArea": "Bereich",

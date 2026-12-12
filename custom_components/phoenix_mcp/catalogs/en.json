@@ -4622,7 +4622,13 @@
       "exportCsv": "CSV File",
       "exportReport": "Shareable Report",
       "reportTitle": "Home Assistant health report",
-      "reportIntro": "Made by Phoenix MCP on {date}. Names and entity IDs are replaced by stand-ins, and Security Checkup findings are left out, so you can share this report."
+      "reportIntro": "Made by Phoenix MCP on {date}. Names and entity IDs are replaced by stand-ins, and Security Checkup findings are left out, so you can share this report.",
+      "problemAreaUnused": "No device or entity is in this area",
+      "problemFloorUnused": "No area is on this floor",
+      "problemLabelUnused": "Nothing carries this label",
+      "whyAreaUnused": "An empty area still appears in area lists and voice requests, where it does nothing. Remove it, or move its devices into it.",
+      "whyFloorUnused": "A floor groups areas. With none on it, it only adds an empty choice to floor lists. Remove it, or put areas on it.",
+      "whyLabelUnused": "No entity, device, or area carries this label, and no YAML file names it. Remove it if you no longer need it."
     },
     "rules": {
       "levelArea": "Area",

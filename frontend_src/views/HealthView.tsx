@@ -110,6 +110,9 @@ const PROBLEM_KEYS: Record<string, string> = {
   integration_unused: "health.problemIntegrationUnused",
   blueprint_unused: "health.problemBlueprintUnused",
   core_behind: "health.problemCoreBehind",
+  area_unused: "health.problemAreaUnused",
+  floor_unused: "health.problemFloorUnused",
+  label_unused: "health.problemLabelUnused",
   template_state_number: "health.problemTemplateStateNumber",
   template_never_true: "health.problemTemplateNeverTrue",
   template_limited_call: "health.problemTemplateLimitedCall",
@@ -414,6 +417,9 @@ const BACKGROUND_KEYS: Record<string, string> = {
   integration_unused: "health.whyIntegrationUnused",
   blueprint_unused: "health.whyBlueprintUnused",
   core_behind: "health.whyCoreBehind",
+  area_unused: "health.whyAreaUnused",
+  floor_unused: "health.whyFloorUnused",
+  label_unused: "health.whyLabelUnused",
   host_pressure_now: "health.whyHostPressureNow",
   template_state_number: "health.whyTemplateStateNumber",
   template_never_true: "health.whyTemplateNeverTrue",
@@ -1796,6 +1802,9 @@ function haPath(finding: HealthFinding): string | null {
   }
   if (finding.object_kind === "package") return "/config/integrations/dashboard";
   if (finding.object_kind === "blueprint") return "/config/blueprint/dashboard";
+  if (finding.object_kind === "area") return `/config/areas/area/${id}`;
+  if (finding.object_kind === "floor") return "/config/areas/dashboard";
+  if (finding.object_kind === "label") return "/config/labels";
   if (finding.section === "outside" && finding.object_kind === "integration") return `/config/integrations/integration/${id}`;
   if (finding.section === "radio" && finding.object_kind === "system") {
     // A network as a whole: its own page in Home Assistant, never the log.

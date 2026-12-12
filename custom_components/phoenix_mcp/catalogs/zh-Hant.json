@@ -4609,7 +4609,13 @@
       "exportCsv": "CSV 檔案",
       "exportReport": "可分享的報告",
       "reportTitle": "Home Assistant 健康報告",
-      "reportIntro": "由 Phoenix MCP 於 {date} 產生。名稱和實體 ID 已替換為替代名稱，並省略了 Security Checkup 的發現，因此可以分享此報告。"
+      "reportIntro": "由 Phoenix MCP 於 {date} 產生。名稱和實體 ID 已替換為替代名稱，並省略了 Security Checkup 的發現，因此可以分享此報告。",
+      "problemAreaUnused": "此分區中沒有裝置或實體",
+      "problemFloorUnused": "此樓層沒有分區",
+      "problemLabelUnused": "沒有任何內容帶有此分類",
+      "whyAreaUnused": "空分區仍會出現在分區清單和語音請求中，但不起任何作用。請將其移除，或把裝置移入其中。",
+      "whyFloorUnused": "樓層用於歸組分區。沒有分區時，它只會在樓層清單中多出一個空選項。請將其移除，或為它加入分區。",
+      "whyLabelUnused": "沒有任何實體、裝置或分區帶有此分類，也沒有 YAML 檔案提到它。如果不再需要，請將其移除。"
     },
     "rules": {
       "levelArea": "分區",

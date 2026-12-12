@@ -4802,7 +4802,13 @@
       "exportCsv": "Plik CSV",
       "exportReport": "Raport do udostępnienia",
       "reportTitle": "Raport o stanie Home Assistant",
-      "reportIntro": "Utworzono w Phoenix MCP {date}. Nazwy i ID encji zastąpiono zastępnikami, a ustalenia Security Checkup pominięto, więc możesz udostępnić ten raport."
+      "reportIntro": "Utworzono w Phoenix MCP {date}. Nazwy i ID encji zastąpiono zastępnikami, a ustalenia Security Checkup pominięto, więc możesz udostępnić ten raport.",
+      "problemAreaUnused": "W tym obszarze nie ma urządzenia ani encji",
+      "problemFloorUnused": "Na tym piętrze nie ma żadnego obszaru",
+      "problemLabelUnused": "Nic nie ma tej etykiety",
+      "whyAreaUnused": "Pusty obszar nadal pojawia się na listach obszarów i w poleceniach głosowych, gdzie nic nie robi. Usuń go albo przenieś do niego urządzenia.",
+      "whyFloorUnused": "Piętro grupuje obszary. Bez nich dodaje tylko pusty wybór do list pięter. Usuń je albo przypisz do niego obszary.",
+      "whyLabelUnused": "Żadna encja, urządzenie ani obszar nie ma tej etykiety i żaden plik YAML jej nie wymienia. Usuń ją, jeśli już jej nie potrzebujesz."
     },
     "rules": {
       "levelArea": "Obszar",

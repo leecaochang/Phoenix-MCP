@@ -4603,7 +4603,13 @@
       "exportCsv": "Archivo CSV",
       "exportReport": "Informe para compartir",
       "reportTitle": "Informe de estado de Home Assistant",
-      "reportIntro": "Creado por Phoenix MCP el {date}. Los nombres y los ID de entidad se sustituyen por marcadores, y se omiten los hallazgos de Security Checkup, así que puedes compartir este informe."
+      "reportIntro": "Creado por Phoenix MCP el {date}. Los nombres y los ID de entidad se sustituyen por marcadores, y se omiten los hallazgos de Security Checkup, así que puedes compartir este informe.",
+      "problemAreaUnused": "Ningún dispositivo ni entidad está en esta área",
+      "problemFloorUnused": "Ninguna área está en esta planta",
+      "problemLabelUnused": "Nada lleva esta etiqueta",
+      "whyAreaUnused": "Un área vacía sigue apareciendo en las listas de áreas y en las peticiones de voz, donde no hace nada. Elimínala o mueve sus dispositivos a ella.",
+      "whyFloorUnused": "Una planta agrupa áreas. Sin ninguna, solo añade una opción vacía a las listas de plantas. Elimínala o asígnale áreas.",
+      "whyLabelUnused": "Ninguna entidad, dispositivo ni área lleva esta etiqueta, y ningún archivo YAML la nombra. Elimínala si ya no la necesitas."
     },
     "rules": {
       "levelArea": "Área",

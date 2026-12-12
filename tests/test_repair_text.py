@@ -103,7 +103,7 @@ def _ctx(hass: HomeAssistant) -> SimpleNamespace:
     covers: dict[str, Coverage] = {}
     return SimpleNamespace(hass=hass, now=utcnow(), key=_key(), settings=HealthSettings(),
                            cover=lambda name: covers.setdefault(name, Coverage()), excluded_integration=lambda domain: False,
-                           hidden_integration=lambda _domain: False, hidden_entry=lambda _entry: False)
+                           hidden_integration=lambda _domain: False, hidden_entry=lambda _entry: False, shared={})
 
 
 async def test_health_names_a_repair_by_its_title_and_shows_its_description(hass: HomeAssistant):
@@ -244,3 +244,13 @@ async def test_another_health_scanners_repairs_are_never_reported(hass: HomeAssi
     findings = await sections.repairs(ctx)
     assert [finding.params["domain"] for finding in findings] == ["homeassistant"]
     assert ctx.cover("repairs").checked == 1
+
+
+async def test_a_repair_a_section_already_reported_is_one_finding(hass: HomeAssistant):
+    """A failed automatic backup the system section reported is left out of the repairs, not counted twice."""
+    ir.async_create_issue(hass, "backup", "automatic_backup_failed", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                          translation_key="automatic_backup_failed_create")
+    ctx = _ctx(hass)
+    assert [finding.params["domain"] for finding in await sections.repairs(ctx)] == ["backup"]
+    sections._claim_repair(ctx, "backup", "automatic_backup_failed")
+    assert await sections.repairs(ctx) == []

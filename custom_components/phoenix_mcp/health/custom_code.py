@@ -13,7 +13,7 @@ Security Checkup (section ``core_changes``), from running objects and the files 
 - Requirements installed from a git repository or a web address instead of the package index.
 
 Tidy-ups (section ``tidy``): custom integration folders nothing sets up, loads or names in YAML,
-and blueprints no automation or script uses. Both wait ``UNUSED_DAYS`` after the folder or file changed.
+blueprints no automation or script uses, and areas, floors and labels nothing is in or carries. Both wait ``UNUSED_DAYS`` after the folder or file changed.
 """
 
 from __future__ import annotations
@@ -27,6 +27,7 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.http import HomeAssistantView
+from homeassistant.helpers import area_registry as ar, floor_registry as fr, label_registry as lr
 from homeassistant.util.dt import utc_from_timestamp
 
 from ..tools.discovery import _domain_entries
@@ -295,4 +296,60 @@ async def tidy_findings(ctx: ScanContext) -> list[Finding]:
     from homeassistant.loader import async_get_custom_components
 
     custom = await async_get_custom_components(ctx.hass)
-    return [*await unused_integrations(ctx, dict(custom)), *await unused_blueprints(ctx)]
+    return [*await unused_integrations(ctx, dict(custom)), *await unused_blueprints(ctx), *await _unused_registry(ctx)]
+
+
+# An area, floor or label made this recently may still be waiting for what goes in it.
+REGISTRY_UNUSED_DAYS = 14
+
+
+def _old_enough(ctx: ScanContext, item: Any) -> bool:
+    created = getattr(item, "created_at", None)
+    return created is None or ctx.now - created >= timedelta(days=REGISTRY_UNUSED_DAYS)
+
+
+async def _unused_registry(ctx: ScanContext) -> list[Finding]:
+    """Areas nothing is in, floors no area is on, and labels nothing carries, that no YAML file names
+    (automations and scripts included) and that are older than ``REGISTRY_UNUSED_DAYS``. Excluded
+    areas and labels are left alone; any unreadable YAML reports nothing."""
+    hass = ctx.hass
+    areas, floors, labels = ar.async_get(hass), fr.async_get(hass), lr.async_get(hass)
+    used_areas: set[str] = set()
+    used_labels: set[str] = set()
+    for entry in ctx.entities.entities.values():
+        if entry.area_id:
+            used_areas.add(entry.area_id)
+        used_labels |= set(entry.labels)
+    for device in ctx.devices.devices:
+        if device.area_id:
+            used_areas.add(device.area_id)
+        used_labels |= set(device.labels)
+    used_floors: set[str] = set()
+    for area in areas.async_list_areas():
+        used_labels |= set(area.labels)
+        if area.floor_id:
+            used_floors.add(area.floor_id)
+    excluded_areas = set(ctx.exclusions.get("areas", ()))
+    excluded_labels = set(ctx.exclusions.get("labels", ()))
+    candidates: list[tuple[str, str, Any]] = [
+        *(("area", area.id, area) for area in areas.async_list_areas()
+          if area.id not in used_areas and area.id not in excluded_areas and _old_enough(ctx, area)),
+        *(("floor", floor.floor_id, floor) for floor in floors.async_list_floors()
+          if floor.floor_id not in used_floors and _old_enough(ctx, floor)),
+        *(("label", label.label_id, label) for label in labels.async_list_labels()
+          if label.label_id not in used_labels and label.label_id not in excluded_labels and _old_enough(ctx, label)),
+    ]
+    if not candidates:
+        return []
+    named = await hass.async_add_executor_job(yaml_mentions, hass.config.config_dir,
+                                           [ident for _kind, ident, _item in candidates])
+    if named is None:
+        ctx.could_not_check("tidy", len(candidates))
+        return []
+    findings: list[Finding] = []
+    for kind, ident, item in candidates:
+        ctx.cover("tidy").checked += 1
+        if ident in named:
+            continue
+        findings.append(Finding("tidy", f"{kind}_unused", "low", kind, ident, str(item.name), manual="remove_in_ha"))
+    return findings
