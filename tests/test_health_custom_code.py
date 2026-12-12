@@ -1,0 +1,148 @@
+"""What custom integrations add beyond their visible code, and custom code nothing uses.
+
+Open web addresses and webhooks are read from Core's running web server and webhook table; code
+that is not its source from file names and the 16-byte header of a compiled module; unused custom
+integrations and blueprints from the folders, the config entries and the YAML.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+from pathlib import Path
+import time
+from types import SimpleNamespace
+
+from aiohttp import web
+from homeassistant.components import webhook
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.http import HomeAssistantView
+from homeassistant.setup import async_setup_component
+from homeassistant.util.dt import utcnow
+import pytest
+
+from custom_components.phoenix_mcp.health import custom_code
+from custom_components.phoenix_mcp.health.context import Coverage
+
+
+class _GardenStatus(HomeAssistantView):
+    url = "/api/garden/status"
+    name = "api:garden:status"
+    requires_auth = False
+    cors_allowed = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        return web.Response(text="ok")
+
+
+class _GardenSettings(HomeAssistantView):
+    url = "/api/garden/settings"
+    name = "api:garden:settings"
+
+    async def get(self, request: web.Request) -> web.Response:
+        return web.Response(text="ok")
+
+
+def _pyc(path: Path, flags: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(importlib.util.MAGIC_NUMBER + flags.to_bytes(4, "little") + b"\0" * 8 + b"code")
+
+
+def test_code_that_is_not_its_source(tmp_path):
+    folder = tmp_path / "garden"
+    (folder / "__pycache__").mkdir(parents=True)
+    for name in ("__init__.py", "sensor.py", "light.py", "native.py"):
+        (folder / name).write_text("")
+    _pyc(folder / "secret.pyc", 0)  # outside the cache, with no source: Python runs it as it is
+    _pyc(folder / "__pycache__" / "sensor.cpython-314.pyc", 0b01)  # never compared with its source
+    _pyc(folder / "__pycache__" / "light.cpython-314.pyc", 0b11)  # compared: fine
+    _pyc(folder / "__pycache__" / "gone.cpython-314.pyc", 0)  # a leftover Python never imports
+    (folder / "native.cpython-314-darwin.so").write_bytes(b"\x7fELF")
+    (folder / "helper.so").write_bytes(b"\x7fELF")  # native with no source of its name: not standing in
+    found, complete = custom_code.hidden_code(str(folder))
+    assert complete
+    assert found == {"sourceless": ["secret.pyc"], "unchecked": [os.path.join("__pycache__", "sensor.cpython-314.pyc")],
+                     "native": ["native.cpython-314-darwin.so"]}
+
+
+def test_requirements_from_outside_the_index():
+    manifest = {"requirements": ["aiogarden==1.2", "git+https://example.com/garden.git", "pump @ https://x/pump.whl",
+                                 "--extra-index-url https://x", "valve>=2"]}
+    assert custom_code.direct_requirements(manifest) == [
+        "git+https://example.com/garden.git", "pump @ https://x/pump.whl", "--extra-index-url https://x"]
+    assert custom_code.direct_requirements({}) == []
+
+
+async def test_views_served_without_sign_in_or_open_to_other_sites(hass: HomeAssistant):
+    assert await async_setup_component(hass, "http", {})
+    hass.http.register_view(_GardenStatus())
+    hass.http.register_view(_GardenSettings())
+    owner = {_GardenStatus: "garden", _GardenSettings: "garden"}
+    found = custom_code.open_views(hass, owner.get)
+    assert found == {"garden": {"no_sign_in": ["/api/garden/status"], "cors": ["/api/garden/status"]}}
+
+
+async def test_webhooks_a_custom_integration_opens_to_the_internet(hass: HomeAssistant):
+    assert await async_setup_component(hass, "webhook", {})
+
+    async def handler(*_args):
+        return None
+
+    webhook.async_register(hass, "garden", "Garden", "open-one", handler, local_only=False)
+    webhook.async_register(hass, "garden", "Garden", "home-only", handler, local_only=True)
+    webhook.async_register(hass, "mobile_app", "Phone", "phone", handler, local_only=False)
+    assert custom_code.open_webhooks(hass, ["garden"]) == {"garden": 1}
+
+
+def _ctx(hass: HomeAssistant) -> SimpleNamespace:
+    covers: dict[str, Coverage] = {}
+    return SimpleNamespace(hass=hass, now=utcnow(), cover=lambda name: covers.setdefault(name, Coverage()),
+                           covers=covers, excluded_integration=lambda domain: False,
+                           could_not_check=lambda section, count=1: None)
+
+
+def _age(path: Path, days: int) -> None:
+    stamp = time.time() - days * 86400
+    for root, _dirs, files in os.walk(path):
+        for name in files:
+            os.utime(os.path.join(root, name), (stamp, stamp))
+    os.utime(path, (stamp, stamp))
+
+
+async def test_custom_integrations_nothing_sets_up(hass: HomeAssistant, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    folders = {}
+    for domain in ("old_pump", "yaml_pump", "new_pump"):
+        folders[domain] = tmp_path / "custom_components" / domain
+        folders[domain].mkdir(parents=True)
+        (folders[domain] / "__init__.py").write_text("")
+    (tmp_path / "configuration.yaml").write_text("yaml_pump:\n  port: 1\n")
+    _age(folders["old_pump"], 40)
+    _age(folders["yaml_pump"], 40)
+    custom = {domain: SimpleNamespace(file_path=path, manifest={"name": domain.replace("_", " ").title()})
+              for domain, path in folders.items()}
+    found = await custom_code.unused_integrations(_ctx(hass), custom)
+    assert [(f.problem, f.object_id, f.manual) for f in found] == [("integration_unused", "old_pump", "remove_custom_integration")]
+    assert found[0].params["days"] >= 40
+
+
+async def test_blueprints_nothing_uses(hass: HomeAssistant, tmp_path):
+    hass.config.config_dir = str(tmp_path)
+    base = tmp_path / "blueprints" / "automation"
+    for path in ("garden/water.yaml", "garden/used.yaml", "homeassistant/motion_light.yaml"):
+        (base / path).parent.mkdir(parents=True, exist_ok=True)
+        (base / path).write_text("blueprint: {}\n")
+    _age(tmp_path / "blueprints", 60)
+    (tmp_path / "automations.yaml").write_text(
+        "- id: a1\n  alias: Use it\n  use_blueprint:\n    path: garden/used.yaml\n    input: {}\n")
+    (tmp_path / "configuration.yaml").write_text("automation: !include automations.yaml\n")
+    found = await custom_code.unused_blueprints(_ctx(hass))
+    assert [(f.problem, f.object_id, f.name) for f in found] == [("blueprint_unused", "automation/garden/water.yaml", "garden/water.yaml")]
+
+
+@pytest.mark.parametrize("flags", [0, 0b10])
+def test_a_plain_or_checked_compiled_module_with_its_source_is_fine(tmp_path, flags):
+    (tmp_path / "__pycache__").mkdir()
+    (tmp_path / "pump.py").write_text("")
+    _pyc(tmp_path / "__pycache__" / "pump.cpython-314.pyc", flags)
+    assert custom_code.hidden_code(str(tmp_path)) == ({"sourceless": [], "unchecked": [], "native": []}, True)

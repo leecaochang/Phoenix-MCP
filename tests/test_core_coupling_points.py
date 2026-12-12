@@ -36,10 +36,12 @@ COUPLING_POINTS = {
     "_stored_config": "test_logger_control.py::test_installed_logger_compatibility_surface_still_has_required_state",
     "hass.data['entity_components']": "test_update_entities_are_found_in_cores_component_table",
     "hass.data['system_log']": "test_system_log_keeps_the_records_get_logs_reads",
+    "hass.data['webhook']": "test_health_custom_code.py::test_webhooks_a_custom_integration_opens_to_the_internet",
     "hass.data['websocket_api']": "test_websocket_command_table_maps_names_to_handlers",
 }
 # Files that mark an HA-COUPLING POINT in a comment, and the test that guards each.
 COUPLING_COMMENTS = {
+    "health/custom_code.py": "test_health_custom_code.py::test_views_served_without_sign_in_or_open_to_other_sites",
     "health/template_checks.py": "test_health_templates.py::test_the_limited_list_comes_from_core",
     "radio.py": "test_zigpy_coordinator_field",
     "stored_steps.py": "test_rules_helper_drives.py::test_a_helper_is_held_to_the_guardrail_of_what_it_drives",

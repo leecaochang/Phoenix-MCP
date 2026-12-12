@@ -65,6 +65,7 @@ from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
 from .template_checks import templates as find_template_mistakes
 from .reference_checks import more_references as find_more_references
+from .custom_code import tidy_findings as find_unused_code
 from .silence import drop_outs, reporting_rhythm, silence
 
 _LOGGER = logging.getLogger(__name__)
@@ -1588,9 +1589,10 @@ async def control(ctx: ScanContext) -> list[Finding]:
 # Tidy-ups --------------------------------------------------------------------------------
 
 async def tidy(ctx: ScanContext) -> list[Finding]:
-    """Devices with no area, sensors with a unit but no device class, unused helpers and scripts, and a
-    default theme that no longer exists."""
-    return _runnable_removals(ctx, await find_tidy_ups(ctx)) + await find_unused(ctx) + await theme.themes(ctx)
+    """Devices with no area, sensors with a unit but no device class, unused helpers and scripts, a
+    default theme that no longer exists, and custom integrations and blueprints nothing uses."""
+    return (_runnable_removals(ctx, await find_tidy_ups(ctx)) + await find_unused(ctx) + await theme.themes(ctx)
+            + await find_unused_code(ctx))
 
 
 def _runnable_removals(ctx: ScanContext, findings: list[Finding]) -> list[Finding]:
@@ -1651,7 +1653,8 @@ async def apps(ctx: ScanContext) -> list[Finding]:
 async def core_changes(ctx: ScanContext) -> list[Finding]:
     """Security Checkup: custom integrations that replace parts of Home Assistant, and code its pages
     load from another site."""
-    return [*await core_change_checks.core_changes(ctx), *await frontend_code.remote_code(ctx)]
+    return [*await core_change_checks.core_changes(ctx, security.reachable_from_outside(ctx.hass)),
+            *await frontend_code.remote_code(ctx)]
 
 
 async def phoenix(ctx: ScanContext) -> list[Finding]:

@@ -262,7 +262,8 @@ async def test_an_unreadable_internal_counts_as_not_checked(hass: HomeAssistant,
     else:
         monkeypatch.setattr(hass, "http", None)  # Core cannot: the case is an internal Home Assistant moved or removed
     found, ctx = await _scan(hass)
-    assert found == [] and ctx.covers["core_changes"].not_checked == 1
+    # Without the web server, its routes are unreadable too.
+    assert found == [] and ctx.covers["core_changes"].not_checked == (1 if broken == "table" else 2)
 
 
 def test_every_watched_place_exists_in_the_running_home_assistant():

@@ -28,6 +28,7 @@ from homeassistant.core import HomeAssistant
 
 from ..web_links import web_link
 from .context import ScanContext
+from . import custom_code
 from .findings import Finding
 
 _LOGGER = logging.getLogger(__name__)
@@ -321,8 +322,9 @@ def _read(cover: Any, read: Callable[[], Any]) -> Any:
     return result
 
 
-async def core_changes(ctx: ScanContext) -> list[Finding]:
-    """Custom integrations that override a built-in or replace sign-in, web or websocket code."""
+async def core_changes(ctx: ScanContext, outside: bool = False) -> list[Finding]:
+    """Custom integrations that override a built-in or replace sign-in, web or websocket code, and
+    what else they add (health/custom_code.py); ``outside`` raises what the internet can reach."""
     hass = ctx.hass
     cover = ctx.cover(CORE_CHANGES)
     # Local: read through the loader module, so its own custom integration cache answers.
@@ -353,6 +355,8 @@ async def core_changes(ctx: ScanContext) -> list[Finding]:
     for domain, patched in sorted((_read(cover, lambda: _patches(root)) or {}).items()):
         findings.append(_changed(ctx, "integration_patches_core", domain, custom, "high",
                                  {"patched": sorted(patched)[:_SHOWN]}))
+    findings += await custom_code.security_findings(ctx, custom, root.of_class, lambda read: _read(cover, read), excluded,
+                                                    outside)
     # An excluded integration's changes are skipped like the integration itself. Code in a folder
     # without a manifest (a library an integration keeps beside it) is reported by its folder.
     return [finding for finding in findings if finding.object_id not in excluded]

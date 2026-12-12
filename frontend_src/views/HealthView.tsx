@@ -103,6 +103,12 @@ const PROBLEM_KEYS: Record<string, string> = {
   resource_missing: "health.problemResourceMissing",
   resource_duplicate: "health.problemResourceDuplicate",
   person_tracker_missing: "health.problemPersonTrackerMissing",
+  integration_open_view: "health.problemIntegrationOpenView",
+  integration_open_webhook: "health.problemIntegrationOpenWebhook",
+  integration_hidden_code: "health.problemIntegrationHiddenCode",
+  integration_requirement_url: "health.problemIntegrationRequirementUrl",
+  integration_unused: "health.problemIntegrationUnused",
+  blueprint_unused: "health.problemBlueprintUnused",
   template_state_number: "health.problemTemplateStateNumber",
   template_never_true: "health.problemTemplateNeverTrue",
   template_limited_call: "health.problemTemplateLimitedCall",
@@ -400,6 +406,12 @@ const BACKGROUND_KEYS: Record<string, string> = {
   resource_missing: "health.whyResourceMissing",
   resource_duplicate: "health.whyResourceDuplicate",
   person_tracker_missing: "health.whyPersonTrackerMissing",
+  integration_open_view: "health.whyIntegrationOpenView",
+  integration_open_webhook: "health.whyIntegrationOpenWebhook",
+  integration_hidden_code: "health.whyIntegrationHiddenCode",
+  integration_requirement_url: "health.whyIntegrationRequirementUrl",
+  integration_unused: "health.whyIntegrationUnused",
+  blueprint_unused: "health.whyBlueprintUnused",
   template_state_number: "health.whyTemplateStateNumber",
   template_never_true: "health.whyTemplateNeverTrue",
   template_limited_call: "health.whyTemplateLimitedCall",
@@ -1706,6 +1718,7 @@ function haPath(finding: HealthFinding): string | null {
     }
   }
   if (finding.object_kind === "package") return "/config/integrations/dashboard";
+  if (finding.object_kind === "blueprint") return "/config/blueprint/dashboard";
   if (finding.section === "outside" && finding.object_kind === "integration") return `/config/integrations/integration/${id}`;
   if (finding.section === "radio" && finding.object_kind === "system") {
     // A network as a whole: its own page in Home Assistant, never the log.
@@ -1844,6 +1857,12 @@ const EVIDENCE_KEYS: Record<string, string> = {
   middlewares: "health.evidenceMiddlewares",
   providers: "health.evidenceProviders",
   patched: "health.evidencePatched",
+  no_sign_in: "health.evidenceNoSignIn",
+  cors: "health.evidenceCors",
+  sourceless: "health.evidenceSourceless",
+  unchecked: "health.evidenceUnchecked",
+  native: "health.evidenceNative",
+  requirements: "health.evidenceRequirements",
   description: "health.evidenceDescription",
   behind_it: "health.evidenceBehindIt",
   routed_through_it: "health.evidenceRoutedThroughIt",
