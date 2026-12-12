@@ -40,6 +40,7 @@ COUPLING_POINTS = {
 }
 # Files that mark an HA-COUPLING POINT in a comment, and the test that guards each.
 COUPLING_COMMENTS = {
+    "health/template_checks.py": "test_health_templates.py::test_the_limited_list_comes_from_core",
     "radio.py": "test_zigpy_coordinator_field",
     "stored_steps.py": "test_rules_helper_drives.py::test_a_helper_is_held_to_the_guardrail_of_what_it_drives",
     "tools/authoring.py": "test_automation_traces_keep_runs_and_not_triggered_apart",

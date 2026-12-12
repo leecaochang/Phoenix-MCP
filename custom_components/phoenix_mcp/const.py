@@ -1899,6 +1899,10 @@ MCP_LEGACY_SESSION_BUSY_RETRY_SECONDS = 5
 # Health checkup. A grant lasts one hour and Extend adds one more; it never outlives
 # HEALTH_GRANT_MAX_SECONDS from its consent without Start Again.
 HEALTH_STORAGE_KEY = "phoenix_mcp_health"
+# Integrations that are health scanners themselves. Their repairs are second-hand reports, so the
+# Health repairs section leaves them out; Phoenix reports the same problems only from Home
+# Assistant's own data.
+HEALTH_SECOND_HAND_DOMAINS: frozenset[str] = frozenset({"spook", "haghs"})
 # Fired with no data when a re-check changed a finding's status, so an open Health panel reads the report again.
 HEALTH_UPDATED_EVENT = "phoenix_mcp_health_updated"
 # An integration whose own setup took this long while Home Assistant started is reported (Core

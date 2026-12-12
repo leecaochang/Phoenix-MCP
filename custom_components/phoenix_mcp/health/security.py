@@ -803,15 +803,14 @@ def _built_folders(texts: set[str]) -> set[str] | None:
 
 
 async def _www_scan(ctx: ScanContext) -> tuple[WwwFiles, bool]:
-    """The www walk, and whether it judged unused files. Spook's own repair reports those when it is
-    installed, and Repairs shows it, so Phoenix leaves them to it."""
+    """The www walk, and whether it judged unused files: not when a link text is unreadable or a
+    template builds the folder itself."""
     links: str | None = None
     folders: set[str] = set()
-    if "spook" not in ctx.hass.config.components:
-        texts = await _local_link_texts(ctx.hass)
-        built = _built_folders(texts) if texts is not None else None
-        if texts is not None and built is not None:
-            links, folders = local_links(texts), built
+    texts = await _local_link_texts(ctx.hass)
+    built = _built_folders(texts) if texts is not None else None
+    if texts is not None and built is not None:
+        links, folders = local_links(texts), built
     found: WwwFiles = await ctx.hass.async_add_executor_job(scan_www, ctx.hass.config.config_dir, links, folders)
     return found, links is not None
 

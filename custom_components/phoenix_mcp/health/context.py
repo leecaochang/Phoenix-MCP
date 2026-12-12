@@ -20,6 +20,7 @@ from homeassistant.helpers import entity_registry as er
 from .. import yaml_includes
 from ..access_key_store import HealthGrantKey
 from ..const import RULE_HIDE
+from ..device_semantics import device_entry_value
 from ..policy_engine import (
     Permission, device_config_entry_ids, resolve, resolve_config_entry_registry_access, resolve_device_registry_access,
     resolve_registry_access,
@@ -134,6 +135,23 @@ class ScanContext:
                 or bool(set(entry.labels) & rules.get("labels", frozenset())))
 
     def excluded_device(self, device: Any) -> bool:
+        """Whether an exclusion rule covers this device, the device it is part of, or any hub it
+        connects through, however far up."""
+        seen: set[str] = set()
+        waiting = [device]
+        while waiting:
+            current = waiting.pop()
+            if current is None or current.id in seen:
+                continue
+            seen.add(current.id)
+            if self._excluded_itself(current):
+                return True
+            # Public fields only: reading via_device_id on a child device is a deprecated shim.
+            waiting.extend(self.devices.async_get(link) for key in ("parent_device_id", "via_device_id")
+                           if isinstance(link := device_entry_value(current, key), str))
+        return False
+
+    def _excluded_itself(self, device: Any) -> bool:
         rules = self._excluded
         domains = {entry.domain for entry_id in device_config_entry_ids(device)
                    if (entry := self.hass.config_entries.async_get_entry(entry_id)) is not None}

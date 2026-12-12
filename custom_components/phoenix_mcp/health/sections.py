@@ -29,7 +29,7 @@ from homeassistant.setup import async_get_domain_setup_times, async_get_setup_ti
 from homeassistant.util import dt as dt_util
 
 from ..const import (
-    DOMAIN, HEALTH_DATABASE_USAGE_SECONDS, HEALTH_HEAVY_ENTITY_MAX, HEALTH_HEAVY_ENTITY_MEDIUM_PERCENT,
+    DOMAIN, HEALTH_DATABASE_USAGE_SECONDS, HEALTH_SECOND_HAND_DOMAINS, HEALTH_HEAVY_ENTITY_MAX, HEALTH_HEAVY_ENTITY_MEDIUM_PERCENT,
     HEALTH_HEAVY_ENTITY_MEGABYTES, HEALTH_HEAVY_ENTITY_PERCENT, HEALTH_SLOW_START_MAX,
     HEALTH_SLOW_START_MEDIUM_SECONDS, HEALTH_SLOW_START_SECONDS,
 )
@@ -63,6 +63,7 @@ from . import theme
 from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
+from .template_checks import templates as find_template_mistakes
 from .silence import drop_outs, reporting_rhythm, silence
 
 _LOGGER = logging.getLogger(__name__)
@@ -901,7 +902,8 @@ async def updates(ctx: ScanContext) -> list[Finding]:
 # Repairs ------------------------------------------------------------------------------------
 
 async def repairs(ctx: ScanContext) -> list[Finding]:
-    """Active Home Assistant repair issues; statistics ones are left to the statistics section."""
+    """Active Home Assistant repair issues; statistics ones are left to the statistics section, and
+    other health scanners' repairs are never reported (HEALTH_SECOND_HAND_DOMAINS)."""
     registry = ir.async_get(ctx.hass)
     hidden = registry.async_is_hidden
     findings = []
@@ -911,6 +913,8 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
     notices_run = ctx.settings.security_enabled and ctx.settings.sections.get("notices", True)
     for issue in registry.issues.values():
         if not issue.active or issue.dismissed_version is not None or hidden(issue):
+            continue
+        if issue.domain in HEALTH_SECOND_HAND_DOMAINS:
             continue
         if notices_run and notice_checks.notice_kind(issue) is not None:
             continue
@@ -1401,6 +1405,11 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
             agent_hidden=entity_id is not None and entity_id in ctx.prohibited,
         ))
     return findings
+
+
+async def templates(ctx: ScanContext) -> list[Finding]:
+    """Template mistakes Home Assistant accepts silently (health/template_checks.py)."""
+    return await find_template_mistakes(ctx)
 
 
 # Logs ---------------------------------------------------------------------------------------

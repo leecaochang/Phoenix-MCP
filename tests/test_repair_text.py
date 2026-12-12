@@ -117,19 +117,19 @@ async def test_health_names_a_repair_by_its_title_and_shows_its_description(hass
 async def test_the_panel_shows_the_live_repair_whole_and_in_the_readers_language(hass: HomeAssistant):
     """The panel gets Home Assistant's own placeholders, unclipped; the stored finding keeps its scrubbed copy."""
     folder = "/config/www/snapshots"
-    ir.async_create_issue(hass, "spook", "www_ghost", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+    ir.async_create_issue(hass, "garden_hub", "www_ghost", is_fixable=False, severity=ir.IssueSeverity.WARNING,
                           translation_key="www_ghost", translation_placeholders={"folder": folder})
-    stored = {"section": "repairs", "object_id": "spook.www_ghost", "name": "Files anyone can download: <redacted-path>/",
-              "params": {"domain": "spook", "translation_key": "www_ghost", "placeholders": {"folder": "<redacted-path>"}},
+    stored = {"section": "repairs", "object_id": "garden_hub.www_ghost", "name": "Files anyone can download: <redacted-path>/",
+              "params": {"domain": "garden_hub", "translation_key": "www_ghost", "placeholders": {"folder": "<redacted-path>"}},
               "evidence": {"description": "The folder <redacted-path> holds..."}}
     long_text = "The folder `{folder}` holds files. " + "Anyone can download them. " * 40
-    english = {"component.spook.issues.www_ghost.title": "Files anyone can download: {folder}/",
-               "component.spook.issues.www_ghost.description": long_text}
-    german = {"component.spook.issues.www_ghost.title": "Dateien zum Herunterladen: {folder}/",
-              "component.spook.issues.www_ghost.description": "Der Ordner `{folder}` enthält Dateien."}
+    english = {"component.garden_hub.issues.www_ghost.title": "Files anyone can download: {folder}/",
+               "component.garden_hub.issues.www_ghost.description": long_text}
+    german = {"component.garden_hub.issues.www_ghost.title": "Dateien zum Herunterladen: {folder}/",
+              "component.garden_hub.issues.www_ghost.description": "Der Ordner `{folder}` enthält Dateien."}
 
     async def strings(_hass, language, domains):
-        assert list(domains) == ["spook"]
+        assert list(domains) == ["garden_hub"]
         return {"en": english, "de": german}.get(language, {})
 
     with pytest.MonkeyPatch.context() as patcher:
@@ -148,7 +148,7 @@ async def test_the_panel_shows_the_live_repair_whole_and_in_the_readers_language
     assert stored["name"] == "Files anyone can download: <redacted-path>/"
     assert stored["evidence"]["description"] == "The folder <redacted-path> holds..."
     # A repair that has since closed keeps the stored text.
-    ir.async_delete_issue(hass, "spook", "www_ghost")
+    ir.async_delete_issue(hass, "garden_hub", "www_ghost")
     assert (await repair_text.async_panel_repair_text(hass, [stored], "en"))[0] is stored
 
 
@@ -156,11 +156,11 @@ async def test_after_a_restart_the_panel_shows_the_whole_text_kept_at_scan_time(
     """Home Assistant restores an issue inactive and without placeholders until its integration raises it again:
     the panel then shows the whole text the scan kept, never the scrubbed copy agents read."""
     folder = "/config/www/audio/"
-    ir.async_create_issue(hass, "spook", "www_ghost", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+    ir.async_create_issue(hass, "garden_hub", "www_ghost", is_fixable=False, severity=ir.IssueSeverity.WARNING,
                           translation_key="www_ghost", translation_placeholders={"folder": folder})
     long_text = "The folder `{folder}` holds files. " + "Anyone can download them. " * 40
-    english = {"component.spook.issues.www_ghost.title": "Files anyone can download: {folder}",
-               "component.spook.issues.www_ghost.description": long_text}
+    english = {"component.garden_hub.issues.www_ghost.title": "Files anyone can download: {folder}",
+               "component.garden_hub.issues.www_ghost.description": long_text}
 
     async def strings(_hass, _language, _domains):
         return english
@@ -177,8 +177,8 @@ async def test_after_a_restart_the_panel_shows_the_whole_text_kept_at_scan_time(
 
     # As Home Assistant restores it from storage at startup.
     registry = ir.async_get(hass)
-    restored = dataclasses.replace(registry.issues[("spook", "www_ghost")], active=False, translation_placeholders=None)
-    registry.issues[("spook", "www_ghost")] = restored
+    restored = dataclasses.replace(registry.issues[("garden_hub", "www_ghost")], active=False, translation_placeholders=None)
+    registry.issues[("garden_hub", "www_ghost")] = restored
     shown = (await repair_text.async_panel_repair_text(hass, [stored], "en"))[0]
     assert shown["name"] == f"Files anyone can download: {folder}"
     assert shown["agent_name"] == "Files anyone can download: <redacted-path>/"
@@ -190,7 +190,7 @@ async def test_the_agent_never_reads_the_panels_whole_repair_text():
     from custom_components.phoenix_mcp.health.agent import run_get_finding
 
     finding = {"ref": "hf_r", "section": "repairs", "problem": "repair_open", "object_kind": "repair",
-               "object_id": "spook.www_ghost", "name": "Files anyone can download: <redacted-path>/",
+               "object_id": "garden_hub.www_ghost", "name": "Files anyone can download: <redacted-path>/",
                "panel": {"name": "Files anyone can download: /config/www/audio/"}}
     data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [finding]}))
     content, outcome, _ = await run_get_finding({"ref": "hf_r"}, object(), object(), data)
@@ -232,3 +232,15 @@ async def test_the_panel_names_a_repairs_actions_live_and_after_a_restart(hass: 
     # Only the panel's copy names them; the stored finding that agents read carries no such field.
     assert "repair_actions" not in stored
     assert repair_text.repair_actions({"entity_id": "light.a", "action": " script.b ", "other_service": 3}) == ["script.b"]
+
+
+async def test_another_health_scanners_repairs_are_never_reported(hass: HomeAssistant):
+    """Spook and HAGHS repairs are second-hand reports: Health leaves them out and reports from the source."""
+    for domain in ("spook", "haghs"):
+        ir.async_create_issue(hass, domain, "unused_files", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                              translation_key="unused_files")
+    _yaml_issue(hass)
+    ctx = _ctx(hass)
+    findings = await sections.repairs(ctx)
+    assert [finding.params["domain"] for finding in findings] == ["homeassistant"]
+    assert ctx.cover("repairs").checked == 1

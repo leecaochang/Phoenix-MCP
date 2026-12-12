@@ -315,6 +315,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.colTemplate",  # "Template", the same word in this language
+        "panel.health.evidenceTemplateSpots",  # "Templates", the same word in this language
         "panel.changes.typeAutomation",  # "Automation", the same word in this language
         "panel.conversations.execution",  # "Tools: {outcome}", the same word in this language
         "panel.conversations.prompt",  # "Prompt", the same word in this language
@@ -620,6 +622,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.colTemplate",  # "Template", the same word in this language
+        "panel.health.evidenceTemplateSpots",  # "Templates", the same word in this language
         "panel.conversations.execution",  # "Tools: {outcome}", the same word in this language
         "panel.conversations.prompt",  # "Prompt", the same word in this language
         "panel.health.nameDatabase",  # "Database", the same word in this language

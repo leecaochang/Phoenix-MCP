@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, patch
 
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import label_registry as lr
 from homeassistant.util.dt import utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
@@ -63,3 +64,37 @@ async def test_an_offline_child_device_is_scanned_without_the_shim_warning(hass,
         findings = await sections.devices(ctx)
     assert [f.object_id for f in findings if f.problem == "device_offline"] == [child.id]
     assert "ChildDeviceEntry" not in caplog.text
+
+
+async def test_excluding_a_hub_excludes_what_connects_through_it_and_its_parts(hass):
+    """A device behind an excluded hub, at any depth, and a part of an excluded device, are excluded too;
+    a loop in the links ends."""
+    entry = MockConfigEntry(domain="garden", title="Garden hub")
+    entry.add_to_hass(hass)
+    devices = dr.async_get(hass)
+    hub = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("garden", "hub")}, name="Hub")
+    relay = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("garden", "relay")},
+                                        name="Relay", via_device_id=hub.id)
+    sensor = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("garden", "sensor")},
+                                         name="Sensor", via_device_id=relay.id)
+    valve = devices.async_get_or_create_child(config_entry_id=entry.entry_id, identifiers={("garden", "valve")},
+                                              name="Valve", parent_device_id=relay.id)
+    other = devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("garden", "other")}, name="Other")
+    entity = er.async_get(hass).async_get_or_create("sensor", "garden", "moisture", config_entry=entry,
+                                                    device_id=sensor.id)
+
+    def ctx(excluded: dict) -> ScanContext:
+        return ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), excluded, frozenset(), utcnow())
+
+    by_hub = ctx({"devices": [hub.id]})
+    assert [by_hub.excluded_device(item) for item in (hub, relay, sensor, valve, other)] == [True] * 4 + [False]
+    assert by_hub.excluded_entity(entity.entity_id)
+    # A label on the hub reaches its devices the same way.
+    seasonal = lr.async_get(hass).async_create("Seasonal")
+    devices.async_update_device(hub.id, labels={seasonal.label_id})
+    assert ctx({"labels": [seasonal.label_id]}).excluded_device(valve)
+    # Excluding a device never excludes its hub.
+    assert not ctx({"devices": [sensor.id]}).excluded_device(relay)
+    # Links that loop back end the walk.
+    devices.async_update_device(hub.id, via_device_id=sensor.id)
+    assert not ctx({"devices": [other.id]}).excluded_device(sensor)

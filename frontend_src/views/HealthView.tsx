@@ -71,6 +71,7 @@ export const SECTION_KEYS: Record<string, string> = {
   statistics: "health.sectionStatistics",
   automations: "health.sectionAutomations",
   references: "health.sectionReferences",
+  templates: "health.sectionTemplates",
   control: "health.sectionControl",
   tidy: "health.sectionTidy",
   radio: "health.sectionRadio",
@@ -92,6 +93,9 @@ export const SECURITY_SECTIONS = new Set(["signin", "access", "exposure", "secre
 
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
+  template_state_number: "health.problemTemplateStateNumber",
+  template_never_true: "health.problemTemplateNeverTrue",
+  template_limited_call: "health.problemTemplateLimitedCall",
   references_possibly_broken: "health.problemReferencesPossiblyBroken",
   backup_failed: "health.problemBackupFailed",
   backup_on_server: "health.problemBackupOnServer",
@@ -376,6 +380,9 @@ const BACKGROUND_KEYS: Record<string, string> = {
   entity_heavy: "health.whyEntityHeavy",
   database_large: "health.whyDatabaseLarge",
   theme_missing: "health.whyThemeMissing",
+  template_state_number: "health.whyTemplateStateNumber",
+  template_never_true: "health.whyTemplateNeverTrue",
+  template_limited_call: "health.whyTemplateLimitedCall",
   device_no_entities: "health.whyDeviceNoEntities",
   disk_low: "health.whyDiskLow",
   under_voltage: "health.whyUnderVoltage",
@@ -1630,10 +1637,11 @@ const HOST_OBJECTS = new Set(["memory", "processor", "temperature", "disk_wear",
 /** Where Home Assistant shows this finding's object, by the kind of object it is. */
 function haPath(finding: HealthFinding): string | null {
   const id = encodeURIComponent(finding.object_id);
-  if (finding.section === "references") {
-    // A reference holder's id is its config id, or a dashboard's url path.
+  if (finding.section === "references" || finding.section === "templates") {
+    // A reference holder's id is its config id, or a dashboard's url path; a Template helper is found by its entity.
     switch (finding.object_kind) {
       case "automation": case "script": case "scene": return `/config/${finding.object_kind}/edit/${id}`;
+      case "helper": return `/config/helpers?search=${id}`;
       case "dashboard": return `/${id}`;
       case "group": return `/config/entities?search=${encodeURIComponent(`group.${finding.object_id}`)}`;
       case "config_entry": return "/config/helpers";
@@ -1735,6 +1743,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   similar_entities: "health.evidenceSimilarEntities",
   card_paths: "health.evidenceCardPaths",
   card_locations: "health.evidenceCardLocations",
+  spots: "health.evidenceTemplateSpots",
   backup_name: "health.evidenceBackupName",
   backup_locations: "health.evidenceBackupLocations",
   backup_destinations: "health.evidenceBackupDestinations",
@@ -2083,9 +2092,30 @@ function locationRows(evidence: Record<string, unknown>): GridRow[] | null {
   });
 }
 
+/** How a template treats a state as a number: never equal, an error when compared by size, an error in a sum. */
+const TEMPLATE_HOW_KEYS: Record<string, string> = {
+  compare: "health.templateHowCompare", order: "health.templateHowOrder", math: "health.templateHowMath",
+};
+
+/** Each template mistake: where it is in the config, the entity it reads, what is wrong, and the template
+ * itself, which only the administrator's copy of the finding holds. */
+function templateSpotRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.spots)) return null;
+  const texts = Array.isArray(evidence.templates) ? evidence.templates : [];
+  return evidence.spots.map((entry, i): GridRow => {
+    const item = (entry ?? {}) as { path?: unknown; how?: unknown; entity?: unknown; functions?: unknown };
+    const how = typeof item.how === "string" && TEMPLATE_HOW_KEYS[item.how] ? t(TEMPLATE_HOW_KEYS[item.how])
+      : Array.isArray(item.functions) ? t("health.templateNotAllowed", { functions: item.functions.map(String).join(", ") })
+      : t("health.templateNeverTrue");
+    const entity = item.entity === "trigger" ? t("health.templateTriggerState") : String(item.entity ?? "");
+    return [sortedBy(<code>{String(item.path ?? "")}</code>, String(item.path ?? "")), entity, how,
+      typeof texts[i] === "string" ? sortedBy(<code>{texts[i] as string}</code>, texts[i] as string) : ""];
+  });
+}
+
 const GRID_EVIDENCE: Record<string, (evidence: Record<string, unknown>) => GridRow[] | null> = {
   runs: runRows, restarts: runRows, integrations: integrationRows, spells: spellRows, card_locations: locationRows,
-  readings: readingRows, heaviest_apps: heaviestRows,
+  readings: readingRows, heaviest_apps: heaviestRows, spots: templateSpotRows,
 };
 /** Each grid's column headers, which also name its columns in their menus. */
 const GRID_HEADERS: Record<string, string[]> = {
@@ -2096,6 +2126,7 @@ const GRID_HEADERS: Record<string, string[]> = {
   heaviest_apps: ["health.colApp", "health.colMemory", "health.colProcessor"],
   spells: ["health.spellOffline", "health.spellBack"],
   card_locations: ["health.locationView", "health.locationSection", "health.locationCard", "health.locationRow"],
+  spots: ["health.colTemplateWhere", "health.excludeKindEntity", "health.colTemplateMistake", "health.colTemplate"],
 };
 
 /** Text longer than this, and any list, reads as a block under its own heading rather than beside its label. */

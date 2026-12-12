@@ -46,7 +46,7 @@ _LOGGER = logging.getLogger(__name__)
 _CALLING_SECTIONS = frozenset({"logs", "references"})
 SECTION_ORDER = (
     "integrations", "devices", "silent", "system", "problems", "batteries", "updates",
-    "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
+    "repairs", "statistics", "automations", "references", "templates", "control", "tidy", "radio", "logs", "database",
     "signin", "access", "exposure", "secrets", "phoenix", "apps", "core_changes", "notices", "outside",
 )
 SECTION_SECONDS = 90

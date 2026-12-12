@@ -825,10 +825,10 @@ async def test_unused_www_files_come_from_what_dashboards_and_states_link_to(has
     (tmp_path / "www" / "audio" / "red_alert.mp3").write_text("x")
     [more] = await security._www_files(_ctx(hass))
     assert more.params == {"file_count": 2} and more.seal().fingerprint == outside.seal().fingerprint
-    # Spook reports these itself, and Repairs shows its repair.
+    # Another health scanner being installed changes nothing: Phoenix reports from the files themselves.
     hass.config.components.add("spook")
     try:
-        assert await security._www_files(_ctx(hass)) == []
+        assert [item.problem for item in await security._www_files(_ctx(hass))] == ["exposure_www_unused"]
     finally:
         hass.config.components.remove("spook")
 

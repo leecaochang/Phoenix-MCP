@@ -1,0 +1,332 @@
+"""Template mistakes Home Assistant accepts and never reports: the ``templates`` section.
+
+Each template in an automation, a script or a Template helper is parsed, never rendered, so no
+state is read and nothing runs. Three kinds of mistake are found:
+
+- A state compared with, or used as, a number. A state is always text, so ``states('x') == 20``
+  is never true and ``states('x') > 20`` or ``states('x') + 1`` stops the run with an error.
+- A template condition or wait that can never be true. Core counts a condition as true only when
+  it renders exactly ``true``, so plain text, a quoted template or one that renders ``on`` fails.
+- A function Core does not allow in a limited template (``trigger_variables`` and the templated
+  fields of event, MQTT and time triggers). Core's own limited environment says which.
+
+One finding per holder and kind, with the spots by schema path. The agent reads the paths and
+readable entity ids; the template text itself stays in ``panel`` for the administrator.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Iterator
+import re
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.template import TemplateEnvironment, is_template_string, result_as_boolean
+from jinja2 import TemplateSyntaxError, nodes
+from jinja2.sandbox import ImmutableSandboxedEnvironment
+
+from ..tools.discovery import _domain_entries
+from .context import ScanContext, writable_by_grant
+from .findings import Finding
+
+SECTION = "templates"
+STATE_NUMBER = "template_state_number"
+NEVER_TRUE = "template_never_true"
+LIMITED_CALL = "template_limited_call"
+# A longer template is not parsed: parsing is linear, but a scan reads every holder in the home.
+TEMPLATE_MAX_CHARS = 4000
+# Spots listed per finding; the count says how many there are.
+MAX_SPOTS = 10
+_MAX_DEPTH = 24
+_PARSER = ImmutableSandboxedEnvironment()
+# A config key shown in a path; any other key shows as [field], so a path never quotes free text.
+_PATH_KEY = re.compile(r"[a-z_]{1,40}")
+_ENTITY_ID = re.compile(r"[a-z0-9_]+\.[a-z0-9_]+")
+_ORDERS = frozenset({"gt", "gteq", "lt", "lteq"})
+_MATH = (nodes.Add, nodes.Sub, nodes.Mul, nodes.Div, nodes.FloorDiv, nodes.Mod, nodes.Pow)
+# Trigger fields Core renders as limited templates (automation/entity.py and the event, MQTT and
+# time triggers); a trigger's other fields are full templates or none.
+_LIMITED_TRIGGER_FIELDS = {"event": ("event_type", "event_data", "context"), "mqtt": ("topic", "payload"),
+                           "time": ("at",)}
+# Core replaces each function a limited template may not call with one of this name
+# (HA-COUPLING POINT: the name of the stub template/extensions/base.py makes).
+_UNSUPPORTED_NAME = "unsupported"
+
+
+def limited_unsupported(hass: HomeAssistant) -> frozenset[str]:
+    """The globals, filters and tests Core does not allow in a limited template, from its own environment."""
+    env = TemplateEnvironment(hass, limited=True)
+    return frozenset(name for table in (env.globals, env.filters, env.tests) for name, value in table.items()
+                     if getattr(value, "__name__", None) == _UNSUPPORTED_NAME)
+
+
+def _parse(text: str) -> nodes.Template | None:
+    if len(text) > TEMPLATE_MAX_CHARS or not is_template_string(text):
+        return None
+    try:
+        return _PARSER.parse(text)
+    except (TemplateSyntaxError, RecursionError):
+        return None
+
+
+def _shown_key(key: Any) -> str:
+    return key if isinstance(key, str) and _PATH_KEY.fullmatch(key) else "[field]"
+
+
+def _strings(value: Any, path: str, depth: int = 0) -> Iterator[tuple[str, str]]:
+    """Every string in a config with its path, keys shown only in schema shape."""
+    if depth > _MAX_DEPTH:
+        return
+    if isinstance(value, str):
+        yield path, value
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            yield from _strings(item, f"{path}.{_shown_key(key)}", depth + 1)
+    elif isinstance(value, list):
+        for index, item in enumerate(value):
+            yield from _strings(item, f"{path}[{index}]", depth + 1)
+
+
+def _state_of(node: nodes.Node) -> str | None:
+    """The entity id a node reads the state of as text, ``trigger`` for a trigger's state, else None."""
+    if isinstance(node, nodes.Call) and isinstance(node.node, nodes.Name) and node.node.name == "states" \
+            and len(node.args) == 1 and not node.kwargs and isinstance(arg := node.args[0], nodes.Const) \
+            and isinstance(arg.value, str):
+        return arg.value.lower()
+    if isinstance(node, nodes.Getattr) and node.attr == "state":
+        inner = node.node
+        if isinstance(inner, nodes.Getattr) and isinstance(inner.node, nodes.Getattr) \
+                and isinstance(inner.node.node, nodes.Name) and inner.node.node.name == "states":
+            return f"{inner.node.attr}.{inner.attr}"
+        if isinstance(inner, nodes.Getattr) and inner.attr in ("to_state", "from_state") \
+                and isinstance(inner.node, nodes.Name) and inner.node.name == "trigger":
+            return "trigger"
+    return None
+
+
+def _number(node: nodes.Node) -> bool:
+    return isinstance(node, nodes.Const) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool)
+
+
+def state_number_uses(tree: nodes.Template) -> list[tuple[str, str]]:
+    """(how, entity) for each state compared with a number (``compare``: never equal; ``order``: an
+    error) or used in arithmetic with one (``math``). A state passed through a filter is a number."""
+    found: list[tuple[str, str]] = []
+    for compare in tree.find_all(nodes.Compare):
+        left = compare.expr
+        for operand in compare.ops:
+            right = operand.expr
+            for state_side, other in ((left, right), (right, left)):
+                if (entity := _state_of(state_side)) is not None and _number(other):
+                    how = "order" if operand.op in _ORDERS else "compare" if operand.op in ("eq", "ne") else None
+                    if how:
+                        found.append((how, entity))
+            left = right
+    for call in tree.find_all(nodes.Call):
+        if isinstance(call.node, nodes.Name) and call.node.name == "is_state" and len(call.args) == 2 \
+                and isinstance(call.args[0], nodes.Const) and isinstance(call.args[0].value, str) \
+                and _number(call.args[1]):
+            found.append(("compare", call.args[0].value.lower()))
+    for kind in _MATH:
+        for math in tree.find_all(kind):
+            for state_side, other in ((math.left, math.right), (math.right, math.left)):
+                if (entity := _state_of(state_side)) is not None and _number(other):
+                    found.append(("math", entity))
+    return found
+
+
+def never_true(text: str) -> bool:
+    """Whether a template condition or wait can never render exactly ``true``, which is all Core counts.
+
+    Plain text that is not ``true``, text around the expressions (a quoted template), or one
+    expression whose every result is a fixed string other than ``true`` (``'on' if x else 'off'``).
+    A template with statements is left alone.
+    """
+    stripped = text.strip()
+    if not is_template_string(stripped):
+        return stripped.lower() != "true" and not result_as_boolean(stripped) and stripped != ""
+    tree = _parse(stripped)
+    if tree is None or not all(isinstance(node, nodes.Output) for node in tree.body):
+        return False
+    parts = [part for output in tree.body if isinstance(output, nodes.Output) for part in output.nodes]
+    expressions = [part for part in parts if not isinstance(part, nodes.TemplateData)]
+    literal = "".join(part.data for part in parts if isinstance(part, nodes.TemplateData)).strip()
+    if literal and expressions:
+        return True
+    if len(expressions) != 1:
+        return False
+    results = _fixed_results(expressions[0])
+    return results is not None and all(str(value).lower() != "true" for value in results)
+
+
+def _fixed_results(node: nodes.Node) -> list[Any] | None:
+    if isinstance(node, nodes.Const) and isinstance(node.value, str):
+        return [node.value]
+    if isinstance(node, nodes.CondExpr) and node.expr2 is not None:
+        first, second = _fixed_results(node.expr1), _fixed_results(node.expr2)
+        return first + second if first is not None and second is not None else None
+    return None
+
+
+def limited_calls(tree: nodes.Template, unsupported: frozenset[str]) -> list[str]:
+    """The names a limited template uses that Core replaces with an error."""
+    found: set[str] = set()
+    for name in tree.find_all(nodes.Name):
+        if name.ctx == "load" and name.name in unsupported:
+            found.add(name.name)
+    for node in (*tree.find_all(nodes.Filter), *tree.find_all(nodes.Test)):
+        if node.name in unsupported:
+            found.add(node.name)
+    return sorted(found)
+
+
+def _condition_templates(config: Any, path: str, depth: int = 0) -> Iterator[tuple[str, str]]:
+    """Template condition and wait texts in an automation or script, by path. Shorthand conditions
+    (a bare template string in a condition list) count."""
+    if depth > _MAX_DEPTH:
+        return
+    if isinstance(config, dict):
+        if config.get("enabled", True) is False:
+            return
+        if config.get("condition") == "template" and isinstance(text := config.get("value_template"), str):
+            yield f"{path}.value_template", text
+        if isinstance(text := config.get("wait_template"), str):
+            yield f"{path}.wait_template", text
+        for key, item in config.items():
+            if key in ("data", "event_data", "variables", "trigger_variables", "response_variable"):
+                continue
+            if key in ("conditions", "condition", "if", "while", "until", "and", "or", "not") and isinstance(item, list):
+                for index, entry in enumerate(item):
+                    if isinstance(entry, str):
+                        yield f"{path}.{_shown_key(key)}[{index}]", entry
+            yield from _condition_templates(item, f"{path}.{_shown_key(key)}", depth + 1)
+    elif isinstance(config, list):
+        for index, item in enumerate(config):
+            yield from _condition_templates(item, f"{path}[{index}]", depth + 1)
+
+
+def _limited_templates(config: Any) -> Iterator[tuple[str, str]]:
+    """Texts Core renders as limited templates in an automation: its trigger_variables and the
+    templated fields of its event, MQTT and time triggers."""
+    if not isinstance(config, dict):
+        return
+    yield from _strings(config.get("trigger_variables"), "config.trigger_variables")
+    for field in ("triggers", "trigger"):
+        listed = config.get(field)
+        for index, trigger in enumerate(listed if isinstance(listed, list) else [listed]):
+            if not isinstance(trigger, dict) or trigger.get("enabled", True) is False:
+                continue
+            kind = trigger.get("trigger", trigger.get("platform"))
+            for key in _LIMITED_TRIGGER_FIELDS.get(kind if isinstance(kind, str) else "", ()):
+                yield from _strings(trigger.get(key), f"config.{field}[{index}].{key}")
+
+
+def holder_spots(config: Any, kind: str, unsupported: frozenset[str],
+                 readable: Callable[[str], bool]) -> dict[str, list[dict[str, Any]]]:
+    """The mistakes in one holder's config, by problem: each a spot with its path and, for the panel,
+    the template text. An entity the grant may not read is not named."""
+    spots: dict[str, list[dict[str, Any]]] = {}
+    for path, text in _strings(config, "config"):
+        tree = _parse(text)
+        if tree is None:
+            continue
+        for how, entity in dict.fromkeys(state_number_uses(tree)):
+            spot: dict[str, Any] = {"path": path, "how": how, "template": text}
+            if entity == "trigger" or (_ENTITY_ID.fullmatch(entity) and readable(entity)):
+                spot["entity"] = entity
+            spots.setdefault(STATE_NUMBER, []).append(spot)
+    if kind in ("automation", "script"):
+        for path, text in _condition_templates(config, "config"):
+            if never_true(text):
+                spots.setdefault(NEVER_TRUE, []).append({"path": path, "template": text})
+    if kind == "automation":
+        for path, text in _limited_templates(config):
+            if (tree := _parse(text)) is not None and (names := limited_calls(tree, unsupported)):
+                spots.setdefault(LIMITED_CALL, []).append({"path": path, "functions": names, "template": text})
+    return spots
+
+
+def _read_holders(hass: HomeAssistant) -> tuple[list[Any], dict[str, Any], int]:
+    """Automation and script configs as written, off the loop; the count of branches not read."""
+    automations, gaps = _domain_entries(hass, "automation")
+    scripts, more = _domain_entries(hass, "script")
+    return (automations if isinstance(automations, list) else [],
+            scripts if isinstance(scripts, dict) else {}, len(gaps) + len(more))
+
+
+_SEVERITY = {STATE_NUMBER: "medium", NEVER_TRUE: "medium", LIMITED_CALL: "medium"}
+
+
+async def templates(ctx: ScanContext) -> list[Finding]:
+    """Template mistakes in automations, scripts and Template helpers the grant reads."""
+    unsupported = limited_unsupported(ctx.hass)
+    automations, scripts, unread = await ctx.hass.async_add_executor_job(_read_holders, ctx.hass)
+    if unread:
+        ctx.could_not_check(SECTION, unread)
+    automation_states = {str(state.attributes.get("id")): state for state in ctx.hass.states.async_all("automation")
+                         if state.attributes.get("id")}
+    holders: list[tuple[str, str, Any, Any]] = [
+        ("automation", str(config.get("id") or ""), config, automation_states.get(str(config.get("id") or "")))
+        for config in automations if isinstance(config, dict)]
+    holders += [("script", key, config, ctx.hass.states.get(f"script.{key}"))
+                for key, config in scripts.items() if isinstance(config, dict)]
+    findings: list[Finding] = []
+    for kind, ident, config, state in holders:
+        entity_id = state.entity_id if state is not None else None
+        if entity_id is not None and ctx.excluded_entity(entity_id):
+            ctx.skip_excluded(entity_id)
+            continue
+        if kind == "automation" and state is not None and state.state != "on":
+            continue  # switched off on purpose; nothing runs it
+        ctx.cover(SECTION).checked += 1
+        spots = holder_spots(config, kind, unsupported, ctx.readable)
+        if not spots:
+            continue
+        writable = bool(ident) and await writable_by_grant(ctx, kind, ident)
+        name = str(config.get("alias") or (state.name if state is not None else ident) or kind)
+        findings += _findings(kind, ident or name, name, spots, entity_id, ctx,
+                              fix={"kind": f"edit_{kind}", "tool": f"edit_{kind}", "target": ident} if writable else None)
+    findings += _helper_findings(ctx, unsupported)
+    return findings
+
+
+def _helper_findings(ctx: ScanContext, unsupported: frozenset[str]) -> list[Finding]:
+    """Template helpers: their state and availability templates, by the helper's entity."""
+    findings: list[Finding] = []
+    for entry in ctx.hass.config_entries.async_entries("template"):
+        if entry.disabled_by is not None:
+            continue
+        if ctx.excluded_integration("template"):
+            ctx.skip_excluded(f"config_entry:{entry.entry_id}")
+            continue
+        entity = next(iter(er.async_entries_for_config_entry(ctx.entities, entry.entry_id)), None)
+        entity_id = entity.entity_id if entity is not None else None
+        if entity_id is not None and ctx.excluded_entity(entity_id):
+            ctx.skip_excluded(entity_id)
+            continue
+        ctx.cover(SECTION).checked += 1
+        spots = holder_spots(dict(entry.options), "helper", unsupported, ctx.readable)
+        if spots:
+            findings += _findings("helper", entity_id or entry.entry_id, entry.title or entity_id or entry.entry_id,
+                                  spots, entity_id, ctx, fix=None, manual="open_in_ha")
+    return findings
+
+
+def _findings(kind: str, ident: str, name: str, spots: dict[str, list[dict[str, Any]]], entity_id: str | None,
+              ctx: ScanContext, fix: dict[str, Any] | None, manual: str | None = None) -> list[Finding]:
+    out: list[Finding] = []
+    for problem, found in sorted(spots.items()):
+        listed = found[:MAX_SPOTS]
+        agent_spots = [{key: value for key, value in spot.items() if key != "template"} for spot in listed]
+        params: dict[str, Any] = {"count": len(found)}
+        if problem == STATE_NUMBER:
+            params["how"] = sorted({spot["how"] for spot in found})
+        out.append(Finding(
+            SECTION, problem, _SEVERITY[problem], kind, ident, name, params=params,
+            evidence={"spots": agent_spots}, fix=dict(fix) if fix else None,
+            manual=None if fix else (manual or "yaml_edit"),
+            agent_hidden=entity_id is not None and entity_id in ctx.prohibited,
+            panel={"evidence": {"templates": [spot["template"][:500] for spot in listed]}},
+        ))
+    return out

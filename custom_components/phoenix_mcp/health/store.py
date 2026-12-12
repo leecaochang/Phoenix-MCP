@@ -18,7 +18,7 @@ _LOGGER = logging.getLogger(__name__)
 
 SECTIONS = (
     "devices", "silent", "system", "problems", "batteries", "updates", "integrations",
-    "repairs", "statistics", "automations", "references", "control", "tidy", "radio", "logs", "database",
+    "repairs", "statistics", "automations", "references", "templates", "control", "tidy", "radio", "logs", "database",
     "signin", "access", "exposure", "secrets", "phoenix", "apps", "core_changes", "notices", "outside",
 )
 # The Security Checkup's sections, run only while it is switched on, and kept from the reviewing

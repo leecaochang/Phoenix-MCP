@@ -2096,6 +2096,31 @@ describe("Health workspace", () => {
     window.history.pushState(null, "", "/");
   });
 
+  it("lists each template mistake with where it is, what it reads and the template, and opens the automation", async () => {
+    getHealthReport.mockResolvedValue(report([finding("t1", {
+      section: "templates", problem: "template_state_number", severity: "medium", object_kind: "automation", object_id: "a1",
+      name: "Heating", params: { count: 2, how: ["compare", "math"] },
+      evidence: { spots: [{ path: "config.conditions[0].value_template", how: "compare", entity: "sensor.temp" },
+        { path: "config.actions[1].data.brightness", how: "math" }],
+      templates: ["{{ states('sensor.temp') == 20 }}", "{{ states('sensor.vault') * 2 }}"] },
+    })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0]).toHaveTextContent("Template mistakes");
+    expect(rows()[0]).toHaveTextContent("Treats a state as a number");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    const grid = await within(details).findByRole("table", { name: "Templates" });
+    expect(within(grid).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Where", "Entity", "Mistake", "Template"]);
+    expect(within(grid).getAllByRole("row")[1]).toHaveTextContent(
+      "config.conditions[0].value_templatesensor.tempCompared with a number, so it never matches{{ states('sensor.temp') == 20 }}");
+    expect(within(grid).getAllByRole("row")[2]).toHaveTextContent("config.actions[1].data.brightnessUsed in a calculation");
+    expect(details).toHaveTextContent("A state is always text");
+    fireEvent.click(within(details).getByRole("button", { name: "View in Home Assistant" }));
+    expect(window.location.pathname).toBe("/config/automation/edit/a1");
+    window.history.pushState(null, "", "/");
+  });
+
   it("shows a broken reference's missing and similar entities, and opens the automation it lives in", async () => {
     getHealthReport.mockResolvedValue(report([finding("r1", {
       section: "references", problem: "references_broken", severity: "high", object_kind: "automation", object_id: "a1",
