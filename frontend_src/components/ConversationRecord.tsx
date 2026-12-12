@@ -70,6 +70,7 @@ const LABEL_KEYS: Record<string, Record<string, string>> = {
     "paused": "conversations.outcome.paused",
     "partial": "conversations.outcome.partial",
     "rejected": "conversations.outcome.rejected",
+    "modification_requested": "conversations.outcome.modification_requested",
     "expired": "conversations.outcome.expired",
     "approved": "conversations.outcome.approved"
   },
@@ -188,7 +189,7 @@ export const OPERATION_KEYS: Record<string, string> = {
 export type Signal = "neutral" | "success" | "warning" | "error";
 export function outcomeSignal(outcome: string): Signal {
   if (["failed", "denied", "rejected", "invalid_request", "not_found", "not_implemented"].includes(outcome)) return "error";
-  if (["pending_approval", "cancelled", "interrupted", "unknown", "paused", "partial", "expired", "rate_limited", "recording_stopped", "size_limit"].includes(outcome)) return "warning";
+  if (["pending_approval", "modification_requested", "cancelled", "interrupted", "unknown", "paused", "partial", "expired", "rate_limited", "recording_stopped", "size_limit"].includes(outcome)) return "warning";
   if (["allowed", "approved", "completed", "produced", "ok"].includes(outcome)) return "success";
   return "neutral";
 }
@@ -355,7 +356,7 @@ function EventRow({ event, responseStatus }: { event: ConversationEvent; respons
   const name = typeof payload?.name === "string" ? payload.name : typeof payload?.tool_name === "string" ? payload.tool_name : "";
   const recordedOutcome = event.outcome || (typeof payload?.status === "string" ? payload.status : typeof payload?.outcome === "string" ? payload.outcome : typeof payload?.result === "string" ? payload.result : "");
   const candidate = recordedOutcome === "ok" ? "completed" : recordedOutcome === "pending" ? "pending_approval" : recordedOutcome;
-  const outcome = LABEL_KEYS.outcome[candidate] ? candidate : "";
+  const outcome = event.modification ? "modification_requested" : LABEL_KEYS.outcome[candidate] ? candidate : "";
   const signal = event.kind === "error" ? (payload?.code === "cancelled" ? "warning" : "error")
     : event.kind === "approval_requested" || event.kind === "continue_required" ? "warning" : outcomeSignal(outcome);
   const icon: IconName = signal === "error" ? outcomeIcon(outcome || "failed")
@@ -428,13 +429,54 @@ function timeline(events: ConversationEvent[]): TimelineItem[] {
   return roots;
 }
 
-function TimelineRow({ item, finalIndex, running, responseStatus }: { item: TimelineItem; finalIndex: number; running: boolean; responseStatus: ConversationEntry["response_status"] }) {
+/** The tool calls whose approval was answered with a request to modify it. */
+function modifiedCalls(events: ConversationEvent[]): ReadonlySet<string> {
+  const asked = new Set(events.filter((e) => e.modification).map((e) => e.approval_id));
+  return new Set(events.flatMap((e) => (e.kind === "approval_requested" && e.tool_id && asked.has(e.approval_id) ? [e.tool_id] : [])));
+}
+
+/** A call's request for approval, folded to its label like the call's other data and opening straight onto the record. */
+function ApprovalRequestFold({ event }: { event: ConversationEvent }) {
+  return <DetailFold icon="pending" help="help.rawData" label={label("event", event.kind)}>
+    {event.omission && <p className="conversation-secondary">{label("omission", event.omission)}</p>}
+    {event.payload !== null && event.payload !== undefined ? <TextEvidence value={event.payload} code inFold />
+      : <p className="conversation-secondary">{t("conversations.payloadUnavailable")}</p>}
+  </DetailFold>;
+}
+
+/** A call's result, folded to its label and opening straight onto the record, under its status and time. */
+function ToolResultFold({ result, outcome }: { result: ConversationEvent; outcome: string }) {
+  return <DetailFold icon="incoming" help="help.toolResult" label={t("conversations.toolResult")}>
+    <div className="conversation-result-heading">
+      <span className={`conversation-outcome conversation-signal-${outcomeSignal(outcome)}`}>{label("outcome", outcome)}</span>
+      <time dateTime={result.timestamp}>{localeDateTime(result.timestamp)}</time>
+    </div>
+    {result.omission && <p className="conversation-secondary">{label("omission", result.omission)}</p>}
+    {result.payload === null || result.payload === undefined ? <p className="conversation-secondary">{t("conversations.payloadUnavailable")}</p>
+      : result.operator_payload != null ? <>
+          <p className="conversation-secondary">{t("conversations.hiddenFromAgent")}</p>
+          <TextEvidence value={result.operator_payload} code inFold />
+          <DetailFold icon="code" help="help.agentCopy" label={t("conversations.agentCopy")}>
+            <TextEvidence value={result.payload} code inFold />
+          </DetailFold>
+        </>
+      : <TextEvidence value={result.payload} code inFold />}
+  </DetailFold>;
+}
+
+function TimelineRow({ item, finalIndex, running, modified, responseStatus }: { item: TimelineItem; finalIndex: number; running: boolean; modified: ReadonlySet<string>; responseStatus: ConversationEntry["response_status"] }) {
   if (item.event.kind !== "tool_call") return <EventRow event={item.event} responseStatus={item.index === finalIndex ? responseStatus : undefined} />;
   const payload = item.event.payload as Record<string, unknown> | null;
   const name = typeof payload?.name === "string" ? payload.name : "";
-  const outcome = item.result?.outcome ?? (running ? "running" : "unknown");
+  const recorded = item.result?.outcome ?? (running ? "running" : "unknown");
+  // A request that waited inside its own call ends it rejected; the decision says which kind it was.
+  const outcome = recorded === "rejected" && item.event.tool_id && modified.has(item.event.tool_id) ? "modification_requested" : recorded;
   const signal = outcomeSignal(outcome);
   const heading = OPERATION_KEYS[name] ? t(OPERATION_KEYS[name]) : label("event", "tool_call");
+  const routed = item.children[0]?.event.kind === "routing";
+  const nested = item.children.slice(routed ? 1 : 0);
+  const requests = nested.filter((child) => child.event.kind === "approval_requested");
+  const steps = nested.filter((child) => child.event.kind !== "approval_requested");
   return <li className={`conversation-event conversation-event-${signal}`}>
     <SignalIcon name={outcomeIcon(outcome)} signal={signal} />
     <div className="conversation-event-body">
@@ -442,9 +484,10 @@ function TimelineRow({ item, finalIndex, running, responseStatus }: { item: Time
       <p className={`conversation-outcome conversation-signal-${signal}`}>{label("outcome", outcome)}</p>
       {item.event.omission && <p className="conversation-secondary">{label("omission", item.event.omission)}</p>}
       {payload && <div role="group" aria-label={t("conversations.parameters")}><TextEvidence value={`${name} ${raw(payload.arguments ?? {})}`} code /></div>}
-      {item.children[0]?.event.kind === "routing" && <ul className="conversation-route-inline"><EventRow event={item.children[0].event} /></ul>}
-      {item.children.slice(item.children[0]?.event.kind === "routing" ? 1 : 0).length > 0 && <ol className="conversation-timeline conversation-nested">{item.children.slice(item.children[0]?.event.kind === "routing" ? 1 : 0).map(child => <TimelineRow key={child.index} item={child} finalIndex={finalIndex} running={running} responseStatus={responseStatus} />)}</ol>}
-      {item.result && <DetailFold icon="incoming" help="help.toolResult" label={t("conversations.toolResult")}><ol className="conversation-timeline"><EventRow event={item.result} /></ol></DetailFold>}
+      {routed && <ul className="conversation-route-inline"><EventRow event={item.children[0].event} /></ul>}
+      {steps.length > 0 && <ol className="conversation-timeline conversation-nested">{steps.map(child => <TimelineRow key={child.index} item={child} finalIndex={finalIndex} running={running} modified={modified} responseStatus={responseStatus} />)}</ol>}
+      {requests.map((child) => <ApprovalRequestFold key={child.index} event={child.event} />)}
+      {item.result && <ToolResultFold result={item.result} outcome={outcome} />}
     </div>
   </li>;
 }
@@ -477,7 +520,7 @@ export function EntryDetail({ id, revision, accessKeyNames }: { id: string; revi
       {entry.prompt !== null ? <PromptEvidence value={entry.prompt} /> : <p className="conversation-secondary">{unavailable(entry, "prompt")}</p>}
     </DetailSection>
     <DetailSection icon="actionStep" label={t("conversations.activity")}>
-      {entry.events.length ? <ol className="conversation-timeline">{timeline(entry.events).map(item => <TimelineRow key={item.index} item={item} finalIndex={finalTextIndex} running={entry.status === "running"} responseStatus={entry.response_status} />)}</ol>
+      {entry.events.length ? <ol className="conversation-timeline">{timeline(entry.events).map(item => <TimelineRow key={item.index} item={item} finalIndex={finalTextIndex} running={entry.status === "running"} modified={modifiedCalls(entry.events)} responseStatus={entry.response_status} />)}</ol>
         : <p className="conversation-secondary">{t("conversations.noActivity")}</p>}
     </DetailSection>
     {!!entry.omitted_events && <DetailNote>{tn("conversations.omittedEvents", entry.omitted_events, { count: localeNumber(entry.omitted_events) })}</DetailNote>}

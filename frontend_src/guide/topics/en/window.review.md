@@ -7,7 +7,7 @@ See what the selected request would change, so you can decide. A decided request
 
 The access key that asked is named above the title. The box under the title shows the request's status. For a pending request, it also shows the time left before the request expires and what approving does. Once decided, it says how the request ended.
 
-You can't approve an expired request. Only **{{label:approvals.reject}}** is available, and it closes the request as expired.
+You can't approve an expired request. Only **{{label:approvals.rejectExpired}}** is available, and it closes the request as expired. Phoenix also closes it on its own within five minutes.
 
 ## {{label:approvals.approve}} {#approve}
 
@@ -27,9 +27,14 @@ Approve each of these requests by itself, in this window. You can't add it to a 
 
 ## {{label:approvals.reject}} {#reject}
 
-Refuses the request. A box for an optional reason opens in place of {{label:approvals.approve}} and {{label:approvals.reject}}. The agent receives the reason and can use it to adjust its next proposal. Press Enter or select **{{label:approvals.confirmReject}}** to reject, or **{{label:common.cancel}}** to back out.
+Asks the agent to change the request, or refuses it. A message box opens in place of {{label:approvals.approve}} and {{label:approvals.reject}}.
 
-If you select **{{label:agentchat.reject}}** in {{label:agentchat.title}} for this request, Phoenix sends the reason you typed here.
+- To modify, type what you want changed, then select **{{label:approvals.modify}}**. The agent reads your message and proposes again. The request you asked to modify then shows as {{label:approvals.statusModification}}.
+- To reject, leave the box empty and select **{{label:approvals.confirmReject}}**. Phoenix tells the agent to ask you how to continue.
+
+Whether you modify or reject, the request doesn't run. In the box, pressing Enter does the same as **{{label:approvals.modify}}** or **{{label:approvals.confirmReject}}**. To back out, select **{{label:common.cancel}}**. An expired request has only **{{label:approvals.rejectExpired}}**, which closes it straight away.
+
+When the agent proposes again in the same {{label:agentchat.title}} reply, this window shows the new request. For this, keep {{label:shell.tabApprovals}} open with {{label:approvals.show}} set to {{label:approvals.tabPending}} or {{label:approvals.scopeAll}}. If you select another request before the new one arrives, this window stays on your selection.
 
 ## A Health plan {#health-plan}
 

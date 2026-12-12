@@ -31,6 +31,7 @@ from .approvals import (
     STATUS_PENDING, list_approvals, STATUS_APPROVED, get_approval,
 )
 from .const import (
+    APPROVAL_REASON_LEFT_OUT_OF_PLAN,
     APPROVAL_REVIEWED_HASH_KEY,
     DOMAIN,
     DOMAIN_IMPORTANT_ATTRIBUTES,
@@ -425,6 +426,8 @@ def approval_outcome(status: str, approval: Any) -> tuple[str, str]:
     # to a hard stop on the second rejection): models turn pedantic, give up, or
     # side-step the tools entirely. Only a reasonless rejection means ask first.
     if status == "rejected" and reason:
+        if reason == APPROVAL_REASON_LEFT_OUT_OF_PLAN:
+            reason = "Left out of the Health plan"
         return status, (
             f"This action was not applied (it was rejected). Reason: {reason}. "
             "That reason is the operator's direction for what to do next: "

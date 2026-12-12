@@ -466,7 +466,11 @@
       "healthFollowUpCancelled": {
         "one": "Questo approfondimento ha avviato una nuova conversazione e ha annullato {count} correzione che la conversazione precedente attendeva.",
         "other": "Questo approfondimento ha avviato una nuova conversazione e ha annullato le {count} correzioni che la conversazione precedente attendeva."
-      }
+      },
+      "modifyReject": "Modifica / Rifiuta",
+      "modifyHelp": "Invia il messaggio come modifica. La richiesta in attesa non verrà eseguita.",
+      "modify": "Modifica",
+      "requestingModification": "Richiesta di modifica…"
     },
     "audit": {
       "accessPassThrough": "Pass-through",
@@ -527,8 +531,8 @@
       "viewConversation": "Visualizza conversazione"
     },
     "approvalSummary": {
-      "action.optionalReason": "Motivo facoltativo",
-      "action.reasonPlaceholder": "Facoltativo: spiega perché è stata rifiutata",
+      "action.optionalReason": "Cosa modificare",
+      "action.reasonPlaceholder": "Facoltativo: di' all'agente cosa vuoi modificare",
       "blueprint.create.body": "Verrà applicata la modifica di configurazione proposta.",
       "blueprint.create.title": "Crea il progetto {domain} \"{rel}\"",
       "blueprint.delete.body": "Il progetto {domain} {rel} verrà eliminato. Di solito puoi ripristinarlo da Modifiche.",
@@ -961,7 +965,8 @@
       "hass_turn.on.rules.body": "Verranno controllati i dispositivi fisici selezionati.",
       "hass_turn.on.rules.title": "Controllo di dispositivi fisici: accendi {names} (include un'approvazione del guardrail)",
       "rules_service.body": "Verrà eseguita l'azione di Home Assistant proposta.",
-      "rules_service.title": "Approvazione del guardrail per {domain}.{service}"
+      "rules_service.title": "Approvazione del guardrail per {domain}.{service}",
+      "history.modification.body": "È stata chiesta una modifica, quindi la richiesta non è stata eseguita. Modifica: {reason}"
     },
     "approvals": {
       "approve": "Approva",
@@ -1070,7 +1075,7 @@
         "health_grant_ending": "L'accesso salute stava per terminare"
       },
       "reasonExecutionFailedDetail": "Esecuzione non riuscita: {detail}",
-      "reject": "Rifiuta",
+      "reject": "Modifica / Rifiuta",
       "rejectFailed": "Rifiuto non riuscito.",
       "resolvedCancelled": "Annullato",
       "resolvedReason": "Motivo",
@@ -1093,7 +1098,7 @@
       "colRequest": "Richiesta",
       "colRequested": "Data richiesta",
       "colAccessKey": "Chiave di accesso",
-      "confirmReject": "Conferma rifiuto",
+      "confirmReject": "Conferma",
       "selectMultiple": "Selezione multipla",
       "show": "Mostra",
       "scopeAll": "Tutte le richieste",
@@ -1114,7 +1119,7 @@
       },
       "scopeAllHelp": "Le richieste in attesa, più le richieste decise che Phoenix conserva ancora.",
       "scopeApprovedHelp": "Richieste che hai approvato.",
-      "scopeRejectedHelp": "Richieste che hai rifiutato.",
+      "scopeRejectedHelp": "Richieste che hai rifiutato o chiesto di modificare.",
       "scopeFailedHelp": "Rifiutate al controllo finale, oppure l'azione ha restituito un errore.",
       "scopeExpiredHelp": "Richieste su cui nessuno ha deciso entro un'ora.",
       "scopeCancelledHelp": "Richieste chiuse senza una decisione, ad esempio quando la chiave di accesso è stata revocata.",
@@ -1141,7 +1146,11 @@
       "rulesAllowed": "Consentito",
       "rulesConfirm": "Richiede approvazione",
       "rulesFold": "Guardrail",
-      "rulesBlocked": "Rifiutato"
+      "rulesBlocked": "Rifiutato",
+      "modify": "Modifica",
+      "rejectExpired": "Rifiuta",
+      "statusModification": "Modifica richiesta",
+      "resolvedModification": "Modifica"
     },
     "caps": {
       "cap_automation_write": {
@@ -2775,7 +2784,8 @@
         "partial": "Esiti misti",
         "rejected": "Rifiutato",
         "expired": "Scaduto",
-        "approved": "Approvato"
+        "approved": "Approvato",
+        "modification_requested": "Modifica richiesta"
       },
       "responseStatus": {
         "produced": "Risposta generata",
@@ -3200,10 +3210,10 @@
       "approvalsSearch": "Trova le richieste che corrispondono al testo che inserisci.",
       "approvalsRow": "Mostra questa richiesta in Revisione e Dettagli della richiesta.",
       "approve": "Esegui ora questa richiesta, esattamente come mostrata.",
-      "reject": "Rifiuta questa richiesta, così non viene mai eseguita. Prima puoi aggiungere un motivo per l'agente.",
-      "rejectReason": "Facoltativo: spiega all'agente il motivo, così la sua prossima proposta può cambiare.",
+      "reject": "Chiedi all'agente di modificare questa richiesta oppure rifiutala. In nessun caso verrà eseguita.",
+      "rejectReason": "Facoltativo: di' all'agente cosa modificare. Lascia vuoto per rifiutare.",
       "confirmReject": "Rifiuta ora questa richiesta. Dopo non puoi più approvarla.",
-      "cancelReject": "Chiudi il campo del motivo senza rifiutare. La richiesta resta in attesa e il motivo resta come bozza.",
+      "cancelReject": "Chiudi la casella del messaggio senza decidere e conserva l'eventuale testo come bozza.",
       "requestSection": "Piega o apri i dettagli della richiesta.",
       "argumentsSection": "Piega o apri gli argomenti inviati dall'agente, con i valori che sembrano segreti nascosti.",
       "resultSection": "Piega o apri ciò che la richiesta ha restituito.",
@@ -3233,12 +3243,12 @@
       "conversationRow": "Leggi questa conversazione in Dettagli del registro, turno per turno.",
       "copyText": "Copia questo testo negli appunti.",
       "fullText": "Apri l'intero testo registrato.",
-      "rawData": "Apri i dati registrati per verificare cosa l'agente ha inviato o ricevuto.",
+      "rawData": "Espandi i dati che Phoenix ha registrato per questa parte della conversazione.",
       "operatorCopy": "Mostra il risultato dello strumento con i valori nascosti all'agente.",
       "agentCopy": "Mostra il risultato dello strumento come l'agente l'ha ricevuto, con i valori nascosti sostituiti.",
       "previewAllDetails": "Mostra ogni dettaglio di questa richiesta come YAML.",
       "changeEvidence": "Apri il prima e il dopo registrati di questa modifica.",
-      "toolResult": "Apri ciò che lo strumento ha restituito all'agente, compreso un eventuale errore.",
+      "toolResult": "Espandi ciò che lo strumento ha restituito, compresi eventuali errori.",
       "technicalDetails": "Apri i dettagli tecnici di questo turno per la risoluzione dei problemi.",
       "textChecked": "Apri il testo che Phoenix ha controllato per decidere come gestire questa richiesta.",
       "retryEntry": "Carica di nuovo questa voce.",
@@ -3380,7 +3390,9 @@
       "ruleSelectByValue": "Scegli quale gruppo di guardrail mostrare.",
       "ruleListRow": "Trova questo elemento nella finestra Guardrail.",
       "rulesVerdict": "Mostra perché i guardrail hanno preso la loro decisione su questa richiesta.",
-      "wsGuardrails": "Imposta i guardrail che ogni agente segue, qualunque cosa consenta la sua chiave di accesso."
+      "wsGuardrails": "Imposta i guardrail che ogni agente segue, qualunque cosa consenta la sua chiave di accesso.",
+      "rejectExpired": "Chiudi questa richiesta scaduta. Non può più essere eseguita.",
+      "modify": "Chiedi all'agente la modifica descritta nel tuo messaggio. Questa richiesta non verrà eseguita."
     },
     "guide": {
       "title": "Guida",

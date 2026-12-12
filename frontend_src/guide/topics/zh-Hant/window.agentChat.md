@@ -88,7 +88,13 @@
 
 ## 聊天中的核准 {#approvals}
 
-操作需要您的核准時，對話中會出現一張卡片。選擇 **{{label:agentchat.approve}}** 或 **{{label:agentchat.reject}}**，或選擇 **{{label:agentchat.review}}** 先在{{label:shell.tabApprovals}}中查看完整變更。
+操作需要您的核准時，對話中會出現一張卡片。選擇 **{{label:agentchat.approve}}** 或 **{{label:agentchat.modifyReject}}** 作答。要先查看完整變更，請選擇 **{{label:agentchat.review}}**，它會在{{label:shell.tabApprovals}}中開啟。
+
+要修改時，選擇 **{{label:agentchat.modifyReject}}**，在訊息框中輸入您想改什麼，然後選擇 **{{label:agentchat.modify}}** 或按 Enter。智慧體會讀取您的訊息並重新提議。要拒絕時，選擇 **{{label:agentchat.modifyReject}}**，讓方塊保持空白，然後選擇 **{{label:common.confirm}}**。
+
+如果只有一個請求在等待，不必先選擇 **{{label:agentchat.modifyReject}}** 即可輸入。如果有多個請求在等待，請在您要回答的請求上選擇 **{{label:agentchat.modifyReject}}**。
+
+如果智慧體沒有在等待您對某個請求的決定，它的卡片會顯示 **{{label:agentchat.reject}}**，選擇後立即拒絕。這類請求可能是 Phoenix 不經您的 AI 模型執行的命令、{{label:personas.home_companion.label}} 請求或{{label:settings.healthLabel}}修復。
 
 如果操作需要您輸入一個值，例如密碼，卡片上沒有 **{{label:agentchat.approve}}**。選擇 **{{label:agentchat.review}}**，在那裡核准。
 

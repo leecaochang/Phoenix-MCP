@@ -58,6 +58,9 @@ AUTHORING_REGISTRATION_POLL_SECONDS = 0.1
 RELATIVE_VOLUME_MAX_CONCURRENCY = 8
 RELATIVE_VOLUME_PLAN_VERSION = 1
 APPROVAL_REASON_FORMAT_INCOMPATIBLE = "approval_format_incompatible"
+# A Health plan's fix the operator switched off. Every other rejection that carries a reason carries
+# the operator's own words, which ask for a modification.
+APPROVAL_REASON_LEFT_OUT_OF_PLAN = "left_out_of_plan"
 MAX_REQUEST_BODY_BYTES = 1_048_576
 # Bounds the whole read, so a client that stops sending ends its own request.
 MCP_BODY_READ_TIMEOUT_SECONDS = 30

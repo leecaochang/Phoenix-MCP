@@ -22,7 +22,7 @@ Phoenix 會暫緩需要核准的請求，直到您做出決定或請求過期。
 
 ## 請求等待多久 {#expiry}
 
-待處理的請求會在一小時後過期。過期後，{{label:workspace.review}}只提供**{{label:approvals.reject}}**。拒絕會將它記錄為已過期。
+待處理的請求會在一小時後過期。過期後，{{label:workspace.review}}只提供**{{label:approvals.rejectExpired}}**，它會把請求以已過期狀態關閉。Phoenix 也會在五分鐘內自行關閉該請求。
 
 每個存取金鑰最多可同時有 100 個待處理請求。其中，一位 Home Assistant 使用者透過{{label:settings.voiceCard}}、助理或 {{label:settings.aiTaskCard}}最多可有 10 個。如果該使用者再次提出已在等待的相同請求，Phoenix 不會新增請求。來自應用程式或 {{label:agentchat.title}} 的兩個相同請求則會分開保留。
 
@@ -55,7 +55,7 @@ Phoenix 會在執行前再次檢查請求：
 
 ## 拒絕 {#reject}
 
-智慧體會收到您的原因，或者在您未填寫原因時被告知去詢問您。被拒絕的設定復原會保留目前設定。
+如果您要求修改，智慧體會收到您的訊息並重新提議。您要求修改的請求隨後顯示為 {{label:approvals.statusModification}}。如果您拒絕請求，Phoenix 會讓智慧體詢問您如何繼續。如果您拒絕設定復原，目前設定保持不變。
 
 ## 什麼會提前結束請求 {#cancelled}
 

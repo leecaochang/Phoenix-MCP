@@ -29,9 +29,15 @@ export const APPROVAL_REASON_LABEL_KEYS: Readonly<Record<string, string>> = {
   health_finding_closed: "approvals.reason.health_finding_closed",
   health_disabled: "approvals.reason.health_disabled",
   health_grant_ending: "approvals.reason.health_grant_ending",
+  left_out_of_plan: "approvals.planLeftOut",
   // Stored as English before the slug existed.
   "Configuration changed; replaced by a fresh review.": "approvals.reason.recovery_review_replaced",
 };
+
+/** A rejection carrying the operator's own words asks for a modification, and reads as that; the stored status stays "rejected". */
+export function asksForModification(status: string, reason: string | null | undefined): boolean {
+  return status === "rejected" && !!reason && !Object.prototype.hasOwnProperty.call(APPROVAL_REASON_LABEL_KEYS, reason);
+}
 
 /** Localize a backend reason slug; preserve free-form operator/tool text. */
 export function localizedApprovalReason(reason: string): string {

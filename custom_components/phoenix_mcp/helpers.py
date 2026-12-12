@@ -21,7 +21,7 @@ from homeassistant.util.dt import get_default_time_zone, utcnow
 
 from .access_key_store import is_health
 from .catalog_text import notification_text
-from .const import DOMAIN_SERVICE_HINTS, SENSOR_WRITE_DEBOUNCE_SECONDS
+from .const import APPROVAL_REASON_LEFT_OUT_OF_PLAN, DOMAIN_SERVICE_HINTS, SENSOR_WRITE_DEBOUNCE_SECONDS
 from .policy_engine import RelativeTimeError, parse_relative_time
 from .request_authority import dispatch_request_id
 from .time_text import parse_datetime
@@ -38,6 +38,11 @@ if TYPE_CHECKING:
     from .access_key_store import AccessKeyRecord
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def asks_for_modification(status: str | None, reason: str | None) -> bool:
+    """Whether a decision asks the agent to change its request: a rejection with the operator's own words."""
+    return status == "rejected" and bool(reason) and reason != APPROVAL_REASON_LEFT_OUT_OF_PLAN
 
 
 def build_error_response(code: str, message: str, status: int, request_id: str) -> web.Response:

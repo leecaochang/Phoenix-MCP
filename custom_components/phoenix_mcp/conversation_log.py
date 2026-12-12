@@ -31,7 +31,7 @@ from .const import (
     CONVERSATION_LOG_OUTCOMES, CONVERSATION_LOG_FLUSH_SECONDS, CONVERSATION_LOG_STATUS_PRIORITY,
     HEALTH_CLIENT_IP, HEALTH_LOG_STEPS, TURN_DELIVERED_EVENT,
 )
-from .helpers import RepeatedFailureLog, log_internal_failure
+from .helpers import RepeatedFailureLog, asks_for_modification, log_internal_failure
 from .policy_engine import is_sensitive_key
 from .redaction import redact_secrets_in_text, scrub_sign_in_credentials, signs_in
 from .time_text import parse_datetime
@@ -635,6 +635,10 @@ class ConversationLog:
             outcome = result.get("outcome") if isinstance(result, dict) else None
             outcome = outcome or {"pending": "pending_approval"}.get(str(payload.get("status")), payload.get("status"))
             event["outcome"] = outcome if outcome in CONVERSATION_LOG_OUTCOMES else "unknown"
+            # A rejection with the operator's own words asks for a modification. A server-owned
+            # flag, so it reads that way even when the content is not recorded.
+            if kind == "approval_resolved" and asks_for_modification(payload.get("status"), payload.get("reason")):
+                event["modification"] = True
         if kind == "tool_call":
             entry["tool_count"] += 1
             if isinstance(clean, dict) and isinstance(clean.get("name"), str):

@@ -472,11 +472,15 @@
       "healthFollowUpCancelled": {
         "one": "此次跟進開始了新對話，並取消了先前對話在等待的 {count} 項修復。",
         "other": "此次跟進開始了新對話，並取消了先前對話在等待的 {count} 項修復。"
-      }
+      },
+      "modifyReject": "修改 / 拒絕",
+      "modifyHelp": "將您的訊息作為修改要求傳送。等待中的請求不會執行。",
+      "modify": "修改",
+      "requestingModification": "正在要求修改…"
     },
     "approvalSummary": {
-      "action.optionalReason": "可選原因",
-      "action.reasonPlaceholder": "選填：說明拒絕的原因",
+      "action.optionalReason": "要修改的內容",
+      "action.reasonPlaceholder": "選填：告訴智慧體您想修改什麼",
       "blueprint.create.body": "這將套用建議的設定變更。",
       "blueprint.create.title": "建立 {domain} 藍圖「{rel}」",
       "blueprint.delete.body": "這將刪除 {domain} 藍圖 {rel}。通常可以從「變更」還原它。",
@@ -909,7 +913,8 @@
       "hass_turn.on.rules.body": "這將控制所選的一個或多個物理裝置。",
       "hass_turn.on.rules.title": "物理裝置控制：開啟 {names}（含護欄核准）",
       "rules_service.body": "這將執行建議的 Home Assistant 操作。",
-      "rules_service.title": "{domain}.{service} 的護欄核准"
+      "rules_service.title": "{domain}.{service} 的護欄核准",
+      "history.modification.body": "已要求修改，因此請求未執行。修改內容：{reason}"
     },
     "approvals": {
       "approve": "核准",
@@ -1018,7 +1023,7 @@
         "health_grant_ending": "健康存取即將結束"
       },
       "reasonExecutionFailedDetail": "執行失敗：{detail}",
-      "reject": "拒絕",
+      "reject": "修改 / 拒絕",
       "rejectFailed": "拒絕失敗。",
       "resolvedCancelled": "已取消",
       "resolvedReason": "原因",
@@ -1041,7 +1046,7 @@
       "colRequest": "請求",
       "colRequested": "請求時間",
       "colAccessKey": "存取金鑰",
-      "confirmReject": "確認拒絕",
+      "confirmReject": "確認",
       "selectMultiple": "多選",
       "show": "顯示",
       "scopeAll": "所有請求",
@@ -1062,7 +1067,7 @@
       },
       "scopeAllHelp": "待處理的請求，以及 Phoenix 仍保留的已決定請求。",
       "scopeApprovedHelp": "您核准的請求。",
-      "scopeRejectedHelp": "您拒絕的請求。",
+      "scopeRejectedHelp": "您拒絕或要求修改的請求。",
       "scopeFailedHelp": "在最後一次檢查時被拒絕，或操作傳回了錯誤。",
       "scopeExpiredHelp": "一小時內無人決定的請求。",
       "scopeCancelledHelp": "未經決定即關閉的請求，例如存取金鑰被撤銷時。",
@@ -1089,7 +1094,11 @@
       "rulesAllowed": "允許",
       "rulesConfirm": "需要核准",
       "rulesFold": "護欄",
-      "rulesBlocked": "已拒絕"
+      "rulesBlocked": "已拒絕",
+      "modify": "修改",
+      "rejectExpired": "拒絕",
+      "statusModification": "已要求修改",
+      "resolvedModification": "修改內容"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -2781,7 +2790,8 @@
         "partial": "混合結果",
         "rejected": "已拒絕",
         "expired": "已過期",
-        "approved": "已核准"
+        "approved": "已核准",
+        "modification_requested": "已要求修改"
       },
       "responseStatus": {
         "produced": "回覆已產生",
@@ -3206,10 +3216,10 @@
       "approvalsSearch": "尋找符合您所輸入文字的請求。",
       "approvalsRow": "在「審核」和「請求詳細資料」中顯示此請求。",
       "approve": "立即完全依所示內容執行此請求。",
-      "reject": "拒絕此請求，使其永不執行。您可以先為智慧體填寫原因。",
-      "rejectReason": "選填：告訴智慧體原因，讓它調整下一次的提議。",
+      "reject": "請智慧體修改此請求，或拒絕它。兩種情況下它都不會執行。",
+      "rejectReason": "選填：告訴智慧體要修改什麼。留空則拒絕。",
       "confirmReject": "立即拒絕此請求。之後無法再核准。",
-      "cancelReject": "關閉原因方塊，不拒絕。請求保持待處理，您的原因會保留為草稿。",
+      "cancelReject": "不作決定即關閉訊息框，並將已輸入的文字保留為草稿。",
       "requestSection": "摺疊或展開請求的詳細資料。",
       "argumentsSection": "摺疊或展開智慧體傳送的參數，看似機密的值會被隱藏。",
       "resultSection": "摺疊或展開請求傳回的內容。",
@@ -3239,12 +3249,12 @@
       "conversationRow": "在「日誌詳細資料」中逐輪閱讀此對話。",
       "copyText": "將此文字複製到剪貼簿。",
       "fullText": "展開完整的已記錄文字。",
-      "rawData": "展開已記錄的資料，以核對智慧體傳送或收到的內容。",
+      "rawData": "展開 Phoenix 為對話的這一部分記錄的資料。",
       "operatorCopy": "顯示工具結果，包括向智慧體隱藏的值。",
       "agentCopy": "依智慧體收到的樣子顯示工具結果，隱藏的值已被取代。",
       "previewAllDetails": "以 YAML 顯示此請求的全部詳細資料。",
       "changeEvidence": "展開此變更所記錄的變更前後內容。",
-      "toolResult": "展開工具傳回給智慧體的內容，包括任何錯誤。",
+      "toolResult": "展開工具傳回的內容，包括任何錯誤。",
       "technicalDetails": "展開此輪的技術詳細資料，用於疑難排解。",
       "textChecked": "展開 Phoenix 在決定如何處理此請求時檢查的文字。",
       "retryEntry": "重新載入此條目。",
@@ -3386,7 +3396,9 @@
       "ruleSelectByValue": "選擇要顯示的護欄分組。",
       "ruleListRow": "在護欄視窗中找到此項。",
       "rulesVerdict": "顯示護欄對此請求作出該決定的原因。",
-      "wsGuardrails": "設定每個智慧體都要遵守的護欄，無論其存取金鑰允許什麼。"
+      "wsGuardrails": "設定每個智慧體都要遵守的護欄，無論其存取金鑰允許什麼。",
+      "rejectExpired": "關閉此過期請求。它已無法執行。",
+      "modify": "請智慧體依您訊息中的描述進行修改。此請求不會執行。"
     },
     "guide": {
       "title": "指南",

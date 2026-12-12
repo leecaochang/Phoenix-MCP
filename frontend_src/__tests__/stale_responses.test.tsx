@@ -160,10 +160,10 @@ describe("the Approvals list discards a superseded response", () => {
     fireEvent.click((await screen.findByText(/Update p1/)).closest("tr")!);
     fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Approve" }));
     fireEvent.click(listRows().find((row) => row.dataset.row === "p2")!);
-    fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Reject" }));
-    expect(within(reviewWindow()).getByRole("button", { name: "Confirm Rejection" })).toBeTruthy();
+    fireEvent.click(within(reviewWindow()).getByRole("button", { name: "Modify / Reject" }));
+    expect(within(reviewWindow()).getByRole("button", { name: "Confirm" })).toBeTruthy();
     await act(async () => slow.resolve({ ...approval("p1", "approved"), resolved_at: "2026-01-01T00:01:00Z" }));
-    expect(within(reviewWindow()).getByRole("button", { name: "Confirm Rejection" })).toBeTruthy();
+    expect(within(reviewWindow()).getByRole("button", { name: "Confirm" })).toBeTruthy();
   });
 });
 

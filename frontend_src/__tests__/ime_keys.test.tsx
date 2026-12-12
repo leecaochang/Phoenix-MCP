@@ -68,8 +68,8 @@ describe.each(COMPOSING)("a key press during composition, flagged by %s", (_name
     vi.mocked(api.rejectApproval).mockResolvedValue({ ...record, status: "rejected" } as never);
     const view = renderApprovals();
     fireEvent.click(await view.findByText("Create automation 'x'"));
-    fireEvent.click(await view.findByRole("button", { name: "Reject" }));
-    const reason = await view.findByLabelText("Optional reason");
+    fireEvent.click(await view.findByRole("button", { name: "Modify / Reject" }));
+    const reason = await view.findByLabelText("What to modify");
     fireEvent.keyDown(reason, { key: "Enter", ...flag });
     expect(api.rejectApproval).not.toHaveBeenCalled();
     fireEvent.keyDown(reason, { key: "Enter" });

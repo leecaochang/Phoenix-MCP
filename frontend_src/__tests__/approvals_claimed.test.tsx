@@ -63,7 +63,7 @@ describe("an approval claimed for execution", () => {
     const approve = await findByRole("button", { name: "Approve" });
     expect(approve).toHaveAttribute("aria-disabled", "true");
     expect(approve).toHaveAttribute("aria-busy", "true");
-    expect(await findByRole("button", { name: "Reject" })).toHaveAttribute("aria-disabled", "true");
+    expect(await findByRole("button", { name: "Modify / Reject" })).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(approve);
     expect(api.approveApproval).not.toHaveBeenCalled();
   });
@@ -77,7 +77,7 @@ describe("an approval claimed for execution", () => {
     fireEvent.click(await findByText("Restart Home Assistant"));
 
     expect(await findByRole("button", { name: "Approve" })).toHaveAttribute("aria-disabled", "true");
-    expect(await findByRole("button", { name: "Reject" })).toHaveAttribute("aria-disabled", "true");
+    expect(await findByRole("button", { name: "Modify / Reject" })).toHaveAttribute("aria-disabled", "true");
     expect(within(reviewWindow()).getByText("Being processed")).toBeInTheDocument();
   });
 

@@ -46,8 +46,8 @@ it.each(["approve", "reject"] as const)("resolves recovery through the existing 
     fireEvent.click(review.getByRole("button", { name: "Approve" }));
     await waitFor(() => expect(api.approveApproval).toHaveBeenCalledWith(recovery.id));
   } else {
-    fireEvent.click(review.getByRole("button", { name: "Reject" }));
-    fireEvent.click(await review.findByRole("button", { name: "Confirm Rejection" }));
+    fireEvent.click(review.getByRole("button", { name: "Modify / Reject" }));
+    fireEvent.click(await review.findByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledWith(recovery.id, {}));
   }
   await waitFor(() => expect(review.queryByRole("button", { name: "Approve" })).toBeNull());

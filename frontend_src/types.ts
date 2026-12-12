@@ -908,6 +908,9 @@ export interface ConversationEvent {
   operator_payload?: unknown;
   outcome?: ConversationOutcome;
   omission?: ConversationOmission;
+  /** An approval event: its request, and whether the decision asked for a modification. */
+  approval_id?: string;
+  modification?: boolean;
 }
 
 /** One recorded entry whole. Its list row's excerpt and the like are worked out for the list alone. */

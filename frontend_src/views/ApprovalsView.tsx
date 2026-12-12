@@ -22,7 +22,7 @@ import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { useRowLimit } from "../ui/table/rowLimit";
 import { approvalStatusLabel, formatDateTime, friendlyToolName } from "../utils";
 import { approvalListTitle, approvalOutcome, diffSummary, friendlyReason } from "../utils/approval_text";
-import { localizedApprovalReason } from "../utils/approval_reason";
+import { asksForModification, localizedApprovalReason } from "../utils/approval_reason";
 import { friendlyApprovalSummary } from "../utils/approval_summary";
 import { isImeKey } from "../utils/ime";
 import { FilterInput } from "../components/FilterInput";
@@ -81,12 +81,25 @@ const STATUS_ICONS: Record<ApprovalStatus, IconName> = {
 };
 
 /** A request's status as an icon and its name; a running request reads as Being processed. */
+/** A decided request's status in words: a rejection with the operator's text reads as a modification. */
+function statusWords(record: ApprovalRecord): string {
+  if (asksForModification(record.status, record.closure_reason)) return t("approvals.statusModification");
+  return STATUS_LABEL_KEYS[record.status] ? t(STATUS_LABEL_KEYS[record.status]) : record.status;
+}
+
+/** A decided request's tone and icon: a requested modification is a caution, not a refusal. */
+function statusLook(record: ApprovalRecord): { key: string; tone: StatusTone; icon: IconName } {
+  if (asksForModification(record.status, record.closure_reason)) return { key: "modification", tone: "warning", icon: "warning" };
+  return { key: record.status, tone: STATUS_TONES[record.status], icon: STATUS_ICONS[record.status] };
+}
+
 function ApprovalStatusLabel({ record, claimed }: { record: ApprovalRecord; claimed: boolean }) {
-  const status = claimed ? "processing" : record.status;
+  const look = statusLook(record);
+  const status = claimed ? "processing" : look.key;
   return (
     <span className={`phx-outcome approval-status-${status}`}>
-      <Icon name={claimed ? "processing" : STATUS_ICONS[record.status]} size={14} />
-      {claimed ? t("approvals.processing") : STATUS_LABEL_KEYS[record.status] ? t(STATUS_LABEL_KEYS[record.status]) : record.status}
+      <Icon name={claimed ? "processing" : look.icon} size={14} />
+      {claimed ? t("approvals.processing") : statusWords(record)}
     </span>
   );
 }
@@ -181,7 +194,7 @@ const neverClaimed = (): boolean => false;
 function listColumns(isClaimed: ApprovalsState["isClaimed"]): Column<ApprovalRecord>[] {
   return [
     { id: "request", label: t("approvals.colRequest"), width: 220, maxWidth: 360, sortValue: (r) => approvalListTitle(r.diff), cell: (r) => approvalListTitle(r.diff), title: (r) => approvalListTitle(r.diff) },
-    { id: "status", label: t("approvals.metaStatus"), width: 140, sortValue: (r) => (isClaimed(r) ? t("approvals.processing") : approvalStatusLabel(r.status)), cell: (r) => <ApprovalStatusLabel record={r} claimed={isClaimed(r)} /> },
+    { id: "status", label: t("approvals.metaStatus"), width: 140, sortValue: (r) => (isClaimed(r) ? t("approvals.processing") : approvalStatusLabel(r.status, r.closure_reason)), cell: (r) => <ApprovalStatusLabel record={r} claimed={isClaimed(r)} /> },
     { id: "accessKey", label: t("approvals.colAccessKey"), width: 140, hidden: true, sortValue: (r) => r.access_key_name, cell: (r) => r.access_key_name },
     { id: "tool", label: t("approvals.metaTool"), width: 170, hidden: true, sortValue: (r) => friendlyToolName(r.tool_name), cell: (r) => <code>{friendlyToolName(r.tool_name)}</code> },
     { id: "requested", label: t("approvals.colRequested"), width: 160, hidden: true, sortValue: (r) => r.created_at, cell: (r) => formatDateTime(r.created_at) },
@@ -258,7 +271,7 @@ export function ApprovalsListWindow() {
         selectedKey={a.current?.id ?? null}
         onSelect={(r, ordered) => a.select(r, ordered.map((o) => o.id))}
         onOrder={(ordered) => a.follow(ordered.map((o) => o.id))}
-        rowLabel={(r) => [approvalListTitle(r.diff), a.isClaimed(r) ? t("approvals.processing") : approvalStatusLabel(r.status), a.batchMode && a.picked.has(r.id) && t("approvals.rowPicked")].filter(Boolean).join(t("common.listSeparator"))}
+        rowLabel={(r) => [approvalListTitle(r.diff), a.isClaimed(r) ? t("approvals.processing") : approvalStatusLabel(r.status, r.closure_reason), a.batchMode && a.picked.has(r.id) && t("approvals.rowPicked")].filter(Boolean).join(t("common.listSeparator"))}
         rowHelp="help.approvalsRow"
         empty={a.loading || reading ? null : empty}
         selection={a.batchMode ? {
@@ -300,7 +313,7 @@ function ReasonRow({ a, locked, decisions, onCancel }: { a: ApprovalsState; lock
     a.setRejecting(false);
   };
   return (
-    // In place of Approve and Reject, on one line: the reason, then Cancel and Confirm Rejection.
+    // In place of Approve and Reject, on one line: what to modify, then Cancel and Confirm.
     <div ref={row} className="approval-reject-row phx-review-reason" data-guide="window.review#reject">
       <input ref={input} id={reasonId} type="text" className="approval-reason-input" data-help="help.rejectReason" value={a.reason}
         aria-label={t("approvalSummary.action.optionalReason")}
@@ -312,7 +325,9 @@ function ReasonRow({ a, locked, decisions, onCancel }: { a: ApprovalsState; lock
           if (e.key === "Escape") { e.preventDefault(); cancel(); }
         }} />
       <ActionButton icon="undo" label={t("common.cancel")} help="help.cancelReject" busy={a.deciding !== null} onClick={cancel} className="btn btn-outline btn-sm" />
-      <ActionButton icon="check" label={t("approvals.confirmReject")} help="help.confirmReject" busy={locked} onClick={() => { void a.reject(); }} className="btn btn-sm phx-decision-reject" />
+      {/* Empty, it rejects. With text it asks for that modification, and the agent proposes again. */}
+      <ActionButton icon="check" label={t(a.reason.trim() ? "approvals.modify" : "approvals.confirmReject")}
+        help={a.reason.trim() ? "help.modify" : "help.confirmReject"} busy={locked} onClick={() => { void a.reject(); }} className="btn btn-sm phx-decision-reject" />
     </div>
   );
 }
@@ -422,7 +437,7 @@ export function ReviewWindow() {
   const summary = friendlyApprovalSummary(r.diff);
   // A waiting request of a Health plan shares Review with the plan.
   const plan = pending && a.planOf(r).length > 1;
-  // While rejecting, the reason and its Cancel and Confirm Rejection take the place of Approve and Reject.
+  // While modifying or rejecting, the text box with Cancel and Confirm takes the place of Approve and Reject.
   const asksValue = needsSecretValue(r);
   const approve = () => { if (!asksValue || secretValue) void a.approve(asksValue ? secretValue : undefined); };
   const actions = pending && (a.rejecting ? <ReasonRow a={a} locked={locked} decisions={decisions} onCancel={() => { refocusReject.current = true; }} /> : (
@@ -448,7 +463,10 @@ export function ReviewWindow() {
       {!overdue && <ActionButton icon="check" label={t("approvals.approve")} help="help.approve" guide="window.review#approve" busy={locked || a.rejecting}
         disabled={asksValue && !secretValue} describedBy={asksValue && !secretValue ? secretHintId : undefined}
         onClick={approve} className="btn btn-sm phx-decision-approve" />}
-      <ActionButton icon="reject" label={t("approvals.reject")} help="help.reject" guide="window.review#reject" busy={locked} pressed={a.rejecting} onClick={() => a.setRejecting(!a.rejecting)} className="btn btn-sm phx-decision-reject" />
+      {/* Nothing can be modified once a request has expired: it is only closed. */}
+      {overdue
+        ? <ActionButton icon="reject" label={t("approvals.rejectExpired")} help="help.rejectExpired" guide="window.review#reject" busy={locked} onClick={() => { void a.reject(); }} className="btn btn-sm phx-decision-reject" />
+        : <ActionButton icon="reject" label={t("approvals.reject")} help="help.reject" guide="window.review#reject" busy={locked} pressed={a.rejecting} onClick={() => a.setRejecting(!a.rejecting)} className="btn btn-sm phx-decision-reject" />}
     </div>
   ));
   const details = (<>
@@ -468,10 +486,10 @@ export function ReviewWindow() {
   // The status block, as Finding Details' verdict: the state and its time on one line, then what deciding does
   // or, once decided, how it ended.
   const status = (
-    <StatusBlock tone={claimed ? "neutral" : STATUS_TONES[r.status]} icon={claimed ? "processing" : STATUS_ICONS[r.status]}
+    <StatusBlock tone={claimed ? "neutral" : statusLook(r).tone} icon={claimed ? "processing" : statusLook(r).icon}
       guide={pending ? "window.review#context" : "topic.approvalLifecycle#outcomes"}
       words={[
-        claimed ? t("approvals.processing") : STATUS_LABEL_KEYS[r.status] ? t(STATUS_LABEL_KEYS[r.status]) : r.status,
+        claimed ? t("approvals.processing") : statusWords(r),
         pending ? <ExpiresIn record={r} /> : formatDateTime(r.resolved_at || r.created_at),
       ]}
       headline={pending ? summary.body : approvalOutcome(r)} live />
@@ -539,7 +557,8 @@ export function RequestDetailsWindow() {
   if (!a || !r) return <p className="phx-window-empty">{t("workspace.requestDetailsEmpty")}</p>;
   const pending = r.status === "pending";
   // Why a decided request ended, as one more row rather than a box of its own: Review's status block says how.
-  const reasonLabel = r.status === "rejected" ? "approvals.resolvedRejected" : r.status === "cancelled" ? "approvals.resolvedCancelled" : "approvals.resolvedReason";
+  const reasonLabel = asksForModification(r.status, r.closure_reason) ? "approvals.resolvedModification"
+    : r.status === "rejected" ? "approvals.resolvedRejected" : r.status === "cancelled" ? "approvals.resolvedCancelled" : "approvals.resolvedReason";
   const facts: DetailFact[] = [
     { key: "key", label: t("approvals.metaAccessKey"), value: r.access_key_name },
     ...(r.oauth_app ? [{ key: "oauth", label: t("audit.rowOAuthApp"), value: oauthAppLabel(r) }] : []),
@@ -568,7 +587,7 @@ export function RequestDetailsWindow() {
         <Section id="result" icon="incoming" label={t("approvals.detailTabResult")} guide="window.requestDetails#result" help="help.resultSection" defaultOpen>
           {() => (r.result == null
             ? <p className="conversation-secondary">{r.closure_reason
-              ? t("approvals.noResult", { status: approvalStatusLabel(r.status), reason: friendlyReason(r) })
+              ? t("approvals.noResult", { status: approvalStatusLabel(r.status, r.closure_reason), reason: friendlyReason(r) })
               : t("approvals.noResultRecorded", { status: approvalStatusLabel(r.status) })}</p>
             : <YamlView value={toYaml(r.result as Record<string, unknown>)} label={t("approvals.detailTabResult")} />)}
         </Section>

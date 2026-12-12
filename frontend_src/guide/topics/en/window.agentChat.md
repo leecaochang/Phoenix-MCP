@@ -88,7 +88,13 @@ You can't send images with a {{label:personas.home_companion.label}} key, or to 
 
 ## Approvals in the chat {#approvals}
 
-When an action needs your approval, a card appears in the conversation. Select **{{label:agentchat.approve}}** or **{{label:agentchat.reject}}**, or **{{label:agentchat.review}}** to see the full change first in {{label:shell.tabApprovals}}.
+When an action needs your approval, a card appears in the conversation. Select **{{label:agentchat.approve}}** or **{{label:agentchat.modifyReject}}** to answer it. To see the full change first, select **{{label:agentchat.review}}**, which opens it in {{label:shell.tabApprovals}}.
+
+To modify, select **{{label:agentchat.modifyReject}}**, type what you want changed in the message box, then select **{{label:agentchat.modify}}** or press Enter. The agent reads your message and proposes again. To reject, select **{{label:agentchat.modifyReject}}**, leave the box empty, and select **{{label:common.confirm}}**.
+
+If only one request is waiting, you can type without selecting **{{label:agentchat.modifyReject}}** first. If more than one is waiting, select **{{label:agentchat.modifyReject}}** on the request you want to answer.
+
+If the agent isn't waiting for your decision on a request, its card shows **{{label:agentchat.reject}}**, which rejects it straight away. Such a request can be a command Phoenix carries out without your AI model, a {{label:personas.home_companion.label}} request, or a {{label:settings.healthLabel}} fix.
 
 If the action needs a value you enter, such as a password, the card has no **{{label:agentchat.approve}}**. Select **{{label:agentchat.review}}** and approve it there.
 

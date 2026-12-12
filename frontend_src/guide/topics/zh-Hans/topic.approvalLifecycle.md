@@ -22,7 +22,7 @@ Phoenix 会暂缓需要审批的请求，直到您做出决定或请求过期。
 
 ## 请求等待多久 {#expiry}
 
-待处理的请求会在一小时后过期。过期后，{{label:workspace.review}}只提供**{{label:approvals.reject}}**。拒绝会将其记录为已过期。
+待处理的请求会在一小时后过期。过期后，{{label:workspace.review}}只提供**{{label:approvals.rejectExpired}}**，它会把请求以已过期状态关闭。Phoenix 也会在五分钟内自行关闭该请求。
 
 每个访问密钥最多可同时有 100 个待处理请求。其中，一位 Home Assistant 用户通过{{label:settings.voiceCard}}、语音助手或{{label:settings.aiTaskCard}}最多可有 10 个。如果该用户再次提出已在等待的同一请求，Phoenix 不会新增请求。来自应用或 {{label:agentchat.title}} 的两个相同请求则会分开保留。
 
@@ -55,7 +55,7 @@ Phoenix 会在运行前再次检查请求：
 
 ## 拒绝 {#reject}
 
-智能体会收到您的原因，或者在您未填写原因时被告知要向您询问。被拒绝的配置恢复会保留当前配置。
+如果您要求修改，智能体会收到您的消息并重新提议。您要求修改的请求随后显示为 {{label:approvals.statusModification}}。如果您拒绝请求，Phoenix 会让智能体询问您如何继续。如果您拒绝配置恢复，当前配置保持不变。
 
 ## 什么会提前结束请求 {#cancelled}
 

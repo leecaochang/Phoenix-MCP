@@ -100,7 +100,7 @@
         "health_grant_ending": "Der Gesundheitszugriff endete gleich"
       },
       "reasonExecutionFailedDetail": "Ausführung fehlgeschlagen: {detail}",
-      "reject": "Ablehnen",
+      "reject": "Ändern / Ablehnen",
       "rejectFailed": "Ablehnen fehlgeschlagen.",
       "resolvedCancelled": "Abgebrochen",
       "resolvedReason": "Grund",
@@ -130,7 +130,7 @@
       "colRequest": "Anfrage",
       "colRequested": "Angefragt",
       "colAccessKey": "Zugriffsschlüssel",
-      "confirmReject": "Ablehnung bestätigen",
+      "confirmReject": "Bestätigen",
       "selectMultiple": "Mehrere auswählen",
       "show": "Anzeigen",
       "scopeAll": "Alle Anfragen",
@@ -151,7 +151,7 @@
       },
       "scopeAllHelp": "Ausstehende Anfragen sowie entschiedene Anfragen, die Phoenix noch aufbewahrt.",
       "scopeApprovedHelp": "Von dir genehmigte Anfragen.",
-      "scopeRejectedHelp": "Von dir abgelehnte Anfragen.",
+      "scopeRejectedHelp": "Anfragen, die du abgelehnt oder zur Änderung zurückgegeben hast.",
       "scopeFailedHelp": "Bei der letzten Prüfung abgewiesen, oder die Aktion hat einen Fehler zurückgegeben.",
       "scopeExpiredHelp": "Anfragen, über die niemand binnen einer Stunde entschied.",
       "scopeCancelledHelp": "Ohne Entscheidung geschlossene Anfragen, etwa wenn der Zugriffsschlüssel widerrufen wurde.",
@@ -178,7 +178,11 @@
       "rulesAllowed": "Erlaubt",
       "rulesConfirm": "Braucht Genehmigung",
       "rulesFold": "Leitplanken",
-      "rulesBlocked": "Abgelehnt"
+      "rulesBlocked": "Abgelehnt",
+      "modify": "Ändern",
+      "rejectExpired": "Ablehnen",
+      "statusModification": "Änderung angefordert",
+      "resolvedModification": "Änderung"
     },
     "inject": {
       "openFailed": "Das Leitplanken-Fenster konnte nicht geöffnet werden. Lade die Seite neu und versuche es noch einmal.",
@@ -390,7 +394,11 @@
       "healthFollowUpCancelled": {
         "one": "Diese Nachverfolgung hat ein neues Gespräch begonnen und {count} Korrektur abgebrochen, auf die das vorherige Gespräch noch wartete.",
         "other": "Diese Nachverfolgung hat ein neues Gespräch begonnen und die {count} Korrekturen abgebrochen, auf die das vorherige Gespräch noch wartete."
-      }
+      },
+      "modifyReject": "Ändern / Ablehnen",
+      "modifyHelp": "Deine Nachricht als Änderung senden. Die wartende Anfrage wird nicht ausgeführt.",
+      "modify": "Ändern",
+      "requestingModification": "Änderung wird angefordert…"
     },
     "caps": {
       "cap_config_read": {
@@ -1827,8 +1835,8 @@
       "deviceNotFound": "Gerät nicht gefunden."
     },
     "approvalSummary": {
-      "action.optionalReason": "Optionaler Grund",
-      "action.reasonPlaceholder": "Optional: Erkläre, warum sie abgelehnt wurde",
+      "action.optionalReason": "Was geändert werden soll",
+      "action.reasonPlaceholder": "Optional: Sag dem Agenten, was du ändern möchtest",
       "blueprint.create.body": "Dadurch wird die vorgeschlagene Konfigurationsänderung übernommen.",
       "blueprint.create.title": "{domain}-Blueprint '{rel}' erstellen",
       "blueprint.delete.body": "Dadurch wird der {domain}-Blueprint {rel} gelöscht. Du kannst ihn meist aus Änderungen wiederherstellen.",
@@ -2261,7 +2269,8 @@
       "hass_turn.on.rules.body": "Dadurch wird das ausgewählte physische Gerät bzw. werden die ausgewählten physischen Geräte gesteuert.",
       "hass_turn.on.rules.title": "Steuerung physischer Geräte: {names} einschalten (einschließlich einer Leitplanken-Genehmigung)",
       "rules_service.body": "Dadurch wird die vorgeschlagene Home-Assistant-Aktion ausgeführt.",
-      "rules_service.title": "Leitplanken-Genehmigung für {domain}.{service}"
+      "rules_service.title": "Leitplanken-Genehmigung für {domain}.{service}",
+      "history.modification.body": "Es wurde eine Änderung angefordert, daher wurde die Anfrage nicht ausgeführt. Änderung: {reason}"
     },
     "common": {
       "after": "Nachher",
@@ -2775,7 +2784,8 @@
         "partial": "Gemischte Ergebnisse",
         "rejected": "Abgelehnt",
         "expired": "Abgelaufen",
-        "approved": "Genehmigt"
+        "approved": "Genehmigt",
+        "modification_requested": "Änderung angefordert"
       },
       "responseStatus": {
         "produced": "Antwort erstellt",
@@ -3200,10 +3210,10 @@
       "approvalsSearch": "Anfragen finden, die zum eingegebenen Text passen.",
       "approvalsRow": "Diese Anfrage in Prüfung und Anfragedetails zeigen.",
       "approve": "Diese Anfrage jetzt genau wie gezeigt ausführen.",
-      "reject": "Diese Anfrage ablehnen, sodass sie nie ausgeführt wird. Du kannst vorher einen Grund für den Agenten angeben.",
-      "rejectReason": "Optional: dem Agenten den Grund nennen, damit sein nächster Vorschlag anders ausfallen kann.",
+      "reject": "Den Agenten um eine Änderung bitten oder die Anfrage ablehnen. Sie wird in beiden Fällen nicht ausgeführt.",
+      "rejectReason": "Optional: dem Agenten sagen, was sich ändern soll. Zum Ablehnen leer lassen.",
       "confirmReject": "Diese Anfrage jetzt ablehnen. Danach kannst du sie nicht mehr genehmigen.",
-      "cancelReject": "Das Begründungsfeld schließen, ohne abzulehnen. Die Anfrage bleibt ausstehend, dein Grund bleibt als Entwurf erhalten.",
+      "cancelReject": "Das Nachrichtenfeld ohne Entscheidung schließen und vorhandenen Text als Entwurf behalten.",
       "requestSection": "Die Details der Anfrage zusammenfalten oder aufklappen.",
       "argumentsSection": "Die vom Agenten gesendeten Argumente zusammenfalten oder aufklappen, wobei Werte, die wie Geheimnisse aussehen, verborgen sind.",
       "resultSection": "Zusammenfalten oder aufklappen, was die Anfrage zurückgegeben hat.",
@@ -3233,12 +3243,12 @@
       "conversationRow": "Dieses Gespräch Runde für Runde in Protokolldetails lesen.",
       "copyText": "Diesen Text in die Zwischenablage kopieren.",
       "fullText": "Den ganzen aufgezeichneten Text aufklappen.",
-      "rawData": "Die aufgezeichneten Daten aufklappen, um zu prüfen, was der Agent gesendet oder erhalten hat.",
+      "rawData": "Aufklappen, um die Daten zu sehen, die Phoenix zu diesem Teil des Gesprächs aufgezeichnet hat.",
       "operatorCopy": "Das Tool-Ergebnis mit den Werten anzeigen, die vor dem Agenten verborgen wurden.",
       "agentCopy": "Das Tool-Ergebnis so anzeigen, wie der Agent es erhalten hat, mit ersetzten verborgenen Werten.",
       "previewAllDetails": "Alle Details dieser Anfrage als YAML zeigen.",
       "changeEvidence": "Das aufgezeichnete Vorher und Nachher dieser Änderung aufklappen.",
-      "toolResult": "Aufklappen, was das Tool an den Agenten zurückgegeben hat, einschließlich Fehlern.",
+      "toolResult": "Aufklappen, um zu sehen, was das Werkzeug zurückgegeben hat, einschließlich Fehlern.",
       "technicalDetails": "Die technischen Details dieser Runde zur Fehlersuche aufklappen.",
       "textChecked": "Den Text aufklappen, den Phoenix geprüft hat, als es entschied, wie diese Anfrage zu behandeln ist.",
       "retryEntry": "Diesen Eintrag erneut laden.",
@@ -3380,7 +3390,9 @@
       "ruleSelectByValue": "Auswählen, welche Gruppe von Leitplanken angezeigt wird.",
       "ruleListRow": "Dieses Element im Fenster Leitplanken finden.",
       "rulesVerdict": "Zeigen, warum die Leitplanken bei dieser Anfrage so entschieden haben.",
-      "wsGuardrails": "Die Leitplanken festlegen, denen jeder Agent folgt, egal was sein Zugriffsschlüssel erlaubt."
+      "wsGuardrails": "Die Leitplanken festlegen, denen jeder Agent folgt, egal was sein Zugriffsschlüssel erlaubt.",
+      "rejectExpired": "Diese abgelaufene Anfrage schließen. Sie kann nicht mehr ausgeführt werden.",
+      "modify": "Den Agenten um die in deiner Nachricht beschriebene Änderung bitten. Diese Anfrage wird nicht ausgeführt."
     },
     "guide": {
       "title": "Leitfaden",

@@ -149,27 +149,27 @@ describe("Review and Request Details", () => {
   it("asks for an optional reason inside Review, focused, and allows an empty one", async () => {
     vi.mocked(api.rejectApproval).mockResolvedValue(record({ status: "rejected" }));
     const view = await open();
-    fireEvent.click(view.getByRole("button", { name: "Reject" }));
-    const input = await view.findByLabelText("Optional reason");
+    fireEvent.click(view.getByRole("button", { name: "Modify / Reject" }));
+    const input = await view.findByLabelText("What to modify");
     expect(document.activeElement).toBe(input);
-    expect(input).toHaveAttribute("placeholder", "Optional: explain why this was rejected");
+    expect(input).toHaveAttribute("placeholder", "Optional: tell the agent what you want to modify");
     // The reason row stands in place of Approve and Reject, with Cancel before Confirm Rejection on one line.
     expect(view.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(view.queryByRole("button", { name: "Reject" })).toBeNull();
-    expect([...input.parentElement!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Cancel", "Confirm Rejection"]);
-    expect(view.queryByText("Optional reason")).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "Confirm Rejection" }));
+    expect(view.queryByRole("button", { name: "Modify / Reject" })).toBeNull();
+    expect([...input.parentElement!.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Cancel", "Confirm"]);
+    expect(view.queryByText("What to modify")).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledWith("appr_summary", {}));
   });
 
   it("Cancel and Escape leave the request pending", async () => {
     const view = await open();
-    fireEvent.click(view.getByRole("button", { name: "Reject" }));
+    fireEvent.click(view.getByRole("button", { name: "Modify / Reject" }));
     fireEvent.click(await view.findByRole("button", { name: "Cancel" }));
-    expect(view.queryByLabelText("Optional reason")).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "Reject" }));
-    fireEvent.keyDown(await view.findByLabelText("Optional reason"), { key: "Escape" });
-    expect(view.queryByLabelText("Optional reason")).toBeNull();
+    expect(view.queryByLabelText("What to modify")).toBeNull();
+    fireEvent.click(view.getByRole("button", { name: "Modify / Reject" }));
+    fireEvent.keyDown(await view.findByLabelText("What to modify"), { key: "Escape" });
+    expect(view.queryByLabelText("What to modify")).toBeNull();
     expect(api.rejectApproval).not.toHaveBeenCalled();
     expect(view.getByRole("button", { name: "Approve" })).not.toHaveAttribute("aria-disabled", "true");
   });
@@ -185,8 +185,8 @@ describe("Review and Request Details", () => {
       if (action === "approve") {
         fireEvent.click(view.getByRole("button", { name: "Approve" }));
       } else {
-        fireEvent.click(view.getByRole("button", { name: "Reject" }));
-        fireEvent.click(await view.findByRole("button", { name: "Confirm Rejection" }));
+        fireEvent.click(view.getByRole("button", { name: "Modify / Reject" }));
+        fireEvent.click(await view.findByRole("button", { name: "Confirm" }));
       }
       await waitFor(() => expect(decided).toHaveBeenCalledOnce());
       expect(decided.mock.results[0].value).toBe("appr_summary");
@@ -255,7 +255,7 @@ describe("Review and Request Details", () => {
 
   it.each([
     ["approved", null, null, "The request completed successfully."],
-    ["rejected", "not now", null, "The request was rejected and was not run. Reason: not now"],
+    ["rejected", "not now", null, "A modification was requested, so the request was not run. Modification: not now"],
     ["expired", null, null, "The request expired and was not run."],
     ["cancelled", "admin_cancelled", null, "The request was cancelled and was not run. Reason: Cancelled by admin"],
     ["failed", "execution_failed", { tool_result: { content: [{ type: "text", text: "Forbidden." }] } }, "The request was approved but did not complete. Error: The action could not be completed. Request Details shows the full error under Result."],

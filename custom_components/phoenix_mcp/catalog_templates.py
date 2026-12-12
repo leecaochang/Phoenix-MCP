@@ -426,8 +426,8 @@ APPROVAL_SUMMARY_TEMPLATES: Mapping[str, str] = MappingProxyType({
 })
 
 APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
-    "action.optionalReason": "Optional reason",
-    "action.reasonPlaceholder": "Optional: explain why this was rejected",
+    "action.optionalReason": "What to modify",
+    "action.reasonPlaceholder": "Optional: tell the agent what you want to modify",
     "fallback.file.title": "Update {file}",
     "fallback.integration.title": "Update integration {label}",
     "fallback.item.title": "Update {label}",
@@ -469,6 +469,7 @@ APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
     "history.approved.body": "The request completed successfully.",
     "history.rejected.body": "The request was rejected and was not run.",
     "history.rejectedReason.body": "The request was rejected and was not run. Reason: {reason}",
+    "history.modification.body": "A modification was requested, so the request was not run. Modification: {reason}",
     "history.expired.body": "The request expired and was not run.",
     "history.cancelled.body": "The request was cancelled and was not run.",
     "history.cancelledReason.body": "The request was cancelled and was not run. Reason: {reason}",

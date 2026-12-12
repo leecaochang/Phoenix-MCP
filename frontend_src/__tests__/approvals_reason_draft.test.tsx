@@ -41,7 +41,7 @@ function record(over: Partial<ApprovalRecord> = {}): ApprovalRecord {
 async function openDetail() {
   const view = renderApprovals();
   fireEvent.click(await view.findByText("Create automation 'x'"));
-  fireEvent.click(await view.findByRole("button", { name: "Reject" }));
+  fireEvent.click(await view.findByRole("button", { name: "Modify / Reject" }));
   return view;
 }
 
@@ -56,7 +56,7 @@ describe("rejection reason draft sharing", () => {
 
   it("stashes what is typed so another surface can send it", async () => {
     const { findByLabelText } = await openDetail();
-    const input = await findByLabelText("Optional reason");
+    const input = await findByLabelText("What to modify");
     fireEvent.change(input, { target: { value: "use the outdoor sensor" } });
     expect(getReasonDraft("appr_1")).toBe("use the outdoor sensor");
 
@@ -68,7 +68,7 @@ describe("rejection reason draft sharing", () => {
   it("restores the draft when the request is reviewed again", async () => {
     setReasonDraft("appr_1", "put it on the Kitchen view");
     const { findByLabelText } = await openDetail();
-    const input = await findByLabelText("Optional reason") as HTMLInputElement;
+    const input = await findByLabelText("What to modify") as HTMLInputElement;
     expect(input.value).toBe("put it on the Kitchen view");
   });
 
@@ -78,7 +78,7 @@ describe("rejection reason draft sharing", () => {
       record({ status: "rejected", closure_reason: "wrong entity" }));
 
     const { findByRole } = await openDetail();
-    fireEvent.click(await findByRole("button", { name: "Confirm Rejection" }));
+    fireEvent.click(await findByRole("button", { name: "Modify" }));
 
     await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledWith(
       "appr_1", { reason: "wrong entity" }));
@@ -87,28 +87,28 @@ describe("rejection reason draft sharing", () => {
 
   it("a click elsewhere cancels the rejection and keeps the reason; the row stands in place of Approve and Reject", async () => {
     const view = await openDetail();
-    const input = await view.findByLabelText("Optional reason");
+    const input = await view.findByLabelText("What to modify");
     expect(view.queryByRole("button", { name: "Approve" })).toBeNull();
-    expect(view.queryByRole("button", { name: "Reject" })).toBeNull();
+    expect(view.queryByRole("button", { name: "Modify / Reject" })).toBeNull();
     fireEvent.change(input, { target: { value: "wrong entity" } });
     fireEvent.pointerDown(input);
-    expect(view.getByLabelText("Optional reason")).toBeInTheDocument();
+    expect(view.getByLabelText("What to modify")).toBeInTheDocument();
     fireEvent.pointerDown(document.body);
-    expect(view.queryByLabelText("Optional reason")).toBeNull();
+    expect(view.queryByLabelText("What to modify")).toBeNull();
     expect(api.rejectApproval).not.toHaveBeenCalled();
     expect(api.approveApproval).not.toHaveBeenCalled();
     expect(getReasonDraft("appr_1")).toBe("wrong entity");
     // Reject opens it again with the draft kept.
-    fireEvent.click(view.getByRole("button", { name: "Reject" }));
-    expect(view.getByLabelText("Optional reason")).toHaveValue("wrong entity");
+    fireEvent.click(view.getByRole("button", { name: "Modify / Reject" }));
+    expect(view.getByLabelText("What to modify")).toHaveValue("wrong entity");
   });
 
   it.each(["Escape", "Cancel"])("returns focus to Reject when %s closes the reason", async (how) => {
     const { findByLabelText, getByRole, queryByLabelText } = await openDetail();
-    const input = await findByLabelText("Optional reason");
+    const input = await findByLabelText("What to modify");
     if (how === "Escape") fireEvent.keyDown(input, { key: "Escape" });
     else fireEvent.click(getByRole("button", { name: how }));
-    expect(queryByLabelText("Optional reason")).toBeNull();
-    expect(document.activeElement).toBe(getByRole("button", { name: "Reject" }));
+    expect(queryByLabelText("What to modify")).toBeNull();
+    expect(document.activeElement).toBe(getByRole("button", { name: "Modify / Reject" }));
   });
 });

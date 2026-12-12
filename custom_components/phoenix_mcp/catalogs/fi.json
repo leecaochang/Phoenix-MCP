@@ -676,11 +676,15 @@
       "healthFollowUpCancelled": {
         "one": "Toiminto Selvitä aloitti uuden keskustelun ja perui {count} ratkaisun, jota aiempi keskustelu odotti.",
         "other": "Toiminto Selvitä aloitti uuden keskustelun ja perui {count} ratkaisua, joita aiempi keskustelu odotti."
-      }
+      },
+      "modifyReject": "Muokkaa / Hylkää",
+      "modifyHelp": "Lähetä viestisi muutospyyntönä. Odottavaa pyyntöä ei suoriteta.",
+      "modify": "Muokkaa",
+      "requestingModification": "Pyydetään muutosta…"
     },
     "approvalSummary": {
-      "action.optionalReason": "Valinnainen syy",
-      "action.reasonPlaceholder": "Valinnainen: Selitä, miksi se hylättiin",
+      "action.optionalReason": "Mitä muutetaan",
+      "action.reasonPlaceholder": "Valinnainen: kerro agentille, mitä haluat muuttaa",
       "blueprint.create.body": "Tämä ottaa ehdotetun konfiguraatiomuutoksen käyttöön.",
       "blueprint.create.title": "Luo {domain}-mallipohja '{rel}'",
       "blueprint.delete.body": "Tämä poistaa {domain}-mallipohjan {rel}. Voit yleensä palauttaa sen Muutokset-näkymästä.",
@@ -1113,7 +1117,8 @@
       "hass_turn.on.rules.body": "Tämä ohjaa valittua fyysistä laitetta tai laitteita.",
       "hass_turn.on.rules.title": "Fyysisten laitteiden ohjaus: kytke päälle {names} (sisältää suojakaiteen hyväksynnän)",
       "rules_service.body": "Tämä suorittaa ehdotetun Home Assistant -toiminnon.",
-      "rules_service.title": "Suojakaiteen hyväksyntä toiminnolle {domain}.{service}"
+      "rules_service.title": "Suojakaiteen hyväksyntä toiminnolle {domain}.{service}",
+      "history.modification.body": "Muutosta pyydettiin, joten pyyntöä ei suoritettu. Muutos: {reason}"
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -1222,7 +1227,7 @@
         "health_grant_ending": "Kuntotarkastuksen käyttöoikeus oli päättymässä"
       },
       "reasonExecutionFailedDetail": "Suoritus epäonnistui: {detail}",
-      "reject": "Hylkää",
+      "reject": "Muokkaa / Hylkää",
       "rejectFailed": "Hylkäys epäonnistui.",
       "resolvedCancelled": "Peruutettu",
       "resolvedReason": "Syy",
@@ -1245,7 +1250,7 @@
       "colRequest": "Pyyntö",
       "colRequested": "Pyydetty",
       "colAccessKey": "Käyttöavain",
-      "confirmReject": "Vahvista hylkäys",
+      "confirmReject": "Vahvista",
       "selectMultiple": "Valitse useita",
       "show": "Näytä",
       "scopeAll": "Kaikki pyynnöt",
@@ -1266,7 +1271,7 @@
       },
       "scopeAllHelp": "Odottavat pyynnöt sekä ratkaistut pyynnöt, jotka Phoenix vielä säilyttää.",
       "scopeApprovedHelp": "Hyväksymäsi pyynnöt.",
-      "scopeRejectedHelp": "Hylkäämäsi pyynnöt.",
+      "scopeRejectedHelp": "Pyynnöt, jotka olet hylännyt tai pyytänyt muuttamaan.",
       "scopeFailedHelp": "Torjuttiin viimeisessä tarkistuksessa, tai toiminto palautti virheen.",
       "scopeExpiredHelp": "Pyynnöt, joita kukaan ei ratkaissut tunnin kuluessa.",
       "scopeCancelledHelp": "Ilman päätöstä suljetut pyynnöt, esimerkiksi kun käyttöavain mitätöitiin.",
@@ -1293,7 +1298,11 @@
       "rulesAllowed": "Sallittu",
       "rulesConfirm": "Vaatii hyväksynnän",
       "rulesFold": "Suojakaiteet",
-      "rulesBlocked": "Torjuttu"
+      "rulesBlocked": "Torjuttu",
+      "modify": "Muokkaa",
+      "rejectExpired": "Hylkää",
+      "statusModification": "Muutosta pyydetty",
+      "resolvedModification": "Muutos"
     },
     "attention": {
       "actionTitle": "Tarkista aiempi toiminto",
@@ -1786,7 +1795,8 @@
         "rate_limited": "Pyyntöraja ylitetty",
         "rejected": "Hylätty",
         "running": "Käynnissä",
-        "unknown": "Tulos tuntematon"
+        "unknown": "Tulos tuntematon",
+        "modification_requested": "Muutosta pyydetty"
       },
       "outcomeFilter": "Suodata tuloksen mukaan",
       "parameters": "Parametrit",
@@ -3206,10 +3216,10 @@
       "approvalsSearch": "Etsi pyyntöjä, jotka vastaavat antamaasi tekstiä.",
       "approvalsRow": "Näytä tämä pyyntö Tarkistus- ja Pyynnön tiedot -ikkunoissa.",
       "approve": "Suorita tämä pyyntö nyt täsmälleen näytetyllä tavalla.",
-      "reject": "Hylkää tämä pyyntö, jotta sitä ei koskaan suoriteta. Voit ensin lisätä syyn agentille.",
-      "rejectReason": "Valinnainen: kerro agentille syy, jotta sen seuraava ehdotus voi muuttua.",
+      "reject": "Pyydä agenttia muokkaamaan pyyntöä tai hylkää se. Sitä ei suoriteta kummassakaan tapauksessa.",
+      "rejectReason": "Valinnainen: kerro agentille, mitä pitää muuttaa. Jätä tyhjäksi hylätäksesi.",
       "confirmReject": "Hylkää tämä pyyntö nyt. Et voi hyväksyä sitä jälkikäteen.",
-      "cancelReject": "Sulje syykenttä hylkäämättä. Pyyntö jää odottamaan, ja syysi säilyy luonnoksena.",
+      "cancelReject": "Sulje viestikenttä tekemättä päätöstä ja säilytä mahdollinen teksti luonnoksena.",
       "requestSection": "Taita tai levitä pyynnön tiedot.",
       "argumentsSection": "Taita tai levitä agentin lähettämät argumentit, joissa salaisuuksilta näyttävät arvot on piilotettu.",
       "resultSection": "Taita tai levitä pyynnön palauttama tulos.",
@@ -3239,12 +3249,12 @@
       "conversationRow": "Lue tämä keskustelu vuoro vuorolta Lokin tiedot -ikkunassa.",
       "copyText": "Kopioi tämä teksti leikepöydälle.",
       "fullText": "Levitä koko tallennettu teksti.",
-      "rawData": "Levitä tallennetut tiedot tarkistaaksesi, mitä agentti lähetti tai sai takaisin.",
+      "rawData": "Avaa tiedot, jotka Phoenix on tallentanut tästä keskustelun osasta.",
       "operatorCopy": "Näytä työkalun tulos niiden arvojen kanssa, jotka piilotettiin agentilta.",
       "agentCopy": "Näytä työkalun tulos sellaisena kuin agentti sai sen, piilotetut arvot korvattuina.",
       "previewAllDetails": "Näytä tämän pyynnön kaikki tiedot YAML-muodossa.",
       "changeEvidence": "Levitä tämän muutoksen tallennettu ennen- ja jälkeen-tila.",
-      "toolResult": "Levitä se, mitä työkalu palautti agentille, mukaan lukien mahdolliset virheet.",
+      "toolResult": "Avaa, mitä työkalu palautti, mahdolliset virheet mukaan lukien.",
       "technicalDetails": "Levitä tämän vuoron tekniset tiedot vianmääritystä varten.",
       "textChecked": "Levitä teksti, jonka Phoenix tarkisti valitessaan, miten tämä pyyntö käsitellään.",
       "retryEntry": "Lataa tämä merkintä uudelleen.",
@@ -3386,7 +3396,9 @@
       "ruleSelectByValue": "Valitse, mikä suojakaideryhmä näytetään.",
       "ruleListRow": "Etsi tämä kohde Suojakaiteet-ikkunasta.",
       "rulesVerdict": "Näytä, miksi suojakaiteet päätyivät päätökseensä tässä pyynnössä.",
-      "wsGuardrails": "Aseta suojakaiteet, joita jokainen agentti noudattaa, salli sen käyttöavain mitä tahansa."
+      "wsGuardrails": "Aseta suojakaiteet, joita jokainen agentti noudattaa, salli sen käyttöavain mitä tahansa.",
+      "rejectExpired": "Sulje tämä vanhentunut pyyntö. Sitä ei voi enää suorittaa.",
+      "modify": "Pyydä agentilta viestisi kuvaama muutos. Tätä pyyntöä ei suoriteta."
     },
     "guide": {
       "title": "Opas",

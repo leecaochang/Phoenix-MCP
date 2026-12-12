@@ -45,7 +45,7 @@ describe("the Guide in Approvals", () => {
     const review = reviewWindow();
     const approve = await within(review).findByRole("button", { name: "Approve" });
     expect(guideTargetFor(approve)).toMatchObject({ windowId: "review", topic: "window.review", anchor: "approve" });
-    expect(guideTargetFor(within(review).getByRole("button", { name: "Reject" }))).toMatchObject({ anchor: "reject" });
+    expect(guideTargetFor(within(review).getByRole("button", { name: "Modify / Reject" }))).toMatchObject({ anchor: "reject" });
     const args = await waitFor(() => [...document.querySelectorAll("summary")].find((s) => s.textContent === "Arguments")!);
     expect(guideTargetFor(args)).toMatchObject({ windowId: "requestDetails", topic: "window.requestDetails", anchor: "raw-args" });
 

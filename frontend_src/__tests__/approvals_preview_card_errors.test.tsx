@@ -70,8 +70,8 @@ describe("card configuration errors in the approval preview", () => {
     expect(container.querySelector(".dash-preview-cards")).not.toContainElement(message);
     expect([...container.querySelector(".dash-preview-error-panel")!.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual(["Copy Errors"]);
     expect(queryByRole("button", { name: "Reject with error message" })).toBeNull();
-    fireEvent.click(await findByRole("button", { name: /^Reject$/ }));
-    fireEvent.click(await findByRole("button", { name: "Confirm Rejection" }));
+    // The request is past its expiry, so it is only closed: one click, with nothing to modify.
+    fireEvent.click(await findByRole("button", { name: "Reject" }));
     await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledTimes(1));
   });
 

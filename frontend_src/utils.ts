@@ -1,3 +1,4 @@
+import { asksForModification } from "./utils/approval_reason";
 import type { AccessKeyRecord, AgentCliInstance } from "./types";
 import { localeDate, localeDateTime, t } from "./i18n";
 
@@ -86,8 +87,10 @@ const APPROVAL_STATUS_KEYS: Record<string, string> = {
   execution_failed: "agentchat.executionFailed",
 };
 
-/** Readable label for an approval status slug; unknown values pass through. */
-export function approvalStatusLabel(status: string): string {
+/** Readable label for an approval status slug; unknown values pass through. With the stored reason, a
+ *  rejection that asks for a modification reads as one. */
+export function approvalStatusLabel(status: string, reason?: string | null): string {
+  if (asksForModification(status, reason)) return t("approvals.statusModification");
   const key = APPROVAL_STATUS_KEYS[status];
   return key ? t(key) : status;
 }

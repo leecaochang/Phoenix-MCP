@@ -569,7 +569,7 @@
         "health_grant_ending": "El acceso de salud estaba a punto de terminar"
       },
       "reasonExecutionFailedDetail": "Error de ejecución: {detail}",
-      "reject": "Rechazar",
+      "reject": "Modificar / Rechazar",
       "rejectFailed": "No se pudo rechazar.",
       "resolvedCancelled": "Cancelada",
       "resolvedReason": "Motivo",
@@ -592,7 +592,7 @@
       "colRequest": "Solicitud",
       "colRequested": "Fecha de solicitud",
       "colAccessKey": "Clave de acceso",
-      "confirmReject": "Confirmar rechazo",
+      "confirmReject": "Confirmar",
       "selectMultiple": "Seleccionar varias",
       "show": "Mostrar",
       "scopeAll": "Todas las solicitudes",
@@ -613,7 +613,7 @@
       },
       "scopeAllHelp": "Las solicitudes pendientes, más las solicitudes decididas que Phoenix aún conserva.",
       "scopeApprovedHelp": "Solicitudes que aprobaste.",
-      "scopeRejectedHelp": "Solicitudes que rechazaste.",
+      "scopeRejectedHelp": "Solicitudes que has rechazado o pedido modificar.",
       "scopeFailedHelp": "Rechazada en la última comprobación, o la acción devolvió un error.",
       "scopeExpiredHelp": "Solicitudes que nadie decidió en el plazo de una hora.",
       "scopeCancelledHelp": "Solicitudes cerradas sin decisión, por ejemplo al revocarse la clave de acceso.",
@@ -640,7 +640,11 @@
       "rulesAllowed": "Permitido",
       "rulesConfirm": "Requiere aprobación",
       "rulesFold": "Barreras de protección",
-      "rulesBlocked": "Rechazado"
+      "rulesBlocked": "Rechazado",
+      "modify": "Modificar",
+      "rejectExpired": "Rechazar",
+      "statusModification": "Modificación solicitada",
+      "resolvedModification": "Modificación"
     },
     "wizard": {
       "accessSub": "Selecciona el triángulo junto a <code>light</code> para abrir el grupo de luces. Muestra tus dispositivos de luz. Selecciona el triángulo junto a un dispositivo para ver sus entidades. O escribe el nombre de tu luz en el cuadro de filtro. Después selecciona <strong>W</strong> en una luz que puedas comprobar, para que el agente pueda leerla y controlarla. Añade más permisos más adelante.",
@@ -988,7 +992,11 @@
       "healthFollowUpCancelled": {
         "one": "Este seguimiento inició una conversación nueva y canceló {count} corrección que esperaba la conversación anterior.",
         "other": "Este seguimiento inició una conversación nueva y canceló las {count} correcciones que esperaba la conversación anterior."
-      }
+      },
+      "modifyReject": "Modificar / Rechazar",
+      "modifyHelp": "Envía tu mensaje como modificación. La solicitud en espera no se ejecutará.",
+      "modify": "Modificar",
+      "requestingModification": "Solicitando modificación…"
     },
     "diff": {
       "blueprint.create": "Crear plano de {domain} «{rel}»",
@@ -2057,8 +2065,8 @@
       "infoAlsoAvailable": "También disponible:"
     },
     "approvalSummary": {
-      "action.optionalReason": "Motivo opcional",
-      "action.reasonPlaceholder": "Opcional: Explica por qué se rechazó",
+      "action.optionalReason": "Qué modificar",
+      "action.reasonPlaceholder": "Opcional: dile al agente qué quieres modificar",
       "blueprint.create.body": "Se aplicará el cambio de configuración propuesto.",
       "blueprint.create.title": "Crear plano de {domain} «{rel}»",
       "blueprint.delete.body": "Se eliminará el plano de {domain} {rel}. Normalmente puedes restaurarlo desde Cambios.",
@@ -2491,7 +2499,8 @@
       "hass_turn.on.rules.body": "Se controlará el dispositivo o los dispositivos físicos seleccionados.",
       "hass_turn.on.rules.title": "Control de dispositivos físicos: encender {names} (incluye una aprobación de barrera de protección)",
       "rules_service.body": "Se ejecutará la acción de Home Assistant propuesta.",
-      "rules_service.title": "Aprobación de barrera de protección para {domain}.{service}"
+      "rules_service.title": "Aprobación de barrera de protección para {domain}.{service}",
+      "history.modification.body": "Se pidió una modificación, así que la solicitud no se ejecutó. Modificación: {reason}"
     },
     "common": {
       "after": "Después",
@@ -2775,7 +2784,8 @@
         "partial": "Resultados mixtos",
         "rejected": "Rechazado",
         "expired": "Expirado",
-        "approved": "Aprobado"
+        "approved": "Aprobado",
+        "modification_requested": "Modificación solicitada"
       },
       "responseStatus": {
         "produced": "Respuesta generada",
@@ -3200,10 +3210,10 @@
       "approvalsSearch": "Busca las solicitudes que coinciden con el texto que escribes.",
       "approvalsRow": "Muestra esta solicitud en Revisión y Detalles de la solicitud.",
       "approve": "Ejecuta esta solicitud ahora, tal como se muestra.",
-      "reject": "Rechaza esta solicitud para que nunca se ejecute. Antes puedes añadir un motivo para el agente.",
-      "rejectReason": "Opcional: explica al agente el motivo, para que su próxima propuesta pueda cambiar.",
+      "reject": "Pide al agente que modifique esta solicitud o recházala. En ningún caso se ejecutará.",
+      "rejectReason": "Opcional: dile al agente qué modificar, o deja el campo vacío para rechazar.",
       "confirmReject": "Rechaza esta solicitud ahora. Después no podrás aprobarla.",
-      "cancelReject": "Cierra el cuadro del motivo sin rechazar. La solicitud sigue pendiente y tu motivo queda como borrador.",
+      "cancelReject": "Cierra el cuadro de mensaje sin decidir y conserva el texto como borrador.",
       "requestSection": "Pliega o despliega los detalles de la solicitud.",
       "argumentsSection": "Pliega o despliega los argumentos que envió el agente, con los valores que parecen secretos ocultos.",
       "resultSection": "Pliega o despliega lo que devolvió la solicitud.",
@@ -3233,12 +3243,12 @@
       "conversationRow": "Lee esta conversación turno a turno en Detalles del registro.",
       "copyText": "Copia este texto al portapapeles.",
       "fullText": "Despliega todo el texto grabado.",
-      "rawData": "Despliega los datos grabados para comprobar qué envió o recibió el agente.",
+      "rawData": "Despliega los datos que Phoenix ha registrado de esta parte de la conversación.",
       "operatorCopy": "Muestra el resultado de la herramienta con los valores que se ocultaron al agente.",
       "agentCopy": "Muestra el resultado de la herramienta tal como lo recibió el agente, con los valores ocultos sustituidos.",
       "previewAllDetails": "Muestra todos los detalles de esta solicitud en YAML.",
       "changeEvidence": "Despliega el antes y el después grabados de este cambio.",
-      "toolResult": "Despliega lo que la herramienta devolvió al agente, incluido cualquier error.",
+      "toolResult": "Despliega lo que ha devuelto la herramienta, incluido cualquier error.",
       "technicalDetails": "Despliega los detalles técnicos de este turno para solucionar problemas.",
       "textChecked": "Despliega el texto que Phoenix revisó al decidir cómo tratar esta solicitud.",
       "retryEntry": "Vuelve a cargar esta entrada.",
@@ -3380,7 +3390,9 @@
       "ruleSelectByValue": "Elige qué grupo de barreras de protección mostrar.",
       "ruleListRow": "Busca este elemento en la ventana Barreras de protección.",
       "rulesVerdict": "Muestra por qué las barreras de protección tomaron su decisión sobre esta solicitud.",
-      "wsGuardrails": "Define las barreras de protección que sigue cada agente, permita lo que permita su clave de acceso."
+      "wsGuardrails": "Define las barreras de protección que sigue cada agente, permita lo que permita su clave de acceso.",
+      "rejectExpired": "Cierra esta solicitud caducada. Ya no se puede ejecutar.",
+      "modify": "Pide al agente la modificación que describe tu mensaje. Esta solicitud no se ejecutará."
     },
     "guide": {
       "title": "Guía",

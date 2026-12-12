@@ -453,6 +453,29 @@ async def test_cleared_approval_scope_cannot_create_fresh_exchange(hass, convers
     assert not log.query()["entries"]
 
 
+@pytest.mark.parametrize(("status", "reason", "modified"), [
+    ("rejected", "Use an entities card instead.", True),
+    ("rejected", None, False),
+    ("rejected", "left_out_of_plan", False),
+    ("cancelled", "agent_chat_ended", False),
+])
+def test_a_rejection_with_the_operators_words_is_recorded_as_a_modification(conversation_data, status, reason, modified):
+    data, _ = conversation_data
+    log = history.recorder(data)
+    handle = log.begin("mcp")
+    approval = SimpleNamespace(id="asked", tool_name="set_state", status="pending", diff=None, result=None, closure_reason=None)
+    context = history._current.set(handle)
+    try:
+        log.approval(approval)
+    finally:
+        history._current.reset(context)
+    approval.status, approval.closure_reason = status, reason
+    log.approval(approval, resolved=True)
+    asked, decided = only(log)["events"]
+    assert "modification" not in asked
+    assert decided.get("modification", False) is modified
+
+
 def test_approval_does_not_resume_capture_after_disable(conversation_data):
     data, _ = conversation_data
     log = history.recorder(data)

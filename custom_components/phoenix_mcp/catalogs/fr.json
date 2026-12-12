@@ -137,7 +137,7 @@
         "health_grant_ending": "L'accès santé allait prendre fin"
       },
       "reasonExecutionFailedDetail": "Échec de l'exécution : {detail}",
-      "reject": "Rejeter",
+      "reject": "Modifier / Rejeter",
       "rejectFailed": "Échec du rejet.",
       "resolvedCancelled": "Annulée",
       "resolvedReason": "Motif",
@@ -167,7 +167,7 @@
       "colRequest": "Demande",
       "colRequested": "Date de la demande",
       "colAccessKey": "Clé d'accès",
-      "confirmReject": "Confirmer le rejet",
+      "confirmReject": "Confirmer",
       "selectMultiple": "Sélection multiple",
       "show": "Afficher",
       "scopeAll": "Toutes les demandes",
@@ -188,7 +188,7 @@
       },
       "scopeAllHelp": "Les demandes en attente, ainsi que les demandes tranchées que Phoenix conserve encore.",
       "scopeApprovedHelp": "Demandes que vous avez approuvées.",
-      "scopeRejectedHelp": "Demandes que vous avez rejetées.",
+      "scopeRejectedHelp": "Demandes que vous avez rejetées ou demandé à modifier.",
       "scopeFailedHelp": "Refusée à la dernière vérification, ou l'action a renvoyé une erreur.",
       "scopeExpiredHelp": "Demandes que personne n'a tranchées dans l'heure.",
       "scopeCancelledHelp": "Demandes fermées sans décision, par exemple quand la clé d'accès a été révoquée.",
@@ -215,7 +215,11 @@
       "rulesAllowed": "Autorisé",
       "rulesConfirm": "Demande une approbation",
       "rulesFold": "Garde-fous",
-      "rulesBlocked": "Refusé"
+      "rulesBlocked": "Refusé",
+      "modify": "Modifier",
+      "rejectExpired": "Rejeter",
+      "statusModification": "Modification demandée",
+      "resolvedModification": "Changement"
     },
     "caps": {
       "cap_config_read": {
@@ -1672,7 +1676,11 @@
       "healthFollowUpCancelled": {
         "one": "Ce suivi a démarré une nouvelle conversation et annulé {count} correctif qu'attendait la conversation précédente.",
         "other": "Ce suivi a démarré une nouvelle conversation et annulé les {count} correctifs qu'attendait la conversation précédente."
-      }
+      },
+      "modifyReject": "Modifier / Rejeter",
+      "modifyHelp": "Envoyer votre message comme modification. La demande en attente ne sera pas exécutée.",
+      "modify": "Modifier",
+      "requestingModification": "Demande de modification…"
     },
     "diff": {
       "blueprint.create": "Créer le blueprint {domain} « {rel} »",
@@ -2166,8 +2174,8 @@
       "deviceNotFound": "Appareil introuvable."
     },
     "approvalSummary": {
-      "action.optionalReason": "Motif facultatif",
-      "action.reasonPlaceholder": "Facultatif : expliquez pourquoi elle a été rejetée",
+      "action.optionalReason": "Ce qu'il faut modifier",
+      "action.reasonPlaceholder": "Facultatif : dites à l'agent ce que vous voulez modifier",
       "blueprint.create.body": "Cela appliquera la modification de configuration proposée.",
       "blueprint.create.title": "Créer le blueprint {domain} « {rel} »",
       "blueprint.delete.body": "Cela supprimera le blueprint {domain} {rel}. Vous pouvez généralement le restaurer depuis Modifications.",
@@ -2600,7 +2608,8 @@
       "hass_turn.on.rules.body": "Cela contrôlera l'appareil ou les appareils physiques sélectionnés.",
       "hass_turn.on.rules.title": "Contrôle d'appareils physiques : allumer {names} (inclut une approbation de garde-fou)",
       "rules_service.body": "Cela exécutera l'action Home Assistant proposée.",
-      "rules_service.title": "Approbation de garde-fou pour {domain}.{service}"
+      "rules_service.title": "Approbation de garde-fou pour {domain}.{service}",
+      "history.modification.body": "Une modification a été demandée ; la demande n'a donc pas été exécutée. Modification : {reason}"
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n'est exécutée et la qualité de routage d'un modèle n'est pas testée.",
@@ -2775,7 +2784,8 @@
         "partial": "Résultats mixtes",
         "rejected": "Rejeté",
         "expired": "Expiré",
-        "approved": "Approuvé"
+        "approved": "Approuvé",
+        "modification_requested": "Modification demandée"
       },
       "responseStatus": {
         "produced": "Réponse générée",
@@ -3200,10 +3210,10 @@
       "approvalsSearch": "Trouvez les demandes qui correspondent au texte saisi.",
       "approvalsRow": "Affichez cette demande dans Examen et Détails de la demande.",
       "approve": "Exécutez cette demande maintenant, exactement telle qu'affichée.",
-      "reject": "Rejetez cette demande pour qu'elle ne s'exécute jamais. Vous pouvez d'abord ajouter un motif pour l'agent.",
-      "rejectReason": "Facultatif : dites à l'agent pourquoi, pour que sa prochaine proposition puisse changer.",
+      "reject": "Demandez à l'agent de modifier cette demande, ou rejetez-la. Elle ne s'exécutera dans aucun cas.",
+      "rejectReason": "Facultatif : dites à l'agent ce qu'il faut modifier. Laissez vide pour rejeter.",
       "confirmReject": "Rejetez cette demande maintenant. Vous ne pourrez plus l'approuver ensuite.",
-      "cancelReject": "Fermez la zone de motif sans rejeter. La demande reste en attente, et votre motif reste en brouillon.",
+      "cancelReject": "Fermer la zone de message sans décider et conserver le texte éventuel comme brouillon.",
       "requestSection": "Repliez ou dépliez les détails de la demande.",
       "argumentsSection": "Repliez ou dépliez les arguments envoyés par l'agent, les valeurs qui ressemblent à des secrets étant masquées.",
       "resultSection": "Repliez ou dépliez ce que la demande a renvoyé.",
@@ -3233,12 +3243,12 @@
       "conversationRow": "Lisez cette conversation tour par tour dans Détails du journal.",
       "copyText": "Copiez ce texte dans le presse-papiers.",
       "fullText": "Dépliez tout le texte enregistré.",
-      "rawData": "Dépliez les données enregistrées pour vérifier ce que l'agent a envoyé ou reçu.",
+      "rawData": "Déplier les données que Phoenix a enregistrées pour cette partie de la conversation.",
       "operatorCopy": "Affichez le résultat de l'outil avec les valeurs masquées à l'agent.",
       "agentCopy": "Affichez le résultat de l'outil tel que l'agent l'a reçu, avec les valeurs masquées remplacées.",
       "previewAllDetails": "Affichez tous les détails de cette demande en YAML.",
       "changeEvidence": "Dépliez l'avant et l'après enregistrés de cette modification.",
-      "toolResult": "Dépliez ce que l'outil a renvoyé à l'agent, erreurs comprises.",
+      "toolResult": "Déplier ce que l'outil a renvoyé, y compris une éventuelle erreur.",
       "technicalDetails": "Dépliez les détails techniques de ce tour pour le dépannage.",
       "textChecked": "Dépliez le texte que Phoenix a examiné pour choisir comment traiter cette demande.",
       "retryEntry": "Rechargez cette entrée.",
@@ -3380,7 +3390,9 @@
       "ruleSelectByValue": "Choisissez le groupe de garde-fous à afficher.",
       "ruleListRow": "Trouvez cet élément dans la fenêtre Garde-fous.",
       "rulesVerdict": "Affichez pourquoi les garde-fous ont pris leur décision sur cette demande.",
-      "wsGuardrails": "Définissez les garde-fous que suit chaque agent, quoi que permette sa clé d'accès."
+      "wsGuardrails": "Définissez les garde-fous que suit chaque agent, quoi que permette sa clé d'accès.",
+      "rejectExpired": "Fermez cette demande expirée. Elle ne peut plus s'exécuter.",
+      "modify": "Demander à l'agent la modification décrite dans votre message. Cette demande ne sera pas exécutée."
     },
     "guide": {
       "title": "Guide",

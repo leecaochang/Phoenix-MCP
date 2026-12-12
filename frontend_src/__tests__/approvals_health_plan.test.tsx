@@ -62,7 +62,7 @@ describe("Health plan in Review", () => {
       within(reviewWindow()).getByRole("button", { name: "Approve" }));
     expect(within(reviewWindow()).getByRole("separator", { name: "Request and Health plan divider" })).toHaveAttribute("data-help", "help.planSplit");
     fireEvent.click(approveSelected);
-    await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledWith("bb", { reason: "Left out of the Health plan." }));
+    await waitFor(() => expect(api.rejectApproval).toHaveBeenCalledWith("bb", { reason: "left_out_of_plan" }));
     expect(api.batchApproveApprovals).toHaveBeenCalledWith(["a"], true);
   });
 

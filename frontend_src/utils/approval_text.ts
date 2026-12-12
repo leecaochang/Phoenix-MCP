@@ -7,7 +7,7 @@
 
 import type { ApprovalDiff, ApprovalRecord } from "../types";
 import { hasMessage, t } from "../i18n";
-import { localizedApprovalReason } from "./approval_reason";
+import { asksForModification, localizedApprovalReason } from "./approval_reason";
 import { approvalParams, friendlyApprovalSummary } from "./approval_summary";
 
 /** The approval's summary in the operator's language.
@@ -142,6 +142,9 @@ export function approvalOutcome(record: ApprovalRecord): string {
     });
   }
   if (record.status === "approved") return t("approvalSummary.history.approved.body");
+  if (asksForModification(record.status, record.closure_reason)) {
+    return t("approvalSummary.history.modification.body", { reason: boundedFriendlyDetail(friendlyReason(record)) });
+  }
   if (record.status === "rejected") {
     return record.closure_reason
       ? t("approvalSummary.history.rejectedReason.body", { reason: boundedFriendlyDetail(friendlyReason(record)) })

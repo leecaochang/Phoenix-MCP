@@ -26,6 +26,7 @@ import {
   AGENTCHAT_REVIEW_CLOSED_EVENT,
   AGENTCHAT_REVIEW_DECIDED_EVENT,
   notifyAgentChatReviewOpened,
+  notifyAgentChatFollowUp,
   reviewDecisionApprovalId,
 } from "../utils/agentchat_review";
 import PHOENIX_ICON from "../../custom_components/phoenix_mcp/brand/icon.png";
@@ -1849,6 +1850,7 @@ export function AgentCliWindow({
                      // A request that asks for a typed value is approved in Review, never from the chat.
                      ...(asksForValue(p.diff) ? { needsValue: true } : {}) });
               announce(t("agentchat.announceApproval", { name: friendlyToolName(String(p.tool_name ?? "")) }));
+              if (typeof p.follows === "string") notifyAgentChatFollowUp(p.follows, String(p.approval_id ?? ""));
               break;
             case "approval_resolved":
               updateLive((prev) => prev.map((e) =>
@@ -1856,7 +1858,8 @@ export function AgentCliWindow({
                   ? { ...e, status: String(p.status ?? "resolved"),
                       reason: typeof p.reason === "string" && p.reason ? p.reason : undefined,
                       executionReason: p.reason_kind === "execution" } : e));
-              announce(t("agentchat.announceResolved", { status: approvalStatusLabel(String(p.status ?? "resolved")) }));
+              announce(t("agentchat.announceResolved", { status: approvalStatusLabel(String(p.status ?? "resolved"),
+                p.reason_kind !== "execution" && typeof p.reason === "string" ? p.reason : undefined) }));
               break;
             case "usage": {
               // Turn-cumulative totals from the server, added onto the session
@@ -2285,28 +2288,26 @@ export function AgentCliWindow({
     }
   }, []);
 
-  const resolveApproval = useCallback(async (approvalId: string, approve: boolean) => {
+  /** Approve or reject one request. A `message`, even an empty one, replaces the reason drafted in Review. True when it landed. */
+  const resolveApproval = useCallback(async (approvalId: string, approve: boolean, message?: string): Promise<boolean> => {
     // Guard against a second click landing before the optimistic re-render
     // below has taken the buttons away.
-    if (resolvingApprovalsRef.current.has(approvalId)) return;
+    if (resolvingApprovalsRef.current.has(approvalId)) return false;
     resolvingApprovalsRef.current.add(approvalId);
     // Take the buttons away immediately: the card otherwise stays clickable
     // for the whole round trip plus tool execution, and repeated Approve
     // clicks each fire another request whose conflict error lands in the
     // chat. Only a still-pending card is swapped, so a fast SSE resolution
     // is never overwritten.
-    const marker = approve ? t("agentchat.approving") : t("agentchat.rejecting");
+    // A reason typed here or drafted in Review goes with a rejection, and asks for a modification.
+    const reason = approve ? "" : (message ?? getReasonDraft(approvalId)).trim();
+    const marker = approve ? t("agentchat.approving") : reason ? t("agentchat.requestingModification") : t("agentchat.rejecting");
     updateApprovalEntry(approvalId, (e) => (e.status === "pending" ? { ...e, status: marker } : e));
     try {
       let record: ApprovalRecord | undefined;
       if (approve) {
         record = await api.approveApproval(approvalId);
       } else {
-        // A reason typed into the panel's approval detail modal but never
-        // submitted there (the operator reviewed in the panel, then rejected
-        // from the chat) still steers the next proposal. Empty when nothing
-        // was typed, which is the plain do-not-retry rejection.
-        const reason = getReasonDraft(approvalId);
         record = await api.rejectApproval(approvalId, reason ? { reason } : {});
       }
       // The draft has served its purpose either way; the resolved bubble shows
@@ -2320,6 +2321,7 @@ export function AgentCliWindow({
         const reason = record?.closure_reason || undefined;
         updateApprovalEntry(approvalId, (e) => (e.status === marker ? { ...e, status, reason: reason ?? e.reason } : e));
       }
+      return true;
     } catch (err: unknown) {
       // A failure (the capability having been denied since, a transient
       // network error, ...) must be visible: otherwise the card keeps showing
@@ -2346,16 +2348,49 @@ export function AgentCliWindow({
             return;
           }
         })();
-        return;
+        return false;
       }
       updateApprovalEntry(approvalId, (e) => (e.status === marker ? { ...e, status: "pending" } : e));
       const message = err instanceof Error ? err.message : t("agentchat.approvalActionFailed");
       updateLive((prev) => [...prev, { kind: "error", code: "approval_action_failed", message }]);
       announce(t("agentchat.announceError", { message: serverText("approval_action_failed", message) }));
+      return false;
     } finally {
       resolvingApprovalsRef.current.delete(approvalId);
     }
   }, [announce, notePlanOutcome, updateApprovalEntry, updateLive]);
+
+  // The requests the running turn waits on. Each can be modified or rejected with the composer as its
+  // message box: the one chosen with Modify / Reject, or the only one waiting. A Health plan's fixes and
+  // ready fixes have no turn waiting on them, so they keep a plain Reject.
+  const waiting = useMemo(() => (sending ? live.flatMap((e) =>
+    e.kind === "approval" && e.status === "pending" && !e.checking && !e.plan && !e.ready ? [e.approvalId] : []) : []),
+  [sending, live]);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const armed = chosen !== null && waiting.includes(chosen) ? chosen : null;
+  const modifyTarget = armed ?? (waiting.length === 1 ? waiting[0] : null);
+  const sendsChanges = modifyTarget !== null && input.trim() !== "" && !away && instances.length > 0;
+  const composerRef = useRef({ input, modifyTarget });
+  composerRef.current = { input, modifyTarget };
+
+  // Empty text rejects. Text asks for that modification, and the agent proposes again.
+  const decideWaiting = useCallback(async (approvalId: string) => {
+    const { input: typed, modifyTarget: target } = composerRef.current;
+    const message = approvalId === target ? typed.trim() : "";
+    // The text stays until the request is decided, so a failed one loses nothing.
+    if (await resolveApproval(approvalId, false, message) && message) setInput((current) => (current === typed ? "" : current));
+  }, [resolveApproval]);
+  const chooseWaiting = useCallback((approvalId: string) => {
+    setChosen(approvalId);
+    // A reason already typed for this request in Review moves here, where it can be seen before it is sent.
+    const draft = getReasonDraft(approvalId);
+    if (draft) setInput((current) => current || draft);
+    inputRef.current?.focus();
+  }, []);
+  const releaseWaiting = useCallback(() => {
+    setChosen(null);
+    inputRef.current?.focus();
+  }, []);
 
   // Health plan fixes decided after their turn ended are told to the agent together once no reply
   // runs, and only in a conversation the server has confirmed.
@@ -2970,6 +3005,10 @@ export function AgentCliWindow({
             {displayed.map(({ entry, key }) => (
               <ChatItem key={key} entry={entry} verbose={options.verbose} showTs={showTimestamps} away={away} presentation={presentation}
                         onResolve={resolveApproval} onReview={reviewFromItem}
+                        decision={entry.kind !== "approval" || !waiting.includes(entry.approvalId) ? undefined
+                          : sendsChanges && entry.approvalId === modifyTarget ? "modify" : entry.approvalId === armed ? "confirm" : "offer"}
+                        armed={entry.kind === "approval" && entry.approvalId === armed}
+                        onChoose={chooseWaiting} onRelease={releaseWaiting} onDecide={decideWaiting}
                       />
             ))}
             {sending && (
@@ -3069,23 +3108,32 @@ export function AgentCliWindow({
               ref={inputRef}
               value={input}
               aria-label={t("agentchat.messageAria")}
-              placeholder={noInstances ? t("agentchat.configureFirst") : away ? t("shell.offlineTitle") : t("agentchat.messagePlaceholder")}
+              placeholder={noInstances ? t("agentchat.configureFirst") : away ? t("shell.offlineTitle")
+                : modifyTarget ? t("approvalSummary.action.reasonPlaceholder") : t("agentchat.messagePlaceholder")}
               disabled={noInstances || away}
               rows={2}
               onChange={(e) => setInput(e.target.value)}
               // Enter that ends an input method's composition (Chinese, Japanese, Korean) picks the
               // characters; it does not send. Safari reports that as key code 229.
               onKeyDown={(e) => {
-                if (e.key !== "Enter" || e.shiftKey || isImeKey(e)) return;
+                if (isImeKey(e)) return;
+                if (e.key === "Escape" && armed) { e.preventDefault(); releaseWaiting(); return; }
+                if (e.key !== "Enter" || e.shiftKey) return;
                 e.preventDefault();
-                void send();
+                if (sendsChanges) void decideWaiting(modifyTarget);
+                else void send();
               }}
               onPaste={(e) => {
                 const files = imageFiles(e.clipboardData);
                 if (files.length) { e.preventDefault(); void addFiles(files); }
               }}
             />
-            {sending ? (
+            {sendsChanges ? (
+              <button type="button" className="btn btn-primary btn-sm agentcli-modify-btn" title={t("agentchat.modifyHelp")}
+                      onClick={() => { void decideWaiting(modifyTarget); }}>
+                {t("agentchat.modify")}
+              </button>
+            ) : sending ? (
               <button type="button" className="btn btn-sm agentcli-cancel-btn" onClick={() => cancel()}
                       aria-label={t("agentchat.stop")} title={t("agentchat.stopRequest")}>
                 <Icon name="stop" size={16} filled />
@@ -3247,7 +3295,7 @@ const MarkdownText = React.memo(function MarkdownText({ text, className }: { tex
 // Memoized, with every prop stable for an entry that has not changed: the window
 // redraws on each keystroke and each drawn token, and a long transcript must not.
 const ChatItem = React.memo(function ChatItem({
-  entry, verbose, showTs, away = false, onResolve, onReview,
+  entry, verbose, showTs, away = false, onResolve, onReview, decision, armed, onChoose, onRelease, onDecide,
 }: {
   /** The language and formats on display. Unread here: text comes from module-level helpers, so a change must arrive as a prop. */
   presentation: string;
@@ -3258,6 +3306,13 @@ const ChatItem = React.memo(function ChatItem({
   away?: boolean;
   onResolve: (id: string, approve: boolean) => void;
   onReview: (approvalId: string) => void;
+  /** Set while the running turn waits on this request: what its second button does, or none for a plain Reject. */
+  decision?: "offer" | "confirm" | "modify";
+  /** Modify / Reject was chosen here: Cancel stands where Approve was until the request is decided or released. */
+  armed?: boolean;
+  onChoose: (approvalId: string) => void;
+  onRelease: () => void;
+  onDecide: (approvalId: string) => void;
 }) {
   // Under a message: Copy, always available, and the wall-clock time when
   // timestamps are on. Entries without a ts (restored from a session
@@ -3372,18 +3427,31 @@ const ChatItem = React.memo(function ChatItem({
           {entry.status === "pending" && !entry.checking ? (
             <div className="agentcli-approval-actions">
               <button className="btn btn-outline btn-sm" disabled={away} onClick={() => onReview(entry.approvalId)}><Icon name="approvals" size={14} />{t("agentchat.review")}</button>
-              {!entry.needsValue && (
+              {!entry.needsValue && !armed && (
                 <button className="btn btn-sm agentcli-approve" disabled={away} onClick={() => onResolve(entry.approvalId, true)}>
                   <Icon name="check" size={14} />{t("agentchat.approve")}
                 </button>
               )}
-              <button className="btn btn-sm agentcli-reject" disabled={away} onClick={() => onResolve(entry.approvalId, false)}>
-                <Icon name="close" size={14} />{t("agentchat.reject")}
-              </button>
+              {armed && (
+                <button className="btn btn-outline btn-sm" onClick={onRelease}><Icon name="undo" size={14} />{t("common.cancel")}</button>
+              )}
+              {decision === undefined ? (
+                <button className="btn btn-sm agentcli-reject" disabled={away} onClick={() => onResolve(entry.approvalId, false)}>
+                  <Icon name="close" size={14} />{t("agentchat.reject")}
+                </button>
+              ) : decision === "offer" ? (
+                <button className="btn btn-sm agentcli-reject" disabled={away} onClick={() => onChoose(entry.approvalId)}>
+                  <Icon name="close" size={14} />{t("agentchat.modifyReject")}
+                </button>
+              ) : (
+                <button className="btn btn-sm agentcli-reject" disabled={away} onClick={() => onDecide(entry.approvalId)}>
+                  <Icon name="check" size={14} />{t(decision === "modify" ? "agentchat.modify" : "common.confirm")}
+                </button>
+              )}
             </div>
           ) : (
             <div className="agentcli-approval-status">
-              {entry.checking ? t("common.loading") : approvalStatusLabel(entry.status)}
+              {entry.checking ? t("common.loading") : approvalStatusLabel(entry.status, entry.executionReason ? undefined : entry.reason)}
               {entry.reason ? <span className="agentcli-approval-reason">{t("agentchat.approvalReason", { reason: entry.executionReason ? localizedExecutorError(entry.reason) : localizedApprovalReason(entry.reason) })}</span> : null}
             </div>
           )}

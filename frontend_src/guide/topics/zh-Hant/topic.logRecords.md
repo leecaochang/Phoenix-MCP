@@ -78,9 +78,11 @@ Phoenix 不會記錄：
 
 對話包含每次工具呼叫及其結果、帶變更前後內容的變更、核准、錯誤，以及請求經過的路由。來自 {{label:shell.agentChat}}、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}和{{label:conversations.source.health}}的條目還會註明 AI 提供者和模型。
 
-工具結果依 AI 收到的樣子記錄。如果發起呼叫的存取金鑰無法讀取某個實體，結果中該實體顯示為 `<redacted-entity>`。核准依{{label:shell.tabApprovals}}中顯示的樣子記錄，會寫出每個實體。停用[{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids)後，Phoenix 不記錄對話內容。
+工具結果通常依 AI 收到的樣子記錄。如果發起呼叫的存取金鑰無法讀取某個實體，結果中該實體顯示為 `<redacted-entity>`。核准依{{label:shell.tabApprovals}}中顯示的樣子記錄，會寫出每個實體。停用[{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids)後，Phoenix 不記錄對話內容。
 
-有些工具會向 AI 隱藏某些值，例如 YAML 設定中的密碼、日誌行中的機密、當機日誌中的檔案路徑，以及自動化執行的 webhook ID。工具隱藏某個值時，條目會保留兩個版本。**{{label:conversations.details}}** 顯示工具讀取到的結果。**{{label:conversations.agentCopy}}** 顯示 AI 收到的內容。
+有些工具會向 AI 隱藏某些值，例如 YAML 設定中的密碼、日誌行中的機密、當機日誌中的檔案路徑，以及自動化執行的 webhook ID。
+
+工具隱藏某個值時，條目會保留兩個版本。**{{label:conversations.toolResult}}** 顯示工具隱藏任何內容之前的結果。其下的 **{{label:conversations.agentCopy}}** 顯示 AI 收到的內容。
 
 只有管理員能開啟此日誌。它會原樣保留密碼，以及警報或門鎖的代碼。儲存之前，Phoenix 會隱藏用於登入的內容，例如 Phoenix 存取金鑰、存取權杖、登入標頭、AI 提供者的 API 金鑰和私密金鑰。停用[{{label:settings.logClientIpLabel}}](guide:window.settingsLogs#log-client-ip)時，它還會隱藏 IP 位址。
 

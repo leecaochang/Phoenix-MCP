@@ -676,11 +676,15 @@
       "healthFollowUpCancelled": {
         "one": "Denne opfølgning har startet en ny samtale og annulleret {count} rettelse, som den tidligere samtale ventede på.",
         "other": "Denne opfølgning har startet en ny samtale og annulleret de {count} rettelser, som den tidligere samtale ventede på."
-      }
+      },
+      "modifyReject": "Ændr / Afvis",
+      "modifyHelp": "Send din besked som en ændring. Den ventende anmodning køres ikke.",
+      "modify": "Ændr",
+      "requestingModification": "Anmoder om ændring…"
     },
     "approvalSummary": {
-      "action.optionalReason": "Valgfri begrundelse",
-      "action.reasonPlaceholder": "Valgfrit: Forklar, hvorfor den blev afvist",
+      "action.optionalReason": "Hvad der skal ændres",
+      "action.reasonPlaceholder": "Valgfrit: fortæl agenten, hvad du vil ændre",
       "blueprint.create.body": "Dette anvender den foreslåede konfigurationsændring.",
       "blueprint.create.title": "Opret {domain}-blueprint '{rel}'",
       "blueprint.delete.body": "Dette sletter {domain}-blueprinten {rel}. Du kan som regel gendanne den fra Ændringer.",
@@ -1113,7 +1117,8 @@
       "hass_turn.on.rules.body": "Dette styrer den eller de valgte fysiske enheder.",
       "hass_turn.on.rules.title": "Styring af fysiske enheder: tænd {names} (et rækværk kræver godkendelse)",
       "rules_service.body": "Dette udfører den foreslåede handling i Home Assistant.",
-      "rules_service.title": "Rækværk kræver godkendelse af {domain}.{service}"
+      "rules_service.title": "Rækværk kræver godkendelse af {domain}.{service}",
+      "history.modification.body": "Der blev bedt om en ændring, så anmodningen blev ikke kørt. Ændring: {reason}"
     },
     "approvals": {
       "approve": "Godkend",
@@ -1222,7 +1227,7 @@
         "health_grant_ending": "Sundhedsadgangen var ved at slutte"
       },
       "reasonExecutionFailedDetail": "Udførelsen mislykkedes: {detail}",
-      "reject": "Afvis",
+      "reject": "Ændr / Afvis",
       "rejectFailed": "Afvisning mislykkedes.",
       "resolvedCancelled": "Annulleret",
       "resolvedReason": "Årsag",
@@ -1245,7 +1250,7 @@
       "colRequest": "Anmodning",
       "colRequested": "Anmodet",
       "colAccessKey": "Adgangsnøgle",
-      "confirmReject": "Bekræft afvisning",
+      "confirmReject": "Bekræft",
       "selectMultiple": "Vælg flere",
       "show": "Vis",
       "scopeAll": "Alle anmodninger",
@@ -1266,7 +1271,7 @@
       },
       "scopeAllHelp": "Afventende anmodninger samt afgjorte anmodninger, som Phoenix stadig gemmer.",
       "scopeApprovedHelp": "Anmodninger, du godkendte.",
-      "scopeRejectedHelp": "Anmodninger, du afviste.",
+      "scopeRejectedHelp": "Anmodninger, du har afvist eller bedt om at få ændret.",
       "scopeFailedHelp": "Afvist ved den sidste kontrol, eller handlingen returnerede en fejl.",
       "scopeExpiredHelp": "Anmodninger, som ingen afgjorde inden for en time.",
       "scopeCancelledHelp": "Anmodninger lukket uden en afgørelse, fx da adgangsnøglen blev tilbagekaldt.",
@@ -1293,7 +1298,11 @@
       "rulesAllowed": "Tilladt",
       "rulesConfirm": "Kræver godkendelse",
       "rulesFold": "Rækværker",
-      "rulesBlocked": "Afvist"
+      "rulesBlocked": "Afvist",
+      "modify": "Ændr",
+      "rejectExpired": "Afvis",
+      "statusModification": "Ændring ønsket",
+      "resolvedModification": "Ændring"
     },
     "attention": {
       "actionTitle": "Kontrollér en tidligere handling",
@@ -1786,7 +1795,8 @@
         "rate_limited": "Hastighedsbegrænset",
         "rejected": "Afvist",
         "running": "I gang",
-        "unknown": "Ukendt udfald"
+        "unknown": "Ukendt udfald",
+        "modification_requested": "Ændring ønsket"
       },
       "outcomeFilter": "Filtrér efter udfald",
       "parameters": "Parametre",
@@ -3206,10 +3216,10 @@
       "approvalsSearch": "Find anmodninger, der matcher den tekst, du skriver.",
       "approvalsRow": "Vis denne anmodning i Gennemgang og Anmodningsdetaljer.",
       "approve": "Kør anmodningen nu, præcis som vist.",
-      "reject": "Afvis anmodningen, så den aldrig kører. Du kan først tilføje en begrundelse til agenten.",
-      "rejectReason": "Valgfrit: fortæl agenten hvorfor, så dens næste forslag kan blive anderledes.",
+      "reject": "Bed agenten om at ændre anmodningen, eller afvis den. Den kører ikke i nogen af tilfældene.",
+      "rejectReason": "Valgfrit: fortæl agenten, hvad der skal ændres. Lad feltet være tomt for at afvise.",
       "confirmReject": "Afvis denne anmodning nu. Du kan ikke godkende den bagefter.",
-      "cancelReject": "Luk begrundelsesfeltet uden at afvise. Anmodningen forbliver afventende, og din begrundelse gemmes som kladde.",
+      "cancelReject": "Luk meddelelsesfeltet uden at træffe en beslutning, og behold eventuel tekst som kladde.",
       "requestSection": "Fold anmodningens detaljer sammen eller ud.",
       "argumentsSection": "Fold de argumenter, agenten sendte, sammen eller ud, med værdier, der ligner hemmeligheder, skjult.",
       "resultSection": "Fold det, anmodningen returnerede, sammen eller ud.",
@@ -3239,12 +3249,12 @@
       "conversationRow": "Læs denne samtale i Logdetaljer, tur for tur.",
       "copyText": "Kopiér denne tekst til udklipsholderen.",
       "fullText": "Fold hele den registrerede tekst ud.",
-      "rawData": "Fold de registrerede data ud for at tjekke, hvad agenten sendte eller fik tilbage.",
+      "rawData": "Fold ud for at se de data, Phoenix har registreret om denne del af samtalen.",
       "operatorCopy": "Vis værktøjsresultatet med de værdier, der blev skjult for agenten.",
       "agentCopy": "Vis værktøjsresultatet, som agenten modtog det, med skjulte værdier erstattet.",
       "previewAllDetails": "Vis alle detaljer i denne anmodning som YAML.",
       "changeEvidence": "Fold det registrerede før og efter for denne ændring ud.",
-      "toolResult": "Fold det ud, som værktøjet returnerede til agenten, inklusive eventuelle fejl.",
+      "toolResult": "Fold ud for at se, hvad værktøjet returnerede, inklusive eventuelle fejl.",
       "technicalDetails": "Fold turens tekniske detaljer ud til fejlfinding.",
       "textChecked": "Fold den tekst ud, som Phoenix tjekkede, da den valgte, hvordan anmodningen skulle håndteres.",
       "retryEntry": "Indlæs denne post igen.",
@@ -3386,7 +3396,9 @@
       "ruleSelectByValue": "Vælg, hvilken gruppe rækværker der skal vises.",
       "ruleListRow": "Find dette element i vinduet Rækværker.",
       "rulesVerdict": "Vis, hvorfor rækværkerne traf deres afgørelse om denne anmodning.",
-      "wsGuardrails": "Angiv de rækværker, som alle agenter følger, uanset hvad deres adgangsnøgle tillader."
+      "wsGuardrails": "Angiv de rækværker, som alle agenter følger, uanset hvad deres adgangsnøgle tillader.",
+      "rejectExpired": "Luk denne udløbne anmodning. Den kan ikke længere køre.",
+      "modify": "Bed agenten om den ændring, din besked beskriver. Denne anmodning køres ikke."
     },
     "guide": {
       "title": "Guide",

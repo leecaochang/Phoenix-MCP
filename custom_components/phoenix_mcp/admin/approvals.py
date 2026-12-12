@@ -293,7 +293,8 @@ class PhoenixAdminApprovalRejectView(PhoenixView):
         return await _resolve_approval(
             self.hass, request, approval_id,
             terminal_status="rejected",
-            auto_reason=reason,
+            # Spaces alone say nothing, so they reject plainly instead of asking for a modification.
+            auto_reason=reason.strip() or None if reason else None,
         )
 
 

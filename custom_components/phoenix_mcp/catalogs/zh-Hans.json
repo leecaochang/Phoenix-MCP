@@ -1117,7 +1117,7 @@
         "health_grant_ending": "健康访问即将结束"
       },
       "reasonExecutionFailedDetail": "执行失败：{detail}",
-      "reject": "拒绝",
+      "reject": "修改 / 拒绝",
       "rejectFailed": "拒绝失败。",
       "resolvedCancelled": "已取消",
       "resolvedReason": "原因",
@@ -1153,7 +1153,7 @@
       "colRequest": "请求",
       "colRequested": "请求时间",
       "colAccessKey": "访问密钥",
-      "confirmReject": "确认拒绝",
+      "confirmReject": "确认",
       "selectMultiple": "多选",
       "show": "显示",
       "scopeAll": "所有请求",
@@ -1174,7 +1174,7 @@
       },
       "scopeAllHelp": "等待中的请求，以及 Phoenix 仍保留的已决定请求。",
       "scopeApprovedHelp": "您批准的请求。",
-      "scopeRejectedHelp": "您拒绝的请求。",
+      "scopeRejectedHelp": "您拒绝或要求修改的请求。",
       "scopeFailedHelp": "在最后一次检查时被拒绝，或操作返回了错误。",
       "scopeExpiredHelp": "一小时内无人决定的请求。",
       "scopeCancelledHelp": "未经决定即关闭的请求，例如访问密钥被吊销时。",
@@ -1201,7 +1201,11 @@
       "rulesAllowed": "允许",
       "rulesConfirm": "需要批准",
       "rulesFold": "护栏",
-      "rulesBlocked": "已拒绝"
+      "rulesBlocked": "已拒绝",
+      "modify": "修改",
+      "rejectExpired": "拒绝",
+      "statusModification": "已要求修改",
+      "resolvedModification": "修改内容"
     },
     "accessKeys": {
       "announceAllHelp": "声明全部工具，包括无法使用的，用于排查问题。这会消耗更多 Token，Home Companion 密钥也无法使用此项。",
@@ -2022,7 +2026,11 @@
       "healthFollowUpCancelled": {
         "one": "此次跟进开始了新对话，并取消了先前对话在等待的 {count} 项修复。",
         "other": "此次跟进开始了新对话，并取消了先前对话在等待的 {count} 项修复。"
-      }
+      },
+      "modifyReject": "修改 / 拒绝",
+      "modifyHelp": "将您的消息作为修改要求发送。等待中的请求不会执行。",
+      "modify": "修改",
+      "requestingModification": "正在要求修改…"
     },
     "wizard": {
       "accessSub": "选择 <code>light</code> 旁边的三角形，打开灯光分组。其中列出您的灯光设备；选择设备旁边的三角形，即可查看它的实体。也可以在筛选框中输入灯的名称。然后在一个您可以亲自验证的灯上选择 <strong>W</strong>，让智能体可以读取并控制它。更多权限可以之后再添加。",
@@ -2166,8 +2174,8 @@
       "oauthClaudeStep4": "选择“Connect”。如果 Claude 询问“Finish connecting a connector?”，请选择“Continue connecting”。"
     },
     "approvalSummary": {
-      "action.optionalReason": "可选原因",
-      "action.reasonPlaceholder": "可选：说明拒绝的原因",
+      "action.optionalReason": "要修改的内容",
+      "action.reasonPlaceholder": "可选：告诉智能体您想修改什么",
       "blueprint.create.body": "这将应用建议的配置更改。",
       "blueprint.create.title": "创建 {domain} 蓝图“{rel}”",
       "blueprint.delete.body": "这将删除 {domain} 蓝图 {rel}。通常可以从“变更”还原。",
@@ -2600,7 +2608,8 @@
       "hass_turn.on.rules.body": "这将控制所选的一个或多个物理设备。",
       "hass_turn.on.rules.title": "物理设备控制：打开 {names}（含护栏审批）",
       "rules_service.body": "这将运行建议的 Home Assistant 动作。",
-      "rules_service.title": "{domain}.{service} 的护栏审批"
+      "rules_service.title": "{domain}.{service} 的护栏审批",
+      "history.modification.body": "已要求修改，因此请求未执行。修改内容：{reason}"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -2775,7 +2784,8 @@
         "partial": "混合结果",
         "rejected": "已拒绝",
         "expired": "已过期",
-        "approved": "已批准"
+        "approved": "已批准",
+        "modification_requested": "已要求修改"
       },
       "responseStatus": {
         "produced": "回复已生成",
@@ -3200,10 +3210,10 @@
       "approvalsSearch": "查找与您输入的文本匹配的请求。",
       "approvalsRow": "在“审核”和“请求详情”中显示此请求。",
       "approve": "立即完全按所示内容执行此请求。",
-      "reject": "拒绝此请求，使其永不执行。您可以先为智能体填写原因。",
-      "rejectReason": "可选：告诉智能体原因，以便它调整下一次的提议。",
+      "reject": "请智能体修改此请求，或拒绝它。两种情况下它都不会执行。",
+      "rejectReason": "可选：告诉智能体要修改什么。留空则拒绝。",
       "confirmReject": "立即拒绝此请求。之后无法再批准。",
-      "cancelReject": "关闭原因框，不拒绝。请求保持待处理，您的原因会保留为草稿。",
+      "cancelReject": "不作决定即关闭消息框，并将已输入的文字保留为草稿。",
       "requestSection": "折叠或展开请求的详情。",
       "argumentsSection": "折叠或展开智能体发送的参数，看起来像机密的值会被隐藏。",
       "resultSection": "折叠或展开请求返回的内容。",
@@ -3233,12 +3243,12 @@
       "conversationRow": "在“日志详情”中逐轮阅读此对话。",
       "copyText": "将此文本复制到剪贴板。",
       "fullText": "展开完整的已记录文本。",
-      "rawData": "展开已记录的数据，以核对智能体发送或收到的内容。",
+      "rawData": "展开 Phoenix 为对话的这一部分记录的数据。",
       "operatorCopy": "显示工具结果，包括向智能体隐藏的值。",
       "agentCopy": "按智能体收到的样子显示工具结果，隐藏的值已被替换。",
       "previewAllDetails": "以 YAML 显示此请求的全部详情。",
       "changeEvidence": "展开此变更所记录的更改前后内容。",
-      "toolResult": "展开工具返回给智能体的内容，包括任何错误。",
+      "toolResult": "展开工具返回的内容，包括任何错误。",
       "technicalDetails": "展开此轮的技术详情，用于排查问题。",
       "textChecked": "展开 Phoenix 在决定如何处理此请求时检查的文本。",
       "retryEntry": "重新加载此条目。",
@@ -3380,7 +3390,9 @@
       "ruleSelectByValue": "选择要显示的护栏分组。",
       "ruleListRow": "在护栏窗口中找到此项。",
       "rulesVerdict": "显示护栏对此请求作出该决定的原因。",
-      "wsGuardrails": "设置每个智能体都要遵守的护栏，无论其访问密钥允许什么。"
+      "wsGuardrails": "设置每个智能体都要遵守的护栏，无论其访问密钥允许什么。",
+      "rejectExpired": "关闭此过期请求。它已无法执行。",
+      "modify": "请智能体按您消息中的描述进行修改。此请求不会执行。"
     },
     "guide": {
       "title": "指南",

@@ -676,11 +676,15 @@
       "healthFollowUpCancelled": {
         "one": "Denne oppfølgingen startet en ny samtale og avbrøt {count} retting den forrige samtalen ventet på.",
         "other": "Denne oppfølgingen startet en ny samtale og avbrøt de {count} rettingene den forrige samtalen ventet på."
-      }
+      },
+      "modifyReject": "Endre / Avvis",
+      "modifyHelp": "Send meldingen din som en endring. Den ventende forespørselen kjøres ikke.",
+      "modify": "Endre",
+      "requestingModification": "Ber om endring…"
     },
     "approvalSummary": {
-      "action.optionalReason": "Valgfri begrunnelse",
-      "action.reasonPlaceholder": "Valgfritt: forklar hvorfor den ble avvist",
+      "action.optionalReason": "Hva som skal endres",
+      "action.reasonPlaceholder": "Valgfritt: fortell agenten hva du vil endre",
       "blueprint.create.body": "Dette tar i bruk den foreslåtte konfigurasjonsendringen.",
       "blueprint.create.title": "Opprett {domain}-blåkopi «{rel}»",
       "blueprint.delete.body": "Dette sletter {domain}-blåkopien {rel}. Du kan vanligvis gjenopprette den fra Endringer.",
@@ -1113,7 +1117,8 @@
       "hass_turn.on.rules.body": "Dette styrer den valgte fysiske enheten eller enhetene.",
       "hass_turn.on.rules.title": "Styring av fysiske enheter: slå på {names} (et rekkverk krever godkjenning)",
       "rules_service.body": "Dette kjører den foreslåtte handlingen i Home Assistant.",
-      "rules_service.title": "Rekkverk krever godkjenning av {domain}.{service}"
+      "rules_service.title": "Rekkverk krever godkjenning av {domain}.{service}",
+      "history.modification.body": "Det ble bedt om en endring, så forespørselen ble ikke kjørt. Endring: {reason}"
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -1222,7 +1227,7 @@
         "health_grant_ending": "Helsetilgangen holdt på å ta slutt"
       },
       "reasonExecutionFailedDetail": "Utførelsen mislyktes: {detail}",
-      "reject": "Avvis",
+      "reject": "Endre / Avvis",
       "rejectFailed": "Avvisning mislyktes.",
       "resolvedCancelled": "Avbrutt",
       "resolvedReason": "Årsak",
@@ -1245,7 +1250,7 @@
       "colRequest": "Forespørsel",
       "colRequested": "Forespurt",
       "colAccessKey": "Tilgangsnøkkel",
-      "confirmReject": "Bekreft avvisning",
+      "confirmReject": "Bekreft",
       "selectMultiple": "Velg flere",
       "show": "Vis",
       "scopeAll": "Alle forespørsler",
@@ -1266,7 +1271,7 @@
       },
       "scopeAllHelp": "Ventende forespørsler, pluss avgjorte forespørsler som Phoenix fortsatt beholder.",
       "scopeApprovedHelp": "Forespørsler du godkjente.",
-      "scopeRejectedHelp": "Forespørsler du avviste.",
+      "scopeRejectedHelp": "Forespørsler du har avvist eller bedt om å få endret.",
       "scopeFailedHelp": "Avslått ved siste kontroll, eller handlingen returnerte en feil.",
       "scopeExpiredHelp": "Forespørsler ingen avgjorde innen en time.",
       "scopeCancelledHelp": "Forespørsler lukket uten avgjørelse, for eksempel når tilgangsnøkkelen ble tilbakekalt.",
@@ -1293,7 +1298,11 @@
       "rulesAllowed": "Tillatt",
       "rulesConfirm": "Krever godkjenning",
       "rulesFold": "Rekkverk",
-      "rulesBlocked": "Avslått"
+      "rulesBlocked": "Avslått",
+      "modify": "Endre",
+      "rejectExpired": "Avvis",
+      "statusModification": "Endring bedt om",
+      "resolvedModification": "Endring"
     },
     "attention": {
       "actionTitle": "Sjekk en tidligere handling",
@@ -1786,7 +1795,8 @@
         "rate_limited": "Hastighetsbegrenset",
         "rejected": "Avvist",
         "running": "Pågår",
-        "unknown": "Utfall ukjent"
+        "unknown": "Utfall ukjent",
+        "modification_requested": "Endring bedt om"
       },
       "outcomeFilter": "Filtrer etter utfall",
       "parameters": "Parametere",
@@ -3206,10 +3216,10 @@
       "approvalsSearch": "Finn forespørsler som samsvarer med teksten du skriver.",
       "approvalsRow": "Vis denne forespørselen i Gjennomgang og Forespørselsdetaljer.",
       "approve": "Kjør denne forespørselen nå, nøyaktig som vist.",
-      "reject": "Avvis denne forespørselen slik at den aldri kjøres. Du kan legge til en begrunnelse for agenten først.",
-      "rejectReason": "Valgfritt: fortell agenten hvorfor, slik at neste forslag kan bli annerledes.",
+      "reject": "Be agenten endre forespørselen, eller avvis den. Den kjøres ikke i noen av tilfellene.",
+      "rejectReason": "Valgfritt: fortell agenten hva som skal endres. La feltet stå tomt for å avvise.",
       "confirmReject": "Avvis denne forespørselen nå. Du kan ikke godkjenne den etterpå.",
-      "cancelReject": "Lukk begrunnelsesfeltet uten å avvise. Forespørselen er fortsatt ventende, og begrunnelsen beholdes som utkast.",
+      "cancelReject": "Lukk meldingsfeltet uten å avgjøre, og behold eventuell tekst som kladd.",
       "requestSection": "Fold inn eller ut detaljene i forespørselen.",
       "argumentsSection": "Fold inn eller ut argumentene agenten sendte, med verdier som ser hemmelige ut skjult.",
       "resultSection": "Fold inn eller ut det forespørselen returnerte.",
@@ -3239,12 +3249,12 @@
       "conversationRow": "Les denne samtalen i Loggdetaljer, runde for runde.",
       "copyText": "Kopier denne teksten til utklippstavlen.",
       "fullText": "Fold ut hele den registrerte teksten.",
-      "rawData": "Fold ut de registrerte dataene for å sjekke hva agenten sendte eller fikk tilbake.",
+      "rawData": "Vis dataene Phoenix har registrert for denne delen av samtalen.",
       "operatorCopy": "Vis verktøyresultatet med verdiene som ble skjult for agenten.",
       "agentCopy": "Vis verktøyresultatet slik agenten mottok det, med skjulte verdier erstattet.",
       "previewAllDetails": "Vis alle detaljene i denne forespørselen som YAML.",
       "changeEvidence": "Fold ut det registrerte før og etter for denne endringen.",
-      "toolResult": "Fold ut det verktøyet returnerte til agenten, inkludert eventuelle feil.",
+      "toolResult": "Vis hva verktøyet returnerte, inkludert eventuelle feil.",
       "technicalDetails": "Fold ut de tekniske detaljene for denne runden, for feilsøking.",
       "textChecked": "Fold ut teksten Phoenix sjekket da den valgte hvordan denne forespørselen skulle håndteres.",
       "retryEntry": "Last inn denne oppføringen på nytt.",
@@ -3386,7 +3396,9 @@
       "ruleSelectByValue": "Velg hvilken gruppe rekkverk som skal vises.",
       "ruleListRow": "Finn dette elementet i vinduet Rekkverk.",
       "rulesVerdict": "Vis hvorfor rekkverkene kom til sin avgjørelse om denne forespørselen.",
-      "wsGuardrails": "Angi rekkverkene alle agenter følger, uansett hva tilgangsnøkkelen deres tillater."
+      "wsGuardrails": "Angi rekkverkene alle agenter følger, uansett hva tilgangsnøkkelen deres tillater.",
+      "rejectExpired": "Lukk denne utløpte forespørselen. Den kan ikke kjøres lenger.",
+      "modify": "Be agenten om endringen meldingen din beskriver. Denne forespørselen kjøres ikke."
     },
     "guide": {
       "title": "Veiledning",

@@ -250,6 +250,8 @@ async def async_run_agent_turn(
     # Model calls and tools run this turn, for the status line; unlike iterations,
     # never reset by an approval.
     step = tools_run = 0
+    # An approval the operator asked to modify, until a later request answers it.
+    follows: str | None = None
     while True:
         if iterations >= max_iterations:
             # Pause at the checkpoint rather than stopping dead: the loop has
@@ -376,8 +378,9 @@ async def async_run_agent_turn(
         dispatch_started = True
         batch = await _run_tool_batch(
             tool_calls, hass=hass, data=data, access_key_id=access_key_id,
-            client_ip=client_ip, base_url=base_url, emit=emit, cancel=cancel,
+            client_ip=client_ip, base_url=base_url, emit=emit, cancel=cancel, follows=follows,
         )
+        follows = batch.follows
         results = _merged_results(slots, batch.results)
         tools_run += len(tool_calls)
         write_started = write_started or batch.write_started

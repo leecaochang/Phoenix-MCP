@@ -120,7 +120,7 @@ Phoenix sends a `: keepalive` comment every 15 seconds. Once the stream starts, 
 | `focus_declined` | none | The model declined a request outside the home in {{label:settings.homeFocused}} mode. Phoenix removes the model's marker from the reply. |
 | `tool_call` | `id`, `name`, `arguments` | Sent before the tool runs. |
 | `tool_progress` | `id`, `message`; optional `message_key`, `message_params` | Live status of a long tool, at most every 2 seconds. |
-| `approval_required` | `approval_id`, `tool_name`, `review_url`, `expires_at`, `diff`; optional `plan_id` | For a tool call the model makes, the turn waits up to 900 seconds for a decision. After a routed command or a {{label:personas.home_companion.label}} request, the turn ends instead. A Health plan fix comes with `plan_id`, and the turn goes on without waiting. |
+| `approval_required` | `approval_id`, `tool_name`, `review_url`, `expires_at`, `diff`; optional `plan_id`, `follows` | For a tool call the model makes, the turn waits up to 900 seconds for a decision. After a routed command or a {{label:personas.home_companion.label}} request, the turn ends instead. A Health plan fix comes with `plan_id`, and the turn goes on without waiting. If you ask for a modification, the model reads your message, and the turn's next `approval_required` event includes `follows`. That field holds the `approval_id` of the request you asked to modify. |
 | `approval_resolved` | `approval_id`, `status`, `reason`; optional `reason_kind` | `reason_kind` is `execution` when the approved action failed. |
 | `tool_image` | `id`, `name`, `index`, `mime_type`, `data` | A base64 image from a tool result. |
 | `tool_result` | `id`, `name`, `is_error`, `summary` | `summary` is shortened for display. |

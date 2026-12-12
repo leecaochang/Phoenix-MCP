@@ -130,7 +130,7 @@ describe("Approvals pending pagination", () => {
     });
     const { update, findByText, findByRole, queryByRole } = renderApprovals({ refreshSignal: 0 });
     fireEvent.click(await findByText("Front door notify"));
-    expect(await findByRole("button", { name: "Reject" })).toBeTruthy();
+    expect(await findByRole("button", { name: "Modify / Reject" })).toBeTruthy();
 
     // Rejected elsewhere (e.g. inline Reject in Agent Chat) fires the same
     // resolved event; the non-pending status must retire the decision buttons too.
@@ -141,7 +141,7 @@ describe("Approvals pending pagination", () => {
     vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [], total: 0, limit: 50, offset: 0 });
     update({ refreshSignal: 1 });
 
-    await waitFor(() => expect(queryByRole("button", { name: "Reject" })).toBeNull());
+    await waitFor(() => expect(queryByRole("button", { name: "Modify / Reject" })).toBeNull());
     expect(api.getApproval).toHaveBeenCalledWith("appr_1");
     expect(within(reviewWindow()).getByText(/not now/)).toBeTruthy();
   });
@@ -153,7 +153,7 @@ describe("Approvals pending pagination", () => {
     });
     const { update, findByText, findByRole } = renderApprovals({ refreshSignal: 0 });
     fireEvent.click(await findByText("Front door notify"));
-    await findByRole("button", { name: "Reject" });
+    await findByRole("button", { name: "Modify / Reject" });
     vi.mocked(api.getApproval).mockRejectedValue(Object.assign(new Error("Not found"), { status: 404 }));
     vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [], total: 0, limit: 50, offset: 0 });
     update({ refreshSignal: 1 });
@@ -166,13 +166,13 @@ describe("Approvals pending pagination", () => {
       vi.mocked(api.listApprovals).mockResolvedValue({ approvals: [record({ id: "appr_1", diff: { summary: "Front door notify" } })], total: 1, limit: 50, offset: 0 });
       const { update, findByText, findByRole } = renderApprovals({ refreshSignal: 0 });
       fireEvent.click(await findByText("Front door notify"));
-      await findByRole("button", { name: "Reject" });
+      await findByRole("button", { name: "Modify / Reject" });
       vi.mocked(api.getApproval).mockRejectedValueOnce(Object.assign(new Error("Unavailable"), { status: 503 }))
         .mockResolvedValue(record({ id: "appr_1", status: "rejected", closure_reason: "not now", resolved_at: "2026-01-01T00:05:00Z" }));
       update({ refreshSignal: 1 });
       await waitFor(() => expect(api.getApproval).toHaveBeenCalledTimes(1));
       await act(async () => {});
-      expect(within(reviewWindow()).getByRole("button", { name: "Reject" })).toBeTruthy();
+      expect(within(reviewWindow()).getByRole("button", { name: "Modify / Reject" })).toBeTruthy();
       await act(async () => { await vi.advanceTimersByTimeAsync(3_100); });
       expect(within(reviewWindow()).getByText(/not now/)).toBeTruthy();
     } finally {

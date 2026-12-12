@@ -676,11 +676,15 @@
       "healthFollowUpCancelled": {
         "one": "Den här uppföljningen startade en ny konversation och avbröt {count} korrigering som den tidigare konversationen väntade på.",
         "other": "Den här uppföljningen startade en ny konversation och avbröt de {count} korrigeringar som den tidigare konversationen väntade på."
-      }
+      },
+      "modifyReject": "Ändra / Avvisa",
+      "modifyHelp": "Skicka ditt meddelande som en ändring. Den väntande begäran körs inte.",
+      "modify": "Ändra",
+      "requestingModification": "Begär ändring…"
     },
     "approvalSummary": {
-      "action.optionalReason": "Valfri orsak",
-      "action.reasonPlaceholder": "Valfritt: förklara varför den avvisades",
+      "action.optionalReason": "Vad som ska ändras",
+      "action.reasonPlaceholder": "Valfritt: berätta för agenten vad du vill ändra",
       "blueprint.create.body": "Detta tillämpar den föreslagna konfigurationsändringen.",
       "blueprint.create.title": "Skapa {domain}-blueprint '{rel}'",
       "blueprint.delete.body": "Detta raderar {domain}-blueprinten {rel}. Du kan oftast återställa den från Ändringar.",
@@ -1113,7 +1117,8 @@
       "hass_turn.on.rules.body": "Detta styr den valda fysiska enheten eller enheterna.",
       "hass_turn.on.rules.title": "Styrning av fysiska enheter: slå på {names} (inkluderar ett godkännande från skyddsräcke)",
       "rules_service.body": "Detta kör den föreslagna åtgärden i Home Assistant.",
-      "rules_service.title": "Godkännande från skyddsräcke för {domain}.{service}"
+      "rules_service.title": "Godkännande från skyddsräcke för {domain}.{service}",
+      "history.modification.body": "En ändring begärdes, så begäran kördes inte. Ändring: {reason}"
     },
     "approvals": {
       "approve": "Godkänn",
@@ -1222,7 +1227,7 @@
         "health_grant_ending": "Hälsoåtkomsten höll på att ta slut"
       },
       "reasonExecutionFailedDetail": "Körningen misslyckades: {detail}",
-      "reject": "Avvisa",
+      "reject": "Ändra / Avvisa",
       "rejectFailed": "Avvisandet misslyckades.",
       "resolvedCancelled": "Avbruten",
       "resolvedReason": "Orsak",
@@ -1245,7 +1250,7 @@
       "colRequest": "Begäran",
       "colRequested": "Begärd",
       "colAccessKey": "Åtkomstnyckel",
-      "confirmReject": "Bekräfta avvisning",
+      "confirmReject": "Bekräfta",
       "selectMultiple": "Välj flera",
       "show": "Visa",
       "scopeAll": "Alla begäranden",
@@ -1266,7 +1271,7 @@
       },
       "scopeAllHelp": "Väntande begäranden samt avgjorda begäranden som Phoenix fortfarande sparar.",
       "scopeApprovedHelp": "Begäranden som du godkände.",
-      "scopeRejectedHelp": "Begäranden som du avvisade.",
+      "scopeRejectedHelp": "Begäranden som du har avvisat eller bett att få ändrade.",
       "scopeFailedHelp": "Nekades vid den sista kontrollen, eller åtgärden returnerade ett fel.",
       "scopeExpiredHelp": "Begäranden som ingen avgjorde inom en timme.",
       "scopeCancelledHelp": "Begäranden som stängdes utan beslut, till exempel när åtkomstnyckeln återkallades.",
@@ -1293,7 +1298,11 @@
       "rulesAllowed": "Tillåtet",
       "rulesConfirm": "Kräver godkännande",
       "rulesFold": "Skyddsräcken",
-      "rulesBlocked": "Avvisat"
+      "rulesBlocked": "Avvisat",
+      "modify": "Ändra",
+      "rejectExpired": "Avvisa",
+      "statusModification": "Ändring begärd",
+      "resolvedModification": "Ändring"
     },
     "attention": {
       "actionTitle": "Kontrollera en tidigare åtgärd",
@@ -1786,7 +1795,8 @@
         "rate_limited": "Hastighetsbegränsad",
         "rejected": "Avvisad",
         "running": "Pågår",
-        "unknown": "Utfallet okänt"
+        "unknown": "Utfallet okänt",
+        "modification_requested": "Ändring begärd"
       },
       "outcomeFilter": "Filtrera efter utfall",
       "parameters": "Parametrar",
@@ -3206,10 +3216,10 @@
       "approvalsSearch": "Hitta begäranden som matchar texten du skriver.",
       "approvalsRow": "Visa begäran i Granskning och Begäransdetaljer.",
       "approve": "Kör begäran nu, exakt som den visas.",
-      "reject": "Avvisa begäran så att den aldrig körs. Du kan först ange en orsak åt agenten.",
-      "rejectReason": "Valfritt: berätta för agenten varför, så att dess nästa förslag kan ändras.",
+      "reject": "Be agenten ändra begäran, eller avvisa den. Den körs inte i något av fallen.",
+      "rejectReason": "Valfritt: berätta för agenten vad som ska ändras. Lämna tomt för att avvisa.",
       "confirmReject": "Avvisa begäran nu. Du kan inte godkänna den efteråt.",
-      "cancelReject": "Stäng orsaksrutan utan att avvisa. Begäran väntar kvar, och din orsak sparas som utkast.",
+      "cancelReject": "Stäng meddelanderutan utan att besluta och behåll eventuell text som utkast.",
       "requestSection": "Fäll ihop eller ut begärans detaljer.",
       "argumentsSection": "Fäll ihop eller ut argumenten som agenten skickade, med värden som ser hemliga ut dolda.",
       "resultSection": "Fäll ihop eller ut vad begäran returnerade.",
@@ -3239,12 +3249,12 @@
       "conversationRow": "Läs konversationen i Loggdetaljer, tur för tur.",
       "copyText": "Kopiera texten till urklipp.",
       "fullText": "Fäll ut hela den inspelade texten.",
-      "rawData": "Fäll ut de inspelade data för att kontrollera vad agenten skickade eller fick tillbaka.",
+      "rawData": "Fäll ut den data Phoenix har sparat om den här delen av konversationen.",
       "operatorCopy": "Visa verktygsresultatet med värdena som doldes för agenten.",
       "agentCopy": "Visa verktygsresultatet som agenten fick det, med dolda värden ersatta.",
       "previewAllDetails": "Visa alla detaljer i begäran som YAML.",
       "changeEvidence": "Fäll ut det inspelade före och efter för ändringen.",
-      "toolResult": "Fäll ut vad verktyget returnerade till agenten, inklusive eventuella fel.",
+      "toolResult": "Fäll ut vad verktyget returnerade, inklusive eventuella fel.",
       "technicalDetails": "Fäll ut turens tekniska detaljer för felsökning.",
       "textChecked": "Fäll ut texten som Phoenix kontrollerade när den valde hur begäran skulle hanteras.",
       "retryEntry": "Läs in posten igen.",
@@ -3386,7 +3396,9 @@
       "ruleSelectByValue": "Välj vilken grupp skyddsräcken som ska visas.",
       "ruleListRow": "Hitta det här objektet i fönstret Skyddsräcken.",
       "rulesVerdict": "Visa varför skyddsräckena fattade sitt beslut om den här begäran.",
-      "wsGuardrails": "Ange de skyddsräcken som varje agent följer, oavsett vad dess åtkomstnyckel tillåter."
+      "wsGuardrails": "Ange de skyddsräcken som varje agent följer, oavsett vad dess åtkomstnyckel tillåter.",
+      "rejectExpired": "Stäng den här utgångna begäran. Den kan inte längre köras.",
+      "modify": "Be agenten om den ändring ditt meddelande beskriver. Den här begäran körs inte."
     },
     "guide": {
       "title": "Guide",

@@ -120,7 +120,7 @@ Phoenix 每 15 秒傳送一條 `: keepalive` 註解。串流開始後，問題�
 | `focus_declined` | 無 | 在{{label:settings.homeFocused}}模式下，模型拒絕了關於家之外的請求。Phoenix 會從回覆中移除模型的標記。 |
 | `tool_call` | `id`、`name`、`arguments` | 在工具執行前傳送。 |
 | `tool_progress` | `id`、`message`；選填 `message_key`、`message_params` | 長時間執行工具的即時狀態，最多每 2 秒一次。 |
-| `approval_required` | `approval_id`、`tool_name`、`review_url`、`expires_at`、`diff`；選用 `plan_id` | 對於模型發起的工具呼叫，輪次最多等待 900 秒以取得決定。在路由命令或 {{label:personas.home_companion.label}} 請求之後，輪次會直接結束。健康檢查計畫中的修復帶有 `plan_id`，輪次不等待，繼續進行。 |
+| `approval_required` | `approval_id`、`tool_name`、`review_url`、`expires_at`、`diff`；選用 `plan_id`、`follows` | 對於模型發起的工具呼叫，輪次最多等待 900 秒以取得決定。在路由命令或 {{label:personas.home_companion.label}} 請求之後，輪次會直接結束。健康檢查計畫中的修復帶有 `plan_id`，輪次不等待，繼續進行。如果您要求修改，智慧體讀到該要求後，該輪次的第一個 `approval_required` 事件會帶有 `follows`，即您要求修改的請求的 `approval_id`。 |
 | `approval_resolved` | `approval_id`、`status`、`reason`；選填 `reason_kind` | 當已核准的操作失敗時，`reason_kind` 為 `execution`。 |
 | `tool_image` | `id`、`name`、`index`、`mime_type`、`data` | 來自工具結果的 base64 影像。 |
 | `tool_result` | `id`、`name`、`is_error`、`summary` | `summary` 會縮短以供顯示。 |

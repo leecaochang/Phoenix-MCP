@@ -956,7 +956,7 @@
         "health_grant_ending": "De gezondheidstoegang liep bijna af"
       },
       "reasonExecutionFailedDetail": "Uitvoering mislukt: {detail}",
-      "reject": "Afwijzen",
+      "reject": "Wijzigen / Afwijzen",
       "rejectFailed": "Afwijzen mislukt.",
       "resolvedCancelled": "Geannuleerd",
       "resolvedReason": "Reden",
@@ -979,7 +979,7 @@
       "colRequest": "Verzoek",
       "colRequested": "Aangevraagd",
       "colAccessKey": "Toegangssleutel",
-      "confirmReject": "Afwijzing bevestigen",
+      "confirmReject": "Bevestigen",
       "selectMultiple": "Meerdere selecteren",
       "show": "Weergeven",
       "scopeAll": "Alle verzoeken",
@@ -1000,7 +1000,7 @@
       },
       "scopeAllHelp": "Verzoeken in afwachting, plus besliste verzoeken die Phoenix nog bewaart.",
       "scopeApprovedHelp": "Verzoeken die je hebt goedgekeurd.",
-      "scopeRejectedHelp": "Verzoeken die je hebt afgewezen.",
+      "scopeRejectedHelp": "Verzoeken die je hebt afgewezen of laten wijzigen.",
       "scopeFailedHelp": "Geweigerd bij de laatste controle, of de actie gaf een fout terug.",
       "scopeExpiredHelp": "Verzoeken waarover niemand binnen een uur besliste.",
       "scopeCancelledHelp": "Verzoeken die zonder beslissing zijn gesloten, bijvoorbeeld toen de toegangssleutel werd ingetrokken.",
@@ -1027,7 +1027,11 @@
       "rulesAllowed": "Toegestaan",
       "rulesConfirm": "Vraagt goedkeuring",
       "rulesFold": "Vangrails",
-      "rulesBlocked": "Geweigerd"
+      "rulesBlocked": "Geweigerd",
+      "modify": "Wijzigen",
+      "rejectExpired": "Afwijzen",
+      "statusModification": "Wijziging gevraagd",
+      "resolvedModification": "Wijziging"
     },
     "agentchat": {
       "accessKey": "Toegangssleutel",
@@ -1234,7 +1238,11 @@
       "healthFollowUpCancelled": {
         "one": "Deze opvolging heeft een nieuw gesprek gestart en {count} oplossing geannuleerd waarop het eerdere gesprek wachtte.",
         "other": "Deze opvolging heeft een nieuw gesprek gestart en de {count} oplossingen geannuleerd waarop het eerdere gesprek wachtte."
-      }
+      },
+      "modifyReject": "Wijzigen / Afwijzen",
+      "modifyHelp": "Verstuur je bericht als wijziging. Het wachtende verzoek wordt niet uitgevoerd.",
+      "modify": "Wijzigen",
+      "requestingModification": "Wijziging wordt gevraagd…"
     },
     "adminError": {
       "activeAccessKeyRequired": "De gekozen toegangssleutel is ingetrokken of verlopen. Kies een andere toegangssleutel.",
@@ -2253,8 +2261,8 @@
       "infoAlsoAvailable": "Ook beschikbaar:"
     },
     "approvalSummary": {
-      "action.optionalReason": "Optionele reden",
-      "action.reasonPlaceholder": "Optioneel: leg uit waarom het is afgewezen",
+      "action.optionalReason": "Wat moet er wijzigen",
+      "action.reasonPlaceholder": "Optioneel: vertel de agent wat je wilt wijzigen",
       "blueprint.create.body": "Hiermee wordt de voorgestelde configuratiewijziging toegepast.",
       "blueprint.create.title": "Blueprint '{rel}' maken ({domain})",
       "blueprint.delete.body": "Hiermee wordt de {domain}-blueprint {rel} verwijderd. Je kunt deze meestal herstellen vanuit Wijzigingen.",
@@ -2687,7 +2695,8 @@
       "hass_turn.on.rules.body": "Hiermee worden het geselecteerde fysieke apparaat of de geselecteerde fysieke apparaten bediend.",
       "hass_turn.on.rules.title": "Bediening van fysieke apparaten: {names} inschakelen (inclusief een goedkeuring vanwege een vangrail)",
       "rules_service.body": "Hiermee wordt de voorgestelde Home Assistant-actie uitgevoerd.",
-      "rules_service.title": "Goedkeuring vanwege een vangrail voor {domain}.{service}"
+      "rules_service.title": "Goedkeuring vanwege een vangrail voor {domain}.{service}",
+      "history.modification.body": "Er is om een wijziging gevraagd, dus het verzoek is niet uitgevoerd. Wijziging: {reason}"
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -2862,7 +2871,8 @@
         "partial": "Gemengde uitkomsten",
         "rejected": "Afgewezen",
         "expired": "Verlopen",
-        "approved": "Goedgekeurd"
+        "approved": "Goedgekeurd",
+        "modification_requested": "Wijziging gevraagd"
       },
       "responseStatus": {
         "produced": "Antwoord gegenereerd",
@@ -3287,10 +3297,10 @@
       "approvalsSearch": "Zoek verzoeken die overeenkomen met de tekst die je invoert.",
       "approvalsRow": "Toon dit verzoek in Beoordeling en Verzoekdetails.",
       "approve": "Voer dit verzoek nu uit, precies zoals getoond.",
-      "reject": "Wijs dit verzoek af, zodat het nooit wordt uitgevoerd. Je kunt eerst een reden voor de agent toevoegen.",
-      "rejectReason": "Optioneel: vertel de agent waarom, zodat het volgende voorstel anders kan zijn.",
+      "reject": "Vraag de agent dit verzoek te wijzigen, of wijs het af. Het wordt in beide gevallen niet uitgevoerd.",
+      "rejectReason": "Optioneel: vertel de agent wat er moet wijzigen. Laat leeg om af te wijzen.",
       "confirmReject": "Wijs dit verzoek nu af. Daarna kun je het niet meer goedkeuren.",
-      "cancelReject": "Sluit het redenvak zonder af te wijzen. Het verzoek blijft openstaan en je reden blijft bewaard als concept.",
+      "cancelReject": "Sluit het berichtvak zonder te beslissen en bewaar eventuele tekst als concept.",
       "requestSection": "Vouw de details van het verzoek op of uit.",
       "argumentsSection": "Vouw de argumenten die de agent stuurde op of uit, met waarden die op geheimen lijken verborgen.",
       "resultSection": "Vouw op of uit wat het verzoek teruggaf.",
@@ -3320,12 +3330,12 @@
       "conversationRow": "Lees dit gesprek beurt voor beurt in Logboekdetails.",
       "copyText": "Kopieer deze tekst naar het klembord.",
       "fullText": "Vouw de hele vastgelegde tekst uit.",
-      "rawData": "Vouw de vastgelegde gegevens uit om te controleren wat de agent stuurde of terugkreeg.",
+      "rawData": "Klap de gegevens uit die Phoenix over dit deel van het gesprek heeft vastgelegd.",
       "operatorCopy": "Toon het toolresultaat met de waarden die voor de agent verborgen waren.",
       "agentCopy": "Toon het toolresultaat zoals de agent het ontving, met verborgen waarden vervangen.",
       "previewAllDetails": "Toon elk detail van dit verzoek als YAML.",
       "changeEvidence": "Vouw het vastgelegde voor en na van deze wijziging uit.",
-      "toolResult": "Vouw uit wat de tool aan de agent teruggaf, inclusief een eventuele fout.",
+      "toolResult": "Klap uit wat de tool heeft teruggegeven, inclusief eventuele fouten.",
       "technicalDetails": "Vouw de technische details van deze beurt uit voor probleemoplossing.",
       "textChecked": "Vouw de tekst uit die Phoenix controleerde bij het kiezen hoe dit verzoek werd afgehandeld.",
       "retryEntry": "Laad dit item opnieuw.",
@@ -3467,7 +3477,9 @@
       "ruleSelectByValue": "Kies welke groep vangrails je wilt zien.",
       "ruleListRow": "Zoek dit item op in het venster Vangrails.",
       "rulesVerdict": "Toon waarom de vangrails tot hun beslissing over dit verzoek kwamen.",
-      "wsGuardrails": "Stel de vangrails in die elke agent volgt, wat zijn toegangssleutel ook toestaat."
+      "wsGuardrails": "Stel de vangrails in die elke agent volgt, wat zijn toegangssleutel ook toestaat.",
+      "rejectExpired": "Sluit dit verlopen verzoek. Het kan niet meer worden uitgevoerd.",
+      "modify": "Vraag de agent om de wijziging die je bericht beschrijft. Dit verzoek wordt niet uitgevoerd."
     },
     "guide": {
       "title": "Gids",

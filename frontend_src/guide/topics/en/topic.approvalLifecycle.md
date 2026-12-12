@@ -22,7 +22,7 @@ Related: [Deny, Allow, and Confirm](guide:window.capabilities#modes)
 
 ## How long a request waits {#expiry}
 
-A pending request expires after one hour. After that, {{label:workspace.review}} shows only **{{label:approvals.reject}}**, and selecting it records the request as expired.
+A pending request expires after one hour. After that, {{label:workspace.review}} shows only **{{label:approvals.rejectExpired}}**, which closes the request as expired. Phoenix also closes it on its own within five minutes.
 
 Each access key can have up to 100 pending requests at once. One Home Assistant user can have up to 10 of them through the {{label:settings.voiceCard}}, Assist, or {{label:settings.aiTaskCard}}. If that user repeats a pending request, Phoenix doesn't add another. Identical requests from an app or {{label:agentchat.title}} stay separate.
 
@@ -53,7 +53,7 @@ If Phoenix can't record your decision, or can't find the action to run, nothing 
 
 ## Rejecting {#reject}
 
-The agent receives your reason. If you gave none, Phoenix tells it to ask you. A rejected configuration recovery keeps the current configuration.
+If you ask for a modification, the agent receives your message and proposes again. The request you asked to modify then shows as {{label:approvals.statusModification}}. If you reject the request, Phoenix tells the agent to ask you how to continue. If you reject a configuration recovery, your current configuration stays as it is.
 
 ## What ends a request early {#cancelled}
 

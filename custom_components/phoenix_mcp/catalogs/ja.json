@@ -137,7 +137,7 @@
         "health_grant_ending": "ヘルスアクセスがまもなく終了するところでした"
       },
       "reasonExecutionFailedDetail": "実行に失敗しました: {detail}",
-      "reject": "拒否",
+      "reject": "変更 / 拒否",
       "rejectFailed": "拒否できませんでした。",
       "resolvedCancelled": "キャンセル済み",
       "resolvedReason": "理由",
@@ -167,7 +167,7 @@
       "colRequest": "リクエスト",
       "colRequested": "リクエスト日時",
       "colAccessKey": "アクセスキー",
-      "confirmReject": "拒否を確定",
+      "confirmReject": "確認",
       "selectMultiple": "複数選択",
       "show": "表示",
       "scopeAll": "すべてのリクエスト",
@@ -188,7 +188,7 @@
       },
       "scopeAllHelp": "承認待ちのリクエストと、Phoenix がまだ保持している決定済みのリクエストです。",
       "scopeApprovedHelp": "承認したリクエストです。",
-      "scopeRejectedHelp": "拒否したリクエストです。",
+      "scopeRejectedHelp": "拒否した、または変更を依頼したリクエスト。",
       "scopeFailedHelp": "最終チェックで拒否されたか、アクションがエラーを返しました。",
       "scopeExpiredHelp": "一時間以内に誰も決定しなかったリクエストです。",
       "scopeCancelledHelp": "アクセスキーの取り消しなどにより、決定されないまま閉じられたリクエストです。",
@@ -215,7 +215,11 @@
       "rulesAllowed": "許可",
       "rulesConfirm": "承認が必要",
       "rulesFold": "ガードレール",
-      "rulesBlocked": "拒否"
+      "rulesBlocked": "拒否",
+      "modify": "変更",
+      "rejectExpired": "拒否",
+      "statusModification": "変更を依頼",
+      "resolvedModification": "変更内容"
     },
     "caps": {
       "cap_config_read": {
@@ -1562,7 +1566,11 @@
       "healthFollowUpCancelled": {
         "one": "このフォローアップで新しい会話が始まり、以前の会話が待っていた修正 {count} 件をキャンセルしました。",
         "other": "このフォローアップで新しい会話が始まり、以前の会話が待っていた修正 {count} 件をキャンセルしました。"
-      }
+      },
+      "modifyReject": "変更 / 拒否",
+      "modifyHelp": "メッセージを変更依頼として送ります。待機中のリクエストは実行されません。",
+      "modify": "変更",
+      "requestingModification": "変更を依頼中…"
     },
     "diff": {
       "blueprint.create": "{domain} ブループリント「{rel}」を作成",
@@ -2166,8 +2174,8 @@
       "infoAlsoAvailable": "こちらもあります:"
     },
     "approvalSummary": {
-      "action.optionalReason": "任意の理由",
-      "action.reasonPlaceholder": "任意: 拒否した理由を入力してください",
+      "action.optionalReason": "変更する内容",
+      "action.reasonPlaceholder": "任意: 変更したい内容をエージェントに伝えてください",
       "blueprint.create.body": "提案された設定変更を適用します。",
       "blueprint.create.title": "{domain} ブループリント「{rel}」を作成",
       "blueprint.delete.body": "{domain} ブループリント {rel} を削除します。通常は「変更履歴」から復元できます。",
@@ -2600,7 +2608,8 @@
       "hass_turn.on.rules.body": "選択した物理デバイスを操作します。",
       "hass_turn.on.rules.title": "物理デバイスの操作: {names} をオン（ガードレールの承認を含む）",
       "rules_service.body": "提案された Home Assistant のアクションを実行します。",
-      "rules_service.title": "{domain}.{service} のガードレールの承認"
+      "rules_service.title": "{domain}.{service} のガードレールの承認",
+      "history.modification.body": "変更が依頼されたため、リクエストは実行されませんでした。変更内容: {reason}"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -2775,7 +2784,8 @@
         "partial": "複数の結果",
         "rejected": "拒否済み",
         "expired": "期限切れ",
-        "approved": "承認済み"
+        "approved": "承認済み",
+        "modification_requested": "変更を依頼"
       },
       "responseStatus": {
         "produced": "応答を生成しました",
@@ -3200,10 +3210,10 @@
       "approvalsSearch": "入力したテキストに一致するリクエストを検索します。",
       "approvalsRow": "このリクエストを「確認」と「リクエストの詳細」に表示します。",
       "approve": "このリクエストを表示どおりに今すぐ実行します。",
-      "reject": "このリクエストを拒否し、実行されないようにします。先にエージェント向けの理由を追加できます。",
-      "rejectReason": "任意: エージェントに理由を伝え、次の提案を変えられるようにします。",
+      "reject": "エージェントにこのリクエストの変更を依頼するか、拒否します。どちらの場合も実行されません。",
+      "rejectReason": "任意: 変更する内容をエージェントに伝えます。拒否する場合は空のままにします。",
       "confirmReject": "このリクエストを今すぐ拒否します。後から承認することはできません。",
-      "cancelReject": "拒否せずに理由の欄を閉じます。リクエストは承認待ちのままで、理由は下書きとして残ります。",
+      "cancelReject": "判断せずにメッセージ欄を閉じ、入力した文章は下書きとして残します。",
       "requestSection": "リクエストの詳細をたたむか展開します。",
       "argumentsSection": "エージェントが送った引数をたたむか展開します。シークレットらしい値は隠されます。",
       "resultSection": "リクエストが返した内容をたたむか展開します。",
@@ -3233,12 +3243,12 @@
       "conversationRow": "この会話を「ログの詳細」でターンごとに読みます。",
       "copyText": "このテキストをクリップボードにコピーします。",
       "fullText": "記録されたテキスト全体を展開します。",
-      "rawData": "記録データを展開して、エージェントが送ったものや受け取ったものを確認します。",
+      "rawData": "会話のこの部分について Phoenix が記録したデータを展開します。",
       "operatorCopy": "エージェントに隠された値を含めて、ツールの結果を表示します。",
       "agentCopy": "エージェントが受け取ったとおりにツールの結果を表示します。隠された値は置き換えられています。",
       "previewAllDetails": "このリクエストのすべての詳細を YAML で表示します。",
       "changeEvidence": "この変更の記録された変更前と変更後を展開します。",
-      "toolResult": "エラーを含め、ツールがエージェントに返した内容を展開します。",
+      "toolResult": "ツールが返した内容を展開します (エラーを含む)。",
       "technicalDetails": "トラブルシューティング用に、このターンの技術的な詳細を展開します。",
       "textChecked": "このリクエストの処理方法を決める際に Phoenix が確認したテキストを展開します。",
       "retryEntry": "このエントリをもう一度読み込みます。",
@@ -3380,7 +3390,9 @@
       "ruleSelectByValue": "表示するガードレールのグループを選びます。",
       "ruleListRow": "この項目をガードレールウィンドウで表示します。",
       "rulesVerdict": "このリクエストについてガードレールがその判断に至った理由を表示します。",
-      "wsGuardrails": "アクセスキーが何を許可していても、すべてのエージェントが従うガードレールを設定します。"
+      "wsGuardrails": "アクセスキーが何を許可していても、すべてのエージェントが従うガードレールを設定します。",
+      "rejectExpired": "この期限切れのリクエストを閉じます。もう実行できません。",
+      "modify": "メッセージに書いた変更をエージェントに依頼します。このリクエストは実行されません。"
     },
     "guide": {
       "title": "ガイド",

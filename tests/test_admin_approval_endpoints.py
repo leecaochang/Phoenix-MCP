@@ -312,6 +312,16 @@ class TestApprovalReject:
         assert out["closure_reason"] == "not_safe"
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("sent", ["", "   ", " \n "])
+    async def test_a_message_of_only_spaces_rejects_plainly(self, sent):
+        _make_store(pending=[_make_pending("appr_a")])
+        request = _make_admin_request(body=json.dumps({"reason": sent}).encode())
+
+        resp = await _Route(REJECT).post(request, approval_id="appr_a")
+
+        assert json.loads(resp.text)["closure_reason"] is None
+
+    @pytest.mark.asyncio
     async def test_a_decided_request_says_what_its_agent_hears(self):
         """A rejection reads back with the words a waiting turn's tool result carries, reason included, for
         Agent Chat to pass on to a Health plan's agent; a pending one has none yet."""
@@ -1605,3 +1615,15 @@ class TestApprovalSecretValue:
 
         executor.assert_not_awaited()
         assert next(r for r in store.get_pending_approvals() if r["id"] == "appr_a")["status"] == STATUS_PENDING
+
+
+def test_a_left_out_plan_fix_reads_as_words_to_the_agent():
+    """The stored slug is for the panel's catalogs; the agent gets the sentence it stands for."""
+    from custom_components.phoenix_mcp.approvals import STATUS_REJECTED
+    from custom_components.phoenix_mcp.tool_common import approval_outcome
+
+    record = SimpleNamespace(status=STATUS_REJECTED, closure_reason="left_out_of_plan", result=None)
+    _, message = approval_outcome(STATUS_REJECTED, record)
+
+    assert "Reason: Left out of the Health plan." in message
+    assert "left_out_of_plan" not in message

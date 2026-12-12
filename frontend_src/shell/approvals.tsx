@@ -16,7 +16,7 @@ import { api } from "../api";
 import type { ApprovalRecord, ApprovalStatus, BatchApproveResult } from "../types";
 import { t } from "../i18n";
 import { friendlyToolName } from "../utils";
-import { notifyAgentChatReviewClosed, notifyAgentChatReviewDecided } from "../utils/agentchat_review";
+import { AGENTCHAT_FOLLOW_UP_EVENT, followUpApprovalIds, notifyAgentChatReviewClosed, notifyAgentChatReviewDecided } from "../utils/agentchat_review";
 import { clearReasonDraft, getReasonDraft, setReasonDraft } from "../utils/approval_reason_draft";
 import { friendlyApprovalSummary } from "../utils/approval_summary";
 import { diffSummary } from "../utils/approval_text";
@@ -358,7 +358,9 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   chosen.current = selected?.id ?? null;
   // Previous and Next walk the rows the list shows now: a filter that hides the chosen request leaves
   // it on screen with nowhere to step, and a list the filter empties clears it (in the list window).
+  const listOrder = useRef<readonly string[]>([]);
   const follow = useCallback((next: readonly string[]) => {
+    listOrder.current = next;
     if (!chosen.current) return;
     setOrder((prev) => (prev.length === next.length && prev.every((id, i) => id === next[i]) ? prev : next));
   }, []);
@@ -424,6 +426,29 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
     });
   }, [refreshSignal, selected, onCountChange]);
 
+  // After a modification, the agent's new request comes into Review on its own. Only while Approvals is on
+  // screen, its list shows waiting requests, and nothing but the modified request is chosen. Nothing else
+  // moves: no workspace, window, filter or focus.
+  const followable = active && (scope === "pending" || scope === "all");
+  const followableRef = useRef(followable);
+  followableRef.current = followable;
+  useEffect(() => {
+    let stop: (() => void) | undefined;
+    const onFollowUp = (event: Event) => {
+      const ids = followUpApprovalIds(event);
+      if (!ids) return;
+      const free = () => followableRef.current && (chosen.current === null || chosen.current === ids.previousId);
+      if (!free()) return;
+      stop?.();
+      stop = readRequest(ids.approvalId, (rec) => {
+        // Checked again: the operator may have chosen another request while this one was read.
+        if (rec.status === "pending" && free()) select(rec, listOrder.current);
+      }, () => { /* Gone already: nothing to choose. */ });
+    };
+    window.addEventListener(AGENTCHAT_FOLLOW_UP_EVENT, onFollowUp);
+    return () => { window.removeEventListener(AGENTCHAT_FOLLOW_UP_EVENT, onFollowUp); stop?.(); };
+  }, [select]);
+
   const revealRef = useRef(onReveal);
   revealRef.current = onReveal;
   // Fetch a linked request, but do not clear its URL yet: Home Assistant can
@@ -473,7 +498,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
   const decide = useCallback(async (kind: "approve" | "reject", secretValue?: string) => {
     const r = current;
     if (!r || r.status !== "pending" || locked(r)) return;
-    const text = reason;
+    const text = reason.trim();
     setDeciding((prev) => new Map(prev).set(r.id, kind));
     setDecisionError(null);
     try {
@@ -570,7 +595,7 @@ export function ApprovalsProvider({ scope, onScopeChange, onCountChange, refresh
       // One that fails to close does not leave the ones after it pending.
       for (const id of leaveOut) {
         try {
-          await api.rejectApproval(id, { reason: t("approvals.planLeftOut") });
+          await api.rejectApproval(id, { reason: "left_out_of_plan" });
         } catch (e) {
           failure ??= e;
         }

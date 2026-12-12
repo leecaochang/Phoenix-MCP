@@ -215,7 +215,7 @@ describe("ConversationsView", () => {
     const message = await view.findByText("This access key is no longer authorized.");
     expect(message.closest(".phx-log-details")).toBeTruthy();
     expect(message.closest("li")?.className).toContain("conversation-event-error");
-    expect(view.container.querySelectorAll(".conversation-event > svg[aria-hidden='true']")).toHaveLength(4);
+    expect(view.container.querySelectorAll(".conversation-event > svg[aria-hidden='true']")).toHaveLength(3);
     expect(view.container.querySelector(".conversation-status.conversation-signal-error svg")).toBeTruthy();
     expect(view.getByText("Kitchen client")).toBeTruthy();
     expect(view.getByText("selected-model")).toBeTruthy();
@@ -259,7 +259,7 @@ it("keeps narration, tool activity and reply in order with omissions explained",
   const rows = view.container.querySelectorAll(".conversation-event");
   expect(rows[0].textContent).toContain("Let me check.");
   expect(rows[1].textContent).toContain("get_state");
-  expect(rows[3].textContent).toContain("Reply generated");
+  expect(rows[2].textContent).toContain("Reply generated");
   expect(view.getAllByText("The light is on.")).toHaveLength(1);
   expect(view.getByText(/Log entity IDs is off/)).toBeTruthy();
   expect(view.getByText(/3 events are not shown/)).toBeTruthy();

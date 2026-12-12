@@ -3735,6 +3735,64 @@ async def test_run_agent_turn_rejection_reason_reaches_agent(hass):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("first_round", "reason", "follows"), [
+    # The request after a modification names the one it answers.
+    (["ap1"], "Use an entities card instead.", [None, "ap1"]),
+    # A plain rejection, or a fix left out of a Health plan, asks for nothing.
+    (["ap1"], None, [None, None]),
+    (["ap1"], "left_out_of_plan", [None, None]),
+    # A second call of the same response was written before the model read the decision.
+    (["ap1", "other"], "Use an entities card instead.", [None, None, "ap1"]),
+])
+async def test_run_agent_turn_marks_the_request_that_follows_a_modification(hass, first_round, reason, follows):
+    queued = [*first_round, "ap2"]
+
+    def call(index):
+        return {"type": llm_base.EV_TOOL, "id": f"tu{index}", "name": "call_service", "input": {}}
+
+    provider = _ScriptedProvider([
+        [*[call(index) for index in range(len(first_round))], _done("tool_use")],
+        [call(len(first_round)), _done("tool_use")],
+        [{"type": llm_base.EV_TEXT, "text": "Done."}, _done("end_turn")],
+    ])
+    records = {
+        # Only the first request is answered with words; the others are turned down plainly.
+        name: MagicMock(status=STATUS_REJECTED, diff=None, result=None,
+                        closure_reason=reason if name == "ap1" else None)
+        for name in queued
+    }
+    pending_result = {"content": [{"type": "text", "text": json.dumps({"status": "pending_approval"})}]}
+    events: list = []
+
+    async def emit(name, payload):
+        events.append((name, payload))
+
+    def announced(name):
+        return any(n == "approval_required" and p["approval_id"] == name for n, p in events)
+
+    with patch_readers("custom_components.phoenix_mcp.tool_catalog.build_mcp_tool_list", return_value=[]), \
+        patch_readers("custom_components.phoenix_mcp.tool_dispatch._build_instructions", return_value="sys"), \
+        patch_readers("custom_components.phoenix_mcp.tool_dispatch._dispatch_mcp",
+                      AsyncMock(return_value=({"result": pending_result}, "m", "r", "pending_approval"))), \
+        patch("custom_components.phoenix_mcp.agent_turn._parse_pending", side_effect=[
+            {"approval_id": name, "review_url": f"/phoenix-mcp/approvals/{name}", "expires_at": None,
+             "record": records[name]} for name in queued]), \
+        patch_readers("custom_components.phoenix_mcp.approvals.get_approval",
+                      side_effect=lambda _store, approval_id: records[approval_id]):
+        task = hass.async_create_task(async_run_agent_turn(
+            hass=hass, data=_loop_data(), access_key=MagicMock(), provider=provider,
+            session=MagicMock(), messages=[], options={}, client_ip="agentcli",
+            base_url="http://h", emit=emit, cancel=asyncio.Event(),
+        ))
+        for name in queued:
+            await _until(lambda: announced(name))
+            hass.bus.async_fire("phoenix_mcp_approval_resolved", {"approval_id": name})
+        await task
+
+    assert [p.get("follows") for n, p in events if n == "approval_required"] == follows
+
+
+@pytest.mark.asyncio
 async def test_run_agent_turn_retries_transient_connection_error(hass):
     # A retryable connection error before any content is retried silently, and the
     # retry's success flows through (the user never sees the transient blip).

@@ -1645,7 +1645,9 @@ describe("AgentCliWindow streaming", () => {
     fireEvent.change(textarea, { target: { value: "add the card" } });
     fireEvent.keyDown(textarea, { key: "Enter" });
 
-    await waitFor(() => expect(screen.getByText(/Rejected/)).toBeInTheDocument());
+    // The operator's own words ask for a modification, so the card reads as one.
+    await waitFor(() => expect(document.querySelector(".agentcli-approval-status")?.textContent).toContain("Modification requested"));
+    expect(screen.queryByText(/Rejected/)).toBeNull();
     expect(screen.getByText(/wrong sensor, use the outdoor one/)).toBeInTheDocument();
     // The same label also reaches the live region (the announcement resolves the
     // status through the catalog), so scope this to the card.
@@ -2455,6 +2457,131 @@ describe("AgentCliWindow streaming", () => {
     await waitFor(() => expect(screen.getByText("Reject")).toBeInTheDocument());
     fireEvent.click(screen.getByText("Reject"));
     await waitFor(() => expect(rejectApproval).toHaveBeenCalledWith("ap10", {}));
+  });
+
+  describe("modifying or rejecting a request the turn waits on", () => {
+    const MODIFY = "Optional: tell the agent what you want to modify";
+    const start = async (approvals: string[]) => {
+      // The turn stays open while its requests wait, as the server's stream does.
+      agentCliChat.mockImplementation((_body, onEvent: (n: string, p: unknown) => void, signal: AbortSignal) => {
+        for (const id of approvals) {
+          onEvent("approval_required", { approval_id: id, tool_name: "add_dashboard_card", review_url: "/x" });
+        }
+        return new Promise((_res, rej) => {
+          signal.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")));
+        });
+      });
+      render(
+        <AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000}
+                        initialAccessKeyId="t1" onClose={() => {}} />,
+      );
+      await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+      const textarea = screen.getByPlaceholderText(/Message Agent Chat/i) as HTMLTextAreaElement;
+      fireEvent.change(textarea, { target: { value: "add a card" } });
+      fireEvent.keyDown(textarea, { key: "Enter" });
+      await waitFor(() => expect(screen.getAllByRole("button", { name: "Modify / Reject" })).toHaveLength(approvals.length));
+      return textarea;
+    };
+    const button = (name: string) => screen.getByRole("button", { name });
+    const absent = (name: string) => expect(screen.queryByRole("button", { name })).toBeNull();
+
+    it("asks first, then rejects with Confirm when nothing is typed", async () => {
+      rejectApproval.mockResolvedValue({});
+      const textarea = await start(["ap20"]);
+      expect(textarea.placeholder).toBe(MODIFY);
+      fireEvent.click(button("Modify / Reject"));
+      expect(rejectApproval).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(textarea);
+      absent("Approve");
+      expect(button("Stop")).toBeInTheDocument();
+      fireEvent.click(button("Confirm"));
+      await waitFor(() => expect(rejectApproval).toHaveBeenCalledWith("ap20", {}));
+    });
+
+    it("Cancel and Escape bring Approve back without deciding, keeping the text", async () => {
+      const textarea = await start(["ap24"]);
+      fireEvent.click(button("Modify / Reject"));
+      fireEvent.click(button("Cancel"));
+      expect(button("Approve")).toBeInTheDocument();
+      fireEvent.click(button("Modify / Reject"));
+      fireEvent.keyDown(textarea, { key: "Escape" });
+      expect(button("Modify / Reject")).toBeInTheDocument();
+      expect(rejectApproval).not.toHaveBeenCalled();
+    });
+
+    it("turns both buttons into Modify once text is typed, and Enter sends it", async () => {
+      rejectApproval.mockResolvedValue({});
+      const textarea = await start(["ap25"]);
+      fireEvent.change(textarea, { target: { value: "make it a tile card" } });
+      expect(screen.getAllByRole("button", { name: "Modify" })).toHaveLength(2);
+      absent("Stop");
+      fireEvent.keyDown(textarea, { key: "Enter" });
+      await waitFor(() => expect(rejectApproval).toHaveBeenCalledWith("ap25", { reason: "make it a tile card" }));
+      await waitFor(() => expect(textarea.value).toBe(""));
+    });
+
+    it("keeps Cancel where it was once chosen, whatever is typed", async () => {
+      const textarea = await start(["ap27"]);
+      fireEvent.click(button("Modify / Reject"));
+      fireEvent.change(textarea, { target: { value: "another view" } });
+      expect(button("Cancel")).toBeInTheDocument();
+      absent("Approve");
+    });
+
+    it("keeps the typed text when the request cannot be decided", async () => {
+      rejectApproval.mockRejectedValue(new Error("Busy."));
+      const textarea = await start(["ap21"]);
+      fireEvent.change(textarea, { target: { value: "use the Kitchen view" } });
+      fireEvent.click(screen.getAllByRole("button", { name: "Modify" })[0]);
+      await waitFor(() => expect(screen.getByText("Busy.")).toBeInTheDocument());
+      expect(textarea.value).toBe("use the Kitchen view");
+    });
+
+    it("with several waiting, applies the text only to the request chosen", async () => {
+      rejectApproval.mockResolvedValue({});
+      const textarea = await start(["ap22", "ap23"]);
+      fireEvent.change(textarea, { target: { value: "change this one" } });
+      expect(button("Stop")).toBeInTheDocument();
+      absent("Modify");
+      fireEvent.click(screen.getAllByRole("button", { name: "Modify / Reject" })[1]);
+      fireEvent.click(screen.getAllByRole("button", { name: "Modify" })[0]);
+      await waitFor(() => expect(rejectApproval).toHaveBeenCalledWith("ap23", { reason: "change this one" }));
+      expect(rejectApproval).toHaveBeenCalledTimes(1);
+    });
+
+    it("tells Approvals which request answers a modified one", async () => {
+      const heard: unknown[] = [];
+      const listen = (event: Event) => heard.push((event as CustomEvent).detail);
+      window.addEventListener("phx-agentchat-follow-up", listen);
+      agentCliChat.mockImplementation(async (_body, onEvent: (n: string, p: unknown) => void) => {
+        onEvent("approval_required", { approval_id: "ap30", tool_name: "add_dashboard_card", review_url: "/x" });
+        onEvent("approval_resolved", { approval_id: "ap30", status: "rejected", reason: "use entities" });
+        onEvent("approval_required", { approval_id: "ap31", tool_name: "add_dashboard_card", review_url: "/x", follows: "ap30" });
+        onEvent("done", { stop_reason: "end_turn" });
+      });
+      render(
+        <AgentCliWindow accessKeys={ACCESS_KEYS} instances={INSTANCES} memoryChars={960000}
+                        initialAccessKeyId="t1" onClose={() => {}} />,
+      );
+      await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+      const textarea = screen.getByPlaceholderText(/Message Agent Chat/i);
+      fireEvent.change(textarea, { target: { value: "add a card" } });
+      fireEvent.keyDown(textarea, { key: "Enter" });
+      await waitFor(() => expect(heard).toEqual([{ previousId: "ap30", approvalId: "ap31" }]));
+      window.removeEventListener("phx-agentchat-follow-up", listen);
+    });
+
+    it("moves a reason drafted in Review into the message box, where it can be seen", async () => {
+      rejectApproval.mockResolvedValue({});
+      setReasonDraft("ap26", "put it on the Kitchen view");
+      const textarea = await start(["ap26"]);
+      fireEvent.click(button("Modify / Reject"));
+      expect(textarea.value).toBe("put it on the Kitchen view");
+      fireEvent.change(textarea, { target: { value: "" } });
+      fireEvent.click(button("Confirm"));
+      // Erased means erased: the draft is not sent behind the operator's back.
+      await waitFor(() => expect(rejectApproval).toHaveBeenCalledWith("ap26", {}));
+    });
   });
 
   it("shows an empty-state prompt when no provider is configured", async () => {

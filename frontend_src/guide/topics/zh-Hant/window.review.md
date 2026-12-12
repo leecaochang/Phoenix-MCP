@@ -7,7 +7,7 @@
 
 標題上方顯示提出請求的存取金鑰。標題下方的方塊顯示請求的狀態；對於待處理請求，還顯示過期前的剩餘時間以及核准後會發生什麼。請求處理後，方塊中說明請求的結果。
 
-已過期的請求無法核准，因此只提供 **{{label:approvals.reject}}**，它會把請求以已過期狀態關閉。
+已過期的請求無法核准，因此只提供 **{{label:approvals.rejectExpired}}**，它會把請求以已過期狀態關閉。Phoenix 也會在五分鐘內自行關閉該請求。
 
 ## {{label:approvals.approve}} {#approve}
 
@@ -27,9 +27,14 @@
 
 ## {{label:approvals.reject}} {#reject}
 
-拒絕請求。會在{{label:approvals.approve}}和{{label:approvals.reject}}按鈕的位置開啟一個用於填寫選填原因的方塊。智慧體會收到該原因，並可以據此調整下一次提議。按 Enter 或選擇 **{{label:approvals.confirmReject}}** 拒絕，或選擇 **{{label:common.cancel}}** 退出。
+請智慧體修改請求，或拒絕它。{{label:approvals.approve}}和{{label:approvals.reject}}按鈕的位置會開啟一個訊息框。
 
-如果您在 {{label:agentchat.title}} 中為此請求選擇 **{{label:agentchat.reject}}**，Phoenix 會傳送您在這裡輸入的原因。
+- 要修改時，輸入您想改什麼，然後選擇 **{{label:approvals.modify}}**。智慧體會讀取您的訊息並重新提議。您要求修改的請求隨後顯示為 {{label:approvals.statusModification}}。
+- 要拒絕時，讓方塊保持空白，然後選擇 **{{label:approvals.confirmReject}}**。Phoenix 會讓智慧體詢問您如何繼續。
+
+無論修改還是拒絕，請求都不會執行。在方塊中按 Enter 與選擇 **{{label:approvals.modify}}** 或 **{{label:approvals.confirmReject}}** 效果相同。要退出，請選擇 **{{label:common.cancel}}**。對於已過期的請求，按鈕為 **{{label:approvals.rejectExpired}}**，會立即關閉該請求。
+
+如果智慧體在同一則{{label:agentchat.title}}回覆中重新提議，此視窗會顯示新請求。為此需要開啟著{{label:shell.tabApprovals}}，並將{{label:approvals.show}}設為{{label:approvals.tabPending}}或{{label:approvals.scopeAll}}。如果您先選取了其他請求，此視窗會停留在該請求上。
 
 ## 健康檢查計畫 {#health-plan}
 

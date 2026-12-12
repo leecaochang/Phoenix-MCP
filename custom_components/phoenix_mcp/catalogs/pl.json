@@ -964,7 +964,7 @@
         "health_grant_ending": "Dostęp do przeglądu stanu właśnie się kończył"
       },
       "reasonExecutionFailedDetail": "Wykonanie nie powiodło się: {detail}",
-      "reject": "Odrzuć",
+      "reject": "Zmień / Odrzuć",
       "rejectFailed": "Odrzucenie nie powiodło się.",
       "resolvedCancelled": "Anulowane",
       "resolvedReason": "Powód",
@@ -987,7 +987,7 @@
       "colRequest": "Żądanie",
       "colRequested": "Zgłoszono",
       "colAccessKey": "Klucz dostępu",
-      "confirmReject": "Potwierdź odrzucenie",
+      "confirmReject": "Potwierdź",
       "selectMultiple": "Wybierz wiele",
       "show": "Pokaż",
       "scopeAll": "Wszystkie żądania",
@@ -1012,7 +1012,7 @@
       },
       "scopeAllHelp": "Żądania oczekujące oraz rozstrzygnięte żądania, które Phoenix nadal przechowuje.",
       "scopeApprovedHelp": "Zatwierdzone przez Ciebie żądania.",
-      "scopeRejectedHelp": "Odrzucone przez Ciebie żądania.",
+      "scopeRejectedHelp": "Żądania odrzucone lub odesłane do zmiany.",
       "scopeFailedHelp": "Odmowa przy ostatnim sprawdzeniu albo akcja zwróciła błąd.",
       "scopeExpiredHelp": "Żądania, których nikt nie rozstrzygnął w ciągu godziny.",
       "scopeCancelledHelp": "Żądania zamknięte bez decyzji, na przykład po unieważnieniu klucza dostępu.",
@@ -1041,7 +1041,11 @@
       "rulesAllowed": "Dozwolone",
       "rulesConfirm": "Wymaga zatwierdzenia",
       "rulesFold": "Bariery ochronne",
-      "rulesBlocked": "Odrzucone"
+      "rulesBlocked": "Odrzucone",
+      "modify": "Zmień",
+      "rejectExpired": "Odrzuć",
+      "statusModification": "Zażądano zmiany",
+      "resolvedModification": "Zmiana"
     },
     "agentchat": {
       "accessKey": "Klucz dostępu",
@@ -1260,7 +1264,11 @@
         "many": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę i anulowało {count} poprawek, na które czekała wcześniejsza rozmowa.",
         "one": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę i anulowało {count} poprawkę, na którą czekała wcześniejsza rozmowa.",
         "other": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę i anulowało {count} poprawki, na które czekała wcześniejsza rozmowa."
-      }
+      },
+      "modifyReject": "Zmień / Odrzuć",
+      "modifyHelp": "Wyślij wiadomość jako prośbę o zmianę. Oczekujące żądanie nie zostanie wykonane.",
+      "modify": "Zmień",
+      "requestingModification": "Wysyłanie prośby o zmianę…"
     },
     "adminError": {
       "activeAccessKeyRequired": "Wybrany klucz dostępu jest unieważniony lub wygasł. Wybierz inny klucz dostępu.",
@@ -2301,8 +2309,8 @@
       "infoAlsoAvailable": "Dostępne również:"
     },
     "approvalSummary": {
-      "action.optionalReason": "Opcjonalny powód",
-      "action.reasonPlaceholder": "Opcjonalnie: wyjaśnij, dlaczego zostało odrzucone",
+      "action.optionalReason": "Co zmienić",
+      "action.reasonPlaceholder": "Opcjonalnie: powiedz agentowi, co chcesz zmienić",
       "blueprint.create.body": "Spowoduje to zastosowanie proponowanej zmiany konfiguracji.",
       "blueprint.create.title": "Utwórz schemat „{rel}” ({domain})",
       "blueprint.delete.body": "Spowoduje to usunięcie schematu {domain} {rel}. Zwykle można go przywrócić w Zmianach.",
@@ -2735,7 +2743,8 @@
       "hass_turn.on.rules.body": "Spowoduje to sterowanie wybranym urządzeniem fizycznym lub wybranymi urządzeniami fizycznymi.",
       "hass_turn.on.rules.title": "Sterowanie urządzeniami fizycznymi: włącz {names} (wymaga zatwierdzenia z powodu bariery ochronnej)",
       "rules_service.body": "Spowoduje to wykonanie proponowanej akcji Home Assistant.",
-      "rules_service.title": "{domain}.{service}: zatwierdzenie wymagane przez barierę ochronną"
+      "rules_service.title": "{domain}.{service}: zatwierdzenie wymagane przez barierę ochronną",
+      "history.modification.body": "Poproszono o zmianę, więc żądanie nie zostało wykonane. Zmiana: {reason}"
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -2914,7 +2923,8 @@
         "partial": "Mieszane wyniki",
         "rejected": "Odrzucono",
         "expired": "Wygasło",
-        "approved": "Zatwierdzono"
+        "approved": "Zatwierdzono",
+        "modification_requested": "Zażądano zmiany"
       },
       "responseStatus": {
         "produced": "Odpowiedź wygenerowana",
@@ -3351,10 +3361,10 @@
       "approvalsSearch": "Znajdź żądania pasujące do wpisanego tekstu.",
       "approvalsRow": "Pokaż to żądanie w Przeglądzie i Szczegółach żądania.",
       "approve": "Wykonaj to żądanie teraz, dokładnie tak, jak pokazano.",
-      "reject": "Odrzuć to żądanie, aby nigdy nie zostało wykonane. Możesz najpierw dodać powód dla agenta.",
-      "rejectReason": "Opcjonalnie: wyjaśnij agentowi powód, aby jego kolejna propozycja mogła być inna.",
+      "reject": "Poproś agenta o zmianę tego żądania lub je odrzuć. W żadnym z tych przypadków nie zostanie wykonane.",
+      "rejectReason": "Opcjonalnie: powiedz agentowi, co zmienić. Zostaw puste, aby odrzucić.",
       "confirmReject": "Odrzuć to żądanie teraz. Potem nie można go już zatwierdzić.",
-      "cancelReject": "Zamknij pole powodu bez odrzucania. Żądanie nadal oczekuje, a powód zostaje zachowany jako szkic.",
+      "cancelReject": "Zamknij pole wiadomości bez decyzji i zachowaj wpisany tekst jako szkic.",
       "requestSection": "Złóż lub rozwiń szczegóły żądania.",
       "argumentsSection": "Złóż lub rozwiń argumenty wysłane przez agenta, z ukrytymi wartościami wyglądającymi na sekrety.",
       "resultSection": "Złóż lub rozwiń to, co zwróciło żądanie.",
@@ -3384,12 +3394,12 @@
       "conversationRow": "Przeczytaj tę rozmowę w Szczegółach dziennika, tura po turze.",
       "copyText": "Skopiuj ten tekst do schowka.",
       "fullText": "Rozwiń cały zapisany tekst.",
-      "rawData": "Rozwiń zapisane dane, aby sprawdzić, co agent wysłał lub otrzymał.",
+      "rawData": "Rozwiń dane, które Phoenix zapisał dla tej części rozmowy.",
       "operatorCopy": "Pokaż wynik narzędzia z wartościami ukrytymi przed agentem.",
       "agentCopy": "Pokaż wynik narzędzia w postaci, w jakiej otrzymał go agent, z zastąpionymi ukrytymi wartościami.",
       "previewAllDetails": "Pokaż wszystkie szczegóły tego żądania jako YAML.",
       "changeEvidence": "Rozwiń zapisany stan przed i po tej zmianie.",
-      "toolResult": "Rozwiń to, co narzędzie zwróciło agentowi, w tym ewentualny błąd.",
+      "toolResult": "Rozwiń to, co zwróciło narzędzie, razem z ewentualnym błędem.",
       "technicalDetails": "Rozwiń szczegóły techniczne tej tury do rozwiązywania problemów.",
       "textChecked": "Rozwiń tekst, który Phoenix sprawdził, wybierając sposób obsługi tego żądania.",
       "retryEntry": "Wczytaj ten wpis ponownie.",
@@ -3531,7 +3541,9 @@
       "ruleSelectByValue": "Wybierz, którą grupę barier ochronnych pokazać.",
       "ruleListRow": "Znajdź ten element w oknie Bariery ochronne.",
       "rulesVerdict": "Pokaż, dlaczego bariery ochronne podjęły taką decyzję w sprawie tego żądania.",
-      "wsGuardrails": "Ustaw bariery ochronne, których przestrzega każdy agent, niezależnie od tego, na co pozwala jego klucz dostępu."
+      "wsGuardrails": "Ustaw bariery ochronne, których przestrzega każdy agent, niezależnie od tego, na co pozwala jego klucz dostępu.",
+      "rejectExpired": "Zamknij to przeterminowane żądanie. Nie można go już wykonać.",
+      "modify": "Poproś agenta o zmianę opisaną w wiadomości. To żądanie nie zostanie wykonane."
     },
     "guide": {
       "title": "Przewodnik",

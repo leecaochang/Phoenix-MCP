@@ -887,7 +887,7 @@
 }
 .phx-table-expander:hover { background: var(--phx-hover); color: var(--phx-text); }
 .phx-table td.phx-td-indent { padding-inline-start: 26px; }
-.approval-status-pending { color: var(--phx-warning); }
+:is(.approval-status-pending, .approval-status-modification) { color: var(--phx-warning); }
 .approval-status-approved { color: var(--phx-success); }
 :is(.approval-status-rejected, .approval-status-failed) { color: var(--phx-error); }
 :is(.approval-status-expired, .approval-status-cancelled, .approval-status-processing) { color: var(--phx-text-2); }
@@ -3017,6 +3017,8 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .agentcli-attachments + .agentcli-input { border-top: none; }
 /* Attach, Send and Stop sit at the bottom of the row, square, beside the message box. */
 .agentcli-input > button { display: inline-flex; align-items: center; justify-content: center; width: 36px; min-height: 36px; padding: 0; }
+/* Modify takes Stop's place while a request waits and text is typed; it is a word, so it is as wide as that. */
+.agentcli-input > .agentcli-modify-btn { width: auto; padding: 0 12px; }
 .agentcli-cancel-btn { background: var(--phx-surface); border-color: var(--phx-error); color: var(--phx-error); }
 /* Attach is a small icon button, like Copy, centred on the Send button's line; it sits a little
    into the row's edge so the message box takes the room it gave up. */
@@ -3298,6 +3300,7 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
   flex-wrap: wrap;
 }
 .conversation-secondary, .conversation-event time { color: var(--phx-text-2); font-size: 13px; }
+.conversation-result-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
 .phx-detail .conversation-event time { font-size: 14px; }
 .conversation-toolbar input[type="search"] { min-width: 180px; }
 .conversation-toolbar > .phx-filter-input { min-width: 180px; }

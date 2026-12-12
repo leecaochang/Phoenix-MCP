@@ -78,9 +78,11 @@ Work done inside a turn, such as an approved action carried out later, joins tha
 
 A conversation holds each tool call and its result, changes with their state before and after, approvals, errors, and the route a request took. Entries from {{label:shell.agentChat}}, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, and {{label:conversations.source.health}} also name the AI provider and model.
 
-A tool result is recorded as the AI received it. If the access key behind the call can't read an entity, the result shows `<redacted-entity>` in its place. An approval is recorded as {{label:shell.tabApprovals}} shows it, with every entity named. With [{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids) off, Phoenix doesn't record conversation content.
+A tool result is normally recorded as the AI received it. If the access key behind the call can't read an entity, the result shows `<redacted-entity>` in its place. An approval is recorded as {{label:shell.tabApprovals}} shows it, with every entity named. With [{{label:settings.logEntityIdsLabel}}](guide:window.settingsLogs#log-entity-ids) off, Phoenix doesn't record conversation content.
 
-Some tools hide values from the AI. Examples are passwords in YAML configuration, secrets in log lines, file paths in a crash log, and the webhook ID of an automation run. When a tool hides a value, the entry keeps both versions. **{{label:conversations.details}}** shows the result as the tool read it. **{{label:conversations.agentCopy}}** shows what the AI received.
+Some tools hide values from the AI. Examples are passwords in YAML configuration, secrets in log lines, file paths in a crash log, and the webhook ID of an automation run.
+
+When a tool hides a value, the entry keeps two versions of the result. **{{label:conversations.toolResult}}** shows the result before the tool hid anything. Under it, **{{label:conversations.agentCopy}}** shows what the AI received.
 
 Only administrators can open this log. It keeps passwords and alarm or lock codes as written. Before saving, Phoenix hides what signs someone in, such as Phoenix access keys, access tokens, sign-in headers, API keys for AI providers, and private keys. With [{{label:settings.logClientIpLabel}}](guide:window.settingsLogs#log-client-ip) off, it also hides IP addresses.
 

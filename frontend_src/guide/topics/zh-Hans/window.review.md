@@ -7,7 +7,7 @@
 
 标题上方显示提出请求的访问密钥。标题下方的框显示请求的状态；对于待处理请求，还显示过期前的剩余时间以及批准后会发生什么。请求处理后，框中说明请求的结果。
 
-已过期的请求无法批准，因此只提供 **{{label:approvals.reject}}**，它会把请求以已过期状态关闭。
+已过期的请求无法批准，因此只提供 **{{label:approvals.rejectExpired}}**，它会把请求以已过期状态关闭。Phoenix 也会在五分钟内自行关闭该请求。
 
 ## {{label:approvals.approve}} {#approve}
 
@@ -27,9 +27,14 @@
 
 ## {{label:approvals.reject}} {#reject}
 
-拒绝请求。**{{label:approvals.reject}}** 会在{{label:approvals.approve}}和{{label:approvals.reject}}按钮的位置打开一个用于填写可选原因的框。智能体会收到该原因，并可以据此调整下一次提议。按 Enter 或选择 **{{label:approvals.confirmReject}}** 拒绝，或选择 **{{label:common.cancel}}** 退出。
+请智能体修改请求，或拒绝它。{{label:approvals.approve}}和{{label:approvals.reject}}按钮的位置会打开一个消息框。
 
-如果您在 {{label:agentchat.title}} 中为此请求选择 **{{label:agentchat.reject}}**，Phoenix 会发送您在这里输入的原因。
+- 要修改时，输入您想改什么，然后选择 **{{label:approvals.modify}}**。智能体会读取您的消息并重新提议。您要求修改的请求随后显示为 {{label:approvals.statusModification}}。
+- 要拒绝时，让框保持为空，然后选择 **{{label:approvals.confirmReject}}**。Phoenix 会让智能体询问您如何继续。
+
+无论修改还是拒绝，请求都不会执行。在框中按 Enter 与选择 **{{label:approvals.modify}}** 或 **{{label:approvals.confirmReject}}** 效果相同。要退出，请选择 **{{label:common.cancel}}**。对于已过期的请求，按钮为 **{{label:approvals.rejectExpired}}**，会立即关闭该请求。
+
+如果智能体在同一条{{label:agentchat.title}}回复中重新提议，此窗口会显示新请求。为此需要打开着{{label:shell.tabApprovals}}，并将{{label:approvals.show}}设为{{label:approvals.tabPending}}或{{label:approvals.scopeAll}}。如果您先选择了其他请求，此窗口会停留在该请求上。
 
 ## 健康检查计划 {#health-plan}
 

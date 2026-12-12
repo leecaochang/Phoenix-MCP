@@ -42,7 +42,7 @@ from .conversation_log import record_rejected_tool
 from .data import PhoenixData
 from .durable_storage import DurableStorageError
 from .catalog_text import voice_text
-from .helpers import log_internal_failure
+from .helpers import asks_for_modification, log_internal_failure
 from .home_companion import (
     internal_turn, preflight_control_calls, incomplete_proposal, invalid_read_report,
     append_fitting_results, check_turn_context, ambiguous_control, count_source, is_companion,
@@ -1538,6 +1538,8 @@ class _ToolBatchResult:
     # A call's outcome could not be established; the turn must end with a
     # recovery barrier instead of another model round.
     outcome_unknown: bool = False
+    # The approval the operator asked to modify that the next request answers.
+    follows: str | None = None
 
 
 # The answers a round records when one call's outcome is unknown. The turn ends
@@ -1563,8 +1565,10 @@ async def _run_tool_batch(
     base_url: str,
     emit: Callable[[str, dict], Awaitable[None]],
     cancel: asyncio.Event,
+    follows: str | None = None,
 ) -> _ToolBatchResult:
     """Dispatch one round's tool calls, honoring cancel and mid-turn authority loss.
+    ``follows`` names an approval the model was told to modify; the first request queued here names it.
     Every tool_use id gets a result, even a synthetic error, as Anthropic requires each one
     answered. An unknown outcome stops dispatch but not the answers, and an exception after a
     write ran is one. The key is re-resolved per call, so authority loss is honored before
@@ -1581,6 +1585,14 @@ async def _run_tool_batch(
     outcome_unknown = False
     # The approved executor's own error, when that is what made the outcome unknown.
     unknown_reason: str | None = None
+    # A modification asked for in this batch: the model has not read it yet, so only a later round follows it.
+    modified: str | None = None
+
+    def following() -> dict:
+        """The field naming what a queued request follows, given to the first one only."""
+        nonlocal follows
+        previous, follows = follows, None
+        return {"follows": previous} if previous else {}
 
     async def admit(tc: dict) -> dict | _AdmittedCall:
         """The call's checks before dispatch: its refusal row, or the call cleared to run."""
@@ -1630,7 +1642,7 @@ async def _run_tool_batch(
     async def settle(call: _AdmittedCall) -> bool:
         """Dispatch the call, or take its finished read, and answer it; True stops the batch."""
         nonlocal human_resolved, stop_turn, authority_lost, write_started, write_ran
-        nonlocal outcome_unknown, unknown_reason
+        nonlocal outcome_unknown, unknown_reason, modified
         tc, name, args, dispatch_request_id = call.tc, call.name, call.args, call.request_id
         write_started = write_started or not call_is_read_only(name, args)
         if call.task is not None and call.task.cancelled():
@@ -1676,7 +1688,7 @@ async def _run_tool_batch(
             await emit("approval_required", {
                 "approval_id": pending["approval_id"], "tool_name": name,
                 "review_url": pending.get("review_url"), "expires_at": pending.get("expires_at"),
-                "diff": pending["record"].diff, "plan_id": pending["record"].plan_id,
+                "diff": pending["record"].diff, "plan_id": pending["record"].plan_id, **following(),
             })
             summary = "Queued with the Health plan for the administrator's review; not applied yet."
             await emit("tool_result", {"id": tc.get("id"), "name": name, "is_error": False, "summary": summary})
@@ -1693,6 +1705,7 @@ async def _run_tool_batch(
                     "review_url": pending.get("review_url"),
                     "expires_at": pending.get("expires_at"),
                     "diff": record.diff,
+                    **following(),
                 })
                 result = await _await_agent_approval(
                     hass, data, pending["approval_id"], cancel, AGENT_CHAT_APPROVAL_WAIT_SECONDS,
@@ -1718,6 +1731,8 @@ async def _run_tool_batch(
                 **({"reason_kind": "execution"} if failure else {}),
             })
             refused = refused_before_write(resolved_record)
+            if asks_for_modification(status, getattr(resolved_record, "closure_reason", None)):
+                modified = pending["approval_id"]
             if status in (STATUS_FAILED, "execution_failed") and not refused:
                 # The executor may have applied part of the approved action.
                 # Do not let the next model round turn its error into a replay.
@@ -1806,6 +1821,7 @@ async def _run_tool_batch(
         results=results, human_resolved=human_resolved,
         stop_turn=stop_turn, authority_lost=authority_lost,
         write_started=write_started, outcome_unknown=outcome_unknown,
+        follows=modified or follows,
     )
 
 
