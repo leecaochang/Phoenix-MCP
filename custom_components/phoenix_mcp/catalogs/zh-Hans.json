@@ -1021,7 +1021,8 @@
       "hass_stop_moving.rules": "停止卷帘运行（含护栏审批）",
       "hass_turn.off.rules": "物理设备控制：关闭 {names}（含护栏审批）",
       "hass_turn.on.rules": "物理设备控制：打开 {names}（含护栏审批）",
-      "rules_service": "{domain}.{service} 的护栏审批"
+      "rules_service": "{domain}.{service} 的护栏审批",
+      "health_repair.resource_remove": "移除仪表盘资源 {url}"
     },
     "approvals": {
       "approve": "批准",
@@ -2609,7 +2610,9 @@
       "hass_turn.on.rules.title": "物理设备控制：打开 {names}（含护栏审批）",
       "rules_service.body": "这将运行建议的 Home Assistant 动作。",
       "rules_service.title": "{domain}.{service} 的护栏审批",
-      "history.modification.body": "已要求修改，因此请求未执行。修改内容：{reason}"
+      "history.modification.body": "已要求修改，因此请求未执行。修改内容：{reason}",
+      "health_repair.resource_remove.title": "移除仪表盘资源 {url}",
+      "health_repair.resource_remove.body": "这将移除该仪表盘资源，仪表盘将不再尝试加载其文件。在 configuration.yaml 中设置的资源会一直保持加载，直到 Home Assistant 重启。"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3398,7 +3401,8 @@
       "healthAddPattern": "将您输入的模式添加到 Health 扫描要跳过的模式中。",
       "healthRemovePattern": "移除此模式，让 Health 扫描重新检查与其匹配的实体。",
       "healthExportCsv": "将此窗口中列出的发现保存为 CSV 文件。",
-      "healthExportReport": "将此窗口中列出的发现保存为替换了名称、区域和实体 ID 的 Markdown 报告。"
+      "healthExportReport": "将此窗口中列出的发现保存为替换了名称、区域和实体 ID 的 Markdown 报告。",
+      "healthRemoveResource": "将一项审批加入队列，移除此仪表盘资源。"
     },
     "guide": {
       "title": "指南",
@@ -4609,7 +4613,9 @@
       "problemLabelUnused": "没有任何内容带有此标签",
       "whyAreaUnused": "空区域仍会出现在区域列表和语音请求中，但不起任何作用。请将其移除，或把设备移入其中。",
       "whyFloorUnused": "楼层用于归组区域。没有区域时，它只会在楼层列表中多出一个空选项。请将其移除，或为它添加区域。",
-      "whyLabelUnused": "没有任何实体、设备或区域带有此标签，也没有 YAML 文件提到它。如果不再需要，请将其移除。"
+      "whyLabelUnused": "没有任何实体、设备或区域带有此标签，也没有 YAML 文件提到它。如果不再需要，请将其移除。",
+      "removeResource": "移除资源",
+      "removeResourceExplain": "仪表盘将不再尝试加载此资源。此修复只会在您批准后运行。"
     },
     "rules": {
       "levelArea": "区域",

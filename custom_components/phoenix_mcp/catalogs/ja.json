@@ -1761,7 +1761,8 @@
       "hass_stop_moving.rules": "カバーの動作を停止（ガードレールの承認を含む）",
       "hass_turn.off.rules": "物理デバイスの操作: {names} をオフ（ガードレールの承認を含む）",
       "hass_turn.on.rules": "物理デバイスの操作: {names} をオン（ガードレールの承認を含む）",
-      "rules_service": "{domain}.{service} のガードレールの承認"
+      "rules_service": "{domain}.{service} のガードレールの承認",
+      "health_repair.resource_remove": "ダッシュボードリソース {url} を削除"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2609,7 +2610,9 @@
       "hass_turn.on.rules.title": "物理デバイスの操作: {names} をオン（ガードレールの承認を含む）",
       "rules_service.body": "提案された Home Assistant のアクションを実行します。",
       "rules_service.title": "{domain}.{service} のガードレールの承認",
-      "history.modification.body": "変更が依頼されたため、リクエストは実行されませんでした。変更内容: {reason}"
+      "history.modification.body": "変更が依頼されたため、リクエストは実行されませんでした。変更内容: {reason}",
+      "health_repair.resource_remove.title": "ダッシュボードリソース {url} を削除",
+      "health_repair.resource_remove.body": "ダッシュボードリソースを削除し、ダッシュボードがそのファイルを読み込もうとしなくなります。configuration.yaml で設定したリソースは、Home Assistant が再起動するまで読み込まれたままです。"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3398,7 +3401,8 @@
       "healthAddPattern": "入力したパターンを、Health のスキャンで対象外にするパターンに追加します。",
       "healthRemovePattern": "このパターンを削除し、Health のスキャンで一致するエンティティを再びチェックします。",
       "healthExportCsv": "このウィンドウに表示されている検出結果を CSV ファイルとして保存します。",
-      "healthExportReport": "このウィンドウに表示されている検出結果を、名前、エリア、エンティティ ID を置き換えた Markdown レポートとして保存します。"
+      "healthExportReport": "このウィンドウに表示されている検出結果を、名前、エリア、エンティティ ID を置き換えた Markdown レポートとして保存します。",
+      "healthRemoveResource": "このダッシュボードリソースを削除する承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -4609,7 +4613,9 @@
       "problemLabelUnused": "このラベルが付いたものはありません",
       "whyAreaUnused": "空のエリアもエリア一覧や音声リクエストに表示されますが、何もしません。削除するか、デバイスをそのエリアに移してください。",
       "whyFloorUnused": "フロアはエリアをまとめるものです。エリアがなければ、フロア一覧に空の選択肢が増えるだけです。削除するか、エリアを割り当ててください。",
-      "whyLabelUnused": "このラベルが付いたエンティティ、デバイス、エリアはなく、どの YAML ファイルも名前を挙げていません。不要なら削除してください。"
+      "whyLabelUnused": "このラベルが付いたエンティティ、デバイス、エリアはなく、どの YAML ファイルも名前を挙げていません。不要なら削除してください。",
+      "removeResource": "リソースを削除",
+      "removeResourceExplain": "ダッシュボードがこのリソースを読み込もうとしなくなります。この修正は、あなたが承認した後にだけ実行されます。"
     },
     "rules": {
       "levelArea": "エリア",

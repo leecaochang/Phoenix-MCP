@@ -855,7 +855,8 @@
       "hass_stop_moving.rules": "Zatrzymaj poruszającą się roletę (wymaga zatwierdzenia z powodu bariery ochronnej)",
       "hass_turn.off.rules": "Sterowanie urządzeniami fizycznymi: wyłącz {names} (wymaga zatwierdzenia z powodu bariery ochronnej)",
       "hass_turn.on.rules": "Sterowanie urządzeniami fizycznymi: włącz {names} (wymaga zatwierdzenia z powodu bariery ochronnej)",
-      "rules_service": "{domain}.{service}: zatwierdzenie wymagane przez barierę ochronną"
+      "rules_service": "{domain}.{service}: zatwierdzenie wymagane przez barierę ochronną",
+      "health_repair.resource_remove": "Usuń zasób panelu {url}"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2744,7 +2745,9 @@
       "hass_turn.on.rules.title": "Sterowanie urządzeniami fizycznymi: włącz {names} (wymaga zatwierdzenia z powodu bariery ochronnej)",
       "rules_service.body": "Spowoduje to wykonanie proponowanej akcji Home Assistant.",
       "rules_service.title": "{domain}.{service}: zatwierdzenie wymagane przez barierę ochronną",
-      "history.modification.body": "Poproszono o zmianę, więc żądanie nie zostało wykonane. Zmiana: {reason}"
+      "history.modification.body": "Poproszono o zmianę, więc żądanie nie zostało wykonane. Zmiana: {reason}",
+      "health_repair.resource_remove.title": "Usuń zasób panelu {url}",
+      "health_repair.resource_remove.body": "Spowoduje to usunięcie zasobu panelu, więc panele przestaną próbować wczytać jego plik. Zasób ustawiony w configuration.yaml pozostaje wczytany do ponownego uruchomienia Home Assistant."
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3549,7 +3552,8 @@
       "healthAddPattern": "Dodaj wpisany wzorzec do wzorców pomijanych przez skany Health.",
       "healthRemovePattern": "Usuń ten wzorzec, aby skany Health znów sprawdzały pasujące encje.",
       "healthExportCsv": "Zapisz ustalenia wymienione w tym oknie jako plik CSV.",
-      "healthExportReport": "Zapisz ustalenia wymienione w tym oknie jako raport Markdown z zastąpionymi nazwami, obszarami i ID encji."
+      "healthExportReport": "Zapisz ustalenia wymienione w tym oknie jako raport Markdown z zastąpionymi nazwami, obszarami i ID encji.",
+      "healthRemoveResource": "Dodaj do kolejki zatwierdzenie, które usuwa ten zasób panelu."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4808,7 +4812,9 @@
       "problemLabelUnused": "Nic nie ma tej etykiety",
       "whyAreaUnused": "Pusty obszar nadal pojawia się na listach obszarów i w poleceniach głosowych, gdzie nic nie robi. Usuń go albo przenieś do niego urządzenia.",
       "whyFloorUnused": "Piętro grupuje obszary. Bez nich dodaje tylko pusty wybór do list pięter. Usuń je albo przypisz do niego obszary.",
-      "whyLabelUnused": "Żadna encja, urządzenie ani obszar nie ma tej etykiety i żaden plik YAML jej nie wymienia. Usuń ją, jeśli już jej nie potrzebujesz."
+      "whyLabelUnused": "Żadna encja, urządzenie ani obszar nie ma tej etykiety i żaden plik YAML jej nie wymienia. Usuń ją, jeśli już jej nie potrzebujesz.",
+      "removeResource": "Usuń zasób",
+      "removeResourceExplain": "Panele przestają próbować wczytać ten zasób. Ta poprawka zostanie wykonana dopiero po twoim zatwierdzeniu."
     },
     "rules": {
       "levelArea": "Obszar",

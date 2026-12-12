@@ -847,7 +847,8 @@
       "hass_stop_moving.rules": "Bedekking stoppen met bewegen (inclusief een goedkeuring vanwege een vangrail)",
       "hass_turn.off.rules": "Bediening van fysieke apparaten: {names} uitschakelen (inclusief een goedkeuring vanwege een vangrail)",
       "hass_turn.on.rules": "Bediening van fysieke apparaten: {names} inschakelen (inclusief een goedkeuring vanwege een vangrail)",
-      "rules_service": "Goedkeuring vanwege een vangrail voor {domain}.{service}"
+      "rules_service": "Goedkeuring vanwege een vangrail voor {domain}.{service}",
+      "health_repair.resource_remove": "Dashboardresource {url} verwijderen"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2696,7 +2697,9 @@
       "hass_turn.on.rules.title": "Bediening van fysieke apparaten: {names} inschakelen (inclusief een goedkeuring vanwege een vangrail)",
       "rules_service.body": "Hiermee wordt de voorgestelde Home Assistant-actie uitgevoerd.",
       "rules_service.title": "Goedkeuring vanwege een vangrail voor {domain}.{service}",
-      "history.modification.body": "Er is om een wijziging gevraagd, dus het verzoek is niet uitgevoerd. Wijziging: {reason}"
+      "history.modification.body": "Er is om een wijziging gevraagd, dus het verzoek is niet uitgevoerd. Wijziging: {reason}",
+      "health_repair.resource_remove.title": "Dashboardresource {url} verwijderen",
+      "health_repair.resource_remove.body": "Hiermee wordt de dashboardresource verwijderd, zodat dashboards niet langer proberen het bestand te laden. Een resource uit configuration.yaml blijft geladen tot Home Assistant opnieuw start."
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3485,7 +3488,8 @@
       "healthAddPattern": "Voeg het ingevoerde patroon toe aan de patronen die Health-scans overslaan.",
       "healthRemovePattern": "Verwijder dit patroon zodat Health-scans de overeenkomende entiteiten weer controleren.",
       "healthExportCsv": "Sla de bevindingen in dit venster op als CSV-bestand.",
-      "healthExportReport": "Sla de bevindingen in dit venster op als Markdown-rapport met vervangen namen, ruimtes en entiteit-ID's."
+      "healthExportReport": "Sla de bevindingen in dit venster op als Markdown-rapport met vervangen namen, ruimtes en entiteit-ID's.",
+      "healthRemoveResource": "Zet een goedkeuring in de wachtrij die deze dashboardresource verwijdert."
     },
     "guide": {
       "title": "Gids",
@@ -4696,7 +4700,9 @@
       "problemLabelUnused": "Niets heeft dit label",
       "whyAreaUnused": "Een lege ruimte verschijnt nog in ruimtelijsten en spraakverzoeken, waar ze niets doet. Verwijder haar of verplaats de apparaten erheen.",
       "whyFloorUnused": "Een verdieping groepeert ruimtes. Zonder ruimtes voegt ze alleen een lege keuze toe aan verdiepingslijsten. Verwijder haar of plaats er ruimtes op.",
-      "whyLabelUnused": "Geen entiteit, apparaat of ruimte heeft dit label, en geen YAML-bestand noemt het. Verwijder het als je het niet meer nodig hebt."
+      "whyLabelUnused": "Geen entiteit, apparaat of ruimte heeft dit label, en geen YAML-bestand noemt het. Verwijder het als je het niet meer nodig hebt.",
+      "removeResource": "Resource verwijderen",
+      "removeResourceExplain": "Dashboards proberen deze resource niet langer te laden. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd."
     },
     "rules": {
       "levelArea": "Ruimte",

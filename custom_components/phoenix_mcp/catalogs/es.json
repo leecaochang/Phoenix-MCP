@@ -1187,7 +1187,8 @@
       "hass_stop_moving.rules": "Detener el movimiento de la persiana (incluye una aprobación de barrera de protección)",
       "hass_turn.off.rules": "Control de dispositivos físicos: apagar {names} (incluye una aprobación de barrera de protección)",
       "hass_turn.on.rules": "Control de dispositivos físicos: encender {names} (incluye una aprobación de barrera de protección)",
-      "rules_service": "Aprobación de barrera de protección para {domain}.{service}"
+      "rules_service": "Aprobación de barrera de protección para {domain}.{service}",
+      "health_repair.resource_remove": "Eliminar el recurso de panel {url}"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2500,7 +2501,9 @@
       "hass_turn.on.rules.title": "Control de dispositivos físicos: encender {names} (incluye una aprobación de barrera de protección)",
       "rules_service.body": "Se ejecutará la acción de Home Assistant propuesta.",
       "rules_service.title": "Aprobación de barrera de protección para {domain}.{service}",
-      "history.modification.body": "Se pidió una modificación, así que la solicitud no se ejecutó. Modificación: {reason}"
+      "history.modification.body": "Se pidió una modificación, así que la solicitud no se ejecutó. Modificación: {reason}",
+      "health_repair.resource_remove.title": "Eliminar el recurso de panel {url}",
+      "health_repair.resource_remove.body": "Esto eliminará el recurso de panel, de modo que los paneles dejarán de intentar cargar su archivo. Un recurso definido en configuration.yaml sigue cargado hasta que Home Assistant se reinicie."
     },
     "common": {
       "after": "Después",
@@ -3398,7 +3401,8 @@
       "healthAddPattern": "Añade el patrón introducido a los patrones que omiten los análisis de Health.",
       "healthRemovePattern": "Quita este patrón para que los análisis de Health vuelvan a revisar las entidades que coinciden.",
       "healthExportCsv": "Guarda como archivo CSV los hallazgos que muestra esta ventana.",
-      "healthExportReport": "Guarda los hallazgos que muestra esta ventana como un informe Markdown con nombres, áreas e ID de entidad sustituidos."
+      "healthExportReport": "Guarda los hallazgos que muestra esta ventana como un informe Markdown con nombres, áreas e ID de entidad sustituidos.",
+      "healthRemoveResource": "Pon en cola una aprobación que elimina este recurso de panel."
     },
     "guide": {
       "title": "Guía",
@@ -4609,7 +4613,9 @@
       "problemLabelUnused": "Nada lleva esta etiqueta",
       "whyAreaUnused": "Un área vacía sigue apareciendo en las listas de áreas y en las peticiones de voz, donde no hace nada. Elimínala o mueve sus dispositivos a ella.",
       "whyFloorUnused": "Una planta agrupa áreas. Sin ninguna, solo añade una opción vacía a las listas de plantas. Elimínala o asígnale áreas.",
-      "whyLabelUnused": "Ninguna entidad, dispositivo ni área lleva esta etiqueta, y ningún archivo YAML la nombra. Elimínala si ya no la necesitas."
+      "whyLabelUnused": "Ninguna entidad, dispositivo ni área lleva esta etiqueta, y ningún archivo YAML la nombra. Elimínala si ya no la necesitas.",
+      "removeResource": "Eliminar recurso",
+      "removeResourceExplain": "Los paneles dejan de intentar cargar este recurso. Esta corrección solo se ejecuta después de que la apruebes."
     },
     "rules": {
       "levelArea": "Área",

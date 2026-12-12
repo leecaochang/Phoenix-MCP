@@ -1118,7 +1118,9 @@
       "hass_turn.on.rules.title": "Styring av fysiske enheter: slå på {names} (et rekkverk krever godkjenning)",
       "rules_service.body": "Dette kjører den foreslåtte handlingen i Home Assistant.",
       "rules_service.title": "Rekkverk krever godkjenning av {domain}.{service}",
-      "history.modification.body": "Det ble bedt om en endring, så forespørselen ble ikke kjørt. Endring: {reason}"
+      "history.modification.body": "Det ble bedt om en endring, så forespørselen ble ikke kjørt. Endring: {reason}",
+      "health_repair.resource_remove.title": "Fjern dashbordressursen {url}",
+      "health_repair.resource_remove.body": "Dette fjerner dashbordressursen, så dashbord slutter å prøve å laste inn filen. En ressurs som er satt i configuration.yaml, forblir lastet til Home Assistant starter på nytt."
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -2122,7 +2124,8 @@
       "hass_stop_moving.rules": "Stopp bevegelsen av dekselet (et rekkverk krever godkjenning)",
       "hass_turn.off.rules": "Styring av fysiske enheter: slå av {names} (et rekkverk krever godkjenning)",
       "hass_turn.on.rules": "Styring av fysiske enheter: slå på {names} (et rekkverk krever godkjenning)",
-      "rules_service": "Rekkverk krever godkjenning av {domain}.{service}"
+      "rules_service": "Rekkverk krever godkjenning av {domain}.{service}",
+      "health_repair.resource_remove": "Fjern dashbordressursen {url}"
     },
     "inject": {
       "openFailed": "Kunne ikke åpne rekkverksvinduet. Last inn siden på nytt og prøv igjen.",
@@ -3404,7 +3407,8 @@
       "healthAddPattern": "Legg mønsteret du har angitt, til mønstrene Health-skanninger hopper over.",
       "healthRemovePattern": "Fjern dette mønsteret, så Health-skanninger sjekker de samsvarende entitetene igjen.",
       "healthExportCsv": "Lagre funnene som er oppført i dette vinduet, som en CSV-fil.",
-      "healthExportReport": "Lagre funnene som er oppført i dette vinduet, som en Markdown-rapport med navn, områder og entitets-ID-er erstattet."
+      "healthExportReport": "Lagre funnene som er oppført i dette vinduet, som en Markdown-rapport med navn, områder og entitets-ID-er erstattet.",
+      "healthRemoveResource": "Sett en godkjenning i kø som fjerner denne dashbordressursen."
     },
     "guide": {
       "title": "Veiledning",
@@ -4615,7 +4619,9 @@
       "problemLabelUnused": "Ingenting har denne etiketten",
       "whyAreaUnused": "Et tomt område vises fortsatt i områdelister og taleforespørsler, der det ikke gjør noe. Fjern det, eller flytt enhetene inn i det.",
       "whyFloorUnused": "En etasje samler områder. Uten noen områder legger den bare til et tomt valg i etasjelister. Fjern den, eller plasser områder i den.",
-      "whyLabelUnused": "Ingen entitet, enhet eller område har denne etiketten, og ingen YAML-fil nevner den. Fjern den hvis du ikke lenger trenger den."
+      "whyLabelUnused": "Ingen entitet, enhet eller område har denne etiketten, og ingen YAML-fil nevner den. Fjern den hvis du ikke lenger trenger den.",
+      "removeResource": "Fjern ressurs",
+      "removeResourceExplain": "Dashbord slutter å prøve å laste inn denne ressursen. Denne rettelsen kjører først etter at du har godkjent den."
     },
     "rules": {
       "levelArea": "Område",

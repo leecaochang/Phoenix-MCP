@@ -1118,7 +1118,9 @@
       "hass_turn.on.rules.title": "Styrning av fysiska enheter: slå på {names} (inkluderar ett godkännande från skyddsräcke)",
       "rules_service.body": "Detta kör den föreslagna åtgärden i Home Assistant.",
       "rules_service.title": "Godkännande från skyddsräcke för {domain}.{service}",
-      "history.modification.body": "En ändring begärdes, så begäran kördes inte. Ändring: {reason}"
+      "history.modification.body": "En ändring begärdes, så begäran kördes inte. Ändring: {reason}",
+      "health_repair.resource_remove.title": "Ta bort instrumentpanelsresursen {url}",
+      "health_repair.resource_remove.body": "Det här tar bort instrumentpanelsresursen, så att instrumentpaneler slutar försöka läsa in dess fil. En resurs som anges i configuration.yaml förblir inläst tills Home Assistant startar om."
     },
     "approvals": {
       "approve": "Godkänn",
@@ -2122,7 +2124,8 @@
       "hass_stop_moving.rules": "Stoppa rörelsen för skyddet (inkluderar ett godkännande från skyddsräcke)",
       "hass_turn.off.rules": "Styrning av fysiska enheter: stäng av {names} (inkluderar ett godkännande från skyddsräcke)",
       "hass_turn.on.rules": "Styrning av fysiska enheter: slå på {names} (inkluderar ett godkännande från skyddsräcke)",
-      "rules_service": "Godkännande från skyddsräcke för {domain}.{service}"
+      "rules_service": "Godkännande från skyddsräcke för {domain}.{service}",
+      "health_repair.resource_remove": "Ta bort instrumentpanelsresursen {url}"
     },
     "inject": {
       "openFailed": "Fönstret för skyddsräcket kunde inte öppnas. Läs in sidan igen och försök på nytt.",
@@ -3404,7 +3407,8 @@
       "healthAddPattern": "Lägg till mönstret du angav bland mönstren som Health-genomsökningar hoppar över.",
       "healthRemovePattern": "Ta bort det här mönstret så att Health-genomsökningar kontrollerar de matchande entiteterna igen.",
       "healthExportCsv": "Spara fynden som listas i det här fönstret som en CSV-fil.",
-      "healthExportReport": "Spara fynden som listas i det här fönstret som en Markdown-rapport med namn, områden och entitets-ID:n ersatta."
+      "healthExportReport": "Spara fynden som listas i det här fönstret som en Markdown-rapport med namn, områden och entitets-ID:n ersatta.",
+      "healthRemoveResource": "Köa ett godkännande som tar bort den här instrumentpanelsresursen."
     },
     "guide": {
       "title": "Guide",
@@ -4615,7 +4619,9 @@
       "problemLabelUnused": "Inget har den här etiketten",
       "whyAreaUnused": "Ett tomt område visas fortfarande i områdeslistor och röstförfrågningar, där det inte gör något. Ta bort det eller flytta dess enheter dit.",
       "whyFloorUnused": "En våning grupperar områden. Utan några lägger den bara till ett tomt val i våningslistor. Ta bort den eller placera områden på den.",
-      "whyLabelUnused": "Ingen entitet, enhet eller område har den här etiketten, och ingen YAML-fil nämner den. Ta bort den om du inte behöver den längre."
+      "whyLabelUnused": "Ingen entitet, enhet eller område har den här etiketten, och ingen YAML-fil nämner den. Ta bort den om du inte behöver den längre.",
+      "removeResource": "Ta bort resurs",
+      "removeResourceExplain": "Instrumentpaneler slutar försöka läsa in den här resursen. Den här åtgärden körs först efter att du har godkänt den."
     },
     "rules": {
       "levelArea": "Område",

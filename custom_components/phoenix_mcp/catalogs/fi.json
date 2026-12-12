@@ -1118,7 +1118,9 @@
       "hass_turn.on.rules.title": "Fyysisten laitteiden ohjaus: kytke päälle {names} (sisältää suojakaiteen hyväksynnän)",
       "rules_service.body": "Tämä suorittaa ehdotetun Home Assistant -toiminnon.",
       "rules_service.title": "Suojakaiteen hyväksyntä toiminnolle {domain}.{service}",
-      "history.modification.body": "Muutosta pyydettiin, joten pyyntöä ei suoritettu. Muutos: {reason}"
+      "history.modification.body": "Muutosta pyydettiin, joten pyyntöä ei suoritettu. Muutos: {reason}",
+      "health_repair.resource_remove.title": "Poista kojelaudan resurssi {url}",
+      "health_repair.resource_remove.body": "Tämä poistaa kojelaudan resurssin, jolloin kojelaudat lakkaavat yrittämästä ladata sen tiedostoa. configuration.yaml-tiedostossa määritetty resurssi pysyy ladattuna, kunnes Home Assistant käynnistyy uudelleen."
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -2122,7 +2124,8 @@
       "hass_stop_moving.rules": "Pysäytä suojuksen liikkuminen (sisältää suojakaiteen hyväksynnän)",
       "hass_turn.off.rules": "Fyysisten laitteiden ohjaus: kytke pois päältä {names} (sisältää suojakaiteen hyväksynnän)",
       "hass_turn.on.rules": "Fyysisten laitteiden ohjaus: kytke päälle {names} (sisältää suojakaiteen hyväksynnän)",
-      "rules_service": "Suojakaiteen hyväksyntä toiminnolle {domain}.{service}"
+      "rules_service": "Suojakaiteen hyväksyntä toiminnolle {domain}.{service}",
+      "health_repair.resource_remove": "Poista kojelaudan resurssi {url}"
     },
     "inject": {
       "openFailed": "Suojakaideikkunaa ei voitu avata. Lataa sivu uudelleen ja yritä uudelleen.",
@@ -3404,7 +3407,8 @@
       "healthAddPattern": "Lisää antamasi malli malleihin, jotka Health-tarkistukset ohittavat.",
       "healthRemovePattern": "Poista tämä malli, jotta Health-tarkistukset tarkistavat siihen täsmäävät entiteetit taas.",
       "healthExportCsv": "Tallenna tässä ikkunassa luetellut havainnot CSV-tiedostoksi.",
-      "healthExportReport": "Tallenna tässä ikkunassa luetellut havainnot Markdown-raporttina, jossa nimet, huoneet ja entiteettitunnukset on korvattu."
+      "healthExportReport": "Tallenna tässä ikkunassa luetellut havainnot Markdown-raporttina, jossa nimet, huoneet ja entiteettitunnukset on korvattu.",
+      "healthRemoveResource": "Lisää jonoon hyväksyntä, joka poistaa tämän kojelaudan resurssin."
     },
     "guide": {
       "title": "Opas",
@@ -4615,7 +4619,9 @@
       "problemLabelUnused": "Millään ei ole tätä tunnistetta",
       "whyAreaUnused": "Tyhjä huone näkyy yhä huoneluetteloissa ja äänipyynnöissä, joissa se ei tee mitään. Poista se tai siirrä sen laitteet siihen.",
       "whyFloorUnused": "Kerros ryhmittelee huoneita. Ilman huoneita se vain lisää tyhjän vaihtoehdon kerrosluetteloihin. Poista se tai lisää siihen huoneita.",
-      "whyLabelUnused": "Millään entiteetillä, laitteella tai huoneella ei ole tätä tunnistetta, eikä mikään YAML-tiedosto mainitse sitä. Poista se, jos et enää tarvitse sitä."
+      "whyLabelUnused": "Millään entiteetillä, laitteella tai huoneella ei ole tätä tunnistetta, eikä mikään YAML-tiedosto mainitse sitä. Poista se, jos et enää tarvitse sitä.",
+      "removeResource": "Poista resurssi",
+      "removeResourceExplain": "Kojelaudat lakkaavat yrittämästä ladata tätä resurssia. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen."
     },
     "rules": {
       "levelArea": "Huone",

@@ -1571,7 +1571,8 @@
       "hass_stop_moving.rules": "Abdeckung anhalten (einschließlich einer Leitplanken-Genehmigung)",
       "hass_turn.off.rules": "Steuerung physischer Geräte: {names} ausschalten (einschließlich einer Leitplanken-Genehmigung)",
       "hass_turn.on.rules": "Steuerung physischer Geräte: {names} einschalten (einschließlich einer Leitplanken-Genehmigung)",
-      "rules_service": "Leitplanken-Genehmigung für {domain}.{service}"
+      "rules_service": "Leitplanken-Genehmigung für {domain}.{service}",
+      "health_repair.resource_remove": "Dashboard-Ressource {url} entfernen"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2270,7 +2271,9 @@
       "hass_turn.on.rules.title": "Steuerung physischer Geräte: {names} einschalten (einschließlich einer Leitplanken-Genehmigung)",
       "rules_service.body": "Dadurch wird die vorgeschlagene Home-Assistant-Aktion ausgeführt.",
       "rules_service.title": "Leitplanken-Genehmigung für {domain}.{service}",
-      "history.modification.body": "Es wurde eine Änderung angefordert, daher wurde die Anfrage nicht ausgeführt. Änderung: {reason}"
+      "history.modification.body": "Es wurde eine Änderung angefordert, daher wurde die Anfrage nicht ausgeführt. Änderung: {reason}",
+      "health_repair.resource_remove.title": "Dashboard-Ressource {url} entfernen",
+      "health_repair.resource_remove.body": "Dadurch wird die Dashboard-Ressource entfernt, sodass Dashboards nicht mehr versuchen, ihre Datei zu laden. Eine in configuration.yaml festgelegte Ressource bleibt geladen, bis Home Assistant neu startet."
     },
     "common": {
       "after": "Nachher",
@@ -3398,7 +3401,8 @@
       "healthAddPattern": "Das eingegebene Muster zu den Mustern hinzufügen, die Health-Scans überspringen.",
       "healthRemovePattern": "Dieses Muster entfernen, damit Health-Scans die passenden Entitäten wieder prüfen.",
       "healthExportCsv": "Die in diesem Fenster aufgeführten Befunde als CSV-Datei speichern.",
-      "healthExportReport": "Die in diesem Fenster aufgeführten Befunde als Markdown-Bericht speichern, mit ersetzten Namen, Bereichen und Entitäts-IDs."
+      "healthExportReport": "Die in diesem Fenster aufgeführten Befunde als Markdown-Bericht speichern, mit ersetzten Namen, Bereichen und Entitäts-IDs.",
+      "healthRemoveResource": "Eine Genehmigung einreihen, die diese Dashboard-Ressource entfernt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4609,7 +4613,9 @@
       "problemLabelUnused": "Nichts trägt dieses Label",
       "whyAreaUnused": "Ein leerer Bereich erscheint weiter in Bereichslisten und Sprachanfragen, wo er nichts bewirkt. Entferne ihn oder verschiebe seine Geräte hinein.",
       "whyFloorUnused": "Eine Etage fasst Bereiche zusammen. Ohne Bereiche fügt sie Etagenlisten nur eine leere Auswahl hinzu. Entferne sie oder ordne ihr Bereiche zu.",
-      "whyLabelUnused": "Keine Entität, kein Gerät und kein Bereich trägt dieses Label, und keine YAML-Datei nennt es. Entferne es, wenn du es nicht mehr brauchst."
+      "whyLabelUnused": "Keine Entität, kein Gerät und kein Bereich trägt dieses Label, und keine YAML-Datei nennt es. Entferne es, wenn du es nicht mehr brauchst.",
+      "removeResource": "Ressource entfernen",
+      "removeResourceExplain": "Dashboards versuchen nicht mehr, diese Ressource zu laden. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
     },
     "rules": {
       "levelArea": "Bereich",

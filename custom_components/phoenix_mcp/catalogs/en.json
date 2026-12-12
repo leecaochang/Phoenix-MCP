@@ -1132,7 +1132,8 @@
       "healthAddPattern": "Add the pattern you entered to the patterns Health scans skip.",
       "healthRemovePattern": "Remove this pattern so Health scans check its matching entities again.",
       "healthExportCsv": "Save the findings listed in this window as a CSV file.",
-      "healthExportReport": "Save the findings listed in this window as a Markdown report with names, areas, and entity IDs replaced."
+      "healthExportReport": "Save the findings listed in this window as a Markdown report with names, areas, and entity IDs replaced.",
+      "healthRemoveResource": "Queue an approval that removes this dashboard resource."
     },
     "guide": {
       "title": "Guide",
@@ -2287,6 +2288,7 @@
       "health_repair.recorder_keep_days": "Keep {days} days of history instead of {previous_days} in {file}",
       "health_repair.reinstall_integration": "Reinstall integration {label} at version {version}",
       "health_repair.remote_code_remove": "Stop loading code from {url} in {file}",
+      "health_repair.resource_remove": "Remove dashboard resource {url}",
       "health_repair.secret_move": "Move values in {file} to secrets.yaml (values: {count})",
       "health_repair.trusted_networks_remove": "Remove the trusted networks sign-in from {file}",
       "install_esphome_firmware": "Install ESPHome firmware on {label}",
@@ -2875,6 +2877,8 @@
       "health_repair.reinstall_integration.title": "Reinstall integration {label} at version {version}",
       "health_repair.remote_code_remove.body": "This will remove the YAML entry that loads the address. If that entry is a custom panel, the whole panel is removed. Home Assistant stops loading code from the address after it restarts.",
       "health_repair.remote_code_remove.title": "Stop loading code from {url} in {file}",
+      "health_repair.resource_remove.body": "This will remove the dashboard resource, so dashboards stop trying to load its file. A resource set in configuration.yaml stays loaded until Home Assistant restarts.",
+      "health_repair.resource_remove.title": "Remove dashboard resource {url}",
       "health_repair.secret_move.body": "This will move each value to secrets.yaml and refer to it with !secret. Review masks values that sign someone in, such as API keys and tokens, and shows the other values as written. This change cannot be restored from Changes.",
       "health_repair.secret_move.title": "Move values in {file} to secrets.yaml (values: {count})",
       "health_repair.trusted_networks_remove.body": "This will remove the trusted networks sign-in. After Home Assistant restarts, devices that signed in from these networks without a password are asked to sign in.",
@@ -4628,7 +4632,9 @@
       "problemLabelUnused": "Nothing carries this label",
       "whyAreaUnused": "An empty area still appears in area lists and voice requests, where it does nothing. Remove it, or move its devices into it.",
       "whyFloorUnused": "A floor groups areas. With none on it, it only adds an empty choice to floor lists. Remove it, or put areas on it.",
-      "whyLabelUnused": "No entity, device, or area carries this label, and no YAML file names it. Remove it if you no longer need it."
+      "whyLabelUnused": "No entity, device, or area carries this label, and no YAML file names it. Remove it if you no longer need it.",
+      "removeResource": "Remove Resource",
+      "removeResourceExplain": "Dashboards stop trying to load this resource. This fix runs only after you approve it."
     },
     "rules": {
       "levelArea": "Area",

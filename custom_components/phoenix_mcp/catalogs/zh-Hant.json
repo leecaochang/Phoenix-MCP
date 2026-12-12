@@ -914,7 +914,9 @@
       "hass_turn.on.rules.title": "物理裝置控制：開啟 {names}（含護欄核准）",
       "rules_service.body": "這將執行建議的 Home Assistant 操作。",
       "rules_service.title": "{domain}.{service} 的護欄核准",
-      "history.modification.body": "已要求修改，因此請求未執行。修改內容：{reason}"
+      "history.modification.body": "已要求修改，因此請求未執行。修改內容：{reason}",
+      "health_repair.resource_remove.title": "移除儀表板資源 {url}",
+      "health_repair.resource_remove.body": "這將移除該儀表板資源，儀表板將不再嘗試載入其檔案。在 configuration.yaml 中設定的資源會一直保持載入，直到 Home Assistant 重新啟動。"
     },
     "approvals": {
       "approve": "核准",
@@ -1658,7 +1660,8 @@
       "hass_stop_moving.rules": "停止捲簾執行（含護欄核准）",
       "hass_turn.off.rules": "物理裝置控制：關閉 {names}（含護欄核准）",
       "hass_turn.on.rules": "物理裝置控制：開啟 {names}（含護欄核准）",
-      "rules_service": "{domain}.{service} 的護欄核准"
+      "rules_service": "{domain}.{service} 的護欄核准",
+      "health_repair.resource_remove": "移除儀表板資源 {url}"
     },
     "inject": {
       "openFailed": "無法開啟護欄視窗。請重新載入頁面後再試一次。",
@@ -3404,7 +3407,8 @@
       "healthAddPattern": "將您輸入的模式加入 Health 掃描要跳過的模式中。",
       "healthRemovePattern": "移除此模式，讓 Health 掃描重新檢查與其相符的實體。",
       "healthExportCsv": "將此視窗中列出的發現儲存為 CSV 檔案。",
-      "healthExportReport": "將此視窗中列出的發現儲存為替換了名稱、分區和實體 ID 的 Markdown 報告。"
+      "healthExportReport": "將此視窗中列出的發現儲存為替換了名稱、分區和實體 ID 的 Markdown 報告。",
+      "healthRemoveResource": "將一項核准加入佇列，移除此儀表板資源。"
     },
     "guide": {
       "title": "指南",
@@ -4615,7 +4619,9 @@
       "problemLabelUnused": "沒有任何內容帶有此分類",
       "whyAreaUnused": "空分區仍會出現在分區清單和語音請求中，但不起任何作用。請將其移除，或把裝置移入其中。",
       "whyFloorUnused": "樓層用於歸組分區。沒有分區時，它只會在樓層清單中多出一個空選項。請將其移除，或為它加入分區。",
-      "whyLabelUnused": "沒有任何實體、裝置或分區帶有此分類，也沒有 YAML 檔案提到它。如果不再需要，請將其移除。"
+      "whyLabelUnused": "沒有任何實體、裝置或分區帶有此分類，也沒有 YAML 檔案提到它。如果不再需要，請將其移除。",
+      "removeResource": "移除資源",
+      "removeResourceExplain": "儀表板將不再嘗試載入此資源。此修正只會在您核准後執行。"
     },
     "rules": {
       "levelArea": "分區",

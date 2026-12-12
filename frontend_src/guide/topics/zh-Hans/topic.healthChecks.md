@@ -62,11 +62,13 @@ Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡
 - 文件已不存在或重复加载同一卡片的仪表盘资源。
 - 跟踪已移除的设备追踪器的人员。
 
-请在**设置** > **仪表盘** > **资源**中移除仪表盘资源。
+请在**设置** > **仪表盘** > **资源**中移除仪表盘资源，或在 Phoenix MCP Pro 中使用 [{{label:health.removeResource}}](#yaml-repairs)。
 
 ### YAML 修复 {{pro}} {#yaml-repairs}
 
 **{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。您批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
+
+**{{label:health.removeResource}}** 会移除文件已不存在的仪表盘资源，使仪表盘不再尝试加载它。它只会在您批准后运行。当两个资源加载同一个卡片时，它会移除其中一个，保留由 Marketplace 或 HACS 安装的那一个。
 
 ## {{label:health.sectionControl}} {#control-paths}
 

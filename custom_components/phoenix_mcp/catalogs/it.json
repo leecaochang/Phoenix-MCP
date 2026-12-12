@@ -966,7 +966,9 @@
       "hass_turn.on.rules.title": "Controllo di dispositivi fisici: accendi {names} (include un'approvazione del guardrail)",
       "rules_service.body": "Verrà eseguita l'azione di Home Assistant proposta.",
       "rules_service.title": "Approvazione del guardrail per {domain}.{service}",
-      "history.modification.body": "È stata chiesta una modifica, quindi la richiesta non è stata eseguita. Modifica: {reason}"
+      "history.modification.body": "È stata chiesta una modifica, quindi la richiesta non è stata eseguita. Modifica: {reason}",
+      "health_repair.resource_remove.title": "Rimuovi la risorsa della dashboard {url}",
+      "health_repair.resource_remove.body": "Verrà rimossa la risorsa della dashboard, così le dashboard smettono di provare a caricarne il file. Una risorsa impostata in configuration.yaml resta caricata finché Home Assistant non si riavvia."
     },
     "approvals": {
       "approve": "Approva",
@@ -2468,7 +2470,8 @@
       "hass_stop_moving.rules": "Arresta il movimento della copertura (include un'approvazione del guardrail)",
       "hass_turn.off.rules": "Controllo di dispositivi fisici: spegni {names} (include un'approvazione del guardrail)",
       "hass_turn.on.rules": "Controllo di dispositivi fisici: accendi {names} (include un'approvazione del guardrail)",
-      "rules_service": "Approvazione del guardrail per {domain}.{service}"
+      "rules_service": "Approvazione del guardrail per {domain}.{service}",
+      "health_repair.resource_remove": "Rimuovi la risorsa della dashboard {url}"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Aggiungi altre autorizzazioni in seguito.",
@@ -3398,7 +3401,8 @@
       "healthAddPattern": "Aggiungi il modello inserito ai modelli che le scansioni di Health saltano.",
       "healthRemovePattern": "Rimuovi questo modello così le scansioni di Health controllano di nuovo le entità corrispondenti.",
       "healthExportCsv": "Salva come file CSV i risultati elencati in questa finestra.",
-      "healthExportReport": "Salva i risultati elencati in questa finestra come report Markdown con nomi, aree e ID entità sostituiti."
+      "healthExportReport": "Salva i risultati elencati in questa finestra come report Markdown con nomi, aree e ID entità sostituiti.",
+      "healthRemoveResource": "Metti in coda un'approvazione che rimuove questa risorsa della dashboard."
     },
     "guide": {
       "title": "Guida",
@@ -4609,7 +4613,9 @@
       "problemLabelUnused": "Niente ha questa etichetta",
       "whyAreaUnused": "Un'area vuota compare ancora negli elenchi delle aree e nelle richieste vocali, dove non fa nulla. Rimuovila o spostaci i suoi dispositivi.",
       "whyFloorUnused": "Un piano raggruppa aree. Senza aree aggiunge solo una scelta vuota agli elenchi dei piani. Rimuovilo o assegnagli delle aree.",
-      "whyLabelUnused": "Nessuna entità, dispositivo o area ha questa etichetta e nessun file YAML la nomina. Rimuovila se non ti serve più."
+      "whyLabelUnused": "Nessuna entità, dispositivo o area ha questa etichetta e nessun file YAML la nomina. Rimuovila se non ti serve più.",
+      "removeResource": "Rimuovi risorsa",
+      "removeResourceExplain": "Le dashboard smettono di provare a caricare questa risorsa. Questa correzione viene eseguita solo dopo la tua approvazione."
     },
     "rules": {
       "levelArea": "Area",

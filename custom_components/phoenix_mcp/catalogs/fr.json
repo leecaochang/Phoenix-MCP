@@ -1871,7 +1871,8 @@
       "hass_stop_moving.rules": "Arrêter le volet en mouvement (inclut une approbation de garde-fou)",
       "hass_turn.off.rules": "Contrôle d'appareils physiques : éteindre {names} (inclut une approbation de garde-fou)",
       "hass_turn.on.rules": "Contrôle d'appareils physiques : allumer {names} (inclut une approbation de garde-fou)",
-      "rules_service": "Approbation de garde-fou pour {domain}.{service}"
+      "rules_service": "Approbation de garde-fou pour {domain}.{service}",
+      "health_repair.resource_remove": "Supprimer la ressource du tableau de bord {url}"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2609,7 +2610,9 @@
       "hass_turn.on.rules.title": "Contrôle d'appareils physiques : allumer {names} (inclut une approbation de garde-fou)",
       "rules_service.body": "Cela exécutera l'action Home Assistant proposée.",
       "rules_service.title": "Approbation de garde-fou pour {domain}.{service}",
-      "history.modification.body": "Une modification a été demandée ; la demande n'a donc pas été exécutée. Modification : {reason}"
+      "history.modification.body": "Une modification a été demandée ; la demande n'a donc pas été exécutée. Modification : {reason}",
+      "health_repair.resource_remove.title": "Supprimer la ressource du tableau de bord {url}",
+      "health_repair.resource_remove.body": "Cela supprimera la ressource du tableau de bord : les tableaux de bord cesseront d'essayer de charger son fichier. Une ressource définie dans configuration.yaml reste chargée jusqu'au redémarrage de Home Assistant."
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n'est exécutée et la qualité de routage d'un modèle n'est pas testée.",
@@ -3398,7 +3401,8 @@
       "healthAddPattern": "Ajoutez le modèle saisi aux modèles que les analyses Health ignorent.",
       "healthRemovePattern": "Retirez ce modèle pour que les analyses Health vérifient à nouveau les entités qui y correspondent.",
       "healthExportCsv": "Enregistrez dans un fichier CSV les constats listés dans cette fenêtre.",
-      "healthExportReport": "Enregistrez les constats listés dans cette fenêtre dans un rapport Markdown où les noms, les pièces et les ID d'entité sont remplacés."
+      "healthExportReport": "Enregistrez les constats listés dans cette fenêtre dans un rapport Markdown où les noms, les pièces et les ID d'entité sont remplacés.",
+      "healthRemoveResource": "Mettez en file une approbation qui supprime cette ressource du tableau de bord."
     },
     "guide": {
       "title": "Guide",
@@ -4609,7 +4613,9 @@
       "problemLabelUnused": "Rien ne porte cette étiquette",
       "whyAreaUnused": "Une pièce vide apparaît toujours dans les listes de pièces et les demandes vocales, où elle ne fait rien. Supprimez-la ou déplacez-y ses appareils.",
       "whyFloorUnused": "Un étage regroupe des pièces. Sans aucune, il ajoute seulement un choix vide aux listes d'étages. Supprimez-le ou placez-y des pièces.",
-      "whyLabelUnused": "Aucune entité, aucun appareil ni aucune pièce ne porte cette étiquette, et aucun fichier YAML ne la nomme. Supprimez-la si vous n'en avez plus besoin."
+      "whyLabelUnused": "Aucune entité, aucun appareil ni aucune pièce ne porte cette étiquette, et aucun fichier YAML ne la nomme. Supprimez-la si vous n'en avez plus besoin.",
+      "removeResource": "Supprimer la ressource",
+      "removeResourceExplain": "Les tableaux de bord cessent d'essayer de charger cette ressource. Ce correctif ne s'exécute qu'après votre approbation."
     },
     "rules": {
       "levelArea": "Pièce",

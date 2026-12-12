@@ -64,11 +64,13 @@ Outside automations and scripts, Phoenix also reports:
 - Dashboard resources whose file is gone or that load one card twice.
 - People who follow a removed device tracker.
 
-Remove a dashboard resource in **Settings** > **Dashboards** > **Resources**.
+Remove a dashboard resource in **Settings** > **Dashboards** > **Resources**, or with [{{label:health.removeResource}}](#yaml-repairs) in Phoenix MCP Pro.
 
 ### YAML repairs {{pro}} {#yaml-repairs}
 
 **{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups. Pro can also fix broken references in an automation, script, or scene in a file that `configuration.yaml` includes.
+
+**{{label:health.removeResource}}** removes a dashboard resource whose file is gone, so dashboards stop trying to load it. It runs only after you approve. When two resources load the same card, it removes one and keeps the one the Marketplace or HACS installed.
 
 ## {{label:health.sectionControl}} {#control-paths}
 

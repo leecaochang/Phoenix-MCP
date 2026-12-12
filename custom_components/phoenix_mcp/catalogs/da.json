@@ -1118,7 +1118,9 @@
       "hass_turn.on.rules.title": "Styring af fysiske enheder: tænd {names} (et rækværk kræver godkendelse)",
       "rules_service.body": "Dette udfører den foreslåede handling i Home Assistant.",
       "rules_service.title": "Rækværk kræver godkendelse af {domain}.{service}",
-      "history.modification.body": "Der blev bedt om en ændring, så anmodningen blev ikke kørt. Ændring: {reason}"
+      "history.modification.body": "Der blev bedt om en ændring, så anmodningen blev ikke kørt. Ændring: {reason}",
+      "health_repair.resource_remove.title": "Fjern dashboard-ressourcen {url}",
+      "health_repair.resource_remove.body": "Dette fjerner dashboard-ressourcen, så dashboards holder op med at forsøge at indlæse filen. En ressource, der er sat i configuration.yaml, forbliver indlæst, indtil Home Assistant genstarter."
     },
     "approvals": {
       "approve": "Godkend",
@@ -2122,7 +2124,8 @@
       "hass_stop_moving.rules": "Stop bevægelsen af gardin/port (et rækværk kræver godkendelse)",
       "hass_turn.off.rules": "Styring af fysiske enheder: sluk {names} (et rækværk kræver godkendelse)",
       "hass_turn.on.rules": "Styring af fysiske enheder: tænd {names} (et rækværk kræver godkendelse)",
-      "rules_service": "Rækværk kræver godkendelse af {domain}.{service}"
+      "rules_service": "Rækværk kræver godkendelse af {domain}.{service}",
+      "health_repair.resource_remove": "Fjern dashboard-ressourcen {url}"
     },
     "inject": {
       "openFailed": "Rækværksvinduet kunne ikke åbnes. Genindlæs siden, og prøv igen.",
@@ -3404,7 +3407,8 @@
       "healthAddPattern": "Føj det mønster, du har angivet, til de mønstre, Health-scanninger springer over.",
       "healthRemovePattern": "Fjern dette mønster, så Health-scanninger tjekker de matchende entiteter igen.",
       "healthExportCsv": "Gem resultaterne på listen i dette vindue som en CSV-fil.",
-      "healthExportReport": "Gem resultaterne på listen i dette vindue som en Markdown-rapport med navne, områder og entitets-id'er erstattet."
+      "healthExportReport": "Gem resultaterne på listen i dette vindue som en Markdown-rapport med navne, områder og entitets-id'er erstattet.",
+      "healthRemoveResource": "Sæt en godkendelse i kø, der fjerner denne dashboard-ressource."
     },
     "guide": {
       "title": "Guide",
@@ -4615,7 +4619,9 @@
       "problemLabelUnused": "Intet har denne label",
       "whyAreaUnused": "Et tomt område vises stadig i områdelister og stemmeanmodninger, hvor det intet gør. Fjern det, eller flyt dets enheder ind i det.",
       "whyFloorUnused": "En etage samler områder. Uden nogen på sig tilføjer den kun et tomt valg i etagelister. Fjern den, eller placer områder på den.",
-      "whyLabelUnused": "Ingen entitet, enhed eller område har denne label, og ingen YAML-fil nævner den. Fjern den, hvis du ikke længere har brug for den."
+      "whyLabelUnused": "Ingen entitet, enhed eller område har denne label, og ingen YAML-fil nævner den. Fjern den, hvis du ikke længere har brug for den.",
+      "removeResource": "Fjern ressource",
+      "removeResourceExplain": "Dashboards holder op med at forsøge at indlæse denne ressource. Denne rettelse kører først, når du har godkendt den."
     },
     "rules": {
       "levelArea": "Område",

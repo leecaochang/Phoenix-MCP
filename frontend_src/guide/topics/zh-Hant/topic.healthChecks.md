@@ -64,11 +64,13 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 - 檔案已不存在或重複載入同一張卡片的儀表板資源。
 - 追蹤已移除的裝置追蹤器的人員。
 
-請在**設定** > **儀表板** > **資源**中移除儀表板資源。
+請在**設定** > **儀表板** > **資源**中移除儀表板資源，或在 Phoenix MCP Pro 中使用 [{{label:health.removeResource}}](#yaml-repairs)。
 
 ### YAML 修復 {{pro}} {#yaml-repairs}
 
 **{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。您核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所引入檔案中的自動化、腳本或場景裡失效的參照。
+
+**{{label:health.removeResource}}** 會移除檔案已不存在的儀表板資源，使儀表板不再嘗試載入它。它只會在您核准後執行。當兩個資源載入同一張卡片時，它會移除其中一個，保留由 Marketplace 或 HACS 安裝的那一個。
 
 ## {{label:health.sectionControl}} {#control-paths}
 

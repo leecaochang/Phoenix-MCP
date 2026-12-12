@@ -287,7 +287,14 @@ async def energy_findings(ctx: ScanContext) -> list[Finding]:
                     manual="open_in_ha")]
 
 
-def _local_file(config_dir: str, url: str) -> str | None:
+def resource_key(url: str) -> str:
+    """What two resource URLs share when they load one card: the file name, or the whole path for a
+    file name too common to tell cards apart by."""
+    name = _same_file(url).rsplit("/", 1)[-1].lower()
+    return _same_file(url).lower() if name in _GENERIC_FILES or not name else name
+
+
+def resource_file(config_dir: str, url: str) -> str | None:
     """The file a /local/ or /hacsfiles/ resource URL loads, or None for any other URL."""
     path = unquote(_same_file(url))
     for prefix, folder in (("/local/", "www"), ("/hacsfiles/", os.path.join("www", "community"))):
@@ -306,7 +313,7 @@ async def resource_findings(ctx: ScanContext) -> list[Finding]:
         ctx.could_not_check(SECTION)
         return []
     items = [item for item in resources.items if isinstance(item.get("url"), str)]
-    files = {str(item["url"]): _local_file(ctx.hass.config.config_dir, str(item["url"])) for item in items}
+    files = {str(item["url"]): resource_file(ctx.hass.config.config_dir, str(item["url"])) for item in items}
     exists = await ctx.hass.async_add_executor_job(
         lambda: {url: os.path.isfile(path) for url, path in files.items() if path is not None})
     manual = "remove_resource" if resources.mode == "storage" else "yaml_edit"
@@ -318,9 +325,7 @@ async def resource_findings(ctx: ScanContext) -> list[Finding]:
         if exists.get(url) is False:
             findings.append(Finding(SECTION, RESOURCE_MISSING, "medium", "resource", str(item.get("id") or url), url,
                                     evidence={"url": url}, manual=manual))
-        name = _same_file(url).rsplit("/", 1)[-1].lower()
-        key = _same_file(url).lower() if name in _GENERIC_FILES or not name else name
-        by_file.setdefault(key, []).append(url)
+        by_file.setdefault(resource_key(url), []).append(url)
     for key, urls in sorted(by_file.items()):
         if len(urls) > 1:
             findings.append(Finding(SECTION, RESOURCE_DUPLICATE, "medium", "resource", f"duplicate:{key}",

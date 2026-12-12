@@ -2660,6 +2660,7 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_group_prune: { label: "health.removeMissingMembers", help: "help.healthRemoveMissingMembers", explain: "health.removeMissingMembersExplain", icon: "delete" },
   security_trusted_networks_remove: { label: "health.removeTrustedNetworks", help: "help.healthRemoveTrustedNetworks", explain: "health.removeTrustedNetworksExplain", icon: "delete" },
   security_secret_move: { label: "health.moveToSecrets", help: "help.healthMoveToSecrets", explain: "health.moveToSecretsExplain" },
+  security_resource_remove: { label: "health.removeResource", help: "help.healthRemoveResource", explain: "health.removeResourceExplain", icon: "delete" },
   security_remote_code_remove: { label: "health.removeAddress", help: "help.healthRemoveAddress", explain: "health.removeAddressExplain", icon: "delete" },
   security_core_country: { label: "health.setCountry", help: "help.healthSetCountry", explain: "health.setCountryExplain" },
   security_core_currency: { label: "health.setCurrency", help: "help.healthSetCurrency", explain: "health.setCurrencyExplain" },
