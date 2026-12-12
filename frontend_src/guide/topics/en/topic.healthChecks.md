@@ -13,7 +13,11 @@ If Phoenix can't read an update's release notes, the finding says so. That happe
 
 With [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) on, Phoenix reads Home Assistant Core's release notes on the Home Assistant website and lists the backward-incompatible changes for integrations you use. If it finds any, the update ranks {{label:health.severityHigh}}. A patch release of the version you run has only bug fixes, so Phoenix lists no backward-incompatible changes for it.
 
-With {{label:health.sectionOutside}} on, Phoenix also checks the packages your custom integrations use for known vulnerabilities and names the version that fixes them.
+With {{label:health.sectionOutside}} on, Phoenix also checks the packages your custom integrations use, and the packages those pull in, for known vulnerabilities. The finding names the version that fixes them.
+
+A vulnerability ranks {{label:health.severityHigh}} only when Home Assistant is reachable from outside your home and an attacker can use the flaw over the network. Otherwise it ranks {{label:health.severityMedium}}, and the finding says why.
+
+If Home Assistant Core is 4 or more months behind the newest release, its update ranks {{label:health.severityMedium}}. At 6 months it ranks {{label:health.severityHigh}}. If no update entity offers Core's update, as in a container install, Phoenix counts the months from today's date.
 
 If one of those packages is known malware, the finding ranks {{label:health.severityHigh}} and lists the malware advisory first. Updating the package doesn't help. Follow the steps in the finding, which end with changing the passwords and tokens that Home Assistant holds.
 
@@ -21,7 +25,9 @@ The same lookups check custom integrations you installed by hand against the HAC
 
 ## {{label:health.sectionRepairs}} {#ha-repairs}
 
-Phoenix lists the repairs that Home Assistant shows in **Settings**, with the same wording.
+Phoenix lists the repairs that Home Assistant shows in **Settings**, with the same wording. It leaves out repairs that other health-check integrations raise, and checks for those problems itself. If another finding already covers a repair, such as a failed automatic backup, Phoenix doesn't list the repair again.
+
+A repair that asks you to restart Home Assistant or reboot the host ranks {{label:health.severityLow}}. After a day it ranks {{label:health.severityMedium}}.
 
 In [Phoenix MCP Pro](guide:topic.pro), three of them get a fix that waits for your approval:
 
@@ -43,6 +49,23 @@ If neither gives an answer, the finding suggests only a close match. That's an e
 
 Phoenix can't be sure a reference inside a custom card is broken, because a custom card's fields aren't always entity IDs.
 
+In automations and scripts, Phoenix also reports:
+
+- Devices, areas, floors, and labels that no longer exist.
+- Actions Home Assistant doesn't have, unless their integration failed to start.
+- Entities an action doesn't apply to or doesn't support.
+- Trigger IDs that no trigger in the automation has.
+- Device IDs that Home Assistant split into one device per integration. These still work for now, so the finding ranks {{label:health.severityLow}}.
+
+Outside automations and scripts, Phoenix also reports:
+
+- Voice assistants that use a removed speech or conversation engine.
+- An Energy dashboard that uses removed sensors or forecasts.
+- Dashboard resources whose file is gone or that load one card twice.
+- People who follow a removed device tracker.
+
+Remove a dashboard resource in **Settings** > **Dashboards** > **Resources**.
+
 ### YAML repairs {{pro}} {#yaml-repairs}
 
 **{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups. Pro can also fix broken references in an automation, script, or scene in a file that `configuration.yaml` includes.
@@ -56,6 +79,16 @@ For example, if one automation turns a light on at sunset and another turns it o
 Scenes and scripts you run yourself, from a dashboard or by voice, count too. If an automation keeps undoing one of them soon after, for example every few minutes or on motion, that's a conflict. An automation that turns its devices off at a fixed bedtime isn't.
 
 Under {{label:health.evidenceDrivers}}, the finding lists the automations, scenes, and scripts involved. The review says what each one does and when. Select a name to open it in Home Assistant and fix the problem there.
+
+## {{label:health.sectionTemplates}} {#templates}
+
+Phoenix reads the templates in automations, scripts, and Template helpers without running them. It reports three mistakes that Home Assistant accepts without an error:
+
+- A state treated as a number. A state is always text, so comparing `states('sensor.temperature')` with `20` is never true. Convert it first with `| float(0)`.
+- A template condition that's never true. Home Assistant counts a template condition as true only when it gives `true`. Plain text other than `true`, a template inside quotes, or a template that gives `on` is always false.
+- A function a trigger can't use. Trigger variables and some trigger fields can't use functions such as `states()` and `now()`. Using one there causes an error.
+
+For an automation or script you edit in Home Assistant, select **{{label:health.toolAsk}}** and the agent proposes a fix.
 
 ## {{label:health.sectionTidy}} {#tidy-ups}
 
@@ -79,6 +112,16 @@ A helper or script you made counts as unused when all of these are true:
 If history is shorter than that, Phoenix looks as far back as history goes, but it needs at least a week of it.
 
 To remove an unused helper or script, select **{{label:health.removeOne}}** and approve the request. If something outside Home Assistant uses it, select **{{label:health.ignore}}** instead.
+
+Phoenix also reports these unused items:
+
+- Custom integrations that nothing sets up.
+- Blueprints that no automation or script uses.
+- Areas with no devices or entities.
+- Floors with no areas.
+- Labels that nothing carries.
+
+It skips any that a YAML file refers to, and any made or changed in the last two weeks.
 
 If the default theme or the default dark theme no longer exists, Home Assistant falls back to its own theme. After you approve, **{{label:health.useDefaultTheme}}** sets Home Assistant's theme as the default, or clears the dark theme setting.
 
@@ -128,7 +171,9 @@ On MySQL and MariaDB, the sizes are approximate. If the database can't report it
 
 Phoenix reads Home Assistant's backup settings and its list of backups, including those on a network share or in the cloud.
 
-If backups are old or missing, the finding says what to do. It also says whether automatic backups aren't set up, are turned off, or have stopped running. If the newest backup's location can't be reached, such as a network drive that's offline, the finding says so.
+If backups are old or missing, the finding says what to do. It also says whether automatic backups aren't set up, are turned off, or have stopped running.
+
+If automatic backups have somewhere to go, select **{{label:health.backUpNow}}** and approve the request. Phoenix makes the backup with your Home Assistant backup settings. If the newest backup's location can't be reached, such as a network drive that's offline, the finding says so.
 
 If every backup stays on the Home Assistant server, a separate {{label:health.severityLow}} finding suggests storing them elsewhere. Phoenix can't see backups made outside Home Assistant, such as NAS or virtual machine snapshots.
 
@@ -136,7 +181,7 @@ If every backup stays on the Home Assistant server, a separate {{label:health.se
 
 Phoenix reads the past week of long-term statistics from the System Monitor integration. It checks memory use, processor use, processor temperature, and how long memory, the processor, or the disk held up work.
 
-System Monitor's memory, processor, load, temperature, and pressure sensors are off by default, so turn them on to get these checks. Without those statistics, Phoenix checks only whether memory is nearly full during the checkup.
+System Monitor's memory, processor, load, temperature, and pressure sensors are off by default. Turn them on to get these checks. Without them, Phoenix checks whether memory is nearly full during the checkup. It also checks whether memory or the disk held up work for at least 10% of the last five minutes.
 
 Phoenix counts the hours of each condition separately over the past week. It reports a condition that adds up to at least 24 hours, or 6 hours for a hot processor:
 

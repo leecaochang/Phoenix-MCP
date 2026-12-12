@@ -14,13 +14,19 @@
 - {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 命令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。
 - {{label:health.sectionNotices}}：Marketplace 已從其商店移除的整合、儀表板卡片和主題，以及 Home Assistant 關於您所用整合的警報。
 
+「{{label:health.sectionCoreChanges}}」還會回報自訂整合新增的內容：
+
+- 無需 Home Assistant 登入即可使用的網址和 Webhook。
+- 代替您能讀到的原始檔執行的程式碼，例如沒有原始檔的編譯檔。
+- 從 git 儲存庫或網址而不是 Python 套件索引安裝的套件。
+
 {{label:health.sectionSignin}}還會檢查壁掛面板、平板電腦，以及 MQTT 整合登入 Mosquitto 應用程式所用的帳戶。凡是以管理員，或可從家庭網路外登入的使用者身分登入的，都會回報。
 
 Webhook 發現會顯示 Webhook ID，機密發現會原樣顯示每一行。智慧體看不到 Webhook ID 或這些行，只能看到行號和鍵名。審閱不會收到任何安全發現。
 
 {{label:health.sectionExposure}}還會檢查 `www` 資料夾，因為任何人無需登入就能下載其中的檔案。它會回報其中的高風險檔案，例如設定檔、資料庫、備份和金鑰。
 
-它還會回報 `www` 資料夾中 Home Assistant 裡沒有任何內容連結到的檔案，例如自動化儲存的攝影機快照，每個資料夾一項發現。如果安裝了 Spook，Phoenix 會把這些檔案留給 Spook，Spook 的修復項會顯示在{{label:health.sectionRepairs}}中。
+它還會回報 `www` 資料夾中 Home Assistant 裡沒有任何內容連結到的檔案，例如自動化儲存的攝影機快照，每個資料夾一項發現。
 
 如果整台機器重新啟動過（例如停電後），{{label:health.sectionAccess}}中該次重新啟動的項目會顯示「{{label:health.runHostRestarted}}」。
 

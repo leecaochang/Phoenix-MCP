@@ -25,7 +25,11 @@ Open [{{label:health.ignoredTitle}}](guide:window.healthIgnored), [{{label:healt
 
 ## {{label:health.exportFindings}} {#export}
 
-Saves the list as a CSV file with one line for every finding, even those folded into one row. To choose which findings go in, filter the list first.
+Saves the list as a file. To choose which findings go in, filter the list first.
+
+Use **{{label:health.exportReport}}** when you ask for help in public, for example in a forum post. Phoenix replaces names, areas, and entity IDs with stand-ins and leaves out Security Checkup findings.
+
+**{{label:health.exportCsv}}** saves one row for every listed finding, even when the list folds several into one row.
 
 The file lists the most serious findings first and the {{label:health.verdictExpected}} ones last. Its columns are {{label:health.exportColId}}, {{label:health.colItem}}, {{label:health.colSection}}, {{label:health.colSeverity}}, {{label:health.exportColVerdict}}, {{label:health.exportColSince}}, {{label:health.colProblem}}, {{label:health.exportColAction}}, {{label:health.colArea}}, and {{label:health.colStatus}}. The file leaves out the evidence that [{{label:health.detailsTitle}}](guide:window.healthDetails) shows.
 

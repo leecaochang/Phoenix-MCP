@@ -13,7 +13,11 @@
 
 開啟 [{{label:health.sectionOutside}}](guide:window.settingsHealth#sections) 後，Phoenix 會讀取 Home Assistant 網站上 Home Assistant Core 的版本資訊，並列出影響您使用的整合的不相容變更。如果找到任何不相容變更，該更新會列為「{{label:health.severityHigh}}」。您正在執行的版本的修補版本只包含錯誤修正，因此 Phoenix 不會為它列出不相容變更。
 
-開啟{{label:health.sectionOutside}}後，Phoenix 還會檢查自訂整合所用的套件是否有已知漏洞，並指出修正它們的版本。
+開啟{{label:health.sectionOutside}}後，Phoenix 還會檢查自訂整合所用的套件及其引入的套件是否有已知漏洞。該發現會指出修正它們的版本。
+
+只有當 Home Assistant 可從家庭外部存取，且攻擊者能透過網路利用該漏洞時，漏洞才列為{{label:health.severityHigh}}。否則列為{{label:health.severityMedium}}，並由該發現說明原因。
+
+如果 Home Assistant Core 落後最新版本 4 個月或以上，其更新列為{{label:health.severityMedium}}。落後 6 個月時列為{{label:health.severityHigh}}。如果沒有更新實體提供 Core 的更新（例如在容器安裝中），Phoenix 會依今天的日期計算月數。
 
 如果其中某個套件是已知的惡意軟體，該發現的等級為{{label:health.severityHigh}}，並把惡意軟體公告列在最前面。更新該套件沒有用。請依照發現中的步驟操作，最後一步是變更 Home Assistant 保存的密碼和權杖。
 
@@ -21,7 +25,9 @@
 
 ## {{label:health.sectionRepairs}} {#ha-repairs}
 
-Phoenix 會列出 Home Assistant 在**設定**中顯示的修復項，措辭與之相同。
+Phoenix 會列出 Home Assistant 在**設定**中顯示的修復項，措辭與之相同。它會略去其他健康檢查整合提出的修復項，並自行檢查這些問題。如果另一項發現已經涵蓋某個修復項（例如自動備份失敗），Phoenix 不會再列出該修復項。
+
+要求重新啟動 Home Assistant 或重新開機主機的修復項列為{{label:health.severityLow}}。一天後列為{{label:health.severityMedium}}。
 
 在 [Phoenix MCP Pro](guide:topic.pro) 中，其中三項有會等待您核准的修復：
 
@@ -43,6 +49,23 @@ Phoenix 會列出 Home Assistant 在**設定**中顯示的修復項，措辭與�
 
 Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的欄位不一定是實體 ID。
 
+在自動化和腳本中，Phoenix 還會回報：
+
+- 已不存在的裝置、分區、樓層和分類。
+- Home Assistant 中沒有的動作，除非其整合未能啟動。
+- 動作不適用或不支援的實體。
+- 自動化中沒有任何觸發使用的觸發 ID。
+- Home Assistant 已依整合拆分為多個裝置的裝置 ID。這些 ID 目前仍可使用，因此該發現列為{{label:health.severityLow}}。
+
+在自動化和腳本之外，Phoenix 還會回報：
+
+- 使用已移除的語音或對話引擎的語音助理。
+- 使用已移除的感測器或預測的能源儀表板。
+- 檔案已不存在或重複載入同一張卡片的儀表板資源。
+- 追蹤已移除的裝置追蹤器的人員。
+
+請在**設定** > **儀表板** > **資源**中移除儀表板資源。
+
 ### YAML 修復 {{pro}} {#yaml-repairs}
 
 **{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。您核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所引入檔案中的自動化、腳本或場景裡失效的參照。
@@ -56,6 +79,16 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 您自己從儀表板或用語音執行的場景和腳本也會計入。如果某個自動化在不久後反覆抵銷其中之一，例如每隔幾分鐘或有人移動時，就屬於衝突。在固定就寢時間關閉裝置的自動化則不算。
 
 在 {{label:health.evidenceDrivers}} 下，這個發現會列出相關的自動化、場景和腳本。審閱會說明每一項做什麼、何時執行。選擇一個名稱即可在 Home Assistant 中開啟它，並在那裡修正問題。
+
+## {{label:health.sectionTemplates}} {#templates}
+
+Phoenix 會讀取自動化、腳本和模板輔助項目中的模板，但不會執行它們。它會回報 Home Assistant 接受且不報錯的三種錯誤：
+
+- 把狀態當作數字。狀態一律是文字，因此把 `states('sensor.temperature')` 與 `20` 比較永遠不為真。請先用 `| float(0)` 轉換。
+- 永遠不為真的模板條件。只有模板傳回 `true` 時，Home Assistant 才認為模板條件為真。`true` 以外的純文字、放在引號中的模板，或傳回 `on` 的模板一律為假。
+- 觸發不能使用的函式。觸發變數和部分觸發欄位不能使用 `states()`、`now()` 等函式。在那裡使用會導致錯誤。
+
+對於在 Home Assistant 中編輯的自動化或腳本，選擇 **{{label:health.toolAsk}}**，智慧體會提出修正方案。
 
 ## {{label:health.sectionTidy}} {#tidy-ups}
 
@@ -79,6 +112,16 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 如果歷史記錄比這更短，Phoenix 會查看到歷史記錄所及之處，但至少需要一週的歷史記錄。
 
 要移除未使用的輔助項目或腳本，請選擇 **{{label:health.removeOne}}** 並核准該請求。如果 Home Assistant 之外有東西在使用它，請改為選擇 **{{label:health.ignore}}**。
+
+Phoenix 還會回報這些未使用的項目：
+
+- 沒有任何內容設定的自訂整合。
+- 沒有自動化或腳本使用的藍圖。
+- 沒有裝置或實體的分區。
+- 沒有分區的樓層。
+- 沒有任何對象帶有的分類。
+
+它會略過 YAML 檔案參照的項目，以及最近兩週內建立或變更的項目。
 
 如果預設主題或預設深色主題已不存在，Home Assistant 會改用內建的主題。您核准後，**{{label:health.useDefaultTheme}}** 會把 Home Assistant 的主題設為預設主題，或清除深色主題設定。
 
@@ -130,13 +173,15 @@ Phoenix 會讀取 Home Assistant 的備份設定和備份清單，包括網路�
 
 如果備份過舊或沒有備份，該發現會說明自動備份是尚未設定、已關閉還是已停止執行，以及該怎麼做。當最新備份所在的位置無法存取時（例如網路磁碟離線），它也會告訴您。
 
+如果自動備份有存放位置，請選擇 **{{label:health.backUpNow}}** 並核准請求。Phoenix 會依您的 Home Assistant 備份設定建立備份。
+
 如果所有備份都留在 Home Assistant 伺服器上，另一個「{{label:health.severityLow}}」級發現會建議將它們存放在其他位置。Phoenix 看不到在 Home Assistant 之外產生的備份，例如 NAS 或虛擬機器快照。
 
 ## {{label:health.sectionSystem}} {#host}
 
 Phoenix 會讀取 System Monitor 整合過去一週的長期統計。它檢查記憶體使用率、處理器使用率、處理器溫度，以及記憶體、處理器或磁碟拖慢工作的時長。
 
-System Monitor 的記憶體、處理器、負載、溫度和壓力感測器預設關閉，請開啟它們以啟用這些檢查。沒有這些統計時，Phoenix 只查看健康檢查期間記憶體是否幾乎已滿。
+System Monitor 的記憶體、處理器、負載、溫度和壓力感測器預設關閉，請開啟它們以啟用這些檢查。沒有這些統計時，Phoenix 會在健康檢查期間查看記憶體是否幾乎已滿，以及最近五分鐘內，記憶體或磁碟拖慢工作的時間是否至少佔 10%。
 
 Phoenix 對下列每種狀況分別統計一週中的小時數。某種狀況累計達到至少 24 小時就會回報，處理器過熱則為 6 小時：
 

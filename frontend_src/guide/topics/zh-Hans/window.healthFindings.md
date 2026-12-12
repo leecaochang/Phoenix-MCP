@@ -25,7 +25,11 @@
 
 ## {{label:health.exportFindings}} {#export}
 
-把列表保存为 CSV 文件，每个发现占一行，包括折叠在同一行中的发现。要选择放入哪些发现，请先筛选列表。
+把列表保存为文件。要选择放入哪些发现，请先筛选列表。
+
+公开求助时（例如在论坛发帖），请使用 **{{label:health.exportReport}}**。Phoenix 会把名称、区域和实体 ID 替换为替代名称，并省略 Security Checkup 的发现。
+
+**{{label:health.exportCsv}}** 会为列出的每个发现保存一行，即使列表把多个发现折叠成一行。
 
 文件把最严重的发现排在最前，“{{label:health.verdictExpected}}”的发现排在最后。各列为{{label:health.exportColId}}、{{label:health.colItem}}、{{label:health.colSection}}、{{label:health.colSeverity}}、{{label:health.exportColVerdict}}、{{label:health.exportColSince}}、{{label:health.colProblem}}、{{label:health.exportColAction}}、{{label:health.colArea}}和{{label:health.colStatus}}。文件不包含[{{label:health.detailsTitle}}](guide:window.healthDetails)中显示的依据。
 

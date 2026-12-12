@@ -14,13 +14,19 @@
 - {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录功能的代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
 - {{label:health.sectionNotices}}：Marketplace 已从其商店移除的集成、仪表盘卡片和主题，以及 Home Assistant 关于您所用集成的警报。
 
+“{{label:health.sectionCoreChanges}}”还会报告自定义集成添加的内容：
+
+- 无需 Home Assistant 登录即可使用的网址和 Webhook。
+- 代替您能读到的源文件运行的代码，例如没有源文件的编译文件。
+- 从 git 仓库或网址而不是 Python 软件包索引安装的软件包。
+
 {{label:health.sectionSignin}}还会检查壁挂面板、平板电脑，以及 MQTT 集成登录 Mosquitto 应用所用的账户。凡是以管理员身份，或以可从家庭网络外登录的用户身份登录的，都会报告。
 
 Webhook 发现会显示 Webhook ID，机密发现会按原样显示每一行。智能体看不到 Webhook ID 和这些行，只能看到行号和键名。审阅不会收到任何安全发现。
 
 {{label:health.sectionExposure}}还会检查 `www` 文件夹，因为任何人无需登录就能下载其中的文件。它会报告其中的高风险文件，例如配置文件、数据库、备份和密钥。
 
-它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容链接到的文件，例如自动化保存的摄像头快照，每个文件夹一项发现。如果安装了 Spook，Phoenix 会把这些文件留给 Spook，Spook 的修复项会显示在{{label:health.sectionRepairs}}中。
+它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容链接到的文件，例如自动化保存的摄像头快照，每个文件夹一项发现。
 
 如果整台机器重新启动过（例如停电后），“{{label:health.sectionAccess}}”中该次重启的条目会显示“{{label:health.runHostRestarted}}”。
 

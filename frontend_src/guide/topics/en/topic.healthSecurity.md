@@ -14,13 +14,19 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 - {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
 - {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace removed from its store, and Home Assistant's alerts about integrations you use.
 
+{{label:health.sectionCoreChanges}} also reports what custom integrations add:
+
+- Web addresses and webhooks that work without Home Assistant's sign-in.
+- Code that runs in place of the source files you can read, such as a compiled file with no source.
+- Packages installed from a git repository or a web address instead of the Python package index.
+
 {{label:health.sectionSignin}} also checks wall panels, tablets, and the MQTT integration's sign-in to the Mosquitto app. It reports any that sign in as an administrator, or as a user who can sign in from outside your home network.
 
 A webhook finding shows the webhook ID, and a secrets finding shows each line as written. The agent doesn't see the webhook ID or the lines, only the line numbers and key names. The review gets no security findings.
 
 {{label:health.sectionExposure}} also checks the `www` folder, because anyone can download its files without signing in. It reports risky files there, such as configuration files, databases, backups, and keys.
 
-Phoenix also reports `www` files that nothing in Home Assistant links to, such as camera snapshots saved by an automation. You get one finding per folder. If Spook is installed, Phoenix leaves these files to Spook, whose repair shows under {{label:health.sectionRepairs}}.
+Phoenix also reports `www` files that nothing in Home Assistant links to, such as camera snapshots saved by an automation. You get one finding per folder.
 
 If the whole machine restarted, such as after a power outage, the entry for that restart under {{label:health.sectionAccess}} shows {{label:health.runHostRestarted}}.
 
