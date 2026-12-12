@@ -117,6 +117,26 @@ describe("the table view", () => {
   });
 });
 
+describe("a spell already under way where the availability chart starts", () => {
+  beforeEach(() => { grid.drawn = []; grid.cells = 0; });
+
+  it("went offline before the chart and lasted at least as long as it shows", () => {
+    primeTranslations(en.panel, "en");
+    const series: HealthSeries = { ref: "a", kind: "availability", projection: [], points: [],
+      start: "2026-11-20T00:00:00+00:00", end: "2026-11-24T00:00:00+00:00",
+      spells: [{ start: "2026-11-20T00:00:00+00:00", end: "2026-11-23T00:00:00+00:00" },
+        { start: "2026-11-23T06:00:00+00:00", end: "2026-11-23T07:00:00+00:00" }] };
+    const view = render(<HealthHistoryChart series={series} />);
+    fireEvent.click(view.container.querySelector(".phx-health-chart-toggle")!);
+    const rows = grid.drawn[0] as { value: string }[][];
+    // Newest first: the hour-long spell is exact, the one the chart cuts off is not.
+    expect(rows[0][0].value).not.toMatch(/^Before/);
+    expect(rows[0][2].value).toBe("1 hour");
+    expect(rows[1][0].value).toMatch(/^Before /);
+    expect(rows[1][2].value).toBe("at least 3 days");
+  });
+});
+
 describe("the battery chart", () => {
   const battery = (end: string): HealthSeries => ({ ref: "b", kind: "battery", empty_level: 10,
     points: [{ t: "2026-12-01T00:00:00Z", mean: 90, min: 88, max: 92 }, { t: "2026-12-10T00:00:00Z", mean: 60, min: 58, max: 62 }],

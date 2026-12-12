@@ -192,6 +192,23 @@ def test_a_model_reads_how_long_in_words_never_a_raw_hour_count(hass: HomeAssist
     assert model_params({"hours": True}) == {"hours": True}
 
 
+def test_a_duration_older_than_the_history_reads_at_least_and_drops_its_start(hass: HomeAssistant):
+    """The start of a run the history cannot reach back to is where the history begins, not when it began."""
+    finding = _finding("a", params={"hours": 336.0, "at_least": True}, since="2026-11-28T10:00:00+00:00")
+    row = triage._row(hass, finding, "f1")
+    assert row["params"] == {"duration": "at least 14 days"} and "since" not in row
+    assert "since" in triage._row(hass, _finding("b", params={"hours": 48.0}, since="2026-12-10T10:00:00+00:00"), "f2")
+    assert model_params({"days": 20, "at_least": True}) == {"days": 20, "at_least": True}
+
+
+async def test_the_agent_reads_an_at_least_duration_without_its_start(hass: HomeAssistant):
+    found = _finding("hf_a", params={"hours": 336.0, "at_least": True}, since="2026-11-28T10:00:00+00:00")
+    data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [found]}))
+    content, _outcome, _ = await run_get_finding({"ref": "hf_a"}, object(), hass, data)
+    body = json.loads(content["content"][0]["text"])
+    assert body["params"] == {"duration": "at least 14 days"} and "since" not in body
+
+
 async def test_the_agent_reads_how_long_in_words(hass: HomeAssistant):
     data = SimpleNamespace(health_store=SimpleNamespace(last_scan={"findings": [_finding("hf_a", params={"hours": 100.0})]}))
     content, outcome, _ = await run_get_finding({"ref": "hf_a"}, object(), hass, data)

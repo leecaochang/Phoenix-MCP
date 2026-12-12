@@ -121,11 +121,21 @@ async def test_only_old_quiet_unreferenced_storage_helpers_and_scripts_are_repor
     found = await _find(hass, sources)
     by = {f.object_id: f for f in found}
     assert set(by) == {quiet, old_script}
-    assert by[quiet].problem == "helper_unused" and by[quiet].params == {"days": 30} and by[quiet].severity == "low"
+    # History reaches back 30 days: the helper may have been quiet far longer, so the count is a least.
+    assert by[quiet].problem == "helper_unused" and by[quiet].params == {"days": 30, "at_least": True}
+    assert by[quiet].severity == "low"
     assert by[quiet].fix == {"kind": "unused_helper", "tool": "delete_helper", "target": "guest_mode_id",
                              "entity": quiet, "choices": ["input_boolean"]}
-    assert by[old_script].problem == "script_unused"
+    # Its last run is a real date: the count is exact, and the finding dates from that run.
+    assert by[old_script].problem == "script_unused" and by[old_script].params == {"days": 200}
+    assert by[old_script].since is not None
     assert by[old_script].fix == {"kind": "unused_script", "tool": "delete_script", "target": "old_party", "entity": old_script}
+
+
+async def test_a_script_that_never_ran_counts_the_window_as_a_least(hass: HomeAssistant, sources):
+    never = _helper(hass, "script", "never_ran")
+    [found] = await _find(hass, sources)
+    assert found.object_id == never and found.params == {"days": 30, "at_least": True} and found.since is None
 
 
 @pytest.mark.parametrize("gap", ["skipped", "unreadable", "gaps", "yaml"])

@@ -113,6 +113,8 @@ A helper or script you made counts as unused when all of these are true:
 
 If history is shorter than that, Phoenix looks as far back as history goes, but it needs at least a week of it.
 
+For a helper, the day count is how far back Phoenix could look, so the finding says at least that many days. A script that has never run says at least too. For a script that has run, the count is the days since its last run.
+
 To remove an unused helper or script, select **{{label:health.removeOne}}** and approve the request. If something outside Home Assistant uses it, select **{{label:health.ignore}}** instead.
 
 Phoenix also reports these unused items:
@@ -138,6 +140,8 @@ Home Assistant marks an automation as triggered only when its conditions pass. S
 If a trigger sensor is unavailable, that trigger can't fire, and the finding names the sensor.
 
 If an automation has never run, Phoenix reports it once it's more than 30 days old, whatever its triggers are. Setting **{{label:health.setAutomationIdle}}** to 0 doesn't stop that.
+
+If Home Assistant doesn't know when an automation was created, Phoenix still reports it, but the finding leaves out how old it is.
 
 If an automation fails because a script it runs failed, the finding names that script and links to the script's own finding. Fix the script, not the automation. If you select **{{label:health.toolAsk}}** on either finding, the Health agent can propose a fix for the script.
 
@@ -218,7 +222,7 @@ Some status sensors, such as a network storage device's security status, list th
 
 If a lock, cover, valve, alarm panel, vacuum, or lawn mower takes more than an hour to change state, it counts as stuck. For example, it might still be opening, closing, locking, arming, or returning to its dock.
 
-Each finding says how long the state has lasted, based on Home Assistant's history. For an entity the Recorder leaves out, the time counts from its last change, which a Home Assistant restart resets.
+Each finding says how long the state has lasted, based on the last 14 days of Home Assistant's history. If the state, or a device's time offline, started before those 14 days, the finding says at least 14 days. For an entity the Recorder leaves out, the time counts from its last change, which a Home Assistant restart resets.
 
 Phoenix also checks devices that a guardrail hides, but the agent can't see their findings.
 

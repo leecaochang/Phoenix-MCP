@@ -49,6 +49,15 @@ def test_ages_in_part_hours_keep_their_band():
     assert ages == {"Device a": "under a day", "Device b": "1 to 7 days", "Device c": None}
 
 
+def test_an_age_older_than_the_history_reads_at_least_never_a_band():
+    """A device down for months reads 14 days from a 14-day history; a band of 1 to 4 weeks would claim it is under a month."""
+    scan = {"findings": [_finding("a", params={"hours": 336.0, "at_least": True}),
+                         _finding("b", params={"days": 20, "at_least": True})]}
+    params = {row["name"]: row["params"] for row in summary.summary_payload(scan)["findings"]}
+    assert params == {"Device a": {"age": "at least 14 days"}, "Device b": {"days": 20, "at_least": True}}
+    assert "at least" in summary.SUMMARY_SYSTEM
+
+
 async def test_the_call_is_tool_free_and_skipped_without_a_model_or_when_too_large(hass: HomeAssistant):
     store = MagicMock()
     turn = AsyncMock(return_value=SimpleNamespace(text="First.\n\nSecond."))

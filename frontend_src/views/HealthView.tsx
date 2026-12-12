@@ -104,6 +104,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   resource_duplicate: "health.problemResourceDuplicate",
   person_tracker_missing: "health.problemPersonTrackerMissing",
   integration_open_view: "health.problemIntegrationOpenView",
+  phoenix_open_view: "health.problemPhoenixOpenView",
   integration_open_webhook: "health.problemIntegrationOpenWebhook",
   integration_hidden_code: "health.problemIntegrationHiddenCode",
   integration_requirement_url: "health.problemIntegrationRequirementUrl",
@@ -411,6 +412,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   resource_duplicate: "health.whyResourceDuplicate",
   person_tracker_missing: "health.whyPersonTrackerMissing",
   integration_open_view: "health.whyIntegrationOpenView",
+  phoenix_open_view: "health.whyPhoenixOpenView",
   integration_open_webhook: "health.whyIntegrationOpenWebhook",
   integration_hidden_code: "health.whyIntegrationHiddenCode",
   integration_requirement_url: "health.whyIntegrationRequirementUrl",
@@ -553,6 +555,7 @@ const MANUAL_KEYS: Record<string, string> = {
   review_app: "health.manualReviewApp",
   app_port: "health.manualAppPort",
   review_integration_change: "health.manualReviewIntegrationChange",
+  phoenix_doors: "health.manualPhoenixDoors",
   review_integration_update: "health.manualReviewIntegrationUpdate",
   uninstall_from_marketplace: "health.manualUninstallFromMarketplace",
   uninstall_from_hacs: "health.manualUninstallFromHacs",
@@ -708,6 +711,10 @@ function problemKey(finding: Pick<HealthFinding, "problem" | "params">): string 
   if (finding.problem === "repair_open" && typeof params.hours === "number") return "health.problemRepairOpenFor";
   if (finding.problem === "reading_impossible" && typeof params.hours === "number") return "health.problemReadingImpossibleFor";
   if (finding.problem === "ups_on_battery" && params.low === true) return "health.problemUpsLowBattery";
+  // Days counted over the window checked, which history caps, are a least; a real last run is exact.
+  if (finding.problem === "script_unused" && params.at_least === true) return "health.problemScriptUnusedAtLeast";
+  // An automation whose registry entry predates creation dates has no known age.
+  if (finding.problem === "automation_never_triggered" && typeof params.days !== "number") return "health.problemAutomationNeverTriggeredGroup";
   if (finding.problem === "crash_recorded" && typeof params.written === "string") {
     const several = typeof params.count === "number" && params.count > 1;
     const error = typeof params.error === "string" && !!params.error;
@@ -722,8 +729,11 @@ export function problemText(finding: Pick<HealthFinding, "problem" | "params">):
   const key = problemKey(finding);
   if (!key) return finding.problem;
   const params = textParams(finding.params ?? {});
-  // How long, in words: never "0 hours".
-  if (typeof finding.params?.hours === "number") params.duration = healthDuration(finding.params.hours);
+  // How long, in words: never "0 hours". A run older than the history the scan reads is only the least it can be.
+  if (typeof finding.params?.hours === "number") {
+    const duration = healthDuration(finding.params.hours);
+    params.duration = finding.params.at_least === true ? t("health.durationAtLeast", { duration }) : duration;
+  }
   // A scan from before exact ages were kept has whole days only.
   else if (DAY_DURATIONS.has(finding.problem) && typeof finding.params?.days === "number") params.duration = healthDuration(finding.params.days * 24);
   // How often it usually reports; in minutes up to two hours, where whole hours would say too little.
@@ -1474,7 +1484,8 @@ export function findingsCsv(findings: HealthFinding[]): string {
     f.object_id, f.name, sectionLabel(f.section),
     f.verdict === "expected" ? t("health.verdictExpected") : t(SEVERITY_KEYS[f.severity] ?? f.severity),
     f.verdict ? t(VERDICT_KEYS[f.verdict] ?? "health.verdictUnsure") : "",
-    f.since ? sortableDateTime(f.since) : "", problemText(f), csvAction(f), f.area ?? "", statusText(f),
+    // A run older than the history starts where the history does, which is not when it began.
+    f.since && f.params?.at_least !== true ? sortableDateTime(f.since) : "", problemText(f), csvAction(f), f.area ?? "", statusText(f),
   ]);
   return csvText(header, rows, csvSeparator(decimalSeparator()));
 }
@@ -1945,6 +1956,9 @@ const EVIDENCE_KEYS: Record<string, string> = {
   patched: "health.evidencePatched",
   no_sign_in: "health.evidenceNoSignIn",
   cors: "health.evidenceCors",
+  access_key: "health.evidenceAccessKey",
+  app_sign_in: "health.evidenceAppSignIn",
+  public_info: "health.evidencePublicInfo",
   sourceless: "health.evidenceSourceless",
   unchecked: "health.evidenceUnchecked",
   native: "health.evidenceNative",

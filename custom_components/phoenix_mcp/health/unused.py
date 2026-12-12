@@ -177,13 +177,19 @@ async def unused(ctx: ScanContext) -> list[Finding]:
             continue
         if state.domain == "script":
             last = state.attributes.get("last_triggered")
+            ran = parse_datetime(str(last or ""))
+            # Its last run is a real date and outlives restarts. Without one, only the window checked is known,
+            # which history caps, so the count is a least.
+            params = {"days": (ctx.now - ran).days} if ran is not None else {"days": days, "at_least": True}
             findings.append(Finding(
-                SECTION, "script_unused", "low", "script", entity_id, state.name, params={"days": days},
+                SECTION, "script_unused", "low", "script", entity_id, state.name, params=params,
                 area=ctx.area_name(entity_id), evidence={"last_triggered": last} if last else {},
+                since=ran.isoformat() if ran is not None else None,
                 fix={"kind": "unused_script", "tool": "delete_script", "target": state.object_id, "entity": entity_id}))
         else:
+            # A helper's last change resets at every restart, so only the window checked is known: a least.
             findings.append(Finding(
-                SECTION, "helper_unused", "low", "entity", entity_id, state.name, params={"days": days},
+                SECTION, "helper_unused", "low", "entity", entity_id, state.name, params={"days": days, "at_least": True},
                 area=ctx.area_name(entity_id),
                 fix={"kind": "unused_helper", "tool": "delete_helper", "target": entry.unique_id,
                      "entity": entity_id, "choices": [state.domain]}))

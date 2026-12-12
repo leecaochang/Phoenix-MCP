@@ -18,8 +18,9 @@ SEVERITIES = ("high", "medium", "low")
 # Most severe first: sorting by this puts high before medium before low.
 SEVERITY_ORDER = MappingProxyType({severity: rank for rank, severity in enumerate(SEVERITIES)})
 # Counts that grow by themselves are not a change "ignore until it changes" wakes for: how long a
-# problem has lasted, and the files an integration keeps adding to a www folder.
-_AGE_PARAMS = frozenset({"hours", "days", "file_count"})
+# problem has lasted (and whether that reaches back past the history), and the files an integration
+# keeps adding to a www folder.
+_AGE_PARAMS = frozenset({"hours", "days", "at_least", "file_count"})
 # Evidence that is what the problem is about, not a reading of it: a different list is a different problem.
 _IDENTITY_EVIDENCE = ("missing_entities", "failing_parts")
 # Below this many hours a duration reads in hours, from it in whole days, as the panel writes it.
@@ -39,12 +40,13 @@ def duration_words(hours: float) -> str:
 
 def model_params(params: dict[str, Any]) -> dict[str, Any]:
     """A finding's params for a model to read: ``hours`` becomes ``duration`` in words, so a reason
-    never says "239 hours", and the whole ``days`` beside it goes, since it says the same less exactly."""
+    never says "239 hours", and the whole ``days`` beside it goes, since it says the same less exactly.
+    A duration that reaches back past the history reads "at least 14 days", as the panel says it."""
     hours = params.get("hours")
     if isinstance(hours, bool) or not isinstance(hours, (int, float)):
         return dict(params)
-    out = {key: value for key, value in params.items() if key not in ("hours", "days")}
-    out["duration"] = duration_words(hours)
+    out = {key: value for key, value in params.items() if key not in ("hours", "days", "at_least")}
+    out["duration"] = f"{'at least ' if params.get('at_least') is True else ''}{duration_words(hours)}"
     return out
 
 

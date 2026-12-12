@@ -119,6 +119,8 @@ TRIAGE_SYSTEM = (
     "restart automation ran at 02:42\", not \"These devices\", \"All three are\", \"Both were\" or "
     "\"They\"). Give the one event that explains it; leave out restart counts, crashes and other times that do "
     "not.\n"
+    "A duration that says at least began before the history Phoenix reads, so it is only the least it can be: "
+    "keep the words at least and never state its number as exact.\n"
     "Times are the home's local time; quote them that way. home_events lists when Home Assistant started (and "
     "whether the run before crashed), automations that restart or reload part of the system with when they last "
     "ran, and recent log problems with their times. When an outage lines up with one of these, say what happened "
@@ -214,7 +216,8 @@ def _row(hass: HomeAssistant, finding: dict[str, Any], row_id: str, outside: boo
         "severity": finding.get("severity"), "name": _scrub(str(finding.get("name") or ""))[:80],
     }
     for key in ("area", "since"):
-        if finding.get(key):
+        # A run older than the history starts where the history does, which is not when it began.
+        if finding.get(key) and not (key == "since" and (finding.get("params") or {}).get("at_least") is True):
             row[key] = _scrub(finding[key])
     params = {key: value for key, value in model_params(finding.get("params") or {}).items()
               if isinstance(value, (int, float, str, bool))}

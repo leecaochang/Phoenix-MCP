@@ -276,6 +276,11 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
   // reaches further back and up to now, so it says that same number and draws those spells darker.
   const counted = spells.filter((s) => s.counted).length;
   const shown = cursor.index === null ? null : bars[cursor.index];
+  // A spell already under way where the chart starts began earlier: its length is only the least it can be.
+  const before = (s: Spell) => s.start <= start;
+  const lasted = (s: Spell) => (before(s) ? t("health.durationAtLeast", { duration: durationText(s.end - s.start) }) : durationText(s.end - s.start));
+  const wentOffline = (s: Spell) => (before(s) ? t("health.chartBefore", { time: formatDateTime(new Date(s.start).toISOString()) })
+    : formatDateTime(new Date(s.start).toISOString()));
   const spellLine = (s: Spell) => s.ongoing ? t("health.chartStillOffline") : t("health.chartBackOnline", { time: formatDateTime(new Date(s.end).toISOString()) });
   const labelEvery = rowH >= 10 ? 1 : 2;
   return (
@@ -284,8 +289,8 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
         ...(counted ? [tn("health.chartDropOutsCounted", counted, { count: localeCount(counted) })] : [])].join(t("common.sentenceSeparator"))
         : t("health.chartAlwaysOnline", { days: localeNumber(days) })}
       height={HEIGHT} wide={wide} onToggleWide={onToggleWide}
-      focus={shown ? { x: left(shown) + width(shown) / 2, y: y(shown.row) + rowH / 2, title: formatDateTime(new Date(shown.spell.start).toISOString()),
-        lines: [t("health.chartOfflineFor", { duration: durationText(shown.spell.end - shown.spell.start) }), spellLine(shown.spell),
+      focus={shown ? { x: left(shown) + width(shown) / 2, y: y(shown.row) + rowH / 2, title: wentOffline(shown.spell),
+        lines: [t("health.chartOfflineFor", { duration: lasted(shown.spell) }), spellLine(shown.spell),
           ...(shown.spell.counted ? [t("health.chartCountedSpell")] : [])] } : null}
       onMove={(svgX, svgY) => {
         const row = Math.floor((svgY - top) / rowH);
@@ -299,9 +304,9 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
       series={series} tableId="availability"
       buildTable={() => ({
         headers: [t("health.chartWentOffline"), t("health.chartCameBack"), t("health.chartLasted"), ...(counted ? [t("health.chartCountedHeader")] : [])],
-        rows: [...spells].reverse().map((s) => [sortedBy(formatDateTime(new Date(s.start).toISOString()), s.start),
+        rows: [...spells].reverse().map((s) => [sortedBy(wentOffline(s), s.start),
           sortedBy(s.ongoing ? t("health.chartNotYet") : formatDateTime(new Date(s.end).toISOString()), s.ongoing ? Infinity : s.end),
-          sortedBy(durationText(s.end - s.start), s.end - s.start),
+          sortedBy(lasted(s), s.end - s.start),
           ...(counted ? [s.counted ? t("health.chartCountedCell") : ""] : [])]),
       })}>
       {rows.map((midnight, i) => {

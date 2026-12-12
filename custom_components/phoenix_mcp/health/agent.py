@@ -204,6 +204,9 @@ async def run_get_finding(arguments: dict, access_key: HealthGrantKey, hass: Hom
         return _tool_error("No finding with this ref in the current scan."), "not_found", HEALTH_FINDING_TOOL
     body = {key: value for key, value in finding.items() if key not in _HIDDEN_KEYS}
     if isinstance(body.get("params"), dict):
+        if body["params"].get("at_least") is True:
+            # A run older than the history starts where the history does, which is not when it began.
+            body.pop("since", None)
         # How long in words, as the panel says it, so the answer never says "239 hours".
         body["params"] = model_params(body["params"])
     if finding.get("section") in SECURITY_SECTIONS and not _runs_at_home():

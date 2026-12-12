@@ -42,6 +42,7 @@ COUPLING_POINTS = {
 # Files that mark an HA-COUPLING POINT in a comment, and the test that guards each.
 COUPLING_COMMENTS = {
     "health/custom_code.py": "test_health_custom_code.py::test_views_served_without_sign_in_or_open_to_other_sites",
+    "health/sections.py": "test_registry_entries_older_than_creation_dates_carry_the_epoch",
     "health/template_checks.py": "test_health_templates.py::test_the_limited_list_comes_from_core",
     "radio.py": "test_zigpy_coordinator_field",
     "stored_steps.py": "test_rules_helper_drives.py::test_a_helper_is_held_to_the_guardrail_of_what_it_drives",
@@ -237,3 +238,10 @@ async def test_a_tag_gets_the_entity_id_phoenix_predicts(hass: HomeAssistant, ha
     await async_ws_command(hass, "tag/create", {"tag_id": "phx-canary-tag", "name": "Front Door Card"})
     await hass.async_block_till_done()
     assert er.async_get(hass).async_get_entity_id("tag", "tag", "phx-canary-tag") == predicted
+
+
+def test_registry_entries_older_than_creation_dates_carry_the_epoch():
+    """An entity registered before the registry kept creation dates gets the Unix epoch on migration, which
+    the never-triggered check reads as an unknown age rather than a 56-year-old automation."""
+    source = inspect.getsource(er.EntityRegistryStore._async_migrate_func)
+    assert re.search(r"created_at = utc_from_timestamp\(0\)", source)

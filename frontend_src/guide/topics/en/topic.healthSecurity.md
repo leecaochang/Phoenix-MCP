@@ -20,6 +20,8 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 - Code that runs in place of the source files you can read, such as a compiled file with no source.
 - Packages installed from a git repository or a web address instead of the Python package index.
 
+Phoenix also reports its own web addresses, in one Low finding. It says what guards each address: a Phoenix access key, your approval of an OAuth sign-in, or nothing when the address only shows how to connect. An address that Phoenix doesn't recognize as its own gets the same finding as any other integration's address.
+
 {{label:health.sectionSignin}} also checks wall panels, tablets, and the MQTT integration's sign-in to the Mosquitto app. It reports any that sign in as an administrator, or as a user who can sign in from outside your home network.
 
 A webhook finding shows the webhook ID, and a secrets finding shows each line as written. The agent doesn't see the webhook ID or the lines, only the line numbers and key names. The review gets no security findings.

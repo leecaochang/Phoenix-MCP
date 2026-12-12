@@ -17,7 +17,7 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.util.dt import utcnow
+from homeassistant.util.dt import utc_from_timestamp, utcnow
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp.audit import AuditLog
@@ -651,6 +651,28 @@ async def test_an_idle_automation_waiting_on_healthy_sensors_is_not_reported_but
     assert {key: found[key].problem for key in idle} == dict.fromkeys(idle, "automation_idle")
 
 
+async def test_never_triggered_counts_days_only_from_a_real_creation_date(hass: HomeAssistant, monkeypatch):
+    """An entity older than the registry's creation dates carries the Unix epoch: no age, not 20,000 days."""
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    now = utcnow()
+    created = {"automation.made_lately": now - timedelta(days=100),
+               "automation.from_long_ago": utc_from_timestamp(0)}
+    for entity_id in created:
+        hass.states.async_set(entity_id, "on", {"id": entity_id.split(".")[1], "friendly_name": entity_id})
+    monkeypatch.setattr(sections, "_restore_saved_traces", AsyncMock())
+    monkeypatch.setattr(sections, "_trace_overview", lambda *_a: ({"content": [{"text": "{}"}]}, None, None))
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(automation_idle_days=60), {}, frozenset(), now)
+    monkeypatch.setattr(ctx, "states", lambda domain=None: (s for s in hass.states.async_all(domain) if s.entity_id.startswith("automation.")))
+    monkeypatch.setattr(ctx, "entry", lambda entity_id: SimpleNamespace(created_at=created[entity_id]))
+    found = {f.object_id: f for f in await sections.automations(ctx)}
+    assert found["automation.made_lately"].params == {"days": 100}
+    assert found["automation.from_long_ago"].problem == "automation_never_triggered"
+    assert found["automation.from_long_ago"].params == {}
+
+
 def _retrying(hass, domain: str, title: str, key: str | None, translation_domain: str | None = None):
     """An entry retrying setup with the reason a coordinator gave, as Core stores it on the entry."""
     entry = MockConfigEntry(domain=domain, title=title, state=ConfigEntryState.SETUP_RETRY)
@@ -963,6 +985,55 @@ async def test_a_device_down_before_a_restart_counts_from_when_it_went_down(hass
     assert len(offline) == 1, [item["name"] for item in scan["findings"] if item["problem"] == "device_offline"]
     assert offline[0]["severity"] == "high" and 71 < offline[0]["params"]["hours"] < 73
     assert offline[0]["since"] == went_down.isoformat()
+
+
+async def test_a_device_down_since_before_the_history_counts_as_at_least_that_long(hass, health, admin):
+    """The history read hands the state at its start with the start's own time, so a device down for months
+    reads as down for the 14 days the read covers; that count is only the least it can be."""
+    restart = utcnow() - timedelta(minutes=10)
+    cameras = {}
+    for name in ("Shed", "Porch"):
+        # One integration each, so neither reads as a whole integration down.
+        entry = MockConfigEntry(domain="porchly", title=f"{name} Hub", state=ConfigEntryState.LOADED)
+        entry.add_to_hass(hass)
+        cameras[name] = _entity(hass, entry, _device(hass, entry, f"{name} Camera"), "camera", name.lower(), "unavailable",
+                                since=restart)
+    shed, porch = cameras["Shed"], cameras["Porch"]
+    went_down = utcnow() - timedelta(days=3)
+
+    async def history(_ctx, entity_ids, start):
+        return {shed: [State(shed, "unavailable", last_changed=start), State(shed, "unavailable", last_changed=restart)],
+                porch: [State(porch, "idle", last_changed=start), State(porch, "unavailable", last_changed=went_down)]}
+
+    with patch("custom_components.phoenix_mcp.health.sections._significant_history", history):
+        scan = await _scan(hass, health, admin)
+    offline = {item["name"]: item["params"] for item in scan["findings"] if item["problem"] == "device_offline"}
+    assert offline["Shed Camera"]["at_least"] is True and 335 < offline["Shed Camera"]["hours"] < 337
+    assert "at_least" not in offline["Porch Camera"] and 71 < offline["Porch Camera"]["hours"] < 73
+
+
+async def test_a_reported_problem_older_than_the_history_counts_as_at_least_that_long(hass: HomeAssistant, monkeypatch):
+    """A leak sensor wet since before the history read starts says at least; one wet for two days says two days."""
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    now = utcnow()
+    for name in ("laundry", "kitchen"):
+        hass.states.async_set(f"binary_sensor.{name}_leak", "on", {"device_class": "moisture"})
+
+    async def history(_ctx, _ids, start):
+        return {"binary_sensor.laundry_leak": [State("binary_sensor.laundry_leak", "on", last_changed=start)],
+                "binary_sensor.kitchen_leak": [State("binary_sensor.kitchen_leak", "off", last_changed=start),
+                                               State("binary_sensor.kitchen_leak", "on", last_changed=now - timedelta(days=2))]}
+
+    monkeypatch.setattr(sections, "_significant_history", history)
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), now)
+    ctx.states = lambda domain=None: [state for state in hass.states.async_all(domain) if state.entity_id.endswith("_leak")]
+    ctx.prohibited_states = lambda: []
+    found = {f.object_id: f.params for f in await sections.problems(ctx)}
+    assert found["binary_sensor.laundry_leak"] == {"hours": 336.0, "at_least": True}
+    assert found["binary_sensor.kitchen_leak"] == {"hours": 48.0}
 
 
 async def test_the_panel_keeps_log_lines_and_crash_frames_whole_while_agents_read_them_scrubbed(hass, tmp_path):

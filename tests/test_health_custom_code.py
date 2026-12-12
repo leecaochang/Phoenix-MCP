@@ -86,6 +86,59 @@ async def test_views_served_without_sign_in_or_open_to_other_sites(hass: HomeAss
     assert found == {"garden": {"no_sign_in": ["/api/garden/status"], "cors": ["/api/garden/status"]}}
 
 
+def _phoenix_routes(*extra: str) -> dict[str, dict[str, list[str]]]:
+    """Open views as the router reports them for Phoenix: every own address, plus any ``extra``."""
+    own = sorted(set().union(*custom_code.phoenix_doors().values()))
+    return {"phoenix_mcp": {"no_sign_in": sorted([*own, *extra]),
+                            "cors": [path for path in own if "oauth" in path and "authorize" not in path]}}
+
+
+async def _findings_for(hass: HomeAssistant, tmp_path: Path, routes: dict, *, outside: bool) -> list:
+    answers = iter([routes, {}])
+    custom = {"phoenix_mcp": SimpleNamespace(manifest={"name": "Phoenix MCP"}, file_path=tmp_path)}
+    ctx = SimpleNamespace(hass=hass, could_not_check=lambda section, count=1: None)
+    return await custom_code.security_findings(ctx, custom, lambda _cls: None, lambda _read: next(answers),
+                                               set(), outside)
+
+
+@pytest.mark.parametrize("outside", [False, True])
+async def test_phoenixs_own_addresses_read_as_its_doors_with_their_risks(hass: HomeAssistant, tmp_path, outside):
+    """Phoenix's own addresses are one Low finding, grouped by what guards each, whatever the reach."""
+    [found] = await _findings_for(hass, tmp_path, _phoenix_routes(), outside=outside)
+    assert (found.problem, found.severity, found.manual) == ("phoenix_open_view", "low", "phoenix_doors")
+    assert found.evidence["access_key"] == ["/api/phoenix-mcp", "/api/phoenix-mcp/", "/api/phoenix-mcp/context"]
+    assert found.evidence["app_sign_in"] == ["/api/phoenix-mcp/oauth/authorize", "/api/phoenix-mcp/oauth/revoke",
+                                             "/api/phoenix-mcp/oauth/token"]
+    assert "/api/phoenix-mcp/skill" in found.evidence["public_info"]
+    assert found.params == {"count": 11}
+
+
+def test_every_address_phoenix_serves_without_sign_in_is_one_of_its_doors():
+    """A new open Phoenix address needs a group in phoenix_doors, so the finding can say what guards it."""
+    import importlib
+    import pkgutil
+
+    import custom_components.phoenix_mcp as package
+    from custom_components.phoenix_mcp.view_base import PhoenixView
+
+    for module in pkgutil.walk_packages(package.__path__, package.__name__ + "."):
+        importlib.import_module(module.name)
+
+    def subclasses(cls: type) -> set[type]:
+        return {sub for direct in cls.__subclasses__() for sub in (direct, *subclasses(direct))}
+
+    open_paths = {url for view in subclasses(PhoenixView) if not view.requires_auth
+                  for url in (view.url, *getattr(view, "extra_urls", []))}
+    assert open_paths == set().union(*custom_code.phoenix_doors().values())
+
+
+async def test_an_address_phoenix_does_not_know_reads_as_any_integrations(hass: HomeAssistant, tmp_path):
+    """One address beyond Phoenix's own doors and the finding is the generic one, at its usual severity."""
+    [found] = await _findings_for(hass, tmp_path, _phoenix_routes("/api/phoenix-mcp/debug"), outside=True)
+    assert (found.problem, found.severity, found.manual) == ("integration_open_view", "medium", "review_integration_change")
+    assert "/api/phoenix-mcp/debug" in found.evidence["no_sign_in"]
+
+
 async def test_webhooks_a_custom_integration_opens_to_the_internet(hass: HomeAssistant):
     assert await async_setup_component(hass, "webhook", {})
 

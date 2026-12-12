@@ -3,7 +3,8 @@
 Security Checkup (section ``core_changes``), from running objects and the files on disk:
 
 - Web addresses a custom integration serves without Home Assistant's sign-in, or open to other
-  sites' pages (CORS), read from the running web server's routes.
+  sites' pages (CORS), read from the running web server's routes. Phoenix's own addresses are
+  reported apart, grouped by what guards each one, so the finding names their real risks.
 - Webhooks a custom integration registered that accept calls from outside the home network.
 - Code that is not what its source shows: a compiled module outside ``__pycache__`` (Python runs
   it with no source), a cached one marked
@@ -30,6 +31,7 @@ from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers import area_registry as ar, floor_registry as fr, label_registry as lr
 from homeassistant.util.dt import utc_from_timestamp
 
+from ..const import DOMAIN, OAUTH_ISSUER_PATH, OAUTH_RESOURCE_PATH
 from ..tools.discovery import _domain_entries
 from .context import ScanContext
 from .findings import Finding
@@ -38,6 +40,7 @@ from .unused import yaml_mentions
 SECTION = "core_changes"
 TIDY = "tidy"
 OPEN_VIEW = "integration_open_view"
+PHOENIX_OPEN_VIEW = "phoenix_open_view"
 OPEN_WEBHOOK = "integration_open_webhook"
 HIDDEN_CODE = "integration_hidden_code"
 REQUIREMENT_URL = "integration_requirement_url"
@@ -89,6 +92,39 @@ def open_views(hass: HomeAssistant, owner_of: Any) -> dict[str, dict[str, Any]] 
             entry["cors"].add(path)
     return {domain: {key: sorted(paths)[:_SHOWN] for key, paths in entry.items()}
             for domain, entry in found.items() if entry["no_sign_in"] or entry["cors"]}
+
+
+def phoenix_doors() -> dict[str, frozenset[str]]:
+    """Phoenix's own addresses that skip Home Assistant's sign-in, by what guards each one.
+
+    ``access_key``: every request needs a Phoenix access key (the MCP server and its context).
+    ``app_sign_in``: an app's OAuth sign-in, which waits for an administrator's approval, and its
+    token and revoke steps. ``public_info``: how to sign in and how to use Phoenix, with no home
+    data. Named here rather than read from the views, which import far more than a scan needs; a
+    test holds them to every open view Phoenix registers.
+    """
+    root, issuer = OAUTH_RESOURCE_PATH, OAUTH_ISSUER_PATH
+    return {
+        "access_key": frozenset({root, f"{root}/", f"{root}/context"}),
+        "app_sign_in": frozenset({f"{issuer}/authorize", f"{issuer}/token", f"{issuer}/revoke"}),
+        "public_info": frozenset({
+            f"/.well-known/oauth-protected-resource{root}", f"/.well-known/oauth-authorization-server{issuer}",
+            f"/.well-known/openid-configuration{issuer}", f"{issuer}/.well-known/openid-configuration",
+            f"{root}/skill",
+        }),
+    }
+
+
+def _phoenix_finding(domain: str, name: str, paths: dict[str, list[str]]) -> Finding | None:
+    """Phoenix's own open addresses as one finding grouped by what guards them; None when any is not
+    one Phoenix knows, which then reads as any integration's would."""
+    served = set(paths["no_sign_in"]) | set(paths["cors"])
+    doors = phoenix_doors()
+    if not served <= set().union(*doors.values()):
+        return None
+    return Finding(SECTION, PHOENIX_OPEN_VIEW, "low", "integration", domain, name, params={"count": len(served)},
+                   evidence={group: sorted(served & known) for group, known in doors.items() if served & known},
+                   manual="phoenix_doors")
 
 
 def open_webhooks(hass: HomeAssistant, custom: Iterable[str]) -> dict[str, int] | None:
@@ -173,6 +209,9 @@ async def security_findings(ctx: ScanContext, custom: dict[str, Any], owner_of: 
 
     for domain, paths in sorted((read(lambda: open_views(hass, owner_of)) or {}).items()):
         if domain in excluded or domain not in custom:
+            continue
+        if domain == DOMAIN and (own := _phoenix_finding(domain, name(domain), paths)) is not None:
+            findings.append(own)
             continue
         severity = ("medium" if outside else "low") if paths["no_sign_in"] else "low"
         findings.append(Finding(SECTION, OPEN_VIEW, severity, "integration", domain, name(domain),

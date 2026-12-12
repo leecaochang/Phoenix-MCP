@@ -88,3 +88,26 @@ describe("exported times", () => {
     expect(findingsCsv([finding({ since: "nonsense" })])).not.toContain("nonsense");
   });
 });
+
+describe("a count of days", () => {
+  it("says at least when it is the window checked, and gives a real date's count as it is", () => {
+    primeTranslations(en.panel, "en");
+    expect(problemText({ problem: "helper_unused", params: { days: 10, at_least: true } })).toContain("at least 10 days");
+    expect(problemText({ problem: "script_unused", params: { days: 10, at_least: true } })).toContain("at least 10 days");
+    expect(problemText({ problem: "script_unused", params: { days: 200 } })).toBe("Nothing runs this script, and it hasn't run in 200 days");
+  });
+
+  it("says at least for a run older than the history the scan reads", () => {
+    primeTranslations(en.panel, "en");
+    expect(problemText({ problem: "device_offline", params: { hours: 336, at_least: true } })).toBe("Offline for at least 14 days");
+    expect(problemText({ problem: "integration_devices_offline", params: { count: 2, hours: 336, at_least: true } }))
+      .toBe("All 2 devices have been offline for at least 14 days");
+    expect(problemText({ problem: "device_offline", params: { hours: 72 } })).toBe("Offline for three days");
+  });
+
+  it("leaves out an age the registry never recorded", () => {
+    primeTranslations(en.panel, "en");
+    expect(problemText({ problem: "automation_never_triggered", params: {} })).toBe("Never triggered since it was created");
+    expect(problemText({ problem: "automation_never_triggered", params: { days: 100 } })).toBe("Never triggered in 100 days");
+  });
+});

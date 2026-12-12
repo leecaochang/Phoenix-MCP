@@ -85,6 +85,9 @@ _FAILED_ENTRY_STATES = {
 }
 _STATISTICS_REPAIR_ISSUES = frozenset({"state_class_removed", "units_changed", "mean_type_changed"})
 _HISTORY_DAYS = 14
+# A run that began this close to where the history read starts began before it: the read hands the state
+# at its start with the start's own time.
+_HISTORY_EDGE = timedelta(seconds=1)
 # The newest log problems a reviewer is told about, with their times.
 _LOG_EVENTS = 15
 # Remote backup locations (a NAS, the cloud) answer over the network; a slow one must not hold the scan.
@@ -108,6 +111,20 @@ _PROBLEM_READINGS = 12
 def _hours(delta: timedelta) -> float:
     """How long, in hours to three decimals: the panel says a part hour in minutes, never "one minute" for 40."""
     return max(0.0, round(delta.total_seconds() / 3600, 3))
+
+
+def _history_start(ctx: ScanContext) -> datetime:
+    """Where every history read of a scan starts."""
+    return ctx.now - timedelta(days=_HISTORY_DAYS)
+
+
+def _aged(ctx: ScanContext, since: datetime) -> dict[str, Any]:
+    """How long since ``since``, in hours, with ``at_least`` when the run reaches back to where the history
+    read starts: it began earlier than the history shows, so the count is only the least it can be."""
+    params: dict[str, Any] = {"hours": _hours(ctx.now - since)}
+    if since <= _history_start(ctx) + _HISTORY_EDGE:
+        params["at_least"] = True
+    return params
 
 
 def _float(value: Any) -> float | None:
@@ -337,7 +354,7 @@ async def devices(ctx: ScanContext) -> list[Finding]:
     # A restart resets last_changed, so a device down for days would read as down since the restart, and its
     # grace would start again. The recorder knows when the unbroken offline run began.
     history = await _significant_history(
-        ctx, [item.entity_id for down in candidates.values() for item in down], ctx.now - timedelta(days=_HISTORY_DAYS))
+        ctx, [item.entity_id for down in candidates.values() for item in down], _history_start(ctx))
     offline: dict[str, tuple[Any, datetime, list[State]]] = {}
     for device_id, down in candidates.items():
         since = min(_state_since(_history_rows(history.get(item.entity_id, [])), STATE_UNAVAILABLE, item.last_changed)
@@ -376,7 +393,7 @@ async def devices(ctx: ScanContext) -> list[Finding]:
             finding = Finding(
                 "devices", "integration_devices_offline", "high" if ctx.now - since > _DAY else "medium",
                 "entry", entry_id, config_entry.title or config_entry.domain,
-                params={"count": len(members), "hours": _hours(ctx.now - since), "domain": config_entry.domain},
+                params={"count": len(members), **_aged(ctx, since), "domain": config_entry.domain},
                 since=since.isoformat(), affects=names, affects_ids=ordered,
                 fix={"kind": "reload_integration", "tool": "reload_integration", "target": entry_id},
             )
@@ -393,7 +410,7 @@ async def devices(ctx: ScanContext) -> list[Finding]:
         age = ctx.now - since
         findings.append(Finding(
             "devices", "device_offline", "high" if age > _DAY else "medium", "device", device_id,
-            ctx.device_name(device), params={"hours": _hours(age), "entities": len(down)},
+            ctx.device_name(device), params={**_aged(ctx, since), "entities": len(down)},
             area=ctx.area_name(down[0].entity_id), since=since.isoformat(),
             evidence={"entities": [item.entity_id for item in down[:10]]},
             manual="device_visit", affects=children, affects_ids=behind,
@@ -427,7 +444,7 @@ async def _left_over(ctx: ScanContext, restored: list[tuple[State, Any]]) -> lis
     A restored state changes at every restart, so the Recorder says how long each has been unavailable.
     """
     history = await _significant_history(
-        ctx, [state.entity_id for state, _entry in restored], ctx.now - timedelta(days=_HISTORY_DAYS))
+        ctx, [state.entity_id for state, _entry in restored], _history_start(ctx))
     findings = []
     for state, entry in restored:
         owner = ctx.hass.config_entries.async_get_entry(entry.config_entry_id) if entry.config_entry_id else None
@@ -497,7 +514,7 @@ async def silent(ctx: ScanContext) -> list[Finding]:
     cover = ctx.cover("silent")
     ids = sorted(candidates)[:_SILENCE_BUDGET]
     cover.not_checked = max(0, len(candidates) - len(ids))
-    history = await _significant_history(ctx, ids, ctx.now - timedelta(days=_HISTORY_DAYS))
+    history = await _significant_history(ctx, ids, _history_start(ctx))
     findings: list[Finding] = []
     for entity_id in ids:
         state = candidates[entity_id]
@@ -547,7 +564,7 @@ async def silent(ctx: ScanContext) -> list[Finding]:
             findings.append(Finding(
                 "silent", "reading_impossible", "low", "entity", entity_id, state.name,
                 params={"value": state.state, "unit": state.attributes.get("unit_of_measurement"),
-                        "device_class": device_class, "hours": _hours(ctx.now - held)},
+                        "device_class": device_class, **_aged(ctx, held)},
                 area=area, since=held.isoformat(), manual="device_visit",
             ))
     return findings
@@ -773,7 +790,7 @@ async def problems(ctx: ScanContext) -> list[Finding]:
         if _watched(state) and (found := _reported(state)) is not None:
             reporting.append((state, found, True))
     # A restart resets last_changed, so how long a state has held comes from the recorder.
-    history = await _significant_history(ctx, [state.entity_id for state, _, _ in reporting], ctx.now - timedelta(days=_HISTORY_DAYS))
+    history = await _significant_history(ctx, [state.entity_id for state, _, _ in reporting], _history_start(ctx))
     findings = []
     for state, (problem, severity, manual), hidden in reporting:
         first = _state_since(_history_rows(history.get(state.entity_id, [])), state.state, state.last_changed)
@@ -782,7 +799,7 @@ async def problems(ctx: ScanContext) -> list[Finding]:
             continue
         if problem == "problem_reported":
             severity = "high" if age > _DAY else "medium"
-        params: dict[str, Any] = {"hours": _hours(age)}
+        params: dict[str, Any] = _aged(ctx, first)
         if problem == "state_stuck":
             params["state"] = state.state
         evidence = _problem_context(ctx, state)
@@ -1199,9 +1216,12 @@ async def automations(ctx: ScanContext) -> list[Finding]:
         created = entry.created_at if entry is not None else None
         last = parse_datetime(str(state.attributes.get("last_triggered") or ""))
         if last is None and created is not None and ctx.now - created > timedelta(days=30):
+            # Entities older than the registry's creation dates carry the Unix epoch instead: their age is unknown
+            # (HA-COUPLING POINT: the date the entity registry's 1.15 migration gives existing entries).
+            known_age = created.timestamp() > 0
             findings.append(Finding(
                 "automations", "automation_never_triggered", "medium", "automation", state.entity_id,
-                state.name, params={"days": (ctx.now - created).days}, manual="open_in_ha",
+                state.name, params={"days": (ctx.now - created).days} if known_age else {}, manual="open_in_ha",
             ))
         elif last is not None and idle_days and ctx.now - last > timedelta(days=idle_days):
             if configs is None:
@@ -2027,7 +2047,7 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
     grace = timedelta(minutes=ctx.settings.offline_grace_minutes)
     states = list(ctx.prohibited_states())
     down = [state.entity_id for state in states if state.state == STATE_UNAVAILABLE]
-    history = await _significant_history(ctx, down, ctx.now - timedelta(days=_HISTORY_DAYS))
+    history = await _significant_history(ctx, down, _history_start(ctx))
     for state in states:
         since = (_state_since(_history_rows(history.get(state.entity_id, [])), STATE_UNAVAILABLE, state.last_changed)
                  if state.state == STATE_UNAVAILABLE else state.last_changed)
@@ -2037,7 +2057,7 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
         if state.state == STATE_UNAVAILABLE and ctx.now - since > limit:
             findings.append(Finding(
                 "devices", "protected_offline", "high", "entity", state.entity_id, state.name,
-                params={"hours": _hours(ctx.now - since)}, area=ctx.area_name(state.entity_id),
+                params=_aged(ctx, since), area=ctx.area_name(state.entity_id),
                 since=since.isoformat(), manual="device_visit", agent_hidden=True))
         elif state.attributes.get("device_class") == "battery":
             level = _float(state.state)

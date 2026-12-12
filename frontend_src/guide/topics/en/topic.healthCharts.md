@@ -13,3 +13,5 @@ A battery finding shows the battery level for the last 90 days. A dashed line ex
 - For a device that drops out or goes offline, the chart shows its last 14 days, one row a day. The chart marks each time the device was offline, so drop-outs at the same time each night line up.
 - For drop-outs, the finding counts only those of 30 minutes or less in the 7 days before the scan, and the chart highlights them.
 - For an entity that fills the database, the chart shows how many states it recorded in each hour of the last 7 days.
+
+If a device was already offline when the chart's 14 days start, the chart can't tell when it went offline. It says the device went offline before the first day. The time offline it shows is the least it can be.
