@@ -6,6 +6,7 @@ import json
 import logging
 import re
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from difflib import get_close_matches
 from traceback import format_tb
 from typing import TYPE_CHECKING, Any
@@ -184,22 +185,37 @@ _OFFERED_SHOWN = 3
 _NOT_CHECKED = "Service and target references were not checked, because a Home Assistant lookup failed."
 
 
-async def async_target_findings(hass: HomeAssistant, config: Any, readable: Callable[[str], bool]) -> list[str]:
-    """Name each action service Core has not registered and each literal entity target its
-    service, trigger or condition does not apply to.
+@dataclass(frozen=True)
+class TargetIssue:
+    """One step whose service Core has not registered (``entity_id`` None), or one literal entity
+    its service, trigger or condition does not apply to, with what Core does offer for it."""
 
-    Only entities ``readable`` admits are checked or named. Templated, disabled and named-script
-    steps are skipped. A failed lookup adds one "not checked" finding. Never raises.
+    path: str
+    kind: str
+    key: str
+    entity_id: str | None = None
+    offered: frozenset[str] = frozenset()
+
+
+async def async_target_issues(hass: HomeAssistant, config: Any, readable: Callable[[str], bool],
+                              offered_cache: dict[tuple[str, str], set[str]] | None = None,
+                              limit: int = AUTHORING_TARGET_CHECK_MAX) -> tuple[list[TargetIssue], str]:
+    """The target issues in a config, and how far it was checked: ``complete``, ``limited`` (past
+    ``limit`` entity checks) or ``failed`` (a lookup failed).
+
+    Only entities ``readable`` admits are checked. Templated, disabled and named-script steps are
+    skipped. ``offered_cache`` keeps Core's answer per (kind, entity) across calls. Never raises.
     """
     try:
         sites = [site for site in _key_sites(config)
                  if site[3].get("enabled", True) is not False and not _templated(site[2])]
     except Exception:
         _LOGGER.debug("target findings walk failed", exc_info=True)
-        return [_NOT_CHECKED]
+        return [], "failed"
     if not sites:
-        return []
-    findings: list[str] = []
+        return [], "complete"
+    issues: list[TargetIssue] = []
+    cache = offered_cache if offered_cache is not None else {}
     try:
         # Local: optional component, imported only when this path runs.
         from homeassistant.components.websocket_api.automation import (
@@ -215,14 +231,12 @@ async def async_target_findings(hass: HomeAssistant, config: Any, readable: Call
         sources = entity_sources(hass)
         checks = 0
         for path, kind, key, item in sites:
-            shown = f' "{key}"' if _ECHOABLE_KEY.fullmatch(key) else ""
             if kind == "action":
                 domain, _, name = key.lower().partition(".")
                 if not name or (domain == "script" and name not in _SCRIPT_VERBS):
                     continue
                 if not hass.services.has_service(domain, name):
-                    findings.append(f"{path}{shown} is not a service this Home Assistant has registered, "
-                                    "so the step fails when it runs.")
+                    issues.append(TargetIssue(path, kind, key))
                     continue
                 description = (services.get(domain) or {}).get(name)
             else:
@@ -233,15 +247,38 @@ async def async_target_findings(hass: HomeAssistant, config: Any, readable: Call
                 if entity_id not in sources or not readable(entity_id):
                     continue
                 checks += 1
-                if checks > AUTHORING_TARGET_CHECK_MAX:
-                    findings.append(f"Only the first {AUTHORING_TARGET_CHECK_MAX} entity targets were checked.")
-                    return _capped(findings)
-                offered = await lookups[kind](hass, {"entity_id": [entity_id]}, True)
+                if checks > limit:
+                    return issues, "limited"
+                if (offered := cache.get((kind, entity_id))) is None:
+                    offered = cache[(kind, entity_id)] = set(await lookups[kind](hass, {"entity_id": [entity_id]}, True))
                 if key in offered:
                     continue
-                findings.append(_mismatch(path, shown, kind, key, entity_id, offered))
+                issues.append(TargetIssue(path, kind, key, entity_id, frozenset(offered)))
     except Exception:
         _LOGGER.debug("target findings lookup failed", exc_info=True)
+        return issues, "failed"
+    return issues, "complete"
+
+
+async def async_target_findings(hass: HomeAssistant, config: Any, readable: Callable[[str], bool]) -> list[str]:
+    """Name each action service Core has not registered and each literal entity target its
+    service, trigger or condition does not apply to.
+
+    Only entities ``readable`` admits are checked or named. Templated, disabled and named-script
+    steps are skipped. A failed lookup adds one "not checked" finding. Never raises.
+    """
+    issues, reach = await async_target_issues(hass, config, readable)
+    findings: list[str] = []
+    for issue in issues:
+        shown = f' "{issue.key}"' if _ECHOABLE_KEY.fullmatch(issue.key) else ""
+        if issue.entity_id is None:
+            findings.append(f"{issue.path}{shown} is not a service this Home Assistant has registered, "
+                            "so the step fails when it runs.")
+        else:
+            findings.append(_mismatch(issue.path, shown, issue.kind, issue.key, issue.entity_id, set(issue.offered)))
+    if reach == "limited":
+        findings.append(f"Only the first {AUTHORING_TARGET_CHECK_MAX} entity targets were checked.")
+    elif reach == "failed":
         findings.append(_NOT_CHECKED)
     return _capped(findings)
 

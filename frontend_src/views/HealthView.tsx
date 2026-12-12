@@ -93,6 +93,16 @@ export const SECURITY_SECTIONS = new Set(["signin", "access", "exposure", "secre
 
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
+  references_missing_ids: "health.problemReferencesMissingIds",
+  references_split_device: "health.problemReferencesSplitDevice",
+  action_unknown: "health.problemActionUnknown",
+  target_wrong_domain: "health.problemTargetWrongDomain",
+  trigger_id_unknown: "health.problemTriggerIdUnknown",
+  assist_pipeline_broken: "health.problemAssistPipelineBroken",
+  energy_reference_missing: "health.problemEnergyReferenceMissing",
+  resource_missing: "health.problemResourceMissing",
+  resource_duplicate: "health.problemResourceDuplicate",
+  person_tracker_missing: "health.problemPersonTrackerMissing",
   template_state_number: "health.problemTemplateStateNumber",
   template_never_true: "health.problemTemplateNeverTrue",
   template_limited_call: "health.problemTemplateLimitedCall",
@@ -380,6 +390,16 @@ const BACKGROUND_KEYS: Record<string, string> = {
   entity_heavy: "health.whyEntityHeavy",
   database_large: "health.whyDatabaseLarge",
   theme_missing: "health.whyThemeMissing",
+  references_missing_ids: "health.whyReferencesMissingIds",
+  references_split_device: "health.whyReferencesSplitDevice",
+  action_unknown: "health.whyActionUnknown",
+  target_wrong_domain: "health.whyTargetWrongDomain",
+  trigger_id_unknown: "health.whyTriggerIdUnknown",
+  assist_pipeline_broken: "health.whyAssistPipelineBroken",
+  energy_reference_missing: "health.whyEnergyReferenceMissing",
+  resource_missing: "health.whyResourceMissing",
+  resource_duplicate: "health.whyResourceDuplicate",
+  person_tracker_missing: "health.whyPersonTrackerMissing",
   template_state_number: "health.whyTemplateStateNumber",
   template_never_true: "health.whyTemplateNeverTrue",
   template_limited_call: "health.whyTemplateLimitedCall",
@@ -505,6 +525,7 @@ const MANUAL_KEYS: Record<string, string> = {
   update_custom_integration: "health.manualUpdateCustomIntegration",
   remove_malicious_package: "health.manualRemoveMaliciousPackage",
   remote_code_resource: "health.manualRemoteCodeResource",
+  remove_resource: "health.manualRemoveResource",
   remote_code_yaml: "health.manualRemoteCodeYaml",
   forwarded_headers: "health.manualForwardedHeaders",
   review_app: "health.manualReviewApp",
@@ -1642,6 +1663,10 @@ function haPath(finding: HealthFinding): string | null {
     switch (finding.object_kind) {
       case "automation": case "script": case "scene": return `/config/${finding.object_kind}/edit/${id}`;
       case "helper": return `/config/helpers?search=${id}`;
+      case "pipeline": return "/config/voice-assistants/assistants";
+      case "resource": return "/config/lovelace/resources";
+      case "system": return finding.object_id === "energy" ? "/config/energy" : null;
+      case "entity": return finding.object_id.startsWith("person.") ? "/config/person" : null;
       case "dashboard": return `/${id}`;
       case "group": return `/config/entities?search=${encodeURIComponent(`group.${finding.object_id}`)}`;
       case "config_entry": return "/config/helpers";
@@ -1744,6 +1769,10 @@ const EVIDENCE_KEYS: Record<string, string> = {
   card_paths: "health.evidenceCardPaths",
   card_locations: "health.evidenceCardLocations",
   spots: "health.evidenceTemplateSpots",
+  refs: "health.evidenceRefs",
+  missing_parts: "health.evidenceMissingParts",
+  urls: "health.evidenceUrls",
+  trackers: "health.evidenceTrackers",
   backup_name: "health.evidenceBackupName",
   backup_locations: "health.evidenceBackupLocations",
   backup_destinations: "health.evidenceBackupDestinations",
@@ -2113,9 +2142,39 @@ function templateSpotRows(evidence: Record<string, unknown>): GridRow[] | null {
   });
 }
 
+/** What is wrong with each reference, by the kind of id that names nothing. */
+const REF_MISSING_KEYS: Record<string, string> = {
+  device: "health.refNoDevice", area: "health.refNoArea", floor: "health.refNoFloor", label: "health.refNoLabel",
+};
+
+/** Each broken reference in an automation or script: where it is, what it names, and what is wrong. */
+function refRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.refs)) return null;
+  return evidence.refs.map((entry): GridRow => {
+    const item = (entry ?? {}) as { path?: unknown; kind?: unknown; id?: unknown; action?: unknown; entity?: unknown; devices?: unknown };
+    const named = String(item.entity ?? item.id ?? item.action ?? "");
+    const mistake = typeof item.kind === "string" && REF_MISSING_KEYS[item.kind] ? t(REF_MISSING_KEYS[item.kind])
+      : Array.isArray(item.devices) ? t("health.refSplit")
+      : item.entity !== undefined ? t("health.refWrongTarget", { action: String(item.action ?? "") })
+      : item.action !== undefined ? t("health.refNoAction")
+      : t("health.refNoTrigger");
+    return [sortedBy(<code>{String(item.path ?? "")}</code>, String(item.path ?? "")), sortedBy(<code>{named}</code>, named), mistake];
+  });
+}
+
+/** A setting of the home that names something gone: which setting, and what it names. */
+function missingPartRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.missing_parts)) return null;
+  return evidence.missing_parts.map((entry): GridRow => {
+    const item = (entry ?? {}) as { field?: unknown; value?: unknown };
+    return [sortedBy(<code>{String(item.field ?? "")}</code>, String(item.field ?? "")),
+      sortedBy(<code>{String(item.value ?? "")}</code>, String(item.value ?? ""))];
+  });
+}
+
 const GRID_EVIDENCE: Record<string, (evidence: Record<string, unknown>) => GridRow[] | null> = {
   runs: runRows, restarts: runRows, integrations: integrationRows, spells: spellRows, card_locations: locationRows,
-  readings: readingRows, heaviest_apps: heaviestRows, spots: templateSpotRows,
+  readings: readingRows, heaviest_apps: heaviestRows, spots: templateSpotRows, refs: refRows, missing_parts: missingPartRows,
 };
 /** Each grid's column headers, which also name its columns in their menus. */
 const GRID_HEADERS: Record<string, string[]> = {
@@ -2127,6 +2186,8 @@ const GRID_HEADERS: Record<string, string[]> = {
   spells: ["health.spellOffline", "health.spellBack"],
   card_locations: ["health.locationView", "health.locationSection", "health.locationCard", "health.locationRow"],
   spots: ["health.colTemplateWhere", "health.excludeKindEntity", "health.colTemplateMistake", "health.colTemplate"],
+  refs: ["health.colTemplateWhere", "health.colReference", "health.colTemplateMistake"],
+  missing_parts: ["health.colSetting", "health.colMissing"],
 };
 
 /** Text longer than this, and any list, reads as a block under its own heading rather than beside its label. */

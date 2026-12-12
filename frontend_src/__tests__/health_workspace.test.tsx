@@ -2096,6 +2096,36 @@ describe("Health workspace", () => {
     window.history.pushState(null, "", "/");
   });
 
+  it("lists each broken reference with where it is, what it names and what is wrong", async () => {
+    getHealthReport.mockResolvedValue(report([finding("x1", {
+      section: "references", problem: "references_missing_ids", severity: "high", object_kind: "automation", object_id: "a1",
+      name: "Morning", params: { count: 2 },
+      evidence: { refs: [{ path: "config.actions[2].target.area_id[1]", kind: "area", id: "old_porch" },
+        { path: "config.actions[0].action", action: "select.select_option", entity: "input_select.house_mode" }] },
+    }), finding("x2", {
+      section: "references", problem: "assist_pipeline_broken", severity: "medium", object_kind: "pipeline", object_id: "p1",
+      name: "Kitchen", params: { count: 1 }, manual: "open_in_ha",
+      evidence: { missing_parts: [{ field: "tts_engine", value: "tts.old_voice" }] },
+    })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const morning = rows().find((row) => row.textContent?.includes("Morning"))!;
+    expect(morning).toHaveTextContent("Points at devices, areas, floors, or labels that are gone");
+    fireEvent.click(within(morning).getAllByRole("cell")[1]);
+    const details = area("Details");
+    const grid = await within(details).findByRole("table", { name: "References" });
+    expect(within(grid).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Where", "Reference", "Mistake"]);
+    expect(within(grid).getAllByRole("row")[1]).toHaveTextContent("config.actions[2].target.area_id[1]old_porchNo such area");
+    expect(within(grid).getAllByRole("row")[2]).toHaveTextContent("input_select.house_modeselect.select_option doesn't apply to it");
+    const kitchen = rows().find((row) => row.textContent?.includes("Kitchen"))!;
+    fireEvent.click(within(kitchen).getAllByRole("cell")[1]);
+    const parts = await within(area("Details")).findByRole("table", { name: "What is missing" });
+    expect(within(parts).getAllByRole("row")[1]).toHaveTextContent("tts_enginetts.old_voice");
+    fireEvent.click(within(area("Details")).getByRole("button", { name: "View in Home Assistant" }));
+    expect(window.location.pathname).toBe("/config/voice-assistants/assistants");
+    window.history.pushState(null, "", "/");
+  });
+
   it("lists each template mistake with where it is, what it reads and the template, and opens the automation", async () => {
     getHealthReport.mockResolvedValue(report([finding("t1", {
       section: "templates", problem: "template_state_number", severity: "medium", object_kind: "automation", object_id: "a1",

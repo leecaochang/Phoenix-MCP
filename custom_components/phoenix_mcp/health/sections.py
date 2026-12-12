@@ -64,6 +64,7 @@ from .unused import unused as find_unused
 from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
 from .template_checks import templates as find_template_mistakes
+from .reference_checks import more_references as find_more_references
 from .silence import drop_outs, reporting_rhythm, silence
 
 _LOGGER = logging.getLogger(__name__)
@@ -1318,7 +1319,8 @@ def _card_location(config: Any, url_path: str, path: list[Any]) -> dict[str, Any
 
 
 async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -> list[Finding]:
-    """Automations, scripts, scenes, groups, helpers and dashboards that point at entities that are gone.
+    """Automations, scripts, scenes, groups, helpers and dashboards that point at entities that are gone,
+    then the other references health/reference_checks.py finds.
 
     One finding per holder, listing what it points at. A switched-off automation is left out, a
     holder Phoenix cannot edit gets a manual reason, and a dashboard reference inside a custom card
@@ -1404,7 +1406,7 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
             params={"count": len(missing)}, evidence=evidence, fix=fix, manual=manual,
             agent_hidden=entity_id is not None and entity_id in ctx.prohibited,
         ))
-    return findings
+    return findings + await find_more_references(ctx)
 
 
 async def templates(ctx: ScanContext) -> list[Finding]:

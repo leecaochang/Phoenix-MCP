@@ -14,6 +14,7 @@ const SYSTEM_NAMES = new Map(Object.entries({
   disk_io: "health.nameDisk",
   disk_wear: "health.nameDiskWear",
   database: "health.nameDatabase",
+  energy: "health.nameEnergy",
   backup: "health.nameBackups",
   backup_storage: "health.nameBackupStorage",
   memory: "health.nameMemory",
