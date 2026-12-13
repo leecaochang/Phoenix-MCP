@@ -12,6 +12,7 @@ sends only changed top-level keys.
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import datetime, timedelta
 from typing import Any
 import copy
@@ -419,6 +420,10 @@ _STATISTIC_FIELDS = frozenset({
 })
 
 
+# Nesting a source's settings may reach (power_config is one level); deeper is not Core's shape.
+_MAX_SOURCE_DEPTH = 4
+
+
 class _OpError(Exception):
     """An operation that cannot be applied to the current preferences."""
 
@@ -446,9 +451,24 @@ def _hidden_statistic(value: Any, access_key: AccessKeyRecord, hass: HomeAssista
     return resolve_registry_access(value, access_key, hass) in (Permission.NO_ACCESS, Permission.DENY)
 
 
+def _source_references(node: Any, depth: int = 0) -> Iterator[Any]:
+    """Every value a source holds under a statistic or entity key, nested power settings included.
+
+    Core names each such key ``stat_*`` or ``entity_*``, so a battery measured per direction and
+    its power sensors are covered without a list that a new Core field would outgrow.
+    """
+    if depth > _MAX_SOURCE_DEPTH or not isinstance(node, dict):
+        return
+    for key, value in node.items():
+        if isinstance(value, dict):
+            yield from _source_references(value, depth + 1)
+        elif isinstance(key, str) and key.startswith(("stat_", "entity_")):
+            yield value
+
+
 def _check_source_statistics(source: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> None:
     """Refuse to change or remove a source that counts a statistic this key may not see. Raises _OpError."""
-    if any(_hidden_statistic(source.get(field), access_key, hass) for field in _STATISTIC_FIELDS):
+    if any(_hidden_statistic(value, access_key, hass) for value in _source_references(source)):
         raise _OpError(
             f"This {source.get('type')} source uses a statistic this access key cannot use. "
             "Change it in the Energy dashboard UI.")
@@ -844,7 +864,7 @@ def _preview_rows(prefs: dict, access_key: AccessKeyRecord, hass: HomeAssistant)
             # export without needing to know the field names itself.
             "meters": [
                 [field, source[field]]
-                for field in ("stat_energy_from", "stat_energy_to")
+                for field in _SOURCE_METERS.get(source.get("type"), {})
                 if source.get(field)
             ],
             "price": source.get("number_energy_price") if source.get("number_energy_price") is not None

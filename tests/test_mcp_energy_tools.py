@@ -22,6 +22,7 @@ entries the only ones unfixable.
 from __future__ import annotations
 
 import json
+from typing import Any
 import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -963,6 +964,48 @@ async def test_remove_source(hass: HomeAssistant) -> None:
     assert set(saved[0]) == {"energy_sources"}
 
 
+def _per_direction_battery(**overrides: Any) -> dict:
+    """A battery measured per direction, as Core 2026.12 stores one, with LIVE's other sources."""
+    battery = {"type": "battery", "stat_energy_from_grid": "sensor.battery_in",
+               "stat_energy_to_home": "sensor.battery_out", **overrides}
+    return {**LIVE, "energy_sources": [*LIVE["energy_sources"], battery]}
+
+
+@pytest.mark.parametrize("hidden", [
+    {"stat_energy_to_home": "switch.secret_meter"},
+    {"stat_energy_from_grid": "switch.secret_meter"},
+    {"power_config": {"stat_rate_from_grid": "switch.secret_meter", "stat_rate_to_home": "sensor.battery_power"}},
+    {"stat_soc": "switch.secret_meter"},
+], ids=["discharge", "charge", "power", "charge_level"])
+@pytest.mark.parametrize("op", ["remove_source", "set_source"])
+async def test_a_battery_counting_a_statistic_out_of_scope_is_left_alone(
+    hass: HomeAssistant, hidden: dict, op: str,
+) -> None:
+    """A per-direction battery is guarded like one measured in total, nested power sensors included."""
+    _seed_states(hass, "sensor.battery_in", "sensor.battery_out")
+    hass.states.async_set("switch.secret_meter", "on")
+    ws, saved = _bus(_per_direction_battery(**hidden))
+    changes = {"stat_energy_from": "sensor.battery_out", "stat_energy_to": "sensor.battery_in"} if op == "set_source" else {}
+    with patch(_WS, ws):
+        content, outcome, _ = await _edit(
+            hass, _access_key(cap_energy_write="allow"), op=op, source_type="battery", **changes,
+        )
+    assert outcome == "invalid_request"
+    assert "cannot use" in _text(content)
+    assert saved == []
+
+
+async def test_a_battery_measured_per_direction_in_scope_can_be_removed(hass: HomeAssistant) -> None:
+    _seed_states(hass, "sensor.battery_in", "sensor.battery_out")
+    ws, saved = _bus(_per_direction_battery())
+    with patch(_WS, ws):
+        _, outcome, _ = await _edit(
+            hass, _access_key(cap_energy_write="allow"), op="remove_source", source_type="battery",
+        )
+    assert outcome == "allowed"
+    assert [s["type"] for s in saved[0]["energy_sources"]] == ["grid", "solar"]
+
+
 async def test_remove_source_refuses_when_the_type_is_ambiguous(hass: HomeAssistant) -> None:
     """HA allows several sources of a type (multiple grid connections, batteries).
 
@@ -1291,6 +1334,21 @@ async def test_preview_rows_are_scoped_like_every_other_read(hass: HomeAssistant
     }
     rows = _preview_rows(prefs, _access_key(), hass)
     assert rows["sources"][0]["meters"] == [["stat_energy_from", REDACTION_SENTINEL]]
+
+
+async def test_preview_rows_show_a_battery_measured_per_direction(hass: HomeAssistant) -> None:
+    """Review shows the meters a per-direction battery counts, not an empty row."""
+    from custom_components.phoenix_mcp.tools.energy import _preview_rows
+
+    _seed_states(hass, "sensor.battery_in", "sensor.battery_out")
+    hass.states.async_set("switch.secret_meter", "on")
+    prefs = _per_direction_battery(stat_energy_to_grid="switch.secret_meter")
+    rows = _preview_rows(prefs, _access_key(), hass)
+    assert rows["sources"][2]["meters"] == [
+        ["stat_energy_to_home", "sensor.battery_out"],
+        ["stat_energy_to_grid", REDACTION_SENTINEL],
+        ["stat_energy_from_grid", "sensor.battery_in"],
+    ]
 
 
 async def test_a_write_reports_home_assistants_validation_of_the_saved_setup(hass: HomeAssistant) -> None:
