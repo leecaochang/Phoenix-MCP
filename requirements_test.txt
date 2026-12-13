@@ -78,7 +78,7 @@ python-otbr-api==3.1.0
 matter-python-client==1.6.1
 # Home Assistant's Z-Wave JS client, for the Z-Wave tool tests on Core's real Z-Wave JS integration;
 # matches the pinned HA zwave_js manifest.
-zwave-js-server-python==0.75.0
+zwave-js-server-python==0.76.0
 # zigpy, for the coupling canary of the coordinator field the ZHA topology scan reads; matches
 # the zigpy pin of the zha library in the pinned HA zha manifest. ZHA itself stays out.
 zigpy==2.5.2
