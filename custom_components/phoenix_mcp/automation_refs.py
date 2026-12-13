@@ -20,6 +20,7 @@ from homeassistant.helpers.trigger import async_get_all_descriptions as async_ge
 
 from .device_semantics import device_registry_snapshot
 from .helpers import log_fail_open
+from .template_scope import is_template
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -75,7 +76,23 @@ def _split_ids(value: Any) -> set[str]:
     return {part.strip().lower() for item in items for part in item.split(",") if part.strip()}
 
 
-def _collect_references(node: Any, entities: set[str], targets: set[tuple[str, str]]) -> None:
+def entity_ids_in(value: Any) -> set[str]:
+    """The entity IDs an ``entity_id`` value names: one ID, a comma-separated list or a list.
+
+    A template names no entity until it runs, so a string holding one is left out whole, before a
+    comma inside it could cut a piece that reads as an ID.
+    """
+    if isinstance(value, list):
+        return _split_ids([item for item in value if not is_template(item)])
+    return set() if is_template(value) else _split_ids(value)
+
+
+def _collect_references(
+    node: Any, entities: set[str], targets: set[tuple[str, str]], *, templates: bool = False,
+) -> None:
+    # ``templates`` keeps every piece of a templated value, as the guardrail step reading has always
+    # read a call; a reference report leaves templates out.
+    split = _split_ids if templates else entity_ids_in
     pending = [node]
     visited: set[int] = set()
     while pending:
@@ -88,7 +105,7 @@ def _collect_references(node: Any, entities: set[str], targets: set[tuple[str, s
             continue
         for key, value in current.items():
             if key in ("entity_id", "zone"):
-                entities.update(_split_ids(value))
+                entities.update(split(value))
             elif key in _TARGET_KEYS:
                 if isinstance(value, str):
                     targets.add((key, value))
@@ -209,7 +226,7 @@ def call_references(call: dict[str, Any]) -> tuple[set[str], set[tuple[str, str]
     """
     entities: set[str] = set()
     targets: set[tuple[str, str]] = set()
-    _collect_references(call, entities, targets)
+    _collect_references(call, entities, targets, templates=True)
     values: set[str] = set()
     pending: list[Any] = [call.get(key) for key in _CALL_BODIES]
     while pending:

@@ -64,7 +64,7 @@ from ..device_semantics import (
 from ..routing.intent_recognition import RecognitionUnavailable, async_recognize
 from ..service_targets import call_reach, CallReach, dedicated_tool_refusal, gate_entity_ids, merge_speech_players, named_script_refusal, required_secondary_targets, script_input_selector_error, script_input_selectors, secondary_target_error, speech_target_refusal, unreadable_group_error, unregistered_target_error, template_fields, template_fields_error, unbound_service_targets, unbound_target_error, unsupported_secondary_targets, visible_reach
 from ..tool_contracts import normalize_tool_args, state_projection
-from ..automation_refs import async_semantic_moments, build_expand_target, entities_by_role
+from ..automation_refs import async_semantic_moments, build_expand_target, entities_by_role, entity_ids_in
 from ..rules_gate import RuleVerdict, entity_rule, evaluate_service_call, judge_stored_body, stored_body
 from ..helpers import parse_time_param as _parse_time_param
 from ..tool_input import sanitize_service_data as _sanitize_service_data, str_arg, str_list_arg
@@ -101,10 +101,7 @@ def _collect_entity_id_values(node: Any, found: set[str]) -> None:
     if isinstance(node, dict):
         for key, value in node.items():
             if key == "entity_id":
-                if isinstance(value, str):
-                    found.add(value.lower())
-                elif isinstance(value, list):
-                    found.update(v.lower() for v in value if isinstance(v, str))
+                found.update(entity_ids_in(value))
             else:
                 _collect_entity_id_values(value, found)
     elif isinstance(node, list):
