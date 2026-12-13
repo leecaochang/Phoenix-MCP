@@ -1660,14 +1660,15 @@ def test_keys_and_presets_on_a_persona_adopt_what_an_edition_grants_it(monkeypat
     from types import SimpleNamespace
 
     from custom_components.phoenix_mcp import access_key_store as module
-    from custom_components.phoenix_mcp.personas import get_persona_caps
+    from custom_components.phoenix_mcp.personas import PERSONA_DEFINITIONS
 
     granted = {"cap_x": "confirm"}
     monkeypatch.setattr(module, "EDITION", SimpleNamespace(persona_caps={"home_admin": granted}))
     monkeypatch.setattr(module, "EDITION_CAPABILITY_NAMES", frozenset(granted))
-    monkeypatch.setattr(module, "ALL_CAPABILITY_NAMES", (*module.ALL_CAPABILITY_NAMES, "cap_x"))
+    # The stand-in replaces whichever edition this build is, its own capabilities with it.
+    monkeypatch.setattr(module, "ALL_CAPABILITY_NAMES", (*module.CAPABILITY_NAMES, "cap_x"))
     monkeypatch.setattr(module, "persona_edition_caps", lambda persona: dict(granted) if persona == "home_admin" else {})
-    core = dict(get_persona_caps("home_admin") or {})
+    core = dict(PERSONA_DEFINITIONS["home_admin"])
 
     def key(key_id: str, persona: str, declined: bool = False) -> AccessKeyRecord:
         record = AccessKeyRecord(id=key_id, name=key_id, access_key_hash="a" * 64, created_at=utcnow(),
