@@ -187,27 +187,34 @@ async def test_an_entity_outside_scope_is_never_read_from_recorder(hass: HomeAss
 
 
 class _SlowReads:
-    """Wraps the window read so it takes a while in its thread, and records how many overlap."""
+    """Wraps the window read so it takes a while in its thread, and records how many overlap.
 
-    def __init__(self, delays: dict[str, float] | None = None) -> None:
+    With ``gather``, each read first waits, up to ``wait`` seconds, until that many are running, so
+    reads the code lets overlap always do, however slowly a busy machine starts its threads.
+    """
+
+    def __init__(self, delays: dict[str, float] | None = None, *, gather: int = 0, wait: float = 0.0) -> None:
         from custom_components.phoenix_mcp import recorder_queries
 
         self._real = recorder_queries.read_statistic_values
         self._delays = delays or {}
-        self._lock = threading.Lock()
+        self._gather, self._wait = gather, wait
+        self._changed = threading.Condition()
         self.running = 0
         self.most = 0
         self.order: list[str] = []
 
     def __call__(self, hass_, start, end, statistic_id, meta, types):
-        with self._lock:
+        with self._changed:
             self.running += 1
             self.most = max(self.most, self.running)
+            self._changed.notify_all()
+            self._changed.wait_for(lambda: self.most >= self._gather, timeout=self._wait)
         try:
             time.sleep(self._delays.get(statistic_id, 0.05))
             return self._real(hass_, start, end, statistic_id, meta, types)
         finally:
-            with self._lock:
+            with self._changed:
                 self.running -= 1
                 self.order.append(statistic_id)
 
@@ -238,12 +245,15 @@ async def test_window_reads_overlap_up_to_the_cap_and_rows_keep_request_order(ha
     ids = ["sensor.temp_a", "sensor.temp_b", "sensor.meter"]
     serial = json.loads((await _summary(hass, stats_env, entity_id=ids))[0]["content"][0]["text"])
     # The first entity's read finishes last, so rows in finishing order would put it at the end.
-    slow = _SlowReads({"sensor.temp_a": 0.3})
+    # Each read waits for all three to start, so the overlap is certain; a read that never gets company
+    # goes on after the wait, and the overlap assertion then fails.
+    slow = _SlowReads({"sensor.temp_a": 0.3}, gather=3, wait=10)
     with patch.object(history_tools, "read_statistic_values", side_effect=slow):
         body = json.loads((await _summary(hass, stats_env, entity_id=ids))[0]["content"][0]["text"])
     assert slow.most == 3 and slow.order[-1] == "sensor.temp_a"
     assert body == serial
-    capped = _SlowReads()
+    # Under a cap of two the third read cannot start while two run, so the wait for three times out.
+    capped = _SlowReads(gather=3, wait=0.5)
     with (patch.object(history_tools, "RECORDER_PARALLEL_READS", 2),
           patch.object(history_tools, "read_statistic_values", side_effect=capped)):
         body = json.loads((await _summary(hass, stats_env, entity_id=ids))[0]["content"][0]["text"])
