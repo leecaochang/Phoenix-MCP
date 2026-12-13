@@ -35,7 +35,7 @@ jsonschema==4.26.0
 
 # ESPHome device info and user services in the ESPHome tool tests, built from the library's
 # own classes; matches the pinned HA esphome manifest.
-aioesphomeapi==46.30.0
+aioesphomeapi==46.34.0
 
 # Native camera service-schema checks; matches the pinned HA camera manifest.
 PyTurboJPEG==1.8.3
