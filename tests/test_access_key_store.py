@@ -1651,3 +1651,41 @@ async def test_a_custom_key_from_another_edition_stays_marked_until_a_persona_is
 async def test_a_persona_key_from_another_edition_is_not_marked(hass):
     store, _ = await _loaded(hass, _stored("home_admin"))
     assert store.get_access_key_by_id("k1").edition_caps_declined is False
+
+
+def test_keys_and_presets_on_a_persona_adopt_what_an_edition_grants_it(monkeypatch):
+    """An edition that extends a persona gives its capabilities to keys and presets still on that
+    persona; one marked as having declined them reads Custom instead, and a Custom key is left alone.
+    Core's own edition extends no persona, so a stand-in edition grants Home Admin one capability."""
+    from types import SimpleNamespace
+
+    from custom_components.phoenix_mcp import access_key_store as module
+    from custom_components.phoenix_mcp.personas import get_persona_caps
+
+    granted = {"cap_x": "confirm"}
+    monkeypatch.setattr(module, "EDITION", SimpleNamespace(persona_caps={"home_admin": granted}))
+    monkeypatch.setattr(module, "EDITION_CAPABILITY_NAMES", frozenset(granted))
+    monkeypatch.setattr(module, "ALL_CAPABILITY_NAMES", (*module.ALL_CAPABILITY_NAMES, "cap_x"))
+    monkeypatch.setattr(module, "persona_edition_caps", lambda persona: dict(granted) if persona == "home_admin" else {})
+    core = dict(get_persona_caps("home_admin") or {})
+
+    def key(key_id: str, persona: str, declined: bool = False) -> AccessKeyRecord:
+        record = AccessKeyRecord(id=key_id, name=key_id, access_key_hash="a" * 64, created_at=utcnow(),
+                                 created_by="u", persona=persona)
+        for cap, mode in core.items():
+            record.set_cap_mode(cap, mode)
+        record.edition_caps_declined = declined
+        return record
+
+    adopting, declining, custom = key("a", "home_admin"), key("b", "home_admin", declined=True), key("c", "custom")
+    adopting.presets = [SimpleNamespace(persona="home_admin", caps=dict(core), edition_caps_declined=False),
+                        SimpleNamespace(persona="home_admin", caps=dict(core), edition_caps_declined=True)]
+    before = adopting.settings_version
+    assert module._adopt_edition_persona_caps([adopting, declining, custom]) is True
+    assert adopting.cap_mode("cap_x") == "confirm" and adopting.settings_version == before + 1
+    assert adopting.presets[0].caps["cap_x"] == "confirm" and adopting.presets[0].persona == "home_admin"
+    assert adopting.presets[1].persona == "custom" and "cap_x" not in adopting.presets[1].caps
+    assert declining.persona == "custom" and declining.cap_mode("cap_x") == "deny"
+    assert custom.persona == "custom" and custom.cap_mode("cap_x") == "deny"
+    # Once adopted, nothing is left to adopt: the capability is no longer Deny.
+    assert module._adopt_edition_persona_caps([adopting]) is False

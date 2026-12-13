@@ -121,8 +121,8 @@ class TestServerDiscover:
         server_info = discovered["result"]["_meta"]["io.modelcontextprotocol/serverInfo"]
         assert server_info == initialized["result"]["serverInfo"]
         assert server_info["icons"] == [
-            {"src": f"{_BASE_URL}/local/phoenix-mcp/icon.png", "mimeType": "image/png", "sizes": ["250x250"]},
-            {"src": f"{_BASE_URL}/local/phoenix-mcp/icon@2x.png", "mimeType": "image/png", "sizes": ["500x500"]},
+            {"src": f"{_BASE_URL}/local/phoenix-mcp/icon.png", "mimeType": "image/png", "sizes": ["256x256"]},
+            {"src": f"{_BASE_URL}/local/phoenix-mcp/icon@2x.png", "mimeType": "image/png", "sizes": ["512x512"]},
         ]
 
     async def test_cache_scope_is_private_never_public(self):

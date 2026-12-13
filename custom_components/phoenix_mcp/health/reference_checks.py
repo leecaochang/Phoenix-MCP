@@ -21,6 +21,7 @@ from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import area_registry as ar, floor_registry as fr, label_registry as lr
 
 from ..authoring_validation import async_target_issues
+from ..component_guard import ComponentNotLoaded, imported_module
 from ..device_semantics import device_entry_value
 from ..tools.dashboard_resources import _same_file
 from ..tools.discovery import _domain_entries
@@ -266,9 +267,12 @@ async def energy_findings(ctx: ScanContext) -> list[Finding]:
     hass = ctx.hass
     if "energy" not in hass.config.components:
         return []
-    # Local: optional component, loaded (checked above).
-    from homeassistant.components.energy.data import async_get_manager
-
+    # Loaded (checked above), so its module is imported; read by name, as tools/energy.py does, so Phoenix
+    # declares no dependency on an optional integration.
+    try:
+        async_get_manager = imported_module("homeassistant.components.energy.data").async_get_manager
+    except ComponentNotLoaded:
+        return []
     manager = await async_get_manager(ctx.hass)
     if not manager.data:
         return []

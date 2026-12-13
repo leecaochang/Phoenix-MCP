@@ -1463,7 +1463,7 @@ MCP_DEVICE_ID_MAX_CHARS = 64
 # panel bundles and Phoenix's icon, which MCP clients may show beside the server's name.
 FRONTEND_URL_PATH = "/local/phoenix-mcp"
 # Each icon as (file, size); the sizes match the PNGs.
-MCP_SERVER_ICONS: tuple[tuple[str, str], ...] = (("icon.png", "250x250"), ("icon@2x.png", "500x500"))
+MCP_SERVER_ICONS: tuple[tuple[str, str], ...] = (("icon.png", "256x256"), ("icon@2x.png", "512x512"))
 
 # An access key's inline wait on a confirm gate, in seconds, before the pending_approval
 # reply. 0 means off and is the default; the maximum stays within typical MCP client
