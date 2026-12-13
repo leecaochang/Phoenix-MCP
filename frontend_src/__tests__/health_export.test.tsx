@@ -164,5 +164,22 @@ describe("the shareable report", () => {
     // One row per finding kept, after the header and its rule.
     expect(text.trim().split("\n").filter((line) => line.startsWith("|"))).toHaveLength(4);
   });
+
+  it("keeps a backslash before a pipe inside its cell", () => {
+    // Markdown reads a backslash as escaping the next character, so a cell boundary is a pipe no backslash escapes.
+    const boundaries = (line: string) => {
+      let count = 0;
+      for (let i = 0; i < line.length; i += 1) {
+        if (line[i] === "\\") i += 1;
+        else if (line[i] === "|") count += 1;
+      }
+      return count;
+    };
+    // An unknown problem is shown as it came.
+    const text = findingsReport([finding("a", { problem: "ends\\|here \\\\|too \\" })], "2026-12-12");
+    const rows = text.trim().split("\n").filter((line) => line.startsWith("|"));
+    expect(rows).toHaveLength(3);
+    for (const row of rows) expect(boundaries(row)).toBe(7);
+  });
 });
 

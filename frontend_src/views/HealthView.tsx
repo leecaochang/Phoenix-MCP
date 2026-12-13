@@ -1503,8 +1503,8 @@ export function findingsCsv(findings: HealthFinding[]): string {
 
 /** An entity ID as text names it: a domain, a dot and an object ID. */
 const ENTITY_ID_TEXT = /\b([a-z_]+)\.([a-z0-9_]+)\b/g;
-/** A Markdown table cell: one line, its pipes escaped. */
-const cell = (text: string) => text.replace(/\s+/g, " ").replace(/\|/g, "\\|").trim();
+/** A Markdown table cell: one line, its backslashes and then its pipes escaped, so no text can end the cell. */
+const cell = (text: string) => text.replace(/\s+/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").trim();
 
 /**
  * The findings as a Markdown report to share, in the panel's language. Security Checkup findings are left out;
