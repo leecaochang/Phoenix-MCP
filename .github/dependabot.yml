@@ -16,13 +16,29 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
-    # These four are pinned to the versions Home Assistant's own manifests require,
-    # so no update is proposed until Home Assistant itself moves.
+    # These are pinned to the versions Home Assistant's own manifests require (zigpy through the
+    # zha library's pin), so they move with a Home Assistant upgrade, never on their own.
     ignore:
+      - dependency-name: aioesphomeapi
+      - dependency-name: aiousbwatcher
       - dependency-name: Babel
-      - dependency-name: PyTurboJPEG
+      - dependency-name: dbus-fast
+      - dependency-name: gazetteer-matcher
+      - dependency-name: ha-ffmpeg
+      - dependency-name: hassil
+      - dependency-name: home-assistant-frontend
+      - dependency-name: home-assistant-intents
+      - dependency-name: ical
+      - dependency-name: matter-python-client
+      - dependency-name: mutagen
       - dependency-name: pymicro-vad
       - dependency-name: pyspeex-noise
+      - dependency-name: python-otbr-api
+      - dependency-name: PyTurboJPEG
+      - dependency-name: rf-protocols
+      - dependency-name: serialx
+      - dependency-name: zigpy
+      - dependency-name: zwave-js-server-python
 
   - package-ecosystem: github-actions
     directory: /

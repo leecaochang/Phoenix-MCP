@@ -77,7 +77,9 @@ async def _run(hass, rows_by_key: dict[str, list[dict]], *, meminfo: float | Non
     async def hourly(_ctx, statistic_ids):
         return {statistic_id: rows.get(statistic_id, []) for statistic_id in statistic_ids}
 
+    # The kernel's stall files are the machine's own; tests/test_health_system_now.py reads them.
     with patch.object(host, "_hourly", hourly), patch.object(host, "read_meminfo", return_value=meminfo), \
+            patch.object(host, "read_pressure", return_value=None), \
             patch.object(host, "supervisor_client", return_value=supervisor):
         found = await host.host_findings(ctx)
     return {f.problem: f for f in found}, ctx.covers.get("system", Coverage())
