@@ -138,6 +138,20 @@ async def test_a_script_that_never_ran_counts_the_window_as_a_least(hass: HomeAs
     assert found.object_id == never and found.params == {"days": 30, "at_least": True} and found.since is None
 
 
+async def test_a_script_or_helper_gone_from_its_file_is_not_reported_as_unused(hass: HomeAssistant, sources):
+    """A registry row whose script or helper no longer exists is only restored as unavailable at start.
+    There is no script to remove, only the row, which the devices section reports as left over."""
+    for domain, object_id in (("script", "registration_probe"), ("input_boolean", "old_toggle")):
+        row = er.async_get(hass).async_get_or_create(domain, domain, object_id, suggested_object_id=object_id)
+        object.__setattr__(row, "created_at", utcnow() - timedelta(days=60))
+        er.async_get(hass).entities[row.entity_id] = row
+        # What Home Assistant writes at start for a registered entity that nothing provides.
+        row.write_unavailable_state(hass)
+        assert hass.states.get(row.entity_id).attributes.get("restored") is True
+    real = _helper(hass, "script", "still_here")
+    assert [f.object_id for f in await _find(hass, sources)] == [real]
+
+
 @pytest.mark.parametrize("gap", ["skipped", "unreadable", "gaps", "yaml"])
 async def test_any_source_that_cannot_be_read_reports_nothing(hass: HomeAssistant, sources, gap):
     _helper(hass, "input_boolean", "guest_mode")

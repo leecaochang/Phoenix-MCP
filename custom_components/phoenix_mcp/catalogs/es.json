@@ -3675,10 +3675,12 @@
       "chartLowestPossible": "Mínimo del rango habitual: {value}",
       "chartAvailabilityTitle": "En línea y sin conexión, últimos {days} días",
       "chartAvailabilitySummary": {
-        "one": "Se desconectó {count} vez en {days} días, {duration} en total.",
-        "other": "Se desconectó {count} veces en {days} días, {duration} en total."
+        "one": "En los últimos {days} días se desconectó {count} vez, {duration} en total.",
+        "other": "En los últimos {days} días se desconectó {count} veces, {duration} en total."
       },
       "chartAlwaysOnline": "Siguió en línea los {days} días.",
+      "chartOfflineThroughout": "Ha estado sin conexión durante los {days} días que cubre el historial, así que puede llevar más tiempo así.",
+      "chartOfflineSince": "Está sin conexión desde {time}.",
       "chartOfflineFor": "Sin conexión durante {duration}",
       "chartBackOnline": "De nuevo en línea {time}",
       "chartStillOffline": "Sigue sin conexión",
@@ -3724,6 +3726,7 @@
         "other": "{count} horas"
       },
       "durationAtLeast": "al menos {duration}",
+      "atLeastNote": "El historial de Home Assistant no llega más atrás, así que podría llevar más tiempo así.",
       "durationDays": {
         "one": "{count} día",
         "other": "{count} días"
@@ -4149,6 +4152,12 @@
       "problemSecretInYamlGroup": "Contraseñas o claves escritas directamente en un archivo",
       "problemSecretInUrl": "Direcciones web con usuario y contraseña en este archivo: {count}",
       "problemSecretInUrlGroup": "Direcciones web con usuario y contraseña en un archivo",
+      "problemSecretInComment": "Contraseñas o claves que quedan en comentarios de este archivo: {count}",
+      "problemSecretInCommentGroup": "Contraseñas o claves que quedan en comentarios de un archivo",
+      "manualRemoveSecretComment": "Elimina estas líneas comentadas. Si todavía necesitas un valor, guárdalo en secrets.yaml y haz referencia a él con !secret.",
+      "whySecretInComment": "Una línea comentada sigue estando en el archivo. Cualquiera que vea el archivo, o una copia de seguridad, puede leer el valor. Además, Phoenix no guarda una copia de recuperación de un archivo con credenciales, así que no puede editar este archivo por ti.",
+      "repairBlockedCredentialLine": "Phoenix podría hacer este cambio, pero la línea {line} de {file} contiene una contraseña o clave, aunque esté comentada. Elimínala o muévela a secrets.yaml y luego selecciona {check}.",
+      "repairBlockedCredential": "Phoenix podría hacer este cambio, pero {file} contiene una contraseña o clave, aunque esté comentada. Elimínala o muévela a secrets.yaml y luego selecciona {check}.",
       "problemPhoenixKeyUnused": "Clave de acceso de Phoenix sin usar desde hace {days} días",
       "problemPhoenixKeyUnusedGroup": "Clave de acceso de Phoenix sin usar desde hace mucho tiempo",
       "problemPhoenixPassthroughForever": "Clave de acceso con paso directo sin fecha de expiración",
@@ -4579,6 +4588,7 @@
       "refNoLabel": "No existe esa etiqueta",
       "refSplit": "Dividido en dispositivos nuevos",
       "refWrongTarget": "{action} no se aplica a ella",
+      "refUnsupported": "No admite {action}",
       "refNoAction": "No es una acción que Home Assistant tenga",
       "refNoTrigger": "Ningún disparador tiene este ID",
       "problemIntegrationOpenView": "Ofrece direcciones web sin el inicio de sesión de Home Assistant",

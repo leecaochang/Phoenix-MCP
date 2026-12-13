@@ -3675,10 +3675,12 @@
       "chartLowestPossible": "Untergrenze des üblichen Bereichs: {value}",
       "chartAvailabilityTitle": "Online und offline, letzte {days} Tage",
       "chartAvailabilitySummary": {
-        "one": "In {days} Tagen {count}-mal offline, insgesamt {duration}.",
-        "other": "In {days} Tagen {count}-mal offline, insgesamt {duration}."
+        "one": "In den letzten {days} Tagen {count}-mal offline, insgesamt {duration}.",
+        "other": "In den letzten {days} Tagen {count}-mal offline, insgesamt {duration}."
       },
       "chartAlwaysOnline": "Alle {days} Tage online.",
+      "chartOfflineThroughout": "Es war während aller {days} Tage offline, die der Verlauf abdeckt, und war daher vielleicht schon länger offline.",
+      "chartOfflineSince": "Es ist seit {time} offline.",
       "chartOfflineFor": "{duration} offline",
       "chartBackOnline": "Wieder online {time}",
       "chartStillOffline": "Noch offline",
@@ -3724,6 +3726,7 @@
         "other": "{count} Stunden"
       },
       "durationAtLeast": "mindestens {duration}",
+      "atLeastNote": "Weiter reicht der Verlauf von Home Assistant nicht zurück, es könnte also schon länger andauern.",
       "durationDays": {
         "one": "{count} Tag",
         "other": "{count} Tagen"
@@ -4149,6 +4152,12 @@
       "problemSecretInYamlGroup": "Direkt in eine Datei geschriebene Passwörter oder Schlüssel",
       "problemSecretInUrl": "Webadressen mit Benutzername und Passwort in dieser Datei: {count}",
       "problemSecretInUrlGroup": "Webadressen mit Benutzername und Passwort in einer Datei",
+      "problemSecretInComment": "Passwörter oder Schlüssel in Kommentaren dieser Datei: {count}",
+      "problemSecretInCommentGroup": "Passwörter oder Schlüssel in Kommentaren einer Datei",
+      "manualRemoveSecretComment": "Lösche diese auskommentierten Zeilen. Wenn du einen Wert noch brauchst, lege ihn in secrets.yaml ab und verweise mit !secret darauf.",
+      "whySecretInComment": "Eine auskommentierte Zeile steht weiterhin in der Datei. Wer die Datei oder eine Sicherung davon sieht, kann den Wert lesen. Phoenix behält außerdem keine Wiederherstellungskopie einer Datei mit Zugangsdaten und kann diese Datei daher nicht für dich bearbeiten.",
+      "repairBlockedCredentialLine": "Phoenix könnte diese Änderung vornehmen, aber Zeile {line} von {file} enthält ein Passwort oder einen Schlüssel, auch wenn sie auskommentiert ist. Entferne ihn oder verschiebe ihn nach secrets.yaml und wähle dann {check}.",
+      "repairBlockedCredential": "Phoenix könnte diese Änderung vornehmen, aber {file} enthält ein Passwort oder einen Schlüssel, auch wenn er auskommentiert ist. Entferne ihn oder verschiebe ihn nach secrets.yaml und wähle dann {check}.",
       "problemPhoenixKeyUnused": "Phoenix-Zugriffsschlüssel seit {days} Tagen nicht genutzt",
       "problemPhoenixKeyUnusedGroup": "Phoenix-Zugriffsschlüssel seit Langem nicht genutzt",
       "problemPhoenixPassthroughForever": "Zugriffsschlüssel im Durchreichungsmodus ohne Ablaufdatum",
@@ -4579,6 +4588,7 @@
       "refNoLabel": "Kein solches Label",
       "refSplit": "In neue Geräte aufgeteilt",
       "refWrongTarget": "{action} gilt nicht dafür",
+      "refUnsupported": "Unterstützt {action} nicht",
       "refNoAction": "Keine Aktion, die Home Assistant hat",
       "refNoTrigger": "Kein Auslöser hat diese ID",
       "problemIntegrationOpenView": "Stellt Webadressen ohne die Anmeldung von Home Assistant bereit",

@@ -22,6 +22,7 @@ import re
 import stat
 from urllib.parse import unquote
 
+from ..redaction import redact_secrets_in_text
 from ..yaml_includes import is_secrets_file
 
 # Home Assistant's own configuration key names for credentials (homeassistant.const). Its "pin"
@@ -81,6 +82,10 @@ class FileSecrets:
     # How many there are in all, since a scan keeps only the first MAX_SPOTS of each list.
     key_total: int = 0
     url_total: int = 0
+    # Lines whose comment holds a credential: often a setting switched off, the value still in plain text.
+    comments: list[str] = field(default_factory=list)
+    comment_lines: list[str] = field(default_factory=list)
+    comment_total: int = 0
 
 
 @dataclass
@@ -142,7 +147,13 @@ def _scan_text(text: str, spots: FileSecrets) -> bool:
     monitor = False
     for number, line in enumerate(text.splitlines(), start=1):
         stripped = line.lstrip()
-        if not stripped or stripped.startswith("#"):
+        if not stripped:
+            continue
+        if stripped.startswith("#"):
+            # Commented out, but the value is still in the file and in every backup of it.
+            if redact_secrets_in_text(stripped, reader=False) != stripped:
+                spots.comments.append(str(number))
+                spots.comment_lines.append(f"{number} {stripped}")
             continue
         lowered = line.lower()
         if not monitor and any(hint in lowered for hint in MONITOR_HINTS):
@@ -205,10 +216,12 @@ def scan_config_files(config_dir: str) -> ConfigFiles:
             found.checked += 1
             spots = FileSecrets(os.path.relpath(path, config_dir))
             found.monitor = _scan_text(text, spots) or found.monitor
-            if spots.keys or spots.urls:
+            if spots.keys or spots.urls or spots.comments:
                 spots.key_total, spots.url_total = len(spots.keys), len(spots.urls)
+                spots.comment_total = len(spots.comments)
                 spots.keys, spots.urls = spots.keys[:MAX_SPOTS], spots.urls[:MAX_SPOTS]
                 spots.key_lines, spots.url_lines = spots.key_lines[:MAX_SPOTS], spots.url_lines[:MAX_SPOTS]
+                spots.comments, spots.comment_lines = spots.comments[:MAX_SPOTS], spots.comment_lines[:MAX_SPOTS]
                 found.secrets.append(spots)
     return found
 

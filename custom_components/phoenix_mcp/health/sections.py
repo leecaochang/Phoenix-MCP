@@ -88,6 +88,8 @@ _HISTORY_DAYS = 14
 # A run that began this close to where the history read starts began before it: the read hands the state
 # at its start with the start's own time.
 _HISTORY_EDGE = timedelta(seconds=1)
+# An entity made this close before its first recorded row is as old as that row.
+_HISTORY_NEW_ENTITY = timedelta(hours=1)
 # The newest log problems a reviewer is told about, with their times.
 _LOG_EVENTS = 15
 # Remote backup locations (a NAS, the cloud) answer over the network; a slow one must not hold the scan.
@@ -118,11 +120,23 @@ def _history_start(ctx: ScanContext) -> datetime:
     return ctx.now - timedelta(days=_HISTORY_DAYS)
 
 
-def _aged(ctx: ScanContext, since: datetime) -> dict[str, Any]:
+def _reaches_back(ctx: ScanContext, entity_id: str, rows: list[tuple[datetime, str]], since: datetime) -> bool:
+    """Whether a run began at the entity's oldest recorded row while the entity is older than that row:
+    the Recorder keeps 10 days by default, so the rows saying when it really began were purged. An entity
+    made since then started at its first row, which is exact."""
+    if not rows or since > rows[0][0]:
+        return False
+    entry = ctx.entry(entity_id)
+    created = getattr(entry, "created_at", None)
+    return not isinstance(created, datetime) or created < rows[0][0] - _HISTORY_NEW_ENTITY
+
+
+def _aged(ctx: ScanContext, since: datetime, reaches_back: bool = False) -> dict[str, Any]:
     """How long since ``since``, in hours, with ``at_least`` when the run reaches back to where the history
-    read starts: it began earlier than the history shows, so the count is only the least it can be."""
+    read starts, or to the oldest history kept: it began earlier than the history shows, so the count is
+    only the least it can be."""
     params: dict[str, Any] = {"hours": _hours(ctx.now - since)}
-    if since <= _history_start(ctx) + _HISTORY_EDGE:
+    if reaches_back or since <= _history_start(ctx) + _HISTORY_EDGE:
         params["at_least"] = True
     return params
 
@@ -356,14 +370,22 @@ async def devices(ctx: ScanContext) -> list[Finding]:
     history = await _significant_history(
         ctx, [item.entity_id for down in candidates.values() for item in down], _history_start(ctx))
     offline: dict[str, tuple[Any, datetime, list[State]]] = {}
+    # Devices whose offline run reaches back to the oldest history kept: their age is a least.
+    capped: set[str] = set()
     for device_id, down in candidates.items():
-        since = min(_state_since(_history_rows(history.get(item.entity_id, [])), STATE_UNAVAILABLE, item.last_changed)
-                    for item in down)
+        runs = []
+        for item in down:
+            rows = _history_rows(history.get(item.entity_id, []))
+            began = _state_since(rows, STATE_UNAVAILABLE, item.last_changed)
+            runs.append((began, _reaches_back(ctx, item.entity_id, rows, began)))
+        since, reaches = min(runs, key=lambda run: run[0])
         limit = grace * 4 if _device_has_battery(ctx, device_id) else grace
         device = ctx.devices.async_get(device_id)
         if device is None or ctx.now - since < limit:
             continue
         offline[device_id] = (device, since, down)
+        if reaches:
+            capped.add(device_id)
     ctx.shared["offline_devices"] = offline
 
     failed: dict[str, Finding] = ctx.shared.get("failed_entries", {})
@@ -389,11 +411,12 @@ async def devices(ctx: ScanContext) -> list[Finding]:
         from homeassistant.helpers import device_registry as dr
         total = dr.async_entries_for_config_entry(ctx.devices, entry_id)
         if len(members) >= 2 and len(members) == len(total):
-            since = min(offline[member][1] for member in members)
+            first = min(members, key=lambda member: offline[member][1])
+            since = offline[first][1]
             finding = Finding(
                 "devices", "integration_devices_offline", "high" if ctx.now - since > _DAY else "medium",
                 "entry", entry_id, config_entry.title or config_entry.domain,
-                params={"count": len(members), **_aged(ctx, since), "domain": config_entry.domain},
+                params={"count": len(members), **_aged(ctx, since, first in capped), "domain": config_entry.domain},
                 since=since.isoformat(), affects=names, affects_ids=ordered,
                 fix={"kind": "reload_integration", "tool": "reload_integration", "target": entry_id},
             )
@@ -410,7 +433,7 @@ async def devices(ctx: ScanContext) -> list[Finding]:
         age = ctx.now - since
         findings.append(Finding(
             "devices", "device_offline", "high" if age > _DAY else "medium", "device", device_id,
-            ctx.device_name(device), params={**_aged(ctx, since), "entities": len(down)},
+            ctx.device_name(device), params={**_aged(ctx, since, device_id in capped), "entities": len(down)},
             area=ctx.area_name(down[0].entity_id), since=since.isoformat(),
             evidence={"entities": [item.entity_id for item in down[:10]]},
             manual="device_visit", affects=children, affects_ids=behind,
@@ -564,7 +587,7 @@ async def silent(ctx: ScanContext) -> list[Finding]:
             findings.append(Finding(
                 "silent", "reading_impossible", "low", "entity", entity_id, state.name,
                 params={"value": state.state, "unit": state.attributes.get("unit_of_measurement"),
-                        "device_class": device_class, **_aged(ctx, held)},
+                        "device_class": device_class, **_aged(ctx, held, _reaches_back(ctx, entity_id, rows, held))},
                 area=area, since=held.isoformat(), manual="device_visit",
             ))
     return findings
@@ -793,13 +816,14 @@ async def problems(ctx: ScanContext) -> list[Finding]:
     history = await _significant_history(ctx, [state.entity_id for state, _, _ in reporting], _history_start(ctx))
     findings = []
     for state, (problem, severity, manual), hidden in reporting:
-        first = _state_since(_history_rows(history.get(state.entity_id, [])), state.state, state.last_changed)
+        rows = _history_rows(history.get(state.entity_id, []))
+        first = _state_since(rows, state.state, state.last_changed)
         age = ctx.now - first
         if problem == "state_stuck" and age < _STUCK_AFTER:
             continue
         if problem == "problem_reported":
             severity = "high" if age > _DAY else "medium"
-        params: dict[str, Any] = _aged(ctx, first)
+        params: dict[str, Any] = _aged(ctx, first, _reaches_back(ctx, state.entity_id, rows, first))
         if problem == "state_stuck":
             params["state"] = state.state
         evidence = _problem_context(ctx, state)
@@ -2065,15 +2089,15 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
     down = [state.entity_id for state in states if state.state == STATE_UNAVAILABLE]
     history = await _significant_history(ctx, down, _history_start(ctx))
     for state in states:
-        since = (_state_since(_history_rows(history.get(state.entity_id, [])), STATE_UNAVAILABLE, state.last_changed)
-                 if state.state == STATE_UNAVAILABLE else state.last_changed)
+        rows = _history_rows(history.get(state.entity_id, [])) if state.state == STATE_UNAVAILABLE else []
+        since = _state_since(rows, STATE_UNAVAILABLE, state.last_changed) if rows else state.last_changed
         entry = ctx.entry(state.entity_id)
         # A device with a battery reports seldom, so it gets the same longer wait as any other (devices).
         limit = grace * 4 if entry is not None and entry.device_id and _device_has_battery(ctx, entry.device_id) else grace
         if state.state == STATE_UNAVAILABLE and ctx.now - since > limit:
             findings.append(Finding(
                 "devices", "protected_offline", "high", "entity", state.entity_id, state.name,
-                params=_aged(ctx, since), area=ctx.area_name(state.entity_id),
+                params=_aged(ctx, since, _reaches_back(ctx, state.entity_id, rows, since)), area=ctx.area_name(state.entity_id),
                 since=since.isoformat(), manual="device_visit", agent_hidden=True))
         elif state.attributes.get("device_class") == "battery":
             level = _float(state.state)

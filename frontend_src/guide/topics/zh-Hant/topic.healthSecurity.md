@@ -8,7 +8,7 @@
 - {{label:health.sectionSignin}}：登入失敗及其位址，以及從不因多次登入失敗而封鎖位址的設定。它還回報未使用多重身分驗證的管理員、超過三位管理員，以及來自新公用位址的登入。
 - {{label:health.sectionAccess}}：90 天未使用或從家庭網路外使用的永久有效存取權杖。它還回報新使用者、新管理員、最近 30 天新增的整合，以及頻繁的重新啟動。
 - {{label:health.sectionExposure}}：透過受信任網路登入、範圍過寬的信任代理伺服器，以及對網際網路開放的 Webhook 觸發。它還回報使用未加密 HTTP 的外部位址，以及未發現外部運作時間監控的情況。
-- {{label:health.sectionSecrets}}：直接寫在 YAML 檔案中的密碼、金鑰和權杖，以及包含使用者名稱和密碼的網址。
+- {{label:health.sectionSecrets}}：包含使用者名稱和密碼的網址，以及寫在 YAML 檔案中的密碼、金鑰和權杖（包括已註解掉的行）。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 金鑰和 OAuth 登入，以及沒有到期日期的直通模式金鑰。
 - {{label:health.sectionApps}}：關閉了保護模式或 AppArmor 的應用程式，以及能管理 Supervisor 和其他應用程式的應用程式。它還回報在家庭網路上開放、但不使用 Home Assistant 登入的應用程式連接埠。
 - {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 命令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。

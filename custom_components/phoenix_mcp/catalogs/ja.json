@@ -3675,10 +3675,12 @@
       "chartLowestPossible": "通常範囲の下限: {value}",
       "chartAvailabilityTitle": "オンラインとオフライン（過去 {days} 日）",
       "chartAvailabilitySummary": {
-        "one": "{days} 日間に {count} 回オフラインになり、合計 {duration} でした。",
-        "other": "{days} 日間に {count} 回オフラインになり、合計 {duration} でした。"
+        "one": "過去 {days} 日間に {count} 回オフラインになり、合計 {duration} でした。",
+        "other": "過去 {days} 日間に {count} 回オフラインになり、合計 {duration} でした。"
       },
       "chartAlwaysOnline": "{days} 日間ずっとオンラインでした。",
+      "chartOfflineThroughout": "履歴が残っている {days} 日間ずっとオフラインのため、それより長くオフラインの可能性があります。",
+      "chartOfflineSince": "{time} からオフラインのままです。",
       "chartOfflineFor": "{duration}オフライン",
       "chartBackOnline": "{time} にオンラインに復帰",
       "chartStillOffline": "まだオフライン",
@@ -3724,6 +3726,7 @@
         "other": "{count} 時間"
       },
       "durationAtLeast": "{duration}以上",
+      "atLeastNote": "Home Assistant の履歴はそこまでしか残っていないため、実際にはもっと長く続いている可能性があります。",
       "durationDays": {
         "one": "{count} 日",
         "other": "{count} 日"
@@ -3739,7 +3742,7 @@
       "problemIntegrationFailedUnload": "停止に失敗しました。{duration}この状態です",
       "problemIntegrationSlowStart": "Home Assistant の起動時にセットアップに {seconds} 秒かかりました",
       "problemIntegrationSlowStartGroup": "Home Assistant の起動時のセットアップが遅い",
-      "problemDeviceOffline": "{duration}オフライン",
+      "problemDeviceOffline": "{duration}オフラインのまま",
       "problemDeviceOfflineGroup": "設定した上限を超えてオフライン",
       "problemIntegrationDevicesOffline": "{count} 台のデバイスすべてが{duration}オフライン",
       "problemIntegrationDevicesOfflineGroup": "すべてのデバイスがオフライン",
@@ -4149,6 +4152,12 @@
       "problemSecretInYamlGroup": "ファイルに直接書かれたパスワードやキー",
       "problemSecretInUrl": "このファイル内のユーザー名とパスワードを含む Web アドレス: {count}",
       "problemSecretInUrlGroup": "ファイル内のユーザー名とパスワードを含む Web アドレス",
+      "problemSecretInComment": "このファイルのコメントに残っているパスワードやキー: {count}",
+      "problemSecretInCommentGroup": "ファイルのコメントに残っているパスワードやキー",
+      "manualRemoveSecretComment": "コメントアウトされたこれらの行を削除してください。値がまだ必要な場合は secrets.yaml に保存し、!secret で参照してください。",
+      "whySecretInComment": "コメントアウトした行もファイルには残っています。ファイルやそのバックアップを見た人は誰でも値を読めます。また、Phoenix は認証情報を含むファイルの復元用コピーを保持しないため、このファイルを代わりに編集できません。",
+      "repairBlockedCredentialLine": "Phoenix はこの変更を行えますが、{file} の {line} 行目にパスワードまたはキーがあります（コメントアウトされていても同じです）。削除するか secrets.yaml に移してから、{check} を選択してください。",
+      "repairBlockedCredential": "Phoenix はこの変更を行えますが、{file} にパスワードまたはキーがあります（コメントアウトされていても同じです）。削除するか secrets.yaml に移してから、{check} を選択してください。",
       "problemPhoenixKeyUnused": "Phoenix のアクセスキーが {days} 日間使われていません",
       "problemPhoenixKeyUnusedGroup": "Phoenix のアクセスキーが長い間使われていません",
       "problemPhoenixPassthroughForever": "有効期限のないパススルーモードのアクセスキー",
@@ -4579,6 +4588,7 @@
       "refNoLabel": "該当するラベルはありません",
       "refSplit": "新しいデバイスに分割されています",
       "refWrongTarget": "{action} は適用されません",
+      "refUnsupported": "{action} に対応していません",
       "refNoAction": "Home Assistant にないアクションです",
       "refNoTrigger": "この ID を持つトリガーはありません",
       "problemIntegrationOpenView": "Home Assistant のサインインなしで Web アドレスを提供しています",

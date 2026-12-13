@@ -3694,8 +3694,8 @@
       "chartLowestPossible": "Bottom of usual range: {value}",
       "chartAvailabilityTitle": "Online and Offline, Last {days} Days",
       "chartAvailabilitySummary": {
-        "one": "It went offline {count} time in {days} days, for {duration} in all.",
-        "other": "It went offline {count} times in {days} days, for {duration} in all."
+        "one": "In the past {days} days it went offline {count} time, for {duration} in total.",
+        "other": "In the past {days} days it went offline {count} times, for {duration} in total."
       },
       "chartDropOutsCounted": {
         "one": "The finding counts {count} of them: a drop-out of 30 minutes or less in the 7 days before the scan, highlighted here.",
@@ -3705,6 +3705,8 @@
       "chartCountedHeader": "Counted",
       "chartCountedCell": "Yes",
       "chartAlwaysOnline": "It stayed online for all {days} days.",
+      "chartOfflineThroughout": "It has been offline for all {days} days that history covers, so it might have been offline longer.",
+      "chartOfflineSince": "It has been offline since {time}.",
       "chartOfflineFor": "Offline for {duration}",
       "chartBackOnline": "Back online {time}",
       "chartStillOffline": "Still offline",
@@ -3757,6 +3759,7 @@
         "other": "{count} hours"
       },
       "durationAtLeast": "at least {duration}",
+      "atLeastNote": "That's as far back as Home Assistant's history goes, so it could have been going on for longer.",
       "durationDays": {
         "one": "{count} day",
         "other": "{count} days"
@@ -3772,7 +3775,7 @@
       "problemIntegrationFailedUnload": "Failed to stop, stuck for {duration}",
       "problemIntegrationSlowStart": "Took {seconds} seconds to set up when Home Assistant started",
       "problemIntegrationSlowStartGroup": "Slow to set up when Home Assistant starts",
-      "problemDeviceOffline": "Offline for {duration}",
+      "problemDeviceOffline": "Has been offline for {duration}",
       "problemDeviceOfflineGroup": "Offline for longer than the offline limit",
       "problemIntegrationDevicesOffline": "All {count} devices have been offline for {duration}",
       "problemIntegrationDevicesOfflineGroup": "All of its devices are offline",
@@ -4184,6 +4187,12 @@
       "problemSecretInYamlGroup": "Passwords or keys written straight into a file",
       "problemSecretInUrl": "Web addresses with a user name and password in this file: {count}",
       "problemSecretInUrlGroup": "Web addresses with a user name and password in a file",
+      "problemSecretInComment": "Passwords or keys left in comments in this file: {count}",
+      "problemSecretInCommentGroup": "Passwords or keys left in comments in a file",
+      "manualRemoveSecretComment": "Delete these commented-out lines. If you still need a value, keep it in secrets.yaml and refer to it with !secret.",
+      "whySecretInComment": "A commented-out line is still in the file. Anyone who sees the file, or a backup of it, can read the value. Phoenix also keeps no recovery copy of a file that holds a credential, so it can't edit this file for you.",
+      "repairBlockedCredentialLine": "Phoenix could make this change, but line {line} of {file} holds a password or key, even if it's commented out. Remove it or move it to secrets.yaml, then select {check}.",
+      "repairBlockedCredential": "Phoenix could make this change, but {file} holds a password or key, even if it's commented out. Remove it or move it to secrets.yaml, then select {check}.",
       "problemPhoenixKeyUnused": "Phoenix access key unused for {days} days",
       "problemPhoenixKeyUnusedGroup": "Phoenix access key unused for a long time",
       "problemPhoenixPassthroughForever": "Pass-through access key with no expiry date",
@@ -4598,6 +4607,7 @@
       "refNoLabel": "No such label",
       "refSplit": "Split into new devices",
       "refWrongTarget": "{action} doesn't apply to it",
+      "refUnsupported": "Doesn't support {action}",
       "refNoAction": "Not an action Home Assistant has",
       "refNoTrigger": "No trigger has this ID",
       "problemIntegrationOpenView": "Serves web addresses without Home Assistant's sign-in",

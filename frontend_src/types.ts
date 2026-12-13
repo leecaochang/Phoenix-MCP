@@ -1127,6 +1127,8 @@ export interface HealthSeries {
   end?: string;
   /** Offline spells; an end of null is a spell still going. */
   spells?: { start: string; end: string | null; counted?: boolean }[];
+  /** The entity was made where its history starts, so a spell there began there and is exact. */
+  new?: boolean;
   projection: { t: string; level: number }[];
   replacements?: string[];
   days_to_empty?: number | null;

@@ -3675,10 +3675,12 @@
       "chartLowestPossible": "常见范围下限：{value}",
       "chartAvailabilityTitle": "在线与离线，最近 {days} 天",
       "chartAvailabilitySummary": {
-        "one": "{days} 天内离线 {count} 次，共 {duration}。",
-        "other": "{days} 天内离线 {count} 次，共 {duration}。"
+        "one": "过去 {days} 天内离线 {count} 次，共 {duration}。",
+        "other": "过去 {days} 天内离线 {count} 次，共 {duration}。"
       },
       "chartAlwaysOnline": "{days} 天内一直在线。",
+      "chartOfflineThroughout": "在历史记录覆盖的全部 {days} 天里都处于离线状态，因此离线时间可能更长。",
+      "chartOfflineSince": "自 {time} 起一直离线。",
       "chartOfflineFor": "已离线 {duration}",
       "chartBackOnline": "{time} 恢复在线",
       "chartStillOffline": "仍然离线",
@@ -3724,6 +3726,7 @@
         "other": "{count} 小时"
       },
       "durationAtLeast": "至少{duration}",
+      "atLeastNote": "Home Assistant 的历史记录只保留到这里，因此实际持续时间可能更长。",
       "durationDays": {
         "one": "{count} 天",
         "other": "{count} 天"
@@ -4149,6 +4152,12 @@
       "problemSecretInYamlGroup": "直接写入文件的密码或密钥",
       "problemSecretInUrl": "此文件中包含用户名和密码的网址：{count}",
       "problemSecretInUrlGroup": "文件中包含用户名和密码的网址",
+      "problemSecretInComment": "此文件的注释中留有密码或密钥：{count}",
+      "problemSecretInCommentGroup": "文件的注释中留有密码或密钥",
+      "manualRemoveSecretComment": "删除这些已注释掉的行。如果仍需要某个值，请将其保存在 secrets.yaml 中，并用 !secret 引用。",
+      "whySecretInComment": "注释掉的行仍然在文件中。任何看到该文件或其备份的人都能读取这个值。此外，Phoenix 不会为包含凭据的文件保留恢复副本，因此无法替你编辑此文件。",
+      "repairBlockedCredentialLine": "Phoenix 本可以进行此更改，但 {file} 的第 {line} 行包含密码或密钥，即使已被注释掉也一样。请删除它或将其移到 secrets.yaml，然后选择“{check}”。",
+      "repairBlockedCredential": "Phoenix 本可以进行此更改，但 {file} 包含密码或密钥，即使已被注释掉也一样。请删除它或将其移到 secrets.yaml，然后选择“{check}”。",
       "problemPhoenixKeyUnused": "Phoenix 访问密钥已 {days} 天未使用",
       "problemPhoenixKeyUnusedGroup": "Phoenix 访问密钥已很久未使用",
       "problemPhoenixPassthroughForever": "没有到期日期的直通模式访问密钥",
@@ -4579,6 +4588,7 @@
       "refNoLabel": "没有此标签",
       "refSplit": "已拆分为新设备",
       "refWrongTarget": "{action} 不适用于它",
+      "refUnsupported": "不支持 {action}",
       "refNoAction": "不是 Home Assistant 中存在的动作",
       "refNoTrigger": "没有触发器使用此 ID",
       "problemIntegrationOpenView": "提供无需 Home Assistant 登录的网址",

@@ -277,15 +277,24 @@ function AvailabilityChart({ series, wide, onToggleWide }: { series: HealthSerie
   const counted = spells.filter((s) => s.counted).length;
   const shown = cursor.index === null ? null : bars[cursor.index];
   // A spell already under way where the chart starts began earlier: its length is only the least it can be.
-  const before = (s: Spell) => s.start <= start;
+  // An entity made where the chart starts began there: nothing came before it.
+  const before = (s: Spell) => s.start <= start && series.new !== true;
   const lasted = (s: Spell) => (before(s) ? t("health.durationAtLeast", { duration: durationText(s.end - s.start) }) : durationText(s.end - s.start));
   const wentOffline = (s: Spell) => (before(s) ? t("health.chartBefore", { time: formatDateTime(new Date(s.start).toISOString()) })
     : formatDateTime(new Date(s.start).toISOString()));
   const spellLine = (s: Spell) => s.ongoing ? t("health.chartStillOffline") : t("health.chartBackOnline", { time: formatDateTime(new Date(s.end).toISOString()) });
   const labelEvery = rowH >= 10 ? 1 : 2;
+  const only = spells.length === 1 ? spells[0] : null;
+  const last = spells.length ? spells[spells.length - 1] : null;
   return (
     <ChartFrame title={t("health.chartAvailabilityTitle", { days: localeNumber(days) })}
-      summary={spells.length ? [tn("health.chartAvailabilitySummary", spells.length, { count: localeCount(spells.length), days: localeNumber(days), duration: durationText(total) }),
+      summary={spells.length ? [only?.ongoing
+        // One spell still going: say since when, or that it reaches back as far as the history does.
+        ? (before(only) ? t("health.chartOfflineThroughout", { days: localeNumber(days) })
+          : t("health.chartOfflineSince", { time: formatDateTime(new Date(only.start).toISOString()) }))
+        : tn("health.chartAvailabilitySummary", spells.length, { count: localeCount(spells.length), days: localeNumber(days), duration: durationText(total) }),
+        // Several spells, the last still going: say it is offline now, and since when.
+        ...(!only && last?.ongoing ? [t("health.chartOfflineSince", { time: formatDateTime(new Date(last.start).toISOString()) })] : []),
         ...(counted ? [tn("health.chartDropOutsCounted", counted, { count: localeCount(counted) })] : [])].join(t("common.sentenceSeparator"))
         : t("health.chartAlwaysOnline", { days: localeNumber(days) })}
       height={HEIGHT} wide={wide} onToggleWide={onToggleWide}

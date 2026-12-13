@@ -240,6 +240,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   exposure_no_monitor: "health.problemExposureNoMonitor",
   secret_in_yaml: "health.problemSecretInYaml",
   secret_in_url: "health.problemSecretInUrl",
+  secret_in_comment: "health.problemSecretInComment",
   phoenix_key_unused: "health.problemPhoenixKeyUnused",
   phoenix_passthrough_forever: "health.problemPhoenixPassthroughForever",
   phoenix_oauth_unused: "health.problemPhoenixOauthUnused",
@@ -335,6 +336,7 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   restarts: "health.problemRestartsGroup",
   secret_in_yaml: "health.problemSecretInYamlGroup",
   secret_in_url: "health.problemSecretInUrlGroup",
+  secret_in_comment: "health.problemSecretInCommentGroup",
   phoenix_key_unused: "health.problemPhoenixKeyUnusedGroup",
   phoenix_oauth_unused: "health.problemPhoenixOauthUnusedGroup",
   package_vulnerable: "health.problemPackageVulnerableGroup",
@@ -467,6 +469,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   exposure_www_not_shown: "health.whyExposureWwwNotShown",
   secret_in_yaml: "health.whySecretInFiles",
   secret_in_url: "health.whySecretInFiles",
+  secret_in_comment: "health.whySecretInComment",
   app_unprotected: "health.whyProtectionMode",
   app_unprotected_powers: "health.whyProtectionMode",
   app_open_port: "health.whyAppOpenPort",
@@ -546,6 +549,7 @@ const MANUAL_KEYS: Record<string, string> = {
   webhook_local_only: "health.manualWebhookLocalOnly",
   set_up_monitor: "health.manualSetUpMonitor",
   use_secrets: "health.manualUseSecrets",
+  remove_secret_comment: "health.manualRemoveSecretComment",
   phoenix_key_revoke: "health.manualPhoenixKeyRevoke",
   phoenix_key_expiry: "health.manualPhoenixKeyExpiry",
   phoenix_oauth_revoke: "health.manualPhoenixOauthRevoke",
@@ -2286,10 +2290,13 @@ const REF_MISSING_KEYS: Record<string, string> = {
 function refRows(evidence: Record<string, unknown>): GridRow[] | null {
   if (!Array.isArray(evidence.refs)) return null;
   return evidence.refs.map((entry): GridRow => {
-    const item = (entry ?? {}) as { path?: unknown; kind?: unknown; id?: unknown; action?: unknown; entity?: unknown; devices?: unknown };
+    const item = (entry ?? {}) as { path?: unknown; kind?: unknown; id?: unknown; action?: unknown; entity?: unknown; devices?: unknown;
+      unsupported?: unknown };
     const named = String(item.entity ?? item.id ?? item.action ?? "");
     const mistake = typeof item.kind === "string" && REF_MISSING_KEYS[item.kind] ? t(REF_MISSING_KEYS[item.kind])
       : Array.isArray(item.devices) ? t("health.refSplit")
+      // The right kind of entity, whose device lacks the feature the action needs.
+      : item.entity !== undefined && item.unsupported === true ? t("health.refUnsupported", { action: String(item.action ?? "") })
       : item.entity !== undefined ? t("health.refWrongTarget", { action: String(item.action ?? "") })
       : item.action !== undefined ? t("health.refNoAction")
       : t("health.refNoTrigger");
@@ -2826,8 +2833,13 @@ function DetailSection({ kind, icon, label, children }: { kind: string; icon: Ic
  * A finding judged probably fine keeps the review's reason alone: the background says why the problem is
  * usually real, which would argue against the verdict above it.
  */
-function WhySection({ reason, review = "", problem, fine = false }: { reason: string; review?: string; problem: string; fine?: boolean }) {
-  const background = BACKGROUND_KEYS[problem] && !fine ? t(BACKGROUND_KEYS[problem]) : "";
+function WhySection({ reason, review = "", problem, fine = false, atLeast = false }: {
+  reason: string; review?: string; problem: string; fine?: boolean;
+  /** Its count reaches back as far as the history does: say that it could have gone on longer. */
+  atLeast?: boolean;
+}) {
+  const background = [BACKGROUND_KEYS[problem] && !fine ? t(BACKGROUND_KEYS[problem]) : "",
+    atLeast ? t("health.atLeastNote") : ""].filter(Boolean).join(t("common.sentenceSeparator"));
   if (!reason && !review && !background) return null;
   return (
     <DetailSection kind="why" icon="hint" label="health.sectionWhy">
@@ -2944,6 +2956,13 @@ function todoParts(h: HealthState, finding: HealthFinding, forgetStatus: ReactNo
       parts.push(<p key="wait"><strong>{t("health.fineNothingNow")}</strong>{t("common.sentenceSeparator")}{then}</p>);
     } else parts.push(<p key="step" className="phx-health-step">{step}</p>);
   }
+  // A repair Phoenix could make, which a credential in the file it edits blocks: say where, so it can be cleared.
+  const blocked = finding.evidence?.repair_blocked as { file?: unknown; line?: unknown } | undefined;
+  if (!finding.fix && blocked && typeof blocked.file === "string") {
+    parts.push(<p key="blocked" className="conversation-secondary">{typeof blocked.line === "number"
+      ? t("health.repairBlockedCredentialLine", { file: blocked.file, line: localeNumber(blocked.line), check: t("health.checkAgain") })
+      : t("health.repairBlockedCredential", { file: blocked.file, check: t("health.checkAgain") })}</p>);
+  }
   // Phoenix reads only Home Assistant's own backups; one made another way may be current.
   if (finding.problem === "backup_old" || finding.problem === "backup_none") {
     parts.push(<p key="backups" className="conversation-secondary">{t("health.backupOutsideNote")}</p>);
@@ -2998,7 +3017,8 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
           </div>
           <VerdictBlock verdict={finding.agent_hidden ? null : finding.verdict} severity={finding.severity} problem={problemText(finding)} notes={statusNotes(finding)} />
           {todo.length > 0 && <DetailSection kind="todo" icon="actionStep" label="health.sectionTodo">{todo}</DetailSection>}
-          <WhySection reason={findingReason(h, finding)} review={review} problem={finding.problem} fine={finding.verdict === "expected" && !finding.agent_hidden} />
+          <WhySection reason={findingReason(h, finding)} review={review} problem={finding.problem} fine={finding.verdict === "expected" && !finding.agent_hidden}
+            atLeast={finding.params?.at_least === true} />
         </div>
         {split.divider}
         <EvidenceColumn>
@@ -3051,7 +3071,8 @@ function GroupDetails({ h, members }: { h: HealthState; members: HealthFinding[]
               ask: fixable.length ? t("health.askAll", { count: localeNumber(fixable.length) }) : t("health.toolAsk") }) : t("health.groupExpandHint")}</p>
             {fix && fix.waiting > 0 && <Queued h={h} approvals={fix.approvals} />}
           </DetailSection>
-          <WhySection reason={shared?.reason ?? ""} problem={members[0].problem} fine={shared?.verdict === "expected"} />
+          <WhySection reason={shared?.reason ?? ""} problem={members[0].problem} fine={shared?.verdict === "expected"}
+            atLeast={members.every((member) => member.params?.at_least === true)} />
         </div>
         {split.divider}
         <EvidenceColumn>

@@ -3681,10 +3681,12 @@
       "chartLowestPossible": "Nederst i sædvanligt område: {value}",
       "chartAvailabilityTitle": "Online og offline, seneste {days} dage",
       "chartAvailabilitySummary": {
-        "one": "Den var offline {count} gang på {days} dage, i alt {duration}.",
-        "other": "Den var offline {count} gange på {days} dage, i alt {duration}."
+        "one": "I de seneste {days} dage var den offline {count} gang, i alt {duration}.",
+        "other": "I de seneste {days} dage var den offline {count} gange, i alt {duration}."
       },
       "chartAlwaysOnline": "Den var online alle {days} dage.",
+      "chartOfflineThroughout": "Den har været offline i alle de {days} dage, historikken dækker, så den kan have været offline længere.",
+      "chartOfflineSince": "Den har været offline siden {time}.",
       "chartOfflineFor": "Offline i {duration}",
       "chartBackOnline": "Online igen {time}",
       "chartStillOffline": "Stadig offline",
@@ -3730,6 +3732,7 @@
         "other": "{count} timer"
       },
       "durationAtLeast": "mindst {duration}",
+      "atLeastNote": "Længere tilbage går Home Assistants historik ikke, så det kan have stået på i længere tid.",
       "durationDays": {
         "one": "{count} dag",
         "other": "{count} dage"
@@ -3745,7 +3748,7 @@
       "problemIntegrationFailedUnload": "Kunne ikke stoppe; har siddet fast i {duration}",
       "problemIntegrationSlowStart": "Tog {seconds} sekunder at sætte op, da Home Assistant startede",
       "problemIntegrationSlowStartGroup": "Langsom at sætte op, når Home Assistant starter",
-      "problemDeviceOffline": "Offline i {duration}",
+      "problemDeviceOffline": "Har været offline i {duration}",
       "problemDeviceOfflineGroup": "Offline i længere tid end offlinegrænsen",
       "problemIntegrationDevicesOffline": "Alle {count} enheder har været offline i {duration}",
       "problemIntegrationDevicesOfflineGroup": "Alle dens enheder er offline",
@@ -4155,6 +4158,12 @@
       "problemSecretInYamlGroup": "Adgangskoder eller nøgler skrevet direkte i en fil",
       "problemSecretInUrl": "Webadresser med brugernavn og adgangskode i denne fil: {count}",
       "problemSecretInUrlGroup": "Webadresser med brugernavn og adgangskode i en fil",
+      "problemSecretInComment": "Adgangskoder eller nøgler efterladt i kommentarer i denne fil: {count}",
+      "problemSecretInCommentGroup": "Adgangskoder eller nøgler efterladt i kommentarer i en fil",
+      "manualRemoveSecretComment": "Slet disse udkommenterede linjer. Hvis du stadig har brug for en værdi, så gem den i secrets.yaml og henvis til den med !secret.",
+      "whySecretInComment": "En udkommenteret linje er stadig i filen. Alle, der ser filen eller en sikkerhedskopi af den, kan læse værdien. Phoenix gemmer heller ingen gendannelseskopi af en fil med en adgangsoplysning, så den kan ikke redigere filen for dig.",
+      "repairBlockedCredentialLine": "Phoenix kunne foretage denne ændring, men linje {line} i {file} indeholder en adgangskode eller nøgle, også selvom den er udkommenteret. Fjern den, eller flyt den til secrets.yaml, og vælg derefter {check}.",
+      "repairBlockedCredential": "Phoenix kunne foretage denne ændring, men {file} indeholder en adgangskode eller nøgle, også selvom den er udkommenteret. Fjern den, eller flyt den til secrets.yaml, og vælg derefter {check}.",
       "problemPhoenixKeyUnused": "Phoenix-adgangsnøgle ikke brugt i {days} dage",
       "problemPhoenixKeyUnusedGroup": "Phoenix-adgangsnøgle ikke brugt i lang tid",
       "problemPhoenixPassthroughForever": "Pass-through-adgangsnøgle uden udløbsdato",
@@ -4585,6 +4594,7 @@
       "refNoLabel": "Labelen findes ikke",
       "refSplit": "Delt op i nye enheder",
       "refWrongTarget": "{action} gælder ikke for den",
+      "refUnsupported": "Understøtter ikke {action}",
       "refNoAction": "Ikke en handling, som Home Assistant har",
       "refNoTrigger": "Ingen udløser har dette id",
       "problemIntegrationOpenView": "Leverer webadresser uden Home Assistants login",

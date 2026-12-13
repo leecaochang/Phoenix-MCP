@@ -79,6 +79,29 @@ describe("the summary's sentences", () => {
   });
 });
 
+describe("one offline spell still going", () => {
+  const series = (start: string): HealthSeries => ({ ref: "a", kind: "availability", points: [], projection: [],
+    spells: [{ start, end: null }], start: "2026-12-03T00:00:00+00:00", end: "2026-12-13T00:00:00+00:00" }) as unknown as HealthSeries;
+  const summary = (s: HealthSeries) => render(<HealthHistoryChart series={s} />).container.querySelector(".phx-health-chart-summary")!.textContent;
+
+  it("says it reaches back as far as the history, or since when it has been offline", () => {
+    primeTranslations(en.panel, "en");
+    // Offline at the history's first row: how long before that, nothing says.
+    expect(summary(series("2026-12-03T00:00:00+00:00"))).toBe(
+      "It has been offline for all 10 days that history covers, so it might have been offline longer.");
+    expect(summary(series("2026-12-08T06:00:00+00:00"))).toMatch(/^It has been offline since /);
+    // An entity made where its history starts was offline from its first moment: that is exact.
+    expect(summary({ ...series("2026-12-03T00:00:00+00:00"), new: true } as HealthSeries)).toMatch(/^It has been offline since /);
+  });
+
+  it("after several spells, counts them over the past days and says it is still offline", () => {
+    primeTranslations(en.panel, "en");
+    const several = { ...series("2026-12-10T04:00:00+00:00"),
+      spells: [{ start: "2026-12-04T00:00:00+00:00", end: "2026-12-05T00:00:00+00:00" }, { start: "2026-12-10T04:00:00+00:00", end: null }] } as unknown as HealthSeries;
+    expect(summary(several)).toMatch(/^In the past 10 days it went offline two times, for 3\.8 days in total\. It has been offline since /);
+  });
+});
+
 describe("counts in running text", () => {
   it.each([[0, "zero"], [1, "one"], [9, "nine"], [10, "10"], [34, "34"], [2.5, "2.5"]])("%d reads as %s in English", (value, text) => {
     expect(localeCount(value)).toBe(text);

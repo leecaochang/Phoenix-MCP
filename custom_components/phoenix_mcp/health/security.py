@@ -880,6 +880,12 @@ async def secrets(ctx: ScanContext) -> list[Finding]:
             findings.append(Finding(SECRETS, "secret_in_url", "medium", "file", f"{spots.path}:url", spots.path,
                                     params={"count": spots.url_total}, evidence={"lines": spots.urls},
                                     manual="use_secrets", panel={"evidence": {"lines": spots.url_lines}}))
+        if spots.comments:
+            # Commented out, the value is still in plain text, in every backup, and it stops Phoenix
+            # keeping the recovery copy an edit of this file needs.
+            findings.append(Finding(SECRETS, "secret_in_comment", "medium", "file", f"{spots.path}:comment", spots.path,
+                                    params={"count": spots.comment_total}, evidence={"lines": spots.comments},
+                                    manual="remove_secret_comment", panel={"evidence": {"lines": spots.comment_lines}}))
     return findings
 
 

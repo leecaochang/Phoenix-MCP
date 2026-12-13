@@ -98,10 +98,28 @@ async def test_offline_spells_end_at_the_next_real_state_and_one_still_going_sta
     out = await series.finding_series(
         hass, _finding("device_drop_outs", "dev1", kind="device", entity_id="binary_sensor.door"), now)
     assert out["kind"] == "availability" and out["end"] == now.isoformat()
+    # The history starts 50 hours ago: the chart starts there, not at the 14 days it asked for, so days
+    # it holds nothing for are not drawn as online.
+    assert dt_util.parse_datetime(out["start"]) == pytest.approx(now - timedelta(hours=50), abs=timedelta(seconds=1))
+    # No registry entry says it is newer than its history, so a spell at the start would read as cut off.
+    assert "new" not in out
     spells = out["spells"]
     assert len(spells) == 2
     assert dt_util.parse_datetime(spells[0]["end"]) - dt_util.parse_datetime(spells[0]["start"]) == timedelta(hours=1)
     assert spells[1]["end"] is None
+
+
+async def test_an_entity_made_where_its_history_starts_is_marked_new(recorder_mock, hass: HomeAssistant):
+    """Its first spell began with it; only an entity older than its first row can have been offline before."""
+    from homeassistant.helpers import entity_registry as er
+
+    now = dt_util.utcnow()
+    er.async_get(hass).async_get_or_create("binary_sensor", "demo", "new_door", suggested_object_id="new_door")
+    hass.states.async_set("binary_sensor.new_door", "unavailable")
+    await async_wait_recording_done(hass)
+    out = await series.finding_series(
+        hass, _finding("device_offline", "dev1", kind="device", entity_id="binary_sensor.new_door"), now + timedelta(minutes=1))
+    assert out["new"] is True and out["spells"][0]["start"] == out["start"]
 
 
 async def test_a_drop_out_finding_marks_only_the_spells_its_scan_counted(recorder_mock, hass: HomeAssistant):

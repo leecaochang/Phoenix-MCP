@@ -3762,10 +3762,12 @@
       "chartLowestPossible": "Onderkant van het gebruikelijke bereik: {value}",
       "chartAvailabilityTitle": "Online en offline, laatste {days} dagen",
       "chartAvailabilitySummary": {
-        "one": "{count} keer offline in {days} dagen, in totaal {duration}.",
-        "other": "{count} keer offline in {days} dagen, in totaal {duration}."
+        "one": "{count} keer offline in de afgelopen {days} dagen, in totaal {duration}.",
+        "other": "{count} keer offline in de afgelopen {days} dagen, in totaal {duration}."
       },
       "chartAlwaysOnline": "Alle {days} dagen online.",
+      "chartOfflineThroughout": "Hij is offline gedurende alle {days} dagen die de geschiedenis beslaat, dus mogelijk al langer.",
+      "chartOfflineSince": "Hij is offline sinds {time}.",
       "chartOfflineFor": "{duration} offline",
       "chartBackOnline": "Weer online {time}",
       "chartStillOffline": "Nog offline",
@@ -3811,6 +3813,7 @@
         "other": "{count} uur"
       },
       "durationAtLeast": "minstens {duration}",
+      "atLeastNote": "Verder gaat de geschiedenis van Home Assistant niet terug, dus het kan al langer duren.",
       "durationDays": {
         "one": "{count} dag",
         "other": "{count} dagen"
@@ -4236,6 +4239,12 @@
       "problemSecretInYamlGroup": "Wachtwoorden of sleutels rechtstreeks in een bestand geschreven",
       "problemSecretInUrl": "Webadressen met gebruikersnaam en wachtwoord in dit bestand: {count}",
       "problemSecretInUrlGroup": "Webadressen met gebruikersnaam en wachtwoord in een bestand",
+      "problemSecretInComment": "Wachtwoorden of sleutels die in opmerkingen in dit bestand staan: {count}",
+      "problemSecretInCommentGroup": "Wachtwoorden of sleutels die in opmerkingen in een bestand staan",
+      "manualRemoveSecretComment": "Verwijder deze uitgecommentarieerde regels. Heb je een waarde nog nodig, bewaar die dan in secrets.yaml en verwijs ernaar met !secret.",
+      "whySecretInComment": "Een uitgecommentarieerde regel staat nog steeds in het bestand. Iedereen die het bestand of een back-up ervan ziet, kan de waarde lezen. Phoenix bewaart ook geen herstelkopie van een bestand met inloggegevens, dus het kan dit bestand niet voor je bewerken.",
+      "repairBlockedCredentialLine": "Phoenix kan deze wijziging maken, maar regel {line} van {file} bevat een wachtwoord of sleutel, ook als die is uitgecommentarieerd. Verwijder die of verplaats die naar secrets.yaml en selecteer daarna {check}.",
+      "repairBlockedCredential": "Phoenix kan deze wijziging maken, maar {file} bevat een wachtwoord of sleutel, ook als die is uitgecommentarieerd. Verwijder die of verplaats die naar secrets.yaml en selecteer daarna {check}.",
       "problemPhoenixKeyUnused": "Phoenix-toegangssleutel {days} dagen niet gebruikt",
       "problemPhoenixKeyUnusedGroup": "Phoenix-toegangssleutel al lang niet gebruikt",
       "problemPhoenixPassthroughForever": "Pass-through-toegangssleutel zonder vervaldatum",
@@ -4666,6 +4675,7 @@
       "refNoLabel": "Label bestaat niet",
       "refSplit": "Opgesplitst in nieuwe apparaten",
       "refWrongTarget": "{action} is er niet op van toepassing",
+      "refUnsupported": "Ondersteunt {action} niet",
       "refNoAction": "Geen actie die Home Assistant heeft",
       "refNoTrigger": "Geen trigger heeft deze ID",
       "problemIntegrationOpenView": "Biedt webadressen aan zonder de aanmelding van Home Assistant",

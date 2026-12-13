@@ -1011,24 +1011,38 @@ async def test_a_device_down_since_before_the_history_counts_as_at_least_that_lo
     reads as down for the 14 days the read covers; that count is only the least it can be."""
     restart = utcnow() - timedelta(minutes=10)
     cameras = {}
-    for name in ("Shed", "Porch"):
+    for name in ("Shed", "Porch", "Gate", "New"):
         # One integration each, so neither reads as a whole integration down.
         entry = MockConfigEntry(domain="porchly", title=f"{name} Hub", state=ConfigEntryState.LOADED)
         entry.add_to_hass(hass)
         cameras[name] = _entity(hass, entry, _device(hass, entry, f"{name} Camera"), "camera", name.lower(), "unavailable",
                                 since=restart)
-    shed, porch = cameras["Shed"], cameras["Porch"]
+    shed, porch, gate, new = cameras["Shed"], cameras["Porch"], cameras["Gate"], cameras["New"]
     went_down = utcnow() - timedelta(days=3)
+    purged = utcnow() - timedelta(days=10)
+    added = utcnow() - timedelta(hours=5)
+    registry = er.async_get(hass)
+    for camera, created in ((shed, 60), (porch, 60), (gate, 60), (new, 0)):
+        # The registry keeps when each was made: these three long ago, the new one with its first row.
+        row = registry.async_get(camera)
+        object.__setattr__(row, "created_at", added if created == 0 else utcnow() - timedelta(days=created))
 
     async def history(_ctx, entity_ids, start):
         return {shed: [State(shed, "unavailable", last_changed=start), State(shed, "unavailable", last_changed=restart)],
-                porch: [State(porch, "idle", last_changed=start), State(porch, "unavailable", last_changed=went_down)]}
+                porch: [State(porch, "idle", last_changed=start), State(porch, "unavailable", last_changed=went_down)],
+                # The Recorder kept only 10 days: the oldest row it has is already unavailable.
+                gate: [State(gate, "unavailable", last_changed=purged), State(gate, "unavailable", last_changed=restart)],
+                # Added five hours ago and never online: its first row is when it began, which is exact.
+                new: [State(new, "unavailable", last_changed=added), State(new, "unavailable", last_changed=restart)]}
 
     with patch("custom_components.phoenix_mcp.health.sections._significant_history", history):
         scan = await _scan(hass, health, admin)
     offline = {item["name"]: item["params"] for item in scan["findings"] if item["problem"] == "device_offline"}
     assert offline["Shed Camera"]["at_least"] is True and 335 < offline["Shed Camera"]["hours"] < 337
     assert "at_least" not in offline["Porch Camera"] and 71 < offline["Porch Camera"]["hours"] < 73
+    # Offline since before the oldest history kept: ten days is the least it can be.
+    assert offline["Gate Camera"]["at_least"] is True and 239 < offline["Gate Camera"]["hours"] < 241
+    assert "at_least" not in offline["New Camera"] and 4 < offline["New Camera"]["hours"] < 6
 
 
 async def test_a_reported_problem_older_than_the_history_counts_as_at_least_that_long(hass: HomeAssistant, monkeypatch):

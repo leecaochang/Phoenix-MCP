@@ -164,8 +164,12 @@ async def holder_spots(ctx: ScanContext, kind: str, config: Any, registries: _Re
             if issue.entity_id is None:
                 spots.setdefault(ACTION_UNKNOWN, []).append({"path": issue.path, "action": issue.key})
             elif issue.entity_id not in ctx.prohibited:
-                spots.setdefault(TARGET_WRONG, []).append({"path": issue.path, "action": issue.key,
-                                                           "entity": issue.entity_id})
+                spot: dict[str, Any] = {"path": issue.path, "action": issue.key, "entity": issue.entity_id}
+                if issue.entity_id.partition(".")[0] == domain:
+                    # The right kind of entity, whose device lacks the feature: a Samsung TV with no way to
+                    # wake it is offered no turn on. Home Assistant skips it, so the step does nothing to it.
+                    spot["unsupported"] = True
+                spots.setdefault(TARGET_WRONG, []).append(spot)
     if kind == "automation" and (unknown := unknown_trigger_ids(config)):
         spots[TRIGGER_ID] = unknown
     return spots

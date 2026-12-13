@@ -116,6 +116,22 @@ async def test_an_automation_gets_one_finding_per_kind_of_break(home: HomeAssist
     assert all(f.fix == {"kind": "edit_automation", "tool": "edit_automation", "target": "a1"} for f in found.values())
 
 
+async def test_an_entity_of_the_right_kind_that_lacks_the_feature_is_marked_unsupported(home: HomeAssistant):
+    """A media player whose device cannot be turned on is offered no turn on: the domains match, but
+    Home Assistant skips it, so the step does nothing to it. The mark tells that apart from a wrong domain."""
+    assert await async_setup_component(home, "media_player", {"media_player": {"platform": "demo"}})
+    await home.async_block_till_done()
+    players = [state.entity_id for state in home.states.async_all("media_player")]
+    assert "media_player.browse" in players and "media_player.living_room" in players
+    _write(home, "automations.yaml", [{"id": "a1", "alias": "Evening", "triggers": [], "actions": [
+        {"action": "media_player.turn_on", "target": {"entity_id": ["media_player.living_room", "media_player.browse"]}}]}])
+    home.states.async_set("automation.evening", "on", {"id": "a1"})
+    [finding] = await reference_checks.config_findings(_ctx(home))
+    assert finding.problem == "target_wrong_domain" and finding.evidence["refs"] == [
+        {"path": "config.actions[0].action", "action": "media_player.turn_on", "entity": "media_player.browse",
+         "unsupported": True}]
+
+
 async def test_an_action_of_an_integration_that_failed_is_left_to_the_integrations_section(home: HomeAssistant):
     MockConfigEntry(domain="garden").add_to_hass(home)
     _write(home, "automations.yaml", [{"id": "a1", "alias": "Morning", "triggers": [],

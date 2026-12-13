@@ -3681,10 +3681,12 @@
       "chartLowestPossible": "常見範圍下限：{value}",
       "chartAvailabilityTitle": "上線與離線，最近 {days} 天",
       "chartAvailabilitySummary": {
-        "one": "{days} 天內離線 {count} 次，共 {duration}。",
-        "other": "{days} 天內離線 {count} 次，共 {duration}。"
+        "one": "過去 {days} 天內離線 {count} 次，共 {duration}。",
+        "other": "過去 {days} 天內離線 {count} 次，共 {duration}。"
       },
       "chartAlwaysOnline": "{days} 天內一直上線。",
+      "chartOfflineThroughout": "在歷史記錄涵蓋的全部 {days} 天裡都處於離線狀態，因此離線時間可能更長。",
+      "chartOfflineSince": "自 {time} 起一直離線。",
       "chartOfflineFor": "已離線 {duration}",
       "chartBackOnline": "{time} 恢復上線",
       "chartStillOffline": "仍然離線",
@@ -3730,6 +3732,7 @@
         "other": "{count} 小時"
       },
       "durationAtLeast": "至少{duration}",
+      "atLeastNote": "Home Assistant 的歷史記錄只保留到這裡，因此實際持續時間可能更長。",
       "durationDays": {
         "one": "{count} 天",
         "other": "{count} 天"
@@ -4155,6 +4158,12 @@
       "problemSecretInYamlGroup": "直接寫入檔案的密碼或金鑰",
       "problemSecretInUrl": "此檔案中包含使用者名稱和密碼的網址：{count}",
       "problemSecretInUrlGroup": "檔案中包含使用者名稱和密碼的網址",
+      "problemSecretInComment": "此檔案的註解中留有密碼或金鑰：{count}",
+      "problemSecretInCommentGroup": "檔案的註解中留有密碼或金鑰",
+      "manualRemoveSecretComment": "刪除這些已註解掉的行。如果仍需要某個值，請將其保存在 secrets.yaml 中，並用 !secret 參照。",
+      "whySecretInComment": "註解掉的行仍然在檔案中。任何看到該檔案或其備份的人都能讀取這個值。此外，Phoenix 不會為包含憑證的檔案保留復原副本，因此無法替你編輯此檔案。",
+      "repairBlockedCredentialLine": "Phoenix 本可以進行此變更，但 {file} 的第 {line} 行包含密碼或金鑰，即使已被註解掉也一樣。請刪除它或將其移到 secrets.yaml，然後選擇「{check}」。",
+      "repairBlockedCredential": "Phoenix 本可以進行此變更，但 {file} 包含密碼或金鑰，即使已被註解掉也一樣。請刪除它或將其移到 secrets.yaml，然後選擇「{check}」。",
       "problemPhoenixKeyUnused": "Phoenix 存取金鑰已 {days} 天未使用",
       "problemPhoenixKeyUnusedGroup": "Phoenix 存取金鑰已很久未使用",
       "problemPhoenixPassthroughForever": "沒有到期日期的直通模式存取金鑰",
@@ -4585,6 +4594,7 @@
       "refNoLabel": "沒有此分類",
       "refSplit": "已拆分為新裝置",
       "refWrongTarget": "{action} 不適用於它",
+      "refUnsupported": "不支援 {action}",
       "refNoAction": "不是 Home Assistant 中存在的動作",
       "refNoTrigger": "沒有觸發使用此 ID",
       "problemIntegrationOpenView": "提供無需 Home Assistant 登入的網址",

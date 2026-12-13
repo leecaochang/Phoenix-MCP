@@ -3681,10 +3681,12 @@
       "chartLowestPossible": "Tavallisen alueen alaraja: {value}",
       "chartAvailabilityTitle": "Yhteydessä ja ilman yhteyttä, viimeiset {days} päivää",
       "chartAvailabilitySummary": {
-        "one": "Yhteys katkesi {count} kerran {days} päivän aikana, yhteensä {duration}.",
-        "other": "Yhteys katkesi {count} kertaa {days} päivän aikana, yhteensä {duration}."
+        "one": "Viimeisten {days} päivän aikana yhteys katkesi {count} kerran, yhteensä {duration}.",
+        "other": "Viimeisten {days} päivän aikana yhteys katkesi {count} kertaa, yhteensä {duration}."
       },
       "chartAlwaysOnline": "Yhteys säilyi kaikki {days} päivää.",
+      "chartOfflineThroughout": "Se on ollut offline-tilassa kaikki historian kattamat {days} päivää, joten se on voinut olla offline-tilassa pidempään.",
+      "chartOfflineSince": "Se on ollut offline-tilassa {time} lähtien.",
       "chartOfflineFor": "Offline-tilassa {duration}",
       "chartBackOnline": "Taas yhteydessä {time}",
       "chartStillOffline": "Yhä ilman yhteyttä",
@@ -3730,6 +3732,7 @@
         "other": "{count} tuntia"
       },
       "durationAtLeast": "vähintään {duration}",
+      "atLeastNote": "Home Assistantin historia ei ulotu kauemmas, joten tilanne on voinut jatkua pidempään.",
       "durationDays": {
         "one": "{count} päivän",
         "other": "{count} päivää"
@@ -3745,7 +3748,7 @@
       "problemIntegrationFailedUnload": "Pysäytys epäonnistui; jumissa {duration}",
       "problemIntegrationSlowStart": "Määritys kesti {seconds} sekuntia Home Assistantin käynnistyessä",
       "problemIntegrationSlowStartGroup": "Hidas määrittää Home Assistantin käynnistyessä",
-      "problemDeviceOffline": "Offline-tilassa {duration}",
+      "problemDeviceOffline": "Ollut yhtäjaksoisesti offline-tilassa {duration}",
       "problemDeviceOfflineGroup": "Offline-tilassa offline-rajaa pidempään",
       "problemIntegrationDevicesOffline": "Kaikki {count} laitetta offline-tilassa, {duration}",
       "problemIntegrationDevicesOfflineGroup": "Kaikki sen laitteet ovat offline-tilassa",
@@ -4155,6 +4158,12 @@
       "problemSecretInYamlGroup": "Suoraan tiedostoon kirjoitetut salasanat tai avaimet",
       "problemSecretInUrl": "Verkko-osoitteet, joissa on käyttäjänimi ja salasana, tässä tiedostossa: {count}",
       "problemSecretInUrlGroup": "Verkko-osoitteet, joissa on käyttäjänimi ja salasana, tiedostossa",
+      "problemSecretInComment": "Tämän tiedoston kommentteihin jääneitä salasanoja tai avaimia: {count}",
+      "problemSecretInCommentGroup": "Tiedoston kommentteihin jääneitä salasanoja tai avaimia",
+      "manualRemoveSecretComment": "Poista nämä kommentoidut rivit. Jos tarvitset arvoa yhä, säilytä se secrets.yaml-tiedostossa ja viittaa siihen !secret-merkinnällä.",
+      "whySecretInComment": "Kommentoitu rivi on yhä tiedostossa. Kuka tahansa, joka näkee tiedoston tai sen varmuuskopion, voi lukea arvon. Phoenix ei myöskään säilytä palautuskopiota tiedostosta, jossa on tunnistetietoja, joten se ei voi muokata tätä tiedostoa puolestasi.",
+      "repairBlockedCredentialLine": "Phoenix voisi tehdä tämän muutoksen, mutta tiedoston {file} rivillä {line} on salasana tai avain, vaikka rivi olisi kommentoitu. Poista se tai siirrä se secrets.yaml-tiedostoon ja valitse sitten {check}.",
+      "repairBlockedCredential": "Phoenix voisi tehdä tämän muutoksen, mutta tiedostossa {file} on salasana tai avain, vaikka se olisi kommentoitu. Poista se tai siirrä se secrets.yaml-tiedostoon ja valitse sitten {check}.",
       "problemPhoenixKeyUnused": "Phoenix-käyttöavain käyttämättä {days} päivää",
       "problemPhoenixKeyUnusedGroup": "Phoenix-käyttöavain käyttämättä pitkään aikaan",
       "problemPhoenixPassthroughForever": "Läpivientitilan käyttöavain ilman vanhenemispäivää",
@@ -4585,6 +4594,7 @@
       "refNoLabel": "Tunnistetta ei ole",
       "refSplit": "Jaettu uusiksi laitteiksi",
       "refWrongTarget": "{action} ei sovellu siihen",
+      "refUnsupported": "Ei tue toimintoa {action}",
       "refNoAction": "Ei Home Assistantin toiminto",
       "refNoTrigger": "Millään laukaisimella ei ole tätä tunnusta",
       "problemIntegrationOpenView": "Tarjoaa verkko-osoitteita ilman Home Assistantin kirjautumista",

@@ -99,10 +99,10 @@ describe("a count of days", () => {
 
   it("says at least for a run older than the history the scan reads", () => {
     primeTranslations(en.panel, "en");
-    expect(problemText({ problem: "device_offline", params: { hours: 336, at_least: true } })).toBe("Offline for at least 14 days");
+    expect(problemText({ problem: "device_offline", params: { hours: 336, at_least: true } })).toBe("Has been offline for at least 14 days");
     expect(problemText({ problem: "integration_devices_offline", params: { count: 2, hours: 336, at_least: true } }))
       .toBe("All 2 devices have been offline for at least 14 days");
-    expect(problemText({ problem: "device_offline", params: { hours: 72 } })).toBe("Offline for three days");
+    expect(problemText({ problem: "device_offline", params: { hours: 72 } })).toBe("Has been offline for three days");
   });
 
   it("names an example blueprint as one, and counts files only an integration uses", () => {

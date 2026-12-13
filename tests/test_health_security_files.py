@@ -39,6 +39,23 @@ def test_written_in_secrets_are_still_found_and_references_are_not():
     assert spots.urls == ["5", "7"]
 
 
+def test_a_credential_left_in_a_comment_is_found_and_an_ordinary_comment_is_not():
+    """Commented out, a password is still in the file and in every backup of it."""
+    spots = FileSecrets("configuration.yaml")
+    security_files._scan_text("\n".join([
+        "# turn the porch light on at 7",
+        "#  client_secret: GOCSPX-abcdEFGHijklMNOPqrstUVWX12",
+        "#device_tracker:",
+        "#  username: admin",
+        "#  password: hunter2",
+        "#  api_key: !secret router_key",
+        "light: []",
+    ]), spots)
+    assert spots.comments == ["2", "5"] and spots.keys == [] and spots.urls == []
+    # The panel's copy keeps the line as written; the agent reads only the line numbers.
+    assert spots.comment_lines[1] == "5 #  password: hunter2"
+
+
 def _config(tmp_path, body: str = "password: hunter2\n") -> str:
     (tmp_path / "configuration.yaml").write_text("homeassistant:\n")
     (tmp_path / "written.yaml").write_text(body)

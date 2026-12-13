@@ -548,17 +548,20 @@ async def test_secrets_written_into_yaml_are_found_by_key_name_and_shown_to_the_
     (tmp_path / "packages" / "lock.yaml").write_text("lock:\n  - access_token: abcdef\n", encoding="utf-8")
     found = {(f.problem, f.object_id): f for f in await security.secrets(_scan_ctx(hass))}
     assert set(found) == {("secret_in_yaml", "configuration.yaml"), ("secret_in_url", "configuration.yaml:url"),
-                          ("secret_in_yaml", "packages/lock.yaml")}
+                          ("secret_in_comment", "configuration.yaml:comment"), ("secret_in_yaml", "packages/lock.yaml")}
+    # Commented out, it is still in the file: its own finding, by line number only.
+    comment = found[("secret_in_comment", "configuration.yaml:comment")]
+    assert comment.evidence == {"lines": ["14"]} and comment.manual == "remove_secret_comment" and comment.severity == "medium"
     assert found[("secret_in_yaml", "configuration.yaml")].evidence == {"lines": ["2 password", "7 Password"]}
     assert found[("secret_in_yaml", "configuration.yaml")].params == {"count": 2}
     assert found[("secret_in_url", "configuration.yaml:url")].evidence == {"lines": ["12"]}
     assert found[("secret_in_yaml", "packages/lock.yaml")].evidence == {"lines": ["2 access_token"]}
     # What a model reads names lines and keys only; the operator's panel copy has the lines as written.
     shown = repr([{key: value for key, value in f.to_dict().items() if key != "panel"} for f in found.values()])
-    for value in ("hunter2", "swordfish", "pa55", "abcdef", "skipped", "inthesecretsfile"):
+    for value in ("hunter2", "swordfish", "pa55", "abcdef", "skipped", "inthesecretsfile", "commented"):
         assert value not in shown
     panel = repr([f.panel for f in found.values()])
-    for value in ("hunter2", "swordfish", "pa55", "abcdef"):
+    for value in ("hunter2", "swordfish", "pa55", "abcdef", "commented"):
         assert value in panel
     for value in ("skipped", "inthesecretsfile"):
         assert value not in panel

@@ -115,6 +115,8 @@ If history is shorter than that, Phoenix looks as far back as history goes, but 
 
 For a helper, the day count is how far back Phoenix could look, so the finding says at least that many days. A script that has never run says at least too. For a script that has run, the count is the days since its last run.
 
+If a script or helper is gone but Home Assistant still lists its entity, Phoenix reports a leftover entity instead. **{{label:health.removeOne}}** deletes only that entity.
+
 To remove an unused helper or script, select **{{label:health.removeOne}}** and approve the request. If something outside Home Assistant uses it, select **{{label:health.ignore}}** instead.
 
 Phoenix also reports these unused items:
@@ -164,6 +166,8 @@ Phoenix reports an entity that writes 1,000 or more rows a day to Home Assistant
 With Home Assistant 2026.12 or later, a size finding reports an entity whose history takes up at least 50 MB and 5% of the database. A size finding ranks {{label:health.severityLow}}, or {{label:health.severityMedium}} at 20% or more.
 
 To fix either finding, leave the entity out of the Recorder. In [Phoenix MCP Pro](guide:topic.pro), after you approve, **{{label:health.stopRecording}}** adds the entity to the Recorder's excluded entities, and recording stops once Home Assistant restarts.
+
+Phoenix MCP Pro can't make these repairs while the file holds a password or key, even in a comment, because it keeps no recovery copy of such a file. The finding then names the line to remove.
 
 Phoenix also reports Home Assistant's default SQLite database once it's larger than 1,000 MB plus 2.5 MB for each entity. The finding shows how many days of history the Recorder keeps.
 
@@ -222,7 +226,9 @@ Some status sensors, such as a network storage device's security status, list th
 
 If a lock, cover, valve, alarm panel, vacuum, or lawn mower takes more than an hour to change state, it counts as stuck. For example, it might still be opening, closing, locking, arming, or returning to its dock.
 
-Each finding says how long the state has lasted, based on the last 14 days of Home Assistant's history. If the state, or a device's time offline, started before those 14 days, the finding says at least 14 days. For an entity the Recorder leaves out, the time counts from its last change, which a Home Assistant restart resets.
+Each finding says how long the state has lasted, using up to 14 days of Home Assistant's history. Home Assistant keeps 10 days of history by default. If the state, or a device's time offline, started before the history begins, the finding says at least that many days.
+
+For an entity the Recorder leaves out, the time counts from its last change, which a Home Assistant restart resets.
 
 Phoenix also checks devices that a guardrail hides, but the agent can't see their findings.
 

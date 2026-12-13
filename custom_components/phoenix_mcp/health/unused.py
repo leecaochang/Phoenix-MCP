@@ -110,6 +110,10 @@ def _candidates(ctx: ScanContext, start: Any) -> dict[str, tuple[Any, Any]]:
         entry = ctx.entry(state.entity_id)
         if entry is None or entry.disabled_by is not None or ctx.excluded_entity(state.entity_id):
             continue
+        # A registry row whose script or helper is gone, which Home Assistant only restores as unavailable:
+        # nothing is left to remove but the row, which the devices section reports as left over.
+        if state.attributes.get("restored") is True:
+            continue
         # A helper made in the UI belongs to its own domain; YAML and template helpers are not
         # what this judges.
         if domain != "script" and (entry.platform != domain or not entry.unique_id):

@@ -28,6 +28,9 @@ from ..recorder_queries import state_rows_by_hour
 from .plausible import PLAUSIBLE_RANGES
 from .silence import drop_outs
 
+# An entity made this close before its first recorded row is as old as that row.
+NEW_ENTITY_SLACK = timedelta(hours=1)
+
 READING_DAYS = 14
 AVAILABILITY_DAYS = 14
 RATE_DAYS = 7
@@ -172,13 +175,24 @@ async def finding_series(hass: HomeAssistant, finding: dict[str, Any], now: date
     start = now - timedelta(days=days)
     states = await instance.async_add_executor_job(_history, hass, entity_id, start, now)
     if kind == "availability":
+        # The Recorder keeps 10 days by default: the chart starts where this entity's history does, so days
+        # it holds nothing for are not drawn as online.
+        new = False
+        if states and states[0].last_changed > start:
+            start = states[0].last_changed
+            # Local: always loaded with Core.
+            from homeassistant.helpers import entity_registry as er
+
+            # An entity made then began there: its first spell is exact, not cut off by the history.
+            created = getattr(er.async_get(hass).async_get(entity_id), "created_at", None)
+            new = isinstance(created, datetime) and created >= start - NEW_ENTITY_SLACK
         spells = offline_spells(states, start)
         counted = counted_spells(states, finding)
         for spell in spells:
             if spell["end"] is not None and (datetime.fromisoformat(spell["start"]), datetime.fromisoformat(spell["end"])) in counted:
                 spell["counted"] = True
         return {"kind": kind, "entity_id": entity_id, "start": start.isoformat(), "end": now.isoformat(),
-                "spells": spells, "points": [{"t": start.isoformat()}]}
+                "spells": spells, "points": [{"t": start.isoformat()}], **({"new": True} if new else {})}
     current = hass.states.get(entity_id)
     attributes = current.attributes if current is not None else {}
     unit = attributes.get("unit_of_measurement")

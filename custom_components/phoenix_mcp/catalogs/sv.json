@@ -3681,10 +3681,12 @@
       "chartLowestPossible": "Nedre gräns för vanligt intervall: {value}",
       "chartAvailabilityTitle": "Online och offline, senaste {days} dagarna",
       "chartAvailabilitySummary": {
-        "one": "Den var offline {count} gång på {days} dagar, totalt {duration}.",
-        "other": "Den var offline {count} gånger på {days} dagar, totalt {duration}."
+        "one": "De senaste {days} dagarna var den offline {count} gång, totalt {duration}.",
+        "other": "De senaste {days} dagarna var den offline {count} gånger, totalt {duration}."
       },
       "chartAlwaysOnline": "Den var online alla {days} dagarna.",
+      "chartOfflineThroughout": "Den har varit offline alla de {days} dagar som historiken täcker, så den kan ha varit offline längre.",
+      "chartOfflineSince": "Den har varit offline sedan {time}.",
       "chartOfflineFor": "Offline i {duration}",
       "chartBackOnline": "Online igen {time}",
       "chartStillOffline": "Fortfarande offline",
@@ -3730,6 +3732,7 @@
         "other": "{count} timmar"
       },
       "durationAtLeast": "minst {duration}",
+      "atLeastNote": "Längre tillbaka än så går inte Home Assistants historik, så det kan ha pågått längre.",
       "durationDays": {
         "one": "{count} dag",
         "other": "{count} dagar"
@@ -3745,7 +3748,7 @@
       "problemIntegrationFailedUnload": "Kunde inte stoppas; har hängt sig i {duration}",
       "problemIntegrationSlowStart": "Tog {seconds} sekunder att konfigurera när Home Assistant startade",
       "problemIntegrationSlowStartGroup": "Långsam att konfigurera när Home Assistant startar",
-      "problemDeviceOffline": "Offline i {duration}",
+      "problemDeviceOffline": "Har varit offline i {duration}",
       "problemDeviceOfflineGroup": "Offline längre än offlinegränsen",
       "problemIntegrationDevicesOffline": "Alla {count} enheter har varit offline i {duration}",
       "problemIntegrationDevicesOfflineGroup": "Alla dess enheter är offline",
@@ -4155,6 +4158,12 @@
       "problemSecretInYamlGroup": "Lösenord eller nycklar skrivna direkt i en fil",
       "problemSecretInUrl": "Webbadresser med användarnamn och lösenord i den här filen: {count}",
       "problemSecretInUrlGroup": "Webbadresser med användarnamn och lösenord i en fil",
+      "problemSecretInComment": "Lösenord eller nycklar kvar i kommentarer i den här filen: {count}",
+      "problemSecretInCommentGroup": "Lösenord eller nycklar kvar i kommentarer i en fil",
+      "manualRemoveSecretComment": "Ta bort de här utkommenterade raderna. Om du fortfarande behöver ett värde kan du spara det i secrets.yaml och hänvisa till det med !secret.",
+      "whySecretInComment": "En utkommenterad rad finns fortfarande kvar i filen. Alla som ser filen, eller en säkerhetskopia av den, kan läsa värdet. Phoenix sparar inte heller någon återställningskopia av en fil med inloggningsuppgifter, så den kan inte redigera filen åt dig.",
+      "repairBlockedCredentialLine": "Phoenix skulle kunna göra den här ändringen, men rad {line} i {file} innehåller ett lösenord eller en nyckel, även om den är utkommenterad. Ta bort den eller flytta den till secrets.yaml och välj sedan {check}.",
+      "repairBlockedCredential": "Phoenix skulle kunna göra den här ändringen, men {file} innehåller ett lösenord eller en nyckel, även om den är utkommenterad. Ta bort den eller flytta den till secrets.yaml och välj sedan {check}.",
       "problemPhoenixKeyUnused": "Phoenix-åtkomstnyckel oanvänd i {days} dagar",
       "problemPhoenixKeyUnusedGroup": "Phoenix-åtkomstnyckel oanvänd länge",
       "problemPhoenixPassthroughForever": "Pass-through-åtkomstnyckel utan utgångsdatum",
@@ -4585,6 +4594,7 @@
       "refNoLabel": "Etiketten finns inte",
       "refSplit": "Uppdelad i nya enheter",
       "refWrongTarget": "{action} gäller inte för den",
+      "refUnsupported": "Stöder inte {action}",
       "refNoAction": "Inte en åtgärd som Home Assistant har",
       "refNoTrigger": "Ingen utlösare har det här ID:t",
       "problemIntegrationOpenView": "Tillhandahåller webbadresser utan Home Assistants inloggning",

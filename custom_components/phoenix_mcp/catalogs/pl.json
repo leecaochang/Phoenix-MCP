@@ -3838,12 +3838,14 @@
       "chartLowestPossible": "Dolna granica zwykłego zakresu: {value}",
       "chartAvailabilityTitle": "Online i offline, ostatnie {days} dni",
       "chartAvailabilitySummary": {
-        "one": "W ciągu {days} dni: offline {count} raz, łącznie {duration}.",
-        "few": "W ciągu {days} dni: offline {count} razy, łącznie {duration}.",
-        "many": "W ciągu {days} dni: offline {count} razy, łącznie {duration}.",
-        "other": "W ciągu {days} dni: offline {count} razy, łącznie {duration}."
+        "one": "W ciągu ostatnich {days} dni: offline {count} raz, łącznie {duration}.",
+        "few": "W ciągu ostatnich {days} dni: offline {count} razy, łącznie {duration}.",
+        "many": "W ciągu ostatnich {days} dni: offline {count} razy, łącznie {duration}.",
+        "other": "W ciągu ostatnich {days} dni: offline {count} razy, łącznie {duration}."
       },
       "chartAlwaysOnline": "Online przez wszystkie {days} dni.",
+      "chartOfflineThroughout": "Jest offline przez wszystkie dni objęte historią ({days}), więc mógł być offline dłużej.",
+      "chartOfflineSince": "Jest offline od {time}.",
       "chartOfflineFor": "Offline przez {duration}",
       "chartBackOnline": "Znowu online {time}",
       "chartStillOffline": "Nadal offline",
@@ -3893,6 +3895,7 @@
         "other": "{count} godziny"
       },
       "durationAtLeast": "co najmniej {duration}",
+      "atLeastNote": "Historia Home Assistant nie sięga dalej wstecz, więc mogło to trwać dłużej.",
       "durationDays": {
         "one": "{count} dnia",
         "few": "{count} dni",
@@ -4342,6 +4345,12 @@
       "problemSecretInYamlGroup": "Hasła lub klucze wpisane wprost do pliku",
       "problemSecretInUrl": "Adresy internetowe z nazwą użytkownika i hasłem w tym pliku: {count}",
       "problemSecretInUrlGroup": "Adresy internetowe z nazwą użytkownika i hasłem w pliku",
+      "problemSecretInComment": "Hasła lub klucze pozostawione w komentarzach w tym pliku: {count}",
+      "problemSecretInCommentGroup": "Hasła lub klucze pozostawione w komentarzach w pliku",
+      "manualRemoveSecretComment": "Usuń te zakomentowane wiersze. Jeśli wartość jest nadal potrzebna, przechowuj ją w secrets.yaml i odwołuj się do niej przez !secret.",
+      "whySecretInComment": "Zakomentowany wiersz nadal jest w pliku. Każdy, kto zobaczy plik lub jego kopię zapasową, może odczytać wartość. Phoenix nie przechowuje też kopii przywracania pliku z danymi logowania, więc nie może edytować tego pliku za Ciebie.",
+      "repairBlockedCredentialLine": "Phoenix mógłby wprowadzić tę zmianę, ale wiersz {line} pliku {file} zawiera hasło lub klucz, nawet jeśli jest zakomentowany. Usuń go lub przenieś do secrets.yaml, a następnie wybierz {check}.",
+      "repairBlockedCredential": "Phoenix mógłby wprowadzić tę zmianę, ale plik {file} zawiera hasło lub klucz, nawet jeśli jest zakomentowany. Usuń go lub przenieś do secrets.yaml, a następnie wybierz {check}.",
       "problemPhoenixKeyUnused": "Klucz dostępu Phoenix nieużywany od {days} dni",
       "problemPhoenixKeyUnusedGroup": "Klucz dostępu Phoenix nieużywany od dawna",
       "problemPhoenixPassthroughForever": "Klucz dostępu w trybie Pass-through bez daty wygaśnięcia",
@@ -4780,6 +4789,7 @@
       "refNoLabel": "Nie ma takiej etykiety",
       "refSplit": "Podzielone na nowe urządzenia",
       "refWrongTarget": "{action} jej nie dotyczy",
+      "refUnsupported": "Nie obsługuje {action}",
       "refNoAction": "Nie jest akcją dostępną w Home Assistant",
       "refNoTrigger": "Żaden wyzwalacz nie ma tego ID",
       "problemIntegrationOpenView": "Udostępnia adresy internetowe bez logowania Home Assistant",

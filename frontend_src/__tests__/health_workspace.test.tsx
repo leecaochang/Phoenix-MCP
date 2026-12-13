@@ -889,13 +889,23 @@ describe("Health workspace", () => {
     expect(chart).toHaveTextContent("Bottom of usual range: 0%");
   });
 
+  it("says a count that reaches back as far as the history could have gone on longer", async () => {
+    const { details } = await openChart(finding("al", { section: "devices", problem: "device_offline", severity: "high",
+      object_kind: "device", object_id: "rain1", name: "Rain sensor", params: { hours: 245, at_least: true } }), {
+      kind: "availability", start: "2026-12-03T00:00:00+00:00", end: "2026-12-13T00:00:00+00:00", points: [{ t: "2026-12-03T00:00:00+00:00" }],
+      spells: [{ start: "2026-12-03T00:00:00+00:00", end: null }] });
+    expect(details.querySelector(".phx-status-block-headline")).toHaveTextContent("Has been offline for at least 10 days");
+    expect(details).toHaveTextContent("That's as far back as Home Assistant's history goes, so it could have been going on for longer.");
+    expect(details).toHaveTextContent("It has been offline for all 10 days that history covers");
+  });
+
   it("marks each offline spell on a strip, an unfinished one still offline, and says how long in all", async () => {
     const { details, chart } = await openChart(finding("dd", { section: "silent", problem: "device_drop_outs", severity: "medium",
       object_kind: "device", object_id: "lock1", name: "Front door lock", params: { count: 2 } }), {
       kind: "availability", start: "2026-11-12T00:00:00+00:00", end: "2026-11-26T00:00:00+00:00", points: [{ t: "2026-11-12T00:00:00+00:00" }],
       spells: [{ start: "2026-11-20T07:00:00+00:00", end: "2026-11-20T07:30:00+00:00" }, { start: "2026-11-25T23:00:00+00:00", end: null }] });
     expect(details).toHaveTextContent("Online and Offline, Last 14 Days");
-    expect(details).toHaveTextContent(/It went offline two times in 14 days, for 1\.5 hours in all\./);
+    expect(details).toHaveTextContent(/In the past 14 days it went offline two times, for 1\.5 hours in total\. It has been offline since /);
     // One row a day: a spell over midnight, in the reader's time zone, is marked on both days.
     expect(chart.querySelectorAll(".phx-chart-offline").length).toBeGreaterThanOrEqual(2);
     fireEvent.keyDown(chart, { key: "ArrowLeft" });
@@ -916,7 +926,7 @@ describe("Health workspace", () => {
         { start: "2026-11-21T01:00:00+00:00", end: "2026-11-21T09:00:00+00:00" },
         { start: "2026-11-22T07:00:00+00:00", end: "2026-11-22T07:10:00+00:00", counted: true }] });
     // The chart's own count covers its 14 days; the finding's number is said too, the same as its problem text.
-    expect(details).toHaveTextContent(/It went offline five times in 14 days, for 8\.7 hours in all\. The finding counts three of them: the drop-outs of 30 minutes or less in the 7 days before the scan, highlighted here\./);
+    expect(details).toHaveTextContent(/In the past 14 days it went offline five times, for 8\.7 hours in total\. .*The finding counts three of them: the drop-outs of 30 minutes or less in the 7 days before the scan, highlighted here\./);
     expect(chart.querySelectorAll(".phx-chart-offline:not(.is-other)")).toHaveLength(3);
     expect(chart.querySelectorAll(".phx-chart-offline.is-other")).toHaveLength(2);
     // Not by colour alone: a counted spell says so when picked, and the table has a column for it.
@@ -1844,7 +1854,7 @@ describe("Health workspace", () => {
     // Under an hour counts minutes, at least one.
     expect(text).toContain("Has reported a problem for one minute");
     expect(text).toContain("Hasn't started for three days, and Home Assistant keeps retrying");
-    expect(text).toContain("Offline for five hours");
+    expect(text).toContain("Has been offline for five hours");
     expect(text).toMatch(/Crashed two times, last on .+: Segmentation fault/);
     expect(text).not.toMatch(/0 hours|setup_retry/);
     fireEvent.click(within(rows().find((row) => row.textContent?.includes("Pump fault"))!).getAllByRole("cell")[1]);
@@ -2151,12 +2161,31 @@ describe("Health workspace", () => {
     window.history.pushState(null, "", "/");
   });
 
+  it("says which line of which file blocks a fix Phoenix could make", async () => {
+    getHealthReport.mockResolvedValue(report([finding("cb", {
+      section: "database", problem: "entity_chatty", severity: "medium", object_kind: "entity", object_id: "sensor.ct3",
+      name: "CT3 Power", params: { per_day: 14840 }, manual: "yaml_edit",
+      evidence: { repair_blocked: { file: "configuration.yaml", line: 19 } },
+    }), finding("sc", {
+      section: "secrets", problem: "secret_in_comment", severity: "medium", object_kind: "file",
+      object_id: "configuration.yaml:comment", name: "configuration.yaml", params: { count: 2 }, manual: "remove_secret_comment",
+      evidence: { lines: ["19", "54"] },
+    })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    fireEvent.click(within(rows().find((row) => row.textContent?.includes("CT3 Power"))!).getAllByRole("cell")[1]);
+    expect(area("Details")).toHaveTextContent(
+      "Phoenix could make this change, but line 19 of configuration.yaml holds a password or key, even if it's commented out. Remove it or move it to secrets.yaml, then select Check Again.");
+    expect(rows().find((row) => row.textContent?.includes("configuration.yaml"))).toHaveTextContent("Passwords or keys left in comments in this file: 2");
+  });
+
   it("lists each broken reference with where it is, what it names and what is wrong", async () => {
     getHealthReport.mockResolvedValue(report([finding("x1", {
       section: "references", problem: "references_missing_ids", severity: "high", object_kind: "automation", object_id: "a1",
       name: "Morning", params: { count: 2 },
       evidence: { refs: [{ path: "config.actions[2].target.area_id[1]", kind: "area", id: "old_porch" },
-        { path: "config.actions[0].action", action: "select.select_option", entity: "input_select.house_mode" }] },
+        { path: "config.actions[0].action", action: "select.select_option", entity: "input_select.house_mode" },
+        { path: "config.actions[1].action", action: "media_player.turn_on", entity: "media_player.tv", unsupported: true }] },
     }), finding("x2", {
       section: "references", problem: "assist_pipeline_broken", severity: "medium", object_kind: "pipeline", object_id: "p1",
       name: "Kitchen", params: { count: 1 }, manual: "open_in_ha",
@@ -2172,6 +2201,8 @@ describe("Health workspace", () => {
     expect(within(grid).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Where", "Reference", "Mistake"]);
     expect(within(grid).getAllByRole("row")[1]).toHaveTextContent("config.actions[2].target.area_id[1]old_porchNo such area");
     expect(within(grid).getAllByRole("row")[2]).toHaveTextContent("input_select.house_modeselect.select_option doesn't apply to it");
+    // The right kind of entity, whose device lacks the feature: not a wrong domain.
+    expect(within(grid).getAllByRole("row")[3]).toHaveTextContent("media_player.tvDoesn't support media_player.turn_on");
     const kitchen = rows().find((row) => row.textContent?.includes("Kitchen"))!;
     fireEvent.click(within(kitchen).getAllByRole("cell")[1]);
     const parts = await within(area("Details")).findByRole("table", { name: "What is missing" });

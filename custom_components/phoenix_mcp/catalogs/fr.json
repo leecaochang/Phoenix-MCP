@@ -3675,10 +3675,12 @@
       "chartLowestPossible": "Bas de la plage habituelle : {value}",
       "chartAvailabilityTitle": "En ligne et hors ligne, {days} derniers jours",
       "chartAvailabilitySummary": {
-        "one": "Hors ligne {count} fois en {days} jours, {duration} au total.",
-        "other": "Hors ligne {count} fois en {days} jours, {duration} au total."
+        "one": "Hors ligne {count} fois ces {days} derniers jours, {duration} au total.",
+        "other": "Hors ligne {count} fois ces {days} derniers jours, {duration} au total."
       },
       "chartAlwaysOnline": "En ligne pendant les {days} jours.",
+      "chartOfflineThroughout": "Il est hors ligne depuis les {days} jours que couvre l'historique, il l'est donc peut-être depuis plus longtemps.",
+      "chartOfflineSince": "Il est hors ligne depuis {time}.",
       "chartOfflineFor": "Hors ligne pendant {duration}",
       "chartBackOnline": "De nouveau en ligne {time}",
       "chartStillOffline": "Toujours hors ligne",
@@ -3724,6 +3726,7 @@
         "other": "{count} heures"
       },
       "durationAtLeast": "au moins {duration}",
+      "atLeastNote": "L'historique de Home Assistant ne remonte pas plus loin, cela pourrait donc durer depuis plus longtemps.",
       "durationDays": {
         "one": "{count} jour",
         "other": "{count} jours"
@@ -4149,6 +4152,12 @@
       "problemSecretInYamlGroup": "Mots de passe ou clés écrits directement dans un fichier",
       "problemSecretInUrl": "Adresses web avec nom d'utilisateur et mot de passe dans ce fichier : {count}",
       "problemSecretInUrlGroup": "Adresses web avec nom d'utilisateur et mot de passe dans un fichier",
+      "problemSecretInComment": "Mots de passe ou clés laissés dans des commentaires de ce fichier : {count}",
+      "problemSecretInCommentGroup": "Mots de passe ou clés laissés dans des commentaires d'un fichier",
+      "manualRemoveSecretComment": "Supprimez ces lignes commentées. Si vous avez encore besoin d'une valeur, gardez-la dans secrets.yaml et faites-y référence avec !secret.",
+      "whySecretInComment": "Une ligne commentée reste dans le fichier. Toute personne qui voit le fichier, ou une sauvegarde, peut lire la valeur. Phoenix ne garde pas non plus de copie de récupération d'un fichier contenant un identifiant, il ne peut donc pas modifier ce fichier pour vous.",
+      "repairBlockedCredentialLine": "Phoenix pourrait faire cette modification, mais la ligne {line} de {file} contient un mot de passe ou une clé, même si elle est commentée. Supprimez-le ou déplacez-le dans secrets.yaml, puis sélectionnez {check}.",
+      "repairBlockedCredential": "Phoenix pourrait faire cette modification, mais {file} contient un mot de passe ou une clé, même commenté. Supprimez-le ou déplacez-le dans secrets.yaml, puis sélectionnez {check}.",
       "problemPhoenixKeyUnused": "Clé d'accès Phoenix inutilisée depuis {days} jours",
       "problemPhoenixKeyUnusedGroup": "Clé d'accès Phoenix inutilisée depuis longtemps",
       "problemPhoenixPassthroughForever": "Clé d'accès en transmission directe sans date d'expiration",
@@ -4579,6 +4588,7 @@
       "refNoLabel": "Étiquette introuvable",
       "refSplit": "Scindé en nouveaux appareils",
       "refWrongTarget": "{action} ne s'y applique pas",
+      "refUnsupported": "Ne prend pas en charge {action}",
       "refNoAction": "Ce n'est pas une action de Home Assistant",
       "refNoTrigger": "Aucun déclencheur n'a cet ID",
       "problemIntegrationOpenView": "Sert des adresses web sans la connexion de Home Assistant",

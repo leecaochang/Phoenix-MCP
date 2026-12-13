@@ -3681,10 +3681,12 @@
       "chartLowestPossible": "Nedre grense for vanlig område: {value}",
       "chartAvailabilityTitle": "Tilkoblet og frakoblet, siste {days} dager",
       "chartAvailabilitySummary": {
-        "one": "Den var frakoblet {count} gang på {days} dager, til sammen {duration}.",
-        "other": "Den var frakoblet {count} ganger på {days} dager, til sammen {duration}."
+        "one": "De siste {days} dagene var den frakoblet {count} gang, til sammen {duration}.",
+        "other": "De siste {days} dagene var den frakoblet {count} ganger, til sammen {duration}."
       },
       "chartAlwaysOnline": "Den var tilkoblet alle {days} dagene.",
+      "chartOfflineThroughout": "Den har vært frakoblet i alle de {days} dagene historikken dekker, så den kan ha vært frakoblet lenger.",
+      "chartOfflineSince": "Den har vært frakoblet siden {time}.",
       "chartOfflineFor": "Frakoblet i {duration}",
       "chartBackOnline": "Tilkoblet igjen {time}",
       "chartStillOffline": "Fortsatt frakoblet",
@@ -3730,6 +3732,7 @@
         "other": "{count} timer"
       },
       "durationAtLeast": "minst {duration}",
+      "atLeastNote": "Lenger tilbake går ikke historikken i Home Assistant, så det kan ha vart lenger.",
       "durationDays": {
         "one": "{count} dag",
         "other": "{count} dager"
@@ -3745,7 +3748,7 @@
       "problemIntegrationFailedUnload": "Klarte ikke å stoppe; har stått fast i {duration}",
       "problemIntegrationSlowStart": "Brukte {seconds} sekunder på å settes opp da Home Assistant startet",
       "problemIntegrationSlowStartGroup": "Treg å sette opp når Home Assistant starter",
-      "problemDeviceOffline": "Frakoblet i {duration}",
+      "problemDeviceOffline": "Har vært frakoblet i {duration}",
       "problemDeviceOfflineGroup": "Frakoblet lenger enn frakoblingsgrensen",
       "problemIntegrationDevicesOffline": "Alle {count} enheter har vært frakoblet i {duration}",
       "problemIntegrationDevicesOfflineGroup": "Alle enhetene dens er frakoblet",
@@ -4155,6 +4158,12 @@
       "problemSecretInYamlGroup": "Passord eller nøkler skrevet rett inn i en fil",
       "problemSecretInUrl": "Nettadresser med brukernavn og passord i denne filen: {count}",
       "problemSecretInUrlGroup": "Nettadresser med brukernavn og passord i en fil",
+      "problemSecretInComment": "Passord eller nøkler som er igjen i kommentarer i denne filen: {count}",
+      "problemSecretInCommentGroup": "Passord eller nøkler som er igjen i kommentarer i en fil",
+      "manualRemoveSecretComment": "Slett disse utkommenterte linjene. Hvis du fortsatt trenger en verdi, legg den i secrets.yaml og vis til den med !secret.",
+      "whySecretInComment": "En utkommentert linje er fortsatt i filen. Alle som ser filen, eller en sikkerhetskopi av den, kan lese verdien. Phoenix tar heller ingen gjenopprettingskopi av en fil med påloggingsdata, så den kan ikke redigere filen for deg.",
+      "repairBlockedCredentialLine": "Phoenix kunne gjort denne endringen, men linje {line} i {file} inneholder et passord eller en nøkkel, selv om den er utkommentert. Fjern den eller flytt den til secrets.yaml, og velg deretter {check}.",
+      "repairBlockedCredential": "Phoenix kunne gjort denne endringen, men {file} inneholder et passord eller en nøkkel, selv om den er utkommentert. Fjern den eller flytt den til secrets.yaml, og velg deretter {check}.",
       "problemPhoenixKeyUnused": "Phoenix-tilgangsnøkkel ikke brukt på {days} dager",
       "problemPhoenixKeyUnusedGroup": "Phoenix-tilgangsnøkkel ikke brukt på lenge",
       "problemPhoenixPassthroughForever": "Tilgangsnøkkel med gjennomkobling uten utløpsdato",
@@ -4585,6 +4594,7 @@
       "refNoLabel": "Etiketten finnes ikke",
       "refSplit": "Delt opp i nye enheter",
       "refWrongTarget": "{action} gjelder ikke for den",
+      "refUnsupported": "Støtter ikke {action}",
       "refNoAction": "Ikke en handling som Home Assistant har",
       "refNoTrigger": "Ingen utløser har denne ID-en",
       "problemIntegrationOpenView": "Leverer nettadresser uten Home Assistants pålogging",
