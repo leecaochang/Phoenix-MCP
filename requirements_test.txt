@@ -71,7 +71,7 @@ mypy==2.4.1
 
 # Home Assistant's Thread integration (dataset store and border router discovery) for the
 # Health radio tests; matches the pinned HA thread manifest.
-python-otbr-api==3.1.0
+python-otbr-api==3.2.0
 
 # Home Assistant's Matter client, for the Matter tool tests on Core's real Matter integration;
 # matches the pinned HA matter manifest.
