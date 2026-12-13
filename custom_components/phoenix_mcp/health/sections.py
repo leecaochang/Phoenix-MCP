@@ -1982,14 +1982,29 @@ def _automatic_backup_record(
         return None, None, [], None
     destinations = sorted(str(agent) for agent in agent_ids) if isinstance(agent_ids, (list, tuple)) else []
     recurrence = getattr(recurrence, "value", recurrence)
-    schedule = ("not_set_up" if configured is False else "off" if recurrence == "never"
-                else "scheduled" if isinstance(recurrence, str) else None)
+    # HA-COUPLING POINT: Home Assistant runs a schedule whatever automatic_backups_configured says, which
+    # only its own settings page reads; so a schedule that repeats is scheduled, and the flag decides only
+    # between never set up and turned off.
+    if isinstance(recurrence, str) and recurrence != "never":
+        schedule: str | None = "scheduled"
+    elif configured is False:
+        schedule = "not_set_up"
+    else:
+        schedule = "off" if recurrence == "never" else None
     return (completed if isinstance(completed, datetime) else None,
             attempted if isinstance(attempted, datetime) else None, destinations, schedule)
 
 
+def _holds_home_assistant(backup: Any) -> bool:
+    """Whether a backup can restore Home Assistant itself: one an app update makes holds only that app."""
+    included = backup.get("homeassistant_included") if isinstance(backup, dict) else getattr(
+        backup, "homeassistant_included", None)
+    return included is not False
+
+
 async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, list[str]] | None:
-    """Home Assistant's newest backup of any kind, automatic or not, from every backup location.
+    """Home Assistant's newest backup that holds Home Assistant itself, automatic or not, from every
+    backup location. A backup of apps alone, such as the one an app update makes, restores no home.
 
     Returns the backup's summary (or None when there is none) and the locations that could not be
     read, or None when the backup integration is not loaded or does not answer in time. Backups
@@ -2003,7 +2018,8 @@ async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, li
     except (WsDispatchError, TimeoutError):
         return None
     raw = info.get("backups") if isinstance(info, dict) else None
-    dated = [(when, summary) for summary in map(_backup_to_summary, raw if isinstance(raw, list) else [])
+    whole = [backup for backup in (raw if isinstance(raw, list) else []) if _holds_home_assistant(backup)]
+    dated = [(when, summary) for summary in map(_backup_to_summary, whole)
              if (when := parse_datetime(str(summary.get("date") or ""))) is not None]
     errors = info.get("agent_errors") if isinstance(info, dict) else None
     unreadable = sorted(map(str, errors)) if isinstance(errors, dict) else []

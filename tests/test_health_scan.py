@@ -310,6 +310,22 @@ async def _system_findings(hass: HomeAssistant, monkeypatch, info) -> list:
     return [f for f in await sections.system(ctx) if f.object_id == "backup"]
 
 
+async def test_a_backup_of_apps_alone_does_not_count_as_a_backup_of_the_home(hass, monkeypatch):
+    """An app update makes a backup of that app alone; it restores no home, so it never hides that
+    automatic backups stopped."""
+    now = utcnow()
+    local = {"hassio.local": {"protected": True, "size": 1}}
+    info = {"backups": [_backup("Automatic backup 2026.11.3", now - timedelta(days=16), local),
+                        {**_backup("Music Assistant 2.10.13", now - timedelta(days=7), local),
+                         "homeassistant_included": False, "database_included": False}], "agent_errors": {}}
+    [finding] = await _system_findings(hass, monkeypatch, info)
+    assert (finding.problem, finding.severity, finding.params["days"]) == ("backup_old", "high", 16)
+    assert finding.evidence["backup_name"] == "Automatic backup 2026.11.3"
+    # A backup that says it holds Home Assistant counts, as one that says nothing does.
+    info["backups"][1]["homeassistant_included"] = True
+    assert await _system_findings(hass, monkeypatch, info) == []
+
+
 async def test_backup_age_counts_every_location_and_every_kind(hass, monkeypatch):
     """A backup on a NAS location counts like a local one, and a manual backup counts like an automatic one."""
     now = utcnow()
@@ -365,9 +381,12 @@ async def test_an_offline_backup_location_does_not_hide_a_recent_automatic_backu
 
 
 @pytest.mark.parametrize(("configured", "recurrence", "schedule", "step"), [
-    (False, "daily", "not_set_up", "backup_set_up"),
+    (False, "never", "not_set_up", "backup_set_up"),
     (True, "never", "off", "backup_turn_on"),
     (True, "daily", "scheduled", "backup_check_schedule"),
+    # Home Assistant's scheduler runs a daily schedule even when its settings page says automatic backups
+    # were never set up, so that schedule has stopped running.
+    (False, "daily", "scheduled", "backup_check_schedule"),
 ])
 async def test_an_old_backup_says_how_automatic_backups_are_set_up(hass, monkeypatch, configured, recurrence, schedule, step):
     """Never set up, turned off, or scheduled but not running: each has its own step."""

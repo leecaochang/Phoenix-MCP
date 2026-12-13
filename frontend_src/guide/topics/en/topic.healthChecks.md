@@ -175,7 +175,7 @@ On MySQL and MariaDB, the sizes are approximate. If the database can't report it
 
 ## Backups {#backups}
 
-Phoenix reads Home Assistant's backup settings and its list of backups, including those on a network share or in the cloud.
+Phoenix reads Home Assistant's backup settings and its list of backups, including those on a network share or in the cloud. When Phoenix judges how old your backups are, it skips a backup that holds only apps, like the one Home Assistant makes before it updates an app.
 
 If backups are old or missing, the finding says what to do. It also says whether automatic backups aren't set up, are turned off, or have stopped running.
 
