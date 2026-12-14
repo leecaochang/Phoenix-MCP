@@ -448,7 +448,7 @@ async def devices(ctx: ScanContext) -> list[Finding]:
             evidence={"entities": [item.entity_id for item in down[:10]]},
             manual="device_visit", affects=children, affects_ids=behind,
         ))
-    return findings + await _left_over(ctx, restored)
+    return findings + await _left_over(ctx, restored) + await _left_in_registry(ctx, restored, found)
 
 
 def _owner_not_loaded(ctx: ScanContext, entry: Any) -> bool:
@@ -488,6 +488,32 @@ async def _left_over(ctx: ScanContext, restored: list[tuple[State, Any]]) -> lis
             params={"integration": entry.platform, "integration_present": owner is not None},
             area=ctx.area_name(state.entity_id), since=since.isoformat(),
             fix={"kind": "entity_remove", "tool": "delete_entity", "target": state.entity_id},
+        ))
+    return findings
+
+
+async def _left_in_registry(ctx: ScanContext, restored: list[tuple[State, Any]], found: dict[str, bool]) -> list[Finding]:
+    """Registry entries with no state, disabled ones included, set up from YAML by an integration Home
+    Assistant cannot find at all: nothing will bring them back, and no restored state shows them."""
+    listed = {state.entity_id for state, _entry in restored}
+    findings = []
+    for entry in list(ctx.entities.entities.values()):
+        entity_id = entry.entity_id
+        if entry.config_entry_id or entity_id in listed or ctx.hass.states.get(entity_id) is not None \
+                or entity_id in ctx.prohibited or ctx.excluded_entity(entity_id):
+            continue
+        if entry.platform not in found:
+            found[entry.platform] = await _integration_found(ctx.hass, entry.platform)
+        if found[entry.platform]:
+            continue
+        ctx.cover("devices").checked += 1
+        findings.append(Finding(
+            "devices", "entity_left_over", "low", "entity", entity_id,
+            str(entry.name or entry.original_name or entity_id),
+            params={"integration": entry.platform, "integration_present": False,
+                    **({"disabled": True} if entry.disabled_by is not None else {})},
+            area=ctx.area_name(entity_id),
+            fix={"kind": "entity_remove", "tool": "delete_entity", "target": entity_id},
         ))
     return findings
 

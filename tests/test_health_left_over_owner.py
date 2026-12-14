@@ -95,3 +95,22 @@ async def test_an_entity_set_up_from_yaml_by_an_integration_that_is_gone_is_left
     entity_id = await _restored_yaml_entity(hass, "garden_gone")
     hass.data[sections._SETUP_ERRORS_KEY] = errors
     assert await _left_over_ids(hass) == [entity_id]
+
+
+async def test_registry_entries_of_an_integration_that_is_gone_are_left_over_even_disabled(hass):
+    """No restored state shows a disabled entry, so the registry itself is read: two disabled sensors of a
+    removed custom integration are left over; a disabled sensor of an integration that exists is not."""
+    registry = er.async_get(hass)
+    bitcoin = registry.async_get_or_create("sensor", "cryptoinfo_gone", "btc", original_name="Bitcoin",
+                                           disabled_by=er.RegistryEntryDisabler.USER)
+    ether = registry.async_get_or_create("sensor", "cryptoinfo_gone", "eth", original_name="Ethereum",
+                                         disabled_by=er.RegistryEntryDisabler.USER)
+    kept = registry.async_get_or_create("sensor", "derivative", "rate", disabled_by=er.RegistryEntryDisabler.USER)
+    ctx = ScanContext(hass, MagicMock(health_store=MagicMock(first_seen={})), MagicMock(), HealthSettings(), {},
+                      frozenset(), utcnow())
+    with patch.object(ScanContext, "readable", lambda _self, _entity_id: True):
+        findings = [f for f in await sections.devices(ctx) if f.problem == "entity_left_over"]
+    assert sorted(f.object_id for f in findings) == sorted([bitcoin.entity_id, ether.entity_id])
+    assert kept.entity_id not in {f.object_id for f in findings}
+    assert all(f.params == {"integration": "cryptoinfo_gone", "integration_present": False, "disabled": True}
+               and f.fix == {"kind": "entity_remove", "tool": "delete_entity", "target": f.object_id} for f in findings)

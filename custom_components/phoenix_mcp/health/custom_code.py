@@ -22,7 +22,6 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import timedelta
 import importlib.util
-import json
 import os
 import re
 from typing import Any
@@ -40,7 +39,7 @@ from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_c
 from .context import ScanContext
 from .findings import Finding
 from .fixes import security_fix
-from .unused import yaml_mentions
+from .unused import location_ids_in, location_mentions, yaml_mentions
 
 SECTION = "core_changes"
 TIDY = "tidy"
@@ -363,34 +362,33 @@ async def tidy_findings(ctx: ScanContext) -> list[Finding]:
 REGISTRY_UNUSED_DAYS = 14
 
 
-async def _stored_texts(hass: HomeAssistant) -> list[str] | None:
-    """Every stored dashboard and every integration's settings as lowered text, or None when a dashboard
-    could not be read. A dashboard Home Assistant draws by itself has nothing stored."""
-    texts = [json.dumps({**entry.data, **entry.options}, default=str).lower()
-             for entry in hass.config_entries.async_entries()]
+async def _stored_configs(hass: HomeAssistant) -> list[Any] | None:
+    """Every stored dashboard and every integration's settings, or None when a dashboard could not be read.
+    A dashboard Home Assistant draws by itself has nothing stored."""
+    configs: list[Any] = [{**entry.data, **entry.options} for entry in hass.config_entries.async_entries()]
     if "lovelace" not in hass.config.components:
-        return texts
+        return configs
     try:
         listed = await async_ws_command(hass, "lovelace/dashboards/list", {})
         paths = [None, *(item.get("url_path") for item in listed if isinstance(item, dict) and item.get("url_path"))]
         for url_path in paths:
             config = await async_get_lovelace_config(hass, url_path)
             if config is not None:
-                texts.append(json.dumps(config, default=str).lower())
+                configs.append(config)
     except WsDispatchError:
         return None
-    return texts
+    return configs
 
 
 async def async_mentioned(hass: HomeAssistant, idents: list[str]) -> set[str] | None:
-    """The ids some YAML file, stored dashboard or integration's settings names, as text, or None when
-    any of them could not be read. Templates and cards name areas, floors and labels in ways no reference
-    walk knows, so the text itself is searched."""
-    named = await hass.async_add_executor_job(yaml_mentions, hass.config.config_dir, idents)
-    texts = await _stored_texts(hass) if named is not None else None
-    if named is None or texts is None:
+    """The area, floor or label ids some YAML file, stored dashboard or integration's settings names
+    (unused.location_ids_in), or None when any of them could not be read."""
+    named = await hass.async_add_executor_job(location_mentions, hass.config.config_dir, idents)
+    configs = await _stored_configs(hass) if named is not None else None
+    if named is None or configs is None:
         return None
-    return set(named) | {ident for ident in idents if any(ident.lower() in text for text in texts)}
+    used = set().union(*(location_ids_in(config) for config in configs)) if configs else set()
+    return set(named) | {ident for ident in idents if ident.lower() in used}
 
 
 def _used_registry_ids(hass: HomeAssistant) -> tuple[set[str], set[str], set[str]]:

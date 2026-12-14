@@ -243,9 +243,11 @@ async def test_areas_floors_and_labels_nothing_uses(hass: HomeAssistant, tmp_pat
     used = lr.async_get(hass).async_create("Used")
     entity = er.async_get(hass).async_get_or_create("light", "demo", "lamp")
     er.async_get(hass).async_update_entity(entity.entity_id, area_id=kitchen.id, labels={used.label_id})
-    # An automation names the pantry and the seasonal label, so they are in use.
+    # An automation names the pantry and the seasonal label, so they are in use; a light whose ID only
+    # contains a word of the porch's (old_porch inside light.old_porch_lamp) names nothing.
     (tmp_path / "automations.yaml").write_text(f"- id: a1\n  actions:\n    - action: light.turn_on\n"
-                                               f"      target: {{area_id: pantry, label_id: {seasonal.label_id}}}\n")
+                                               f"      target: {{area_id: pantry, label_id: {seasonal.label_id}}}\n"
+                                               f"    - action: light.turn_on\n      target: {{entity_id: light.old_porch_lamp}}\n")
     later = utcnow() + timedelta(days=20)
     ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {"areas": [], "labels": []}, frozenset(), later)
     found = sorted((f.problem, f.name) for f in await custom_code._unused_registry(ctx))

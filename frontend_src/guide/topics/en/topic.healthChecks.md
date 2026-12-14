@@ -162,6 +162,8 @@ Phoenix also reports these unused items:
 
 It skips any that a YAML file refers to, and any made or changed in the last two weeks. It also skips an area, floor, or label that a dashboard or an integration's settings name, and an integration that another custom integration installs as part of its own setup.
 
+Phoenix counts an area, floor, or label as named only where its ID points at it, such as in a target or an area card. A name or comment that only uses the word doesn't count, such as an automation called "Laundry is finished".
+
 Phoenix reports an unused example blueprint that came with Home Assistant too, and the finding says it's an example.
 
 To remove an unused blueprint, area, floor, or label, select **{{label:health.removeOne}}** and approve the request. Before Phoenix deletes it, it checks again that nothing uses it. For a blueprint, Phoenix keeps a copy that you can restore. Remove a custom integration in Home Assistant or the Marketplace.

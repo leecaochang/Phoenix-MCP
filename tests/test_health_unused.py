@@ -231,3 +231,29 @@ async def test_a_helper_named_only_in_a_template_is_in_use(recorder_mock, hass: 
         found = await unused_module.unused(_ctx(hass))
     assert {finding.object_id for finding in found} == {unused_one}
     assert in_card not in {f.object_id for f in found} and in_helper not in {f.object_id for f in found}
+
+
+def test_an_id_counts_only_where_it_stands_on_its_own(tmp_path):
+    """A longer ID that contains it names something else; Zigbee2MQTT's own files name only its devices."""
+    (tmp_path / "automations.yaml").write_text(
+        "- id: a1\n  actions:\n    - action: light.turn_on\n      target: {entity_id: light.outside_house_lights_laundry_zb}\n"
+        "    - action: input_number.set_value\n      target: {entity_id: input_number.target_temp}\n")
+    (tmp_path / "zigbee2mqtt").mkdir()
+    (tmp_path / "zigbee2mqtt" / "configuration.yaml").write_text("devices:\n  '0xa4':\n    friendly_name: outside house lights laundry zb\n")
+    (tmp_path / "scripts.yaml").write_text("wash:\n  sequence:\n    - action: homeassistant.turn_on\n      target: {area_id: [kitchen]}\n")
+    assert unused_module.yaml_mentions(str(tmp_path), {"laundry", "input_number.target", "kitchen"}) == {"kitchen"}
+
+
+def test_an_area_floor_or_label_is_named_only_as_one(tmp_path):
+    """A target, an area card or a template's literal names it; an automation called "laundry is finished",
+    a comment or an entity whose ID contains the word does not. A file that does not parse is searched as text."""
+    (tmp_path / "automations.yaml").write_text(
+        "- id: a1\n  alias: laundry is finished  # the laundry room\n  actions:\n"
+        "    - action: light.turn_on\n      target: {entity_id: light.outside_laundry_zb, area_id: [kitchen]}\n"
+        "    - action: notify.phone\n      data: {message: \"{{ area_entities('garage') | count }}\"}\n")
+    (tmp_path / "scripts.yaml").write_text("tidy:\n  sequence:\n    - action: homeassistant.turn_off\n      target:\n"
+                                         "        floor_id: upstairs\n        label_id: [seasonal]\n")
+    (tmp_path / "broken.yaml").write_text("cellar: [unclosed\n")
+    wanted = {"laundry", "kitchen", "garage", "upstairs", "seasonal", "cellar", "attic"}
+    assert unused_module.location_mentions(str(tmp_path), wanted) == {"kitchen", "garage", "upstairs", "seasonal", "cellar"}
+    assert unused_module.location_ids_in({"views": [{"cards": [{"type": "area", "area": "Pantry"}]}]}) == {"pantry"}

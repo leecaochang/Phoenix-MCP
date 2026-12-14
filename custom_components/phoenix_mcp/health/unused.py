@@ -18,6 +18,7 @@ from collections.abc import Iterable
 from datetime import timedelta
 import logging
 import os
+import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -29,6 +30,7 @@ from ..time_text import parse_datetime
 from ..tools.discovery import (
     _relationship_config_entries, _relationship_dashboards, _relationship_graph_hits, _scan_relationships,
 )
+from ..yaml_includes import YamlParseError, load_tagged_lenient
 from .context import ScanContext
 from .findings import Finding
 
@@ -44,10 +46,74 @@ MIN_AGE_DAYS = 30
 # Less Recorder history than this says too little about quiet.
 MIN_HISTORY_DAYS = 7
 # Folders under the configuration folder that hold no configuration of the user's.
-_SKIP_DIRS = frozenset({".storage", ".cloud", "deps", "custom_components", "www", "tts", "backups", "image", "media"})
+_SKIP_DIRS = frozenset({".storage", ".cloud", "deps", "custom_components", "www", "tts", "backups", "image", "media",
+                        # Zigbee2MQTT's own files name its devices, never what Home Assistant has.
+                        "zigbee2mqtt"})
 _YAML_SUFFIXES = (".yaml", ".yml")
 # Reading more than this of YAML is a home too large to search; the answer is then "can't tell".
 _YAML_MAX_BYTES = 20_000_000
+
+
+def mention_pattern(ident: str) -> re.Pattern[str]:
+    """An id written on its own: never the start, middle or end of a longer id (``laundry`` is not named by
+    ``light.outside_lights_laundry_zb``, nor ``input_number.target`` by ``input_number.target_temp``)."""
+    return re.compile(rf"(?<![a-z0-9_]){re.escape(ident.lower())}(?![a-z0-9_])")
+
+
+# Keys whose value names an area, floor or label by its id; a template names one as a quoted literal.
+LOCATION_KEYS = frozenset({"area_id", "floor_id", "label_id", "area", "floor", "areas", "floors", "labels"})
+_QUOTED = re.compile(r"""['"]([a-z0-9_]+)['"]""")
+_MAX_DEPTH = 40
+
+
+def location_ids_in(value: Any, depth: int = 0) -> set[str]:
+    """The ids a configuration names as an area, floor or label: under one of LOCATION_KEYS, or quoted in a
+    template. Names, descriptions and comments that only use the word name nothing."""
+    found: set[str] = set()
+    if depth > _MAX_DEPTH:
+        return found
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if key in LOCATION_KEYS:
+                found |= {str(entry).lower() for entry in (item if isinstance(item, list) else [item])
+                          if isinstance(entry, str)}
+            found |= location_ids_in(item, depth + 1)
+    elif isinstance(value, list):
+        for item in value:
+            found |= location_ids_in(item, depth + 1)
+    elif isinstance(value, str) and ("{{" in value or "{%" in value):
+        found |= set(_QUOTED.findall(value.lower()))
+    return found
+
+
+def location_mentions(config_dir: str, idents: Iterable[str]) -> set[str] | None:
+    """The area, floor or label ids some YAML file under the configuration folder names (location_ids_in), or
+    None when the files could not all be read. A file that does not parse is searched as text, whole ids only.
+    Executor only: it reads files."""
+    wanted = {ident.lower() for ident in idents}
+    found: set[str] = set()
+    total = 0
+    for root, dirs, files in os.walk(config_dir):
+        dirs[:] = [name for name in dirs if name not in _SKIP_DIRS and not name.startswith(".")]
+        for name in files:
+            if not name.endswith(_YAML_SUFFIXES) or name == "secrets.yaml":
+                continue
+            try:
+                with open(os.path.join(root, name), encoding="utf-8", errors="replace") as handle:
+                    text = handle.read(_YAML_MAX_BYTES - total + 1)
+            except OSError:
+                return None
+            total += len(text)
+            if total > _YAML_MAX_BYTES:
+                return None
+            try:
+                found |= wanted & location_ids_in(load_tagged_lenient(text))
+            except YamlParseError:
+                lowered = text.lower()
+                found |= {ident for ident in wanted if mention_pattern(ident).search(lowered)}
+            if found == wanted:
+                return found
+    return found
 
 
 def yaml_mentions(config_dir: str, entity_ids: Iterable[str]) -> set[str] | None:
@@ -58,6 +124,7 @@ def yaml_mentions(config_dir: str, entity_ids: Iterable[str]) -> set[str] | None
     so the text itself is searched.
     """
     wanted = set(entity_ids)
+    patterns = {entity_id: mention_pattern(entity_id) for entity_id in wanted}
     found: set[str] = set()
     total = 0
     for root, dirs, files in os.walk(config_dir):
@@ -75,7 +142,8 @@ def yaml_mentions(config_dir: str, entity_ids: Iterable[str]) -> set[str] | None
                 return None
             # Home Assistant lowers an ID before reading it, so Sensor.Tax names sensor.tax.
             lowered = text.lower()
-            found |= {entity_id for entity_id in wanted - found if entity_id in lowered}
+            found |= {entity_id for entity_id in wanted - found
+                      if entity_id.lower() in lowered and patterns[entity_id].search(lowered)}
             if found == wanted:
                 return found
     return found
