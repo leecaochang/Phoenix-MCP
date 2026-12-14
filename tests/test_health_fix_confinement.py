@@ -187,3 +187,66 @@ def test_an_update_fix_refuses_target_selectors_in_service_data(selector):
 def test_a_set_points_at_an_entity_and_never_writes_a_card(value, allowed):
     path = ENTITIES + [1]
     assert dashboard_changes_confined((json.dumps(path),), {"changes": [{"op": "set", "path": path, "value": value}]}) is allowed
+
+
+def test_dashboard_fix_drops_a_listed_theme_icon_or_link_and_a_gone_user_but_nothing_else():
+    theme = ["views", 0, "cards", 2, "theme"]
+    link = ["views", 0, "cards", 0, "navigation_path"]
+    area = ["views", 0, "cards", 0, "area"]
+    user = ["views", 0, "visible", 1, "user"]
+    refs = tuple(json.dumps(path) for path in (theme, link, area, user))
+    assert dashboard_changes_confined(refs, {"changes": [
+        {"path": theme, "op": "remove"}, {"path": link, "op": "remove"}, {"path": user[:-1], "op": "remove"},
+        {"path": area, "op": "set", "value": "kitchen"}]})
+    # A card's area is what the card shows, so it is repointed, never dropped; an unlisted theme stays.
+    assert not dashboard_changes_confined(refs, {"changes": [{"path": area, "op": "remove"}]})
+    assert not dashboard_changes_confined(refs, {"changes": [{"path": ["views", 0, "cards", 3, "theme"], "op": "remove"}]})
+    # Dropping the card that holds a listed key removes a card.
+    assert not dashboard_changes_confined(refs, {"changes": [{"path": ["views", 0, "cards", 2], "op": "remove"}]})
+
+
+def test_an_icon_fix_clears_or_replaces_the_icon_and_nothing_else():
+    from custom_components.phoenix_mcp.health.fixes import FIX_KINDS
+    from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
+
+    scope = HealthScope(write_entities=frozenset({"light.porch"}),
+                        bindings=(FixBinding("hf_icon", "entity_icon", "set_entity", "light.porch"),))
+    assert matching_bindings(scope, "set_entity", {"entity_id": "light.porch", "changes": {"icon": None}})
+    assert matching_bindings(scope, "set_entity", {"entity_id": "light.porch", "changes": {"icon": "mdi:lamp"}})
+    assert not matching_bindings(scope, "set_entity", {"entity_id": "light.porch", "changes": {"icon": None, "name": "x"}})
+    assert not matching_bindings(scope, "set_entity", {"entity_id": "light.porch", "changes": {"area_id": None}})
+    assert not matching_bindings(scope, "set_entity", {"entity_id": "light.other", "changes": {"icon": None}})
+    assert FIX_KINDS["entity_icon"].direct({"target": "light.porch"}) == {"entity_id": "light.porch", "changes": {"icon": None}}
+
+
+def test_an_energy_fix_adds_only_a_listed_meter_as_an_individual_device():
+    from custom_components.phoenix_mcp.health.fixes import FIX_KINDS
+    from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
+
+    scope = HealthScope(bindings=(FixBinding("hf_energy", "energy_add_device", "edit_energy_config", "energy",
+                                             paths=("sensor.dryer_energy",)),))
+
+    def add(statistic: str, **changes) -> dict:
+        return {"operation": "add_device", "target": {"kind": "statistic", "id": statistic}, "changes": changes}
+
+    assert matching_bindings(scope, "edit_energy_config", add("sensor.dryer_energy"))
+    assert matching_bindings(scope, "edit_energy_config", add("sensor.dryer_energy", name="Dryer"))
+    assert not matching_bindings(scope, "edit_energy_config", add("sensor.grid_import"))
+    assert not matching_bindings(scope, "edit_energy_config", {
+        "operation": "remove_device", "target": {"kind": "statistic", "id": "sensor.dryer_energy"}, "changes": {}})
+    assert not matching_bindings(scope, "edit_energy_config", {
+        "operation": "set_source", "target": {"kind": "source", "source_type": "solar"},
+        "changes": {"stat_energy_from": "sensor.dryer_energy"}})
+    kind = FIX_KINDS["energy_add_device"]
+    assert kind.direct({"choices": ["sensor.dryer_energy"]}) == add("sensor.dryer_energy")
+    assert kind.direct({"choices": ["sensor.dryer_energy", "sensor.oven_energy"]}) is None
+
+
+def test_a_template_helper_fix_edits_that_helper_by_its_own_domain():
+    from custom_components.phoenix_mcp.health.scope import FixBinding, HealthScope
+
+    scope = HealthScope(bindings=(FixBinding("hf_helper", "edit_template_helper", "edit_helper", "01ABC",
+                                             paths=("sensor",)),))
+    assert matching_bindings(scope, "edit_helper", {"helper_type": "sensor", "helper_id": "01ABC", "config": {"state": "{{ 1 }}"}})
+    assert not matching_bindings(scope, "edit_helper", {"helper_type": "binary_sensor", "helper_id": "01ABC", "config": {}})
+    assert not matching_bindings(scope, "edit_helper", {"helper_type": "sensor", "helper_id": "01XYZ", "config": {}})

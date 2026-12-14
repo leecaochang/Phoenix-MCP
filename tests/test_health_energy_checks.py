@@ -98,6 +98,9 @@ async def test_devices_the_energy_dashboard_does_not_count_ranked_by_use(recorde
     # A week of 7 kWh and 2 kWh a day; the extra kettle plug recorded nothing, so it is no gap.
     assert [(item["device"], item["kwh"]) for item in finding.evidence["devices"]] == [("Pool Heater", 49.0), ("Dryer", 14.0)]
     assert {item["entity"] for item in finding.evidence["devices"]} == {heater, dryer}
+    # Each listed meter, and only those, may be added as an individual device.
+    assert finding.fix == {"kind": "energy_add_device", "tool": "edit_energy_config", "target": "energy",
+                           "choices": [heater, dryer]}
 
 
 async def test_a_home_without_the_energy_dashboard_is_not_asked_to_use_it(recorder_mock, hass: HomeAssistant):

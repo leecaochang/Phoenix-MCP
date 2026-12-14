@@ -134,8 +134,11 @@ async def test_icons_set_on_entities_areas_and_labels_that_the_frontend_does_not
     entities.async_update_entity(hidden.entity_id, icon="mdi:also-gone")
     kitchen = ar.async_get(hass).async_create("Kitchen", icon="mdi:stove")
     lr.async_get(hass).async_create("Seasonal", icon="mdi:pumpkin-gone")
-    [finding] = await setting_references.icon_findings(_ctx(hass, frozenset({hidden.entity_id})))
-    assert (finding.problem, finding.evidence) == ("icon_missing", {"missing_parts": [
-        {"field": f"entity:{entry.entity_id}", "value": "mdi:lamp-gone"},
+    entity, places = await setting_references.icon_findings(_ctx(hass, frozenset({hidden.entity_id})))
+    # An entity's icon is its own finding with a fix the registry makes; the rest are changed in Home Assistant.
+    assert (entity.problem, entity.object_id, entity.evidence) == (
+        "icon_missing", entry.entity_id, {"missing_parts": [{"field": "icon", "value": "mdi:lamp-gone"}]})
+    assert entity.fix == {"kind": "entity_icon", "tool": "set_entity", "target": entry.entity_id}
+    assert (places.object_id, places.manual, places.evidence) == ("icons", "open_in_ha", {"missing_parts": [
         {"field": "label:seasonal", "value": "mdi:pumpkin-gone"}]})
     assert kitchen.icon == "mdi:stove"

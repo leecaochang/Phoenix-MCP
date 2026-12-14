@@ -199,6 +199,12 @@ def device_area_confined(_choices: tuple[str, ...], args: Mapping[str, Any]) -> 
     return set(changes) == {"area_id"} and isinstance(changes["area_id"], str) and bool(changes["area_id"].strip())
 
 
+def icon_confined(_choices: tuple[str, ...], args: Mapping[str, Any]) -> bool:
+    """A set_entity fix may clear the icon or set another, and change nothing else."""
+    changes = _changes(args, "entity_id")
+    return set(changes) == {"icon"} and (changes["icon"] is None or isinstance(changes["icon"], str))
+
+
 def device_class_confined(choices: tuple[str, ...], args: Mapping[str, Any]) -> bool:
     """A set_entity fix may set the device class, to one its unit allows, and nothing else."""
     changes = _changes(args, "entity_id")

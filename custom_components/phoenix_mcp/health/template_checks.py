@@ -35,7 +35,7 @@ from jinja2.sandbox import ImmutableSandboxedEnvironment
 from ..tools.discovery import _domain_entries
 from .context import ScanContext, writable_by_grant
 from .findings import Finding
-from .reference_checks import template_holders
+from .reference_checks import template_helper_fix, template_holders
 
 SECTION = "templates"
 STATE_NUMBER = "template_state_number"
@@ -407,7 +407,8 @@ def _template_findings(ctx: ScanContext, written: list[Any], unsupported: frozen
             continue
         ctx.cover(SECTION).checked += 1
         if spots := holder_spots(config, kind, unsupported, ctx.readable, known):
-            findings += _findings(kind, ident, name, spots, entity_id, ctx, fix=None, manual=manual)
+            fix = template_helper_fix(ctx, entity_id) if kind == "helper" else None
+            findings += _findings(kind, ident, name, spots, entity_id, ctx, fix=fix, manual=manual)
     return findings
 
 

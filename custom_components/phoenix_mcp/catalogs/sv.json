@@ -1120,7 +1120,11 @@
       "rules_service.title": "Godkännande från skyddsräcke för {domain}.{service}",
       "history.modification.body": "En ändring begärdes, så begäran kördes inte. Ändring: {reason}",
       "health_repair.resource_remove.title": "Ta bort instrumentpanelsresursen {url}",
-      "health_repair.resource_remove.body": "Det här tar bort instrumentpanelsresursen, så att instrumentpaneler slutar försöka läsa in dess fil. En resurs som anges i configuration.yaml förblir inläst tills Home Assistant startar om."
+      "health_repair.resource_remove.body": "Det här tar bort instrumentpanelsresursen, så att instrumentpaneler slutar försöka läsa in dess fil. En resurs som anges i configuration.yaml förblir inläst tills Home Assistant startar om.",
+      "health_repair.customize_prune.body": "Detta tar bort customize-posterna för entiteter som inte längre finns och läser sedan in kärnkonfigurationen på nytt.",
+      "health_repair.customize_prune.title": "Ta bort customize-poster för entiteter som inte finns längre från {file} (poster: {count})",
+      "health_repair.notify_group_prune.body": "Detta tar bort medlemmarna vars notifieringsåtgärd inte längre finns från gruppen och läser sedan in grupperna på nytt.",
+      "health_repair.notify_group_prune.title": "Ta bort saknade medlemmar från notifieringsgruppen {group} i {file} (medlemmar: {count})"
     },
     "approvals": {
       "approve": "Godkänn",
@@ -2125,7 +2129,9 @@
       "hass_turn.off.rules": "Styrning av fysiska enheter: stäng av {names} (inkluderar ett godkännande från skyddsräcke)",
       "hass_turn.on.rules": "Styrning av fysiska enheter: slå på {names} (inkluderar ett godkännande från skyddsräcke)",
       "rules_service": "Godkännande från skyddsräcke för {domain}.{service}",
-      "health_repair.resource_remove": "Ta bort instrumentpanelsresursen {url}"
+      "health_repair.resource_remove": "Ta bort instrumentpanelsresursen {url}",
+      "health_repair.customize_prune": "Ta bort customize-poster för entiteter som inte finns längre från {file} (poster: {count})",
+      "health_repair.notify_group_prune": "Ta bort saknade medlemmar från notifieringsgruppen {group} i {file} (medlemmar: {count})"
     },
     "inject": {
       "openFailed": "Fönstret för skyddsräcket kunde inte öppnas. Läs in sidan igen och försök på nytt.",
@@ -3408,7 +3414,11 @@
       "healthRemovePattern": "Ta bort det här mönstret så att Health-genomsökningar kontrollerar de matchande entiteterna igen.",
       "healthExportCsv": "Spara fynden som listas i det här fönstret som en CSV-fil.",
       "healthExportReport": "Spara fynden som listas i det här fönstret som en Markdown-rapport med namn, områden och entitets-ID:n ersatta.",
-      "healthRemoveResource": "Köa ett godkännande som tar bort den här instrumentpanelsresursen."
+      "healthRemoveResource": "Köa ett godkännande som tar bort den här instrumentpanelsresursen.",
+      "healthClearIcon": "Lägg till ett godkännande i kön som tar bort den här ikonen så att entiteten visar sin egen.",
+      "healthAddToEnergy": "Köa ett godkännande som lägger till den här enheten på energipanelen.",
+      "healthRemoveEntries": "Köar ett godkännande som tar bort customize-posterna för entiteter som inte finns längre.",
+      "healthRemoveMissingNotifyMembers": "Köar ett godkännande som tar bort medlemmarna vars notifieringsåtgärd inte finns längre från den här gruppen."
     },
     "guide": {
       "title": "Guide",
@@ -4698,7 +4708,13 @@
       "colEnergyUsed": "Uppmätt den senaste veckan (kWh)",
       "colAlwaysOn": "Lägsta effekt (W)",
       "nameAlwaysOnPower": "Konstant effektuttag",
-      "nameIcons": "Ikoner"
+      "nameIcons": "Ikoner",
+      "clearIcon": "Rensa ikon",
+      "clearIconExplain": "Entiteten visar sin integrations egen ikon igen. Den här korrigeringen körs först när du godkänner den.",
+      "addToEnergy": "Lägg till på energipanelen",
+      "addToEnergyExplain": "Enheten visas under Enskilda elektriska enheter på energipanelen. Korrigeringen körs först när du har godkänt den.",
+      "removeEntries": "Ta bort poster",
+      "removeEntriesExplain": "Kärnkonfigurationen läses in på nytt direkt. Korrigeringen körs först när du har godkänt den."
     },
     "rules": {
       "levelArea": "Område",

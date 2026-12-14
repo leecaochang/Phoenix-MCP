@@ -176,7 +176,10 @@ async def test_a_template_helper_is_checked_by_its_entity(hass: HomeAssistant):
     assert (finding.problem, finding.object_kind, finding.object_id, finding.name) == (
         "template_state_number", "helper", entity.entity_id, "Too warm")
     assert finding.evidence == {"spots": [{"path": "config.state", "how": "order", "entity": "sensor.temp"}]}
-    assert finding.fix is None and finding.manual == "open_in_ha"
+    # Edited through the helper's own settings, by its domain and unique id, never by another entity.
+    assert finding.fix == {"kind": "edit_template_helper", "tool": "edit_helper", "target": entry.entry_id,
+                           "choices": ["binary_sensor"], "entity": entity.entity_id}
+    assert finding.manual is None
 
 
 def test_the_section_is_listed_and_switchable():

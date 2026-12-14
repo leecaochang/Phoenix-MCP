@@ -91,9 +91,17 @@ Outside automations, scripts, and dashboards, Phoenix also reports:
 
 Remove a dashboard resource in **Settings** > **Dashboards** > **Resources**, or with [{{label:health.removeResource}}](#yaml-repairs) in Phoenix MCP Pro.
 
+The agent can fix the dashboard findings too. It can point a broken reference at an area, device, view, action, theme, or icon that exists. It can lowercase a capitalized entity ID and remove a deleted user from a list. It can remove a theme, icon, or link whose target is gone. It never removes a card, view, or section.
+
+The agent fixes a Template helper through the helper's own settings.
+
+For an entity whose icon doesn't exist, select **{{label:health.clearIcon}}**. Change the icon of an area, floor, or label in its settings in Home Assistant.
+
 ### YAML repairs {{pro}} {#yaml-repairs}
 
 **{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups. Pro can also fix broken references in an automation, script, or scene in a file that `configuration.yaml` includes.
+
+Use **{{label:health.removeEntries}}** to clean up `customize:` after you delete entities. **{{label:health.removeMissingMembers}}** also fixes a notify group that still lists a notify action that no longer exists. Both edit `configuration.yaml`, or the file that `configuration.yaml` includes for these settings. Neither runs until you approve.
 
 **{{label:health.removeResource}}** removes a dashboard resource whose file is gone, so dashboards stop trying to load it. It runs only after you approve. When two resources load the same card, it removes one and keeps the one the Marketplace or HACS installed.
 
@@ -205,6 +213,8 @@ On MySQL and MariaDB, the sizes are approximate. If the database can't report it
 ## Energy {#energy}
 
 If you use the Energy dashboard, Phoenix lists the devices that measure energy but aren't added to it. It shows how much each one measured in the past week. A device that measured nothing doesn't appear. Phoenix leaves out utility meters and other sensors that add up another sensor, because they aren't devices of their own.
+
+When the finding lists one device, select **{{label:health.addToEnergy}}** to add it to the Energy dashboard as an individual device. When it lists several, ask the agent to add them. A solar or battery meter belongs in the energy settings as a source instead.
 
 Phoenix also lists the devices that draw at least 5 W even in their quietest hour. For each device, Phoenix finds the lowest hourly average of each of the past seven full days and shows the middle one. It counts only days with at least 20 recorded hours and needs three of them.
 

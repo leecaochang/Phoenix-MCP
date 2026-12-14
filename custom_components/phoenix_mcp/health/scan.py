@@ -102,9 +102,9 @@ def build_scope(findings: list[dict[str, Any]], prohibited: frozenset[str], key:
                             if isinstance(item, str) and item not in prohibited)
         elif fix["kind"] in ("device_area", "zwave_routes", "zwave_reinterview", "zwave_remove_failed", "device_remove"):
             devices.add(target)
-        elif fix["kind"] in ("entity_device_class", "entity_remove"):
+        elif fix["kind"] in ("entity_device_class", "entity_remove", "entity_icon"):
             entities.add(target)
-        elif fix["kind"] in ("unused_helper", "unused_script") and isinstance(fix.get("entity"), str):
+        elif fix["kind"] in ("unused_helper", "unused_script", "edit_template_helper") and isinstance(fix.get("entity"), str):
             entities.add(fix["entity"])
         # zigbee_map and matter_map write nothing: the scan reads only what the grant reads, after an approval.
         paths = tuple(item for item in fix.get("paths") or fix.get("choices") or [] if isinstance(item, str))

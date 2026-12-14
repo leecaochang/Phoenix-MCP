@@ -856,7 +856,9 @@
       "hass_turn.off.rules": "Sterowanie urządzeniami fizycznymi: wyłącz {names} (wymaga zatwierdzenia z powodu bariery ochronnej)",
       "hass_turn.on.rules": "Sterowanie urządzeniami fizycznymi: włącz {names} (wymaga zatwierdzenia z powodu bariery ochronnej)",
       "rules_service": "{domain}.{service}: zatwierdzenie wymagane przez barierę ochronną",
-      "health_repair.resource_remove": "Usuń zasób panelu {url}"
+      "health_repair.resource_remove": "Usuń zasób panelu {url}",
+      "health_repair.customize_prune": "Usuń z {file} wpisy customize dla encji, których już nie ma (wpisy: {count})",
+      "health_repair.notify_group_prune": "Usuń brakujących członków z grupy powiadomień {group} w {file} (członkowie: {count})"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2747,7 +2749,11 @@
       "rules_service.title": "{domain}.{service}: zatwierdzenie wymagane przez barierę ochronną",
       "history.modification.body": "Poproszono o zmianę, więc żądanie nie zostało wykonane. Zmiana: {reason}",
       "health_repair.resource_remove.title": "Usuń zasób panelu {url}",
-      "health_repair.resource_remove.body": "Spowoduje to usunięcie zasobu panelu, więc panele przestaną próbować wczytać jego plik. Zasób ustawiony w configuration.yaml pozostaje wczytany do ponownego uruchomienia Home Assistant."
+      "health_repair.resource_remove.body": "Spowoduje to usunięcie zasobu panelu, więc panele przestaną próbować wczytać jego plik. Zasób ustawiony w configuration.yaml pozostaje wczytany do ponownego uruchomienia Home Assistant.",
+      "health_repair.customize_prune.body": "Wpisy customize dla encji, które już nie istnieją, zostaną usunięte, a następnie konfiguracja podstawowa zostanie przeładowana.",
+      "health_repair.customize_prune.title": "Usuń z {file} wpisy customize dla encji, których już nie ma (wpisy: {count})",
+      "health_repair.notify_group_prune.body": "Członkowie, których akcja powiadomień już nie istnieje, zostaną usunięci z grupy, a następnie grupy zostaną przeładowane.",
+      "health_repair.notify_group_prune.title": "Usuń brakujących członków z grupy powiadomień {group} w {file} (członkowie: {count})"
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3553,7 +3559,11 @@
       "healthRemovePattern": "Usuń ten wzorzec, aby skany Health znów sprawdzały pasujące encje.",
       "healthExportCsv": "Zapisz ustalenia wymienione w tym oknie jako plik CSV.",
       "healthExportReport": "Zapisz ustalenia wymienione w tym oknie jako raport Markdown z zastąpionymi nazwami, obszarami i ID encji.",
-      "healthRemoveResource": "Dodaj do kolejki zatwierdzenie, które usuwa ten zasób panelu."
+      "healthRemoveResource": "Dodaj do kolejki zatwierdzenie, które usuwa ten zasób panelu.",
+      "healthClearIcon": "Dodaj do kolejki zatwierdzenie, które usuwa tę ikonę, aby encja pokazywała własną.",
+      "healthAddToEnergy": "Dodaj do kolejki zatwierdzenie, które dodaje to urządzenie do panelu energii.",
+      "healthRemoveEntries": "Dodaj do kolejki zatwierdzenie, które usuwa wpisy customize dla encji, których już nie ma.",
+      "healthRemoveMissingNotifyMembers": "Dodaj do kolejki zatwierdzenie, które usuwa z tej grupy członków, których akcji powiadomień już nie ma."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4893,7 +4903,13 @@
       "colEnergyUsed": "Zmierzono w ostatnim tygodniu (kWh)",
       "colAlwaysOn": "Najniższy pobór (W)",
       "nameAlwaysOnPower": "Stały pobór mocy",
-      "nameIcons": "Ikony"
+      "nameIcons": "Ikony",
+      "clearIcon": "Wyczyść ikonę",
+      "clearIconExplain": "Encja znów pokazuje ikonę swojej integracji. Ta poprawka zostanie wykonana dopiero po Twojej akceptacji.",
+      "addToEnergy": "Dodaj do panelu energii",
+      "addToEnergyExplain": "Urządzenie pojawi się w sekcji Poszczególne urządzenia elektryczne w panelu energii. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "removeEntries": "Usuń wpisy",
+      "removeEntriesExplain": "Konfiguracja podstawowa zostanie od razu przeładowana. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu."
     },
     "rules": {
       "levelArea": "Obszar",

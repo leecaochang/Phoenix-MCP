@@ -1188,7 +1188,9 @@
       "hass_turn.off.rules": "Control de dispositivos físicos: apagar {names} (incluye una aprobación de barrera de protección)",
       "hass_turn.on.rules": "Control de dispositivos físicos: encender {names} (incluye una aprobación de barrera de protección)",
       "rules_service": "Aprobación de barrera de protección para {domain}.{service}",
-      "health_repair.resource_remove": "Eliminar el recurso de panel {url}"
+      "health_repair.resource_remove": "Eliminar el recurso de panel {url}",
+      "health_repair.customize_prune": "Quitar de {file} las entradas customize de entidades que ya no existen (entradas: {count})",
+      "health_repair.notify_group_prune": "Quitar miembros que faltan del grupo de notificación {group} en {file} (miembros: {count})"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2503,7 +2505,11 @@
       "rules_service.title": "Aprobación de barrera de protección para {domain}.{service}",
       "history.modification.body": "Se pidió una modificación, así que la solicitud no se ejecutó. Modificación: {reason}",
       "health_repair.resource_remove.title": "Eliminar el recurso de panel {url}",
-      "health_repair.resource_remove.body": "Esto eliminará el recurso de panel, de modo que los paneles dejarán de intentar cargar su archivo. Un recurso definido en configuration.yaml sigue cargado hasta que Home Assistant se reinicie."
+      "health_repair.resource_remove.body": "Esto eliminará el recurso de panel, de modo que los paneles dejarán de intentar cargar su archivo. Un recurso definido en configuration.yaml sigue cargado hasta que Home Assistant se reinicie.",
+      "health_repair.customize_prune.body": "Esto quitará las entradas customize de las entidades que ya no existen y luego recargará la configuración principal.",
+      "health_repair.customize_prune.title": "Quitar de {file} las entradas customize de entidades que ya no existen (entradas: {count})",
+      "health_repair.notify_group_prune.body": "Esto quitará del grupo los miembros cuya acción de notificación ya no existe y luego recargará los grupos.",
+      "health_repair.notify_group_prune.title": "Quitar miembros que faltan del grupo de notificación {group} en {file} (miembros: {count})"
     },
     "common": {
       "after": "Después",
@@ -3402,7 +3408,11 @@
       "healthRemovePattern": "Quita este patrón para que los análisis de Health vuelvan a revisar las entidades que coinciden.",
       "healthExportCsv": "Guarda como archivo CSV los hallazgos que muestra esta ventana.",
       "healthExportReport": "Guarda los hallazgos que muestra esta ventana como un informe Markdown con nombres, áreas e ID de entidad sustituidos.",
-      "healthRemoveResource": "Pon en cola una aprobación que elimina este recurso de panel."
+      "healthRemoveResource": "Pon en cola una aprobación que elimina este recurso de panel.",
+      "healthClearIcon": "Pon en cola una aprobación que quita este icono para que la entidad muestre el suyo.",
+      "healthAddToEnergy": "Pon en cola una aprobación que añade este dispositivo al panel de energía.",
+      "healthRemoveEntries": "Pon en cola una aprobación que quita las entradas customize de las entidades que ya no existen.",
+      "healthRemoveMissingNotifyMembers": "Pon en cola una aprobación que quita de este grupo los miembros cuya acción de notificación ya no existe."
     },
     "guide": {
       "title": "Guía",
@@ -4692,7 +4702,13 @@
       "colEnergyUsed": "Medido en la última semana (kWh)",
       "colAlwaysOn": "Potencia mínima (W)",
       "nameAlwaysOnPower": "Consumo permanente",
-      "nameIcons": "Iconos"
+      "nameIcons": "Iconos",
+      "clearIcon": "Quitar icono",
+      "clearIconExplain": "La entidad vuelve a mostrar el icono de su integración. Esta corrección solo se ejecuta cuando la apruebas.",
+      "addToEnergy": "Añadir al panel de energía",
+      "addToEnergyExplain": "El dispositivo aparece en Dispositivos eléctricos individuales en el panel de energía. Esta corrección solo se ejecuta después de que la apruebes.",
+      "removeEntries": "Quitar entradas",
+      "removeEntriesExplain": "La configuración principal se recarga de inmediato. Esta corrección solo se ejecuta después de que la apruebes."
     },
     "rules": {
       "levelArea": "Área",

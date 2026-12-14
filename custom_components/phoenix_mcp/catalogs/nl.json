@@ -848,7 +848,9 @@
       "hass_turn.off.rules": "Bediening van fysieke apparaten: {names} uitschakelen (inclusief een goedkeuring vanwege een vangrail)",
       "hass_turn.on.rules": "Bediening van fysieke apparaten: {names} inschakelen (inclusief een goedkeuring vanwege een vangrail)",
       "rules_service": "Goedkeuring vanwege een vangrail voor {domain}.{service}",
-      "health_repair.resource_remove": "Dashboardresource {url} verwijderen"
+      "health_repair.resource_remove": "Dashboardresource {url} verwijderen",
+      "health_repair.customize_prune": "Uit {file} de customize-items verwijderen voor entiteiten die er niet meer zijn (items: {count})",
+      "health_repair.notify_group_prune": "Ontbrekende leden uit notificatiegroep {group} in {file} verwijderen (leden: {count})"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2699,7 +2701,11 @@
       "rules_service.title": "Goedkeuring vanwege een vangrail voor {domain}.{service}",
       "history.modification.body": "Er is om een wijziging gevraagd, dus het verzoek is niet uitgevoerd. Wijziging: {reason}",
       "health_repair.resource_remove.title": "Dashboardresource {url} verwijderen",
-      "health_repair.resource_remove.body": "Hiermee wordt de dashboardresource verwijderd, zodat dashboards niet langer proberen het bestand te laden. Een resource uit configuration.yaml blijft geladen tot Home Assistant opnieuw start."
+      "health_repair.resource_remove.body": "Hiermee wordt de dashboardresource verwijderd, zodat dashboards niet langer proberen het bestand te laden. Een resource uit configuration.yaml blijft geladen tot Home Assistant opnieuw start.",
+      "health_repair.customize_prune.body": "Hiermee worden de customize-items voor entiteiten die niet meer bestaan verwijderd, waarna de kernconfiguratie wordt herladen.",
+      "health_repair.customize_prune.title": "Uit {file} de customize-items verwijderen voor entiteiten die er niet meer zijn (items: {count})",
+      "health_repair.notify_group_prune.body": "Hiermee worden de leden waarvan de notificatieactie niet meer bestaat uit de groep verwijderd, waarna de groepen worden herladen.",
+      "health_repair.notify_group_prune.title": "Ontbrekende leden uit notificatiegroep {group} in {file} verwijderen (leden: {count})"
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3489,7 +3495,11 @@
       "healthRemovePattern": "Verwijder dit patroon zodat Health-scans de overeenkomende entiteiten weer controleren.",
       "healthExportCsv": "Sla de bevindingen in dit venster op als CSV-bestand.",
       "healthExportReport": "Sla de bevindingen in dit venster op als Markdown-rapport met vervangen namen, ruimtes en entiteit-ID's.",
-      "healthRemoveResource": "Zet een goedkeuring in de wachtrij die deze dashboardresource verwijdert."
+      "healthRemoveResource": "Zet een goedkeuring in de wachtrij die deze dashboardresource verwijdert.",
+      "healthClearIcon": "Zet een goedkeuring in de wachtrij die dit pictogram verwijdert, zodat de entiteit haar eigen toont.",
+      "healthAddToEnergy": "Zet een goedkeuring in de wachtrij die dit apparaat aan het energiedashboard toevoegt.",
+      "healthRemoveEntries": "Zet een goedkeuring in de wachtrij die de customize-items verwijdert voor entiteiten die er niet meer zijn.",
+      "healthRemoveMissingNotifyMembers": "Zet een goedkeuring in de wachtrij die de leden waarvan de notificatieactie er niet meer is uit deze groep verwijdert."
     },
     "guide": {
       "title": "Gids",
@@ -4779,7 +4789,13 @@
       "colEnergyUsed": "Gemeten in de afgelopen week (kWh)",
       "colAlwaysOn": "Laagste vermogen (W)",
       "nameAlwaysOnPower": "Continu verbruik",
-      "nameIcons": "Pictogrammen"
+      "nameIcons": "Pictogrammen",
+      "clearIcon": "Pictogram wissen",
+      "clearIconExplain": "De entiteit toont weer het pictogram van haar integratie. Deze oplossing wordt pas uitgevoerd nadat je haar goedkeurt.",
+      "addToEnergy": "Toevoegen aan energiedashboard",
+      "addToEnergyExplain": "Het apparaat verschijnt onder Individuele elektrische apparaten op het energiedashboard. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd.",
+      "removeEntries": "Items verwijderen",
+      "removeEntriesExplain": "De kernconfiguratie wordt meteen herladen. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd."
     },
     "rules": {
       "levelArea": "Ruimte",

@@ -1872,7 +1872,9 @@
       "hass_turn.off.rules": "Contrôle d'appareils physiques : éteindre {names} (inclut une approbation de garde-fou)",
       "hass_turn.on.rules": "Contrôle d'appareils physiques : allumer {names} (inclut une approbation de garde-fou)",
       "rules_service": "Approbation de garde-fou pour {domain}.{service}",
-      "health_repair.resource_remove": "Supprimer la ressource du tableau de bord {url}"
+      "health_repair.resource_remove": "Supprimer la ressource du tableau de bord {url}",
+      "health_repair.customize_prune": "Retirer de {file} les éléments customize des entités qui n'existent plus (éléments : {count})",
+      "health_repair.notify_group_prune": "Retirer les membres manquants du groupe de notification {group} dans {file} (membres : {count})"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2612,7 +2614,11 @@
       "rules_service.title": "Approbation de garde-fou pour {domain}.{service}",
       "history.modification.body": "Une modification a été demandée ; la demande n'a donc pas été exécutée. Modification : {reason}",
       "health_repair.resource_remove.title": "Supprimer la ressource du tableau de bord {url}",
-      "health_repair.resource_remove.body": "Cela supprimera la ressource du tableau de bord : les tableaux de bord cesseront d'essayer de charger son fichier. Une ressource définie dans configuration.yaml reste chargée jusqu'au redémarrage de Home Assistant."
+      "health_repair.resource_remove.body": "Cela supprimera la ressource du tableau de bord : les tableaux de bord cesseront d'essayer de charger son fichier. Une ressource définie dans configuration.yaml reste chargée jusqu'au redémarrage de Home Assistant.",
+      "health_repair.customize_prune.body": "Les éléments customize des entités qui n'existent plus seront retirés, puis la configuration principale sera rechargée.",
+      "health_repair.customize_prune.title": "Retirer de {file} les éléments customize des entités qui n'existent plus (éléments : {count})",
+      "health_repair.notify_group_prune.body": "Les membres dont l'action de notification n'existe plus seront retirés du groupe, puis les groupes seront rechargés.",
+      "health_repair.notify_group_prune.title": "Retirer les membres manquants du groupe de notification {group} dans {file} (membres : {count})"
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n'est exécutée et la qualité de routage d'un modèle n'est pas testée.",
@@ -3402,7 +3408,11 @@
       "healthRemovePattern": "Retirez ce modèle pour que les analyses Health vérifient à nouveau les entités qui y correspondent.",
       "healthExportCsv": "Enregistrez dans un fichier CSV les constats listés dans cette fenêtre.",
       "healthExportReport": "Enregistrez les constats listés dans cette fenêtre dans un rapport Markdown où les noms, les pièces et les ID d'entité sont remplacés.",
-      "healthRemoveResource": "Mettez en file une approbation qui supprime cette ressource du tableau de bord."
+      "healthRemoveResource": "Mettez en file une approbation qui supprime cette ressource du tableau de bord.",
+      "healthClearIcon": "Mettre en file une approbation qui retire cette icône, pour que l'entité affiche la sienne.",
+      "healthAddToEnergy": "Mettez en file une approbation qui ajoute cet appareil au tableau de bord énergétique.",
+      "healthRemoveEntries": "Mettez en file une approbation qui retire les éléments customize des entités qui n'existent plus.",
+      "healthRemoveMissingNotifyMembers": "Mettez en file une approbation qui retire de ce groupe les membres dont l'action de notification n'existe plus."
     },
     "guide": {
       "title": "Guide",
@@ -4692,7 +4702,13 @@
       "colEnergyUsed": "Mesuré la semaine passée (kWh)",
       "colAlwaysOn": "Puissance minimale (W)",
       "nameAlwaysOnPower": "Consommation permanente",
-      "nameIcons": "Icônes"
+      "nameIcons": "Icônes",
+      "clearIcon": "Effacer l'icône",
+      "clearIconExplain": "L'entité affiche de nouveau l'icône de son intégration. Cette correction ne s'exécute qu'après votre approbation.",
+      "addToEnergy": "Ajouter au tableau de bord énergétique",
+      "addToEnergyExplain": "L'appareil apparaît sous Appareils électriques individuels dans le tableau de bord énergétique. Ce correctif ne s'exécute qu'après votre approbation.",
+      "removeEntries": "Retirer les éléments",
+      "removeEntriesExplain": "La configuration principale se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation."
     },
     "rules": {
       "levelArea": "Pièce",

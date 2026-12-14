@@ -20,7 +20,7 @@ from ..const import (
 from ..edition import EDITION
 from ..tool_contracts import normalize_tool_args
 from .scope import FixBinding, HealthScope
-from .tidy import device_area_confined, device_class_confined
+from .tidy import device_area_confined, device_class_confined, icon_confined
 from .webhook_fix import webhook_fix_confined
 
 # Private arguments the server adds to a Health approval; a caller may never send them.
@@ -71,6 +71,10 @@ def _dashboard_target(args: Mapping[str, Any]) -> str | None:
 
 # A list element under these keys is a card, view or section, never one reference.
 _STRUCTURAL_LISTS = frozenset({"cards", "views", "sections"})
+# Keys a fix may drop at a listed path: without them the card shows its default theme or icon, or opens nothing.
+_REMOVABLE_KEYS = frozenset({"theme", "icon", "navigation_path", "back_path"})
+# The one field of a list item that names something: removing that item drops just the reference.
+_ITEM_FIELDS = ("entity", "user")
 
 
 def _in_original_layout(path: list[Any], removed: Mapping[tuple[Any, ...], list[int]]) -> list[Any]:
@@ -100,11 +104,13 @@ def _is_reference(value: Any) -> bool:
 
 
 def dashboard_changes_confined(paths: tuple[str, ...], args: Mapping[str, Any]) -> bool:
-    """Whether every change of a normalized patch points a listed path at an entity, or removes one reference list item.
+    """Whether every change of a normalized patch repoints a listed path, removes one reference list
+    item, or drops a listed theme, icon or link.
 
-    A fix may repoint a broken reference or drop it from a list of entities; it never adds new
-    content, never removes a card, view or section, and never touches anything else. Changes are
-    judged in order, each where it lands once the removals before it have shifted its list.
+    A fix may repoint a broken reference, drop it from a list (of entities, users), or drop a theme,
+    icon or navigation link that names nothing; it never adds new content, never removes a card, view
+    or section, and never touches anything else. Changes are judged in order, each where it lands
+    once the removals before it have shifted its list.
     """
     allowed = []
     for raw in paths:
@@ -126,8 +132,10 @@ def dashboard_changes_confined(paths: tuple[str, ...], args: Mapping[str, Any]) 
             continue
         if kind == "remove" and path and isinstance(path[-1], int) and len(path) >= 2 \
                 and path[-2] not in _STRUCTURAL_LISTS \
-                and any(path == item or (item[:-1] == path and item[-1] == "entity") for item in allowed):
+                and any(path == item or (item[:-1] == path and item[-1] in _ITEM_FIELDS) for item in allowed):
             removed.setdefault(tuple(path[:-1]), []).append(path[-1])
+            continue
+        if kind == "remove" and path in allowed and isinstance(path[-1], str) and path[-1] in _REMOVABLE_KEYS:
             continue
         return False
     return True
@@ -270,6 +278,9 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     FixKind("device_area", "set_device", lambda args: _single(args, "device_id"), confine=device_area_confined,
             batch=_device_batch, group=_area_group, groupable=lambda fix: bool(fix.get("suggested"))),
     FixKind("entity_device_class", "set_entity", lambda args: _single(args, "entity_id"), confine=device_class_confined),
+    # An icon the frontend does not draw: cleared, so the entity shows its own, or set to another.
+    FixKind("entity_icon", "set_entity", lambda args: _single(args, "entity_id"), confine=icon_confined,
+            direct=lambda fix: {"entity_id": fix["target"], "changes": {"icon": None}}),
     # Mapping the Zigbee mesh slows it for up to two minutes, so it waits for an administrator and
     # runs alone; its map is kept for the next scans to judge.
     FixKind("zigbee_map", "scan_radio_network",
@@ -309,6 +320,17 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
     FixKind("device_remove", "remove_device", lambda args: _string(args, "device_id"), plan=False,
             confine=lambda _choices, args: {key for key in args if not key.startswith("_")} <= {"device_id", "config_entry_id"},
             direct=lambda fix: {"device_id": fix["target"]}),
+    # A Template helper's references: its options edited through the helper's own settings flow.
+    FixKind("edit_template_helper", "edit_helper", lambda args: _string(args, "helper_id"),
+            confine=lambda choices, args: args.get("helper_type") in choices),
+    # A device that measures energy, added to the Energy dashboard as an individual device: only one the
+    # finding lists, with at most a name of its own.
+    FixKind("energy_add_device", "edit_energy_config",
+            lambda args: "energy" if args.get("operation", args.get("op")) == "add_device" else None,
+            confine=lambda choices, args: args.get("op") == "add_device" and args.get("statistic") in choices
+            and {key for key in args if not key.startswith("_")} <= {"op", "statistic", "name"},
+            direct=lambda fix: {"operation": "add_device", "target": {"kind": "statistic", "id": fix["choices"][0]},
+                                "changes": {}} if len(fix.get("choices") or []) == 1 else None),
     # A webhook trigger open to the internet: local_only turned on in the stored automation, nothing else.
     FixKind("webhook_local_only", "edit_automation", lambda args: _string(args, "automation_id"), plan=False,
             built=True, confine=webhook_fix_confined),
@@ -339,7 +361,7 @@ _HEALTH_ALLOW = frozenset({
 _HEALTH_CONFIRM = frozenset({
     "cap_automation_write", "cap_script_write", "cap_scene_write", "cap_lovelace_write", "cap_statistics_write",
     "cap_integration_reconfigure", "cap_integration_write", "cap_restart", "cap_esphome_flash", "cap_registry_write",
-    "cap_radio_write", "cap_helper_write", "cap_backup",
+    "cap_radio_write", "cap_helper_write", "cap_backup", "cap_energy_write",
 })
 HEALTH_CAPS: Mapping[str, str] = MappingProxyType({
     name: CAP_ALLOW if name in _HEALTH_ALLOW else CAP_CONFIRM if name in _HEALTH_CONFIRM else CAP_DENY

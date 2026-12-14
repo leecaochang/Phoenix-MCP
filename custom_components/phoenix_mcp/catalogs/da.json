@@ -1120,7 +1120,11 @@
       "rules_service.title": "Rækværk kræver godkendelse af {domain}.{service}",
       "history.modification.body": "Der blev bedt om en ændring, så anmodningen blev ikke kørt. Ændring: {reason}",
       "health_repair.resource_remove.title": "Fjern dashboard-ressourcen {url}",
-      "health_repair.resource_remove.body": "Dette fjerner dashboard-ressourcen, så dashboards holder op med at forsøge at indlæse filen. En ressource, der er sat i configuration.yaml, forbliver indlæst, indtil Home Assistant genstarter."
+      "health_repair.resource_remove.body": "Dette fjerner dashboard-ressourcen, så dashboards holder op med at forsøge at indlæse filen. En ressource, der er sat i configuration.yaml, forbliver indlæst, indtil Home Assistant genstarter.",
+      "health_repair.customize_prune.body": "Dette fjerner customize-posterne for entiteter, der ikke længere findes, og genindlæser derefter kernekonfigurationen.",
+      "health_repair.customize_prune.title": "Fjern customize-poster for entiteter, der er væk, fra {file} (poster: {count})",
+      "health_repair.notify_group_prune.body": "Dette fjerner de medlemmer, hvis notifikationshandling ikke længere findes, fra gruppen og genindlæser derefter grupper.",
+      "health_repair.notify_group_prune.title": "Fjern manglende medlemmer fra notifikationsgruppen {group} i {file} (medlemmer: {count})"
     },
     "approvals": {
       "approve": "Godkend",
@@ -2125,7 +2129,9 @@
       "hass_turn.off.rules": "Styring af fysiske enheder: sluk {names} (et rækværk kræver godkendelse)",
       "hass_turn.on.rules": "Styring af fysiske enheder: tænd {names} (et rækværk kræver godkendelse)",
       "rules_service": "Rækværk kræver godkendelse af {domain}.{service}",
-      "health_repair.resource_remove": "Fjern dashboard-ressourcen {url}"
+      "health_repair.resource_remove": "Fjern dashboard-ressourcen {url}",
+      "health_repair.customize_prune": "Fjern customize-poster for entiteter, der er væk, fra {file} (poster: {count})",
+      "health_repair.notify_group_prune": "Fjern manglende medlemmer fra notifikationsgruppen {group} i {file} (medlemmer: {count})"
     },
     "inject": {
       "openFailed": "Rækværksvinduet kunne ikke åbnes. Genindlæs siden, og prøv igen.",
@@ -3408,7 +3414,11 @@
       "healthRemovePattern": "Fjern dette mønster, så Health-scanninger tjekker de matchende entiteter igen.",
       "healthExportCsv": "Gem resultaterne på listen i dette vindue som en CSV-fil.",
       "healthExportReport": "Gem resultaterne på listen i dette vindue som en Markdown-rapport med navne, områder og entitets-id'er erstattet.",
-      "healthRemoveResource": "Sæt en godkendelse i kø, der fjerner denne dashboard-ressource."
+      "healthRemoveResource": "Sæt en godkendelse i kø, der fjerner denne dashboard-ressource.",
+      "healthClearIcon": "Sæt en godkendelse i kø, der fjerner dette ikon, så entiteten viser sit eget.",
+      "healthAddToEnergy": "Sæt en godkendelse i kø, der føjer denne enhed til Energi-dashboardet.",
+      "healthRemoveEntries": "Sæt en godkendelse i kø, der fjerner customize-posterne for entiteter, der er væk.",
+      "healthRemoveMissingNotifyMembers": "Sæt en godkendelse i kø, der fjerner de medlemmer, hvis notifikationshandling er væk, fra denne gruppe."
     },
     "guide": {
       "title": "Guide",
@@ -4698,7 +4708,13 @@
       "colEnergyUsed": "Målt den seneste uge (kWh)",
       "colAlwaysOn": "Laveste effekt (W)",
       "nameAlwaysOnPower": "Konstant strømforbrug",
-      "nameIcons": "Ikoner"
+      "nameIcons": "Ikoner",
+      "clearIcon": "Ryd ikon",
+      "clearIconExplain": "Entiteten viser igen sin integrations eget ikon. Denne rettelse kører kun, når du godkender den.",
+      "addToEnergy": "Føj til Energi-dashboard",
+      "addToEnergyExplain": "Enheden vises under Individuelle elektriske apparater på Energi-dashboardet. Denne rettelse kører først, når du har godkendt den.",
+      "removeEntries": "Fjern poster",
+      "removeEntriesExplain": "Kernekonfigurationen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den."
     },
     "rules": {
       "levelArea": "Område",

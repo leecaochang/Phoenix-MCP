@@ -1974,6 +1974,7 @@ HEALTH_SECURITY_FIX_CAP = "cap_security_repair"
 # What a Health grant may read; its write tools come from the fix-kind table.
 HEALTH_READ_TOOLS = frozenset({
     "search_entities", "get_state", "describe_entity", "describe_area", "get_device", "list_devices",
+    "list_areas", "list_floors", "list_labels",
     "get_overview", "get_history", "get_statistics", "get_logs", "get_log_detail", "get_repairs",
     "get_system_health", "check_ha_config", "list_integrations", "list_automations", "list_scripts",
     "list_scenes", "get_automation", "get_script", "get_scene", "get_automation_traces",

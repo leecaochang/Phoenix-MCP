@@ -1762,7 +1762,9 @@
       "hass_turn.off.rules": "物理デバイスの操作: {names} をオフ（ガードレールの承認を含む）",
       "hass_turn.on.rules": "物理デバイスの操作: {names} をオン（ガードレールの承認を含む）",
       "rules_service": "{domain}.{service} のガードレールの承認",
-      "health_repair.resource_remove": "ダッシュボードリソース {url} を削除"
+      "health_repair.resource_remove": "ダッシュボードリソース {url} を削除",
+      "health_repair.customize_prune": "{file} から存在しないエンティティの customize 項目を削除（項目: {count}）",
+      "health_repair.notify_group_prune": "{file} の通知グループ {group} から存在しないメンバーを削除（メンバー: {count}）"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2612,7 +2614,11 @@
       "rules_service.title": "{domain}.{service} のガードレールの承認",
       "history.modification.body": "変更が依頼されたため、リクエストは実行されませんでした。変更内容: {reason}",
       "health_repair.resource_remove.title": "ダッシュボードリソース {url} を削除",
-      "health_repair.resource_remove.body": "ダッシュボードリソースを削除し、ダッシュボードがそのファイルを読み込もうとしなくなります。configuration.yaml で設定したリソースは、Home Assistant が再起動するまで読み込まれたままです。"
+      "health_repair.resource_remove.body": "ダッシュボードリソースを削除し、ダッシュボードがそのファイルを読み込もうとしなくなります。configuration.yaml で設定したリソースは、Home Assistant が再起動するまで読み込まれたままです。",
+      "health_repair.customize_prune.body": "存在しなくなったエンティティの customize 項目を削除し、その後コア設定を再読み込みします。",
+      "health_repair.customize_prune.title": "{file} から存在しないエンティティの customize 項目を削除（項目: {count}）",
+      "health_repair.notify_group_prune.body": "通知アクションが存在しなくなったメンバーをグループから削除し、その後グループを再読み込みします。",
+      "health_repair.notify_group_prune.title": "{file} の通知グループ {group} から存在しないメンバーを削除（メンバー: {count}）"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3402,7 +3408,11 @@
       "healthRemovePattern": "このパターンを削除し、Health のスキャンで一致するエンティティを再びチェックします。",
       "healthExportCsv": "このウィンドウに表示されている検出結果を CSV ファイルとして保存します。",
       "healthExportReport": "このウィンドウに表示されている検出結果を、名前、エリア、エンティティ ID を置き換えた Markdown レポートとして保存します。",
-      "healthRemoveResource": "このダッシュボードリソースを削除する承認をキューに追加します。"
+      "healthRemoveResource": "このダッシュボードリソースを削除する承認をキューに追加します。",
+      "healthClearIcon": "このアイコンを削除してエンティティが自身のアイコンを表示するよう、承認をキューに追加します。",
+      "healthAddToEnergy": "このデバイスをエネルギーダッシュボードに追加する承認をキューに追加します。",
+      "healthRemoveEntries": "存在しないエンティティの customize 項目を削除する承認をキューに追加します。",
+      "healthRemoveMissingNotifyMembers": "このグループから、通知アクションが存在しないメンバーを削除する承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -4692,7 +4702,13 @@
       "colEnergyUsed": "過去一週間の測定量 (kWh)",
       "colAlwaysOn": "最小消費電力 (W)",
       "nameAlwaysOnPower": "常時消費電力",
-      "nameIcons": "アイコン"
+      "nameIcons": "アイコン",
+      "clearIcon": "アイコンをクリア",
+      "clearIconExplain": "エンティティは再びその統合のアイコンを表示します。この修正は承認後にのみ実行されます。",
+      "addToEnergy": "エネルギーダッシュボードに追加",
+      "addToEnergyExplain": "このデバイスはエネルギーダッシュボードの「個々の電子デバイス」に表示されます。この修正は、あなたが承認した後にだけ実行されます。",
+      "removeEntries": "項目を削除",
+      "removeEntriesExplain": "コア設定はすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。"
     },
     "rules": {
       "levelArea": "エリア",

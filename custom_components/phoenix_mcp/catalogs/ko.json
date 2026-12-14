@@ -978,7 +978,9 @@
       "hass_turn.off.rules": "물리적 기기 제어: {names} 끄기 (가드레일 승인 포함)",
       "hass_turn.on.rules": "물리적 기기 제어: {names} 켜기 (가드레일 승인 포함)",
       "rules_service": "{domain}.{service}에 대한 가드레일 승인",
-      "health_repair.resource_remove": "대시보드 리소스 {url} 제거"
+      "health_repair.resource_remove": "대시보드 리소스 {url} 제거",
+      "health_repair.customize_prune": "{file}에서 없는 엔티티의 customize 항목 제거 (항목: {count})",
+      "health_repair.notify_group_prune": "{file}의 알림 그룹 {group}에서 없는 구성원 제거 (구성원: {count})"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하세요.",
@@ -2089,7 +2091,11 @@
       "rules_service.title": "{domain}.{service}에 대한 가드레일 승인",
       "history.modification.body": "수정이 요청되어 요청이 실행되지 않았습니다. 수정 내용: {reason}",
       "health_repair.resource_remove.title": "대시보드 리소스 {url} 제거",
-      "health_repair.resource_remove.body": "대시보드 리소스를 제거하여 대시보드가 더 이상 그 파일을 불러오려고 하지 않게 합니다. configuration.yaml에 설정한 리소스는 Home Assistant가 다시 시작될 때까지 계속 불러온 상태로 남습니다."
+      "health_repair.resource_remove.body": "대시보드 리소스를 제거하여 대시보드가 더 이상 그 파일을 불러오려고 하지 않게 합니다. configuration.yaml에 설정한 리소스는 Home Assistant가 다시 시작될 때까지 계속 불러온 상태로 남습니다.",
+      "health_repair.customize_prune.body": "더 이상 존재하지 않는 엔티티의 customize 항목을 제거한 다음 코어 구성을 다시 로드합니다.",
+      "health_repair.customize_prune.title": "{file}에서 없는 엔티티의 customize 항목 제거 (항목: {count})",
+      "health_repair.notify_group_prune.body": "알림 동작이 더 이상 존재하지 않는 구성원을 그룹에서 제거한 다음 그룹을 다시 로드합니다.",
+      "health_repair.notify_group_prune.title": "{file}의 알림 그룹 {group}에서 없는 구성원 제거 (구성원: {count})"
     },
     "approvals": {
       "approve": "승인",
@@ -3408,7 +3414,11 @@
       "healthRemovePattern": "이 패턴을 제거해 Health 스캔이 일치하는 엔티티를 다시 점검하게 합니다.",
       "healthExportCsv": "이 창에 나열된 발견 사항을 CSV 파일로 저장합니다.",
       "healthExportReport": "이 창에 나열된 발견 사항을 이름, 영역, 엔티티 ID를 바꾼 Markdown 보고서로 저장합니다.",
-      "healthRemoveResource": "이 대시보드 리소스를 제거하는 승인을 대기열에 추가합니다."
+      "healthRemoveResource": "이 대시보드 리소스를 제거하는 승인을 대기열에 추가합니다.",
+      "healthClearIcon": "이 아이콘을 제거해 엔티티가 기본 아이콘을 표시하도록 하는 승인을 대기열에 추가합니다.",
+      "healthAddToEnergy": "이 기기를 에너지 대시보드에 추가하는 승인을 대기열에 추가합니다.",
+      "healthRemoveEntries": "없는 엔티티의 customize 항목을 제거하는 승인을 대기열에 추가합니다.",
+      "healthRemoveMissingNotifyMembers": "이 그룹에서 알림 동작이 없는 구성원을 제거하는 승인을 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -4698,7 +4708,13 @@
       "colEnergyUsed": "지난 일주일 측정량 (kWh)",
       "colAlwaysOn": "최소 소비 전력 (W)",
       "nameAlwaysOnPower": "상시 전력",
-      "nameIcons": "아이콘"
+      "nameIcons": "아이콘",
+      "clearIcon": "아이콘 지우기",
+      "clearIconExplain": "엔티티가 다시 해당 통합 구성 요소의 기본 아이콘을 표시합니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "addToEnergy": "에너지 대시보드에 추가",
+      "addToEnergyExplain": "이 기기가 에너지 대시보드의 개별 전력 기기 아래에 표시됩니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "removeEntries": "항목 제거",
+      "removeEntriesExplain": "코어 구성이 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다."
     },
     "rules": {
       "levelArea": "영역",

@@ -968,7 +968,11 @@
       "rules_service.title": "Approvazione del guardrail per {domain}.{service}",
       "history.modification.body": "È stata chiesta una modifica, quindi la richiesta non è stata eseguita. Modifica: {reason}",
       "health_repair.resource_remove.title": "Rimuovi la risorsa della dashboard {url}",
-      "health_repair.resource_remove.body": "Verrà rimossa la risorsa della dashboard, così le dashboard smettono di provare a caricarne il file. Una risorsa impostata in configuration.yaml resta caricata finché Home Assistant non si riavvia."
+      "health_repair.resource_remove.body": "Verrà rimossa la risorsa della dashboard, così le dashboard smettono di provare a caricarne il file. Una risorsa impostata in configuration.yaml resta caricata finché Home Assistant non si riavvia.",
+      "health_repair.customize_prune.body": "Verranno rimosse le voci customize delle entità che non esistono più, poi la configurazione principale verrà ricaricata.",
+      "health_repair.customize_prune.title": "Rimuovi da {file} le voci customize delle entità che non esistono più (voci: {count})",
+      "health_repair.notify_group_prune.body": "Verranno rimossi dal gruppo i membri la cui azione di notifica non esiste più, poi i gruppi verranno ricaricati.",
+      "health_repair.notify_group_prune.title": "Rimuovi i membri mancanti dal gruppo di notifica {group} in {file} (membri: {count})"
     },
     "approvals": {
       "approve": "Approva",
@@ -2471,7 +2475,9 @@
       "hass_turn.off.rules": "Controllo di dispositivi fisici: spegni {names} (include un'approvazione del guardrail)",
       "hass_turn.on.rules": "Controllo di dispositivi fisici: accendi {names} (include un'approvazione del guardrail)",
       "rules_service": "Approvazione del guardrail per {domain}.{service}",
-      "health_repair.resource_remove": "Rimuovi la risorsa della dashboard {url}"
+      "health_repair.resource_remove": "Rimuovi la risorsa della dashboard {url}",
+      "health_repair.customize_prune": "Rimuovi da {file} le voci customize delle entità che non esistono più (voci: {count})",
+      "health_repair.notify_group_prune": "Rimuovi i membri mancanti dal gruppo di notifica {group} in {file} (membri: {count})"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Aggiungi altre autorizzazioni in seguito.",
@@ -3402,7 +3408,11 @@
       "healthRemovePattern": "Rimuovi questo modello così le scansioni di Health controllano di nuovo le entità corrispondenti.",
       "healthExportCsv": "Salva come file CSV i risultati elencati in questa finestra.",
       "healthExportReport": "Salva i risultati elencati in questa finestra come report Markdown con nomi, aree e ID entità sostituiti.",
-      "healthRemoveResource": "Metti in coda un'approvazione che rimuove questa risorsa della dashboard."
+      "healthRemoveResource": "Metti in coda un'approvazione che rimuove questa risorsa della dashboard.",
+      "healthClearIcon": "Metti in coda un'approvazione che rimuove questa icona, così l'entità mostra la sua.",
+      "healthAddToEnergy": "Metti in coda un'approvazione che aggiunge questo dispositivo alla dashboard energia.",
+      "healthRemoveEntries": "Metti in coda un'approvazione che rimuove le voci customize delle entità che non esistono più.",
+      "healthRemoveMissingNotifyMembers": "Metti in coda un'approvazione che rimuove da questo gruppo i membri la cui azione di notifica non esiste più."
     },
     "guide": {
       "title": "Guida",
@@ -4692,7 +4702,13 @@
       "colEnergyUsed": "Misurato nell'ultima settimana (kWh)",
       "colAlwaysOn": "Assorbimento minimo (W)",
       "nameAlwaysOnPower": "Consumo costante",
-      "nameIcons": "Icone"
+      "nameIcons": "Icone",
+      "clearIcon": "Rimuovi icona",
+      "clearIconExplain": "L'entità mostra di nuovo l'icona della sua integrazione. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "addToEnergy": "Aggiungi alla dashboard energia",
+      "addToEnergyExplain": "Il dispositivo compare in Singoli dispositivi elettrici nella dashboard energia. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "removeEntries": "Rimuovi le voci",
+      "removeEntriesExplain": "La configurazione principale si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione."
     },
     "rules": {
       "levelArea": "Area",

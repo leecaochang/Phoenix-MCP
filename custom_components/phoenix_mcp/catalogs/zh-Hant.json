@@ -916,7 +916,11 @@
       "rules_service.title": "{domain}.{service} 的護欄核准",
       "history.modification.body": "已要求修改，因此請求未執行。修改內容：{reason}",
       "health_repair.resource_remove.title": "移除儀表板資源 {url}",
-      "health_repair.resource_remove.body": "這將移除該儀表板資源，儀表板將不再嘗試載入其檔案。在 configuration.yaml 中設定的資源會一直保持載入，直到 Home Assistant 重新啟動。"
+      "health_repair.resource_remove.body": "這將移除該儀表板資源，儀表板將不再嘗試載入其檔案。在 configuration.yaml 中設定的資源會一直保持載入，直到 Home Assistant 重新啟動。",
+      "health_repair.customize_prune.body": "這將移除已不存在實體的 customize 項目，然後重新載入核心設定。",
+      "health_repair.customize_prune.title": "從 {file} 移除已不存在實體的 customize 項目（項目：{count}）",
+      "health_repair.notify_group_prune.body": "這將從群組中移除通知動作已不存在的成員，然後重新載入群組。",
+      "health_repair.notify_group_prune.title": "從 {file} 中的通知群組 {group} 移除缺少的成員（成員：{count}）"
     },
     "approvals": {
       "approve": "核准",
@@ -1661,7 +1665,9 @@
       "hass_turn.off.rules": "物理裝置控制：關閉 {names}（含護欄核准）",
       "hass_turn.on.rules": "物理裝置控制：開啟 {names}（含護欄核准）",
       "rules_service": "{domain}.{service} 的護欄核准",
-      "health_repair.resource_remove": "移除儀表板資源 {url}"
+      "health_repair.resource_remove": "移除儀表板資源 {url}",
+      "health_repair.customize_prune": "從 {file} 移除已不存在實體的 customize 項目（項目：{count}）",
+      "health_repair.notify_group_prune": "從 {file} 中的通知群組 {group} 移除缺少的成員（成員：{count}）"
     },
     "inject": {
       "openFailed": "無法開啟護欄視窗。請重新載入頁面後再試一次。",
@@ -3408,7 +3414,11 @@
       "healthRemovePattern": "移除此模式，讓 Health 掃描重新檢查與其相符的實體。",
       "healthExportCsv": "將此視窗中列出的發現儲存為 CSV 檔案。",
       "healthExportReport": "將此視窗中列出的發現儲存為替換了名稱、分區和實體 ID 的 Markdown 報告。",
-      "healthRemoveResource": "將一項核准加入佇列，移除此儀表板資源。"
+      "healthRemoveResource": "將一項核准加入佇列，移除此儀表板資源。",
+      "healthClearIcon": "將一項移除此圖示的核准加入佇列，讓實體顯示自己的圖示。",
+      "healthAddToEnergy": "將一項核准加入佇列，把此裝置新增至能源儀表板。",
+      "healthRemoveEntries": "將一項核准加入佇列，移除已不存在實體的 customize 項目。",
+      "healthRemoveMissingNotifyMembers": "將一項核准加入佇列，從此群組移除通知動作已不存在的成員。"
     },
     "guide": {
       "title": "指南",
@@ -4698,7 +4708,13 @@
       "colEnergyUsed": "過去一週量測值 (kWh)",
       "colAlwaysOn": "最低功率 (W)",
       "nameAlwaysOnPower": "持續耗電",
-      "nameIcons": "圖示"
+      "nameIcons": "圖示",
+      "clearIcon": "清除圖示",
+      "clearIconExplain": "實體會重新顯示其整合自帶的圖示。此修正僅在你核准後執行。",
+      "addToEnergy": "新增至能源儀表板",
+      "addToEnergyExplain": "此裝置會顯示在能源儀表板的「個別電氣裝置」下。此修復只會在您核准後執行。",
+      "removeEntries": "移除項目",
+      "removeEntriesExplain": "核心設定會立即重新載入。此修復只會在您核准後執行。"
     },
     "rules": {
       "levelArea": "分區",

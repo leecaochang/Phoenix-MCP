@@ -86,8 +86,10 @@ async def test_each_kind_of_gone_reference_on_a_dashboard_is_its_own_finding(hom
     assert found["references_wrong_case"].evidence["refs"] == [
         {"path": "views[0].cards[2].entity", "kind": "case", "id": "input_boolean.Porch", "entity": "input_boolean.porch"}]
     finding = found["references_missing_ids"]
-    assert (finding.object_kind, finding.object_id, finding.severity, finding.manual) == (
-        "dashboard", "lovelace", "low", "open_in_ha")
+    assert (finding.object_kind, finding.object_id, finding.severity, finding.manual) == ("dashboard", "lovelace", "low", None)
+    # The fix may change only the listed spots.
+    assert finding.fix == {"kind": "patch_dashboard", "tool": "patch_dashboard", "target": "lovelace", "paths": [
+        '["views", 0, "cards", 1, "area"]', '["views", 0, "cards", 2, "tap_action", "target", "floor_id", 1]']}
     assert finding.evidence["card_locations"][0] == {
         "view": "Home", "view_index": 0, "view_url": "/lovelace/home", "card_index": 1, "card_type": "area", "card": None}
 

@@ -118,9 +118,13 @@ async def untracked_findings(ctx: ScanContext, preferences: dict[str, Any]) -> l
     listed = sorted((item for item in listed if item["kwh"] > 0), key=lambda item: -item["kwh"])
     if not listed:
         return []
+    shown = listed[:MAX_LISTED]
+    # Added as individual devices, one listed meter per call; a solar or battery meter is a source,
+    # which the administrator sets in the energy settings.
     return [Finding(SECTION, UNTRACKED, "low", "system", "energy_devices", "Energy dashboard",
-                    params={"count": len(listed), "days": HEALTH_ENERGY_DAYS},
-                    evidence={"devices": listed[:MAX_LISTED]}, manual="open_in_ha")]
+                    params={"count": len(listed), "days": HEALTH_ENERGY_DAYS}, evidence={"devices": shown},
+                    fix={"kind": "energy_add_device", "tool": "edit_energy_config", "target": "energy",
+                         "choices": [item["entity"] for item in shown]})]
 
 
 def baseline(rows: list[dict[str, Any]], factor: float) -> float | None:

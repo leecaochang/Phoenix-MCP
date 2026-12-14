@@ -240,6 +240,15 @@ def _template_entity(ctx: ScanContext, config: dict[str, Any]) -> str | None:
     return None
 
 
+def template_helper_fix(ctx: ScanContext, entity_id: str | None) -> dict[str, Any] | None:
+    """The fix a Template helper's finding carries: its options edited by its domain and unique id."""
+    entry = ctx.entities.async_get(entity_id) if entity_id else None
+    if entry is None or entry.platform != "template" or not entry.unique_id:
+        return None
+    return {"kind": "edit_template_helper", "tool": "edit_helper", "target": entry.unique_id,
+            "choices": [entry.domain], "entity": entry.entity_id}
+
+
 def template_holders(ctx: ScanContext, written: list[Any]) -> list[tuple[str, str, Any, str | None, str, str]]:
     """(kind, ident, config, entity, name, manual) for each Template helper and YAML ``template:`` entry."""
     holders: list[tuple[str, str, Any, str | None, str, str]] = []
@@ -298,7 +307,8 @@ async def config_findings(ctx: ScanContext, registries: _Registries | None = Non
             continue
         ctx.cover(SECTION).checked += 1
         if spots := await holder_spots(ctx, kind, config, registries, offered, budget):
-            findings += _holder_findings(ctx, kind, ident, name, spots, entity_id, None, manual)
+            fix = template_helper_fix(ctx, entity_id) if kind == "helper" else None
+            findings += _holder_findings(ctx, kind, ident, name, spots, entity_id, fix, manual)
     return findings
 
 

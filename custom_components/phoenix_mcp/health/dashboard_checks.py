@@ -12,6 +12,7 @@ Also the reader's description of a dashboard path, which the entity check in sec
 from __future__ import annotations
 
 from collections.abc import Iterator
+import json
 import re
 from typing import Any
 from urllib.parse import unquote
@@ -277,6 +278,9 @@ async def dashboard_findings(ctx: ScanContext, registries: Any) -> list[Finding]
             evidence: dict[str, Any] = {"refs": [spot for _path, spot in shown]}
             if locations := [place for path, _spot in shown if (place := card_location(config, url_path, path))]:
                 evidence["card_locations"] = locations
+            # The fix may change only the listed spots (health/fixes.py dashboard_changes_confined).
+            fix = {"kind": "patch_dashboard", "tool": "patch_dashboard", "target": url_path,
+                   "paths": [json.dumps(path) for path, _spot in spots]}
             findings.append(Finding(SECTION, problem, "low", "dashboard", url_path, name,
-                                    params={"count": len(spots)}, evidence=evidence, manual="open_in_ha"))
+                                    params={"count": len(spots)}, evidence=evidence, fix=fix))
     return findings

@@ -1572,7 +1572,9 @@
       "hass_turn.off.rules": "Steuerung physischer Geräte: {names} ausschalten (einschließlich einer Leitplanken-Genehmigung)",
       "hass_turn.on.rules": "Steuerung physischer Geräte: {names} einschalten (einschließlich einer Leitplanken-Genehmigung)",
       "rules_service": "Leitplanken-Genehmigung für {domain}.{service}",
-      "health_repair.resource_remove": "Dashboard-Ressource {url} entfernen"
+      "health_repair.resource_remove": "Dashboard-Ressource {url} entfernen",
+      "health_repair.customize_prune": "Aus {file} customize-Einträge für nicht mehr vorhandene Entitäten entfernen (Einträge: {count})",
+      "health_repair.notify_group_prune": "Fehlende Mitglieder aus Benachrichtigungsgruppe {group} in {file} entfernen (Mitglieder: {count})"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2273,7 +2275,11 @@
       "rules_service.title": "Leitplanken-Genehmigung für {domain}.{service}",
       "history.modification.body": "Es wurde eine Änderung angefordert, daher wurde die Anfrage nicht ausgeführt. Änderung: {reason}",
       "health_repair.resource_remove.title": "Dashboard-Ressource {url} entfernen",
-      "health_repair.resource_remove.body": "Dadurch wird die Dashboard-Ressource entfernt, sodass Dashboards nicht mehr versuchen, ihre Datei zu laden. Eine in configuration.yaml festgelegte Ressource bleibt geladen, bis Home Assistant neu startet."
+      "health_repair.resource_remove.body": "Dadurch wird die Dashboard-Ressource entfernt, sodass Dashboards nicht mehr versuchen, ihre Datei zu laden. Eine in configuration.yaml festgelegte Ressource bleibt geladen, bis Home Assistant neu startet.",
+      "health_repair.customize_prune.body": "Dadurch werden die customize-Einträge für nicht mehr vorhandene Entitäten entfernt und danach die Kernkonfiguration neu geladen.",
+      "health_repair.customize_prune.title": "Aus {file} customize-Einträge für nicht mehr vorhandene Entitäten entfernen (Einträge: {count})",
+      "health_repair.notify_group_prune.body": "Dadurch werden die Mitglieder, deren Benachrichtigungsaktion es nicht mehr gibt, aus der Gruppe entfernt und danach die Gruppen neu geladen.",
+      "health_repair.notify_group_prune.title": "Fehlende Mitglieder aus Benachrichtigungsgruppe {group} in {file} entfernen (Mitglieder: {count})"
     },
     "common": {
       "after": "Nachher",
@@ -3402,7 +3408,11 @@
       "healthRemovePattern": "Dieses Muster entfernen, damit Health-Scans die passenden Entitäten wieder prüfen.",
       "healthExportCsv": "Die in diesem Fenster aufgeführten Befunde als CSV-Datei speichern.",
       "healthExportReport": "Die in diesem Fenster aufgeführten Befunde als Markdown-Bericht speichern, mit ersetzten Namen, Bereichen und Entitäts-IDs.",
-      "healthRemoveResource": "Eine Genehmigung einreihen, die diese Dashboard-Ressource entfernt."
+      "healthRemoveResource": "Eine Genehmigung einreihen, die diese Dashboard-Ressource entfernt.",
+      "healthClearIcon": "Stelle eine Genehmigung in die Warteschlange, die dieses Symbol entfernt, damit die Entität ihr eigenes zeigt.",
+      "healthAddToEnergy": "Eine Genehmigung einreihen, die dieses Gerät zum Energie-Dashboard hinzufügt.",
+      "healthRemoveEntries": "Eine Genehmigung einreihen, die die customize-Einträge für nicht mehr vorhandene Entitäten entfernt.",
+      "healthRemoveMissingNotifyMembers": "Eine Genehmigung einreihen, die die Mitglieder, deren Benachrichtigungsaktion es nicht mehr gibt, aus dieser Gruppe entfernt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4692,7 +4702,13 @@
       "colEnergyUsed": "In der letzten Woche gemessen (kWh)",
       "colAlwaysOn": "Geringste Leistung (W)",
       "nameAlwaysOnPower": "Grundlast",
-      "nameIcons": "Symbole"
+      "nameIcons": "Symbole",
+      "clearIcon": "Symbol entfernen",
+      "clearIconExplain": "Die Entität zeigt wieder das eigene Symbol ihrer Integration. Diese Korrektur läuft erst, wenn du sie genehmigst.",
+      "addToEnergy": "Zum Energie-Dashboard hinzufügen",
+      "addToEnergyExplain": "Das Gerät erscheint unter Einzelne elektrische Geräte im Energie-Dashboard. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "removeEntries": "Einträge entfernen",
+      "removeEntriesExplain": "Die Kernkonfiguration wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
     },
     "rules": {
       "levelArea": "Bereich",

@@ -91,7 +91,17 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 
 請在**設定** > **儀表板** > **資源**中移除儀表板資源，或在 Phoenix MCP Pro 中使用 [{{label:health.removeResource}}](#yaml-repairs)。
 
+儀表板上的發現也可以由智慧體修正。它可以把失效的參照改為存在的分區、裝置、檢視、動作、主題或圖示。
+
+它可以把含大寫字母的實體 ID 改為小寫。它也可以從清單中移除已刪除的使用者，或移除目標已不存在的主題、圖示或連結。它從不刪除卡片、檢視或區段。
+
+智慧體透過模板輔助項目本身的設定修正它。
+
+對於圖示不存在的實體，請選擇 **{{label:health.clearIcon}}**。分區、樓層或分類的圖示請在 Home Assistant 中它們的設定裡變更。
+
 ### YAML 修復 {{pro}} {#yaml-repairs}
+
+刪除實體後，可用 **{{label:health.removeEntries}}** 清理 `customize:`。**{{label:health.removeMissingMembers}}** 也可以修正仍列出已不存在通知動作的通知群組。兩者都編輯 `configuration.yaml`，或 `configuration.yaml` 為這些設定包含的那個檔案。在你核准之前，兩者都不會執行。
 
 **{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。您核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所引入檔案中的自動化、腳本或場景裡失效的參照。
 
@@ -205,6 +215,8 @@ Phoenix 還會在 Home Assistant 預設的 SQLite 資料庫超過 1,000 MB 加�
 ## 能源 {#energy}
 
 如果你在使用能源儀表板，Phoenix 會列出量測能量、但未新增到儀表板的裝置。它會顯示每個裝置在過去一週量測到的電量。一週內沒有量測到電量的裝置不會出現。功耗表和其他對另一個感測器進行累計的感測器不算作單獨的裝置，因此 Phoenix 也會略過它們。
+
+當發現只列出一個裝置時，選擇 **{{label:health.addToEnergy}}** 即可把它作為個別裝置新增到能源儀表板。列出多個裝置時，請讓智慧體新增。太陽能或電池的計量表應作為能源來源新增到能源設定中。
 
 Phoenix 還會列出即使在最安靜的時段也至少消耗 5 W 的裝置。對於每個裝置，Phoenix 找出過去七個完整日中每一天最低的小時平均值，並顯示其中的中間值。它只使用至少有 20 小時紀錄的日子，並且需要三天這樣的紀錄。
 

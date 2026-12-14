@@ -20,7 +20,7 @@ from homeassistant.util import slugify
 
 from ..component_guard import ComponentNotLoaded, imported_module
 from ..tools.discovery import _domain_entries
-from .context import ScanContext
+from .context import ScanContext, writable_by_grant
 from .findings import Finding
 from .icons import async_mdi_names, unknown_icon
 
@@ -267,27 +267,41 @@ def _read_scripts(hass: HomeAssistant) -> dict[str, Any]:
 
 
 async def icon_findings(ctx: ScanContext) -> list[Finding]:
-    """mdi icons the frontend does not draw, set on entities, areas, floors, labels and scripts, in one
-    finding. An entity a guardrail hides is not named."""
+    """mdi icons the frontend does not draw. An entity's and a script's are each a finding with a fix
+    (cleared or replaced, through the registry or the script editor); areas', floors' and labels' are
+    one finding to change in Home Assistant. An entity a guardrail hides is not named."""
     hass = ctx.hass
     if (names := await async_mdi_names(hass)) is None:
         return []
     ctx.cover(SECTION).checked += 1
-    set_on: list[tuple[str, Any]] = [(f"entity:{entry.entity_id}", entry.icon)
-                                     for entry in ctx.entities.entities.values()
-                                     if entry.icon and entry.entity_id not in ctx.prohibited]
-    set_on += [(f"area:{area.id}", area.icon) for area in ar.async_get(hass).async_list_areas()]
-    set_on += [(f"floor:{floor.floor_id}", floor.icon) for floor in fr.async_get(hass).async_list_floors()]
-    set_on += [(f"label:{label.label_id}", label.icon) for label in lr.async_get(hass).async_list_labels()]
+    findings: list[Finding] = []
+    for entry in ctx.entities.entities.values():
+        if entry.icon and entry.entity_id not in ctx.prohibited and unknown_icon(entry.icon, names) \
+                and not ctx.excluded_entity(entry.entity_id):
+            state = hass.states.get(entry.entity_id)
+            findings.append(Finding(SECTION, ICON_MISSING, "low", "entity", entry.entity_id,
+                                    state.name if state is not None else entry.entity_id,
+                                    evidence={"missing_parts": [{"field": "icon", "value": entry.icon}]},
+                                    fix={"kind": "entity_icon", "tool": "set_entity", "target": entry.entity_id}))
     if "script" in hass.config.components:
         scripts = await hass.async_add_executor_job(_read_scripts, hass)
-        set_on += [(f"script:{key}", config.get("icon")) for key, config in sorted(scripts.items())
-                   if isinstance(config, dict) and f"script.{key}" not in ctx.prohibited]
-    missing = [{"field": field, "value": icon} for field, icon in set_on if unknown_icon(icon, names)]
-    if not missing:
-        return []
-    return [Finding(SECTION, ICON_MISSING, "low", "system", "icons", "Icons", params={"count": len(missing)},
-                    evidence={"missing_parts": missing[:MAX_PARTS]}, manual="open_in_ha")]
+        for key, config in sorted(scripts.items()):
+            if not isinstance(config, dict) or not unknown_icon(config.get("icon"), names) \
+                    or f"script.{key}" in ctx.prohibited or ctx.excluded_entity(f"script.{key}"):
+                continue
+            writable = await writable_by_grant(ctx, "script", key)
+            findings.append(Finding(SECTION, ICON_MISSING, "low", "script", key, str(config.get("alias") or key),
+                                    evidence={"missing_parts": [{"field": "icon", "value": config["icon"]}]},
+                                    fix={"kind": "edit_script", "tool": "edit_script", "target": key} if writable else None,
+                                    manual=None if writable else "yaml_edit"))
+    places: list[tuple[str, Any]] = [(f"area:{area.id}", area.icon) for area in ar.async_get(hass).async_list_areas()]
+    places += [(f"floor:{floor.floor_id}", floor.icon) for floor in fr.async_get(hass).async_list_floors()]
+    places += [(f"label:{label.label_id}", label.icon) for label in lr.async_get(hass).async_list_labels()]
+    missing = [{"field": field, "value": icon} for field, icon in places if unknown_icon(icon, names)]
+    if missing:
+        findings.append(Finding(SECTION, ICON_MISSING, "low", "system", "icons", "Icons", params={"count": len(missing)},
+                                evidence={"missing_parts": missing[:MAX_PARTS]}, manual="open_in_ha"))
+    return findings
 
 
 async def setting_findings(ctx: ScanContext) -> list[Finding]:
