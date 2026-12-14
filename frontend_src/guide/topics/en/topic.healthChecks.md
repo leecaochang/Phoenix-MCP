@@ -63,6 +63,8 @@ In automations and scripts, Phoenix also reports:
 
 Template helpers and template entities in YAML get the same checks for devices, areas, floors, labels, and actions.
 
+Phoenix checks an entity ID written as a template only when the template always gives the same ID, such as `{{ 'light.' ~ 'porch' }}`. It doesn't check a template that depends on a state or a variable.
+
 In templates, Phoenix also reports functions that don't exist, such as `state()` instead of `states()`. In automations that aren't made from a blueprint, Phoenix also reports names that nothing sets, such as `off` without quotes. Phoenix doesn't report a name that you check with `is defined` or give a `default`.
 
 On dashboards, Phoenix reports:

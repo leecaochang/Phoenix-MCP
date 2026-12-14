@@ -17,6 +17,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.condition import async_get_all_descriptions as async_get_all_condition_descriptions
 from homeassistant.helpers.trigger import async_get_all_descriptions as async_get_all_trigger_descriptions
+from jinja2 import TemplateSyntaxError, nodes
+from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from .device_semantics import device_registry_snapshot
 from .helpers import log_fail_open
@@ -76,15 +78,51 @@ def _split_ids(value: Any) -> set[str]:
     return {part.strip().lower() for item in items for part in item.split(",") if part.strip()}
 
 
+# Nodes a template that always renders the same text may hold: fixed strings and their joins.
+_FOLDABLE = (nodes.Const, nodes.Concat, nodes.Add)
+_PARSER = ImmutableSandboxedEnvironment()
+_FOLD_MAX_CHARS = 1000
+
+
+def constant_template(value: Any) -> str | None:
+    """The text a template always renders when it only joins fixed strings (``{{ 'light.' ~ 'lamp' }}``),
+    else None: any name, call, filter or test depends on the run. Parsed, never rendered."""
+    if not is_template(value) or len(value) > _FOLD_MAX_CHARS:
+        return None
+    try:
+        tree = _PARSER.parse(value)
+    except (TemplateSyntaxError, RecursionError):
+        return None
+    parts: list[str] = []
+    for node in tree.body:
+        if not isinstance(node, nodes.Output):
+            return None
+        for child in node.nodes:
+            if isinstance(child, nodes.TemplateData):
+                parts.append(child.data)
+                continue
+            if not isinstance(child, _FOLDABLE) or any(not isinstance(item, _FOLDABLE) for item in child.find_all(nodes.Node)):
+                return None
+            try:
+                folded = child.as_const()
+            except nodes.Impossible:
+                return None
+            if not isinstance(folded, str):
+                return None
+            parts.append(folded)
+    return "".join(parts)
+
+
 def entity_ids_in(value: Any) -> set[str]:
     """The entity IDs an ``entity_id`` value names: one ID, a comma-separated list or a list.
 
     A template names no entity until it runs, so a string holding one is left out whole, before a
-    comma inside it could cut a piece that reads as an ID.
+    comma inside it could cut a piece that reads as an ID; one that only joins fixed strings always
+    renders the same IDs, so it is read as them.
     """
-    if isinstance(value, list):
-        return _split_ids([item for item in value if not is_template(item)])
-    return set() if is_template(value) else _split_ids(value)
+    items = value if isinstance(value, list) else [value]
+    kept = [constant_template(item) if is_template(item) else item for item in items]
+    return _split_ids([item for item in kept if item is not None])
 
 
 def _collect_references(

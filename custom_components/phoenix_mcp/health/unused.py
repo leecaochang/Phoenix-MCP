@@ -60,21 +60,23 @@ def mention_pattern(ident: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![a-z0-9_]){re.escape(ident.lower())}(?![a-z0-9_])")
 
 
-# Keys whose value names an area, floor or label by its id; a template names one as a quoted literal.
-LOCATION_KEYS = frozenset({"area_id", "floor_id", "label_id", "area", "floor", "areas", "floors", "labels"})
+# Keys whose value names an area, floor or label by its id: Core's own (area_id, area, labels) and any other
+# integration's named after them (HAGHS's ignore_labels, exclude_areas, area_ids). A template names one as a
+# quoted literal.
+_LOCATION_KEY = re.compile(r"(?:^|_)(?:area|floor|label)s?(?:_ids?)?(?:$|_)")
 _QUOTED = re.compile(r"""['"]([a-z0-9_]+)['"]""")
 _MAX_DEPTH = 40
 
 
 def location_ids_in(value: Any, depth: int = 0) -> set[str]:
-    """The ids a configuration names as an area, floor or label: under one of LOCATION_KEYS, or quoted in a
+    """The ids a configuration names as an area, floor or label: under a key named after them, or quoted in a
     template. Names, descriptions and comments that only use the word name nothing."""
     found: set[str] = set()
     if depth > _MAX_DEPTH:
         return found
     if isinstance(value, dict):
         for key, item in value.items():
-            if key in LOCATION_KEYS:
+            if isinstance(key, str) and _LOCATION_KEY.search(key):
                 found |= {str(entry).lower() for entry in (item if isinstance(item, list) else [item])
                           if isinstance(entry, str)}
             found |= location_ids_in(item, depth + 1)

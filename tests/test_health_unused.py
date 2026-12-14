@@ -257,3 +257,9 @@ def test_an_area_floor_or_label_is_named_only_as_one(tmp_path):
     wanted = {"laundry", "kitchen", "garage", "upstairs", "seasonal", "cellar", "attic"}
     assert unused_module.location_mentions(str(tmp_path), wanted) == {"kitchen", "garage", "upstairs", "seasonal", "cellar"}
     assert unused_module.location_ids_in({"views": [{"cards": [{"type": "area", "area": "Pantry"}]}]}) == {"pantry"}
+
+
+def test_another_integration_s_key_named_after_labels_names_them():
+    """HAGHS keeps the label it ignores by under ignore_labels: removing that label would end its ignores."""
+    assert unused_module.location_ids_in({"ignore_labels": ["haghs_ignore"], "exclude_areas": "Garage",
+                                          "area_ids": ["den"], "name": "labels"}) == {"haghs_ignore", "garage", "den"}

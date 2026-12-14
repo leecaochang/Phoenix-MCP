@@ -1,4 +1,5 @@
-"""A templated entity_id names no entity, so reference reports leave it out.
+"""A templated entity_id names no entity, so reference reports leave it out; one that only joins fixed
+strings always renders the same IDs, so it names them.
 
 An automation or script whose target is a template is checked: the save warning, the
 `referenced_entities` of validate_automation_or_script and the dangling references of
@@ -23,12 +24,11 @@ from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.tools import discovery
 from tests.runtime_fixtures import EXPOSURE_SHOWN as SHOWN, exposure_body as _body, exposure_data as _data, exposure_key as _key
 
-# A variable, a list of three quoted IDs joined at run time, and one text of three IDs: the last two
-# hold commas that once cut `'light.b'` and `light.b` out as IDs.
+# A variable and a list of three quoted IDs joined at run time: the second holds commas that once cut
+# `'light.b'` out as an ID.
 TEMPLATES = (
     "{{ tracking }}",
     "{{ ['light.a', 'light.b', 'light.c'] | join(',') }}",
-    "{{ 'light.a,light.b,light.c' }}",
 )
 GONE = "light.gone"
 
@@ -49,6 +49,14 @@ _CONFIGS = {"automation": _automation, "script": _script}
 def test_a_template_names_no_entity(template):
     assert entity_ids_in(template) == set()
     assert entity_ids_in([template, " Light.Kitchen "]) == {"light.kitchen"}
+
+
+def test_a_template_of_fixed_strings_names_what_it_always_renders():
+    """Joining fixed strings has one result, which Home Assistant reads as the IDs it spells."""
+    assert entity_ids_in("{{ 'light.' ~ 'gone_lamp' }}") == {"light.gone_lamp"}
+    assert entity_ids_in("{{ 'light.a,light.b' }}") == {"light.a", "light.b"}
+    assert entity_ids_in("{{ 'light.' ~ room }}") == set()
+    assert entity_ids_in("{{ 'light.' + states('input_text.lamp') }}") == set()
 
 
 def test_plain_ids_still_split_at_commas():
