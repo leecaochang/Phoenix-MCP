@@ -266,12 +266,16 @@ def test_every_rule_level_has_admin_endpoints():
 
 
 def _direct_fix_rows() -> set[str]:
-    """The fix kinds HealthView.tsx's DIRECT_FIXES table has a button for."""
+    """The fix kinds HealthView.tsx has a button for: its DIRECT_FIXES table, and CHOOSE_FIXES for the fixes
+    whose replacement the administrator picks there."""
     path = os.path.join(os.path.dirname(__file__), "..", "frontend_src", "views", "HealthView.tsx")
     with open(path, encoding="utf-8") as f:
         source = f.read()
-    table = source[source.index("const DIRECT_FIXES"):]
-    return set(re.findall(r"^  (\w+): \{", table[:table.index("\n};")], re.M))
+    rows: set[str] = set()
+    for name in ("const DIRECT_FIXES", "const CHOOSE_FIXES"):
+        table = source[source.index(name):]
+        rows |= set(re.findall(r"^  (\w+): \{", table[:table.index("\n};")], re.M))
+    return rows
 
 
 def test_every_fix_health_queues_itself_has_a_button():
