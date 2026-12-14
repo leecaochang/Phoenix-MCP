@@ -926,7 +926,11 @@
       "security_fix.floor_remove.body": "{name} 上沒有任何分區，也沒有任何項目參照它。刪除後無法從「變更」復原。",
       "security_fix.floor_remove.title": "刪除空樓層 {name}",
       "security_fix.label_remove.body": "沒有任何項目帶有 {name}，也沒有任何項目參照它。刪除後無法從「變更」復原。",
-      "security_fix.label_remove.title": "刪除未使用的分類 {name}"
+      "security_fix.label_remove.title": "刪除未使用的分類 {name}",
+      "health_repair.alert_prune.body": "這將從警報移除通知動作已不存在的通知對象。Home Assistant 會在重新啟動後套用此變更。",
+      "health_repair.helper_source_prune.body": "這將從輔助項目移除已不存在的來源實體，然後重新載入它的整合。",
+      "health_repair.alert_prune.title": "從 {file} 中的警報 {alert} 移除缺少的通知對象（通知對象：{count}）",
+      "health_repair.helper_source_prune.title": "從 {file} 中的輔助項目 {helper} 移除缺少的來源（來源：{count}）"
     },
     "approvals": {
       "approve": "核准",
@@ -1676,7 +1680,9 @@
       "health_repair.notify_group_prune": "從 {file} 中的通知群組 {group} 移除缺少的成員（成員：{count}）",
       "security_fix.area_remove": "刪除空分區 {name}",
       "security_fix.floor_remove": "刪除空樓層 {name}",
-      "security_fix.label_remove": "刪除未使用的分類 {name}"
+      "security_fix.label_remove": "刪除未使用的分類 {name}",
+      "health_repair.alert_prune": "從 {file} 中的警報 {alert} 移除缺少的通知對象（通知對象：{count}）",
+      "health_repair.helper_source_prune": "從 {file} 中的輔助項目 {helper} 移除缺少的來源（來源：{count}）"
     },
     "inject": {
       "openFailed": "無法開啟護欄視窗。請重新載入頁面後再試一次。",
@@ -3431,7 +3437,9 @@
       "healthRemoveArea": "將一項核准加入佇列，刪除這個空分區。",
       "healthRemoveBlueprint": "將一項核准加入佇列，刪除這個未使用的藍圖。",
       "healthRemoveFloor": "將一項核准加入佇列，刪除這個空樓層。",
-      "healthRemoveLabel": "將一項核准加入佇列，刪除這個未使用的分類。"
+      "healthRemoveLabel": "將一項核准加入佇列，刪除這個未使用的分類。",
+      "healthRemoveMissingNotifiers": "將一項核准加入佇列，從這個警報移除通知動作已不存在的通知對象。",
+      "healthRemoveMissingSources": "將一項核准加入佇列，從這個輔助項目移除已不存在的來源實體。"
     },
     "guide": {
       "title": "指南",
@@ -4729,7 +4737,11 @@
       "removeEntries": "移除項目",
       "removeEntriesExplain": "核心設定會立即重新載入。此修復只會在您核准後執行。",
       "removeBlueprintExplain": "沒有任何自動化或腳本使用它，且 Phoenix 會保留一份可還原的副本。此修復只會在您核准後執行。",
-      "removeEmptyExplain": "其中沒有任何內容，沒有任何項目帶有或參照它，且 Phoenix 會在刪除前再次檢查。此修復只會在您核准後執行。"
+      "removeEmptyExplain": "其中沒有任何內容，沒有任何項目帶有或參照它，且 Phoenix 會在刪除前再次檢查。此修復只會在您核准後執行。",
+      "removeMissingNotifiers": "移除缺少的通知對象",
+      "removeMissingNotifiersExplain": "Home Assistant 會在重新啟動後套用此變更。此修復只會在您核准後執行。",
+      "removeMissingSources": "移除缺少的來源",
+      "removeMissingSourcesExplain": "輔助項目會立即重新載入。此修復只會在您核准後執行。"
     },
     "rules": {
       "levelArea": "分區",

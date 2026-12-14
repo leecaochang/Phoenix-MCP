@@ -978,7 +978,11 @@
       "security_fix.floor_remove.body": "Al piano {name} non c'è alcuna area e nulla vi fa riferimento. L'eliminazione non può essere annullata da Modifiche.",
       "security_fix.floor_remove.title": "Elimina il piano vuoto {name}",
       "security_fix.label_remove.body": "Nulla ha l'etichetta {name} e nulla vi fa riferimento. L'eliminazione non può essere annullata da Modifiche.",
-      "security_fix.label_remove.title": "Elimina l'etichetta inutilizzata {name}"
+      "security_fix.label_remove.title": "Elimina l'etichetta inutilizzata {name}",
+      "health_repair.alert_prune.body": "Questo rimuoverà dall'allerta i destinatari la cui azione di notifica non esiste più. Home Assistant applica la modifica al riavvio.",
+      "health_repair.helper_source_prune.body": "Questo rimuoverà dall'aiutante le entità sorgente che non esistono più, poi ricaricherà la sua integrazione.",
+      "health_repair.alert_prune.title": "Rimuovi destinatari mancanti dall'allerta {alert} in {file} (destinatari: {count})",
+      "health_repair.helper_source_prune.title": "Rimuovi sorgenti mancanti dall'aiutante {helper} in {file} (sorgenti: {count})"
     },
     "approvals": {
       "approve": "Approva",
@@ -2486,7 +2490,9 @@
       "health_repair.notify_group_prune": "Rimuovi i membri mancanti dal gruppo di notifica {group} in {file} (membri: {count})",
       "security_fix.area_remove": "Elimina l'area vuota {name}",
       "security_fix.floor_remove": "Elimina il piano vuoto {name}",
-      "security_fix.label_remove": "Elimina l'etichetta inutilizzata {name}"
+      "security_fix.label_remove": "Elimina l'etichetta inutilizzata {name}",
+      "health_repair.alert_prune": "Rimuovi destinatari mancanti dall'allerta {alert} in {file} (destinatari: {count})",
+      "health_repair.helper_source_prune": "Rimuovi sorgenti mancanti dall'aiutante {helper} in {file} (sorgenti: {count})"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Aggiungi altre autorizzazioni in seguito.",
@@ -3425,7 +3431,9 @@
       "healthRemoveArea": "Metti in coda un'approvazione che elimina quest'area vuota.",
       "healthRemoveBlueprint": "Metti in coda un'approvazione che elimina questo progetto inutilizzato.",
       "healthRemoveFloor": "Metti in coda un'approvazione che elimina questo piano vuoto.",
-      "healthRemoveLabel": "Metti in coda un'approvazione che elimina questa etichetta inutilizzata."
+      "healthRemoveLabel": "Metti in coda un'approvazione che elimina questa etichetta inutilizzata.",
+      "healthRemoveMissingNotifiers": "Metti in coda un'approvazione che rimuove da questa allerta i destinatari la cui azione di notifica non esiste più.",
+      "healthRemoveMissingSources": "Metti in coda un'approvazione che rimuove da questo aiutante le entità sorgente che non esistono più."
     },
     "guide": {
       "title": "Guida",
@@ -4723,7 +4731,11 @@
       "removeEntries": "Rimuovi le voci",
       "removeEntriesExplain": "La configurazione principale si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "removeBlueprintExplain": "Nessuna automazione o script lo usa, e Phoenix conserva una copia che puoi ripristinare. Questa correzione viene eseguita solo dopo la tua approvazione.",
-      "removeEmptyExplain": "Nulla vi si trova, lo porta o vi fa riferimento, e Phoenix lo ricontrolla prima di eliminarlo. Questa correzione viene eseguita solo dopo la tua approvazione."
+      "removeEmptyExplain": "Nulla vi si trova, lo porta o vi fa riferimento, e Phoenix lo ricontrolla prima di eliminarlo. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "removeMissingNotifiers": "Rimuovi destinatari mancanti",
+      "removeMissingNotifiersExplain": "Home Assistant applica la modifica al riavvio. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "removeMissingSources": "Rimuovi sorgenti mancanti",
+      "removeMissingSourcesExplain": "L'aiutante si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione."
     },
     "rules": {
       "levelArea": "Area",

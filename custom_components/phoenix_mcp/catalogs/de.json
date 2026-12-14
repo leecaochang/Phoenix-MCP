@@ -1577,7 +1577,9 @@
       "health_repair.notify_group_prune": "Fehlende Mitglieder aus Benachrichtigungsgruppe {group} in {file} entfernen (Mitglieder: {count})",
       "security_fix.area_remove": "Leeren Bereich {name} löschen",
       "security_fix.floor_remove": "Leere Etage {name} löschen",
-      "security_fix.label_remove": "Ungenutztes Label {name} löschen"
+      "security_fix.label_remove": "Ungenutztes Label {name} löschen",
+      "health_repair.alert_prune": "Fehlende Empfänger aus Alarm {alert} in {file} entfernen (Empfänger: {count})",
+      "health_repair.helper_source_prune": "Fehlende Quellen aus Helfer {helper} in {file} entfernen (Quellen: {count})"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2288,7 +2290,11 @@
       "security_fix.floor_remove.body": "Auf {name} liegt kein Bereich, und nichts verweist darauf. Das Löschen lässt sich nicht aus Änderungen rückgängig machen.",
       "security_fix.floor_remove.title": "Leere Etage {name} löschen",
       "security_fix.label_remove.body": "Nichts hat das Label {name}, und nichts verweist darauf. Das Löschen lässt sich nicht aus Änderungen rückgängig machen.",
-      "security_fix.label_remove.title": "Ungenutztes Label {name} löschen"
+      "security_fix.label_remove.title": "Ungenutztes Label {name} löschen",
+      "health_repair.alert_prune.body": "Dadurch werden die Empfänger, deren Benachrichtigungsaktion es nicht mehr gibt, aus dem Alarm entfernt. Home Assistant übernimmt die Änderung beim nächsten Neustart.",
+      "health_repair.helper_source_prune.body": "Dadurch werden die Quellentitäten, die es nicht mehr gibt, aus dem Helfer entfernt und danach seine Integration neu geladen.",
+      "health_repair.alert_prune.title": "Fehlende Empfänger aus Alarm {alert} in {file} entfernen (Empfänger: {count})",
+      "health_repair.helper_source_prune.title": "Fehlende Quellen aus Helfer {helper} in {file} entfernen (Quellen: {count})"
     },
     "common": {
       "after": "Nachher",
@@ -3425,7 +3431,9 @@
       "healthRemoveArea": "Eine Genehmigung einreihen, die diesen leeren Bereich löscht.",
       "healthRemoveBlueprint": "Eine Genehmigung einreihen, die diesen ungenutzten Blueprint löscht.",
       "healthRemoveFloor": "Eine Genehmigung einreihen, die diese leere Etage löscht.",
-      "healthRemoveLabel": "Eine Genehmigung einreihen, die dieses ungenutzte Label löscht."
+      "healthRemoveLabel": "Eine Genehmigung einreihen, die dieses ungenutzte Label löscht.",
+      "healthRemoveMissingNotifiers": "Eine Genehmigung einreihen, die aus diesem Alarm die Empfänger entfernt, deren Benachrichtigungsaktion es nicht mehr gibt.",
+      "healthRemoveMissingSources": "Eine Genehmigung einreihen, die die Quellentitäten, die es nicht mehr gibt, aus diesem Helfer entfernt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4723,7 +4731,11 @@
       "removeEntries": "Einträge entfernen",
       "removeEntriesExplain": "Die Kernkonfiguration wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "removeBlueprintExplain": "Keine Automation und kein Skript verwendet ihn, und Phoenix behält eine Kopie, die du wiederherstellen kannst. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
-      "removeEmptyExplain": "Nichts ist darin, trägt es oder verweist darauf, und Phoenix prüft das vor dem Löschen noch einmal. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
+      "removeEmptyExplain": "Nichts ist darin, trägt es oder verweist darauf, und Phoenix prüft das vor dem Löschen noch einmal. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "removeMissingNotifiers": "Fehlende Empfänger entfernen",
+      "removeMissingNotifiersExplain": "Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "removeMissingSources": "Fehlende Quellen entfernen",
+      "removeMissingSourcesExplain": "Der Helfer wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
     },
     "rules": {
       "levelArea": "Bereich",

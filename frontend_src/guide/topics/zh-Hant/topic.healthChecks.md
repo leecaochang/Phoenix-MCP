@@ -105,6 +105,12 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 
 刪除實體後，可用 **{{label:health.removeEntries}}** 清理 `customize:`。**{{label:health.removeMissingMembers}}** 也可以修正仍列出已不存在通知動作的通知群組。兩者都編輯 `configuration.yaml`，或 `configuration.yaml` 為這些設定包含的那個檔案。在你核准之前，兩者都不會執行。
 
+如果警報仍列出你已刪除的通知動作，請使用 **{{label:health.removeMissingNotifiers}}**。Home Assistant 會在重新啟動後套用此變更。{{label:agentchat.title}} 會提供重新啟動。
+
+如果警報的所有通知動作都已不存在，或者警報監看的實體已不存在，Phoenix 不會提供此修正。請在 YAML 中編輯該警報，指定新的通知動作或實體。
+
+如果在 YAML 中設定的最小/最大值或群組輔助項目仍列出已刪除的實體，請使用 **{{label:health.removeMissingSources}}**。如果輔助項目讀取的所有實體都已不存在，或者輔助項目只讀取一個實體，Phoenix 不會提供此修正。請在 YAML 中編輯該輔助項目，指定新的實體。
+
 **{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。您核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所引入檔案中的自動化、腳本或場景裡失效的參照。
 
 **{{label:health.removeResource}}** 會移除檔案已不存在的儀表板資源，使儀表板不再嘗試載入它。它只會在您核准後執行。當兩個資源載入同一張卡片時，它會移除其中一個，保留由 Marketplace 或 HACS 安裝的那一個。

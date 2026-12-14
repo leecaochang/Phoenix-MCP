@@ -1193,7 +1193,9 @@
       "health_repair.notify_group_prune": "Quitar miembros que faltan del grupo de notificación {group} en {file} (miembros: {count})",
       "security_fix.area_remove": "Eliminar el área vacía {name}",
       "security_fix.floor_remove": "Eliminar la planta vacía {name}",
-      "security_fix.label_remove": "Eliminar la etiqueta sin usar {name}"
+      "security_fix.label_remove": "Eliminar la etiqueta sin usar {name}",
+      "health_repair.alert_prune": "Quitar destinatarios que faltan de la alerta {alert} en {file} (destinatarios: {count})",
+      "health_repair.helper_source_prune": "Quitar fuentes que faltan del ayudante {helper} en {file} (fuentes: {count})"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2518,7 +2520,11 @@
       "security_fix.floor_remove.body": "No hay ningún área en {name} y nada hace referencia a ella. Eliminarla no se puede deshacer desde Cambios.",
       "security_fix.floor_remove.title": "Eliminar la planta vacía {name}",
       "security_fix.label_remove.body": "Nada lleva {name} y nada hace referencia a ella. Eliminarla no se puede deshacer desde Cambios.",
-      "security_fix.label_remove.title": "Eliminar la etiqueta sin usar {name}"
+      "security_fix.label_remove.title": "Eliminar la etiqueta sin usar {name}",
+      "health_repair.alert_prune.body": "Esto quitará de la alerta los destinatarios cuya acción de notificación ya no existe. Home Assistant aplica el cambio cuando se reinicia.",
+      "health_repair.helper_source_prune.body": "Esto quitará del ayudante las entidades de origen que ya no existen y después recargará su integración.",
+      "health_repair.alert_prune.title": "Quitar destinatarios que faltan de la alerta {alert} en {file} (destinatarios: {count})",
+      "health_repair.helper_source_prune.title": "Quitar fuentes que faltan del ayudante {helper} en {file} (fuentes: {count})"
     },
     "common": {
       "after": "Después",
@@ -3425,7 +3431,9 @@
       "healthRemoveArea": "Pon en cola una aprobación que elimina esta área vacía.",
       "healthRemoveBlueprint": "Pon en cola una aprobación que elimina este plano sin usar.",
       "healthRemoveFloor": "Pon en cola una aprobación que elimina esta planta vacía.",
-      "healthRemoveLabel": "Pon en cola una aprobación que elimina esta etiqueta sin usar."
+      "healthRemoveLabel": "Pon en cola una aprobación que elimina esta etiqueta sin usar.",
+      "healthRemoveMissingNotifiers": "Pon en cola una aprobación que quita de esta alerta los destinatarios cuya acción de notificación ya no existe.",
+      "healthRemoveMissingSources": "Pon en cola una aprobación que quita de este ayudante las entidades de origen que ya no existen."
     },
     "guide": {
       "title": "Guía",
@@ -4723,7 +4731,11 @@
       "removeEntries": "Quitar entradas",
       "removeEntriesExplain": "La configuración principal se recarga de inmediato. Esta corrección solo se ejecuta después de que la apruebes.",
       "removeBlueprintExplain": "Ninguna automatización ni script lo usa, y Phoenix guarda una copia que puedes restaurar. Esta corrección solo se ejecuta después de que la apruebes.",
-      "removeEmptyExplain": "Nada lo contiene, lo lleva ni hace referencia a ello, y Phoenix lo vuelve a comprobar antes de eliminarlo. Esta corrección solo se ejecuta después de que la apruebes."
+      "removeEmptyExplain": "Nada lo contiene, lo lleva ni hace referencia a ello, y Phoenix lo vuelve a comprobar antes de eliminarlo. Esta corrección solo se ejecuta después de que la apruebes.",
+      "removeMissingNotifiers": "Quitar destinatarios que faltan",
+      "removeMissingNotifiersExplain": "Home Assistant aplica esto cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
+      "removeMissingSources": "Quitar fuentes que faltan",
+      "removeMissingSourcesExplain": "El ayudante se recarga enseguida. Esta corrección solo se ejecuta después de que la apruebes."
     },
     "rules": {
       "levelArea": "Área",

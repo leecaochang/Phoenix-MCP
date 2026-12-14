@@ -42,6 +42,7 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
     "health_repair.core_country", "health_repair.core_currency", "health_repair.core_unit_system",
     "integration.reinstall", "health_repair.reinstall_integration",
     "health_repair.customize_prune", "health_repair.notify_group_prune",
+    "health_repair.alert_prune", "health_repair.helper_source_prune",
 })
 
 

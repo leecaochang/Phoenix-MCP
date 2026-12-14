@@ -1130,7 +1130,11 @@
       "security_fix.floor_remove.body": "Kerroksessa {name} ei ole huoneita, eikä mikään viittaa siihen. Poistamista ei voi perua Muutokset-näkymästä.",
       "security_fix.floor_remove.title": "Poista tyhjä kerros {name}",
       "security_fix.label_remove.body": "Millään ei ole tunnistetta {name}, eikä mikään viittaa siihen. Poistamista ei voi perua Muutokset-näkymästä.",
-      "security_fix.label_remove.title": "Poista käyttämätön tunniste {name}"
+      "security_fix.label_remove.title": "Poista käyttämätön tunniste {name}",
+      "health_repair.alert_prune.body": "Tämä poistaa hälytyksestä vastaanottajat, joiden ilmoitustoimintoa ei enää ole. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen.",
+      "health_repair.helper_source_prune.body": "Tämä poistaa apurista lähde-entiteetit, joita ei enää ole, ja lataa sitten sen integraation uudelleen.",
+      "health_repair.alert_prune.title": "Poista puuttuvat vastaanottajat hälytyksestä {alert} tiedostossa {file} (vastaanottajia: {count})",
+      "health_repair.helper_source_prune.title": "Poista puuttuvat lähteet apurista {helper} tiedostossa {file} (lähteitä: {count})"
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -2140,7 +2144,9 @@
       "health_repair.notify_group_prune": "Poista puuttuvat jäsenet ilmoitusryhmästä {group} tiedostossa {file} (jäsenet: {count})",
       "security_fix.area_remove": "Poista tyhjä huone {name}",
       "security_fix.floor_remove": "Poista tyhjä kerros {name}",
-      "security_fix.label_remove": "Poista käyttämätön tunniste {name}"
+      "security_fix.label_remove": "Poista käyttämätön tunniste {name}",
+      "health_repair.alert_prune": "Poista puuttuvat vastaanottajat hälytyksestä {alert} tiedostossa {file} (vastaanottajia: {count})",
+      "health_repair.helper_source_prune": "Poista puuttuvat lähteet apurista {helper} tiedostossa {file} (lähteitä: {count})"
     },
     "inject": {
       "openFailed": "Suojakaideikkunaa ei voitu avata. Lataa sivu uudelleen ja yritä uudelleen.",
@@ -3431,7 +3437,9 @@
       "healthRemoveArea": "Lisää jonoon hyväksyntä, joka poistaa tämän tyhjän huoneen.",
       "healthRemoveBlueprint": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän mallipohjan.",
       "healthRemoveFloor": "Lisää jonoon hyväksyntä, joka poistaa tämän tyhjän kerroksen.",
-      "healthRemoveLabel": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän tunnisteen."
+      "healthRemoveLabel": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän tunnisteen.",
+      "healthRemoveMissingNotifiers": "Lisää jonoon hyväksyntä, joka poistaa tästä hälytyksestä vastaanottajat, joiden ilmoitustoimintoa ei enää ole.",
+      "healthRemoveMissingSources": "Lisää jonoon hyväksyntä, joka poistaa tästä apurista lähde-entiteetit, joita ei enää ole."
     },
     "guide": {
       "title": "Opas",
@@ -4729,7 +4737,11 @@
       "removeEntries": "Poista merkinnät",
       "removeEntriesExplain": "Ydinkonfiguraatio ladataan uudelleen heti. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
       "removeBlueprintExplain": "Mikään automaatio tai skripti ei käytä sitä, ja Phoenix säilyttää kopion, jonka voit palauttaa. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
-      "removeEmptyExplain": "Siinä ei ole mitään, millään ei ole sitä eikä mikään viittaa siihen, ja Phoenix tarkistaa tämän uudelleen ennen poistamista. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen."
+      "removeEmptyExplain": "Siinä ei ole mitään, millään ei ole sitä eikä mikään viittaa siihen, ja Phoenix tarkistaa tämän uudelleen ennen poistamista. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
+      "removeMissingNotifiers": "Poista puuttuvat vastaanottajat",
+      "removeMissingNotifiersExplain": "Home Assistant ottaa tämän käyttöön, kun se käynnistyy uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
+      "removeMissingSources": "Poista puuttuvat lähteet",
+      "removeMissingSourcesExplain": "Apuri ladataan heti uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen."
     },
     "rules": {
       "levelArea": "Huone",

@@ -983,7 +983,9 @@
       "health_repair.notify_group_prune": "{file}의 알림 그룹 {group}에서 없는 구성원 제거 (구성원: {count})",
       "security_fix.area_remove": "빈 영역 {name} 삭제",
       "security_fix.floor_remove": "빈 층 {name} 삭제",
-      "security_fix.label_remove": "사용하지 않는 레이블 {name} 삭제"
+      "security_fix.label_remove": "사용하지 않는 레이블 {name} 삭제",
+      "health_repair.alert_prune": "{file}의 경보 {alert}에서 없는 알림 대상 제거 (알림 대상: {count})",
+      "health_repair.helper_source_prune": "{file}의 도우미 {helper}에서 없는 소스 제거 (소스: {count})"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하세요.",
@@ -2104,7 +2106,11 @@
       "security_fix.floor_remove.body": "{name}에는 영역이 없고 이를 참조하는 것도 없습니다. 삭제하면 변경 내역에서 되돌릴 수 없습니다.",
       "security_fix.floor_remove.title": "빈 층 {name} 삭제",
       "security_fix.label_remove.body": "{name} 레이블이 붙은 것이 없고 이를 참조하는 것도 없습니다. 삭제하면 변경 내역에서 되돌릴 수 없습니다.",
-      "security_fix.label_remove.title": "사용하지 않는 레이블 {name} 삭제"
+      "security_fix.label_remove.title": "사용하지 않는 레이블 {name} 삭제",
+      "health_repair.alert_prune.body": "경보에서 알림 동작이 더 이상 없는 알림 대상을 제거합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다.",
+      "health_repair.helper_source_prune.body": "도우미에서 더 이상 없는 소스 엔티티를 제거한 다음 해당 통합 구성 요소를 다시 로드합니다.",
+      "health_repair.alert_prune.title": "{file}의 경보 {alert}에서 없는 알림 대상 제거 (알림 대상: {count})",
+      "health_repair.helper_source_prune.title": "{file}의 도우미 {helper}에서 없는 소스 제거 (소스: {count})"
     },
     "approvals": {
       "approve": "승인",
@@ -3431,7 +3437,9 @@
       "healthRemoveArea": "이 빈 영역을 삭제하는 승인을 대기열에 추가합니다.",
       "healthRemoveBlueprint": "이 사용하지 않는 블루프린트를 삭제하는 승인을 대기열에 추가합니다.",
       "healthRemoveFloor": "이 빈 층을 삭제하는 승인을 대기열에 추가합니다.",
-      "healthRemoveLabel": "이 사용하지 않는 레이블을 삭제하는 승인을 대기열에 추가합니다."
+      "healthRemoveLabel": "이 사용하지 않는 레이블을 삭제하는 승인을 대기열에 추가합니다.",
+      "healthRemoveMissingNotifiers": "이 경보에서 알림 동작이 더 이상 없는 알림 대상을 제거하는 승인을 대기열에 추가합니다.",
+      "healthRemoveMissingSources": "이 도우미에서 더 이상 없는 소스 엔티티를 제거하는 승인을 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -4729,7 +4737,11 @@
       "removeEntries": "항목 제거",
       "removeEntriesExplain": "코어 구성이 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다.",
       "removeBlueprintExplain": "이를 사용하는 자동화나 스크립트가 없으며, Phoenix가 복원할 수 있는 사본을 보관합니다. 이 수정은 승인한 후에만 실행됩니다.",
-      "removeEmptyExplain": "안에 든 것도, 이것이 붙은 것도, 이를 참조하는 것도 없으며, Phoenix가 삭제하기 전에 다시 확인합니다. 이 수정은 승인한 후에만 실행됩니다."
+      "removeEmptyExplain": "안에 든 것도, 이것이 붙은 것도, 이를 참조하는 것도 없으며, Phoenix가 삭제하기 전에 다시 확인합니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "removeMissingNotifiers": "없는 알림 대상 제거",
+      "removeMissingNotifiersExplain": "Home Assistant가 다시 시작할 때 이 변경을 적용합니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "removeMissingSources": "없는 소스 제거",
+      "removeMissingSourcesExplain": "도우미가 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다."
     },
     "rules": {
       "levelArea": "영역",

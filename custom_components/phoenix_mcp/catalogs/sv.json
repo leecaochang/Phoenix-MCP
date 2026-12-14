@@ -1130,7 +1130,11 @@
       "security_fix.floor_remove.body": "Inga områden finns på {name}, och ingenting hänvisar till den. Raderingen kan inte ångras från Ändringar.",
       "security_fix.floor_remove.title": "Radera den tomma våningen {name}",
       "security_fix.label_remove.body": "Ingenting har etiketten {name}, och ingenting hänvisar till den. Raderingen kan inte ångras från Ändringar.",
-      "security_fix.label_remove.title": "Radera den oanvända etiketten {name}"
+      "security_fix.label_remove.title": "Radera den oanvända etiketten {name}",
+      "health_repair.alert_prune.body": "Detta tar bort mottagarna vars notifieringsåtgärd inte finns längre från larmet. Home Assistant tillämpar ändringen när den startar om.",
+      "health_repair.helper_source_prune.body": "Detta tar bort källentiteterna som inte finns längre från hjälparen och läser sedan in dess integration igen.",
+      "health_repair.alert_prune.title": "Ta bort saknade mottagare från larmet {alert} i {file} (mottagare: {count})",
+      "health_repair.helper_source_prune.title": "Ta bort saknade källor från hjälparen {helper} i {file} (källor: {count})"
     },
     "approvals": {
       "approve": "Godkänn",
@@ -2140,7 +2144,9 @@
       "health_repair.notify_group_prune": "Ta bort saknade medlemmar från notifieringsgruppen {group} i {file} (medlemmar: {count})",
       "security_fix.area_remove": "Radera det tomma området {name}",
       "security_fix.floor_remove": "Radera den tomma våningen {name}",
-      "security_fix.label_remove": "Radera den oanvända etiketten {name}"
+      "security_fix.label_remove": "Radera den oanvända etiketten {name}",
+      "health_repair.alert_prune": "Ta bort saknade mottagare från larmet {alert} i {file} (mottagare: {count})",
+      "health_repair.helper_source_prune": "Ta bort saknade källor från hjälparen {helper} i {file} (källor: {count})"
     },
     "inject": {
       "openFailed": "Fönstret för skyddsräcket kunde inte öppnas. Läs in sidan igen och försök på nytt.",
@@ -3431,7 +3437,9 @@
       "healthRemoveArea": "Köa ett godkännande som raderar det här tomma området.",
       "healthRemoveBlueprint": "Köa ett godkännande som raderar den här oanvända blueprinten.",
       "healthRemoveFloor": "Köa ett godkännande som raderar den här tomma våningen.",
-      "healthRemoveLabel": "Köa ett godkännande som raderar den här oanvända etiketten."
+      "healthRemoveLabel": "Köa ett godkännande som raderar den här oanvända etiketten.",
+      "healthRemoveMissingNotifiers": "Köa ett godkännande som tar bort mottagarna vars notifieringsåtgärd inte finns längre från det här larmet.",
+      "healthRemoveMissingSources": "Köa ett godkännande som tar bort källentiteterna som inte finns längre från den här hjälparen."
     },
     "guide": {
       "title": "Guide",
@@ -4729,7 +4737,11 @@
       "removeEntries": "Ta bort poster",
       "removeEntriesExplain": "Kärnkonfigurationen läses in på nytt direkt. Korrigeringen körs först när du har godkänt den.",
       "removeBlueprintExplain": "Ingen automatisering eller skript använder den, och Phoenix sparar en kopia som du kan återställa. Korrigeringen körs först när du har godkänt den.",
-      "removeEmptyExplain": "Ingenting finns i den, har den eller hänvisar till den, och Phoenix kontrollerar det igen innan den raderas. Korrigeringen körs först när du har godkänt den."
+      "removeEmptyExplain": "Ingenting finns i den, har den eller hänvisar till den, och Phoenix kontrollerar det igen innan den raderas. Korrigeringen körs först när du har godkänt den.",
+      "removeMissingNotifiers": "Ta bort saknade mottagare",
+      "removeMissingNotifiersExplain": "Home Assistant tillämpar detta när den startar om. Den här åtgärden körs först när du har godkänt den.",
+      "removeMissingSources": "Ta bort saknade källor",
+      "removeMissingSourcesExplain": "Hjälparen läses in igen direkt. Den här åtgärden körs först när du har godkänt den."
     },
     "rules": {
       "levelArea": "Område",

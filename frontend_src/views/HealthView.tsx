@@ -2755,6 +2755,8 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_recorder_keep_days: { label: "health.shortenHistory", help: "help.healthShortenHistory", explain: "health.shortenHistoryExplain" },
   security_group_prune: { label: "health.removeMissingMembers", help: "help.healthRemoveMissingMembers", explain: "health.removeMissingMembersExplain", icon: "delete" },
   security_notify_group_prune: { label: "health.removeMissingMembers", help: "help.healthRemoveMissingNotifyMembers", explain: "health.removeMissingMembersExplain", icon: "delete" },
+  security_alert_prune: { label: "health.removeMissingNotifiers", help: "help.healthRemoveMissingNotifiers", explain: "health.removeMissingNotifiersExplain", icon: "delete" },
+  security_helper_source_prune: { label: "health.removeMissingSources", help: "help.healthRemoveMissingSources", explain: "health.removeMissingSourcesExplain", icon: "delete" },
   security_customize_prune: { label: "health.removeEntries", help: "help.healthRemoveEntries", explain: "health.removeEntriesExplain", icon: "delete" },
   security_trusted_networks_remove: { label: "health.removeTrustedNetworks", help: "help.healthRemoveTrustedNetworks", explain: "health.removeTrustedNetworksExplain", icon: "delete" },
   security_secret_move: { label: "health.moveToSecrets", help: "help.healthMoveToSecrets", explain: "health.moveToSecretsExplain" },

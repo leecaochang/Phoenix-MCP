@@ -1130,7 +1130,11 @@
       "security_fix.floor_remove.body": "Ingen områder er på {name}, og ingenting viser til den. Slettingen kan ikke angres fra Endringer.",
       "security_fix.floor_remove.title": "Slett den tomme etasjen {name}",
       "security_fix.label_remove.body": "Ingenting er merket med {name}, og ingenting viser til den. Slettingen kan ikke angres fra Endringer.",
-      "security_fix.label_remove.title": "Slett den ubrukte etiketten {name}"
+      "security_fix.label_remove.title": "Slett den ubrukte etiketten {name}",
+      "health_repair.alert_prune.body": "Dette fjerner mottakerne som har en varslingshandling som ikke finnes lenger, fra alarmvarselet. Home Assistant tar i bruk endringen når den starter på nytt.",
+      "health_repair.helper_source_prune.body": "Dette fjerner kildeentitetene som ikke finnes lenger, fra hjelperen, og laster deretter inn integrasjonen dens på nytt.",
+      "health_repair.alert_prune.title": "Fjern manglende mottakere fra alarmvarselet {alert} i {file} (mottakere: {count})",
+      "health_repair.helper_source_prune.title": "Fjern manglende kilder fra hjelperen {helper} i {file} (kilder: {count})"
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -2140,7 +2144,9 @@
       "health_repair.notify_group_prune": "Fjern manglende medlemmer fra varslingsgruppen {group} i {file} (medlemmer: {count})",
       "security_fix.area_remove": "Slett det tomme området {name}",
       "security_fix.floor_remove": "Slett den tomme etasjen {name}",
-      "security_fix.label_remove": "Slett den ubrukte etiketten {name}"
+      "security_fix.label_remove": "Slett den ubrukte etiketten {name}",
+      "health_repair.alert_prune": "Fjern manglende mottakere fra alarmvarselet {alert} i {file} (mottakere: {count})",
+      "health_repair.helper_source_prune": "Fjern manglende kilder fra hjelperen {helper} i {file} (kilder: {count})"
     },
     "inject": {
       "openFailed": "Kunne ikke åpne rekkverksvinduet. Last inn siden på nytt og prøv igjen.",
@@ -3431,7 +3437,9 @@
       "healthRemoveArea": "Legg i kø en godkjenning som sletter dette tomme området.",
       "healthRemoveBlueprint": "Legg i kø en godkjenning som sletter denne ubrukte blåkopien.",
       "healthRemoveFloor": "Legg i kø en godkjenning som sletter denne tomme etasjen.",
-      "healthRemoveLabel": "Legg i kø en godkjenning som sletter denne ubrukte etiketten."
+      "healthRemoveLabel": "Legg i kø en godkjenning som sletter denne ubrukte etiketten.",
+      "healthRemoveMissingNotifiers": "Legg i kø en godkjenning som fjerner mottakerne fra dette alarmvarselet når varslingshandlingen deres ikke finnes lenger.",
+      "healthRemoveMissingSources": "Legg i kø en godkjenning som fjerner kildeentitetene som ikke finnes lenger, fra denne hjelperen."
     },
     "guide": {
       "title": "Veiledning",
@@ -4729,7 +4737,11 @@
       "removeEntries": "Fjern oppføringer",
       "removeEntriesExplain": "Kjernekonfigurasjonen lastes inn på nytt med en gang. Denne rettingen kjøres først etter at du har godkjent den.",
       "removeBlueprintExplain": "Ingen automasjon eller skript bruker den, og Phoenix tar vare på en kopi du kan gjenopprette. Denne rettingen kjøres først etter at du har godkjent den.",
-      "removeEmptyExplain": "Ingenting er i den, er merket med den eller viser til den, og Phoenix sjekker det igjen før den slettes. Denne rettingen kjøres først etter at du har godkjent den."
+      "removeEmptyExplain": "Ingenting er i den, er merket med den eller viser til den, og Phoenix sjekker det igjen før den slettes. Denne rettingen kjøres først etter at du har godkjent den.",
+      "removeMissingNotifiers": "Fjern manglende mottakere",
+      "removeMissingNotifiersExplain": "Home Assistant tar i bruk endringen når den starter på nytt. Denne rettingen kjører først når du har godkjent den.",
+      "removeMissingSources": "Fjern manglende kilder",
+      "removeMissingSourcesExplain": "Hjelperen lastes inn på nytt med en gang. Denne rettingen kjører først når du har godkjent den."
     },
     "rules": {
       "levelArea": "Område",

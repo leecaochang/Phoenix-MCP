@@ -1130,7 +1130,11 @@
       "security_fix.floor_remove.body": "Intet område er på {name}, og intet henviser til den. Sletningen kan ikke fortrydes fra Ændringer.",
       "security_fix.floor_remove.title": "Slet den tomme etage {name}",
       "security_fix.label_remove.body": "Intet er mærket med {name}, og intet henviser til den. Sletningen kan ikke fortrydes fra Ændringer.",
-      "security_fix.label_remove.title": "Slet den ubrugte label {name}"
+      "security_fix.label_remove.title": "Slet den ubrugte label {name}",
+      "health_repair.alert_prune.body": "Dette fjerner de modtagere, hvis notifikationshandling ikke findes længere, fra alarmen. Home Assistant bruger ændringen, når den genstarter.",
+      "health_repair.helper_source_prune.body": "Dette fjerner de kildeentiteter, der ikke findes længere, fra hjælperen og genindlæser derefter dens integration.",
+      "health_repair.alert_prune.title": "Fjern manglende modtagere fra alarmen {alert} i {file} (modtagere: {count})",
+      "health_repair.helper_source_prune.title": "Fjern manglende kilder fra hjælperen {helper} i {file} (kilder: {count})"
     },
     "approvals": {
       "approve": "Godkend",
@@ -2140,7 +2144,9 @@
       "health_repair.notify_group_prune": "Fjern manglende medlemmer fra notifikationsgruppen {group} i {file} (medlemmer: {count})",
       "security_fix.area_remove": "Slet det tomme område {name}",
       "security_fix.floor_remove": "Slet den tomme etage {name}",
-      "security_fix.label_remove": "Slet den ubrugte label {name}"
+      "security_fix.label_remove": "Slet den ubrugte label {name}",
+      "health_repair.alert_prune": "Fjern manglende modtagere fra alarmen {alert} i {file} (modtagere: {count})",
+      "health_repair.helper_source_prune": "Fjern manglende kilder fra hjælperen {helper} i {file} (kilder: {count})"
     },
     "inject": {
       "openFailed": "Rækværksvinduet kunne ikke åbnes. Genindlæs siden, og prøv igen.",
@@ -3431,7 +3437,9 @@
       "healthRemoveArea": "Sæt en godkendelse i kø, der sletter dette tomme område.",
       "healthRemoveBlueprint": "Sæt en godkendelse i kø, der sletter denne ubrugte blueprint.",
       "healthRemoveFloor": "Sæt en godkendelse i kø, der sletter denne tomme etage.",
-      "healthRemoveLabel": "Sæt en godkendelse i kø, der sletter denne ubrugte label."
+      "healthRemoveLabel": "Sæt en godkendelse i kø, der sletter denne ubrugte label.",
+      "healthRemoveMissingNotifiers": "Sæt en godkendelse i kø, der fjerner de modtagere fra denne alarm, hvis notifikationshandling ikke findes længere.",
+      "healthRemoveMissingSources": "Sæt en godkendelse i kø, der fjerner de kildeentiteter, der ikke findes længere, fra denne hjælper."
     },
     "guide": {
       "title": "Guide",
@@ -4729,7 +4737,11 @@
       "removeEntries": "Fjern poster",
       "removeEntriesExplain": "Kernekonfigurationen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den.",
       "removeBlueprintExplain": "Ingen automatisering eller script bruger den, og Phoenix gemmer en kopi, du kan gendanne. Denne rettelse kører først, når du har godkendt den.",
-      "removeEmptyExplain": "Intet er i den, er mærket med den eller henviser til den, og Phoenix tjekker det igen, før den slettes. Denne rettelse kører først, når du har godkendt den."
+      "removeEmptyExplain": "Intet er i den, er mærket med den eller henviser til den, og Phoenix tjekker det igen, før den slettes. Denne rettelse kører først, når du har godkendt den.",
+      "removeMissingNotifiers": "Fjern manglende modtagere",
+      "removeMissingNotifiersExplain": "Home Assistant bruger ændringen, når den genstarter. Denne rettelse kører først, når du har godkendt den.",
+      "removeMissingSources": "Fjern manglende kilder",
+      "removeMissingSourcesExplain": "Hjælperen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den."
     },
     "rules": {
       "levelArea": "Område",

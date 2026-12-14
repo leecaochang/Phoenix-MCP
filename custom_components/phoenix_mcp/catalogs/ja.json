@@ -1767,7 +1767,9 @@
       "health_repair.notify_group_prune": "{file} の通知グループ {group} から存在しないメンバーを削除（メンバー: {count}）",
       "security_fix.area_remove": "空のエリア {name} を削除する",
       "security_fix.floor_remove": "空のフロア {name} を削除する",
-      "security_fix.label_remove": "未使用のラベル {name} を削除する"
+      "security_fix.label_remove": "未使用のラベル {name} を削除する",
+      "health_repair.alert_prune": "{file} のアラート {alert} から存在しない通知先を削除（通知先: {count}）",
+      "health_repair.helper_source_prune": "{file} のヘルパー {helper} から存在しないソースを削除（ソース: {count}）"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2627,7 +2629,11 @@
       "security_fix.floor_remove.body": "{name} にはエリアがなく、何からも参照されていません。削除すると「変更履歴」から元に戻すことはできません。",
       "security_fix.floor_remove.title": "空のフロア {name} を削除する",
       "security_fix.label_remove.body": "{name} が付いているものはなく、何からも参照されていません。削除すると「変更履歴」から元に戻すことはできません。",
-      "security_fix.label_remove.title": "未使用のラベル {name} を削除する"
+      "security_fix.label_remove.title": "未使用のラベル {name} を削除する",
+      "health_repair.alert_prune.body": "アラートから、通知アクションが存在しなくなった通知先を削除します。Home Assistant は再起動時にこの変更を適用します。",
+      "health_repair.helper_source_prune.body": "ヘルパーから存在しなくなったソースエンティティを削除し、その後その統合を再読み込みします。",
+      "health_repair.alert_prune.title": "{file} のアラート {alert} から存在しない通知先を削除（通知先: {count}）",
+      "health_repair.helper_source_prune.title": "{file} のヘルパー {helper} から存在しないソースを削除（ソース: {count}）"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3425,7 +3431,9 @@
       "healthRemoveArea": "この空のエリアを削除する承認をキューに追加します。",
       "healthRemoveBlueprint": "この未使用のブループリントを削除する承認をキューに追加します。",
       "healthRemoveFloor": "この空のフロアを削除する承認をキューに追加します。",
-      "healthRemoveLabel": "この未使用のラベルを削除する承認をキューに追加します。"
+      "healthRemoveLabel": "この未使用のラベルを削除する承認をキューに追加します。",
+      "healthRemoveMissingNotifiers": "このアラートから、通知アクションが存在しなくなった通知先を削除する承認をキューに追加します。",
+      "healthRemoveMissingSources": "このヘルパーから、存在しなくなったソースエンティティを削除する承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -4723,7 +4731,11 @@
       "removeEntries": "項目を削除",
       "removeEntriesExplain": "コア設定はすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
       "removeBlueprintExplain": "どのオートメーションやスクリプトでも使われておらず、Phoenix は復元できるコピーを保持します。この修正は、あなたが承認した後にだけ実行されます。",
-      "removeEmptyExplain": "中に何もなく、何にも付いておらず、何からも参照されていません。Phoenix は削除する前にもう一度確認します。この修正は、あなたが承認した後にだけ実行されます。"
+      "removeEmptyExplain": "中に何もなく、何にも付いておらず、何からも参照されていません。Phoenix は削除する前にもう一度確認します。この修正は、あなたが承認した後にだけ実行されます。",
+      "removeMissingNotifiers": "存在しない通知先を削除",
+      "removeMissingNotifiersExplain": "Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
+      "removeMissingSources": "存在しないソースを削除",
+      "removeMissingSourcesExplain": "ヘルパーはすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。"
     },
     "rules": {
       "levelArea": "エリア",

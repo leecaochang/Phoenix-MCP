@@ -861,7 +861,9 @@
       "health_repair.notify_group_prune": "Usuń brakujących członków z grupy powiadomień {group} w {file} (członkowie: {count})",
       "security_fix.area_remove": "Usuń pusty obszar {name}",
       "security_fix.floor_remove": "Usuń puste piętro {name}",
-      "security_fix.label_remove": "Usuń nieużywaną etykietę {name}"
+      "security_fix.label_remove": "Usuń nieużywaną etykietę {name}",
+      "health_repair.alert_prune": "Usuń brakujących odbiorców z alertu {alert} w {file} (odbiorcy: {count})",
+      "health_repair.helper_source_prune": "Usuń brakujące źródła z pomocnika {helper} w {file} (źródła: {count})"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2762,7 +2764,11 @@
       "security_fix.floor_remove.body": "Na {name} nie ma żadnego obszaru i nic się do niego nie odwołuje. Usunięcia nie można cofnąć w Zmianach.",
       "security_fix.floor_remove.title": "Usuń puste piętro {name}",
       "security_fix.label_remove.body": "Nic nie ma etykiety {name} i nic się do niej nie odwołuje. Usunięcia nie można cofnąć w Zmianach.",
-      "security_fix.label_remove.title": "Usuń nieużywaną etykietę {name}"
+      "security_fix.label_remove.title": "Usuń nieużywaną etykietę {name}",
+      "health_repair.alert_prune.body": "Spowoduje to usunięcie z alertu odbiorców, których akcja powiadomień już nie istnieje. Home Assistant zastosuje zmianę po ponownym uruchomieniu.",
+      "health_repair.helper_source_prune.body": "Spowoduje to usunięcie z pomocnika encji źródłowych, których już nie ma, a następnie przeładowanie jego integracji.",
+      "health_repair.alert_prune.title": "Usuń brakujących odbiorców z alertu {alert} w {file} (odbiorcy: {count})",
+      "health_repair.helper_source_prune.title": "Usuń brakujące źródła z pomocnika {helper} w {file} (źródła: {count})"
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3576,7 +3582,9 @@
       "healthRemoveArea": "Dodaj do kolejki zatwierdzenie, które usuwa ten pusty obszar.",
       "healthRemoveBlueprint": "Dodaj do kolejki zatwierdzenie, które usuwa ten nieużywany schemat.",
       "healthRemoveFloor": "Dodaj do kolejki zatwierdzenie, które usuwa to puste piętro.",
-      "healthRemoveLabel": "Dodaj do kolejki zatwierdzenie, które usuwa tę nieużywaną etykietę."
+      "healthRemoveLabel": "Dodaj do kolejki zatwierdzenie, które usuwa tę nieużywaną etykietę.",
+      "healthRemoveMissingNotifiers": "Dodaj do kolejki zatwierdzenie, które usuwa z tego alertu odbiorców, których akcja powiadomień już nie istnieje.",
+      "healthRemoveMissingSources": "Dodaj do kolejki zatwierdzenie, które usuwa z tego pomocnika encje źródłowe, których już nie ma."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4924,7 +4932,11 @@
       "removeEntries": "Usuń wpisy",
       "removeEntriesExplain": "Konfiguracja podstawowa zostanie od razu przeładowana. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
       "removeBlueprintExplain": "Żadna automatyzacja ani skrypt go nie używa, a Phoenix zachowuje kopię, którą możesz przywrócić. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
-      "removeEmptyExplain": "Nic się w tym nie znajduje, nic tego nie nosi ani się do tego nie odwołuje, a Phoenix sprawdza to ponownie przed usunięciem. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu."
+      "removeEmptyExplain": "Nic się w tym nie znajduje, nic tego nie nosi ani się do tego nie odwołuje, a Phoenix sprawdza to ponownie przed usunięciem. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "removeMissingNotifiers": "Usuń brakujących odbiorców",
+      "removeMissingNotifiersExplain": "Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
+      "removeMissingSources": "Usuń brakujące źródła",
+      "removeMissingSourcesExplain": "Pomocnik zostanie od razu przeładowany. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu."
     },
     "rules": {
       "levelArea": "Obszar",

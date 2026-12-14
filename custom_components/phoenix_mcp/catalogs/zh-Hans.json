@@ -1027,7 +1027,9 @@
       "health_repair.notify_group_prune": "从 {file} 中的通知群组 {group} 移除缺失的成员（成员：{count}）",
       "security_fix.area_remove": "删除空区域 {name}",
       "security_fix.floor_remove": "删除空楼层 {name}",
-      "security_fix.label_remove": "删除未使用的标签 {name}"
+      "security_fix.label_remove": "删除未使用的标签 {name}",
+      "health_repair.alert_prune": "从 {file} 中的警报 {alert} 移除缺失的通知对象（通知对象：{count}）",
+      "health_repair.helper_source_prune": "从 {file} 中的辅助元素 {helper} 移除缺失的来源（来源：{count}）"
     },
     "approvals": {
       "approve": "批准",
@@ -2627,7 +2629,11 @@
       "security_fix.floor_remove.body": "{name} 上没有任何区域，也没有任何东西引用它。删除后无法从“变更”撤销。",
       "security_fix.floor_remove.title": "删除空楼层 {name}",
       "security_fix.label_remove.body": "没有任何东西带有 {name}，也没有任何东西引用它。删除后无法从“变更”撤销。",
-      "security_fix.label_remove.title": "删除未使用的标签 {name}"
+      "security_fix.label_remove.title": "删除未使用的标签 {name}",
+      "health_repair.alert_prune.body": "这将从警报中移除通知动作已不存在的通知对象。Home Assistant 会在重启后应用此更改。",
+      "health_repair.helper_source_prune.body": "这将从辅助元素中移除已不存在的来源实体，然后重新加载它的集成。",
+      "health_repair.alert_prune.title": "从 {file} 中的警报 {alert} 移除缺失的通知对象（通知对象：{count}）",
+      "health_repair.helper_source_prune.title": "从 {file} 中的辅助元素 {helper} 移除缺失的来源（来源：{count}）"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3425,7 +3431,9 @@
       "healthRemoveArea": "将一项审批加入队列，删除这个空区域。",
       "healthRemoveBlueprint": "将一项审批加入队列，删除这个未使用的蓝图。",
       "healthRemoveFloor": "将一项审批加入队列，删除这个空楼层。",
-      "healthRemoveLabel": "将一项审批加入队列，删除这个未使用的标签。"
+      "healthRemoveLabel": "将一项审批加入队列，删除这个未使用的标签。",
+      "healthRemoveMissingNotifiers": "将一项审批加入队列，从这个警报中移除通知动作已不存在的通知对象。",
+      "healthRemoveMissingSources": "将一项审批加入队列，从这个辅助元素中移除已不存在的来源实体。"
     },
     "guide": {
       "title": "指南",
@@ -4723,7 +4731,11 @@
       "removeEntries": "移除条目",
       "removeEntriesExplain": "核心配置会立即重新加载。此修复只会在您批准后运行。",
       "removeBlueprintExplain": "没有任何自动化或脚本使用它，且 Phoenix 会保留一份可还原的副本。此修复只会在您批准后运行。",
-      "removeEmptyExplain": "其中没有任何内容，没有任何东西带有或引用它，且 Phoenix 会在删除前再次检查。此修复只会在您批准后运行。"
+      "removeEmptyExplain": "其中没有任何内容，没有任何东西带有或引用它，且 Phoenix 会在删除前再次检查。此修复只会在您批准后运行。",
+      "removeMissingNotifiers": "移除缺失的通知对象",
+      "removeMissingNotifiersExplain": "Home Assistant 会在重启后应用此更改。此修复只会在你批准后运行。",
+      "removeMissingSources": "移除缺失的来源",
+      "removeMissingSourcesExplain": "辅助元素会立即重新加载。此修复只会在你批准后运行。"
     },
     "rules": {
       "levelArea": "区域",

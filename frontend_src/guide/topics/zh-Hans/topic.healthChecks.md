@@ -103,6 +103,12 @@ Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡
 
 删除实体后，可用 **{{label:health.removeEntries}}** 清理 `customize:`。**{{label:health.removeMissingMembers}}** 也可以修复仍列出已不存在通知动作的通知组。两者都编辑 `configuration.yaml`，或 `configuration.yaml` 为这些设置包含的那个文件。在你批准之前，两者都不会运行。
 
+如果警报仍列出你已删除的通知动作，请使用 **{{label:health.removeMissingNotifiers}}**。Home Assistant 会在重启后应用此更改。{{label:agentchat.title}} 会提供重启。
+
+如果警报的所有通知动作都已不存在，或者警报监视的实体已不存在，Phoenix 不会提供此修复。请在 YAML 中编辑该警报，指定新的通知动作或实体。
+
+如果在 YAML 中设置的最小/最大值或群组辅助元素仍列出已删除的实体，请使用 **{{label:health.removeMissingSources}}**。如果辅助元素读取的所有实体都已不存在，或者辅助元素只读取一个实体，Phoenix 不会提供此修复。请在 YAML 中编辑该辅助元素，指定新的实体。
+
 **{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。您批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
 
 **{{label:health.removeResource}}** 会移除文件已不存在的仪表盘资源，使仪表盘不再尝试加载它。它只会在您批准后运行。当两个资源加载同一个卡片时，它会移除其中一个，保留由 Marketplace 或 HACS 安装的那一个。

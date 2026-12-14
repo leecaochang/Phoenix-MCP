@@ -1877,7 +1877,9 @@
       "health_repair.notify_group_prune": "Retirer les membres manquants du groupe de notification {group} dans {file} (membres : {count})",
       "security_fix.area_remove": "Supprimer la pièce vide {name}",
       "security_fix.floor_remove": "Supprimer l'étage vide {name}",
-      "security_fix.label_remove": "Supprimer l'étiquette inutilisée {name}"
+      "security_fix.label_remove": "Supprimer l'étiquette inutilisée {name}",
+      "health_repair.alert_prune": "Retirer les destinataires manquants de l'alerte {alert} dans {file} (destinataires : {count})",
+      "health_repair.helper_source_prune": "Retirer les sources manquantes de l'entrée {helper} dans {file} (sources : {count})"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2627,7 +2629,11 @@
       "security_fix.floor_remove.body": "Aucune pièce ne se trouve à l'étage {name}, et rien n'y fait référence. La suppression ne peut pas être annulée depuis Modifications.",
       "security_fix.floor_remove.title": "Supprimer l'étage vide {name}",
       "security_fix.label_remove.body": "Rien ne porte {name}, et rien n'y fait référence. La suppression ne peut pas être annulée depuis Modifications.",
-      "security_fix.label_remove.title": "Supprimer l'étiquette inutilisée {name}"
+      "security_fix.label_remove.title": "Supprimer l'étiquette inutilisée {name}",
+      "health_repair.alert_prune.body": "Cela retirera de l'alerte les destinataires dont l'action de notification n'existe plus. Home Assistant applique le changement à son redémarrage.",
+      "health_repair.helper_source_prune.body": "Cela retirera de l'entrée les entités sources qui n'existent plus, puis rechargera son intégration.",
+      "health_repair.alert_prune.title": "Retirer les destinataires manquants de l'alerte {alert} dans {file} (destinataires : {count})",
+      "health_repair.helper_source_prune.title": "Retirer les sources manquantes de l'entrée {helper} dans {file} (sources : {count})"
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n'est exécutée et la qualité de routage d'un modèle n'est pas testée.",
@@ -3425,7 +3431,9 @@
       "healthRemoveArea": "Mettez en file une approbation qui supprime cette pièce vide.",
       "healthRemoveBlueprint": "Mettez en file une approbation qui supprime ce blueprint inutilisé.",
       "healthRemoveFloor": "Mettez en file une approbation qui supprime cet étage vide.",
-      "healthRemoveLabel": "Mettez en file une approbation qui supprime cette étiquette inutilisée."
+      "healthRemoveLabel": "Mettez en file une approbation qui supprime cette étiquette inutilisée.",
+      "healthRemoveMissingNotifiers": "Mettez en file une approbation qui retire de cette alerte les destinataires dont l'action de notification n'existe plus.",
+      "healthRemoveMissingSources": "Mettez en file une approbation qui retire de cette entrée les entités sources qui n'existent plus."
     },
     "guide": {
       "title": "Guide",
@@ -4723,7 +4731,11 @@
       "removeEntries": "Retirer les éléments",
       "removeEntriesExplain": "La configuration principale se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation.",
       "removeBlueprintExplain": "Aucune automatisation ni aucun script ne l'utilise, et Phoenix garde une copie que vous pouvez restaurer. Ce correctif ne s'exécute qu'après votre approbation.",
-      "removeEmptyExplain": "Rien ne s'y trouve, ne le porte ni n'y fait référence, et Phoenix le vérifie à nouveau avant la suppression. Ce correctif ne s'exécute qu'après votre approbation."
+      "removeEmptyExplain": "Rien ne s'y trouve, ne le porte ni n'y fait référence, et Phoenix le vérifie à nouveau avant la suppression. Ce correctif ne s'exécute qu'après votre approbation.",
+      "removeMissingNotifiers": "Retirer les destinataires manquants",
+      "removeMissingNotifiersExplain": "Home Assistant applique ce changement à son redémarrage. Ce correctif ne s'exécute qu'après votre approbation.",
+      "removeMissingSources": "Retirer les sources manquantes",
+      "removeMissingSourcesExplain": "L'entrée se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation."
     },
     "rules": {
       "levelArea": "Pièce",

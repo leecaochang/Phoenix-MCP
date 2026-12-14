@@ -105,6 +105,12 @@ For an entity whose icon doesn't exist, select **{{label:health.clearIcon}}**. C
 
 Use **{{label:health.removeEntries}}** to clean up `customize:` after you delete entities. **{{label:health.removeMissingMembers}}** also fixes a notify group that still lists a notify action that no longer exists. Both edit `configuration.yaml`, or the file that `configuration.yaml` includes for these settings. Neither runs until you approve.
 
+Use **{{label:health.removeMissingNotifiers}}** when an alert still lists notify actions that you deleted. Home Assistant applies the change after a restart. {{label:agentchat.title}} offers the restart.
+
+If every notify action of the alert is gone, or the entity it watches is gone, Phoenix doesn't offer this fix. Edit the alert in YAML to name a new notify action or entity.
+
+Use **{{label:health.removeMissingSources}}** when a min/max or group helper set up in YAML still lists deleted entities. If every entity the helper reads is gone, or the helper reads only one entity, Phoenix doesn't offer this fix. Edit the helper in YAML to name a new entity.
+
 **{{label:health.removeResource}}** removes a dashboard resource whose file is gone, so dashboards stop trying to load it. It runs only after you approve. When two resources load the same card, it removes one and keeps the one the Marketplace or HACS installed.
 
 ## {{label:health.sectionControl}} {#control-paths}
