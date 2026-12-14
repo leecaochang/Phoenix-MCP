@@ -3598,9 +3598,8 @@ section.phx-guide:focus-visible,
 /* Finding Details fills its window: the toolbar, then the finding, whose text and evidence columns each scroll on their own. */
 .phx-health-details { display: flex; flex-direction: column; height: 100%; min-height: 0; container-type: inline-size; }
 .phx-health-details > .phx-window-toolbar { flex: none; }
-/* A fix's replacement picker: its label beside a list wide enough for whole entity IDs. */
+/* A fix's replacement picker: its label beside the list, which keeps every dropdown's one width. */
 .phx-health-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-.phx-health-pick select.input { flex: 1 1 16em; width: auto; min-width: 0; max-width: 100%; }
 /* The finding's severity and category, with Previous and Next Record at the window's top right. */
 .phx-detail-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; flex-wrap: wrap;
   padding-top: 8px; margin-bottom: 8px; }
