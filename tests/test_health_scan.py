@@ -1205,3 +1205,28 @@ async def test_a_large_database_names_how_long_the_recorder_keeps_history(record
     ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
     (finding,) = [f for f in await sections.system(ctx) if f.problem == "database_large"]
     assert finding.evidence == {"history_days": 365} and finding.manual == "yaml_edit"
+
+
+@pytest.mark.parametrize("signed_in", [False, True])
+async def test_a_home_assistant_cloud_mirror_is_offline_only_while_cloud_is_signed_in(hass, health, admin, signed_in):
+    """Signed out of Home Assistant Cloud, a service device its maker names (another integration's mirror of the
+    account) is unavailable by design. Signed in, its going unavailable is a real outage. Another service is
+    judged as before either way."""
+    long_ago = utcnow() - timedelta(days=2)
+    entry = MockConfigEntry(domain="homie", title="Homie", state=ConfigEntryState.LOADED)
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    link = registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("homie", "cloud")},
+                                        name="Home Assistant Link", manufacturer="Nabu Casa Inc.",
+                                        entry_type=dr.DeviceEntryType.SERVICE)
+    _entity(hass, entry, link, "switch", "cloud_remote", "unavailable", since=long_ago)
+    weather = registry.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("homie", "weather")},
+                                           name="Weather Service", manufacturer="Weather Co.",
+                                           entry_type=dr.DeviceEntryType.SERVICE)
+    _entity(hass, entry, weather, "sensor", "forecast", "unavailable", since=long_ago)
+    hass.config.components.add("cloud")
+    with patch("homeassistant.components.cloud.async_is_logged_in", return_value=signed_in):
+        found = _by_problem(await _scan(hass, health, admin))
+    offline = {item["name"] for item in found.get("device_offline", [])}
+    offline |= {name for item in found.get("integration_devices_offline", []) for name in item["affects"]}
+    assert offline == ({"Home Assistant Link", "Weather Service"} if signed_in else {"Weather Service"})

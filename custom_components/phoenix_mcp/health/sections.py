@@ -79,6 +79,8 @@ _EXPECTED_OFFLINE_DOMAINS = frozenset({
 })
 # Integrations whose entities follow a phone or person, not a device on the network.
 _EXPECTED_OFFLINE_PLATFORMS = frozenset({"mobile_app", "ping"})
+# The maker Home Assistant Cloud's service devices name, its own or another integration's mirror of it.
+_CLOUD_MAKER = "Nabu Casa"
 _FAILED_ENTRY_STATES = {
     ConfigEntryState.SETUP_ERROR: "setup_error",
     ConfigEntryState.SETUP_RETRY: "setup_retry",
@@ -342,6 +344,26 @@ def _slow_starts(ctx: ScanContext) -> list[Finding]:
     return findings
 
 
+def _cloud_signed_out(hass: HomeAssistant) -> bool:
+    """Whether Home Assistant Cloud is not signed in, so nothing that mirrors it can be available."""
+    if "cloud" not in hass.config.components:
+        return True
+    try:
+        # Local: optional component, imported only when it is loaded.
+        from homeassistant.components import cloud
+        return not cloud.async_is_logged_in(hass)
+    except (ImportError, AttributeError):
+        return False
+
+
+def _cloud_mirror(device: Any) -> bool:
+    """A service device made by Home Assistant Cloud's maker: an account mirror, not a device on the network."""
+    from homeassistant.helpers.device_registry import DeviceEntryType  # Local: as tidy.py reads it
+    maker = device_entry_value(device, "manufacturer")
+    return (device_entry_value(device, "entry_type") == DeviceEntryType.SERVICE
+            and isinstance(maker, str) and maker.startswith(_CLOUD_MAKER))
+
+
 async def devices(ctx: ScanContext) -> list[Finding]:
     """Devices whose every entity is unavailable, grouped under a down hub or integration."""
     by_device: dict[str, list[State]] = {}
@@ -382,6 +404,8 @@ async def devices(ctx: ScanContext) -> list[Finding]:
     offline: dict[str, tuple[Any, datetime, list[State]]] = {}
     # Devices whose offline run reaches back to the oldest history kept: their age is a least.
     capped: set[str] = set()
+    # Signed out of Home Assistant Cloud, its mirrors are unavailable by design; signed in, they report.
+    cloud_off = _cloud_signed_out(ctx.hass)
     for device_id, down in candidates.items():
         runs = []
         for item in down:
@@ -391,7 +415,7 @@ async def devices(ctx: ScanContext) -> list[Finding]:
         since, reaches = min(runs, key=lambda run: run[0])
         limit = grace * 4 if _device_has_battery(ctx, device_id) else grace
         device = ctx.devices.async_get(device_id)
-        if device is None or ctx.now - since < limit:
+        if device is None or ctx.now - since < limit or (cloud_off and _cloud_mirror(device)):
             continue
         offline[device_id] = (device, since, down)
         if reaches:
