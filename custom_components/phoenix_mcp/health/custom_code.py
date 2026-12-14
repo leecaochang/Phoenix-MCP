@@ -22,19 +22,24 @@ from __future__ import annotations
 from collections.abc import Iterable
 from datetime import timedelta
 import importlib.util
+import json
 import os
 import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.http import HomeAssistantView
-from homeassistant.helpers import area_registry as ar, floor_registry as fr, label_registry as lr
+from homeassistant.helpers import (
+    area_registry as ar, device_registry as dr, entity_registry as er, floor_registry as fr, label_registry as lr,
+)
 from homeassistant.util.dt import utc_from_timestamp
 
 from ..const import DOMAIN, OAUTH_ISSUER_PATH, OAUTH_RESOURCE_PATH
 from ..tools.discovery import _domain_entries
+from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
 from .context import ScanContext
 from .findings import Finding
+from .fixes import security_fix
 from .unused import yaml_mentions
 
 SECTION = "core_changes"
@@ -336,10 +341,12 @@ async def unused_blueprints(ctx: ScanContext) -> list[Finding]:
         age = ctx.now - utc_from_timestamp(changed)
         if (domain, path) in used or age < timedelta(days=UNUSED_DAYS):
             continue
+        # Removed through delete_blueprint, which keeps a copy to restore and which Core refuses while in use.
         findings.append(Finding(TIDY, UNUSED_BLUEPRINT, "low", "blueprint", f"{domain}/{path}", path,
                                 params={"domain": domain, "unchanged_days": age.days,
                                         **({"example": True} if path.startswith(f"{_CORE_BLUEPRINTS}/") else {})},
-                                manual="remove_in_ha"))
+                                fix={"kind": "unused_blueprint", "tool": "delete_blueprint",
+                                     "target": f"{domain}/{path}"}))
     return findings
 
 
@@ -356,6 +363,72 @@ async def tidy_findings(ctx: ScanContext) -> list[Finding]:
 REGISTRY_UNUSED_DAYS = 14
 
 
+async def _stored_texts(hass: HomeAssistant) -> list[str] | None:
+    """Every stored dashboard and every integration's settings as lowered text, or None when a dashboard
+    could not be read. A dashboard Home Assistant draws by itself has nothing stored."""
+    texts = [json.dumps({**entry.data, **entry.options}, default=str).lower()
+             for entry in hass.config_entries.async_entries()]
+    if "lovelace" not in hass.config.components:
+        return texts
+    try:
+        listed = await async_ws_command(hass, "lovelace/dashboards/list", {})
+        paths = [None, *(item.get("url_path") for item in listed if isinstance(item, dict) and item.get("url_path"))]
+        for url_path in paths:
+            config = await async_get_lovelace_config(hass, url_path)
+            if config is not None:
+                texts.append(json.dumps(config, default=str).lower())
+    except WsDispatchError:
+        return None
+    return texts
+
+
+async def async_mentioned(hass: HomeAssistant, idents: list[str]) -> set[str] | None:
+    """The ids some YAML file, stored dashboard or integration's settings names, as text, or None when
+    any of them could not be read. Templates and cards name areas, floors and labels in ways no reference
+    walk knows, so the text itself is searched."""
+    named = await hass.async_add_executor_job(yaml_mentions, hass.config.config_dir, idents)
+    texts = await _stored_texts(hass) if named is not None else None
+    if named is None or texts is None:
+        return None
+    return set(named) | {ident for ident in idents if any(ident.lower() in text for text in texts)}
+
+
+def _used_registry_ids(hass: HomeAssistant) -> tuple[set[str], set[str], set[str]]:
+    """The areas something is in, the floors an area is on, and the labels something carries."""
+    used_areas: set[str] = set()
+    used_labels: set[str] = set()
+    for entry in er.async_get(hass).entities.values():
+        if entry.area_id:
+            used_areas.add(entry.area_id)
+        used_labels |= set(entry.labels)
+    devices = dr.async_get(hass)
+    for device in devices.devices:
+        if device.area_id:
+            used_areas.add(device.area_id)
+        used_labels |= set(device.labels)
+    used_floors: set[str] = set()
+    for area in ar.async_get(hass).async_list_areas():
+        used_labels |= set(area.labels)
+        if area.floor_id:
+            used_floors.add(area.floor_id)
+    return used_areas, used_floors, used_labels
+
+
+async def async_registry_unused(hass: HomeAssistant, kind: str, ident: str) -> Any | None:
+    """The area, floor or label if nothing is in it, carries it or names it now, else None: what a removal
+    checks again before it runs."""
+    registries = {"area": (ar.async_get(hass).async_get_area, 0), "floor": (fr.async_get(hass).async_get_floor, 1),
+                  "label": (lr.async_get(hass).async_get_label, 2)}
+    if kind not in registries:
+        return None
+    lookup, index = registries[kind]
+    item = lookup(ident)
+    if item is None or ident in _used_registry_ids(hass)[index]:
+        return None
+    named = await async_mentioned(hass, [ident])
+    return item if named is not None and ident not in named else None
+
+
 def _old_enough(ctx: ScanContext, item: Any) -> bool:
     created = getattr(item, "created_at", None)
     return created is None or ctx.now - created >= timedelta(days=REGISTRY_UNUSED_DAYS)
@@ -367,21 +440,7 @@ async def _unused_registry(ctx: ScanContext) -> list[Finding]:
     areas and labels are left alone; any unreadable YAML reports nothing."""
     hass = ctx.hass
     areas, floors, labels = ar.async_get(hass), fr.async_get(hass), lr.async_get(hass)
-    used_areas: set[str] = set()
-    used_labels: set[str] = set()
-    for entry in ctx.entities.entities.values():
-        if entry.area_id:
-            used_areas.add(entry.area_id)
-        used_labels |= set(entry.labels)
-    for device in ctx.devices.devices:
-        if device.area_id:
-            used_areas.add(device.area_id)
-        used_labels |= set(device.labels)
-    used_floors: set[str] = set()
-    for area in areas.async_list_areas():
-        used_labels |= set(area.labels)
-        if area.floor_id:
-            used_floors.add(area.floor_id)
+    used_areas, used_floors, used_labels = _used_registry_ids(hass)
     excluded_areas = set(ctx.exclusions.get("areas", ()))
     excluded_labels = set(ctx.exclusions.get("labels", ()))
     candidates: list[tuple[str, str, Any]] = [
@@ -394,8 +453,7 @@ async def _unused_registry(ctx: ScanContext) -> list[Finding]:
     ]
     if not candidates:
         return []
-    named = await hass.async_add_executor_job(yaml_mentions, hass.config.config_dir,
-                                           [ident for _kind, ident, _item in candidates])
+    named = await async_mentioned(hass, [ident for _kind, ident, _item in candidates])
     if named is None:
         ctx.could_not_check("tidy", len(candidates))
         return []
@@ -404,5 +462,6 @@ async def _unused_registry(ctx: ScanContext) -> list[Finding]:
         ctx.cover("tidy").checked += 1
         if ident in named:
             continue
-        findings.append(Finding("tidy", f"{kind}_unused", "low", kind, ident, str(item.name), manual="remove_in_ha"))
+        findings.append(Finding("tidy", f"{kind}_unused", "low", kind, ident, str(item.name),
+                                fix=security_fix(f"{kind}_remove", ident)))
     return findings

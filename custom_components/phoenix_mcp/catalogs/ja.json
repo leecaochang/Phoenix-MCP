@@ -1764,7 +1764,10 @@
       "rules_service": "{domain}.{service} のガードレールの承認",
       "health_repair.resource_remove": "ダッシュボードリソース {url} を削除",
       "health_repair.customize_prune": "{file} から存在しないエンティティの customize 項目を削除（項目: {count}）",
-      "health_repair.notify_group_prune": "{file} の通知グループ {group} から存在しないメンバーを削除（メンバー: {count}）"
+      "health_repair.notify_group_prune": "{file} の通知グループ {group} から存在しないメンバーを削除（メンバー: {count}）",
+      "security_fix.area_remove": "空のエリア {name} を削除する",
+      "security_fix.floor_remove": "空のフロア {name} を削除する",
+      "security_fix.label_remove": "未使用のラベル {name} を削除する"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2618,7 +2621,13 @@
       "health_repair.customize_prune.body": "存在しなくなったエンティティの customize 項目を削除し、その後コア設定を再読み込みします。",
       "health_repair.customize_prune.title": "{file} から存在しないエンティティの customize 項目を削除（項目: {count}）",
       "health_repair.notify_group_prune.body": "通知アクションが存在しなくなったメンバーをグループから削除し、その後グループを再読み込みします。",
-      "health_repair.notify_group_prune.title": "{file} の通知グループ {group} から存在しないメンバーを削除（メンバー: {count}）"
+      "health_repair.notify_group_prune.title": "{file} の通知グループ {group} から存在しないメンバーを削除（メンバー: {count}）",
+      "security_fix.area_remove.body": "{name} には何もなく、何からも参照されていません。削除すると「変更履歴」から元に戻すことはできません。",
+      "security_fix.area_remove.title": "空のエリア {name} を削除する",
+      "security_fix.floor_remove.body": "{name} にはエリアがなく、何からも参照されていません。削除すると「変更履歴」から元に戻すことはできません。",
+      "security_fix.floor_remove.title": "空のフロア {name} を削除する",
+      "security_fix.label_remove.body": "{name} が付いているものはなく、何からも参照されていません。削除すると「変更履歴」から元に戻すことはできません。",
+      "security_fix.label_remove.title": "未使用のラベル {name} を削除する"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3412,7 +3421,11 @@
       "healthClearIcon": "このアイコンを削除してエンティティが自身のアイコンを表示するよう、承認をキューに追加します。",
       "healthAddToEnergy": "このデバイスをエネルギーダッシュボードに追加する承認をキューに追加します。",
       "healthRemoveEntries": "存在しないエンティティの customize 項目を削除する承認をキューに追加します。",
-      "healthRemoveMissingNotifyMembers": "このグループから、通知アクションが存在しないメンバーを削除する承認をキューに追加します。"
+      "healthRemoveMissingNotifyMembers": "このグループから、通知アクションが存在しないメンバーを削除する承認をキューに追加します。",
+      "healthRemoveArea": "この空のエリアを削除する承認をキューに追加します。",
+      "healthRemoveBlueprint": "この未使用のブループリントを削除する承認をキューに追加します。",
+      "healthRemoveFloor": "この空のフロアを削除する承認をキューに追加します。",
+      "healthRemoveLabel": "この未使用のラベルを削除する承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -4708,7 +4721,9 @@
       "addToEnergy": "エネルギーダッシュボードに追加",
       "addToEnergyExplain": "このデバイスはエネルギーダッシュボードの「個々の電子デバイス」に表示されます。この修正は、あなたが承認した後にだけ実行されます。",
       "removeEntries": "項目を削除",
-      "removeEntriesExplain": "コア設定はすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。"
+      "removeEntriesExplain": "コア設定はすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
+      "removeBlueprintExplain": "どのオートメーションやスクリプトでも使われておらず、Phoenix は復元できるコピーを保持します。この修正は、あなたが承認した後にだけ実行されます。",
+      "removeEmptyExplain": "中に何もなく、何にも付いておらず、何からも参照されていません。Phoenix は削除する前にもう一度確認します。この修正は、あなたが承認した後にだけ実行されます。"
     },
     "rules": {
       "levelArea": "エリア",

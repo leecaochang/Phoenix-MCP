@@ -160,7 +160,11 @@ Phoenix also reports these unused items:
 - Floors with no areas.
 - Labels that nothing carries.
 
-It skips any that a YAML file refers to, and any made or changed in the last two weeks. It also skips an integration that another custom integration installs as part of its own setup. Phoenix reports an unused example blueprint that came with Home Assistant too, and the finding says it's an example.
+It skips any that a YAML file refers to, and any made or changed in the last two weeks. It also skips an area, floor, or label that a dashboard or an integration's settings name, and an integration that another custom integration installs as part of its own setup.
+
+Phoenix reports an unused example blueprint that came with Home Assistant too, and the finding says it's an example.
+
+To remove an unused blueprint, area, floor, or label, select **{{label:health.removeOne}}** and approve the request. Before Phoenix deletes it, it checks again that nothing uses it. For a blueprint, Phoenix keeps a copy that you can restore. Remove a custom integration in Home Assistant or the Marketplace.
 
 If the default theme or the default dark theme no longer exists, Home Assistant falls back to its own theme. After you approve, **{{label:health.useDefaultTheme}}** sets Home Assistant's theme as the default, or clears the dark theme setting.
 

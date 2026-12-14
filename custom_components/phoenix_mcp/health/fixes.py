@@ -191,7 +191,8 @@ def _area_group(fixes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
 
 
 # Security Checkup repairs through the Health-only tool: each action changes one object its finding names.
-CORE_SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "app_protect", "theme_reset")
+CORE_SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "app_protect", "theme_reset",
+                         "area_remove", "floor_remove", "label_remove")
 if set(EDITION.health_repair_actions) & set(CORE_SECURITY_ACTIONS):
     raise ValueError("edition Health repair actions reuse a core action")
 # The edition's repairs (a YAML edit Health could only describe in the core) join them as actions.
@@ -331,6 +332,12 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
             and {key for key in args if not key.startswith("_")} <= {"op", "statistic", "name"},
             direct=lambda fix: {"operation": "add_device", "target": {"kind": "statistic", "id": fix["choices"][0]},
                                 "changes": {}} if len(fix.get("choices") or []) == 1 else None),
+    # A blueprint nothing uses, removed with a copy to restore; Core refuses while anything uses it.
+    FixKind("unused_blueprint", "delete_blueprint",
+            lambda args: f"{args['domain']}/{args['path']}" if isinstance(args.get("domain"), str)
+            and isinstance(args.get("path"), str) else None, plan=False,
+            confine=lambda _choices, args: {key for key in args if not key.startswith("_")} <= {"domain", "path"},
+            direct=lambda fix: dict(zip(("domain", "path"), str(fix["target"]).split("/", 1)))),
     # A webhook trigger open to the internet: local_only turned on in the stored automation, nothing else.
     FixKind("webhook_local_only", "edit_automation", lambda args: _string(args, "automation_id"), plan=False,
             built=True, confine=webhook_fix_confined),
@@ -361,7 +368,7 @@ _HEALTH_ALLOW = frozenset({
 _HEALTH_CONFIRM = frozenset({
     "cap_automation_write", "cap_script_write", "cap_scene_write", "cap_lovelace_write", "cap_statistics_write",
     "cap_integration_reconfigure", "cap_integration_write", "cap_restart", "cap_esphome_flash", "cap_registry_write",
-    "cap_radio_write", "cap_helper_write", "cap_backup", "cap_energy_write",
+    "cap_radio_write", "cap_helper_write", "cap_backup", "cap_energy_write", "cap_blueprint_write",
 })
 HEALTH_CAPS: Mapping[str, str] = MappingProxyType({
     name: CAP_ALLOW if name in _HEALTH_ALLOW else CAP_CONFIRM if name in _HEALTH_CONFIRM else CAP_DENY

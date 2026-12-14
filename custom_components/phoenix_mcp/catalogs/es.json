@@ -1190,7 +1190,10 @@
       "rules_service": "Aprobación de barrera de protección para {domain}.{service}",
       "health_repair.resource_remove": "Eliminar el recurso de panel {url}",
       "health_repair.customize_prune": "Quitar de {file} las entradas customize de entidades que ya no existen (entradas: {count})",
-      "health_repair.notify_group_prune": "Quitar miembros que faltan del grupo de notificación {group} en {file} (miembros: {count})"
+      "health_repair.notify_group_prune": "Quitar miembros que faltan del grupo de notificación {group} en {file} (miembros: {count})",
+      "security_fix.area_remove": "Eliminar el área vacía {name}",
+      "security_fix.floor_remove": "Eliminar la planta vacía {name}",
+      "security_fix.label_remove": "Eliminar la etiqueta sin usar {name}"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2509,7 +2512,13 @@
       "health_repair.customize_prune.body": "Esto quitará las entradas customize de las entidades que ya no existen y luego recargará la configuración principal.",
       "health_repair.customize_prune.title": "Quitar de {file} las entradas customize de entidades que ya no existen (entradas: {count})",
       "health_repair.notify_group_prune.body": "Esto quitará del grupo los miembros cuya acción de notificación ya no existe y luego recargará los grupos.",
-      "health_repair.notify_group_prune.title": "Quitar miembros que faltan del grupo de notificación {group} en {file} (miembros: {count})"
+      "health_repair.notify_group_prune.title": "Quitar miembros que faltan del grupo de notificación {group} en {file} (miembros: {count})",
+      "security_fix.area_remove.body": "No hay nada en {name} y nada hace referencia a ella. Eliminarla no se puede deshacer desde Cambios.",
+      "security_fix.area_remove.title": "Eliminar el área vacía {name}",
+      "security_fix.floor_remove.body": "No hay ningún área en {name} y nada hace referencia a ella. Eliminarla no se puede deshacer desde Cambios.",
+      "security_fix.floor_remove.title": "Eliminar la planta vacía {name}",
+      "security_fix.label_remove.body": "Nada lleva {name} y nada hace referencia a ella. Eliminarla no se puede deshacer desde Cambios.",
+      "security_fix.label_remove.title": "Eliminar la etiqueta sin usar {name}"
     },
     "common": {
       "after": "Después",
@@ -3412,7 +3421,11 @@
       "healthClearIcon": "Pon en cola una aprobación que quita este icono para que la entidad muestre el suyo.",
       "healthAddToEnergy": "Pon en cola una aprobación que añade este dispositivo al panel de energía.",
       "healthRemoveEntries": "Pon en cola una aprobación que quita las entradas customize de las entidades que ya no existen.",
-      "healthRemoveMissingNotifyMembers": "Pon en cola una aprobación que quita de este grupo los miembros cuya acción de notificación ya no existe."
+      "healthRemoveMissingNotifyMembers": "Pon en cola una aprobación que quita de este grupo los miembros cuya acción de notificación ya no existe.",
+      "healthRemoveArea": "Pon en cola una aprobación que elimina esta área vacía.",
+      "healthRemoveBlueprint": "Pon en cola una aprobación que elimina este plano sin usar.",
+      "healthRemoveFloor": "Pon en cola una aprobación que elimina esta planta vacía.",
+      "healthRemoveLabel": "Pon en cola una aprobación que elimina esta etiqueta sin usar."
     },
     "guide": {
       "title": "Guía",
@@ -4708,7 +4721,9 @@
       "addToEnergy": "Añadir al panel de energía",
       "addToEnergyExplain": "El dispositivo aparece en Dispositivos eléctricos individuales en el panel de energía. Esta corrección solo se ejecuta después de que la apruebes.",
       "removeEntries": "Quitar entradas",
-      "removeEntriesExplain": "La configuración principal se recarga de inmediato. Esta corrección solo se ejecuta después de que la apruebes."
+      "removeEntriesExplain": "La configuración principal se recarga de inmediato. Esta corrección solo se ejecuta después de que la apruebes.",
+      "removeBlueprintExplain": "Ninguna automatización ni script lo usa, y Phoenix guarda una copia que puedes restaurar. Esta corrección solo se ejecuta después de que la apruebes.",
+      "removeEmptyExplain": "Nada lo contiene, lo lleva ni hace referencia a ello, y Phoenix lo vuelve a comprobar antes de eliminarlo. Esta corrección solo se ejecuta después de que la apruebes."
     },
     "rules": {
       "levelArea": "Área",

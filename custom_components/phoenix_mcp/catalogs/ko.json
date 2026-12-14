@@ -980,7 +980,10 @@
       "rules_service": "{domain}.{service}에 대한 가드레일 승인",
       "health_repair.resource_remove": "대시보드 리소스 {url} 제거",
       "health_repair.customize_prune": "{file}에서 없는 엔티티의 customize 항목 제거 (항목: {count})",
-      "health_repair.notify_group_prune": "{file}의 알림 그룹 {group}에서 없는 구성원 제거 (구성원: {count})"
+      "health_repair.notify_group_prune": "{file}의 알림 그룹 {group}에서 없는 구성원 제거 (구성원: {count})",
+      "security_fix.area_remove": "빈 영역 {name} 삭제",
+      "security_fix.floor_remove": "빈 층 {name} 삭제",
+      "security_fix.label_remove": "사용하지 않는 레이블 {name} 삭제"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하세요.",
@@ -2095,7 +2098,13 @@
       "health_repair.customize_prune.body": "더 이상 존재하지 않는 엔티티의 customize 항목을 제거한 다음 코어 구성을 다시 로드합니다.",
       "health_repair.customize_prune.title": "{file}에서 없는 엔티티의 customize 항목 제거 (항목: {count})",
       "health_repair.notify_group_prune.body": "알림 동작이 더 이상 존재하지 않는 구성원을 그룹에서 제거한 다음 그룹을 다시 로드합니다.",
-      "health_repair.notify_group_prune.title": "{file}의 알림 그룹 {group}에서 없는 구성원 제거 (구성원: {count})"
+      "health_repair.notify_group_prune.title": "{file}의 알림 그룹 {group}에서 없는 구성원 제거 (구성원: {count})",
+      "security_fix.area_remove.body": "{name}에는 아무것도 없고 이를 참조하는 것도 없습니다. 삭제하면 변경 내역에서 되돌릴 수 없습니다.",
+      "security_fix.area_remove.title": "빈 영역 {name} 삭제",
+      "security_fix.floor_remove.body": "{name}에는 영역이 없고 이를 참조하는 것도 없습니다. 삭제하면 변경 내역에서 되돌릴 수 없습니다.",
+      "security_fix.floor_remove.title": "빈 층 {name} 삭제",
+      "security_fix.label_remove.body": "{name} 레이블이 붙은 것이 없고 이를 참조하는 것도 없습니다. 삭제하면 변경 내역에서 되돌릴 수 없습니다.",
+      "security_fix.label_remove.title": "사용하지 않는 레이블 {name} 삭제"
     },
     "approvals": {
       "approve": "승인",
@@ -3418,7 +3427,11 @@
       "healthClearIcon": "이 아이콘을 제거해 엔티티가 기본 아이콘을 표시하도록 하는 승인을 대기열에 추가합니다.",
       "healthAddToEnergy": "이 기기를 에너지 대시보드에 추가하는 승인을 대기열에 추가합니다.",
       "healthRemoveEntries": "없는 엔티티의 customize 항목을 제거하는 승인을 대기열에 추가합니다.",
-      "healthRemoveMissingNotifyMembers": "이 그룹에서 알림 동작이 없는 구성원을 제거하는 승인을 대기열에 추가합니다."
+      "healthRemoveMissingNotifyMembers": "이 그룹에서 알림 동작이 없는 구성원을 제거하는 승인을 대기열에 추가합니다.",
+      "healthRemoveArea": "이 빈 영역을 삭제하는 승인을 대기열에 추가합니다.",
+      "healthRemoveBlueprint": "이 사용하지 않는 블루프린트를 삭제하는 승인을 대기열에 추가합니다.",
+      "healthRemoveFloor": "이 빈 층을 삭제하는 승인을 대기열에 추가합니다.",
+      "healthRemoveLabel": "이 사용하지 않는 레이블을 삭제하는 승인을 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -4714,7 +4727,9 @@
       "addToEnergy": "에너지 대시보드에 추가",
       "addToEnergyExplain": "이 기기가 에너지 대시보드의 개별 전력 기기 아래에 표시됩니다. 이 수정은 승인한 후에만 실행됩니다.",
       "removeEntries": "항목 제거",
-      "removeEntriesExplain": "코어 구성이 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다."
+      "removeEntriesExplain": "코어 구성이 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "removeBlueprintExplain": "이를 사용하는 자동화나 스크립트가 없으며, Phoenix가 복원할 수 있는 사본을 보관합니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "removeEmptyExplain": "안에 든 것도, 이것이 붙은 것도, 이를 참조하는 것도 없으며, Phoenix가 삭제하기 전에 다시 확인합니다. 이 수정은 승인한 후에만 실행됩니다."
     },
     "rules": {
       "levelArea": "영역",

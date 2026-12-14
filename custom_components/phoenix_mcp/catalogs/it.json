@@ -972,7 +972,13 @@
       "health_repair.customize_prune.body": "Verranno rimosse le voci customize delle entità che non esistono più, poi la configurazione principale verrà ricaricata.",
       "health_repair.customize_prune.title": "Rimuovi da {file} le voci customize delle entità che non esistono più (voci: {count})",
       "health_repair.notify_group_prune.body": "Verranno rimossi dal gruppo i membri la cui azione di notifica non esiste più, poi i gruppi verranno ricaricati.",
-      "health_repair.notify_group_prune.title": "Rimuovi i membri mancanti dal gruppo di notifica {group} in {file} (membri: {count})"
+      "health_repair.notify_group_prune.title": "Rimuovi i membri mancanti dal gruppo di notifica {group} in {file} (membri: {count})",
+      "security_fix.area_remove.body": "In {name} non c'è nulla e nulla vi fa riferimento. L'eliminazione non può essere annullata da Modifiche.",
+      "security_fix.area_remove.title": "Elimina l'area vuota {name}",
+      "security_fix.floor_remove.body": "Al piano {name} non c'è alcuna area e nulla vi fa riferimento. L'eliminazione non può essere annullata da Modifiche.",
+      "security_fix.floor_remove.title": "Elimina il piano vuoto {name}",
+      "security_fix.label_remove.body": "Nulla ha l'etichetta {name} e nulla vi fa riferimento. L'eliminazione non può essere annullata da Modifiche.",
+      "security_fix.label_remove.title": "Elimina l'etichetta inutilizzata {name}"
     },
     "approvals": {
       "approve": "Approva",
@@ -2477,7 +2483,10 @@
       "rules_service": "Approvazione del guardrail per {domain}.{service}",
       "health_repair.resource_remove": "Rimuovi la risorsa della dashboard {url}",
       "health_repair.customize_prune": "Rimuovi da {file} le voci customize delle entità che non esistono più (voci: {count})",
-      "health_repair.notify_group_prune": "Rimuovi i membri mancanti dal gruppo di notifica {group} in {file} (membri: {count})"
+      "health_repair.notify_group_prune": "Rimuovi i membri mancanti dal gruppo di notifica {group} in {file} (membri: {count})",
+      "security_fix.area_remove": "Elimina l'area vuota {name}",
+      "security_fix.floor_remove": "Elimina il piano vuoto {name}",
+      "security_fix.label_remove": "Elimina l'etichetta inutilizzata {name}"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Aggiungi altre autorizzazioni in seguito.",
@@ -3412,7 +3421,11 @@
       "healthClearIcon": "Metti in coda un'approvazione che rimuove questa icona, così l'entità mostra la sua.",
       "healthAddToEnergy": "Metti in coda un'approvazione che aggiunge questo dispositivo alla dashboard energia.",
       "healthRemoveEntries": "Metti in coda un'approvazione che rimuove le voci customize delle entità che non esistono più.",
-      "healthRemoveMissingNotifyMembers": "Metti in coda un'approvazione che rimuove da questo gruppo i membri la cui azione di notifica non esiste più."
+      "healthRemoveMissingNotifyMembers": "Metti in coda un'approvazione che rimuove da questo gruppo i membri la cui azione di notifica non esiste più.",
+      "healthRemoveArea": "Metti in coda un'approvazione che elimina quest'area vuota.",
+      "healthRemoveBlueprint": "Metti in coda un'approvazione che elimina questo progetto inutilizzato.",
+      "healthRemoveFloor": "Metti in coda un'approvazione che elimina questo piano vuoto.",
+      "healthRemoveLabel": "Metti in coda un'approvazione che elimina questa etichetta inutilizzata."
     },
     "guide": {
       "title": "Guida",
@@ -4708,7 +4721,9 @@
       "addToEnergy": "Aggiungi alla dashboard energia",
       "addToEnergyExplain": "Il dispositivo compare in Singoli dispositivi elettrici nella dashboard energia. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "removeEntries": "Rimuovi le voci",
-      "removeEntriesExplain": "La configurazione principale si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione."
+      "removeEntriesExplain": "La configurazione principale si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "removeBlueprintExplain": "Nessuna automazione o script lo usa, e Phoenix conserva una copia che puoi ripristinare. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "removeEmptyExplain": "Nulla vi si trova, lo porta o vi fa riferimento, e Phoenix lo ricontrolla prima di eliminarlo. Questa correzione viene eseguita solo dopo la tua approvazione."
     },
     "rules": {
       "levelArea": "Area",

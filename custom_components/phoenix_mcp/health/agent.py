@@ -56,7 +56,9 @@ def security_fix_tool() -> dict[str, Any]:
             "Repair a Security Checkup finding of the current Health scan, after an administrator approves: "
             "revoke_key revokes a Phoenix access key unused for 90 days, revoke_oauth removes an OAuth sign-in "
             "unused for 90 days, delete_token deletes a Home Assistant long-lived access token unused for 90 days, "
-            "and app_protect turns an app's protection mode on and restarts it if it runs." + (f" {EDITION.health_repair_text}" if EDITION.health_repair_text else "")
+            "app_protect turns an app's protection mode on and restarts it if it runs, and area_remove, floor_remove and "
+            "label_remove delete an area, floor or label that nothing is in, carries or names, checked again when it runs."
+            + (f" {EDITION.health_repair_text}" if EDITION.health_repair_text else "")
             + " Use the action and target the finding's fix names."
         ),
         "inputSchema": {
@@ -133,6 +135,9 @@ def health_instructions() -> str:
         "helper_type; read it with get_state and the helper's settings first, and change only what the finding names.\n"
         "- An unused helper or script is removed with delete_helper or delete_script, one per call. It may still "
         "be used from outside Home Assistant (Node-RED, an app, a shortcut); ask before removing it.\n"
+        "- An unused blueprint is removed with delete_blueprint, its domain and path from the finding's target; "
+        "Phoenix keeps a copy to restore. An empty area or floor, or an unused label, is removed with "
+        "fix_security_finding using the finding's fix.\n"
         "- A Security Checkup repair (fix_security_finding) uses the action and target the finding's fix names: it revokes "
         "an unused Phoenix key, removes an unused OAuth sign-in or deletes an unused long-lived token. "
         "Say what stops working, and propose it alone. An open webhook trigger is fixed with the Make local only button "

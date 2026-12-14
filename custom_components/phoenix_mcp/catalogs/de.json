@@ -1574,7 +1574,10 @@
       "rules_service": "Leitplanken-Genehmigung für {domain}.{service}",
       "health_repair.resource_remove": "Dashboard-Ressource {url} entfernen",
       "health_repair.customize_prune": "Aus {file} customize-Einträge für nicht mehr vorhandene Entitäten entfernen (Einträge: {count})",
-      "health_repair.notify_group_prune": "Fehlende Mitglieder aus Benachrichtigungsgruppe {group} in {file} entfernen (Mitglieder: {count})"
+      "health_repair.notify_group_prune": "Fehlende Mitglieder aus Benachrichtigungsgruppe {group} in {file} entfernen (Mitglieder: {count})",
+      "security_fix.area_remove": "Leeren Bereich {name} löschen",
+      "security_fix.floor_remove": "Leere Etage {name} löschen",
+      "security_fix.label_remove": "Ungenutztes Label {name} löschen"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2279,7 +2282,13 @@
       "health_repair.customize_prune.body": "Dadurch werden die customize-Einträge für nicht mehr vorhandene Entitäten entfernt und danach die Kernkonfiguration neu geladen.",
       "health_repair.customize_prune.title": "Aus {file} customize-Einträge für nicht mehr vorhandene Entitäten entfernen (Einträge: {count})",
       "health_repair.notify_group_prune.body": "Dadurch werden die Mitglieder, deren Benachrichtigungsaktion es nicht mehr gibt, aus der Gruppe entfernt und danach die Gruppen neu geladen.",
-      "health_repair.notify_group_prune.title": "Fehlende Mitglieder aus Benachrichtigungsgruppe {group} in {file} entfernen (Mitglieder: {count})"
+      "health_repair.notify_group_prune.title": "Fehlende Mitglieder aus Benachrichtigungsgruppe {group} in {file} entfernen (Mitglieder: {count})",
+      "security_fix.area_remove.body": "In {name} ist nichts, und nichts verweist darauf. Das Löschen lässt sich nicht aus Änderungen rückgängig machen.",
+      "security_fix.area_remove.title": "Leeren Bereich {name} löschen",
+      "security_fix.floor_remove.body": "Auf {name} liegt kein Bereich, und nichts verweist darauf. Das Löschen lässt sich nicht aus Änderungen rückgängig machen.",
+      "security_fix.floor_remove.title": "Leere Etage {name} löschen",
+      "security_fix.label_remove.body": "Nichts hat das Label {name}, und nichts verweist darauf. Das Löschen lässt sich nicht aus Änderungen rückgängig machen.",
+      "security_fix.label_remove.title": "Ungenutztes Label {name} löschen"
     },
     "common": {
       "after": "Nachher",
@@ -3412,7 +3421,11 @@
       "healthClearIcon": "Stelle eine Genehmigung in die Warteschlange, die dieses Symbol entfernt, damit die Entität ihr eigenes zeigt.",
       "healthAddToEnergy": "Eine Genehmigung einreihen, die dieses Gerät zum Energie-Dashboard hinzufügt.",
       "healthRemoveEntries": "Eine Genehmigung einreihen, die die customize-Einträge für nicht mehr vorhandene Entitäten entfernt.",
-      "healthRemoveMissingNotifyMembers": "Eine Genehmigung einreihen, die die Mitglieder, deren Benachrichtigungsaktion es nicht mehr gibt, aus dieser Gruppe entfernt."
+      "healthRemoveMissingNotifyMembers": "Eine Genehmigung einreihen, die die Mitglieder, deren Benachrichtigungsaktion es nicht mehr gibt, aus dieser Gruppe entfernt.",
+      "healthRemoveArea": "Eine Genehmigung einreihen, die diesen leeren Bereich löscht.",
+      "healthRemoveBlueprint": "Eine Genehmigung einreihen, die diesen ungenutzten Blueprint löscht.",
+      "healthRemoveFloor": "Eine Genehmigung einreihen, die diese leere Etage löscht.",
+      "healthRemoveLabel": "Eine Genehmigung einreihen, die dieses ungenutzte Label löscht."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4708,7 +4721,9 @@
       "addToEnergy": "Zum Energie-Dashboard hinzufügen",
       "addToEnergyExplain": "Das Gerät erscheint unter Einzelne elektrische Geräte im Energie-Dashboard. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "removeEntries": "Einträge entfernen",
-      "removeEntriesExplain": "Die Kernkonfiguration wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
+      "removeEntriesExplain": "Die Kernkonfiguration wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "removeBlueprintExplain": "Keine Automation und kein Skript verwendet ihn, und Phoenix behält eine Kopie, die du wiederherstellen kannst. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "removeEmptyExplain": "Nichts ist darin, trägt es oder verweist darauf, und Phoenix prüft das vor dem Löschen noch einmal. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
     },
     "rules": {
       "levelArea": "Bereich",

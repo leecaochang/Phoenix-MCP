@@ -366,3 +366,51 @@ async def test_the_protection_repair_waits_for_an_administrator(hass: HomeAssist
         _result, outcome, _ = await security_fix.run_security_fix(_PROTECT, _grant(), hass, data)
     assert outcome == "pending" and gate.await_args.kwargs["review"] is True
     client.addons.set_addon_security.assert_not_called()
+
+
+async def test_an_approved_removal_deletes_only_an_area_floor_or_label_nothing_uses_now(hass: HomeAssistant, tmp_path,
+                                                                                    hass_admin_user):
+    """Checked again when it runs: an area something moved into, or one a dashboard or a YAML file names
+    since the scan, is left alone."""
+    from homeassistant.helpers import area_registry as ar, entity_registry as er, floor_registry as fr, label_registry as lr
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.phoenix_mcp.ws_dispatch import async_save_lovelace_config
+
+    hass.config.config_dir = str(tmp_path)
+    assert await async_setup_component(hass, "lovelace", {})
+    areas, floors, labels = ar.async_get(hass), fr.async_get(hass), lr.async_get(hass)
+    attic = floors.async_create("Attic")
+    shed = areas.async_create("Shed")
+    porch = areas.async_create("Porch")
+    pantry = areas.async_create("Pantry")
+    loft = areas.async_create("Loft")
+    seasonal = labels.async_create("Seasonal")
+    entry = er.async_get(hass).async_get_or_create("light", "garden", "porch")
+    er.async_get(hass).async_update_entity(entry.entity_id, area_id=porch.id)
+    await async_save_lovelace_config(hass, None, {"views": [{"cards": [{"type": "area", "area": pantry.id}]}]})
+    (tmp_path / "automations.yaml").write_text(f"- id: a1\n  actions:\n    - action: light.turn_on\n      target:\n        area_id: {loft.id}\n")
+    data = make_admin_data([])
+
+    async def remove(action: str, target: str) -> str:
+        _result, outcome, _ = await security_fix.execute_security_fix({"action": action, "target": target}, _grant(), hass, data)
+        return outcome
+
+    assert [await remove("area_remove", area.id) for area in (porch, pantry, loft)] == ["denied", "denied", "denied"]
+    assert await remove("area_remove", shed.id) == "allowed" and areas.async_get_area(shed.id) is None
+    assert await remove("floor_remove", attic.floor_id) == "allowed" and floors.async_get_floor(attic.floor_id) is None
+    assert await remove("label_remove", seasonal.label_id) == "allowed" and labels.async_get_label(seasonal.label_id) is None
+    assert all(areas.async_get_area(area.id) is not None for area in (porch, pantry, loft))
+    # Gone already: nothing to delete.
+    assert await remove("area_remove", shed.id) == "denied"
+
+
+def test_an_unused_blueprint_is_removed_through_delete_blueprint_and_nothing_else():
+    kind = FIX_KINDS["unused_blueprint"]
+    assert kind.direct({"target": "automation/garden/frost_alert.yaml"}) == {
+        "domain": "automation", "path": "garden/frost_alert.yaml"}
+    scope = HealthScope(bindings=(FixBinding("hf_bp", "unused_blueprint", "delete_blueprint",
+                                             "automation/garden/frost_alert.yaml"),))
+    assert matching_bindings(scope, "delete_blueprint", {"domain": "automation", "path": "garden/frost_alert.yaml"})
+    assert not matching_bindings(scope, "delete_blueprint", {"domain": "automation", "path": "garden/other.yaml"})
+    assert not matching_bindings(scope, "delete_blueprint", {"domain": "script", "path": "garden/frost_alert.yaml"})

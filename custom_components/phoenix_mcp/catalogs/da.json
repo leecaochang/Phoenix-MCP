@@ -1124,7 +1124,13 @@
       "health_repair.customize_prune.body": "Dette fjerner customize-posterne for entiteter, der ikke længere findes, og genindlæser derefter kernekonfigurationen.",
       "health_repair.customize_prune.title": "Fjern customize-poster for entiteter, der er væk, fra {file} (poster: {count})",
       "health_repair.notify_group_prune.body": "Dette fjerner de medlemmer, hvis notifikationshandling ikke længere findes, fra gruppen og genindlæser derefter grupper.",
-      "health_repair.notify_group_prune.title": "Fjern manglende medlemmer fra notifikationsgruppen {group} i {file} (medlemmer: {count})"
+      "health_repair.notify_group_prune.title": "Fjern manglende medlemmer fra notifikationsgruppen {group} i {file} (medlemmer: {count})",
+      "security_fix.area_remove.body": "Intet er i {name}, og intet henviser til det. Sletningen kan ikke fortrydes fra Ændringer.",
+      "security_fix.area_remove.title": "Slet det tomme område {name}",
+      "security_fix.floor_remove.body": "Intet område er på {name}, og intet henviser til den. Sletningen kan ikke fortrydes fra Ændringer.",
+      "security_fix.floor_remove.title": "Slet den tomme etage {name}",
+      "security_fix.label_remove.body": "Intet er mærket med {name}, og intet henviser til den. Sletningen kan ikke fortrydes fra Ændringer.",
+      "security_fix.label_remove.title": "Slet den ubrugte label {name}"
     },
     "approvals": {
       "approve": "Godkend",
@@ -2131,7 +2137,10 @@
       "rules_service": "Rækværk kræver godkendelse af {domain}.{service}",
       "health_repair.resource_remove": "Fjern dashboard-ressourcen {url}",
       "health_repair.customize_prune": "Fjern customize-poster for entiteter, der er væk, fra {file} (poster: {count})",
-      "health_repair.notify_group_prune": "Fjern manglende medlemmer fra notifikationsgruppen {group} i {file} (medlemmer: {count})"
+      "health_repair.notify_group_prune": "Fjern manglende medlemmer fra notifikationsgruppen {group} i {file} (medlemmer: {count})",
+      "security_fix.area_remove": "Slet det tomme område {name}",
+      "security_fix.floor_remove": "Slet den tomme etage {name}",
+      "security_fix.label_remove": "Slet den ubrugte label {name}"
     },
     "inject": {
       "openFailed": "Rækværksvinduet kunne ikke åbnes. Genindlæs siden, og prøv igen.",
@@ -3418,7 +3427,11 @@
       "healthClearIcon": "Sæt en godkendelse i kø, der fjerner dette ikon, så entiteten viser sit eget.",
       "healthAddToEnergy": "Sæt en godkendelse i kø, der føjer denne enhed til Energi-dashboardet.",
       "healthRemoveEntries": "Sæt en godkendelse i kø, der fjerner customize-posterne for entiteter, der er væk.",
-      "healthRemoveMissingNotifyMembers": "Sæt en godkendelse i kø, der fjerner de medlemmer, hvis notifikationshandling er væk, fra denne gruppe."
+      "healthRemoveMissingNotifyMembers": "Sæt en godkendelse i kø, der fjerner de medlemmer, hvis notifikationshandling er væk, fra denne gruppe.",
+      "healthRemoveArea": "Sæt en godkendelse i kø, der sletter dette tomme område.",
+      "healthRemoveBlueprint": "Sæt en godkendelse i kø, der sletter denne ubrugte blueprint.",
+      "healthRemoveFloor": "Sæt en godkendelse i kø, der sletter denne tomme etage.",
+      "healthRemoveLabel": "Sæt en godkendelse i kø, der sletter denne ubrugte label."
     },
     "guide": {
       "title": "Guide",
@@ -4714,7 +4727,9 @@
       "addToEnergy": "Føj til Energi-dashboard",
       "addToEnergyExplain": "Enheden vises under Individuelle elektriske apparater på Energi-dashboardet. Denne rettelse kører først, når du har godkendt den.",
       "removeEntries": "Fjern poster",
-      "removeEntriesExplain": "Kernekonfigurationen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den."
+      "removeEntriesExplain": "Kernekonfigurationen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den.",
+      "removeBlueprintExplain": "Ingen automatisering eller script bruger den, og Phoenix gemmer en kopi, du kan gendanne. Denne rettelse kører først, når du har godkendt den.",
+      "removeEmptyExplain": "Intet er i den, er mærket med den eller henviser til den, og Phoenix tjekker det igen, før den slettes. Denne rettelse kører først, når du har godkendt den."
     },
     "rules": {
       "levelArea": "Område",

@@ -1124,7 +1124,13 @@
       "health_repair.customize_prune.body": "Dette fjerner customize-oppføringene for entiteter som ikke lenger finnes, og laster deretter inn kjernekonfigurasjonen på nytt.",
       "health_repair.customize_prune.title": "Fjern customize-oppføringer for entiteter som er borte, fra {file} (oppføringer: {count})",
       "health_repair.notify_group_prune.body": "Dette fjerner medlemmene der varslingshandlingen ikke lenger finnes, fra gruppen og laster deretter inn grupper på nytt.",
-      "health_repair.notify_group_prune.title": "Fjern manglende medlemmer fra varslingsgruppen {group} i {file} (medlemmer: {count})"
+      "health_repair.notify_group_prune.title": "Fjern manglende medlemmer fra varslingsgruppen {group} i {file} (medlemmer: {count})",
+      "security_fix.area_remove.body": "Ingenting er i {name}, og ingenting viser til det. Slettingen kan ikke angres fra Endringer.",
+      "security_fix.area_remove.title": "Slett det tomme området {name}",
+      "security_fix.floor_remove.body": "Ingen områder er på {name}, og ingenting viser til den. Slettingen kan ikke angres fra Endringer.",
+      "security_fix.floor_remove.title": "Slett den tomme etasjen {name}",
+      "security_fix.label_remove.body": "Ingenting er merket med {name}, og ingenting viser til den. Slettingen kan ikke angres fra Endringer.",
+      "security_fix.label_remove.title": "Slett den ubrukte etiketten {name}"
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -2131,7 +2137,10 @@
       "rules_service": "Rekkverk krever godkjenning av {domain}.{service}",
       "health_repair.resource_remove": "Fjern dashbordressursen {url}",
       "health_repair.customize_prune": "Fjern customize-oppføringer for entiteter som er borte, fra {file} (oppføringer: {count})",
-      "health_repair.notify_group_prune": "Fjern manglende medlemmer fra varslingsgruppen {group} i {file} (medlemmer: {count})"
+      "health_repair.notify_group_prune": "Fjern manglende medlemmer fra varslingsgruppen {group} i {file} (medlemmer: {count})",
+      "security_fix.area_remove": "Slett det tomme området {name}",
+      "security_fix.floor_remove": "Slett den tomme etasjen {name}",
+      "security_fix.label_remove": "Slett den ubrukte etiketten {name}"
     },
     "inject": {
       "openFailed": "Kunne ikke åpne rekkverksvinduet. Last inn siden på nytt og prøv igjen.",
@@ -3418,7 +3427,11 @@
       "healthClearIcon": "Legg i kø en godkjenning som fjerner dette ikonet, slik at entiteten viser sitt eget.",
       "healthAddToEnergy": "Legg i kø en godkjenning som legger til denne enheten i Energi-dashbordet.",
       "healthRemoveEntries": "Legg i kø en godkjenning som fjerner customize-oppføringene for entiteter som er borte.",
-      "healthRemoveMissingNotifyMembers": "Legg i kø en godkjenning som fjerner medlemmene der varslingshandlingen er borte, fra denne gruppen."
+      "healthRemoveMissingNotifyMembers": "Legg i kø en godkjenning som fjerner medlemmene der varslingshandlingen er borte, fra denne gruppen.",
+      "healthRemoveArea": "Legg i kø en godkjenning som sletter dette tomme området.",
+      "healthRemoveBlueprint": "Legg i kø en godkjenning som sletter denne ubrukte blåkopien.",
+      "healthRemoveFloor": "Legg i kø en godkjenning som sletter denne tomme etasjen.",
+      "healthRemoveLabel": "Legg i kø en godkjenning som sletter denne ubrukte etiketten."
     },
     "guide": {
       "title": "Veiledning",
@@ -4714,7 +4727,9 @@
       "addToEnergy": "Legg til i Energi-dashbordet",
       "addToEnergyExplain": "Enheten vises under Individuelle elektriske enheter på Energi-dashbordet. Denne rettingen kjøres først etter at du har godkjent den.",
       "removeEntries": "Fjern oppføringer",
-      "removeEntriesExplain": "Kjernekonfigurasjonen lastes inn på nytt med en gang. Denne rettingen kjøres først etter at du har godkjent den."
+      "removeEntriesExplain": "Kjernekonfigurasjonen lastes inn på nytt med en gang. Denne rettingen kjøres først etter at du har godkjent den.",
+      "removeBlueprintExplain": "Ingen automasjon eller skript bruker den, og Phoenix tar vare på en kopi du kan gjenopprette. Denne rettingen kjøres først etter at du har godkjent den.",
+      "removeEmptyExplain": "Ingenting er i den, er merket med den eller viser til den, og Phoenix sjekker det igjen før den slettes. Denne rettingen kjøres først etter at du har godkjent den."
     },
     "rules": {
       "levelArea": "Område",

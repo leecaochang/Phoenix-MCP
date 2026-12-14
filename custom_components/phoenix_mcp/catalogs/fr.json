@@ -1874,7 +1874,10 @@
       "rules_service": "Approbation de garde-fou pour {domain}.{service}",
       "health_repair.resource_remove": "Supprimer la ressource du tableau de bord {url}",
       "health_repair.customize_prune": "Retirer de {file} les éléments customize des entités qui n'existent plus (éléments : {count})",
-      "health_repair.notify_group_prune": "Retirer les membres manquants du groupe de notification {group} dans {file} (membres : {count})"
+      "health_repair.notify_group_prune": "Retirer les membres manquants du groupe de notification {group} dans {file} (membres : {count})",
+      "security_fix.area_remove": "Supprimer la pièce vide {name}",
+      "security_fix.floor_remove": "Supprimer l'étage vide {name}",
+      "security_fix.label_remove": "Supprimer l'étiquette inutilisée {name}"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2618,7 +2621,13 @@
       "health_repair.customize_prune.body": "Les éléments customize des entités qui n'existent plus seront retirés, puis la configuration principale sera rechargée.",
       "health_repair.customize_prune.title": "Retirer de {file} les éléments customize des entités qui n'existent plus (éléments : {count})",
       "health_repair.notify_group_prune.body": "Les membres dont l'action de notification n'existe plus seront retirés du groupe, puis les groupes seront rechargés.",
-      "health_repair.notify_group_prune.title": "Retirer les membres manquants du groupe de notification {group} dans {file} (membres : {count})"
+      "health_repair.notify_group_prune.title": "Retirer les membres manquants du groupe de notification {group} dans {file} (membres : {count})",
+      "security_fix.area_remove.body": "Rien ne se trouve dans {name}, et rien n'y fait référence. La suppression ne peut pas être annulée depuis Modifications.",
+      "security_fix.area_remove.title": "Supprimer la pièce vide {name}",
+      "security_fix.floor_remove.body": "Aucune pièce ne se trouve à l'étage {name}, et rien n'y fait référence. La suppression ne peut pas être annulée depuis Modifications.",
+      "security_fix.floor_remove.title": "Supprimer l'étage vide {name}",
+      "security_fix.label_remove.body": "Rien ne porte {name}, et rien n'y fait référence. La suppression ne peut pas être annulée depuis Modifications.",
+      "security_fix.label_remove.title": "Supprimer l'étiquette inutilisée {name}"
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n'est exécutée et la qualité de routage d'un modèle n'est pas testée.",
@@ -3412,7 +3421,11 @@
       "healthClearIcon": "Mettre en file une approbation qui retire cette icône, pour que l'entité affiche la sienne.",
       "healthAddToEnergy": "Mettez en file une approbation qui ajoute cet appareil au tableau de bord énergétique.",
       "healthRemoveEntries": "Mettez en file une approbation qui retire les éléments customize des entités qui n'existent plus.",
-      "healthRemoveMissingNotifyMembers": "Mettez en file une approbation qui retire de ce groupe les membres dont l'action de notification n'existe plus."
+      "healthRemoveMissingNotifyMembers": "Mettez en file une approbation qui retire de ce groupe les membres dont l'action de notification n'existe plus.",
+      "healthRemoveArea": "Mettez en file une approbation qui supprime cette pièce vide.",
+      "healthRemoveBlueprint": "Mettez en file une approbation qui supprime ce blueprint inutilisé.",
+      "healthRemoveFloor": "Mettez en file une approbation qui supprime cet étage vide.",
+      "healthRemoveLabel": "Mettez en file une approbation qui supprime cette étiquette inutilisée."
     },
     "guide": {
       "title": "Guide",
@@ -4708,7 +4721,9 @@
       "addToEnergy": "Ajouter au tableau de bord énergétique",
       "addToEnergyExplain": "L'appareil apparaît sous Appareils électriques individuels dans le tableau de bord énergétique. Ce correctif ne s'exécute qu'après votre approbation.",
       "removeEntries": "Retirer les éléments",
-      "removeEntriesExplain": "La configuration principale se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation."
+      "removeEntriesExplain": "La configuration principale se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation.",
+      "removeBlueprintExplain": "Aucune automatisation ni aucun script ne l'utilise, et Phoenix garde une copie que vous pouvez restaurer. Ce correctif ne s'exécute qu'après votre approbation.",
+      "removeEmptyExplain": "Rien ne s'y trouve, ne le porte ni n'y fait référence, et Phoenix le vérifie à nouveau avant la suppression. Ce correctif ne s'exécute qu'après votre approbation."
     },
     "rules": {
       "levelArea": "Pièce",

@@ -1124,7 +1124,13 @@
       "health_repair.customize_prune.body": "Tämä poistaa niiden entiteettien customize-merkinnät, joita ei enää ole, ja lataa sitten ydinkonfiguraation uudelleen.",
       "health_repair.customize_prune.title": "Poista tiedostosta {file} niiden entiteettien customize-merkinnät, joita ei enää ole (merkinnät: {count})",
       "health_repair.notify_group_prune.body": "Tämä poistaa ryhmästä jäsenet, joiden ilmoitustoimintoa ei enää ole, ja lataa sitten ryhmät uudelleen.",
-      "health_repair.notify_group_prune.title": "Poista puuttuvat jäsenet ilmoitusryhmästä {group} tiedostossa {file} (jäsenet: {count})"
+      "health_repair.notify_group_prune.title": "Poista puuttuvat jäsenet ilmoitusryhmästä {group} tiedostossa {file} (jäsenet: {count})",
+      "security_fix.area_remove.body": "Huoneessa {name} ei ole mitään, eikä mikään viittaa siihen. Poistamista ei voi perua Muutokset-näkymästä.",
+      "security_fix.area_remove.title": "Poista tyhjä huone {name}",
+      "security_fix.floor_remove.body": "Kerroksessa {name} ei ole huoneita, eikä mikään viittaa siihen. Poistamista ei voi perua Muutokset-näkymästä.",
+      "security_fix.floor_remove.title": "Poista tyhjä kerros {name}",
+      "security_fix.label_remove.body": "Millään ei ole tunnistetta {name}, eikä mikään viittaa siihen. Poistamista ei voi perua Muutokset-näkymästä.",
+      "security_fix.label_remove.title": "Poista käyttämätön tunniste {name}"
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -2131,7 +2137,10 @@
       "rules_service": "Suojakaiteen hyväksyntä toiminnolle {domain}.{service}",
       "health_repair.resource_remove": "Poista kojelaudan resurssi {url}",
       "health_repair.customize_prune": "Poista tiedostosta {file} niiden entiteettien customize-merkinnät, joita ei enää ole (merkinnät: {count})",
-      "health_repair.notify_group_prune": "Poista puuttuvat jäsenet ilmoitusryhmästä {group} tiedostossa {file} (jäsenet: {count})"
+      "health_repair.notify_group_prune": "Poista puuttuvat jäsenet ilmoitusryhmästä {group} tiedostossa {file} (jäsenet: {count})",
+      "security_fix.area_remove": "Poista tyhjä huone {name}",
+      "security_fix.floor_remove": "Poista tyhjä kerros {name}",
+      "security_fix.label_remove": "Poista käyttämätön tunniste {name}"
     },
     "inject": {
       "openFailed": "Suojakaideikkunaa ei voitu avata. Lataa sivu uudelleen ja yritä uudelleen.",
@@ -3418,7 +3427,11 @@
       "healthClearIcon": "Lisää jonoon hyväksyntä, joka poistaa tämän kuvakkeen, jotta kohde näyttää omansa.",
       "healthAddToEnergy": "Lisää jonoon hyväksyntä, joka lisää tämän laitteen energiakojelautaan.",
       "healthRemoveEntries": "Lisää jonoon hyväksyntä, joka poistaa niiden entiteettien customize-merkinnät, joita ei enää ole.",
-      "healthRemoveMissingNotifyMembers": "Lisää jonoon hyväksyntä, joka poistaa tästä ryhmästä jäsenet, joiden ilmoitustoimintoa ei enää ole."
+      "healthRemoveMissingNotifyMembers": "Lisää jonoon hyväksyntä, joka poistaa tästä ryhmästä jäsenet, joiden ilmoitustoimintoa ei enää ole.",
+      "healthRemoveArea": "Lisää jonoon hyväksyntä, joka poistaa tämän tyhjän huoneen.",
+      "healthRemoveBlueprint": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän mallipohjan.",
+      "healthRemoveFloor": "Lisää jonoon hyväksyntä, joka poistaa tämän tyhjän kerroksen.",
+      "healthRemoveLabel": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän tunnisteen."
     },
     "guide": {
       "title": "Opas",
@@ -4714,7 +4727,9 @@
       "addToEnergy": "Lisää energiakojelautaan",
       "addToEnergyExplain": "Laite näkyy energiakojelaudalla kohdassa Yksittäiset sähkölaitteet. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
       "removeEntries": "Poista merkinnät",
-      "removeEntriesExplain": "Ydinkonfiguraatio ladataan uudelleen heti. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen."
+      "removeEntriesExplain": "Ydinkonfiguraatio ladataan uudelleen heti. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
+      "removeBlueprintExplain": "Mikään automaatio tai skripti ei käytä sitä, ja Phoenix säilyttää kopion, jonka voit palauttaa. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
+      "removeEmptyExplain": "Siinä ei ole mitään, millään ei ole sitä eikä mikään viittaa siihen, ja Phoenix tarkistaa tämän uudelleen ennen poistamista. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen."
     },
     "rules": {
       "levelArea": "Huone",

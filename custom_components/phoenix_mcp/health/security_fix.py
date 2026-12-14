@@ -5,19 +5,22 @@ access key sees or reaches it. Each action changes exactly the object its open f
 only after an administrator approves: revoke a Phoenix access key or OAuth sign-in nobody used for
 90 days, delete a Home Assistant long-lived access token nobody used for 90 days, or turn an app's
 protection mode back on (restarting the app if it runs, since the Supervisor applies protection when
-the app starts). Every action checks again when it runs that its finding still holds, so an approval
-granted after the key was used changes nothing.
+the app starts), or delete an area, floor or label that nothing is in, carries or names. Every action
+checks again when it runs that its finding still holds, so an approval granted after the key was used,
+or after something moved into the area, changes nothing.
 
 A webhook trigger open to the internet is fixed through ``edit_automation`` (health/webhook_fix.py).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import timedelta
 import json
 from typing import Any, cast
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar, floor_registry as fr, label_registry as lr
 from homeassistant.util.dt import utcnow
 
 from ..access_key_revoke import async_revoke_access_key
@@ -35,6 +38,7 @@ from ..edition import HEALTH_REPAIRS
 from ..edition_types import HealthRepairFailed
 from .apps import supervisor_client
 from .context import last_key_use
+from .custom_code import async_registry_unused
 from .fixes import SECURITY_ACTIONS, resolve_security_call
 from .theme import missing_themes, reset_call
 
@@ -107,9 +111,23 @@ async def _current(action: str, target: str, hass: HomeAssistant, data: PhoenixD
         if name is None:
             return None, "This default theme exists again, or Home Assistant's own theme is already set."
         return (target, name), None
+    if action in _REGISTRY_REMOVALS:
+        kind = action.removesuffix("_remove")
+        item = await async_registry_unused(hass, kind, target)
+        if item is None:
+            return None, f"This {kind} is gone, or something is in it, carries it or names it now."
+        return item, None
     if (repair := HEALTH_REPAIRS.get(action)) is not None:
         return await repair.current(target, hass, data)
     return None, "Unknown action."
+
+
+# An area, floor or label nothing uses: its registry and the id its entry is deleted by.
+_AREA_REMOVE, _FLOOR_REMOVE = "area_remove", "floor_remove"
+_REGISTRY_REMOVALS: dict[str, Callable[[HomeAssistant], Any]] = {
+    "area_remove": lambda hass: ar.async_get(hass), "floor_remove": lambda hass: fr.async_get(hass),
+    "label_remove": lambda hass: lr.async_get(hass),
+}
 
 
 def _diff(action: str, subject: Any) -> dict[str, Any]:
@@ -131,6 +149,14 @@ def _diff(action: str, subject: Any) -> dict[str, Any]:
                 "target": {"type": "ha_token", "id": subject.id, "label": subject.client_name or "?"},
                 "preview": {"user": subject.user.name,
                             "last_used": subject.last_used_at.isoformat() if subject.last_used_at else None}}
+    if action in _REGISTRY_REMOVALS:
+        kind = action.removesuffix("_remove")
+        is_area, is_floor = action == _AREA_REMOVE, action == _FLOOR_REMOVE
+        return {"kind": "system_action", **_summary(
+                    "security_fix.area_remove" if is_area else "security_fix.floor_remove" if is_floor
+                    else "security_fix.label_remove", name=subject.name),
+                "target": {"type": kind, "id": _registry_id(kind, subject), "label": subject.name},
+                "preview": {"name": subject.name}}
     if action == "theme_reset":
         mode, name = subject
         return {"kind": "system_action", **_summary(f"security_fix.theme_reset.{mode}", name=name),
@@ -139,6 +165,10 @@ def _diff(action: str, subject: Any) -> dict[str, Any]:
     return {"kind": "system_action", **_summary("security_fix.app_protect", name=subject.name or subject.slug),
             "target": {"type": "app", "id": subject.slug, "label": subject.name or subject.slug},
             "preview": {"protected": True, "restarts": _running(subject)}}
+
+
+def _registry_id(kind: str, item: Any) -> str:
+    return str(item.id if kind == "area" else item.floor_id if kind == "floor" else item.label_id)
 
 
 def _running(app: Any) -> bool:
@@ -211,6 +241,9 @@ async def execute_security_fix(arguments: dict, access_key: AccessKeyRecord, has
     elif action == "theme_reset":
         await hass.services.async_call("frontend", "set_theme", reset_call(target), blocking=True)
         done = {"theme_reset": target}
+    elif action in _REGISTRY_REMOVALS:
+        _REGISTRY_REMOVALS[action](hass).async_delete(target)
+        done = {f"deleted_{action.removesuffix('_remove')}": target}
     elif (repair := HEALTH_REPAIRS.get(action)) is not None:
         if repair.reviewed is not None and (
                 stale := _reviewed_conflict(arguments, repair.reviewed(subject), HEALTH_SECURITY_FIX_TOOL)):

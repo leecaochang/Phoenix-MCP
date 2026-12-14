@@ -850,7 +850,10 @@
       "rules_service": "Goedkeuring vanwege een vangrail voor {domain}.{service}",
       "health_repair.resource_remove": "Dashboardresource {url} verwijderen",
       "health_repair.customize_prune": "Uit {file} de customize-items verwijderen voor entiteiten die er niet meer zijn (items: {count})",
-      "health_repair.notify_group_prune": "Ontbrekende leden uit notificatiegroep {group} in {file} verwijderen (leden: {count})"
+      "health_repair.notify_group_prune": "Ontbrekende leden uit notificatiegroep {group} in {file} verwijderen (leden: {count})",
+      "security_fix.area_remove": "Lege ruimte {name} verwijderen",
+      "security_fix.floor_remove": "Lege verdieping {name} verwijderen",
+      "security_fix.label_remove": "Ongebruikt label {name} verwijderen"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2705,7 +2708,13 @@
       "health_repair.customize_prune.body": "Hiermee worden de customize-items voor entiteiten die niet meer bestaan verwijderd, waarna de kernconfiguratie wordt herladen.",
       "health_repair.customize_prune.title": "Uit {file} de customize-items verwijderen voor entiteiten die er niet meer zijn (items: {count})",
       "health_repair.notify_group_prune.body": "Hiermee worden de leden waarvan de notificatieactie niet meer bestaat uit de groep verwijderd, waarna de groepen worden herladen.",
-      "health_repair.notify_group_prune.title": "Ontbrekende leden uit notificatiegroep {group} in {file} verwijderen (leden: {count})"
+      "health_repair.notify_group_prune.title": "Ontbrekende leden uit notificatiegroep {group} in {file} verwijderen (leden: {count})",
+      "security_fix.area_remove.body": "Er is niets in {name}, en niets verwijst ernaar. Verwijderen kan niet ongedaan worden gemaakt vanuit Wijzigingen.",
+      "security_fix.area_remove.title": "Lege ruimte {name} verwijderen",
+      "security_fix.floor_remove.body": "Er is geen ruimte op {name}, en niets verwijst ernaar. Verwijderen kan niet ongedaan worden gemaakt vanuit Wijzigingen.",
+      "security_fix.floor_remove.title": "Lege verdieping {name} verwijderen",
+      "security_fix.label_remove.body": "Niets heeft label {name}, en niets verwijst ernaar. Verwijderen kan niet ongedaan worden gemaakt vanuit Wijzigingen.",
+      "security_fix.label_remove.title": "Ongebruikt label {name} verwijderen"
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3499,7 +3508,11 @@
       "healthClearIcon": "Zet een goedkeuring in de wachtrij die dit pictogram verwijdert, zodat de entiteit haar eigen toont.",
       "healthAddToEnergy": "Zet een goedkeuring in de wachtrij die dit apparaat aan het energiedashboard toevoegt.",
       "healthRemoveEntries": "Zet een goedkeuring in de wachtrij die de customize-items verwijdert voor entiteiten die er niet meer zijn.",
-      "healthRemoveMissingNotifyMembers": "Zet een goedkeuring in de wachtrij die de leden waarvan de notificatieactie er niet meer is uit deze groep verwijdert."
+      "healthRemoveMissingNotifyMembers": "Zet een goedkeuring in de wachtrij die de leden waarvan de notificatieactie er niet meer is uit deze groep verwijdert.",
+      "healthRemoveArea": "Zet een goedkeuring in de wachtrij die deze lege ruimte verwijdert.",
+      "healthRemoveBlueprint": "Zet een goedkeuring in de wachtrij die deze ongebruikte blueprint verwijdert.",
+      "healthRemoveFloor": "Zet een goedkeuring in de wachtrij die deze lege verdieping verwijdert.",
+      "healthRemoveLabel": "Zet een goedkeuring in de wachtrij die dit ongebruikte label verwijdert."
     },
     "guide": {
       "title": "Gids",
@@ -4795,7 +4808,9 @@
       "addToEnergy": "Toevoegen aan energiedashboard",
       "addToEnergyExplain": "Het apparaat verschijnt onder Individuele elektrische apparaten op het energiedashboard. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd.",
       "removeEntries": "Items verwijderen",
-      "removeEntriesExplain": "De kernconfiguratie wordt meteen herladen. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd."
+      "removeEntriesExplain": "De kernconfiguratie wordt meteen herladen. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd.",
+      "removeBlueprintExplain": "Geen automatisering of script gebruikt deze, en Phoenix bewaart een kopie die je kunt herstellen. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd.",
+      "removeEmptyExplain": "Er is niets in, niets heeft het en niets verwijst ernaar, en Phoenix controleert dat opnieuw voordat het wordt verwijderd. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd."
     },
     "rules": {
       "levelArea": "Ruimte",

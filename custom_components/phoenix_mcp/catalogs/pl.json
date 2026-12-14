@@ -858,7 +858,10 @@
       "rules_service": "{domain}.{service}: zatwierdzenie wymagane przez barierę ochronną",
       "health_repair.resource_remove": "Usuń zasób panelu {url}",
       "health_repair.customize_prune": "Usuń z {file} wpisy customize dla encji, których już nie ma (wpisy: {count})",
-      "health_repair.notify_group_prune": "Usuń brakujących członków z grupy powiadomień {group} w {file} (członkowie: {count})"
+      "health_repair.notify_group_prune": "Usuń brakujących członków z grupy powiadomień {group} w {file} (członkowie: {count})",
+      "security_fix.area_remove": "Usuń pusty obszar {name}",
+      "security_fix.floor_remove": "Usuń puste piętro {name}",
+      "security_fix.label_remove": "Usuń nieużywaną etykietę {name}"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2753,7 +2756,13 @@
       "health_repair.customize_prune.body": "Wpisy customize dla encji, które już nie istnieją, zostaną usunięte, a następnie konfiguracja podstawowa zostanie przeładowana.",
       "health_repair.customize_prune.title": "Usuń z {file} wpisy customize dla encji, których już nie ma (wpisy: {count})",
       "health_repair.notify_group_prune.body": "Członkowie, których akcja powiadomień już nie istnieje, zostaną usunięci z grupy, a następnie grupy zostaną przeładowane.",
-      "health_repair.notify_group_prune.title": "Usuń brakujących członków z grupy powiadomień {group} w {file} (członkowie: {count})"
+      "health_repair.notify_group_prune.title": "Usuń brakujących członków z grupy powiadomień {group} w {file} (członkowie: {count})",
+      "security_fix.area_remove.body": "W {name} nic nie ma i nic się do niego nie odwołuje. Usunięcia nie można cofnąć w Zmianach.",
+      "security_fix.area_remove.title": "Usuń pusty obszar {name}",
+      "security_fix.floor_remove.body": "Na {name} nie ma żadnego obszaru i nic się do niego nie odwołuje. Usunięcia nie można cofnąć w Zmianach.",
+      "security_fix.floor_remove.title": "Usuń puste piętro {name}",
+      "security_fix.label_remove.body": "Nic nie ma etykiety {name} i nic się do niej nie odwołuje. Usunięcia nie można cofnąć w Zmianach.",
+      "security_fix.label_remove.title": "Usuń nieużywaną etykietę {name}"
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3563,7 +3572,11 @@
       "healthClearIcon": "Dodaj do kolejki zatwierdzenie, które usuwa tę ikonę, aby encja pokazywała własną.",
       "healthAddToEnergy": "Dodaj do kolejki zatwierdzenie, które dodaje to urządzenie do panelu energii.",
       "healthRemoveEntries": "Dodaj do kolejki zatwierdzenie, które usuwa wpisy customize dla encji, których już nie ma.",
-      "healthRemoveMissingNotifyMembers": "Dodaj do kolejki zatwierdzenie, które usuwa z tej grupy członków, których akcji powiadomień już nie ma."
+      "healthRemoveMissingNotifyMembers": "Dodaj do kolejki zatwierdzenie, które usuwa z tej grupy członków, których akcji powiadomień już nie ma.",
+      "healthRemoveArea": "Dodaj do kolejki zatwierdzenie, które usuwa ten pusty obszar.",
+      "healthRemoveBlueprint": "Dodaj do kolejki zatwierdzenie, które usuwa ten nieużywany schemat.",
+      "healthRemoveFloor": "Dodaj do kolejki zatwierdzenie, które usuwa to puste piętro.",
+      "healthRemoveLabel": "Dodaj do kolejki zatwierdzenie, które usuwa tę nieużywaną etykietę."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4909,7 +4922,9 @@
       "addToEnergy": "Dodaj do panelu energii",
       "addToEnergyExplain": "Urządzenie pojawi się w sekcji Poszczególne urządzenia elektryczne w panelu energii. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
       "removeEntries": "Usuń wpisy",
-      "removeEntriesExplain": "Konfiguracja podstawowa zostanie od razu przeładowana. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu."
+      "removeEntriesExplain": "Konfiguracja podstawowa zostanie od razu przeładowana. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "removeBlueprintExplain": "Żadna automatyzacja ani skrypt go nie używa, a Phoenix zachowuje kopię, którą możesz przywrócić. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "removeEmptyExplain": "Nic się w tym nie znajduje, nic tego nie nosi ani się do tego nie odwołuje, a Phoenix sprawdza to ponownie przed usunięciem. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu."
     },
     "rules": {
       "levelArea": "Obszar",

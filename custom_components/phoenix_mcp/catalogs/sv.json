@@ -1124,7 +1124,13 @@
       "health_repair.customize_prune.body": "Detta tar bort customize-posterna för entiteter som inte längre finns och läser sedan in kärnkonfigurationen på nytt.",
       "health_repair.customize_prune.title": "Ta bort customize-poster för entiteter som inte finns längre från {file} (poster: {count})",
       "health_repair.notify_group_prune.body": "Detta tar bort medlemmarna vars notifieringsåtgärd inte längre finns från gruppen och läser sedan in grupperna på nytt.",
-      "health_repair.notify_group_prune.title": "Ta bort saknade medlemmar från notifieringsgruppen {group} i {file} (medlemmar: {count})"
+      "health_repair.notify_group_prune.title": "Ta bort saknade medlemmar från notifieringsgruppen {group} i {file} (medlemmar: {count})",
+      "security_fix.area_remove.body": "Ingenting finns i {name}, och ingenting hänvisar till det. Raderingen kan inte ångras från Ändringar.",
+      "security_fix.area_remove.title": "Radera det tomma området {name}",
+      "security_fix.floor_remove.body": "Inga områden finns på {name}, och ingenting hänvisar till den. Raderingen kan inte ångras från Ändringar.",
+      "security_fix.floor_remove.title": "Radera den tomma våningen {name}",
+      "security_fix.label_remove.body": "Ingenting har etiketten {name}, och ingenting hänvisar till den. Raderingen kan inte ångras från Ändringar.",
+      "security_fix.label_remove.title": "Radera den oanvända etiketten {name}"
     },
     "approvals": {
       "approve": "Godkänn",
@@ -2131,7 +2137,10 @@
       "rules_service": "Godkännande från skyddsräcke för {domain}.{service}",
       "health_repair.resource_remove": "Ta bort instrumentpanelsresursen {url}",
       "health_repair.customize_prune": "Ta bort customize-poster för entiteter som inte finns längre från {file} (poster: {count})",
-      "health_repair.notify_group_prune": "Ta bort saknade medlemmar från notifieringsgruppen {group} i {file} (medlemmar: {count})"
+      "health_repair.notify_group_prune": "Ta bort saknade medlemmar från notifieringsgruppen {group} i {file} (medlemmar: {count})",
+      "security_fix.area_remove": "Radera det tomma området {name}",
+      "security_fix.floor_remove": "Radera den tomma våningen {name}",
+      "security_fix.label_remove": "Radera den oanvända etiketten {name}"
     },
     "inject": {
       "openFailed": "Fönstret för skyddsräcket kunde inte öppnas. Läs in sidan igen och försök på nytt.",
@@ -3418,7 +3427,11 @@
       "healthClearIcon": "Lägg till ett godkännande i kön som tar bort den här ikonen så att entiteten visar sin egen.",
       "healthAddToEnergy": "Köa ett godkännande som lägger till den här enheten på energipanelen.",
       "healthRemoveEntries": "Köar ett godkännande som tar bort customize-posterna för entiteter som inte finns längre.",
-      "healthRemoveMissingNotifyMembers": "Köar ett godkännande som tar bort medlemmarna vars notifieringsåtgärd inte finns längre från den här gruppen."
+      "healthRemoveMissingNotifyMembers": "Köar ett godkännande som tar bort medlemmarna vars notifieringsåtgärd inte finns längre från den här gruppen.",
+      "healthRemoveArea": "Köa ett godkännande som raderar det här tomma området.",
+      "healthRemoveBlueprint": "Köa ett godkännande som raderar den här oanvända blueprinten.",
+      "healthRemoveFloor": "Köa ett godkännande som raderar den här tomma våningen.",
+      "healthRemoveLabel": "Köa ett godkännande som raderar den här oanvända etiketten."
     },
     "guide": {
       "title": "Guide",
@@ -4714,7 +4727,9 @@
       "addToEnergy": "Lägg till på energipanelen",
       "addToEnergyExplain": "Enheten visas under Enskilda elektriska enheter på energipanelen. Korrigeringen körs först när du har godkänt den.",
       "removeEntries": "Ta bort poster",
-      "removeEntriesExplain": "Kärnkonfigurationen läses in på nytt direkt. Korrigeringen körs först när du har godkänt den."
+      "removeEntriesExplain": "Kärnkonfigurationen läses in på nytt direkt. Korrigeringen körs först när du har godkänt den.",
+      "removeBlueprintExplain": "Ingen automatisering eller skript använder den, och Phoenix sparar en kopia som du kan återställa. Korrigeringen körs först när du har godkänt den.",
+      "removeEmptyExplain": "Ingenting finns i den, har den eller hänvisar till den, och Phoenix kontrollerar det igen innan den raderas. Korrigeringen körs först när du har godkänt den."
     },
     "rules": {
       "levelArea": "Område",
