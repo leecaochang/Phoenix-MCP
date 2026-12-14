@@ -19,7 +19,7 @@ The list shows 100 rows at a time, and a row that folds several findings counts 
 
 ## Filters {#filters}
 
-Filter the list by category or severity, or show only the {{label:health.verdictExpected}} findings. Search by name, problem, or area. Ignored findings leave the list and appear in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).
+Filter by category, severity, or kind, or show only the {{label:health.verdictExpected}} findings. Search by name, problem, area, or the ID of a missing entity. A search for a removed light's ID finds every automation and dashboard that still uses it. Ignored findings leave the list and appear in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).
 
 Open [{{label:health.ignoredTitle}}](guide:window.healthIgnored), [{{label:health.scopeTitle}}](guide:window.healthScope), and the [{{label:settings.healthLabel}}](guide:window.settingsHealth) settings from the toolbar. Once you ignore a finding, the toolbar shows {{label:health.ignoredTitle}}.
 

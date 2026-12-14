@@ -3448,7 +3448,8 @@
       "healthRemoveMissingNotifiers": "Lisää jonoon hyväksyntä, joka poistaa tästä hälytyksestä vastaanottajat, joiden ilmoitustoimintoa ei enää ole.",
       "healthRemoveMissingSources": "Lisää jonoon hyväksyntä, joka poistaa tästä apurista lähde-entiteetit, joita ei enää ole.",
       "healthChooseAlertEntity": "Valitse entiteetti, jota tämä hälytys seuraa, ja lisää sitten jonoon hyväksyntä, joka korvaa puuttuvan.",
-      "healthChooseHelperSource": "Valitse entiteetti, jota tämä apuri lukee, ja lisää sitten jonoon hyväksyntä, joka korvaa puuttuvan."
+      "healthChooseHelperSource": "Valitse entiteetti, jota tämä apuri lukee, ja lisää sitten jonoon hyväksyntä, joka korvaa puuttuvan.",
+      "healthKindFilter": "Näytä vain löydökset, jotka koskevat yhtä asialajia."
     },
     "guide": {
       "title": "Opas",
@@ -4757,7 +4758,27 @@
       "chooseAlertEntityExplain": "Valitse entiteetti, jota tämä hälytys seuraa puuttuvan sijaan. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
       "chooseHelperSourceExplain": "Valitse entiteetti, jota tämä apuri lukee puuttuvan sijaan. Apuri ladataan heti uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
       "chooseNoCandidates": "Samantyyppistä entiteettiä ei ole sen tilalle, joten muuta YAMLia käsin.",
-      "evidenceFile": "Tiedosto"
+      "evidenceFile": "Tiedosto",
+      "colKind": "Laji",
+      "allKinds": "Kaikki lajit",
+      "kindAutomation": "Automaatio",
+      "kindScript": "Skripti",
+      "kindScene": "Tilanne",
+      "kindDashboard": "Kojelauta",
+      "kindDevice": "Laite",
+      "kindEntity": "Entiteetti",
+      "kindStatistic": "Tilasto",
+      "kindHelper": "Apuri",
+      "kindIntegration": "Integraatio",
+      "kindArea": "Huone, kerros tai tunniste",
+      "kindBlueprint": "Pohjapiirustus",
+      "kindVoice": "Ääniavustaja",
+      "kindAction": "Toiminto",
+      "kindApp": "Sovellus",
+      "kindAccount": "Käyttäjä tai avain",
+      "kindOther": "Muu",
+      "evidenceRemoved": "Poistettu",
+      "removedAgo": "{duration} sitten"
     },
     "rules": {
       "levelArea": "Huone",

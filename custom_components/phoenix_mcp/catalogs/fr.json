@@ -3442,7 +3442,8 @@
       "healthRemoveMissingNotifiers": "Mettez en file une approbation qui retire de cette alerte les destinataires dont l'action de notification n'existe plus.",
       "healthRemoveMissingSources": "Mettez en file une approbation qui retire de cette entrée les entités sources qui n'existent plus.",
       "healthChooseAlertEntity": "Sélectionnez l'entité que surveille cette alerte, puis mettez en file une approbation qui remplace celle qui manque.",
-      "healthChooseHelperSource": "Sélectionnez l'entité que lit cette entrée, puis mettez en file une approbation qui remplace celle qui manque."
+      "healthChooseHelperSource": "Sélectionnez l'entité que lit cette entrée, puis mettez en file une approbation qui remplace celle qui manque.",
+      "healthKindFilter": "Afficher uniquement les constats sur un type de chose."
     },
     "guide": {
       "title": "Guide",
@@ -4751,7 +4752,27 @@
       "chooseAlertEntityExplain": "Sélectionnez l'entité que surveille cette alerte à la place de celle qui manque. Home Assistant applique ce changement à son redémarrage. Ce correctif ne s'exécute qu'après votre approbation.",
       "chooseHelperSourceExplain": "Sélectionnez l'entité que lit cette entrée à la place de celle qui manque. L'entrée se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation.",
       "chooseNoCandidates": "Aucune entité du même type n'existe pour la remplacer : modifiez le YAML à la main.",
-      "evidenceFile": "Fichier"
+      "evidenceFile": "Fichier",
+      "colKind": "Type",
+      "allKinds": "Tous les types",
+      "kindAutomation": "Automatisation",
+      "kindScript": "Script",
+      "kindScene": "Scène",
+      "kindDashboard": "Tableau de bord",
+      "kindDevice": "Appareil",
+      "kindEntity": "Entité",
+      "kindStatistic": "Statistique",
+      "kindHelper": "Entrée",
+      "kindIntegration": "Intégration",
+      "kindArea": "Pièce, étage ou étiquette",
+      "kindBlueprint": "Blueprint",
+      "kindVoice": "Assistant vocal",
+      "kindAction": "Action",
+      "kindApp": "Application",
+      "kindAccount": "Utilisateur ou clé",
+      "kindOther": "Autre",
+      "evidenceRemoved": "Supprimée",
+      "removedAgo": "il y a {duration}"
     },
     "rules": {
       "levelArea": "Pièce",

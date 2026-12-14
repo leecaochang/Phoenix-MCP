@@ -3442,7 +3442,8 @@
       "healthRemoveMissingNotifiers": "Eine Genehmigung einreihen, die aus diesem Alarm die Empfänger entfernt, deren Benachrichtigungsaktion es nicht mehr gibt.",
       "healthRemoveMissingSources": "Eine Genehmigung einreihen, die die Quellentitäten, die es nicht mehr gibt, aus diesem Helfer entfernt.",
       "healthChooseAlertEntity": "Wähle die Entität, die dieser Alarm überwachen soll, und reihe dann eine Genehmigung ein, die die fehlende ersetzt.",
-      "healthChooseHelperSource": "Wähle die Entität, die dieser Helfer lesen soll, und reihe dann eine Genehmigung ein, die die fehlende ersetzt."
+      "healthChooseHelperSource": "Wähle die Entität, die dieser Helfer lesen soll, und reihe dann eine Genehmigung ein, die die fehlende ersetzt.",
+      "healthKindFilter": "Nur Befunde zu einer Art von Ding anzeigen."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4751,7 +4752,27 @@
       "chooseAlertEntityExplain": "Wähle die Entität, die dieser Alarm statt der fehlenden überwachen soll. Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "chooseHelperSourceExplain": "Wähle die Entität, die dieser Helfer statt der fehlenden lesen soll. Der Helfer wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "chooseNoCandidates": "Es gibt keine Entität desselben Typs als Ersatz, ändere das YAML also von Hand.",
-      "evidenceFile": "Datei"
+      "evidenceFile": "Datei",
+      "colKind": "Art",
+      "allKinds": "Alle Arten",
+      "kindAutomation": "Automation",
+      "kindScript": "Skript",
+      "kindScene": "Szene",
+      "kindDashboard": "Dashboard",
+      "kindDevice": "Gerät",
+      "kindEntity": "Entität",
+      "kindStatistic": "Statistik",
+      "kindHelper": "Helfer",
+      "kindIntegration": "Integration",
+      "kindArea": "Bereich, Etage oder Label",
+      "kindBlueprint": "Blueprint",
+      "kindVoice": "Sprachassistent",
+      "kindAction": "Aktion",
+      "kindApp": "App",
+      "kindAccount": "Benutzer oder Schlüssel",
+      "kindOther": "Sonstiges",
+      "evidenceRemoved": "Entfernt",
+      "removedAgo": "vor {duration}"
     },
     "rules": {
       "levelArea": "Bereich",

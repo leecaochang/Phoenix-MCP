@@ -3593,7 +3593,8 @@
       "healthRemoveMissingNotifiers": "Dodaj do kolejki zatwierdzenie, które usuwa z tego alertu odbiorców, których akcja powiadomień już nie istnieje.",
       "healthRemoveMissingSources": "Dodaj do kolejki zatwierdzenie, które usuwa z tego pomocnika encje źródłowe, których już nie ma.",
       "healthChooseAlertEntity": "Wybierz encję, którą ten alert ma obserwować, a potem dodaj do kolejki zatwierdzenie, które zastępuje brakującą.",
-      "healthChooseHelperSource": "Wybierz encję, którą ten pomocnik ma odczytywać, a potem dodaj do kolejki zatwierdzenie, które zastępuje brakującą."
+      "healthChooseHelperSource": "Wybierz encję, którą ten pomocnik ma odczytywać, a potem dodaj do kolejki zatwierdzenie, które zastępuje brakującą.",
+      "healthKindFilter": "Pokaż tylko ustalenia dotyczące jednego rodzaju rzeczy."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4952,7 +4953,27 @@
       "chooseAlertEntityExplain": "Wybierz encję, którą ten alert ma obserwować zamiast brakującej. Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "chooseHelperSourceExplain": "Wybierz encję, którą ten pomocnik ma odczytywać zamiast brakującej. Pomocnik zostanie od razu przeładowany. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "chooseNoCandidates": "Nie ma encji tego samego typu, którą można wstawić w jej miejsce, więc zmień YAML ręcznie.",
-      "evidenceFile": "Plik"
+      "evidenceFile": "Plik",
+      "colKind": "Rodzaj",
+      "allKinds": "Każdy rodzaj",
+      "kindAutomation": "Automatyzacja",
+      "kindScript": "Skrypt",
+      "kindScene": "Scena",
+      "kindDashboard": "Dashboard",
+      "kindDevice": "Urządzenie",
+      "kindEntity": "Encja",
+      "kindStatistic": "Statystyka",
+      "kindHelper": "Pomocnik",
+      "kindIntegration": "Integracja",
+      "kindArea": "Obszar, piętro lub etykieta",
+      "kindBlueprint": "Schemat",
+      "kindVoice": "Asystent głosowy",
+      "kindAction": "Akcja",
+      "kindApp": "Aplikacja",
+      "kindAccount": "Użytkownik lub klucz",
+      "kindOther": "Inne",
+      "evidenceRemoved": "Usunięto",
+      "removedAgo": "{duration} temu"
     },
     "rules": {
       "levelArea": "Obszar",

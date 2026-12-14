@@ -39,7 +39,7 @@ Pro fixes these only when there's one clear value. With a time zone such as UTC,
 
 ## {{label:health.sectionReferences}} {#broken-references}
 
-If an automation, a dashboard card, or anything else points at an entity that no longer exists, the finding lists the missing entities. For a dashboard, it also shows where each one is: the view, the section, the card, and the entry in the card.
+If an automation, a dashboard card, or anything else points at a missing entity, the finding lists it. For a dashboard, it also shows where each one is: the view, the section, the card, and the entry in the card. If Home Assistant has a record of the removal, the finding says when each entity was removed.
 
 For each missing entity, the [review](guide:topic.healthReview) proposes the entity that now does the same job, or says it can't tell. It picks from entities of the same or a related kind whose IDs share words with the old ID, such as `switch.garden_pump_zb` for `switch.garden_pump`.
 

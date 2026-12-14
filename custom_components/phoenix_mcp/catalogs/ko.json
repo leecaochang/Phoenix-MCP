@@ -3448,7 +3448,8 @@
       "healthRemoveMissingNotifiers": "이 경보에서 알림 동작이 더 이상 없는 알림 대상을 제거하는 승인을 대기열에 추가합니다.",
       "healthRemoveMissingSources": "이 도우미에서 더 이상 없는 소스 엔티티를 제거하는 승인을 대기열에 추가합니다.",
       "healthChooseAlertEntity": "이 경보가 감시할 엔티티를 선택한 다음 없는 엔티티를 대체하는 승인을 대기열에 추가합니다.",
-      "healthChooseHelperSource": "이 도우미가 읽을 엔티티를 선택한 다음 없는 엔티티를 대체하는 승인을 대기열에 추가합니다."
+      "healthChooseHelperSource": "이 도우미가 읽을 엔티티를 선택한 다음 없는 엔티티를 대체하는 승인을 대기열에 추가합니다.",
+      "healthKindFilter": "한 종류의 대상에 관한 발견 사항만 표시합니다."
     },
     "guide": {
       "title": "가이드",
@@ -4757,7 +4758,27 @@
       "chooseAlertEntityExplain": "없는 엔티티 대신 이 경보가 감시할 엔티티를 선택합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다. 이 수정은 승인한 후에만 실행됩니다.",
       "chooseHelperSourceExplain": "없는 엔티티 대신 이 도우미가 읽을 엔티티를 선택합니다. 도우미가 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다.",
       "chooseNoCandidates": "대신 넣을 같은 종류의 엔티티가 없으므로 YAML을 직접 수정하세요.",
-      "evidenceFile": "파일"
+      "evidenceFile": "파일",
+      "colKind": "종류",
+      "allKinds": "모든 종류",
+      "kindAutomation": "자동화",
+      "kindScript": "스크립트",
+      "kindScene": "장면",
+      "kindDashboard": "대시보드",
+      "kindDevice": "기기",
+      "kindEntity": "엔티티",
+      "kindStatistic": "통계",
+      "kindHelper": "도우미",
+      "kindIntegration": "통합 구성 요소",
+      "kindArea": "영역, 층 또는 레이블",
+      "kindBlueprint": "블루프린트",
+      "kindVoice": "음성 비서",
+      "kindAction": "동작",
+      "kindApp": "앱",
+      "kindAccount": "사용자 또는 키",
+      "kindOther": "기타",
+      "evidenceRemoved": "제거됨",
+      "removedAgo": "{duration} 전"
     },
     "rules": {
       "levelArea": "영역",

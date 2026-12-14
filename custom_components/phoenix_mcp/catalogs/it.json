@@ -3442,7 +3442,8 @@
       "healthRemoveMissingNotifiers": "Metti in coda un'approvazione che rimuove da questa allerta i destinatari la cui azione di notifica non esiste più.",
       "healthRemoveMissingSources": "Metti in coda un'approvazione che rimuove da questo aiutante le entità sorgente che non esistono più.",
       "healthChooseAlertEntity": "Seleziona l'entità che questa allerta sorveglia, poi metti in coda un'approvazione che sostituisce quella mancante.",
-      "healthChooseHelperSource": "Seleziona l'entità che questo aiutante legge, poi metti in coda un'approvazione che sostituisce quella mancante."
+      "healthChooseHelperSource": "Seleziona l'entità che questo aiutante legge, poi metti in coda un'approvazione che sostituisce quella mancante.",
+      "healthKindFilter": "Mostra solo i risultati su un tipo di cosa."
     },
     "guide": {
       "title": "Guida",
@@ -4751,7 +4752,27 @@
       "chooseAlertEntityExplain": "Seleziona l'entità che questa allerta sorveglia al posto di quella mancante. Home Assistant applica la modifica al riavvio. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "chooseHelperSourceExplain": "Seleziona l'entità che questo aiutante legge al posto di quella mancante. L'aiutante si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "chooseNoCandidates": "Non esiste un'entità dello stesso tipo da mettere al suo posto, quindi modifica lo YAML a mano.",
-      "evidenceFile": "File"
+      "evidenceFile": "File",
+      "colKind": "Tipo",
+      "allKinds": "Tutti i tipi",
+      "kindAutomation": "Automazione",
+      "kindScript": "Script",
+      "kindScene": "Scena",
+      "kindDashboard": "Plancia",
+      "kindDevice": "Dispositivo",
+      "kindEntity": "Entità",
+      "kindStatistic": "Statistica",
+      "kindHelper": "Aiutante",
+      "kindIntegration": "Integrazione",
+      "kindArea": "Area, piano o etichetta",
+      "kindBlueprint": "Progetto",
+      "kindVoice": "Assistente vocale",
+      "kindAction": "Azione",
+      "kindApp": "App",
+      "kindAccount": "Utente o chiave",
+      "kindOther": "Altro",
+      "evidenceRemoved": "Rimossa",
+      "removedAgo": "{duration} fa"
     },
     "rules": {
       "levelArea": "Area",

@@ -37,7 +37,7 @@ Phoenix 会列出 Home Assistant 在**设置**中显示的修复项，措辞与�
 
 ## {{label:health.sectionReferences}} {#broken-references}
 
-如果自动化、仪表盘卡片或其他任何东西引用了已不存在的实体，该发现会列出这些不存在的实体。对于仪表盘，它还会显示每个实体所在的位置：视图、部分、卡片以及卡片中的条目。
+如果自动化、仪表盘卡片或其他任何东西引用了已不存在的实体，该发现会列出这些不存在的实体。对于仪表盘，它还会显示每个实体所在的位置：视图、部分、卡片以及卡片中的条目。如果 Home Assistant 有移除记录，发现项会显示每个实体的移除时间。
 
 对于每个缺失的实体，[审阅](guide:topic.healthReview)会建议现在起相同作用的实体，或说明无法确定。它在 ID 与旧 ID 有相同词语的同类或相关类型的实体中选择，例如为 `switch.garden_pump` 选出 `switch.garden_pump_zb`。
 

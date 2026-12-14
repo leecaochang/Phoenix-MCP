@@ -19,7 +19,7 @@
 
 ## 篩選 {#filters}
 
-可依類別或嚴重程度篩選清單，或只顯示「{{label:health.verdictExpected}}」的發現。依名稱、問題或分區搜尋。被忽略的發現會離開清單，並出現在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
+可依類別、嚴重程度或種類篩選，或只顯示「{{label:health.verdictExpected}}」的發現。可依名稱、問題、分區或缺少實體的 ID 搜尋。搜尋已移除燈具的 ID，會找到仍在使用它的所有自動化和儀表板。被忽略的發現會離開清單，並出現在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
 從工具列開啟 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 設定。您忽略某個發現後，工具列會顯示 {{label:health.ignoredTitle}}。
 

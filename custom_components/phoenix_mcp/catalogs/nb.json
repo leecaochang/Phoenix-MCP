@@ -3448,7 +3448,8 @@
       "healthRemoveMissingNotifiers": "Legg i kø en godkjenning som fjerner mottakerne fra dette alarmvarselet når varslingshandlingen deres ikke finnes lenger.",
       "healthRemoveMissingSources": "Legg i kø en godkjenning som fjerner kildeentitetene som ikke finnes lenger, fra denne hjelperen.",
       "healthChooseAlertEntity": "Velg entiteten dette alarmvarselet skal overvåke, og legg deretter i kø en godkjenning som erstatter den som mangler.",
-      "healthChooseHelperSource": "Velg entiteten denne hjelperen skal lese, og legg deretter i kø en godkjenning som erstatter den som mangler."
+      "healthChooseHelperSource": "Velg entiteten denne hjelperen skal lese, og legg deretter i kø en godkjenning som erstatter den som mangler.",
+      "healthKindFilter": "Vis bare funn om én type ting."
     },
     "guide": {
       "title": "Veiledning",
@@ -4757,7 +4758,27 @@
       "chooseAlertEntityExplain": "Velg entiteten dette alarmvarselet skal overvåke i stedet for den som mangler. Home Assistant tar i bruk endringen når den starter på nytt. Denne rettingen kjører først når du har godkjent den.",
       "chooseHelperSourceExplain": "Velg entiteten denne hjelperen skal lese i stedet for den som mangler. Hjelperen lastes inn på nytt med en gang. Denne rettingen kjører først når du har godkjent den.",
       "chooseNoCandidates": "Det finnes ingen entitet av samme type å sette i stedet, så endre YAML for hånd.",
-      "evidenceFile": "Fil"
+      "evidenceFile": "Fil",
+      "colKind": "Type",
+      "allKinds": "Alle typer",
+      "kindAutomation": "Automasjon",
+      "kindScript": "Skript",
+      "kindScene": "Scene",
+      "kindDashboard": "Dashbord",
+      "kindDevice": "Enhet",
+      "kindEntity": "Entitet",
+      "kindStatistic": "Statistikk",
+      "kindHelper": "Hjelper",
+      "kindIntegration": "Integrasjon",
+      "kindArea": "Område, etasje eller etikett",
+      "kindBlueprint": "Blueprint",
+      "kindVoice": "Taleassistent",
+      "kindAction": "Handling",
+      "kindApp": "App",
+      "kindAccount": "Bruker eller nøkkel",
+      "kindOther": "Annet",
+      "evidenceRemoved": "Fjernet",
+      "removedAgo": "for {duration} siden"
     },
     "rules": {
       "levelArea": "Område",

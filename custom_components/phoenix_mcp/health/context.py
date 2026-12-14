@@ -90,6 +90,7 @@ class ScanContext:
         self._pattern = re.compile("|".join(fnmatch.translate(item) for item in patterns)) if patterns else None
         self._skipped: set[str] = set()
         self._readable: dict[str, bool] = {}
+        self._removed: dict[str, Any] | None = None
 
     def skip_excluded(self, ident: str) -> None:
         """Count an item an exclusion skipped, once per scan however many sections meet it."""
@@ -98,6 +99,18 @@ class ScanContext:
 
     def entry(self, entity_id: str) -> er.RegistryEntry | None:
         return self.entities.async_get(entity_id)
+
+    def removed_at(self, entity_id: str) -> str | None:
+        """When an entity that is gone was removed, from the record Home Assistant keeps of a deleted
+        registry entry (the latest, when the ID was removed more than once); None when it keeps none."""
+        if self._removed is None:
+            self._removed = {}
+            for deleted in self.entities.deleted_entities.values():
+                when = deleted.modified_at
+                if (known := self._removed.get(deleted.entity_id)) is None or when > known:
+                    self._removed[deleted.entity_id] = when
+        removed = self._removed.get(entity_id.lower())
+        return removed.isoformat() if removed is not None else None
 
     def device_of(self, entity_id: str) -> Any | None:
         entry = self.entry(entity_id)

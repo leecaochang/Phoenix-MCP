@@ -210,3 +210,22 @@ async def test_a_hand_written_automation_gets_the_manual_step_not_an_edit_it_can
     found = await _scan(hass, body)
     assert found["Morning"].fix == {"kind": "edit_automation", "tool": "edit_automation", "target": "a1"}
     assert (found["Evening"].fix, found["Evening"].manual) == (None, "yaml_edit")
+
+
+async def test_a_missing_entity_says_when_home_assistant_removed_it(hass: HomeAssistant):
+    """Home Assistant keeps a record of a deleted registry entry with when it went; one it never registered has none."""
+    from homeassistant.helpers import entity_registry as er
+
+    registry = er.async_get(hass)
+    registry.async_get_or_create("light", "zha", "laundry", suggested_object_id="laundry_zb")
+    registry.async_remove("light.laundry_zb")
+    _write(hass, "automations.yaml", [{"id": "a1", "alias": "Sunset", "trigger": [], "action": []}])
+    hass.states.async_set("automation.sunset", "on", {"id": "a1", "friendly_name": "Sunset"})
+    body = {"dangling_references": [
+        {"entity_id": "light.laundry_zb", "referenced_by": [_holder("automation", "a1", "Sunset")]},
+        {"entity_id": "light.never_registered", "referenced_by": [_holder("automation", "a1", "Sunset")]},
+    ]}
+    found = await _scan(hass, body)
+    removed = found["Sunset"].evidence["removed"]
+    assert set(removed) == {"light.laundry_zb"}
+    assert removed["light.laundry_zb"] == registry.deleted_entities[("light", "zha", "laundry")].modified_at.isoformat()

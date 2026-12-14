@@ -23,12 +23,12 @@ import { usePanelDataOrNull } from "../shell/PanelData";
 import { EvidenceGrid, sortedBy, type GridCell } from "../components/EvidenceGrid";
 import { ItemIcon, SubjectIcons } from "../components/HealthSubjectIcon";
 import { LANGUAGES, compareStrings, displayedLanguage, hasMessage, localeNumber, rawMessage, t, tn } from "../i18n";
-import { decimalSeparator, localeClock, localeCount, localePercent, regionName, sortableDateTime } from "../i18n/format";
+import { decimalSeparator, localeClock, localeCount, localeDate, localePercent, regionName, sortableDateTime } from "../i18n/format";
 import { tRich } from "../i18n/rich";
 import { SEVERITY_ORDER, findingNameForAgent, useHealth, type HealthState } from "../shell/health";
 import { useSettings } from "../shell/settings";
 import { HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
-import { healthDuration } from "../utils/health_duration";
+import { DAYS_FROM_HOURS, healthDuration } from "../utils/health_duration";
 import { renderMarkdown } from "../utils/markdown";
 import { useOnToolbar, useToolbarTools, type Tool, type ToolGroup } from "../shell/tools";
 import { InlineTools, WindowToolbar, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
@@ -1638,12 +1638,13 @@ export function HealthFindingsWindow() {
   const severity = h?.findingsSeverity ?? "";
   const setSeverity = (value: string) => h?.setFindingsSeverity(value);
   const [search, setSearch] = useStickyState("health:search", "");
+  const [kind, setKind] = useStickyState("health:kind", "");
   const filtersOpen = !!h?.findingsFiltersOpen;
   const setFiltersOpen = (open: boolean | ((was: boolean) => boolean)) => h?.setFindingsFiltersOpen(typeof open === "function" ? open(filtersOpen) : open);
   // Folded rows open to show each finding they hold.
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const filtersApply = !useOnToolbar() || filtersOpen;
-  const activeFilters = filtersApply ? (section ? 1 : 0) + (severity ? 1 : 0) + (search.trim() ? 1 : 0) : 0;
+  const activeFilters = filtersApply ? (section ? 1 : 0) + (severity ? 1 : 0) + (kind ? 1 : 0) + (search.trim() ? 1 : 0) : 0;
   // A tile chosen in Health Summary shows its severity alone, so the other filters clear.
   const tileChoices = h?.tileChoices ?? 0;
   const seenChoices = useRef(tileChoices);
@@ -1651,8 +1652,9 @@ export function HealthFindingsWindow() {
     if (tileChoices === seenChoices.current) return;
     seenChoices.current = tileChoices;
     setSection("");
+    setKind("");
     setSearch("");
-  }, [tileChoices, setSection, setSearch]);
+  }, [tileChoices, setSection, setKind, setSearch]);
   const groups: ToolGroup[] = h ? [{
     id: "health",
     label: t("health.findings"),
@@ -1680,8 +1682,15 @@ export function HealthFindingsWindow() {
     return !filtersApply ? visible : visible.filter((f) => (!section || f.section === section)
       // Probably fine is its own choice, as on Health Summary's tiles, and the severities leave it out.
       && (!severity || (severity === "fine" ? f.verdict === "expected" : f.severity === severity && f.verdict !== "expected"))
-      && matchesListSearch(`${f.name} ${f.object_id} ${sectionLabel(f.section)} ${problemText(f)} ${f.area ?? ""}`, search));
-  }, [h?.report, filtersApply, section, severity, search, language]); // eslint-disable-line react-hooks/exhaustive-deps -- the search reads translated text
+      && (!kind || kindOf(f) === kind)
+      // The IDs a finding names as gone count too, so a removed light finds every place that still uses it.
+      && matchesListSearch(`${f.name} ${f.object_id} ${sectionLabel(f.section)} ${problemText(f)} ${f.area ?? ""} ${namedIds(f)}`, search));
+  }, [h?.report, filtersApply, section, severity, kind, search, language]); // eslint-disable-line react-hooks/exhaustive-deps -- the search reads translated text
+  // Only the kinds this report holds, in the order KIND_KEYS gives them.
+  const kinds = useMemo(() => {
+    const present = new Set((h?.report?.findings ?? []).filter((f) => !f.ignored).map(kindOf));
+    return Object.keys(KIND_LABELS).filter((name) => present.has(name));
+  }, [h?.report]);
   const rows = useMemo(() => rowsOf(shown), [shown]);
   const columns = useMemo(findingColumns, [language]); // the columns' text follows the panel's language
   const expand = useMemo(() => ({
@@ -1694,7 +1703,7 @@ export function HealthFindingsWindow() {
   // A page of rows at a time (folded rows count once), as in the other long lists; a new filter starts again.
   const rowLimit = useRowLimit(FINDINGS_PAGE);
   const resetRows = rowLimit.reset;
-  useEffect(() => { resetRows(); }, [section, severity, search, filtersApply, resetRows]);
+  useEffect(() => { resetRows(); }, [section, severity, kind, search, filtersApply, resetRows]);
   // Security Checkup findings name people, addresses and sign-ins: the file holds them only if asked.
   const [askSecurity, setAskSecurity] = useState(false);
   const exportShown = () => {
@@ -1734,6 +1743,10 @@ export function HealthFindingsWindow() {
             {(["high", "medium", "low"] as const).map((s) => <option key={s} value={s}>{t(SEVERITY_KEYS[s])}</option>)}
             <option value="fine">{t("health.verdictExpected")}</option>
           </select>
+          <select className="input input-auto" data-help="help.healthKindFilter" value={kind} onChange={(e) => setKind(e.target.value)} aria-label={t("health.colKind")}>
+            <option value="">{t("health.allKinds")}</option>
+            {kinds.map((name) => <option key={name} value={name}>{t(KIND_LABELS[name])}</option>)}
+          </select>
         </div>
         <div className="filter-row">
           <FilterInput onClear={() => setSearch("")} type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)}
@@ -1765,7 +1778,7 @@ export function HealthFindingsWindow() {
           empty={h.loading ? null : <p className="audit-empty">{t(!h.report?.scan ? "health.neverScanned" : activeFilters ? "health.noFindingsMatch" : "health.noFindings")}</p>}
         />
       </div>
-      <ResultCount count={rows.length} query={`${section}|${severity}|${search}`} loading={h.loading} />
+      <ResultCount count={rows.length} query={`${section}|${severity}|${kind}|${search}`} loading={h.loading} />
       <ShownRows count={rows.length} rowLimit={rowLimit} guide="window.healthFindings#load-more" />
     </div>
   );
@@ -1883,6 +1896,46 @@ function haPath(finding: HealthFinding): string | null {
     case "entity": return `/config/entities?search=${id}`;
     default: return null;
   }
+}
+
+/** The kinds of thing a finding is about, as the Kind filter offers them, each with the object kinds it holds. */
+const KIND_GROUPS: Record<string, string[]> = {
+  automation: ["automation"], script: ["script"], scene: ["scene"], dashboard: ["dashboard", "resource"],
+  device: ["device"], entity: ["entity"], statistic: ["statistic"],
+  helper: ["group", "template", "yaml_helper", "helper"],
+  integration: ["integration", "entry", "config_entry", "package", "logger"],
+  area: ["area", "floor", "label"], blueprint: ["blueprint"], voice: ["pipeline"], action: ["service"],
+  app: ["app"], account: ["user", "token", "access_key"], other: [],
+};
+const KIND_LABELS: Record<string, string> = {
+  automation: "health.kindAutomation", script: "health.kindScript", scene: "health.kindScene", dashboard: "health.kindDashboard",
+  device: "health.kindDevice", entity: "health.kindEntity", statistic: "health.kindStatistic", helper: "health.kindHelper",
+  integration: "health.kindIntegration", area: "health.kindArea", blueprint: "health.kindBlueprint", voice: "health.kindVoice",
+  action: "health.kindAction", app: "health.kindApp", account: "health.kindAccount", other: "health.kindOther",
+};
+const KIND_OF: Record<string, string> = Object.fromEntries(
+  Object.entries(KIND_GROUPS).flatMap(([name, kinds]) => kinds.map((objectKind) => [objectKind, name])));
+
+/** The Kind filter's group for a finding: what it is about, whichever check found it. */
+function kindOf(finding: HealthFinding): string {
+  return KIND_OF[finding.object_kind] ?? "other";
+}
+
+/** The IDs a finding names in its evidence (gone entities, the IDs at a spot, missing values), for the search. */
+function namedIds(finding: HealthFinding): string {
+  const evidence = finding.evidence ?? {};
+  const ids: string[] = [];
+  if (Array.isArray(evidence.missing_entities)) ids.push(...evidence.missing_entities.map(String));
+  for (const key of ["refs", "missing_parts"]) {
+    const list = evidence[key];
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      const value = (item ?? {}) as { id?: unknown; value?: unknown };
+      if (typeof value.id === "string") ids.push(value.id);
+      if (typeof value.value === "string") ids.push(value.value);
+    }
+  }
+  return ids.join(" ");
 }
 
 /** The evidence fields an operator can act on, by key, with their labels. The battery estimate's
@@ -2452,6 +2505,18 @@ function withEntity(key: string, entity: ReactNode): ReactNode {
 interface ReplacementItem { missing: string; likely?: string[]; less_likely?: string[] }
 
 /**
+ * When Home Assistant removed a missing entity, where it kept a record: how long ago for three days, then
+ * the date. Nothing when it kept none, as for one that was never in the entity registry.
+ */
+function removedWhen(evidence: Record<string, unknown>, entityId: string): string | null {
+  const removed = evidence.removed as Record<string, unknown> | undefined;
+  const when = removed && typeof removed[entityId] === "string" ? Date.parse(removed[entityId] as string) : NaN;
+  if (Number.isNaN(when)) return null;
+  const hours = Math.max(0, (Date.now() - when) / 3_600_000);
+  return hours < DAYS_FROM_HOURS ? t("health.removedAgo", { duration: healthDuration(hours) }) : localeDate(when);
+}
+
+/**
  * Each missing entity with what may stand in for it. The review's pick leads as the likely replacement,
  * with any other likely ones beside it; when the review found none fits, or made no pick, the likely and
  * the less likely candidates are listed as found. A missing entity with no candidate says so. With several
@@ -2473,6 +2538,8 @@ function Replacements({ finding }: { finding: HealthFinding }) {
         const pick = item.missing in picks ? picks[item.missing] : undefined;
         const rows: [string, ReactNode][] = [];
         if (!many) rows.push(["health.evidenceMissingEntity", <EntityRef id={item.missing} />]);
+        const removed = removedWhen(evidence, item.missing);
+        if (removed) rows.push(["health.evidenceRemoved", removed]);
         // The review decides: its pick, with any other close match beside it, or that none fits. Without a
         // review, only a close match (the same words and domain) is offered. The looser candidates are what
         // the review chooses among, never a suggestion of their own.

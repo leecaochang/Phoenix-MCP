@@ -39,7 +39,7 @@ Phoenix 會列出 Home Assistant 在**設定**中顯示的修復項，措辭與�
 
 ## {{label:health.sectionReferences}} {#broken-references}
 
-如果自動化、儀表板卡片或其他任何東西指向已不存在的實體，該發現會列出缺少的實體。若是儀表板，它還會顯示每個實體所在的位置：檢視、區塊、卡片以及卡片中的項目。
+如果自動化、儀表板卡片或其他任何東西指向已不存在的實體，該發現會列出缺少的實體。若是儀表板，它還會顯示每個實體所在的位置：檢視、區塊、卡片以及卡片中的項目。如果 Home Assistant 有移除記錄，發現項會顯示每個實體的移除時間。
 
 對於每個缺少的實體，[審閱](guide:topic.healthReview)會建議現在發揮相同作用的實體，或說明無法確定。它在 ID 與舊 ID 有相同詞語的同類或相關類型的實體中選擇，例如為 `switch.garden_pump` 選出 `switch.garden_pump_zb`。
 

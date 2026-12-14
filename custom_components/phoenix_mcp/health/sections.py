@@ -1486,6 +1486,10 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
             severity = "medium"  # no id, so nothing says whether it is on
         problem = "references_broken"
         evidence: dict[str, Any] = {"missing_entities": missing[:_MAX_REFERENCE_LIST]}
+        # When Home Assistant removed each, where it kept a record: a light removed today likely wants a new
+        # one, one removed two years ago is a left-over.
+        if removed := {gone: when for gone in missing[:_MAX_REFERENCE_LIST] if (when := ctx.removed_at(gone))}:
+            evidence["removed"] = removed
         replacements = []
         for gone in missing[:_MAX_REFERENCE_LIST]:
             found = matched.setdefault(gone, _replacements(pool, gone))

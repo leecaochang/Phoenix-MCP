@@ -3529,7 +3529,8 @@
       "healthRemoveMissingNotifiers": "Zet een goedkeuring in de wachtrij die uit deze alert de ontvangers verwijdert waarvan de notificatieactie niet meer bestaat.",
       "healthRemoveMissingSources": "Zet een goedkeuring in de wachtrij die de bronentiteiten die niet meer bestaan uit deze helper verwijdert.",
       "healthChooseAlertEntity": "Selecteer de entiteit die deze alert bewaakt en zet dan een goedkeuring in de wachtrij die de ontbrekende vervangt.",
-      "healthChooseHelperSource": "Selecteer de entiteit die deze helper leest en zet dan een goedkeuring in de wachtrij die de ontbrekende vervangt."
+      "healthChooseHelperSource": "Selecteer de entiteit die deze helper leest en zet dan een goedkeuring in de wachtrij die de ontbrekende vervangt.",
+      "healthKindFilter": "Toon alleen bevindingen over één soort ding."
     },
     "guide": {
       "title": "Gids",
@@ -4838,7 +4839,27 @@
       "chooseAlertEntityExplain": "Selecteer de entiteit die deze alert bewaakt in plaats van de ontbrekende. Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "chooseHelperSourceExplain": "Selecteer de entiteit die deze helper leest in plaats van de ontbrekende. De helper wordt direct opnieuw geladen. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "chooseNoCandidates": "Er is geen entiteit van hetzelfde type om in de plaats te zetten, dus wijzig de YAML met de hand.",
-      "evidenceFile": "Bestand"
+      "evidenceFile": "Bestand",
+      "colKind": "Soort",
+      "allKinds": "Alle soorten",
+      "kindAutomation": "Automatisering",
+      "kindScript": "Script",
+      "kindScene": "Scène",
+      "kindDashboard": "Dashboard",
+      "kindDevice": "Apparaat",
+      "kindEntity": "Entiteit",
+      "kindStatistic": "Statistiek",
+      "kindHelper": "Helper",
+      "kindIntegration": "Integratie",
+      "kindArea": "Ruimte, verdieping of label",
+      "kindBlueprint": "Blauwdruk",
+      "kindVoice": "Spraakassistent",
+      "kindAction": "Actie",
+      "kindApp": "App",
+      "kindAccount": "Gebruiker of sleutel",
+      "kindOther": "Overig",
+      "evidenceRemoved": "Verwijderd",
+      "removedAgo": "{duration} geleden"
     },
     "rules": {
       "levelArea": "Ruimte",

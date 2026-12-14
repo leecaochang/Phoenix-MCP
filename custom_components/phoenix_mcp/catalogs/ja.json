@@ -3442,7 +3442,8 @@
       "healthRemoveMissingNotifiers": "このアラートから、通知アクションが存在しなくなった通知先を削除する承認をキューに追加します。",
       "healthRemoveMissingSources": "このヘルパーから、存在しなくなったソースエンティティを削除する承認をキューに追加します。",
       "healthChooseAlertEntity": "このアラートが監視するエンティティを選択し、存在しないものを置き換える承認をキューに追加します。",
-      "healthChooseHelperSource": "このヘルパーが読み取るエンティティを選択し、存在しないものを置き換える承認をキューに追加します。"
+      "healthChooseHelperSource": "このヘルパーが読み取るエンティティを選択し、存在しないものを置き換える承認をキューに追加します。",
+      "healthKindFilter": "ひとつの種類の対象に関する検出結果だけを表示します。"
     },
     "guide": {
       "title": "ガイド",
@@ -4751,7 +4752,27 @@
       "chooseAlertEntityExplain": "存在しないエンティティの代わりに、このアラートが監視するエンティティを選択します。Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
       "chooseHelperSourceExplain": "存在しないエンティティの代わりに、このヘルパーが読み取るエンティティを選択します。ヘルパーはすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
       "chooseNoCandidates": "代わりにできる同じ種類のエンティティがないため、YAML を手動で変更してください。",
-      "evidenceFile": "ファイル"
+      "evidenceFile": "ファイル",
+      "colKind": "種類",
+      "allKinds": "すべての種類",
+      "kindAutomation": "オートメーション",
+      "kindScript": "スクリプト",
+      "kindScene": "シーン",
+      "kindDashboard": "ダッシュボード",
+      "kindDevice": "デバイス",
+      "kindEntity": "エンティティ",
+      "kindStatistic": "統計",
+      "kindHelper": "ヘルパー",
+      "kindIntegration": "統合",
+      "kindArea": "エリア、フロア、ラベル",
+      "kindBlueprint": "ブループリント",
+      "kindVoice": "音声アシスタント",
+      "kindAction": "アクション",
+      "kindApp": "アプリ",
+      "kindAccount": "ユーザーまたはキー",
+      "kindOther": "その他",
+      "evidenceRemoved": "削除",
+      "removedAgo": "{duration}前"
     },
     "rules": {
       "levelArea": "エリア",

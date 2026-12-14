@@ -3442,7 +3442,8 @@
       "healthRemoveMissingNotifiers": "将一项审批加入队列，从这个警报中移除通知动作已不存在的通知对象。",
       "healthRemoveMissingSources": "将一项审批加入队列，从这个辅助元素中移除已不存在的来源实体。",
       "healthChooseAlertEntity": "选择这个警报监视的实体，然后将一项审批加入队列，替换缺失的实体。",
-      "healthChooseHelperSource": "选择这个辅助元素读取的实体，然后将一项审批加入队列，替换缺失的实体。"
+      "healthChooseHelperSource": "选择这个辅助元素读取的实体，然后将一项审批加入队列，替换缺失的实体。",
+      "healthKindFilter": "只显示与某一种对象相关的发现。"
     },
     "guide": {
       "title": "指南",
@@ -4751,7 +4752,27 @@
       "chooseAlertEntityExplain": "选择这个警报监视的实体，以代替缺失的实体。Home Assistant 会在重启后应用此更改。此修复只会在你批准后运行。",
       "chooseHelperSourceExplain": "选择这个辅助元素读取的实体，以代替缺失的实体。辅助元素会立即重新加载。此修复只会在你批准后运行。",
       "chooseNoCandidates": "没有同类型的实体可以替代它，请手动修改 YAML。",
-      "evidenceFile": "文件"
+      "evidenceFile": "文件",
+      "colKind": "种类",
+      "allKinds": "所有种类",
+      "kindAutomation": "自动化",
+      "kindScript": "脚本",
+      "kindScene": "场景",
+      "kindDashboard": "仪表盘",
+      "kindDevice": "设备",
+      "kindEntity": "实体",
+      "kindStatistic": "统计数据",
+      "kindHelper": "辅助元素",
+      "kindIntegration": "集成",
+      "kindArea": "区域、楼层或标签",
+      "kindBlueprint": "蓝图",
+      "kindVoice": "语音助手",
+      "kindAction": "动作",
+      "kindApp": "应用",
+      "kindAccount": "用户或密钥",
+      "kindOther": "其他",
+      "evidenceRemoved": "已移除",
+      "removedAgo": "{duration}前"
     },
     "rules": {
       "levelArea": "区域",

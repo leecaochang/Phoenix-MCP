@@ -19,7 +19,7 @@
 
 ## 筛选 {#filters}
 
-按类别或严重程度筛选列表，或只显示“{{label:health.verdictExpected}}”的发现。按名称、问题或区域搜索。被忽略的发现会离开列表，并显示在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
+按类别、严重程度或种类筛选，或只显示“{{label:health.verdictExpected}}”的发现。可按名称、问题、区域或缺失实体的 ID 搜索。搜索已移除灯具的 ID，会找到仍在使用它的所有自动化和仪表盘。被忽略的发现会离开列表，并显示在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中。
 
 从工具栏可以打开 [{{label:health.ignoredTitle}}](guide:window.healthIgnored)、[{{label:health.scopeTitle}}](guide:window.healthScope) 和 [{{label:settings.healthLabel}}](guide:window.settingsHealth) 设置。您忽略某个发现后，工具栏会显示 {{label:health.ignoredTitle}}。
 

@@ -1431,6 +1431,31 @@ describe("Health workspace", () => {
     expect(within(details).queryByRole("button", { name: "Details" })).toBeNull();
   });
 
+  it("finds a gone entity's every user by its ID, filters by kind, and says when it was removed", async () => {
+    const removed = new Date(Date.now() - 3 * 3_600_000).toISOString();
+    getHealthReport.mockResolvedValue(report([
+      finding("fh", { section: "references", problem: "references_broken", severity: "low", name: "Fox House", object_kind: "dashboard",
+        object_id: "dashboard-steve", evidence: { missing_entities: ["light.laundry_zb"], removed: { "light.laundry_zb": removed } } }),
+      finding("su", { section: "references", problem: "references_broken", severity: "high", name: "Sunset", object_kind: "automation",
+        object_id: "1721", evidence: { missing_entities: ["light.laundry_zb"] } }),
+      finding("ot", { name: "Other", object_kind: "device" }),
+    ]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    const findings = area("Findings");
+    fireEvent.change(within(findings).getByRole("searchbox"), { target: { value: "laundry_zb" } });
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const kind = within(findings).getByRole("combobox", { name: "Kind" });
+    // Only the kinds the report holds, after All Kinds.
+    expect([...kind.querySelectorAll("option")].map((o) => o.textContent)).toEqual(["All Kinds", "Automation", "Dashboard", "Device"]);
+    fireEvent.change(kind, { target: { value: "dashboard" } });
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("Fox House"));
+    expect(details.textContent).toContain("Removedthree hours ago");
+  });
+
   it("empties Finding Details when the search leaves no finding in the list", async () => {
     getHealthReport.mockResolvedValue(report([finding("a1", { name: "Alpha" }), finding("b2", { name: "Beta" })]));
     renderHealth();

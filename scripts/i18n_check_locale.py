@@ -242,6 +242,12 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.kindApp",  # "App", the Kind filter's name in this language
+        "panel.health.kindBlueprint",  # "Blueprint", the Kind filter's name in this language
+        "panel.health.kindDashboard",  # "Dashboard", the Kind filter's name in this language
+        "panel.health.kindIntegration",  # "Integration", the Kind filter's name in this language
+        "panel.health.kindScene",  # "Scene", the Kind filter's name in this language
+        "panel.health.kindScript",  # "Script", the Kind filter's name in this language
         "panel.health.nameDatabase",  # "Database", the same word in this language
         "panel.health.nameDisk",  # "Disk", the same word in this language
         "panel.health.nameProcessor",  # "Processor", the same word in this language
@@ -315,6 +321,11 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.kindApp",  # "App", the Kind filter's name in this language
+        "panel.health.kindAutomation",  # "Automation", the Kind filter's name in this language
+        "panel.health.kindBlueprint",  # "Blueprint", the Kind filter's name in this language
+        "panel.health.kindDashboard",  # "Dashboard", the Kind filter's name in this language
+        "panel.health.kindIntegration",  # "Integration", the Kind filter's name in this language
         "panel.health.colTemplate",  # "Template", the same word in this language
         "panel.health.evidenceTemplateSpots",  # "Templates", the same word in this language
         "panel.changes.typeAutomation",  # "Automation", the same word in this language
@@ -410,6 +421,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "fr": frozenset({
+        "panel.health.kindAction",  # "Action", the Kind filter's name in this language
+        "panel.health.kindBlueprint",  # "Blueprint", the Kind filter's name in this language
+        "panel.health.kindScript",  # "Script", the Kind filter's name in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.locationSection",  # the same word in this language
         "panel.health.sectionNumber",  # the same word in this language
@@ -456,6 +470,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.expiryMinutes",               # "Minutes"
     }),
     "es": frozenset({
+        "panel.health.kindScript",  # "Script", the Kind filter's name in this language
         "panel.conversations.prompt",  # "Prompt", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -494,6 +509,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
+        "panel.health.kindApp",  # "App", the Kind filter's name in this language
+        "panel.health.kindScript",  # "Script", the Kind filter's name in this language
         "panel.conversations.prompt",  # "Prompt", the same word in this language
         "panel.health.evidenceRepository",  # "Repository", the same word in this language
         "panel.health.evidenceFile",  # "File", the same word in this language
@@ -572,6 +589,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "nb": frozenset({
+        "panel.health.kindApp",  # "App", the Kind filter's name in this language
+        "panel.health.kindBlueprint",  # "Blueprint", the Kind filter's name in this language
+        "panel.health.kindScene",  # "Scene", the Kind filter's name in this language
         "panel.health.nameDatabase",  # "Database", the same word in this language
         "panel.health.nameDisk",  # "Disk", the same word in this language
         "panel.oauth.appName",  # "App", the same word in this language
@@ -623,6 +643,10 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.kindApp",  # "App", the Kind filter's name in this language
+        "panel.health.kindDashboard",  # "Dashboard", the Kind filter's name in this language
+        "panel.health.kindHelper",  # "Helper", the Kind filter's name in this language
+        "panel.health.kindScript",  # "Script", the Kind filter's name in this language
         "panel.health.colTemplate",  # "Template", the same word in this language
         "panel.health.evidenceTemplateSpots",  # "Templates", the same word in this language
         "panel.conversations.execution",  # "Tools: {outcome}", the same word in this language
@@ -715,6 +739,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepTest",               # "Test"
     }),
     "pl": frozenset({
+        "panel.health.kindDashboard",  # "Dashboard", the Kind filter's name in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
         "panel.health.readingProblem",  # "Problem", Home Assistant's term for a problem sensor that is on
         "panel.health.evidenceNak",  # "NAK", the Z-Wave statistic name Home Assistant keeps
@@ -767,6 +792,8 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.agentchat.toolResult",      # "<code>{name}</code>: {summary}"
     }),
     "sv": frozenset({
+        "panel.health.kindApp",  # "App", the Kind filter's name in this language
+        "panel.health.kindIntegration",  # "Integration", the Kind filter's name in this language
         "panel.health.nameDisk",  # "Disk", the same word in this language
         "panel.health.nameProcessor",  # "Processor", the same word in this language
         "panel.health.colApp",  # "App", as this language names an app
