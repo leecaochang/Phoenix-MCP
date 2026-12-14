@@ -1579,7 +1579,9 @@
       "security_fix.floor_remove": "Leere Etage {name} löschen",
       "security_fix.label_remove": "Ungenutztes Label {name} löschen",
       "health_repair.alert_prune": "Fehlende Empfänger aus Alarm {alert} in {file} entfernen (Empfänger: {count})",
-      "health_repair.helper_source_prune": "Fehlende Quellen aus Helfer {helper} in {file} entfernen (Quellen: {count})"
+      "health_repair.helper_source_prune": "Fehlende Quellen aus Helfer {helper} in {file} entfernen (Quellen: {count})",
+      "health_repair.alert_entity_replace": "Alarm {alert} in {file} {entity_id} überwachen lassen",
+      "health_repair.helper_source_replace": "Helfer {helper} in {file} {entity_id} lesen lassen"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -1840,7 +1842,8 @@
       "ruleModeInvalid": "Wähle Erlauben, Bestätigen, Schreibgeschützt oder Ausblenden.",
       "rulesSaveFailed": "Die Leitplanken konnten nicht gespeichert werden, daher gelten weiter die bisherigen.",
       "rulesUnreadable": "Die Leitplankendatei kann nicht gelesen werden, daher lassen sich die Leitplanken nicht ändern. Sieh im Home-Assistant-Protokoll nach.",
-      "deviceNotFound": "Gerät nicht gefunden."
+      "deviceNotFound": "Gerät nicht gefunden.",
+      "healthChoiceInvalid": "Wähle einen der aufgeführten Ersätze."
     },
     "approvalSummary": {
       "action.optionalReason": "Was geändert werden soll",
@@ -2294,7 +2297,11 @@
       "health_repair.alert_prune.body": "Dadurch werden die Empfänger, deren Benachrichtigungsaktion es nicht mehr gibt, aus dem Alarm entfernt. Home Assistant übernimmt die Änderung beim nächsten Neustart.",
       "health_repair.helper_source_prune.body": "Dadurch werden die Quellentitäten, die es nicht mehr gibt, aus dem Helfer entfernt und danach seine Integration neu geladen.",
       "health_repair.alert_prune.title": "Fehlende Empfänger aus Alarm {alert} in {file} entfernen (Empfänger: {count})",
-      "health_repair.helper_source_prune.title": "Fehlende Quellen aus Helfer {helper} in {file} entfernen (Quellen: {count})"
+      "health_repair.helper_source_prune.title": "Fehlende Quellen aus Helfer {helper} in {file} entfernen (Quellen: {count})",
+      "health_repair.alert_entity_replace.body": "Dadurch überwacht der Alarm die gewählte Entität statt der, die es nicht mehr gibt. Home Assistant übernimmt die Änderung beim nächsten Neustart.",
+      "health_repair.helper_source_replace.body": "Dadurch liest der Helfer die gewählte Entität statt der, die es nicht mehr gibt, und danach wird seine Integration neu geladen.",
+      "health_repair.alert_entity_replace.title": "Alarm {alert} in {file} {entity_id} überwachen lassen",
+      "health_repair.helper_source_replace.title": "Helfer {helper} in {file} {entity_id} lesen lassen"
     },
     "common": {
       "after": "Nachher",
@@ -3433,7 +3440,9 @@
       "healthRemoveFloor": "Eine Genehmigung einreihen, die diese leere Etage löscht.",
       "healthRemoveLabel": "Eine Genehmigung einreihen, die dieses ungenutzte Label löscht.",
       "healthRemoveMissingNotifiers": "Eine Genehmigung einreihen, die aus diesem Alarm die Empfänger entfernt, deren Benachrichtigungsaktion es nicht mehr gibt.",
-      "healthRemoveMissingSources": "Eine Genehmigung einreihen, die die Quellentitäten, die es nicht mehr gibt, aus diesem Helfer entfernt."
+      "healthRemoveMissingSources": "Eine Genehmigung einreihen, die die Quellentitäten, die es nicht mehr gibt, aus diesem Helfer entfernt.",
+      "healthChooseAlertEntity": "Wähle die Entität, die dieser Alarm überwachen soll, und reihe dann eine Genehmigung ein, die die fehlende ersetzt.",
+      "healthChooseHelperSource": "Wähle die Entität, die dieser Helfer lesen soll, und reihe dann eine Genehmigung ein, die die fehlende ersetzt."
     },
     "guide": {
       "title": "Leitfaden",
@@ -4735,7 +4744,13 @@
       "removeMissingNotifiers": "Fehlende Empfänger entfernen",
       "removeMissingNotifiersExplain": "Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "removeMissingSources": "Fehlende Quellen entfernen",
-      "removeMissingSourcesExplain": "Der Helfer wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast."
+      "removeMissingSourcesExplain": "Der Helfer wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "chooseReplacement": "Ersatz auswählen",
+      "replace": "Ersetzen",
+      "replacement": "Ersatz",
+      "chooseAlertEntityExplain": "Wähle die Entität, die dieser Alarm statt der fehlenden überwachen soll. Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "chooseHelperSourceExplain": "Wähle die Entität, die dieser Helfer statt der fehlenden lesen soll. Der Helfer wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "chooseNoCandidates": "Es gibt keine Entität desselben Typs als Ersatz, ändere das YAML also von Hand."
     },
     "rules": {
       "levelArea": "Bereich",

@@ -48,6 +48,7 @@
 - 选择 **{{label:health.toolAsk}}**，让健康检查智能体提出修复方案供您批准。如果 Phoenix 没有修复方式，智能体会改为解释该发现。
 - 如果护栏隐藏了某个设备，智能体就看不到它，请自行修复该发现。
 - 对于某些单个发现，工具栏会显示该修复自己的按钮，例如 **{{label:health.rebuildRoutes}}**，而不是 **{{label:health.toolAsk}}**。选择它即可把修复加入队列。
+- 当修复需要替换缺失的对象时，请选择 **{{label:health.chooseReplacement}}**，选择要改用的实体，再选择 **{{label:health.replace}}** 将修复加入队列。
 - 要自己修复，请选择 **{{label:health.toolOpenInHa}}**。如果发现与 Phoenix 自己的某个访问密钥有关，请改为选择 **{{label:health.viewAccessKey}}**，并在{{label:shell.tabAccessKeys}}中修复该密钥。
 - 自己修复之后，选择 **{{label:health.checkAgain}}** 再次扫描此发现所在的类别。如果健康访问已关闭，Phoenix 会先请您开启。
 - 修复加入队列后，**{{label:health.reviewApproval}}** 会在{{label:shell.tabApprovals}}中打开它的请求。

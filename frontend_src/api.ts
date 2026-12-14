@@ -386,7 +386,7 @@ export const api = {
   checkHealthFinding: (ref: string) => req<{ ref: string; status: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/check`, {}),
   /** Queue the restart an approved Health fix left pending (a reinstalled integration), for approval. */
   queueHealthRestart: () => req<{ outcome: string; approval_id?: string | null }>("POST", "/health/restart", {}),
-  queueHealthFix: (ref: string) => req<{ ref: string; outcome: string; approval_id?: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/fix`, {}),
+  queueHealthFix: (ref: string, choice?: string) => req<{ ref: string; outcome: string; approval_id?: string | null }>("POST", `/health/findings/${encodeURIComponent(ref)}/fix`, choice ? { choice } : {}),
   queueHealthGroupFix: (refs: string[]) =>
     req<{ queued: Array<{ outcome: string; approval_id: string | null; count: number }> }>("POST", "/health/fixes", { refs }),
   getHealthSeries: (ref: string) => req<HealthSeries>("GET", `/health/findings/${encodeURIComponent(ref)}/series`),

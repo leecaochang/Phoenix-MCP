@@ -985,7 +985,9 @@
       "security_fix.floor_remove": "빈 층 {name} 삭제",
       "security_fix.label_remove": "사용하지 않는 레이블 {name} 삭제",
       "health_repair.alert_prune": "{file}의 경보 {alert}에서 없는 알림 대상 제거 (알림 대상: {count})",
-      "health_repair.helper_source_prune": "{file}의 도우미 {helper}에서 없는 소스 제거 (소스: {count})"
+      "health_repair.helper_source_prune": "{file}의 도우미 {helper}에서 없는 소스 제거 (소스: {count})",
+      "health_repair.alert_entity_replace": "{file}의 경보 {alert}가 {entity_id}를 감시하도록 설정",
+      "health_repair.helper_source_replace": "{file}의 도우미 {helper}가 {entity_id}를 읽도록 설정"
     },
     "adminError": {
       "activeAccessKeyRequired": "선택한 액세스 키는 철회되었거나 만료되었습니다. 다른 액세스 키를 선택하세요.",
@@ -1246,7 +1248,8 @@
       "ruleModeInvalid": "허용, 확인, 읽기 전용, 숨기기 중에서 선택하세요.",
       "rulesSaveFailed": "가드레일을 저장하지 못해 이전 가드레일이 계속 적용됩니다.",
       "rulesUnreadable": "가드레일 파일을 읽을 수 없어 가드레일을 변경할 수 없습니다. Home Assistant 로그를 확인하세요.",
-      "deviceNotFound": "기기를 찾을 수 없습니다."
+      "deviceNotFound": "기기를 찾을 수 없습니다.",
+      "healthChoiceInvalid": "목록에 있는 대체 항목 중 하나를 선택하세요."
     },
     "settings": {
       "addProviderFirst": "먼저 AI 제공업체에서 제공업체 계정을 추가하세요.",
@@ -2110,7 +2113,11 @@
       "health_repair.alert_prune.body": "경보에서 알림 동작이 더 이상 없는 알림 대상을 제거합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다.",
       "health_repair.helper_source_prune.body": "도우미에서 더 이상 없는 소스 엔티티를 제거한 다음 해당 통합 구성 요소를 다시 로드합니다.",
       "health_repair.alert_prune.title": "{file}의 경보 {alert}에서 없는 알림 대상 제거 (알림 대상: {count})",
-      "health_repair.helper_source_prune.title": "{file}의 도우미 {helper}에서 없는 소스 제거 (소스: {count})"
+      "health_repair.helper_source_prune.title": "{file}의 도우미 {helper}에서 없는 소스 제거 (소스: {count})",
+      "health_repair.alert_entity_replace.body": "경보가 더 이상 없는 엔티티 대신 선택한 엔티티를 감시하도록 합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다.",
+      "health_repair.helper_source_replace.body": "도우미가 더 이상 없는 엔티티 대신 선택한 엔티티를 읽도록 한 다음 해당 통합 구성 요소를 다시 로드합니다.",
+      "health_repair.alert_entity_replace.title": "{file}의 경보 {alert}가 {entity_id}를 감시하도록 설정",
+      "health_repair.helper_source_replace.title": "{file}의 도우미 {helper}가 {entity_id}를 읽도록 설정"
     },
     "approvals": {
       "approve": "승인",
@@ -3439,7 +3446,9 @@
       "healthRemoveFloor": "이 빈 층을 삭제하는 승인을 대기열에 추가합니다.",
       "healthRemoveLabel": "이 사용하지 않는 레이블을 삭제하는 승인을 대기열에 추가합니다.",
       "healthRemoveMissingNotifiers": "이 경보에서 알림 동작이 더 이상 없는 알림 대상을 제거하는 승인을 대기열에 추가합니다.",
-      "healthRemoveMissingSources": "이 도우미에서 더 이상 없는 소스 엔티티를 제거하는 승인을 대기열에 추가합니다."
+      "healthRemoveMissingSources": "이 도우미에서 더 이상 없는 소스 엔티티를 제거하는 승인을 대기열에 추가합니다.",
+      "healthChooseAlertEntity": "이 경보가 감시할 엔티티를 선택한 다음 없는 엔티티를 대체하는 승인을 대기열에 추가합니다.",
+      "healthChooseHelperSource": "이 도우미가 읽을 엔티티를 선택한 다음 없는 엔티티를 대체하는 승인을 대기열에 추가합니다."
     },
     "guide": {
       "title": "가이드",
@@ -4741,7 +4750,13 @@
       "removeMissingNotifiers": "없는 알림 대상 제거",
       "removeMissingNotifiersExplain": "Home Assistant가 다시 시작할 때 이 변경을 적용합니다. 이 수정은 승인한 후에만 실행됩니다.",
       "removeMissingSources": "없는 소스 제거",
-      "removeMissingSourcesExplain": "도우미가 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다."
+      "removeMissingSourcesExplain": "도우미가 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "chooseReplacement": "대체 항목 선택",
+      "replace": "대체",
+      "replacement": "대체 항목",
+      "chooseAlertEntityExplain": "없는 엔티티 대신 이 경보가 감시할 엔티티를 선택합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "chooseHelperSourceExplain": "없는 엔티티 대신 이 도우미가 읽을 엔티티를 선택합니다. 도우미가 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "chooseNoCandidates": "대신 넣을 같은 종류의 엔티티가 없으므로 YAML을 직접 수정하세요."
     },
     "rules": {
       "levelArea": "영역",

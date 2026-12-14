@@ -47,6 +47,7 @@ The toolbar shows the actions that apply to this finding. For a row of several f
 
 - Select **{{label:health.toolAsk}}** to have the Health agent propose a fix for your approval. If Phoenix has no fix, the agent explains the finding instead. If a guardrail hides a device, the agent can't see it, so fix that finding yourself.
 - For some single findings, the toolbar shows the fix's own button, such as **{{label:health.rebuildRoutes}}**, instead of **{{label:health.toolAsk}}**. Select it to queue the fix.
+- When a fix needs a replacement for something that's missing, select **{{label:health.chooseReplacement}}**, select the entity to use instead, and select **{{label:health.replace}}** to queue the fix.
 - To fix it yourself, select **{{label:health.toolOpenInHa}}**. For a finding about one of Phoenix's own access keys, select **{{label:health.viewAccessKey}}** instead and fix the key in {{label:shell.tabAccessKeys}}.
 - After you fix something yourself, select **{{label:health.checkAgain}}** to scan this finding's category again. If Health access is off, Phoenix asks you to start it first.
 - After you queue a fix, **{{label:health.reviewApproval}}** opens its request in {{label:shell.tabApprovals}}.

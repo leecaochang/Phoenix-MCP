@@ -18,7 +18,7 @@ from homeassistant.util.dt import utcnow
 from custom_components.phoenix_mcp.approvals import PendingApproval
 from custom_components.phoenix_mcp.health import manager as manager_module
 from custom_components.phoenix_mcp.health.fixes import HEALTH_SECURITY_FIX_TOOL
-from custom_components.phoenix_mcp.health.manager import HealthManager, waiting_fix_approvals
+from custom_components.phoenix_mcp.health.manager import HealthGrantError, HealthManager, waiting_fix_approvals
 from custom_components.phoenix_mcp.health.store import HealthStore
 
 REINSTALL = {"ref": "hf_uix", "fix": {"kind": "security_theme_reset", "tool": HEALTH_SECURITY_FIX_TOOL,
@@ -188,3 +188,33 @@ async def test_findings_queued_in_this_process_wait_for_the_restart_not_for_a_re
     with patch.object(manager_module, "async_at_started", MagicMock()) as at_started:
         await HealthManager.async_restore(owner)
     assert at_started.call_count == registered
+
+
+_CHOOSE = {"ref": "hf_alert", "fix": {"kind": "security_area_remove", "tool": HEALTH_SECURITY_FIX_TOOL,
+                                       "target": "area_remove:freezer", "choose": True,
+                                       "choices": ["binary_sensor.door", "binary_sensor.gate"]}}
+
+
+def _choose_owner() -> SimpleNamespace:
+    store = HealthStore()
+    store.scans = [{"findings": [_CHOOSE]}]
+    return SimpleNamespace(store=store, hass=object(), data=SimpleNamespace(store=_store()), fix_choices={},
+                           _refuse_when_stopped=lambda: None, _queue_locks={}, grant_for=lambda user: object())
+
+
+async def test_a_fix_that_takes_a_pick_records_a_listed_one_and_refuses_any_other():
+    """Only the panel's queue records a pick, and only one the finding lists; a fix with nothing to choose takes none."""
+    owner = _choose_owner()
+    dispatch = AsyncMock(return_value=({}, "tools/call", f"approval:{HEALTH_SECURITY_FIX_TOOL}:appr_1", "pending_approval"))
+    with patch.object(manager_module, "_dispatch_mcp", dispatch):
+        for refused in (None, "light.kitchen"):
+            with pytest.raises(HealthGrantError):
+                await HealthManager.async_queue_fix(owner, "admin", "hf_alert", refused)
+        assert owner.fix_choices == {} and not dispatch.await_count
+        assert await HealthManager.async_queue_fix(owner, "admin", "hf_alert", "binary_sensor.gate") == ("pending_approval", "appr_1")
+    assert owner.fix_choices == {"hf_alert": "binary_sensor.gate"}
+    assert dispatch.await_args.args[2]["arguments"] == {"action": "area_remove", "target": "hf_alert"}
+    plain = SimpleNamespace(**{**vars(_choose_owner())})
+    plain.store.scans[0]["findings"] = [{**_CHOOSE, "fix": {**_CHOOSE["fix"], "choose": False}}]
+    with pytest.raises(HealthGrantError), patch.object(manager_module, "_dispatch_mcp", dispatch):
+        await HealthManager.async_queue_fix(plain, "admin", "hf_alert", "binary_sensor.gate")

@@ -575,7 +575,8 @@
       "ruleModeInvalid": "请选择允许、确认、只读或隐藏。",
       "rulesSaveFailed": "护栏未能保存，因此之前的护栏仍然有效。",
       "rulesUnreadable": "无法读取护栏文件，因此无法更改护栏。请查看 Home Assistant 日志。",
-      "deviceNotFound": "未找到设备。"
+      "deviceNotFound": "未找到设备。",
+      "healthChoiceInvalid": "请从列出的替代项中选择一个。"
     },
     "audit": {
       "accessPassThrough": "直通",
@@ -1029,7 +1030,9 @@
       "security_fix.floor_remove": "删除空楼层 {name}",
       "security_fix.label_remove": "删除未使用的标签 {name}",
       "health_repair.alert_prune": "从 {file} 中的警报 {alert} 移除缺失的通知对象（通知对象：{count}）",
-      "health_repair.helper_source_prune": "从 {file} 中的辅助元素 {helper} 移除缺失的来源（来源：{count}）"
+      "health_repair.helper_source_prune": "从 {file} 中的辅助元素 {helper} 移除缺失的来源（来源：{count}）",
+      "health_repair.alert_entity_replace": "让 {file} 中的警报 {alert} 监视 {entity_id}",
+      "health_repair.helper_source_replace": "让 {file} 中的辅助元素 {helper} 读取 {entity_id}"
     },
     "approvals": {
       "approve": "批准",
@@ -2633,7 +2636,11 @@
       "health_repair.alert_prune.body": "这将从警报中移除通知动作已不存在的通知对象。Home Assistant 会在重启后应用此更改。",
       "health_repair.helper_source_prune.body": "这将从辅助元素中移除已不存在的来源实体，然后重新加载它的集成。",
       "health_repair.alert_prune.title": "从 {file} 中的警报 {alert} 移除缺失的通知对象（通知对象：{count}）",
-      "health_repair.helper_source_prune.title": "从 {file} 中的辅助元素 {helper} 移除缺失的来源（来源：{count}）"
+      "health_repair.helper_source_prune.title": "从 {file} 中的辅助元素 {helper} 移除缺失的来源（来源：{count}）",
+      "health_repair.alert_entity_replace.body": "这将让警报监视你选择的实体，以代替已不存在的实体。Home Assistant 会在重启后应用此更改。",
+      "health_repair.helper_source_replace.body": "这将让辅助元素读取你选择的实体，以代替已不存在的实体，然后重新加载它的集成。",
+      "health_repair.alert_entity_replace.title": "让 {file} 中的警报 {alert} 监视 {entity_id}",
+      "health_repair.helper_source_replace.title": "让 {file} 中的辅助元素 {helper} 读取 {entity_id}"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3433,7 +3440,9 @@
       "healthRemoveFloor": "将一项审批加入队列，删除这个空楼层。",
       "healthRemoveLabel": "将一项审批加入队列，删除这个未使用的标签。",
       "healthRemoveMissingNotifiers": "将一项审批加入队列，从这个警报中移除通知动作已不存在的通知对象。",
-      "healthRemoveMissingSources": "将一项审批加入队列，从这个辅助元素中移除已不存在的来源实体。"
+      "healthRemoveMissingSources": "将一项审批加入队列，从这个辅助元素中移除已不存在的来源实体。",
+      "healthChooseAlertEntity": "选择这个警报监视的实体，然后将一项审批加入队列，替换缺失的实体。",
+      "healthChooseHelperSource": "选择这个辅助元素读取的实体，然后将一项审批加入队列，替换缺失的实体。"
     },
     "guide": {
       "title": "指南",
@@ -4735,7 +4744,13 @@
       "removeMissingNotifiers": "移除缺失的通知对象",
       "removeMissingNotifiersExplain": "Home Assistant 会在重启后应用此更改。此修复只会在你批准后运行。",
       "removeMissingSources": "移除缺失的来源",
-      "removeMissingSourcesExplain": "辅助元素会立即重新加载。此修复只会在你批准后运行。"
+      "removeMissingSourcesExplain": "辅助元素会立即重新加载。此修复只会在你批准后运行。",
+      "chooseReplacement": "选择替代项",
+      "replace": "替换",
+      "replacement": "替代项",
+      "chooseAlertEntityExplain": "选择这个警报监视的实体，以代替缺失的实体。Home Assistant 会在重启后应用此更改。此修复只会在你批准后运行。",
+      "chooseHelperSourceExplain": "选择这个辅助元素读取的实体，以代替缺失的实体。辅助元素会立即重新加载。此修复只会在你批准后运行。",
+      "chooseNoCandidates": "没有同类型的实体可以替代它，请手动修改 YAML。"
     },
     "rules": {
       "levelArea": "区域",

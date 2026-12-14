@@ -1195,7 +1195,9 @@
       "security_fix.floor_remove": "Eliminar la planta vacía {name}",
       "security_fix.label_remove": "Eliminar la etiqueta sin usar {name}",
       "health_repair.alert_prune": "Quitar destinatarios que faltan de la alerta {alert} en {file} (destinatarios: {count})",
-      "health_repair.helper_source_prune": "Quitar fuentes que faltan del ayudante {helper} en {file} (fuentes: {count})"
+      "health_repair.helper_source_prune": "Quitar fuentes que faltan del ayudante {helper} en {file} (fuentes: {count})",
+      "health_repair.alert_entity_replace": "Hacer que la alerta {alert} vigile {entity_id} en {file}",
+      "health_repair.helper_source_replace": "Hacer que el ayudante {helper} lea {entity_id} en {file}"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -1456,7 +1458,8 @@
       "ruleModeInvalid": "Elige Permitir, Confirmar, Solo lectura u Ocultar.",
       "rulesSaveFailed": "No se pudieron guardar las barreras de protección, así que siguen vigentes las anteriores.",
       "rulesUnreadable": "No se puede leer el archivo de barreras de protección, así que no se pueden cambiar. Revisa el registro de Home Assistant.",
-      "deviceNotFound": "No se encontró el dispositivo."
+      "deviceNotFound": "No se encontró el dispositivo.",
+      "healthChoiceInvalid": "Elige uno de los reemplazos de la lista."
     },
     "accessKeys": {
       "announceAllHelp": "Anuncia todas las herramientas, incluso las inutilizables, para solucionar problemas. Consume más tokens y las claves Home Companion no pueden usarlo.",
@@ -2524,7 +2527,11 @@
       "health_repair.alert_prune.body": "Esto quitará de la alerta los destinatarios cuya acción de notificación ya no existe. Home Assistant aplica el cambio cuando se reinicia.",
       "health_repair.helper_source_prune.body": "Esto quitará del ayudante las entidades de origen que ya no existen y después recargará su integración.",
       "health_repair.alert_prune.title": "Quitar destinatarios que faltan de la alerta {alert} en {file} (destinatarios: {count})",
-      "health_repair.helper_source_prune.title": "Quitar fuentes que faltan del ayudante {helper} en {file} (fuentes: {count})"
+      "health_repair.helper_source_prune.title": "Quitar fuentes que faltan del ayudante {helper} en {file} (fuentes: {count})",
+      "health_repair.alert_entity_replace.body": "Esto hará que la alerta vigile la entidad que elegiste en lugar de la que ya no existe. Home Assistant aplica el cambio cuando se reinicia.",
+      "health_repair.helper_source_replace.body": "Esto hará que el ayudante lea la entidad que elegiste en lugar de la que ya no existe y después recargará su integración.",
+      "health_repair.alert_entity_replace.title": "Hacer que la alerta {alert} vigile {entity_id} en {file}",
+      "health_repair.helper_source_replace.title": "Hacer que el ayudante {helper} lea {entity_id} en {file}"
     },
     "common": {
       "after": "Después",
@@ -3433,7 +3440,9 @@
       "healthRemoveFloor": "Pon en cola una aprobación que elimina esta planta vacía.",
       "healthRemoveLabel": "Pon en cola una aprobación que elimina esta etiqueta sin usar.",
       "healthRemoveMissingNotifiers": "Pon en cola una aprobación que quita de esta alerta los destinatarios cuya acción de notificación ya no existe.",
-      "healthRemoveMissingSources": "Pon en cola una aprobación que quita de este ayudante las entidades de origen que ya no existen."
+      "healthRemoveMissingSources": "Pon en cola una aprobación que quita de este ayudante las entidades de origen que ya no existen.",
+      "healthChooseAlertEntity": "Selecciona la entidad que vigila esta alerta y luego pon en cola una aprobación que reemplace la que falta.",
+      "healthChooseHelperSource": "Selecciona la entidad que lee este ayudante y luego pon en cola una aprobación que reemplace la que falta."
     },
     "guide": {
       "title": "Guía",
@@ -4735,7 +4744,13 @@
       "removeMissingNotifiers": "Quitar destinatarios que faltan",
       "removeMissingNotifiersExplain": "Home Assistant aplica esto cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
       "removeMissingSources": "Quitar fuentes que faltan",
-      "removeMissingSourcesExplain": "El ayudante se recarga enseguida. Esta corrección solo se ejecuta después de que la apruebes."
+      "removeMissingSourcesExplain": "El ayudante se recarga enseguida. Esta corrección solo se ejecuta después de que la apruebes.",
+      "chooseReplacement": "Elegir reemplazo",
+      "replace": "Reemplazar",
+      "replacement": "Reemplazo",
+      "chooseAlertEntityExplain": "Selecciona la entidad que vigila esta alerta en lugar de la que falta. Home Assistant aplica el cambio cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
+      "chooseHelperSourceExplain": "Selecciona la entidad que lee este ayudante en lugar de la que falta. El ayudante se recarga enseguida. Esta corrección solo se ejecuta después de que la apruebes.",
+      "chooseNoCandidates": "No existe ninguna entidad del mismo tipo para ponerla en su lugar, así que cambia el YAML a mano."
     },
     "rules": {
       "levelArea": "Área",

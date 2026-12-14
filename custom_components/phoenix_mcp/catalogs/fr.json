@@ -1879,7 +1879,9 @@
       "security_fix.floor_remove": "Supprimer l'étage vide {name}",
       "security_fix.label_remove": "Supprimer l'étiquette inutilisée {name}",
       "health_repair.alert_prune": "Retirer les destinataires manquants de l'alerte {alert} dans {file} (destinataires : {count})",
-      "health_repair.helper_source_prune": "Retirer les sources manquantes de l'entrée {helper} dans {file} (sources : {count})"
+      "health_repair.helper_source_prune": "Retirer les sources manquantes de l'entrée {helper} dans {file} (sources : {count})",
+      "health_repair.alert_entity_replace": "Faire surveiller {entity_id} par l'alerte {alert} dans {file}",
+      "health_repair.helper_source_replace": "Faire lire {entity_id} par l'entrée {helper} dans {file}"
     },
     "version": {
       "card.added": "ajouté {subject} ({where})",
@@ -2179,7 +2181,8 @@
       "ruleModeInvalid": "Choisissez Autoriser, Confirmer, Lecture seule ou Masquer.",
       "rulesSaveFailed": "Les garde-fous n'ont pas pu être enregistrés, les précédents s'appliquent donc toujours.",
       "rulesUnreadable": "Le fichier des garde-fous est illisible, les garde-fous ne peuvent donc pas être modifiés. Consultez le journal de Home Assistant.",
-      "deviceNotFound": "Appareil introuvable."
+      "deviceNotFound": "Appareil introuvable.",
+      "healthChoiceInvalid": "Choisissez l'un des remplacements proposés."
     },
     "approvalSummary": {
       "action.optionalReason": "Ce qu'il faut modifier",
@@ -2633,7 +2636,11 @@
       "health_repair.alert_prune.body": "Cela retirera de l'alerte les destinataires dont l'action de notification n'existe plus. Home Assistant applique le changement à son redémarrage.",
       "health_repair.helper_source_prune.body": "Cela retirera de l'entrée les entités sources qui n'existent plus, puis rechargera son intégration.",
       "health_repair.alert_prune.title": "Retirer les destinataires manquants de l'alerte {alert} dans {file} (destinataires : {count})",
-      "health_repair.helper_source_prune.title": "Retirer les sources manquantes de l'entrée {helper} dans {file} (sources : {count})"
+      "health_repair.helper_source_prune.title": "Retirer les sources manquantes de l'entrée {helper} dans {file} (sources : {count})",
+      "health_repair.alert_entity_replace.body": "Cela fera surveiller à l'alerte l'entité que vous avez choisie à la place de celle qui n'existe plus. Home Assistant applique le changement à son redémarrage.",
+      "health_repair.helper_source_replace.body": "Cela fera lire à l'entrée l'entité que vous avez choisie à la place de celle qui n'existe plus, puis rechargera son intégration.",
+      "health_repair.alert_entity_replace.title": "Faire surveiller {entity_id} par l'alerte {alert} dans {file}",
+      "health_repair.helper_source_replace.title": "Faire lire {entity_id} par l'entrée {helper} dans {file}"
     },
     "routing": {
       "providerOptions": "Rechargez la liste des modèles de ce compte. Aucune commande n'est exécutée et la qualité de routage d'un modèle n'est pas testée.",
@@ -3433,7 +3440,9 @@
       "healthRemoveFloor": "Mettez en file une approbation qui supprime cet étage vide.",
       "healthRemoveLabel": "Mettez en file une approbation qui supprime cette étiquette inutilisée.",
       "healthRemoveMissingNotifiers": "Mettez en file une approbation qui retire de cette alerte les destinataires dont l'action de notification n'existe plus.",
-      "healthRemoveMissingSources": "Mettez en file une approbation qui retire de cette entrée les entités sources qui n'existent plus."
+      "healthRemoveMissingSources": "Mettez en file une approbation qui retire de cette entrée les entités sources qui n'existent plus.",
+      "healthChooseAlertEntity": "Sélectionnez l'entité que surveille cette alerte, puis mettez en file une approbation qui remplace celle qui manque.",
+      "healthChooseHelperSource": "Sélectionnez l'entité que lit cette entrée, puis mettez en file une approbation qui remplace celle qui manque."
     },
     "guide": {
       "title": "Guide",
@@ -4735,7 +4744,13 @@
       "removeMissingNotifiers": "Retirer les destinataires manquants",
       "removeMissingNotifiersExplain": "Home Assistant applique ce changement à son redémarrage. Ce correctif ne s'exécute qu'après votre approbation.",
       "removeMissingSources": "Retirer les sources manquantes",
-      "removeMissingSourcesExplain": "L'entrée se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation."
+      "removeMissingSourcesExplain": "L'entrée se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation.",
+      "chooseReplacement": "Choisir un remplacement",
+      "replace": "Remplacer",
+      "replacement": "Remplacement",
+      "chooseAlertEntityExplain": "Sélectionnez l'entité que surveille cette alerte à la place de celle qui manque. Home Assistant applique ce changement à son redémarrage. Ce correctif ne s'exécute qu'après votre approbation.",
+      "chooseHelperSourceExplain": "Sélectionnez l'entité que lit cette entrée à la place de celle qui manque. L'entrée se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation.",
+      "chooseNoCandidates": "Aucune entité du même type n'existe pour la remplacer : modifiez le YAML à la main."
     },
     "rules": {
       "levelArea": "Pièce",

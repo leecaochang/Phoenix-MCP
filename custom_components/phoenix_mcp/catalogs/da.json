@@ -469,7 +469,8 @@
       "ruleModeInvalid": "Vælg Tillad, Bekræft, Skrivebeskyttet eller Skjul.",
       "rulesSaveFailed": "Rækværkerne kunne ikke gemmes, så de tidligere gælder stadig.",
       "rulesUnreadable": "Rækværksfilen kan ikke læses, så rækværkerne kan ikke ændres. Tjek Home Assistant-loggen.",
-      "deviceNotFound": "Enheden blev ikke fundet."
+      "deviceNotFound": "Enheden blev ikke fundet.",
+      "healthChoiceInvalid": "Vælg en af de viste erstatninger."
     },
     "agentchat": {
       "accessKey": "Adgangsnøgle",
@@ -1134,7 +1135,11 @@
       "health_repair.alert_prune.body": "Dette fjerner de modtagere, hvis notifikationshandling ikke findes længere, fra alarmen. Home Assistant bruger ændringen, når den genstarter.",
       "health_repair.helper_source_prune.body": "Dette fjerner de kildeentiteter, der ikke findes længere, fra hjælperen og genindlæser derefter dens integration.",
       "health_repair.alert_prune.title": "Fjern manglende modtagere fra alarmen {alert} i {file} (modtagere: {count})",
-      "health_repair.helper_source_prune.title": "Fjern manglende kilder fra hjælperen {helper} i {file} (kilder: {count})"
+      "health_repair.helper_source_prune.title": "Fjern manglende kilder fra hjælperen {helper} i {file} (kilder: {count})",
+      "health_repair.alert_entity_replace.body": "Dette får alarmen til at overvåge den entitet, du valgte, i stedet for den, der ikke findes længere. Home Assistant bruger ændringen, når den genstarter.",
+      "health_repair.helper_source_replace.body": "Dette får hjælperen til at læse den entitet, du valgte, i stedet for den, der ikke findes længere, og genindlæser derefter dens integration.",
+      "health_repair.alert_entity_replace.title": "Lad alarmen {alert} overvåge {entity_id} i {file}",
+      "health_repair.helper_source_replace.title": "Lad hjælperen {helper} læse {entity_id} i {file}"
     },
     "approvals": {
       "approve": "Godkend",
@@ -2146,7 +2151,9 @@
       "security_fix.floor_remove": "Slet den tomme etage {name}",
       "security_fix.label_remove": "Slet den ubrugte label {name}",
       "health_repair.alert_prune": "Fjern manglende modtagere fra alarmen {alert} i {file} (modtagere: {count})",
-      "health_repair.helper_source_prune": "Fjern manglende kilder fra hjælperen {helper} i {file} (kilder: {count})"
+      "health_repair.helper_source_prune": "Fjern manglende kilder fra hjælperen {helper} i {file} (kilder: {count})",
+      "health_repair.alert_entity_replace": "Lad alarmen {alert} overvåge {entity_id} i {file}",
+      "health_repair.helper_source_replace": "Lad hjælperen {helper} læse {entity_id} i {file}"
     },
     "inject": {
       "openFailed": "Rækværksvinduet kunne ikke åbnes. Genindlæs siden, og prøv igen.",
@@ -3439,7 +3446,9 @@
       "healthRemoveFloor": "Sæt en godkendelse i kø, der sletter denne tomme etage.",
       "healthRemoveLabel": "Sæt en godkendelse i kø, der sletter denne ubrugte label.",
       "healthRemoveMissingNotifiers": "Sæt en godkendelse i kø, der fjerner de modtagere fra denne alarm, hvis notifikationshandling ikke findes længere.",
-      "healthRemoveMissingSources": "Sæt en godkendelse i kø, der fjerner de kildeentiteter, der ikke findes længere, fra denne hjælper."
+      "healthRemoveMissingSources": "Sæt en godkendelse i kø, der fjerner de kildeentiteter, der ikke findes længere, fra denne hjælper.",
+      "healthChooseAlertEntity": "Vælg den entitet, som denne alarm skal overvåge, og sæt derefter en godkendelse i kø, der erstatter den manglende.",
+      "healthChooseHelperSource": "Vælg den entitet, som denne hjælper skal læse, og sæt derefter en godkendelse i kø, der erstatter den manglende."
     },
     "guide": {
       "title": "Guide",
@@ -4741,7 +4750,13 @@
       "removeMissingNotifiers": "Fjern manglende modtagere",
       "removeMissingNotifiersExplain": "Home Assistant bruger ændringen, når den genstarter. Denne rettelse kører først, når du har godkendt den.",
       "removeMissingSources": "Fjern manglende kilder",
-      "removeMissingSourcesExplain": "Hjælperen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den."
+      "removeMissingSourcesExplain": "Hjælperen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den.",
+      "chooseReplacement": "Vælg erstatning",
+      "replace": "Erstat",
+      "replacement": "Erstatning",
+      "chooseAlertEntityExplain": "Vælg den entitet, som denne alarm skal overvåge i stedet for den manglende. Home Assistant bruger ændringen, når den genstarter. Denne rettelse kører først, når du har godkendt den.",
+      "chooseHelperSourceExplain": "Vælg den entitet, som denne hjælper skal læse i stedet for den manglende. Hjælperen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den.",
+      "chooseNoCandidates": "Der findes ingen entitet af samme type at sætte i stedet, så ret YAML i hånden."
     },
     "rules": {
       "levelArea": "Område",

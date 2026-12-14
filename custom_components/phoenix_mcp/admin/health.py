@@ -88,6 +88,8 @@ def _refused(error: HealthGrantError, rid: str) -> web.Response:
         return _err("conflict", "Health Checkup is disabled in Settings.", 409, rid, key="healthDisabled")
     if error.key == "healthAdminOnly":
         return _err("forbidden", "Only an administrator can start a Health checkup.", 403, rid, key="healthAdminOnly")
+    if error.key == "healthChoiceInvalid":
+        return _err("invalid_request", str(error), 400, rid, key="healthChoiceInvalid")
     return _err("conflict", "Start Health access first.", 409, rid, key="healthNoGrant")
 
 
@@ -396,7 +398,8 @@ def _fix_refused(data: PhoenixData, manager: HealthManager, user_id: str, rid: s
 
 
 class PhoenixAdminHealthFixView(PhoenixView):
-    """POST: queue a finding's fix that has nothing to choose (mapping the Zigbee mesh) for approval."""
+    """POST: queue a finding's fix that has nothing to choose (mapping the Zigbee mesh) for approval, or one whose
+    replacement the administrator picks from the finding's choices (``choice`` in the body)."""
 
     url = "/api/phoenix-mcp/admin/health/findings/{ref}/fix"
     name = "api:phoenix-mcp:admin:health:fix"
@@ -410,8 +413,15 @@ class PhoenixAdminHealthFixView(PhoenixView):
             return found
         if _finding(found[0], ref) is None:
             return _err("not_found", "No such finding.", 404, rid, key="healthFindingNotFound")
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        choice = body.get("choice")
+        if choice is not None and not isinstance(choice, str):
+            return _err("invalid_request", "choice must be one of the finding's choices.", 400, rid,
+                        key="healthChoiceInvalid")
         try:
-            queued = await found[1].async_queue_fix(request[KEY_HASS_USER].id, ref)
+            queued = await found[1].async_queue_fix(request[KEY_HASS_USER].id, ref, choice)
         except HealthGrantError as error:
             return _refused(error, rid)
         if queued is None:

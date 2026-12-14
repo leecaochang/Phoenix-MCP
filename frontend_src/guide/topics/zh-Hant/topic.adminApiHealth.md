@@ -143,6 +143,10 @@ GET  /api/phoenix-mcp/admin/health/findings/{ref}/notes
 - `adminError.healthFixQueueFull`：您的健康存取等待中的請求已達到上限。`message_params.max` 提供該數量。
 - `adminError.healthFixRefused`：修復因其他原因被拒絕，例如另一條護欄或發現的目前狀態。
 
+在 Phoenix MCP Pro 中，有些修復會寫入由您選擇的替代項目。這些修復的 `choose` 為 `true`，並在 `choices` 中列出替代項目。請在請求本文中把其中一個作為 `choice` 傳送。
+
+如果沒有傳送列出的 `choice`，或者對沒有可選項目的修復傳送了 `choice`，`fix` 會以 `invalid_request` 和 `adminError.healthChoiceInvalid` 回應。智慧體不能傳送選擇。
+
 `fixes` 接收 `refs`，即同一類、共用同一修復的發現，例如遺留實體或只有一個建議分區的裝置。它依批次上限以盡量少的核准把該修復加入佇列。它傳回 `queued`，列出每個核准及其 `outcome`、`approval_id` 和 `count`。
 
 如果 `refs` 不是含有一個或多個 ref 的清單，`fixes` 傳回 `invalid_request` 和 `adminError.healthRefsInvalid`。如果這些發現沒有共用的修復，它傳回 `conflict` 和 `adminError.healthGroupNoFix`。如果任一 ref 不在目前的報告中，它不會排入任何修復，並傳回 `not_found` 和 `adminError.healthFindingNotFound`。

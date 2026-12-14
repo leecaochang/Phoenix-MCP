@@ -1685,6 +1685,26 @@ describe("Health workspace", () => {
     expect(within(details).queryByRole("button", { name: "Map the Mesh" })).toBeNull();
   });
 
+  it("queues a replacement only with the entity the administrator selects from the fix's choices", async () => {
+    getHealthReport.mockResolvedValue(report([finding("al", {
+      section: "references", problem: "alert_reference_missing", severity: "medium", name: "Freezer Door", object_kind: "entity",
+      object_id: "alert.freezer_door", fixable: true, evidence: { missing_parts: [{ field: "entity_id", value: "binary_sensor.old_door" }] },
+      fix: { kind: "security_alert_entity_replace", tool: "fix_security_finding", target: "alert_entity_replace:freezer_door",
+        choose: true, choices: ["binary_sensor.door", "binary_sensor.gate"] } })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "al", outcome: "pending_approval", approval_id: "appr_9" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    const details = area("Details");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    await waitFor(() => expect(within(details).getByRole("button", { name: "Choose Replacement" })).toBeInTheDocument());
+    expect(within(details).queryByRole("combobox")).toBeNull();
+    fireEvent.click(within(details).getByRole("button", { name: "Choose Replacement" }));
+    fireEvent.change(within(details).getByRole("combobox"), { target: { value: "binary_sensor.gate" } });
+    fireEvent.click(within(details).getByRole("button", { name: "Replace" }));
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("al", "binary_sensor.gate"));
+  });
+
   it("queues a Matter map from its finding and shows a Matter router's cut-off devices and signal", async () => {
     getHealthReport.mockResolvedValue(report([finding("mm", {
       section: "radio", problem: "matter_mesh_unmapped", severity: "low", name: "Matter", object_kind: "system",

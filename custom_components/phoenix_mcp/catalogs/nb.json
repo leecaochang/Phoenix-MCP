@@ -469,7 +469,8 @@
       "ruleModeInvalid": "Velg Tillat, Bekreft, Skrivebeskyttet eller Skjul.",
       "rulesSaveFailed": "Rekkverkene kunne ikke lagres, så de tidligere gjelder fortsatt.",
       "rulesUnreadable": "Rekkverksfilen kan ikke leses, så rekkverkene kan ikke endres. Sjekk Home Assistant-loggen.",
-      "deviceNotFound": "Enheten ble ikke funnet."
+      "deviceNotFound": "Enheten ble ikke funnet.",
+      "healthChoiceInvalid": "Velg en av erstatningene i listen."
     },
     "agentchat": {
       "accessKey": "Tilgangsnøkkel",
@@ -1134,7 +1135,11 @@
       "health_repair.alert_prune.body": "Dette fjerner mottakerne som har en varslingshandling som ikke finnes lenger, fra alarmvarselet. Home Assistant tar i bruk endringen når den starter på nytt.",
       "health_repair.helper_source_prune.body": "Dette fjerner kildeentitetene som ikke finnes lenger, fra hjelperen, og laster deretter inn integrasjonen dens på nytt.",
       "health_repair.alert_prune.title": "Fjern manglende mottakere fra alarmvarselet {alert} i {file} (mottakere: {count})",
-      "health_repair.helper_source_prune.title": "Fjern manglende kilder fra hjelperen {helper} i {file} (kilder: {count})"
+      "health_repair.helper_source_prune.title": "Fjern manglende kilder fra hjelperen {helper} i {file} (kilder: {count})",
+      "health_repair.alert_entity_replace.body": "Dette får alarmvarselet til å overvåke entiteten du valgte i stedet for den som ikke finnes lenger. Home Assistant tar i bruk endringen når den starter på nytt.",
+      "health_repair.helper_source_replace.body": "Dette får hjelperen til å lese entiteten du valgte i stedet for den som ikke finnes lenger, og laster deretter inn integrasjonen dens på nytt.",
+      "health_repair.alert_entity_replace.title": "La alarmvarselet {alert} overvåke {entity_id} i {file}",
+      "health_repair.helper_source_replace.title": "La hjelperen {helper} lese {entity_id} i {file}"
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -2146,7 +2151,9 @@
       "security_fix.floor_remove": "Slett den tomme etasjen {name}",
       "security_fix.label_remove": "Slett den ubrukte etiketten {name}",
       "health_repair.alert_prune": "Fjern manglende mottakere fra alarmvarselet {alert} i {file} (mottakere: {count})",
-      "health_repair.helper_source_prune": "Fjern manglende kilder fra hjelperen {helper} i {file} (kilder: {count})"
+      "health_repair.helper_source_prune": "Fjern manglende kilder fra hjelperen {helper} i {file} (kilder: {count})",
+      "health_repair.alert_entity_replace": "La alarmvarselet {alert} overvåke {entity_id} i {file}",
+      "health_repair.helper_source_replace": "La hjelperen {helper} lese {entity_id} i {file}"
     },
     "inject": {
       "openFailed": "Kunne ikke åpne rekkverksvinduet. Last inn siden på nytt og prøv igjen.",
@@ -3439,7 +3446,9 @@
       "healthRemoveFloor": "Legg i kø en godkjenning som sletter denne tomme etasjen.",
       "healthRemoveLabel": "Legg i kø en godkjenning som sletter denne ubrukte etiketten.",
       "healthRemoveMissingNotifiers": "Legg i kø en godkjenning som fjerner mottakerne fra dette alarmvarselet når varslingshandlingen deres ikke finnes lenger.",
-      "healthRemoveMissingSources": "Legg i kø en godkjenning som fjerner kildeentitetene som ikke finnes lenger, fra denne hjelperen."
+      "healthRemoveMissingSources": "Legg i kø en godkjenning som fjerner kildeentitetene som ikke finnes lenger, fra denne hjelperen.",
+      "healthChooseAlertEntity": "Velg entiteten dette alarmvarselet skal overvåke, og legg deretter i kø en godkjenning som erstatter den som mangler.",
+      "healthChooseHelperSource": "Velg entiteten denne hjelperen skal lese, og legg deretter i kø en godkjenning som erstatter den som mangler."
     },
     "guide": {
       "title": "Veiledning",
@@ -4741,7 +4750,13 @@
       "removeMissingNotifiers": "Fjern manglende mottakere",
       "removeMissingNotifiersExplain": "Home Assistant tar i bruk endringen når den starter på nytt. Denne rettingen kjører først når du har godkjent den.",
       "removeMissingSources": "Fjern manglende kilder",
-      "removeMissingSourcesExplain": "Hjelperen lastes inn på nytt med en gang. Denne rettingen kjører først når du har godkjent den."
+      "removeMissingSourcesExplain": "Hjelperen lastes inn på nytt med en gang. Denne rettingen kjører først når du har godkjent den.",
+      "chooseReplacement": "Velg erstatning",
+      "replace": "Erstatt",
+      "replacement": "Erstatning",
+      "chooseAlertEntityExplain": "Velg entiteten dette alarmvarselet skal overvåke i stedet for den som mangler. Home Assistant tar i bruk endringen når den starter på nytt. Denne rettingen kjører først når du har godkjent den.",
+      "chooseHelperSourceExplain": "Velg entiteten denne hjelperen skal lese i stedet for den som mangler. Hjelperen lastes inn på nytt med en gang. Denne rettingen kjører først når du har godkjent den.",
+      "chooseNoCandidates": "Det finnes ingen entitet av samme type å sette i stedet, så endre YAML for hånd."
     },
     "rules": {
       "levelArea": "Område",

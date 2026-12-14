@@ -855,7 +855,9 @@
       "security_fix.floor_remove": "Lege verdieping {name} verwijderen",
       "security_fix.label_remove": "Ongebruikt label {name} verwijderen",
       "health_repair.alert_prune": "Ontbrekende ontvangers verwijderen uit alert {alert} in {file} (ontvangers: {count})",
-      "health_repair.helper_source_prune": "Ontbrekende bronnen verwijderen uit helper {helper} in {file} (bronnen: {count})"
+      "health_repair.helper_source_prune": "Ontbrekende bronnen verwijderen uit helper {helper} in {file} (bronnen: {count})",
+      "health_repair.alert_entity_replace": "Alert {alert} {entity_id} laten bewaken in {file}",
+      "health_repair.helper_source_replace": "Helper {helper} {entity_id} laten lezen in {file}"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -1511,7 +1513,8 @@
       "ruleModeInvalid": "Kies Toestaan, Bevestigen, Alleen-lezen of Verbergen.",
       "rulesSaveFailed": "De vangrails konden niet worden opgeslagen, dus de vorige blijven gelden.",
       "rulesUnreadable": "Het vangrailbestand kan niet worden gelezen, dus vangrails kunnen niet worden gewijzigd. Controleer het Home Assistant-logboek.",
-      "deviceNotFound": "Apparaat niet gevonden."
+      "deviceNotFound": "Apparaat niet gevonden.",
+      "healthChoiceInvalid": "Kies een van de genoemde vervangingen."
     },
     "wizard": {
       "accessSub": "Selecteer het driehoekje naast <code>light</code> om de lichtgroep te openen. Daarin staan je lichtapparaten; selecteer het driehoekje naast een apparaat om de entiteiten te zien. Of typ de naam van je licht in het filterveld. Selecteer daarna <strong>W</strong> bij een licht dat je kunt controleren, zodat de agent het kan lezen en bedienen. Voeg later meer machtigingen toe.",
@@ -2720,7 +2723,11 @@
       "health_repair.alert_prune.body": "Hiermee worden de ontvangers waarvan de notificatieactie niet meer bestaat uit de alert verwijderd. Home Assistant past de wijziging toe bij de volgende herstart.",
       "health_repair.helper_source_prune.body": "Hiermee worden de bronentiteiten die niet meer bestaan uit de helper verwijderd, waarna de integratie ervan opnieuw wordt geladen.",
       "health_repair.alert_prune.title": "Ontbrekende ontvangers verwijderen uit alert {alert} in {file} (ontvangers: {count})",
-      "health_repair.helper_source_prune.title": "Ontbrekende bronnen verwijderen uit helper {helper} in {file} (bronnen: {count})"
+      "health_repair.helper_source_prune.title": "Ontbrekende bronnen verwijderen uit helper {helper} in {file} (bronnen: {count})",
+      "health_repair.alert_entity_replace.body": "Hiermee bewaakt de alert de gekozen entiteit in plaats van de entiteit die niet meer bestaat. Home Assistant past de wijziging toe bij de volgende herstart.",
+      "health_repair.helper_source_replace.body": "Hiermee leest de helper de gekozen entiteit in plaats van de entiteit die niet meer bestaat, waarna de integratie ervan opnieuw wordt geladen.",
+      "health_repair.alert_entity_replace.title": "Alert {alert} {entity_id} laten bewaken in {file}",
+      "health_repair.helper_source_replace.title": "Helper {helper} {entity_id} laten lezen in {file}"
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3520,7 +3527,9 @@
       "healthRemoveFloor": "Zet een goedkeuring in de wachtrij die deze lege verdieping verwijdert.",
       "healthRemoveLabel": "Zet een goedkeuring in de wachtrij die dit ongebruikte label verwijdert.",
       "healthRemoveMissingNotifiers": "Zet een goedkeuring in de wachtrij die uit deze alert de ontvangers verwijdert waarvan de notificatieactie niet meer bestaat.",
-      "healthRemoveMissingSources": "Zet een goedkeuring in de wachtrij die de bronentiteiten die niet meer bestaan uit deze helper verwijdert."
+      "healthRemoveMissingSources": "Zet een goedkeuring in de wachtrij die de bronentiteiten die niet meer bestaan uit deze helper verwijdert.",
+      "healthChooseAlertEntity": "Selecteer de entiteit die deze alert bewaakt en zet dan een goedkeuring in de wachtrij die de ontbrekende vervangt.",
+      "healthChooseHelperSource": "Selecteer de entiteit die deze helper leest en zet dan een goedkeuring in de wachtrij die de ontbrekende vervangt."
     },
     "guide": {
       "title": "Gids",
@@ -4822,7 +4831,13 @@
       "removeMissingNotifiers": "Ontbrekende ontvangers verwijderen",
       "removeMissingNotifiersExplain": "Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "removeMissingSources": "Ontbrekende bronnen verwijderen",
-      "removeMissingSourcesExplain": "De helper wordt direct opnieuw geladen. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd."
+      "removeMissingSourcesExplain": "De helper wordt direct opnieuw geladen. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
+      "chooseReplacement": "Vervanging kiezen",
+      "replace": "Vervangen",
+      "replacement": "Vervanging",
+      "chooseAlertEntityExplain": "Selecteer de entiteit die deze alert bewaakt in plaats van de ontbrekende. Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
+      "chooseHelperSourceExplain": "Selecteer de entiteit die deze helper leest in plaats van de ontbrekende. De helper wordt direct opnieuw geladen. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
+      "chooseNoCandidates": "Er is geen entiteit van hetzelfde type om in de plaats te zetten, dus wijzig de YAML met de hand."
     },
     "rules": {
       "levelArea": "Ruimte",

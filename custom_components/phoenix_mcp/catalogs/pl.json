@@ -863,7 +863,9 @@
       "security_fix.floor_remove": "Usuń puste piętro {name}",
       "security_fix.label_remove": "Usuń nieużywaną etykietę {name}",
       "health_repair.alert_prune": "Usuń brakujących odbiorców z alertu {alert} w {file} (odbiorcy: {count})",
-      "health_repair.helper_source_prune": "Usuń brakujące źródła z pomocnika {helper} w {file} (źródła: {count})"
+      "health_repair.helper_source_prune": "Usuń brakujące źródła z pomocnika {helper} w {file} (źródła: {count})",
+      "health_repair.alert_entity_replace": "Niech alert {alert} obserwuje {entity_id} w {file}",
+      "health_repair.helper_source_replace": "Niech pomocnik {helper} odczytuje {entity_id} w {file}"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -1537,7 +1539,8 @@
       "ruleModeInvalid": "Wybierz Zezwól, Potwierdź, Tylko do odczytu lub Ukryj.",
       "rulesSaveFailed": "Nie udało się zapisać barier ochronnych, więc nadal obowiązują poprzednie.",
       "rulesUnreadable": "Nie można odczytać pliku barier ochronnych, więc nie można ich zmienić. Sprawdź logi Home Assistant.",
-      "deviceNotFound": "Nie znaleziono urządzenia."
+      "deviceNotFound": "Nie znaleziono urządzenia.",
+      "healthChoiceInvalid": "Wybierz jeden z wymienionych zamienników."
     },
     "wizard": {
       "accessSub": "Wybierz trójkąt obok <code>light</code>, aby otworzyć grupę świateł. Zawiera ona Twoje urządzenia oświetleniowe; wybierz trójkąt obok urządzenia, aby zobaczyć jego encje. Możesz też wpisać nazwę światła w polu filtra. Następnie wybierz <strong>W</strong> przy świetle, które możesz sprawdzić, aby agent mógł je odczytywać i nim sterować. Więcej uprawnień dodasz później.",
@@ -2768,7 +2771,11 @@
       "health_repair.alert_prune.body": "Spowoduje to usunięcie z alertu odbiorców, których akcja powiadomień już nie istnieje. Home Assistant zastosuje zmianę po ponownym uruchomieniu.",
       "health_repair.helper_source_prune.body": "Spowoduje to usunięcie z pomocnika encji źródłowych, których już nie ma, a następnie przeładowanie jego integracji.",
       "health_repair.alert_prune.title": "Usuń brakujących odbiorców z alertu {alert} w {file} (odbiorcy: {count})",
-      "health_repair.helper_source_prune.title": "Usuń brakujące źródła z pomocnika {helper} w {file} (źródła: {count})"
+      "health_repair.helper_source_prune.title": "Usuń brakujące źródła z pomocnika {helper} w {file} (źródła: {count})",
+      "health_repair.alert_entity_replace.body": "Spowoduje to, że alert będzie obserwować wybraną encję zamiast tej, której już nie ma. Home Assistant zastosuje zmianę po ponownym uruchomieniu.",
+      "health_repair.helper_source_replace.body": "Spowoduje to, że pomocnik będzie odczytywać wybraną encję zamiast tej, której już nie ma, a następnie przeładowanie jego integracji.",
+      "health_repair.alert_entity_replace.title": "Niech alert {alert} obserwuje {entity_id} w {file}",
+      "health_repair.helper_source_replace.title": "Niech pomocnik {helper} odczytuje {entity_id} w {file}"
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3584,7 +3591,9 @@
       "healthRemoveFloor": "Dodaj do kolejki zatwierdzenie, które usuwa to puste piętro.",
       "healthRemoveLabel": "Dodaj do kolejki zatwierdzenie, które usuwa tę nieużywaną etykietę.",
       "healthRemoveMissingNotifiers": "Dodaj do kolejki zatwierdzenie, które usuwa z tego alertu odbiorców, których akcja powiadomień już nie istnieje.",
-      "healthRemoveMissingSources": "Dodaj do kolejki zatwierdzenie, które usuwa z tego pomocnika encje źródłowe, których już nie ma."
+      "healthRemoveMissingSources": "Dodaj do kolejki zatwierdzenie, które usuwa z tego pomocnika encje źródłowe, których już nie ma.",
+      "healthChooseAlertEntity": "Wybierz encję, którą ten alert ma obserwować, a potem dodaj do kolejki zatwierdzenie, które zastępuje brakującą.",
+      "healthChooseHelperSource": "Wybierz encję, którą ten pomocnik ma odczytywać, a potem dodaj do kolejki zatwierdzenie, które zastępuje brakującą."
     },
     "guide": {
       "title": "Przewodnik",
@@ -4936,7 +4945,13 @@
       "removeMissingNotifiers": "Usuń brakujących odbiorców",
       "removeMissingNotifiersExplain": "Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "removeMissingSources": "Usuń brakujące źródła",
-      "removeMissingSourcesExplain": "Pomocnik zostanie od razu przeładowany. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu."
+      "removeMissingSourcesExplain": "Pomocnik zostanie od razu przeładowany. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
+      "chooseReplacement": "Wybierz zamiennik",
+      "replace": "Zamień",
+      "replacement": "Zamiennik",
+      "chooseAlertEntityExplain": "Wybierz encję, którą ten alert ma obserwować zamiast brakującej. Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
+      "chooseHelperSourceExplain": "Wybierz encję, którą ten pomocnik ma odczytywać zamiast brakującej. Pomocnik zostanie od razu przeładowany. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
+      "chooseNoCandidates": "Nie ma encji tego samego typu, którą można wstawić w jej miejsce, więc zmień YAML ręcznie."
     },
     "rules": {
       "levelArea": "Obszar",

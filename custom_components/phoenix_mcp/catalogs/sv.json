@@ -469,7 +469,8 @@
       "ruleModeInvalid": "Välj Tillåt, Bekräfta, Skrivskyddad eller Dölj.",
       "rulesSaveFailed": "Skyddsräckena kunde inte sparas, så de tidigare gäller fortfarande.",
       "rulesUnreadable": "Skyddsräckesfilen kan inte läsas, så skyddsräckena kan inte ändras. Kontrollera Home Assistant-loggen.",
-      "deviceNotFound": "Enheten hittades inte."
+      "deviceNotFound": "Enheten hittades inte.",
+      "healthChoiceInvalid": "Välj en av ersättarna i listan."
     },
     "agentchat": {
       "accessKey": "Åtkomstnyckel",
@@ -1134,7 +1135,11 @@
       "health_repair.alert_prune.body": "Detta tar bort mottagarna vars notifieringsåtgärd inte finns längre från larmet. Home Assistant tillämpar ändringen när den startar om.",
       "health_repair.helper_source_prune.body": "Detta tar bort källentiteterna som inte finns längre från hjälparen och läser sedan in dess integration igen.",
       "health_repair.alert_prune.title": "Ta bort saknade mottagare från larmet {alert} i {file} (mottagare: {count})",
-      "health_repair.helper_source_prune.title": "Ta bort saknade källor från hjälparen {helper} i {file} (källor: {count})"
+      "health_repair.helper_source_prune.title": "Ta bort saknade källor från hjälparen {helper} i {file} (källor: {count})",
+      "health_repair.alert_entity_replace.body": "Detta låter larmet bevaka entiteten du valde i stället för den som inte finns längre. Home Assistant tillämpar ändringen när den startar om.",
+      "health_repair.helper_source_replace.body": "Detta låter hjälparen läsa entiteten du valde i stället för den som inte finns längre och läser sedan in dess integration igen.",
+      "health_repair.alert_entity_replace.title": "Låt larmet {alert} bevaka {entity_id} i {file}",
+      "health_repair.helper_source_replace.title": "Låt hjälparen {helper} läsa {entity_id} i {file}"
     },
     "approvals": {
       "approve": "Godkänn",
@@ -2146,7 +2151,9 @@
       "security_fix.floor_remove": "Radera den tomma våningen {name}",
       "security_fix.label_remove": "Radera den oanvända etiketten {name}",
       "health_repair.alert_prune": "Ta bort saknade mottagare från larmet {alert} i {file} (mottagare: {count})",
-      "health_repair.helper_source_prune": "Ta bort saknade källor från hjälparen {helper} i {file} (källor: {count})"
+      "health_repair.helper_source_prune": "Ta bort saknade källor från hjälparen {helper} i {file} (källor: {count})",
+      "health_repair.alert_entity_replace": "Låt larmet {alert} bevaka {entity_id} i {file}",
+      "health_repair.helper_source_replace": "Låt hjälparen {helper} läsa {entity_id} i {file}"
     },
     "inject": {
       "openFailed": "Fönstret för skyddsräcket kunde inte öppnas. Läs in sidan igen och försök på nytt.",
@@ -3439,7 +3446,9 @@
       "healthRemoveFloor": "Köa ett godkännande som raderar den här tomma våningen.",
       "healthRemoveLabel": "Köa ett godkännande som raderar den här oanvända etiketten.",
       "healthRemoveMissingNotifiers": "Köa ett godkännande som tar bort mottagarna vars notifieringsåtgärd inte finns längre från det här larmet.",
-      "healthRemoveMissingSources": "Köa ett godkännande som tar bort källentiteterna som inte finns längre från den här hjälparen."
+      "healthRemoveMissingSources": "Köa ett godkännande som tar bort källentiteterna som inte finns längre från den här hjälparen.",
+      "healthChooseAlertEntity": "Välj den entitet som det här larmet bevakar och köa sedan ett godkännande som ersätter den som saknas.",
+      "healthChooseHelperSource": "Välj den entitet som den här hjälparen läser och köa sedan ett godkännande som ersätter den som saknas."
     },
     "guide": {
       "title": "Guide",
@@ -4741,7 +4750,13 @@
       "removeMissingNotifiers": "Ta bort saknade mottagare",
       "removeMissingNotifiersExplain": "Home Assistant tillämpar detta när den startar om. Den här åtgärden körs först när du har godkänt den.",
       "removeMissingSources": "Ta bort saknade källor",
-      "removeMissingSourcesExplain": "Hjälparen läses in igen direkt. Den här åtgärden körs först när du har godkänt den."
+      "removeMissingSourcesExplain": "Hjälparen läses in igen direkt. Den här åtgärden körs först när du har godkänt den.",
+      "chooseReplacement": "Välj ersättare",
+      "replace": "Ersätt",
+      "replacement": "Ersättare",
+      "chooseAlertEntityExplain": "Välj den entitet som det här larmet bevakar i stället för den som saknas. Home Assistant tillämpar detta när den startar om. Den här åtgärden körs först när du har godkänt den.",
+      "chooseHelperSourceExplain": "Välj den entitet som den här hjälparen läser i stället för den som saknas. Hjälparen läses in igen direkt. Den här åtgärden körs först när du har godkänt den.",
+      "chooseNoCandidates": "Det finns ingen entitet av samma typ att sätta i stället, så ändra YAML för hand."
     },
     "rules": {
       "levelArea": "Område",

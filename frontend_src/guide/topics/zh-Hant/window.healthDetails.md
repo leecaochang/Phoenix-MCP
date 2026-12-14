@@ -47,6 +47,7 @@
 
 - 選擇 **{{label:health.toolAsk}}**，讓健康檢查智慧體提出修復方案供您核准。如果 Phoenix 沒有修復方式，智慧體會改為解釋該發現。護欄隱藏的裝置，智慧體看不到，請自行修復其發現。
 - 對於某些單一發現，工具列會顯示該修復自己的按鈕（例如 **{{label:health.rebuildRoutes}}**），而不是 **{{label:health.toolAsk}}**。選擇它即可把修復加入佇列。
+- 當修復需要替換缺少的對象時，請選擇 **{{label:health.chooseReplacement}}**，選擇要改用的實體，再選擇 **{{label:health.replace}}** 將修復加入佇列。
 - 要自行修復，請選擇 **{{label:health.toolOpenInHa}}**。如果發現與 Phoenix 自己的存取金鑰有關，請改為選擇 **{{label:health.viewAccessKey}}**，並在{{label:shell.tabAccessKeys}}中修正該金鑰。
 - 自行修復後，選擇 **{{label:health.checkAgain}}** 再次掃描此發現所在的類別。如果健康存取已關閉，Phoenix 會先請您開啟。
 - 修復加入佇列後，**{{label:health.reviewApproval}}** 會在{{label:shell.tabApprovals}}中開啟該請求。

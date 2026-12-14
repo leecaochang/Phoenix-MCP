@@ -143,6 +143,10 @@ If Phoenix can't queue the fix, `fix` answers `conflict` with one of these keys:
 - `adminError.healthFixQueueFull`: your Health access already has as many requests waiting as it can hold. `message_params.max` gives that number.
 - `adminError.healthFixRefused`: something else refused the fix, such as another guardrail or the finding's current state.
 
+In Phoenix MCP Pro, some fixes write a replacement that you pick. Those fixes have `choose` set to `true` and list the replacements in `choices`. Send one of them as `choice` in the body.
+
+Without a listed `choice`, or with a `choice` for a fix that has nothing to choose, `fix` answers `invalid_request` with `adminError.healthChoiceInvalid`. The agent can't send a choice.
+
 `fixes` takes `refs`: findings of one kind that share a fix, such as left-over entities or devices with one suggested area. It queues that fix in as few approvals as the batch limit allows. It answers `queued`, which lists each approval with its `outcome`, `approval_id`, and `count`.
 
 If `refs` isn't a list of one or more refs, `fixes` answers `invalid_request` with `adminError.healthRefsInvalid`. If the findings share no fix, it answers `conflict` with `adminError.healthGroupNoFix`. If any ref isn't in the current report, it queues nothing and answers `not_found` with `adminError.healthFindingNotFound`.

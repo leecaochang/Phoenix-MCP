@@ -138,6 +138,10 @@ class HealthManager:
         # Re-checks after approved fixes (and firmware watches), cancelled when the manager unloads.
         self._tasks: set[asyncio.Task] = set()
         # One request at a time per fix, so two taps queue it once.
+        # The replacement an administrator picked in the panel for a finding's fix, by finding ref. Only the
+        # panel sets it, through the fix endpoint; an edition repair that needs one reads it from here, so the
+        # agent can queue such a repair but never choose what it writes.
+        self.fix_choices: dict[str, str] = {}
         self._queue_locks: dict[str, asyncio.Lock] = {}
         # Scope swaps waiting for an approval of the grant to finish executing.
         self._deferred_scopes: dict[str, HealthScope] = {}
@@ -553,8 +557,9 @@ class HealthManager:
             queued.append({"outcome": str(outcome), "approval_id": approval_id or None, "count": size})
         return queued
 
-    async def async_queue_fix(self, user_id: str, ref: str) -> tuple[str, str | None] | None:
-        """Queue a finding's fix that has nothing to choose, as the caller's grant, for approval.
+    async def async_queue_fix(self, user_id: str, ref: str, choice: str | None = None) -> tuple[str, str | None] | None:
+        """Queue a finding's fix that has nothing to choose, as the caller's grant, for approval. A fix marked
+        ``choose`` takes the administrator's ``choice``, one of the fix's ``choices``.
 
         Returns the dispatch outcome ("pending_approval" when it waits) and the approval's id, or
         None when the finding has no such fix. The call goes through every check an agent's call meets.
@@ -575,6 +580,12 @@ class HealthManager:
             # A fix already waiting for a decision is not queued twice, whoever queued it.
             if (waiting := waiting_fix_approvals(self.data.store, [finding]).get(ref)) is not None:
                 return "pending_approval", waiting
+            if fix.get("choose"):
+                if choice not in (fix.get("choices") or []):
+                    raise HealthGrantError("Choose one of the finding's listed replacements.", "healthChoiceInvalid")
+                self.fix_choices[ref] = str(choice)
+            elif choice is not None:
+                raise HealthGrantError("This fix has nothing to choose.", "healthChoiceInvalid")
             arguments = await builder(self.hass, fix) if builder is not None else kind.direct(fix) if kind.direct else None
             if arguments is None:
                 return None

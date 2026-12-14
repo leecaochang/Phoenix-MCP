@@ -105,9 +105,11 @@ Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡
 
 如果警报仍列出你已删除的通知动作，请使用 **{{label:health.removeMissingNotifiers}}**。Home Assistant 会在重启后应用此更改。{{label:agentchat.title}} 会提供重启。
 
-如果警报的所有通知动作都已不存在，或者警报监视的实体已不存在，Phoenix 不会提供此修复。请在 YAML 中编辑该警报，指定新的通知动作或实体。
+如果警报的所有通知动作都已不存在，Phoenix 不会提供 **{{label:health.removeMissingNotifiers}}**。请在 YAML 中编辑该警报，指定新的通知动作。
 
-如果在 YAML 中设置的最小/最大值或群组辅助元素仍列出已删除的实体，请使用 **{{label:health.removeMissingSources}}**。如果辅助元素读取的所有实体都已不存在，或者辅助元素只读取一个实体，Phoenix 不会提供此修复。请在 YAML 中编辑该辅助元素，指定新的实体。
+如果在 YAML 中设置的最小/最大值或群组辅助元素仍列出已删除的实体，请使用 **{{label:health.removeMissingSources}}**。如果辅助元素读取的所有实体都已不存在，Phoenix 不会提供此修复。请在 YAML 中编辑该辅助元素，指定新的实体。
+
+如果警报监视的实体已不存在，请选择 **{{label:health.chooseReplacement}}**。导数等辅助元素失去它唯一读取的实体时也一样。从列表中选择一个实体。列表显示同类型的实体，名称最接近的排在前面。然后选择 **{{label:health.replace}}** 并批准更改。智能体不能做这个选择。
 
 **{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。您批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
 

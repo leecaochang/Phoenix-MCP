@@ -113,6 +113,8 @@ export interface FixChat {
   reply: string;
   /** The same request naming the finding as the agent may read it, for the conversation's memory. */
   agentRequest?: string;
+  /** For a fix that takes a pick: the replacement the administrator chose from the fix's choices. */
+  choice?: string;
 }
 
 const HealthContext = createContext<HealthState | null>(null);
@@ -376,7 +378,7 @@ export function HealthProvider({ enabled, active, children }: { enabled: boolean
 
   /** Queue one finding's fix for approval, under live access. */
   const sendFix = useCallback(async (ref: string, chat?: FixChat, grantId?: string | null) => {
-    const { outcome, approval_id: approvalId } = await api.queueHealthFix(ref);
+    const { outcome, approval_id: approvalId } = await (chat?.choice ? api.queueHealthFix(ref, chat.choice) : api.queueHealthFix(ref));
     if (outcome === "pending_approval") {
       setQueued((now) => ({ ...now, [ref]: approvalId ?? "" }));
       showInChat(grantId, approvalId ? [approvalId] : [], chat);

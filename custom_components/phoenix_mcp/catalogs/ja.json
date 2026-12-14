@@ -1359,7 +1359,8 @@
       "ruleModeInvalid": "許可、確認、読み取り専用、非表示のいずれかを選択してください。",
       "rulesSaveFailed": "ガードレールを保存できなかったため、以前のガードレールが引き続き適用されます。",
       "rulesUnreadable": "ガードレールファイルを読み取れないため、ガードレールを変更できません。Home Assistant のログを確認してください。",
-      "deviceNotFound": "デバイスが見つかりません。"
+      "deviceNotFound": "デバイスが見つかりません。",
+      "healthChoiceInvalid": "一覧にある代わりのエンティティから選んでください。"
     },
     "agentchat": {
       "accessKey": "アクセスキー",
@@ -1769,7 +1770,9 @@
       "security_fix.floor_remove": "空のフロア {name} を削除する",
       "security_fix.label_remove": "未使用のラベル {name} を削除する",
       "health_repair.alert_prune": "{file} のアラート {alert} から存在しない通知先を削除（通知先: {count}）",
-      "health_repair.helper_source_prune": "{file} のヘルパー {helper} から存在しないソースを削除（ソース: {count}）"
+      "health_repair.helper_source_prune": "{file} のヘルパー {helper} から存在しないソースを削除（ソース: {count}）",
+      "health_repair.alert_entity_replace": "{file} のアラート {alert} に {entity_id} を監視させる",
+      "health_repair.helper_source_replace": "{file} のヘルパー {helper} に {entity_id} を読み取らせる"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2633,7 +2636,11 @@
       "health_repair.alert_prune.body": "アラートから、通知アクションが存在しなくなった通知先を削除します。Home Assistant は再起動時にこの変更を適用します。",
       "health_repair.helper_source_prune.body": "ヘルパーから存在しなくなったソースエンティティを削除し、その後その統合を再読み込みします。",
       "health_repair.alert_prune.title": "{file} のアラート {alert} から存在しない通知先を削除（通知先: {count}）",
-      "health_repair.helper_source_prune.title": "{file} のヘルパー {helper} から存在しないソースを削除（ソース: {count}）"
+      "health_repair.helper_source_prune.title": "{file} のヘルパー {helper} から存在しないソースを削除（ソース: {count}）",
+      "health_repair.alert_entity_replace.body": "アラートが、存在しなくなったエンティティの代わりに、選択したエンティティを監視するようにします。Home Assistant は再起動時にこの変更を適用します。",
+      "health_repair.helper_source_replace.body": "ヘルパーが、存在しなくなったエンティティの代わりに、選択したエンティティを読み取るようにし、その後その統合を再読み込みします。",
+      "health_repair.alert_entity_replace.title": "{file} のアラート {alert} に {entity_id} を監視させる",
+      "health_repair.helper_source_replace.title": "{file} のヘルパー {helper} に {entity_id} を読み取らせる"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3433,7 +3440,9 @@
       "healthRemoveFloor": "この空のフロアを削除する承認をキューに追加します。",
       "healthRemoveLabel": "この未使用のラベルを削除する承認をキューに追加します。",
       "healthRemoveMissingNotifiers": "このアラートから、通知アクションが存在しなくなった通知先を削除する承認をキューに追加します。",
-      "healthRemoveMissingSources": "このヘルパーから、存在しなくなったソースエンティティを削除する承認をキューに追加します。"
+      "healthRemoveMissingSources": "このヘルパーから、存在しなくなったソースエンティティを削除する承認をキューに追加します。",
+      "healthChooseAlertEntity": "このアラートが監視するエンティティを選択し、存在しないものを置き換える承認をキューに追加します。",
+      "healthChooseHelperSource": "このヘルパーが読み取るエンティティを選択し、存在しないものを置き換える承認をキューに追加します。"
     },
     "guide": {
       "title": "ガイド",
@@ -4735,7 +4744,13 @@
       "removeMissingNotifiers": "存在しない通知先を削除",
       "removeMissingNotifiersExplain": "Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
       "removeMissingSources": "存在しないソースを削除",
-      "removeMissingSourcesExplain": "ヘルパーはすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。"
+      "removeMissingSourcesExplain": "ヘルパーはすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
+      "chooseReplacement": "代わりを選択",
+      "replace": "置き換え",
+      "replacement": "代わりのエンティティ",
+      "chooseAlertEntityExplain": "存在しないエンティティの代わりに、このアラートが監視するエンティティを選択します。Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
+      "chooseHelperSourceExplain": "存在しないエンティティの代わりに、このヘルパーが読み取るエンティティを選択します。ヘルパーはすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
+      "chooseNoCandidates": "代わりにできる同じ種類のエンティティがないため、YAML を手動で変更してください。"
     },
     "rules": {
       "levelArea": "エリア",

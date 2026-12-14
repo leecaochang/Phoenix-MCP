@@ -2768,12 +2768,67 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_reinstall_integration: { label: "health.reinstallIntegration", help: "help.healthReinstallIntegration", explain: "health.reinstallIntegrationExplain" },
 };
 
+/** Fixes that write a replacement the administrator picks here from the fix's choices; never the agent. */
+const CHOOSE_FIXES: Record<string, { help: string; explain: string }> = {
+  security_alert_entity_replace: { help: "help.healthChooseAlertEntity", explain: "health.chooseAlertEntityExplain" },
+  security_helper_source_replace: { help: "help.healthChooseHelperSource", explain: "health.chooseHelperSourceExplain" },
+};
+
+/** The choices of a fix that takes the administrator's pick, or undefined for any other. */
+function pickChoices(finding: HealthFinding): string[] | undefined {
+  const fix = finding.fix as { kind?: string; choose?: unknown; choices?: unknown } | null | undefined;
+  if (!fix || finding.agent_hidden || fix.choose !== true || !CHOOSE_FIXES[fix.kind ?? ""]) return undefined;
+  return Array.isArray(fix.choices) ? fix.choices.filter((item): item is string => typeof item === "string") : [];
+}
+
 /** A fix the panel queues itself: one with nothing to choose, such as a single stored Thread network. */
 function directFix(finding: HealthFinding) {
-  if (!finding.fix || finding.agent_hidden) return undefined;
+  if (!finding.fix || finding.agent_hidden || pickChoices(finding)) return undefined;
   const choices = (finding.fix as { choices?: unknown }).choices;
   if (finding.fix.kind === "thread_preferred" && !(Array.isArray(choices) && choices.length === 1)) return undefined;
   return DIRECT_FIXES[finding.fix.kind];
+}
+
+/**
+ * A fix that writes a replacement the administrator picks: Choose Replacement opens the list in place, and
+ * Replace queues the fix with that pick for approval, as a ready fix does. The agent never picks.
+ */
+function useReplacementPick(h: HealthState, finding: HealthFinding): { tools: Tool[]; status: ReactNode } {
+  const [open, setOpen] = useState(false);
+  const choices = pickChoices(finding);
+  const [choice, setChoice] = useState("");
+  if (!choices || finding.status === "fixed") return { tools: [], status: null };
+  const kind = CHOOSE_FIXES[(finding.fix as { kind: string }).kind];
+  const picked = choice && choices.includes(choice) ? choice : choices[0] ?? "";
+  const busy = h.busy.has(`fix:${finding.ref}`);
+  const label = t("health.chooseReplacement");
+  const queue = () => {
+    const request = t("common.labelValue", { label: t("health.replacement"), value: `${finding.name} > ${picked}` });
+    void h.queueFix(finding.ref, { request, reply: [t(kind.explain), t("health.fixChatDecide")].join(t("common.sentenceSeparator")),
+      choice: picked }).then(() => setOpen(false));
+  };
+  const tools: Tool[] = open ? [
+    { id: "replace", label: t("health.replace"), icon: "success", help: kind.help, busy,
+      disabled: !picked || h.scanning || h.stopped || finding.ref in h.queued, onSelect: queue },
+    { id: "replaceCancel", label: t("settings.cancel"), icon: "undo", help: "help.cancelAction", disabled: busy, onSelect: () => setOpen(false) },
+  ] : [
+    { id: "chooseReplacement", label, icon: "edit", help: h.stopped ? "adminError.serviceDisabled" : kind.help,
+      disabled: !choices.length || h.scanning || h.stopped || finding.ref in h.queued, onSelect: () => setOpen(true) },
+  ];
+  const status = (
+    <>
+      <p key="explain">{t(choices.length ? kind.explain : "health.chooseNoCandidates")}</p>
+      {open && (
+        <label className="phx-health-pick">
+          <span>{t("health.replacement")}</span>
+          <select className="input" value={picked} onChange={(e) => setChoice(e.target.value)} data-help={kind.help}>
+            {choices.map((item) => <option key={item} value={item}>{item}</option>)}
+          </select>
+        </label>
+      )}
+    </>
+  );
+  return { tools, status };
 }
 
 type ForgetState = "idle" | "asking" | "busy" | "done" | "failed";
@@ -2812,11 +2867,13 @@ function useForgetPlace(finding: HealthFinding): { tools: Tool[]; status: ReactN
  * The tools for one finding, left to right as they apply: the main action (Follow Up, or the ready fix that
  * takes its place), check, open, ignore, forget, and the verdict.
  */
-function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], openKey: (() => void) | null = null): Tool[] {
+function findingTools(h: HealthState, finding: HealthFinding, forget: Tool[], openKey: (() => void) | null = null,
+  pick: Tool[] = []): Tool[] {
   const path = haPath(finding);
   const direct = directFix(finding);
   const verdictBusy = h.busy.has(`verdict:${finding.ref}`);
-  const tools: Tool[] = [];
+  // A fix that takes the administrator's pick leads: Choose Replacement, or Replace and Cancel while it is open.
+  const tools: Tool[] = [...pick];
   // The main action sits first: a ready fix takes Follow Up's place, as the agent would only propose it.
   // A finding its fix already fixed offers neither: there is nothing left to fix.
   if (direct && finding.status === "fixed") {
@@ -3051,6 +3108,7 @@ function todoParts(h: HealthState, finding: HealthFinding, forgetStatus: ReactNo
  */
 function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding }) {
   const forget = useForgetPlace(finding);
+  const pick = useReplacementPick(h, finding);
   const panel = usePanelDataOrNull();
   const keyId = accessKeyOf(finding);
   const openKey = keyId && panel ? () => panel.openDetail(keyId) : null;
@@ -3058,7 +3116,7 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
   // A click on the chart spreads it across the window below the toolbar; another puts it back.
   const [chartWide, setChartWide] = useState(false);
   const split = useFindingSplit();
-  const todo = todoParts(h, finding, forget.status);
+  const todo = todoParts(h, finding, pick.status || forget.status ? <>{pick.status}{forget.status}</> : null);
   const review = finding.section === "updates" && typeof finding.params.review === "string" && REVIEW_KEYS[finding.params.review]
     ? t(REVIEW_KEYS[finding.params.review]) : "";
   // An integration's or app's version, and the one waiting to install, belong with its name.
@@ -3071,7 +3129,7 @@ function FindingDetails({ h, finding }: { h: HealthState; finding: HealthFinding
   ].filter(Boolean);
   return (
     <div className="phx-health-details">
-      <WindowToolbar label={t("health.detailsTools")} groups={[{ id: "finding", label: t("health.detailsTools"), tools: findingTools(h, finding, forget.tools, openKey) }]} />
+      <WindowToolbar label={t("health.detailsTools")} groups={[{ id: "finding", label: t("health.detailsTools"), tools: findingTools(h, finding, forget.tools, openKey, pick.tools) }]} />
       <div className="phx-detail-bar">
         <p className="phx-detail-head">{sectionLabel(finding.section)}
           {!finding.agent_hidden && finding.verdict === "real" && <AttentionTag />}
