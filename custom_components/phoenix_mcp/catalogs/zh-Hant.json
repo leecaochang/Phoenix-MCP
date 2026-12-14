@@ -4756,7 +4756,8 @@
       "replacement": "替代項目",
       "chooseAlertEntityExplain": "選擇這個警報監看的實體，以代替缺少的實體。Home Assistant 會在重新啟動後套用此變更。此修復只會在您核准後執行。",
       "chooseHelperSourceExplain": "選擇這個輔助項目讀取的實體，以代替缺少的實體。輔助項目會立即重新載入。此修復只會在您核准後執行。",
-      "chooseNoCandidates": "沒有同類型的實體可以替代它，請手動修改 YAML。"
+      "chooseNoCandidates": "沒有同類型的實體可以替代它，請手動修改 YAML。",
+      "evidenceFile": "檔案"
     },
     "rules": {
       "levelArea": "分區",

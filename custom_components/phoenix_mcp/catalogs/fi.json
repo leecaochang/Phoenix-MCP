@@ -4756,7 +4756,8 @@
       "replacement": "Korvaaja",
       "chooseAlertEntityExplain": "Valitse entiteetti, jota tämä hälytys seuraa puuttuvan sijaan. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
       "chooseHelperSourceExplain": "Valitse entiteetti, jota tämä apuri lukee puuttuvan sijaan. Apuri ladataan heti uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
-      "chooseNoCandidates": "Samantyyppistä entiteettiä ei ole sen tilalle, joten muuta YAMLia käsin."
+      "chooseNoCandidates": "Samantyyppistä entiteettiä ei ole sen tilalle, joten muuta YAMLia käsin.",
+      "evidenceFile": "Tiedosto"
     },
     "rules": {
       "levelArea": "Huone",

@@ -4750,7 +4750,8 @@
       "replacement": "Remplacement",
       "chooseAlertEntityExplain": "Sélectionnez l'entité que surveille cette alerte à la place de celle qui manque. Home Assistant applique ce changement à son redémarrage. Ce correctif ne s'exécute qu'après votre approbation.",
       "chooseHelperSourceExplain": "Sélectionnez l'entité que lit cette entrée à la place de celle qui manque. L'entrée se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation.",
-      "chooseNoCandidates": "Aucune entité du même type n'existe pour la remplacer : modifiez le YAML à la main."
+      "chooseNoCandidates": "Aucune entité du même type n'existe pour la remplacer : modifiez le YAML à la main.",
+      "evidenceFile": "Fichier"
     },
     "rules": {
       "levelArea": "Pièce",

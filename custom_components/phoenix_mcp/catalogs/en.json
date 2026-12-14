@@ -4196,6 +4196,7 @@
       "evidenceUsers": "Users",
       "evidenceScreens": "Screens",
       "evidenceWwwFiles": "Files",
+      "evidenceFile": "File",
       "evidenceUser": "User",
       "evidenceClient": "App",
       "evidenceLastUsed": "Last used",

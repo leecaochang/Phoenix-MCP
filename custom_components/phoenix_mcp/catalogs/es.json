@@ -4750,7 +4750,8 @@
       "replacement": "Reemplazo",
       "chooseAlertEntityExplain": "Selecciona la entidad que vigila esta alerta en lugar de la que falta. Home Assistant aplica el cambio cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
       "chooseHelperSourceExplain": "Selecciona la entidad que lee este ayudante en lugar de la que falta. El ayudante se recarga enseguida. Esta corrección solo se ejecuta después de que la apruebes.",
-      "chooseNoCandidates": "No existe ninguna entidad del mismo tipo para ponerla en su lugar, así que cambia el YAML a mano."
+      "chooseNoCandidates": "No existe ninguna entidad del mismo tipo para ponerla en su lugar, así que cambia el YAML a mano.",
+      "evidenceFile": "Archivo"
     },
     "rules": {
       "levelArea": "Área",

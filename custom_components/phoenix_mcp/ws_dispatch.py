@@ -520,6 +520,43 @@ async def async_lovelace_resources(hass: HomeAssistant) -> LovelaceResources | N
     ])
 
 
+def lovelace_yaml_dashboards(hass: HomeAssistant) -> list[tuple[str, str | None]]:
+    """(url_path, title) of each YAML-mode dashboard configuration.yaml adds, which lovelace/dashboards/list
+    leaves out: it lists only the dashboards Home Assistant stores. The default dashboard is not among them."""
+    try:
+        # Local: optional component, imported only when this path runs.
+        from homeassistant.components.lovelace.const import DOMAIN as _LL_DOMAIN, LOVELACE_DATA
+    except Exception:  # lovelace not loaded: no dashboards
+        return []
+    data = hass.data.get(LOVELACE_DATA)
+    if data is None:
+        return []
+    out = []
+    for url_path, config in data.dashboards.items():
+        if not isinstance(url_path, str) or url_path == _LL_DOMAIN or getattr(config, "mode", None) == "storage":
+            continue
+        settings = getattr(config, "config", None)
+        title = settings.get("title") if isinstance(settings, dict) else None
+        out.append((url_path, title if isinstance(title, str) else None))
+    return sorted(out)
+
+
+def lovelace_yaml_file(hass: HomeAssistant, url_path: str | None) -> tuple[bool, str | None]:
+    """Whether a dashboard is YAML-mode, and its file relative to the configuration folder when that is
+    inside it. An unknown dashboard, or none at all without lovelace, reads as not YAML-mode."""
+    try:
+        config = _lovelace_dashboard(hass, url_path)
+    except WsDispatchError:
+        return False, None
+    if config is None or getattr(config, "mode", None) == "storage":
+        return False, None
+    path = getattr(config, "path", None)
+    if not isinstance(path, str):
+        return True, None
+    relative = os.path.relpath(path, hass.config.config_dir)
+    return True, (None if relative.startswith("..") or os.path.isabs(relative) else relative)
+
+
 async def async_get_lovelace_config(
     hass: HomeAssistant, url_path: str | None, *, storage_only: bool = False,
 ) -> dict[str, Any] | None:
@@ -532,12 +569,7 @@ async def async_get_lovelace_config(
     if config is None:
         raise WsDashboardNotFoundError(f"config_not_found: unknown dashboard {url_path!r}")
     if storage_only and getattr(config, "mode", None) != "storage":
-        path = getattr(config, "path", None)
-        filename = None
-        if isinstance(path, str):
-            relative = os.path.relpath(path, hass.config.config_dir)
-            filename = None if relative.startswith("..") or os.path.isabs(relative) else relative
-        raise WsYamlDashboardError(f"dashboard {url_path!r} is YAML-mode", filename)
+        raise WsYamlDashboardError(f"dashboard {url_path!r} is YAML-mode", lovelace_yaml_file(hass, url_path)[1])
     try:
         # Local: optional component, imported only when this path runs.
         from homeassistant.components.lovelace.const import ConfigNotFound

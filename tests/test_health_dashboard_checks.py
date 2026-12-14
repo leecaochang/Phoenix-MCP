@@ -18,6 +18,7 @@ from custom_components.phoenix_mcp.health import dashboard_checks, reference_che
 from custom_components.phoenix_mcp.health.context import ScanContext
 from custom_components.phoenix_mcp.health.scope import HealthScope
 from custom_components.phoenix_mcp.health.store import HealthSettings
+from custom_components.phoenix_mcp.tools.discovery import _relationship_dashboards
 from custom_components.phoenix_mcp.ws_dispatch import async_save_lovelace_config
 
 
@@ -138,3 +139,24 @@ async def test_an_mdi_icon_the_installed_frontend_does_not_draw(home: HomeAssist
     assert sorted(found) == ["icon_missing"]
     assert found["icon_missing"].evidence["refs"] == [
         {"path": "views[0].cards[0].icon", "kind": "icon", "id": "mdi:lightbulb-gone-for-good"}]
+
+
+async def test_a_yaml_mode_dashboard_names_its_file_and_offers_no_dashboard_patch(hass: HomeAssistant, tmp_path,
+                                                                                hass_admin_user):
+    """A dashboard configuration.yaml adds in YAML mode is checked like a stored one; patch_dashboard writes only
+    stored dashboards, so its findings are a hand edit of its file."""
+    hass.config.config_dir = str(tmp_path)
+    (tmp_path / "garden-dash.yaml").write_text(
+        "views:\n  - path: garden\n    cards:\n      - type: area\n        area: old_porch\n"
+        "      - type: entities\n        entities: [light.gone_lamp]\n", encoding="utf-8")
+    # Set up first: another component setting lovelace up as a dependency would take it without these dashboards.
+    assert await async_setup_component(hass, "lovelace", {"lovelace": {"dashboards": {"garden-dash": {
+        "mode": "yaml", "filename": "garden-dash.yaml", "title": "Garden", "show_in_sidebar": False}}}})
+    assert await async_setup_component(hass, "homeassistant", {})
+    await hass.async_block_till_done()
+    # Read like a stored dashboard, though the list command names only stored ones.
+    read, skipped = await _relationship_dashboards(hass)
+    assert [(url_path, title) for url_path, title, _config in read] == [("garden-dash", "Garden")] and skipped == []
+    found = await _findings(hass)
+    spot = found["references_missing_ids"]
+    assert (spot.fix, spot.manual, spot.evidence["file"]) == (None, "yaml_edit", "garden-dash.yaml")

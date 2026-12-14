@@ -4756,7 +4756,8 @@
       "replacement": "대체 항목",
       "chooseAlertEntityExplain": "없는 엔티티 대신 이 경보가 감시할 엔티티를 선택합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다. 이 수정은 승인한 후에만 실행됩니다.",
       "chooseHelperSourceExplain": "없는 엔티티 대신 이 도우미가 읽을 엔티티를 선택합니다. 도우미가 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다.",
-      "chooseNoCandidates": "대신 넣을 같은 종류의 엔티티가 없으므로 YAML을 직접 수정하세요."
+      "chooseNoCandidates": "대신 넣을 같은 종류의 엔티티가 없으므로 YAML을 직접 수정하세요.",
+      "evidenceFile": "파일"
     },
     "rules": {
       "levelArea": "영역",

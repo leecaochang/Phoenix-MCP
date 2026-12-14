@@ -4750,7 +4750,8 @@
       "replacement": "代わりのエンティティ",
       "chooseAlertEntityExplain": "存在しないエンティティの代わりに、このアラートが監視するエンティティを選択します。Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
       "chooseHelperSourceExplain": "存在しないエンティティの代わりに、このヘルパーが読み取るエンティティを選択します。ヘルパーはすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
-      "chooseNoCandidates": "代わりにできる同じ種類のエンティティがないため、YAML を手動で変更してください。"
+      "chooseNoCandidates": "代わりにできる同じ種類のエンティティがないため、YAML を手動で変更してください。",
+      "evidenceFile": "ファイル"
     },
     "rules": {
       "levelArea": "エリア",

@@ -4837,7 +4837,8 @@
       "replacement": "Vervanging",
       "chooseAlertEntityExplain": "Selecteer de entiteit die deze alert bewaakt in plaats van de ontbrekende. Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "chooseHelperSourceExplain": "Selecteer de entiteit die deze helper leest in plaats van de ontbrekende. De helper wordt direct opnieuw geladen. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
-      "chooseNoCandidates": "Er is geen entiteit van hetzelfde type om in de plaats te zetten, dus wijzig de YAML met de hand."
+      "chooseNoCandidates": "Er is geen entiteit van hetzelfde type om in de plaats te zetten, dus wijzig de YAML met de hand.",
+      "evidenceFile": "Bestand"
     },
     "rules": {
       "levelArea": "Ruimte",

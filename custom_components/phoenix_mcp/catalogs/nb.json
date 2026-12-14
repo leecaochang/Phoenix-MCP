@@ -4756,7 +4756,8 @@
       "replacement": "Erstatning",
       "chooseAlertEntityExplain": "Velg entiteten dette alarmvarselet skal overvåke i stedet for den som mangler. Home Assistant tar i bruk endringen når den starter på nytt. Denne rettingen kjører først når du har godkjent den.",
       "chooseHelperSourceExplain": "Velg entiteten denne hjelperen skal lese i stedet for den som mangler. Hjelperen lastes inn på nytt med en gang. Denne rettingen kjører først når du har godkjent den.",
-      "chooseNoCandidates": "Det finnes ingen entitet av samme type å sette i stedet, så endre YAML for hånd."
+      "chooseNoCandidates": "Det finnes ingen entitet av samme type å sette i stedet, så endre YAML for hånd.",
+      "evidenceFile": "Fil"
     },
     "rules": {
       "levelArea": "Område",

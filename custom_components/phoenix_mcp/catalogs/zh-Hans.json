@@ -4750,7 +4750,8 @@
       "replacement": "替代项",
       "chooseAlertEntityExplain": "选择这个警报监视的实体，以代替缺失的实体。Home Assistant 会在重启后应用此更改。此修复只会在你批准后运行。",
       "chooseHelperSourceExplain": "选择这个辅助元素读取的实体，以代替缺失的实体。辅助元素会立即重新加载。此修复只会在你批准后运行。",
-      "chooseNoCandidates": "没有同类型的实体可以替代它，请手动修改 YAML。"
+      "chooseNoCandidates": "没有同类型的实体可以替代它，请手动修改 YAML。",
+      "evidenceFile": "文件"
     },
     "rules": {
       "levelArea": "区域",

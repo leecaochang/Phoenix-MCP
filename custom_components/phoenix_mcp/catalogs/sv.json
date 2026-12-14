@@ -4756,7 +4756,8 @@
       "replacement": "Ersättare",
       "chooseAlertEntityExplain": "Välj den entitet som det här larmet bevakar i stället för den som saknas. Home Assistant tillämpar detta när den startar om. Den här åtgärden körs först när du har godkänt den.",
       "chooseHelperSourceExplain": "Välj den entitet som den här hjälparen läser i stället för den som saknas. Hjälparen läses in igen direkt. Den här åtgärden körs först när du har godkänt den.",
-      "chooseNoCandidates": "Det finns ingen entitet av samma typ att sätta i stället, så ändra YAML för hand."
+      "chooseNoCandidates": "Det finns ingen entitet av samma typ att sätta i stället, så ändra YAML för hand.",
+      "evidenceFile": "Fil"
     },
     "rules": {
       "levelArea": "Område",

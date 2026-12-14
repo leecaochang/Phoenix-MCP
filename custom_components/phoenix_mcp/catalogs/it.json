@@ -4750,7 +4750,8 @@
       "replacement": "Sostituto",
       "chooseAlertEntityExplain": "Seleziona l'entità che questa allerta sorveglia al posto di quella mancante. Home Assistant applica la modifica al riavvio. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "chooseHelperSourceExplain": "Seleziona l'entità che questo aiutante legge al posto di quella mancante. L'aiutante si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione.",
-      "chooseNoCandidates": "Non esiste un'entità dello stesso tipo da mettere al suo posto, quindi modifica lo YAML a mano."
+      "chooseNoCandidates": "Non esiste un'entità dello stesso tipo da mettere al suo posto, quindi modifica lo YAML a mano.",
+      "evidenceFile": "File"
     },
     "rules": {
       "levelArea": "Area",

@@ -51,7 +51,9 @@ from ..tools.backup import _backup_to_summary
 from ..tools.discovery import _domain_entries, _repair_ref, _safe_repair_text
 from ..tools.statistics_repair import CLEARABLE_ISSUES, RELABEL_ISSUE
 from ..web_links import web_link
-from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_get_lovelace_config, async_ws_command
+from ..ws_dispatch import (
+    WsCommandNotDispatchedError, WsDispatchError, async_get_lovelace_config, async_ws_command, lovelace_yaml_file,
+)
 from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext, writable_by_grant
 from .dashboard_checks import card_location, dashboard_path
@@ -1504,7 +1506,13 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
             if locations := [place for path in item["paths"][:_MAX_REFERENCE_LIST]
                              if (place := card_location(config, ident, path)) is not None]:
                 evidence["card_locations"] = locations
-            if item["paths"]:
+            yaml_mode, yaml_file = lovelace_yaml_file(ctx.hass, None if ident == "lovelace" else ident)
+            if yaml_mode:
+                # patch_dashboard writes only stored dashboards: this one is its YAML file's to change.
+                manual = "yaml_edit"
+                if yaml_file:
+                    evidence["file"] = yaml_file
+            elif item["paths"]:
                 fix = {"kind": "patch_dashboard", "tool": "patch_dashboard", "target": ident,
                        "paths": [json.dumps(path) for path in item["paths"]]}
             else:

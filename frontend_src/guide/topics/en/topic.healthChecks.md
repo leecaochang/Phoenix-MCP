@@ -95,6 +95,8 @@ Remove a dashboard resource in **Settings** > **Dashboards** > **Resources**, or
 
 The agent can fix the dashboard findings too. It can point a broken reference at an area, device, view, action, theme, or icon that exists. It can lowercase a capitalized entity ID and remove a deleted user from a list. It can remove a theme, icon, or link whose target is gone. It never removes a card, view, or section.
 
+Phoenix also checks dashboards that you set up in YAML. The agent can't change their files, so the finding names the file to change by hand.
+
 The agent fixes a Template helper through the helper's own settings.
 
 For an entity whose icon doesn't exist, select **{{label:health.clearIcon}}**. Change the icon of an area, floor, or label in its settings in Home Assistant.

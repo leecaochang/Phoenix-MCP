@@ -76,7 +76,7 @@ from .camera import media_read_refusal
 from .esphome import _ESPHOME_DOMAIN, _esphome_action_signature, _esphome_actions_for_entity, esphome_availability
 from .host_files import host_file_refusal
 from ..tool_common import _project_state, _resolve_area_id, _tool_error, _tool_success, fitted_offset_page, longest_fitting, offset_page
-from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command
+from ..ws_dispatch import WsDispatchError, async_get_lovelace_config, async_ws_command, lovelace_yaml_dashboards
 from ..approval_targets import target_binding
 from ..policy_engine import Permission, assist_expose_check, canonical_entity_id, device_config_entry_ids, device_read_check, device_registry_entity_ids, esphome_entry_refusal, esphome_entry_writable, filter_entities_for_access_key, full_pass_through, filter_service_response, group_member_denied, music_assistant_readable_entries, physical_gate_reached, required_service_cap, resolve_config_entry_registry_access, resolve_device_registry_access, resolve_esphome_user_service, resolve_read, resolve_registry_access, resolve_service_targets, service_gate_targets, service_target_binding_valid, scrub_sensitive_attributes, unreadable_group_targets, unregistered_targets
 from ..proxy_diagnostics import device_bluetooth_scanners, rf_capabilities
@@ -2571,9 +2571,11 @@ async def _relationship_dashboards(
     # is skipped quietly when absent (an auto-generated default has no stored
     # config, and reporting that on every call is noise), whereas a NAMED
     # dashboard that cannot be read is a real hole in the answer.
-    for url_path, title in [(None, None)] + [
-        (d.get("url_path"), d.get("title")) for d in listed if d.get("url_path")
-    ]:
+    stored = [(d.get("url_path"), d.get("title")) for d in listed if d.get("url_path")]
+    # The list command names only stored dashboards; configuration.yaml's YAML-mode ones are read too.
+    named = {url_path for url_path, _title in stored}
+    yaml_mode = [(url_path, title) for url_path, title in lovelace_yaml_dashboards(hass) if url_path not in named]
+    for url_path, title in [(None, None), *stored, *yaml_mode]:
         try:
             config = await async_get_lovelace_config(hass, url_path)
         except WsDispatchError as exc:

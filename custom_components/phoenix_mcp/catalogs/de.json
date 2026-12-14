@@ -4750,7 +4750,8 @@
       "replacement": "Ersatz",
       "chooseAlertEntityExplain": "Wähle die Entität, die dieser Alarm statt der fehlenden überwachen soll. Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "chooseHelperSourceExplain": "Wähle die Entität, die dieser Helfer statt der fehlenden lesen soll. Der Helfer wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
-      "chooseNoCandidates": "Es gibt keine Entität desselben Typs als Ersatz, ändere das YAML also von Hand."
+      "chooseNoCandidates": "Es gibt keine Entität desselben Typs als Ersatz, ändere das YAML also von Hand.",
+      "evidenceFile": "Datei"
     },
     "rules": {
       "levelArea": "Bereich",

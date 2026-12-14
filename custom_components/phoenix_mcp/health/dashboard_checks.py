@@ -21,6 +21,7 @@ from homeassistant.components.frontend import DATA_THEMES, DEFAULT_THEME, VALUE_
 from homeassistant.core import HomeAssistant
 
 from ..tools.discovery import _relationship_dashboards
+from ..ws_dispatch import lovelace_yaml_file
 from .context import ScanContext
 from .findings import Finding
 from .icons import async_mdi_names, unknown_icon
@@ -278,9 +279,14 @@ async def dashboard_findings(ctx: ScanContext, registries: Any) -> list[Finding]
             evidence: dict[str, Any] = {"refs": [spot for _path, spot in shown]}
             if locations := [place for path, _spot in shown if (place := card_location(config, url_path, path))]:
                 evidence["card_locations"] = locations
-            # The fix may change only the listed spots (health/fixes.py dashboard_changes_confined).
-            fix = {"kind": "patch_dashboard", "tool": "patch_dashboard", "target": url_path,
-                   "paths": [json.dumps(path) for path, _spot in spots]}
+            # The fix may change only the listed spots (health/fixes.py dashboard_changes_confined); patch_dashboard
+            # writes only stored dashboards, so a YAML-mode one is its file's to change by hand.
+            yaml_mode, yaml_file = lovelace_yaml_file(ctx.hass, None if url_path == "lovelace" else url_path)
+            fix = None if yaml_mode else {"kind": "patch_dashboard", "tool": "patch_dashboard", "target": url_path,
+                                          "paths": [json.dumps(path) for path, _spot in spots]}
+            if yaml_file:
+                evidence["file"] = yaml_file
             findings.append(Finding(SECTION, problem, "low", "dashboard", url_path, name,
-                                    params={"count": len(spots)}, evidence=evidence, fix=fix))
+                                    params={"count": len(spots)}, evidence=evidence, fix=fix,
+                                    manual="yaml_edit" if yaml_mode else None))
     return findings

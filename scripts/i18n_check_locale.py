@@ -496,6 +496,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "it": frozenset({
         "panel.conversations.prompt",  # "Prompt", the same word in this language
         "panel.health.evidenceRepository",  # "Repository", the same word in this language
+        "panel.health.evidenceFile",  # "File", the same word in this language
         "panel.health.nameDatabase",  # "Database", the same word in this language
         "panel.health.colApp",  # "App", as this language names an app
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here

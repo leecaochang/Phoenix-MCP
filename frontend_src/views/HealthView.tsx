@@ -1901,6 +1901,8 @@ const EVIDENCE_KEYS: Record<string, string> = {
   entry: "health.evidenceIntegrationEntry",
   screens: "health.evidenceScreens",
   files: "health.evidenceWwwFiles",
+  // A YAML-mode dashboard's file, which the fix is to change by hand.
+  file: "health.evidenceFile",
   entities: "health.evidenceEntities",
   value: "health.evidenceState",
   spells: "health.evidenceSpells",

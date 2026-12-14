@@ -4951,7 +4951,8 @@
       "replacement": "Zamiennik",
       "chooseAlertEntityExplain": "Wybierz encję, którą ten alert ma obserwować zamiast brakującej. Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "chooseHelperSourceExplain": "Wybierz encję, którą ten pomocnik ma odczytywać zamiast brakującej. Pomocnik zostanie od razu przeładowany. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
-      "chooseNoCandidates": "Nie ma encji tego samego typu, którą można wstawić w jej miejsce, więc zmień YAML ręcznie."
+      "chooseNoCandidates": "Nie ma encji tego samego typu, którą można wstawić w jej miejsce, więc zmień YAML ręcznie.",
+      "evidenceFile": "Plik"
     },
     "rules": {
       "levelArea": "Obszar",
