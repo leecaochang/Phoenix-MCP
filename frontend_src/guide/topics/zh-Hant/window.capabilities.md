@@ -297,7 +297,7 @@ Phoenix 會套用與自動化、腳本和場景工具相同的檢查。在其他
 
 套件中的項目仍然唯讀。YAML 工具可以變更直接寫在 `configuration.yaml` 中的項目，但自動化、腳本和場景工具不行。
 
-您核准的{{label:settings.healthLabel}}修復，也可以變更 `configuration.yaml` 所引入檔案中的項目。
+您核准的{{label:settings.healthLabel}}修復，也可以變更 `configuration.yaml` 所引入檔案中的項目，以及 `configuration.yaml` 本身中 `template:` 項目的模板。
 
 {{tools:cap_yaml_write}}
 

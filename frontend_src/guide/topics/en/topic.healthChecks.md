@@ -103,6 +103,12 @@ For an entity whose icon doesn't exist, select **{{label:health.clearIcon}}**. C
 
 **{{label:health.removeMissingMembers}}** also repairs a group written in YAML. After you approve, Phoenix removes the missing entities from the group and reloads groups. Pro can also fix broken references in an automation, script, or scene in a file that `configuration.yaml` includes.
 
+In Pro, the agent can fix a mistake or a broken reference in the templates that set an entity's state and attributes in a YAML `template:` entry. The entry must be in `configuration.yaml` or the one file it includes for templates.
+
+The agent changes only the text at the spot the finding names. After you approve, Phoenix reloads templates.
+
+Fix a broken reference in the entry's triggers, conditions, or actions by hand. Health fixes stay out of the parts that decide when the entry runs and what it controls.
+
 Use **{{label:health.removeEntries}}** to clean up `customize:` after you delete entities. **{{label:health.removeMissingMembers}}** also fixes a notify group that still lists a notify action that no longer exists. Both edit `configuration.yaml`, or the file that `configuration.yaml` includes for these settings. Neither runs until you approve.
 
 Use **{{label:health.removeMissingNotifiers}}** when an alert still lists notify actions that you deleted. Home Assistant applies the change after a restart. {{label:agentchat.title}} offers the restart.

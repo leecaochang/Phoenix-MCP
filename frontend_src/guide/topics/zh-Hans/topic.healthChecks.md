@@ -111,6 +111,10 @@ Phoenix 无法确定自定义卡片中的引用是否失效，因为自定义卡
 
 **{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。您批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
 
+在 Pro 中，智能体还能修复 YAML `template:` 条目中设置实体状态和属性的模板里的错误或失效引用。该条目必须位于 `configuration.yaml` 中，或位于它为模板包含的那一个文件中。智能体只更改发现项指出位置上的文本。您批准后，Phoenix 会重新加载模板。
+
+条目的触发器、条件或动作中的失效引用请手动修复。健康修复不会更改决定条目何时运行以及控制什么的部分。
+
 **{{label:health.removeResource}}** 会移除文件已不存在的仪表盘资源，使仪表盘不再尝试加载它。它只会在您批准后运行。当两个资源加载同一个卡片时，它会移除其中一个，保留由 Marketplace 或 HACS 安装的那一个。
 
 ## {{label:health.sectionControl}} {#control-paths}

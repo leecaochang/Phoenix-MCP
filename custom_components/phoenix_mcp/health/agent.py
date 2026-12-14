@@ -106,6 +106,10 @@ def health_instructions() -> str:
         "set the listed path to one that exists (list_areas, list_devices, list_labels, list_floors and get_dashboard_config "
         "name them), remove the user's entry from its list, or remove a listed theme, icon, navigation_path or back_path; "
         "ask the person which one fits. An entity id written with capitals becomes the lowercase id the finding names.\n"
+        "- For a YAML template entry, read the file with get_yaml_config, then call patch_yaml_config with that file, "
+        "address kind path set to one listed path, change kind set and the new text as content, and the read's "
+        "content_hash as expected_hash. Set one reference or one template's text per call; quote a template so it stays "
+        "text. Templates reload once the fix runs.\n"
         "- For a device with no area, set only area_id: take it from area_hints when one fits, otherwise ask the "
         "person which room it is in. To place several devices, send them in one set_device call as devices, each "
         "with its own area_id. For a sensor's device class, set only device_class, to one of its device_classes.\n"
@@ -175,8 +179,8 @@ def _open_fix(finding: dict[str, Any], access_key: HealthGrantKey) -> dict[str, 
     out: dict[str, Any] = {"tool": kind.tool, "target": target,
                            "open": bool(access_key.health_scope.bindings_for(kind.tool, target)),
                            **({"operation": fix["operation"]} if fix.get("operation") else {})}
-    if fix["kind"] == "patch_dashboard":
-        # The only card paths the patch may change, in patch_dashboard's own path form.
+    if fix["kind"] in ("patch_dashboard", "edit_yaml_template"):
+        # The only paths the patch may change, in the tool's own path form.
         out["paths"] = [json.loads(path) for path in fix.get("paths") or [] if isinstance(path, str)]
     return out
 

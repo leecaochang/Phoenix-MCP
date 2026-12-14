@@ -297,7 +297,7 @@ With this capability, the automation, script, and scene tools can also change en
 
 Entries in a package stay read-only. The YAML tools can change entries written directly in `configuration.yaml`, but the automation, script, and scene tools can't.
 
-A {{label:settings.healthLabel}} fix that you approve can also change entries in files that `configuration.yaml` includes.
+A {{label:settings.healthLabel}} fix that you approve can also change entries in files that `configuration.yaml` includes. It can change the templates of a `template:` entry in `configuration.yaml` itself.
 
 {{tools:cap_yaml_write}}
 

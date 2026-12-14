@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Any
 
+import yaml
+
 from ..const import (
     CAP_ALLOW, CAP_CONFIRM, CAP_DENY, CAPABILITY_NAMES, DELETE_ENTITY_MAX_BATCH, HEALTH_READ_TOOLS,
     HEALTH_SECURITY_FIX_TOOL, SET_DEVICE_MAX_BATCH,
@@ -190,6 +192,35 @@ def _area_group(fixes: list[Mapping[str, Any]]) -> list[dict[str, Any]]:
             for chunk in _chunks(fixes, SET_DEVICE_MAX_BATCH)]
 
 
+# A YAML template entry's own fields, as patch_yaml_config addresses them.
+_YAML_PATCH_KEYS = frozenset({"file", "address", "change", "expected_hash"})
+
+
+def yaml_template_target(args: Mapping[str, Any]) -> str:
+    """The file a patch_yaml_config call writes: configuration.yaml unless it names another."""
+    return _string(args, "file") or "configuration.yaml"
+
+
+def yaml_template_confined(choices: tuple[str, ...], args: Mapping[str, Any]) -> bool:
+    """One plain text value set at a spot the finding names in its YAML template entry: never a new key,
+    a list, a mapping, a tag or anything removed, so a fix repoints a reference or rewrites a template's
+    text and never adds an action."""
+    if {key for key in args if not (isinstance(key, str) and key.startswith("_"))} - _YAML_PATCH_KEYS:
+        return False
+    address, change = args.get("address"), args.get("change")
+    if not isinstance(address, Mapping) or address.get("kind") != "path" or not isinstance(address.get("value"), list):
+        return False
+    if not isinstance(change, Mapping) or change.get("kind") != "set" or not isinstance(change.get("content"), str):
+        return False
+    if json.dumps(address["value"]) not in choices:
+        return False
+    try:
+        value = yaml.safe_load(change["content"])
+    except yaml.YAMLError:  # a tag such as !secret or !include, or text that is not YAML
+        return False
+    return isinstance(value, str) and bool(value.strip())
+
+
 # Security Checkup repairs through the Health-only tool: each action changes one object its finding names.
 CORE_SECURITY_ACTIONS = ("revoke_key", "revoke_oauth", "delete_token", "app_protect", "theme_reset",
                          "area_remove", "floor_remove", "label_remove")
@@ -338,6 +369,10 @@ FIX_KINDS: Mapping[str, FixKind] = MappingProxyType({kind.name: kind for kind in
             and isinstance(args.get("path"), str) else None, plan=False,
             confine=lambda _choices, args: {key for key in args if not key.startswith("_")} <= {"domain", "path"},
             direct=lambda fix: dict(zip(("domain", "path"), str(fix["target"]).split("/", 1)))),
+    # A YAML template entry's broken reference or template text (Pro, which offers it on findings in
+    # configuration.yaml or the one file template loads): one text value at a spot the finding names.
+    # Pro's patch_yaml_config reloads templates after a Health grant's approved patch.
+    FixKind("edit_yaml_template", "patch_yaml_config", yaml_template_target, plan=False, confine=yaml_template_confined),
     # A webhook trigger open to the internet: local_only turned on in the stored automation, nothing else.
     FixKind("webhook_local_only", "edit_automation", lambda args: _string(args, "automation_id"), plan=False,
             built=True, confine=webhook_fix_confined),
@@ -363,7 +398,7 @@ HEALTH_FIX_TOOLS = frozenset(kind.tool for kind in FIX_KINDS.values())
 # cap_integration_write, whose other tools the allowlist refuses.
 _HEALTH_ALLOW = frozenset({
     "cap_config_read", "cap_search", "cap_registry_read", "cap_log_read", "cap_traces", "cap_diagnostics",
-    "cap_template_render",
+    "cap_template_render", "cap_yaml_edit",
 })
 _HEALTH_CONFIRM = frozenset({
     "cap_automation_write", "cap_script_write", "cap_scene_write", "cap_lovelace_write", "cap_statistics_write",
@@ -384,6 +419,7 @@ HEALTH_TOOLS = HEALTH_READ_TOOLS | HEALTH_FIX_TOOLS
 _HASH_SOURCES: Mapping[str, str] = MappingProxyType({
     "edit_automation": "get_automation", "edit_script": "get_script", "edit_scene": "get_scene",
     "patch_dashboard": "a get_dashboard_config search of that dashboard",
+    "patch_yaml_config": "get_yaml_config of that file",
 })
 
 

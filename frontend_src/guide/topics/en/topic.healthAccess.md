@@ -11,6 +11,8 @@ The agent can fix only findings from the current scan, and only with each findin
 
 The Security Checkup reads users, sign-in sessions, tokens, and Phoenix's own keys. To keep these out of the scan, disable the Security Checkup in [{{label:settings.healthLabel}}](guide:window.settingsHealth#security). The {{label:health.sectionTidy}} category still reads your YAML files to find helpers and scripts that nothing uses.
 
+The agent can also read your YAML files, except `secrets.yaml`, to explain a YAML finding or propose a fix for it. Phoenix masks values whose names mark them as passwords or keys.
+
 ## When it ends {#limits}
 
 A fix needs at least 2 minutes of Health access left, and a slow fix needs more. If you approve one with less time left, Phoenix cancels it instead of running it.

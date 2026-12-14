@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant
 import pytest
 
 from custom_components.phoenix_mcp.health.fixes import (
+    yaml_template_confined, yaml_template_target,
     dashboard_changes_confined, health_call_refusal, matching_bindings,
 )
 from custom_components.phoenix_mcp.health.scan import build_scope
@@ -250,3 +251,33 @@ def test_a_template_helper_fix_edits_that_helper_by_its_own_domain():
     assert matching_bindings(scope, "edit_helper", {"helper_type": "sensor", "helper_id": "01ABC", "config": {"state": "{{ 1 }}"}})
     assert not matching_bindings(scope, "edit_helper", {"helper_type": "binary_sensor", "helper_id": "01ABC", "config": {}})
     assert not matching_bindings(scope, "edit_helper", {"helper_type": "sensor", "helper_id": "01XYZ", "config": {}})
+
+
+_TEMPLATE_SPOT = json.dumps(["template", 0, "actions", 0, "target", "area_id"])
+
+
+@pytest.mark.parametrize(("change", "address", "allowed"), [
+    ({"kind": "set", "content": "herb_bed"}, ["template", 0, "actions", 0, "target", "area_id"], True),
+    ({"kind": "set", "content": "\"{{ states('sensor.shed') }}\""}, ["template", 0, "actions", 0, "target", "area_id"], True),
+    # Anything but one text value at a listed spot: another spot, a list, a mapping, a tag, a removal.
+    ({"kind": "set", "content": "herb_bed"}, ["template", 0, "actions", 0, "action"], False),
+    ({"kind": "set", "content": "[herb_bed, shed]"}, ["template", 0, "actions", 0, "target", "area_id"], False),
+    ({"kind": "set", "content": "{action: lock.unlock}"}, ["template", 0, "actions", 0, "target", "area_id"], False),
+    ({"kind": "set", "content": "!secret area"}, ["template", 0, "actions", 0, "target", "area_id"], False),
+    ({"kind": "set", "content": "  "}, ["template", 0, "actions", 0, "target", "area_id"], False),
+    ({"kind": "remove"}, ["template", 0, "actions", 0, "target", "area_id"], False),
+    ({"kind": "append", "content": "shed"}, ["template", 0, "actions", 0, "target", "area_id"], False),
+])
+def test_a_yaml_template_fix_sets_only_text_at_a_spot_its_finding_names(change, address, allowed):
+    args = {"file": "configuration.yaml", "address": {"kind": "path", "value": address}, "change": change,
+            "expected_hash": "h"}
+    assert yaml_template_confined((_TEMPLATE_SPOT,), args) is allowed
+
+
+def test_a_yaml_template_fix_takes_no_dotted_key_and_no_extra_argument():
+    base = {"address": {"kind": "path", "value": json.loads(_TEMPLATE_SPOT)},
+            "change": {"kind": "set", "content": "herb_bed"}, "expected_hash": "h"}
+    assert yaml_template_confined((_TEMPLATE_SPOT,), base)
+    assert yaml_template_target(base) == "configuration.yaml"
+    assert not yaml_template_confined((_TEMPLATE_SPOT,), {**base, "address": {"kind": "key", "value": "template"}})
+    assert not yaml_template_confined((_TEMPLATE_SPOT,), {**base, "dry_run": False})

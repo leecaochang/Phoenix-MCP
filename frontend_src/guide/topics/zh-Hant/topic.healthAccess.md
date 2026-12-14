@@ -11,6 +11,8 @@
 
 安全檢查會讀取使用者、登入工作階段、權杖和 Phoenix 本身的金鑰。若不想讓掃描接觸這些內容，請在 [{{label:settings.healthLabel}}](guide:window.settingsHealth#security) 中停用安全檢查。「{{label:health.sectionTidy}}」類別仍會讀取您的 YAML 檔案，以找出沒有任何地方使用的輔助項目和腳本。
 
+智慧體也可以讀取您的 YAML 檔案（`secrets.yaml` 除外），以解釋 YAML 發現項或為其提出修復。Phoenix 會遮蓋名稱表明是密碼或金鑰的值。
+
 ## 何時結束 {#limits}
 
 修復至少需要剩餘 2 分鐘的健康存取，較慢的修復需要更多時間。如果您在剩餘時間更少時核准修復，Phoenix 會取消它而不執行。

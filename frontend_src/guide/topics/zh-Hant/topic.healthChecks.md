@@ -113,6 +113,10 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 
 **{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。您核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所引入檔案中的自動化、腳本或場景裡失效的參照。
 
+在 Pro 中，智慧體還能修復 YAML `template:` 項目中設定實體狀態和屬性的模板裡的錯誤或失效引用。該項目必須位於 `configuration.yaml` 中，或位於它為模板引入的那一個檔案中。智慧體只變更發現項指出位置上的文字。您核准後，Phoenix 會重新載入模板。
+
+項目的觸發條件、條件或動作中的失效引用請手動修正。健康修復不會變更決定項目何時執行以及控制什麼的部分。
+
 **{{label:health.removeResource}}** 會移除檔案已不存在的儀表板資源，使儀表板不再嘗試載入它。它只會在您核准後執行。當兩個資源載入同一張卡片時，它會移除其中一個，保留由 Marketplace 或 HACS 安裝的那一個。
 
 ## {{label:health.sectionControl}} {#control-paths}
