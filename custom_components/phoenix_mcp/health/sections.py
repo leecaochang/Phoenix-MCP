@@ -23,6 +23,7 @@ from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryState
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, __version__ as HA_VERSION
 from homeassistant.core import CoreState, HomeAssistant, State
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.loader import IntegrationNotFound, async_get_integration, async_get_loaded_integration
 from homeassistant.setup import async_get_domain_setup_times, async_get_setup_timings
@@ -358,7 +359,6 @@ def _cloud_signed_out(hass: HomeAssistant) -> bool:
 
 def _cloud_mirror(device: Any) -> bool:
     """A service device made by Home Assistant Cloud's maker: an account mirror, not a device on the network."""
-    from homeassistant.helpers.device_registry import DeviceEntryType  # Local: as tidy.py reads it
     maker = device_entry_value(device, "manufacturer")
     return (device_entry_value(device, "entry_type") == DeviceEntryType.SERVICE
             and isinstance(maker, str) and maker.startswith(_CLOUD_MAKER))

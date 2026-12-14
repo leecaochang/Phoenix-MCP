@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components.cloud.const import DATA_CLOUD
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import device_registry as dr
@@ -1225,8 +1226,9 @@ async def test_a_home_assistant_cloud_mirror_is_offline_only_while_cloud_is_sign
                                            entry_type=dr.DeviceEntryType.SERVICE)
     _entity(hass, entry, weather, "sensor", "forecast", "unavailable", since=long_ago)
     hass.config.components.add("cloud")
-    with patch("homeassistant.components.cloud.async_is_logged_in", return_value=signed_in):
-        found = _by_problem(await _scan(hass, health, admin))
+    # Core's own async_is_logged_in reads the cloud client's is_logged_in.
+    hass.data[DATA_CLOUD] = SimpleNamespace(is_logged_in=signed_in)
+    found = _by_problem(await _scan(hass, health, admin))
     offline = {item["name"] for item in found.get("device_offline", [])}
     offline |= {name for item in found.get("integration_devices_offline", []) for name in item["affects"]}
     assert offline == ({"Home Assistant Link", "Weather Service"} if signed_in else {"Weather Service"})
