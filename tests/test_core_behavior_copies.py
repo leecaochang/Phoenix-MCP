@@ -411,3 +411,19 @@ async def test_core_keeps_deleted_records_where_phoenix_drops_them(hass):
     entities.async_purge_expired_orphaned_entities()
     devices.async_purge_expired_orphaned_devices()
     assert ("sensor", DOMAIN, "tripwire_uid") in deleted and device.id in store
+
+
+def test_the_logos_the_frontend_draws_under_mdi_from_its_own_code():
+    """health/icons.py never reports these mdi names: the frontend draws them from its own code, not
+    from its icon list. Read from the installed frontend's bundle, where each loads an ``mdi...`` export."""
+    import hass_frontend
+
+    from custom_components.phoenix_mcp.health.icons import FRONTEND_OWN_ICONS
+
+    pattern = re.compile(r'(?:"([a-z-]+)"|\b([a-z]+)):\(\)=>[^{}]*?\.then\(\w+=>\w+\.mdi\w+\)')
+    found: set[str] = set()
+    for path in (Path(hass_frontend.where()) / "frontend_latest").glob("*.js"):
+        text = path.read_text("utf-8", errors="replace")
+        if '"home-assistant":()=>' in text:
+            found |= {quoted or bare for quoted, bare in pattern.findall(text)}
+    assert found == FRONTEND_OWN_ICONS

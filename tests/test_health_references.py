@@ -177,7 +177,7 @@ def test_a_replacement_keeps_every_word_and_adds_only_a_radio_or_number():
 
 
 def test_a_card_path_reads_as_its_view_section_card_and_row():
-    from custom_components.phoenix_mcp.health.sections import _card_location
+    from custom_components.phoenix_mcp.health.dashboard_checks import card_location as _card_location
 
     config = {"views": [
         {"title": "Garden", "path": "garden", "sections": [{"cards": [

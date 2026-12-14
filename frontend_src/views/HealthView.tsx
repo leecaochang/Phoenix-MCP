@@ -98,6 +98,23 @@ const PROBLEM_KEYS: Record<string, string> = {
   action_unknown: "health.problemActionUnknown",
   target_wrong_domain: "health.problemTargetWrongDomain",
   trigger_id_unknown: "health.problemTriggerIdUnknown",
+  always_on_power: "health.problemAlwaysOnPower",
+  energy_devices_untracked: "health.problemEnergyDevicesUntracked",
+  event_trigger_split_device: "health.problemEventTriggerSplitDevice",
+  references_missing_users: "health.problemReferencesMissingUsers",
+  dashboard_view_missing: "health.problemDashboardViewMissing",
+  dashboard_theme_missing: "health.problemDashboardThemeMissing",
+  references_wrong_case: "health.problemReferencesWrongCase",
+  icon_missing: "health.problemIconMissing",
+  alert_reference_missing: "health.problemAlertReferenceMissing",
+  notify_group_member_missing: "health.problemNotifyGroupMemberMissing",
+  area_sensor_missing: "health.problemAreaSensorMissing",
+  customize_entity_missing: "health.problemCustomizeEntityMissing",
+  helper_source_missing: "health.problemHelperSourceMissing",
+  template_unknown_function: "health.problemTemplateUnknownFunction",
+  template_unknown_variable: "health.problemTemplateUnknownVariable",
+  state_value_impossible: "health.problemStateValueImpossible",
+  attribute_unknown: "health.problemAttributeUnknown",
   assist_pipeline_broken: "health.problemAssistPipelineBroken",
   energy_reference_missing: "health.problemEnergyReferenceMissing",
   resource_missing: "health.problemResourceMissing",
@@ -410,6 +427,23 @@ const BACKGROUND_KEYS: Record<string, string> = {
   action_unknown: "health.whyActionUnknown",
   target_wrong_domain: "health.whyTargetWrongDomain",
   trigger_id_unknown: "health.whyTriggerIdUnknown",
+  always_on_power: "health.whyAlwaysOnPower",
+  energy_devices_untracked: "health.whyEnergyDevicesUntracked",
+  event_trigger_split_device: "health.whyEventTriggerSplitDevice",
+  references_missing_users: "health.whyReferencesMissingUsers",
+  dashboard_view_missing: "health.whyDashboardViewMissing",
+  dashboard_theme_missing: "health.whyDashboardThemeMissing",
+  references_wrong_case: "health.whyReferencesWrongCase",
+  icon_missing: "health.whyIconMissing",
+  alert_reference_missing: "health.whyAlertReferenceMissing",
+  notify_group_member_missing: "health.whyNotifyGroupMemberMissing",
+  area_sensor_missing: "health.whyAreaSensorMissing",
+  customize_entity_missing: "health.whyCustomizeEntityMissing",
+  helper_source_missing: "health.whyHelperSourceMissing",
+  template_unknown_function: "health.whyTemplateUnknownFunction",
+  template_unknown_variable: "health.whyTemplateUnknownVariable",
+  state_value_impossible: "health.whyStateValueImpossible",
+  attribute_unknown: "health.whyAttributeUnknown",
   assist_pipeline_broken: "health.whyAssistPipelineBroken",
   energy_reference_missing: "health.whyEnergyReferenceMissing",
   resource_missing: "health.whyResourceMissing",
@@ -1892,6 +1926,8 @@ const EVIDENCE_KEYS: Record<string, string> = {
   spots: "health.evidenceTemplateSpots",
   refs: "health.evidenceRefs",
   missing_parts: "health.evidenceMissingParts",
+  devices: "health.evidenceEnergyDevices",
+  always_on: "health.evidenceAlwaysOn",
   urls: "health.evidenceUrls",
   trackers: "health.evidenceTrackers",
   backup_name: "health.evidenceBackupName",
@@ -2226,6 +2262,20 @@ function readingRows(evidence: Record<string, unknown>): GridRow[] | null {
   });
 }
 
+/** Energy rows: the device (linked to its page), the sensor that measures it, and the amount. */
+function energyRows(key: "devices" | "always_on", amount: "kwh" | "watts") {
+  return (evidence: Record<string, unknown>): GridRow[] | null => {
+    const rows = evidence[key];
+    if (!Array.isArray(rows)) return null;
+    return rows.map((entry): GridRow => {
+      const item = (entry ?? {}) as { device?: unknown; entity?: unknown; kwh?: unknown; watts?: unknown };
+      const value = item[amount];
+      return [String(item.device ?? ""), sortedBy(<EntityRef id={String(item.entity ?? "")} />, String(item.entity ?? "")),
+        typeof value === "number" ? sortedBy(localeNumber(value), value) : ""];
+    });
+  };
+}
+
 /** Evidence that is a list of two-part rows, drawn as a grid instead of under a label. Runs lead with how each ended, a label greyed beside its time. */
 /** A device's drop-outs, newest first: when it went offline and when it came back. */
 function spellRows(evidence: Record<string, unknown>): GridRow[] | null {
@@ -2263,6 +2313,7 @@ function locationRows(evidence: Record<string, unknown>): GridRow[] | null {
 /** How a template treats a state as a number: never equal, an error when compared by size, an error in a sum. */
 const TEMPLATE_HOW_KEYS: Record<string, string> = {
   compare: "health.templateHowCompare", order: "health.templateHowOrder", math: "health.templateHowMath",
+  no_function: "health.templateNoFunction", no_name: "health.templateNoName",
 };
 
 /** Each template mistake: where it is in the config, the entity it reads, what is wrong, and the template
@@ -2271,8 +2322,9 @@ function templateSpotRows(evidence: Record<string, unknown>): GridRow[] | null {
   if (!Array.isArray(evidence.spots)) return null;
   const texts = Array.isArray(evidence.templates) ? evidence.templates : [];
   return evidence.spots.map((entry, i): GridRow => {
-    const item = (entry ?? {}) as { path?: unknown; how?: unknown; entity?: unknown; functions?: unknown };
-    const how = typeof item.how === "string" && TEMPLATE_HOW_KEYS[item.how] ? t(TEMPLATE_HOW_KEYS[item.how])
+    const item = (entry ?? {}) as { path?: unknown; how?: unknown; entity?: unknown; functions?: unknown; names?: unknown };
+    const names = Array.isArray(item.names) ? item.names.map(String).join(", ") : "";
+    const how = typeof item.how === "string" && TEMPLATE_HOW_KEYS[item.how] ? t(TEMPLATE_HOW_KEYS[item.how], { names })
       : Array.isArray(item.functions) ? t("health.templateNotAllowed", { functions: item.functions.map(String).join(", ") })
       : t("health.templateNeverTrue");
     const entity = item.entity === "trigger" ? t("health.templateTriggerState") : String(item.entity ?? "");
@@ -2284,7 +2336,11 @@ function templateSpotRows(evidence: Record<string, unknown>): GridRow[] | null {
 /** What is wrong with each reference, by the kind of id that names nothing. */
 const REF_MISSING_KEYS: Record<string, string> = {
   device: "health.refNoDevice", area: "health.refNoArea", floor: "health.refNoFloor", label: "health.refNoLabel",
+  user: "health.refNoUser", view: "health.refNoView", theme: "health.refNoTheme", icon: "health.refNoIcon",
+  case: "health.refWrongCase",
 };
+/** What is wrong with a state or an attribute an entity never has; the reference column names the entity. */
+const REF_VALUE_KEYS: Record<string, string> = { state: "health.refNoState", attribute: "health.refNoAttribute" };
 
 /** Each broken reference in an automation or script: where it is, what it names, and what is wrong. */
 function refRows(evidence: Record<string, unknown>): GridRow[] | null {
@@ -2292,8 +2348,11 @@ function refRows(evidence: Record<string, unknown>): GridRow[] | null {
   return evidence.refs.map((entry): GridRow => {
     const item = (entry ?? {}) as { path?: unknown; kind?: unknown; id?: unknown; action?: unknown; entity?: unknown; devices?: unknown;
       unsupported?: unknown };
-    const named = String(item.entity ?? item.id ?? item.action ?? "");
-    const mistake = typeof item.kind === "string" && REF_MISSING_KEYS[item.kind] ? t(REF_MISSING_KEYS[item.kind])
+    const valued = typeof item.kind === "string" && REF_VALUE_KEYS[item.kind];
+    // A wrongly cased id is named as written, so the reader sees the capitals.
+    const named = String((item.kind === "case" ? item.id : item.entity) ?? item.id ?? item.action ?? "");
+    const mistake = valued ? t(REF_VALUE_KEYS[item.kind as string], { value: String(item.id ?? "") })
+      : typeof item.kind === "string" && REF_MISSING_KEYS[item.kind] ? t(REF_MISSING_KEYS[item.kind])
       : Array.isArray(item.devices) ? t("health.refSplit")
       // The right kind of entity, whose device lacks the feature the action needs.
       : item.entity !== undefined && item.unsupported === true ? t("health.refUnsupported", { action: String(item.action ?? "") })
@@ -2317,6 +2376,7 @@ function missingPartRows(evidence: Record<string, unknown>): GridRow[] | null {
 const GRID_EVIDENCE: Record<string, (evidence: Record<string, unknown>) => GridRow[] | null> = {
   runs: runRows, restarts: runRows, integrations: integrationRows, spells: spellRows, card_locations: locationRows,
   readings: readingRows, heaviest_apps: heaviestRows, spots: templateSpotRows, refs: refRows, missing_parts: missingPartRows,
+  devices: energyRows("devices", "kwh"), always_on: energyRows("always_on", "watts"),
 };
 /** Each grid's column headers, which also name its columns in their menus. */
 const GRID_HEADERS: Record<string, string[]> = {
@@ -2330,6 +2390,8 @@ const GRID_HEADERS: Record<string, string[]> = {
   spots: ["health.colTemplateWhere", "health.excludeKindEntity", "health.colTemplateMistake", "health.colTemplate"],
   refs: ["health.colTemplateWhere", "health.colReference", "health.colTemplateMistake"],
   missing_parts: ["health.colSetting", "health.colMissing"],
+  devices: ["health.excludeKindDevice", "health.excludeKindEntity", "health.colEnergyUsed"],
+  always_on: ["health.excludeKindDevice", "health.excludeKindEntity", "health.colAlwaysOn"],
 };
 
 /** Text longer than this, and any list, reads as a block under its own heading rather than beside its label. */

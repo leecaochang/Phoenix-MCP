@@ -168,11 +168,16 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         # surfaces; older than any claimed floor.
         "support_entry_unload": "0.0.0",
     },
+    # core_config took the core configuration out of core.py in 2024.11, its customize table with it.
+    "homeassistant.core_config": {
+        "DATA_CUSTOMIZE": "2024.11.0",
+    },
     "homeassistant.const": {
         "ATTR_UNIT_OF_MEASUREMENT": "0.0.0",
         "LIGHT_LUX": "0.0.0",
         "PERCENTAGE": "0.0.0",
         "Platform": "0.0.0",
+        "STATE_OFF": "0.0.0",
         "STATE_ON": "0.0.0",
         "STATE_UNKNOWN": "0.0.0",
         "UnitOfDensity": "2026.7.0",

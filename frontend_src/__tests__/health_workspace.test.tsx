@@ -2212,6 +2212,62 @@ describe("Health workspace", () => {
     window.history.pushState(null, "", "/");
   });
 
+  it("names what a dashboard or an automation points at that no entity, account or view has", async () => {
+    getHealthReport.mockResolvedValue(report([finding("x1", {
+      section: "references", problem: "references_wrong_case", severity: "low", object_kind: "dashboard", object_id: "lovelace",
+      name: "Home", params: { count: 3 }, manual: "open_in_ha",
+      evidence: { refs: [{ path: "views[0].cards[2].entity", kind: "case", id: "light.Porch", entity: "light.porch" },
+        { path: "views[0].visible[1].user", kind: "user", id: "0f0f" },
+        { path: "views[0].cards[0].navigation_path", kind: "view", id: "/lovelace/garden" }] },
+    }), finding("x2", {
+      section: "references", problem: "state_value_impossible", severity: "medium", object_kind: "automation", object_id: "a1",
+      name: "Evening", params: { count: 2 },
+      evidence: { refs: [{ path: "config.triggers[0].to", kind: "state", entity: "light.porch", id: "On" },
+        { path: "config.triggers[1].attribute", kind: "attribute", entity: "light.porch", id: "brightnes" }] },
+    })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const home = rows().find((row) => row.textContent?.includes("Home"))!;
+    expect(home).toHaveTextContent("Names entities with capital letters");
+    fireEvent.click(within(home).getAllByRole("cell")[1]);
+    const grid = await within(area("Details")).findByRole("table", { name: "References" });
+    expect(within(grid).getAllByRole("row")[1]).toHaveTextContent("light.PorchWritten with capital letters");
+    expect(within(grid).getAllByRole("row")[2]).toHaveTextContent("0f0fNo such user");
+    expect(within(grid).getAllByRole("row")[3]).toHaveTextContent("/lovelace/gardenNo such view");
+    const evening = rows().find((row) => row.textContent?.includes("Evening"))!;
+    expect(evening).toHaveTextContent("Waits for a state the entity never has");
+    fireEvent.click(within(evening).getAllByRole("cell")[1]);
+    const values = await within(area("Details")).findByRole("table", { name: "References" });
+    expect(within(values).getAllByRole("row")[1]).toHaveTextContent("light.porchNever in the state On");
+    expect(within(values).getAllByRole("row")[2]).toHaveTextContent("light.porchHas no attribute brightnes");
+  });
+
+  it("lists devices missing from the Energy dashboard and always-on devices with their amounts", async () => {
+    getHealthReport.mockResolvedValue(report([finding("x1", {
+      section: "statistics", problem: "energy_devices_untracked", severity: "low", object_kind: "system", object_id: "energy_devices",
+      name: "Energy dashboard", params: { count: 1, days: 7 }, manual: "open_in_ha",
+      evidence: { devices: [{ device: "Pool Heater", device_id: "d1", entity: "sensor.pool_heater_energy", kwh: 49 }] },
+    }), finding("x2", {
+      section: "statistics", problem: "always_on_power", severity: "low", object_kind: "system", object_id: "always_on_power",
+      name: "Always-on power", params: { count: 1, days: 7 }, manual: "open_in_ha",
+      evidence: { always_on: [{ device: "Network Rack", device_id: "d2", entity: "sensor.network_rack_power", watts: 80 }] },
+    })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    const energy = rows().find((row) => row.textContent?.includes("Energy dashboard"))!;
+    expect(energy).toHaveTextContent("Doesn't count devices that measure energy");
+    fireEvent.click(within(energy).getAllByRole("cell")[1]);
+    const devices = await within(area("Details")).findByRole("table", { name: "Devices not on the Energy dashboard" });
+    expect(within(devices).getAllByRole("columnheader").map((c) => c.textContent)).toEqual(["Device", "Entity", "Measured in the past week (kWh)"]);
+    expect(within(devices).getAllByRole("row")[1]).toHaveTextContent("Pool Heater");
+    expect(within(devices).getAllByRole("row")[1]).toHaveTextContent("49");
+    const always = rows().find((row) => row.textContent?.includes("Always-on power"))!;
+    fireEvent.click(within(always).getAllByRole("cell")[1]);
+    const draws = await within(area("Details")).findByRole("table", { name: "Always-on draw" });
+    expect(within(draws).getAllByRole("row")[1]).toHaveTextContent("Network Rack");
+    expect(within(draws).getAllByRole("row")[1]).toHaveTextContent("80");
+  });
+
   it("lists each template mistake with where it is, what it reads and the template, and opens the automation", async () => {
     getHealthReport.mockResolvedValue(report([finding("t1", {
       section: "templates", problem: "template_state_number", severity: "medium", object_kind: "automation", object_id: "a1",

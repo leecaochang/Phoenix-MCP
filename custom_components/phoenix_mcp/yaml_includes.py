@@ -56,14 +56,20 @@ DEFAULT_FILES = {
 }
 
 # automations.yaml / scenes.yaml are lists of dicts keyed by an "id" field;
-# scripts.yaml and legacy YAML groups are mappings keyed by object id. Group is
-# read-only here: the relationship scanner follows it, while authoring tools
-# still call this module only with automation/script/scene.
+# scripts.yaml, legacy YAML groups and alerts are mappings keyed by object id. Every
+# domain after scene is read-only here: the relationship scanner and Health follow them,
+# while authoring tools still call this module only with automation/script/scene.
 _DOMAIN_SHAPES = {
     "automation": "list",
     "scene": "list",
     "script": "named",
     "group": "named",
+    "alert": "named",
+    # Platform lists and helper domains whose entries name the entities they read.
+    **dict.fromkeys(("sensor", "binary_sensor", "climate", "light", "switch", "fan", "cover", "lock",
+                     "media_player", "event", "valve", "generic_hygrostat", "template"), "list"),
+    "utility_meter": "named",
+    "compensation": "named",
 }
 
 # The leaf each domain uses in HA's default layout. read_all_entries falls back to
@@ -658,6 +664,9 @@ def read_all_entries(config_dir: str, domain: str) -> DomainEntries:
     empty: Any = [] if shape == "list" else {}
     layout = resolve_domain_layout(config_dir, domain)
     if layout is None:
+        if domain not in _LEGACY_LEAF:
+            # No default file to fall back on: an unreadable configuration.yaml leaves the answer unknown.
+            return DomainEntries(empty, (review_text("yamlGap.unreadable", file=CONFIGURATION_YAML),))
         legacy = os.path.join(config_dir, _LEGACY_LEAF[domain])
         loaded = _load_branch(legacy)
         return DomainEntries(loaded if isinstance(loaded, type(empty)) else empty, ())

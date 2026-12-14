@@ -1,8 +1,10 @@
 """References that break silently, beyond missing entities: part of the ``references`` section.
 
-In automations and scripts: devices, areas, floors and labels that no longer exist, device ids
+In automations, scripts, Template helpers and YAML ``template:`` entries: devices, areas, floors and
+labels that no longer exist, device ids
 Home Assistant split into one device per integration (Core keeps the old id working only until
-it drops that lookup, planned for 2027.8),
+it drops that lookup, planned for 2027.8, except in an event trigger's ``event_data``, which
+never matches again), user accounts an event trigger waits for that are gone,
 actions Core has not registered, entity targets an action, trigger or condition does not apply
 to, and ``condition: trigger`` ids no trigger of the automation has. In the rest of the home:
 Assist pipelines naming a missing engine, the Energy dashboard naming missing sensors or
@@ -18,7 +20,7 @@ from typing import Any
 from urllib.parse import unquote
 
 from homeassistant.core import HomeAssistant, valid_entity_id
-from homeassistant.helpers import area_registry as ar, floor_registry as fr, label_registry as lr
+from homeassistant.helpers import area_registry as ar, entity_registry as er, floor_registry as fr, label_registry as lr
 
 from ..authoring_validation import async_target_issues
 from ..component_guard import ComponentNotLoaded, imported_module
@@ -27,11 +29,16 @@ from ..tools.dashboard_resources import _same_file
 from ..tools.discovery import _domain_entries
 from ..ws_dispatch import async_lovelace_resources
 from .context import ScanContext, writable_by_grant
+from .dashboard_checks import dashboard_findings
+from .setting_references import setting_findings
+from .value_checks import value_findings
 from .findings import Finding
 
 SECTION = "references"
 MISSING_IDS = "references_missing_ids"
 SPLIT_DEVICE = "references_split_device"
+EVENT_SPLIT = "event_trigger_split_device"
+USER_MISSING = "references_missing_users"
 ACTION_UNKNOWN = "action_unknown"
 TARGET_WRONG = "target_wrong_domain"
 TRIGGER_ID = "trigger_id_unknown"
@@ -51,7 +58,7 @@ _GENERIC_FILES = frozenset({"index.js", "main.js", "bundle.js", "card.js", "dist
 _PIPELINE_ENGINES = {"conversation_engine": "conversation", "stt_engine": "stt", "tts_engine": "tts",
                      "wake_word_entity": "wake_word"}
 _SEVERITY = {MISSING_IDS: "high", ACTION_UNKNOWN: "high", TARGET_WRONG: "medium", TRIGGER_ID: "medium",
-             SPLIT_DEVICE: "low"}
+             SPLIT_DEVICE: "low", EVENT_SPLIT: "high", USER_MISSING: "high"}
 
 
 def _templated(value: Any) -> bool:
@@ -65,6 +72,8 @@ def id_references(config: Any, path: str = "config", depth: int = 0) -> Iterator
     if isinstance(config, dict):
         if config.get("enabled", True) is False:
             return
+        if config.get("trigger", config.get("platform")) == "event":
+            yield from _event_trigger_ids(config, path)
         for key, value in config.items():
             if key in _SKIPPED_KEYS:
                 continue
@@ -80,6 +89,25 @@ def id_references(config: Any, path: str = "config", depth: int = 0) -> Iterator
     elif isinstance(config, list):
         for index, item in enumerate(config):
             yield from id_references(item, f"{path}[{index}]", depth + 1)
+
+
+def _literal_ids(value: Any) -> Iterator[tuple[str, str]]:
+    """(index suffix, id) for a literal id or each literal id of a list."""
+    for index, item in enumerate(value if isinstance(value, list) else [value]):
+        if isinstance(item, str) and item and not _templated(item):
+            yield (f"[{index}]" if isinstance(value, list) else ""), item
+
+
+def _event_trigger_ids(trigger: dict[str, Any], path: str) -> Iterator[tuple[str, str, str]]:
+    """An event trigger's ``event_data.device_id`` (``event_device``) and ``context.user_id`` (``user``):
+    values the event must carry for the trigger to fire, so a gone one means it never fires."""
+    data, context = trigger.get("event_data"), trigger.get("context")
+    if isinstance(data, dict):
+        for suffix, ident in _literal_ids(data.get("device_id")):
+            yield f"{path}.event_data.device_id{suffix}", "event_device", ident
+    if isinstance(context, dict):
+        for suffix, ident in _literal_ids(context.get("user_id")):
+            yield f"{path}.context.user_id{suffix}", "user", ident
 
 
 def unknown_trigger_ids(config: Any) -> list[dict[str, str]]:
@@ -126,11 +154,16 @@ class _Registries:
         self.labels = lr.async_get(hass)
         self.split: dict[str, list[str]] = {}
         self.device_ids: set[str] = set()
+        # Every account, system ones included: an automation may wait for the Supervisor's own user.
+        self.user_ids: set[str] = set()
         for device in self.devices.devices:
             self.device_ids.add(device.id)
             composite = device_entry_value(device, "composite_device_id")
             if isinstance(composite, str) and composite:
                 self.split.setdefault(composite, []).append(device.id)
+
+    async def async_read_users(self, hass: HomeAssistant) -> None:
+        self.user_ids = {user.id for user in await hass.auth.async_get_users()}
 
     def missing(self, kind: str, ident: str) -> bool:
         if kind == "device":
@@ -147,7 +180,14 @@ async def holder_spots(ctx: ScanContext, kind: str, config: Any, registries: _Re
     """The broken references in one automation or script, by problem."""
     spots: dict[str, list[dict[str, Any]]] = {}
     for path, id_kind, ident in id_references(config):
-        if id_kind == "device" and ident in registries.split and ident not in registries.device_ids:
+        if id_kind == "event_device":
+            # Only a split id is judged: any other value may be what a script fires in its own event.
+            if ident in registries.split and ident not in registries.device_ids:
+                spots.setdefault(EVENT_SPLIT, []).append({"path": path, "id": ident, "devices": registries.split[ident]})
+        elif id_kind == "user":
+            if ident not in registries.user_ids:
+                spots.setdefault(USER_MISSING, []).append({"path": path, "kind": "user", "id": ident})
+        elif id_kind == "device" and ident in registries.split and ident not in registries.device_ids:
             spots.setdefault(SPLIT_DEVICE, []).append({"path": path, "id": ident, "devices": registries.split[ident]})
         elif registries.missing(id_kind, ident):
             spots.setdefault(MISSING_IDS, []).append({"path": path, "kind": id_kind, "id": ident})
@@ -175,22 +215,63 @@ async def holder_spots(ctx: ScanContext, kind: str, config: Any, registries: _Re
     return spots
 
 
-def _read_holders(hass: HomeAssistant) -> tuple[list[Any], dict[str, Any]]:
+def _read_holders(hass: HomeAssistant) -> tuple[list[Any], dict[str, Any], list[Any]]:
     automations, _gaps = _domain_entries(hass, "automation")
     scripts, _more = _domain_entries(hass, "script")
-    return (automations if isinstance(automations, list) else [], scripts if isinstance(scripts, dict) else {})
+    templates, _rest = _domain_entries(hass, "template") if "template" in hass.config.components else ([], [])
+    return (automations if isinstance(automations, list) else [], scripts if isinstance(scripts, dict) else {},
+            templates if isinstance(templates, list) else [])
 
 
-async def config_findings(ctx: ScanContext) -> list[Finding]:
+# The entity lists of a YAML ``template:`` entry, each a list of entities with an optional unique id.
+_TEMPLATE_PLATFORMS = ("sensor", "binary_sensor", "button", "number", "select", "switch", "image", "weather",
+                       "light", "cover", "fan", "lock", "vacuum", "alarm_control_panel", "event", "update")
+
+
+def _template_entity(ctx: ScanContext, config: dict[str, Any]) -> str | None:
+    """The first entity a YAML ``template:`` entry makes that the registry knows by its unique id."""
+    prefix = config.get("unique_id") if isinstance(config.get("unique_id"), str) else None
+    for platform in _TEMPLATE_PLATFORMS:
+        for item in items if isinstance(items := config.get(platform), list) else []:
+            if isinstance(item, dict) and isinstance(unique := item.get("unique_id"), str) and unique:
+                key = f"{prefix}-{unique}" if prefix else unique
+                if (entity_id := ctx.entities.async_get_entity_id(platform, "template", key)) is not None:
+                    return entity_id
+    return None
+
+
+def template_holders(ctx: ScanContext, written: list[Any]) -> list[tuple[str, str, Any, str | None, str, str]]:
+    """(kind, ident, config, entity, name, manual) for each Template helper and YAML ``template:`` entry."""
+    holders: list[tuple[str, str, Any, str | None, str, str]] = []
+    for entry in ctx.hass.config_entries.async_entries("template"):
+        if entry.disabled_by is not None:
+            continue
+        entity = next(iter(er.async_entries_for_config_entry(ctx.entities, entry.entry_id)), None)
+        entity_id = entity.entity_id if entity is not None else None
+        holders.append(("helper", entity_id or entry.entry_id, dict(entry.options), entity_id,
+                        entry.title or entity_id or entry.entry_id, "open_in_ha"))
+    for index, config in enumerate(written):
+        if not isinstance(config, dict):
+            continue
+        entity_id = _template_entity(ctx, config)
+        state = ctx.hass.states.get(entity_id) if entity_id else None
+        holders.append(("template", entity_id or f"template:{index}", config, entity_id,
+                        state.name if state is not None else f"template [{index}]", "yaml_edit"))
+    return holders
+
+
+async def config_findings(ctx: ScanContext, registries: _Registries | None = None) -> list[Finding]:
     """Broken references in automations and scripts other than missing entities."""
-    automations, scripts = await ctx.hass.async_add_executor_job(_read_holders, ctx.hass)
+    automations, scripts, templates = await ctx.hass.async_add_executor_job(_read_holders, ctx.hass)
     states = {str(state.attributes.get("id")): state for state in ctx.hass.states.async_all("automation")
               if state.attributes.get("id")}
     holders = [("automation", str(config.get("id") or ""), config, states.get(str(config.get("id") or "")))
                for config in automations if isinstance(config, dict)]
     holders += [("script", key, config, ctx.hass.states.get(f"script.{key}"))
                 for key, config in scripts.items() if isinstance(config, dict)]
-    registries = _Registries(ctx)
+    if registries is None:
+        registries = _Registries(ctx)
+        await registries.async_read_users(ctx.hass)
     offered: dict[tuple[str, str], set[str]] = {}
     budget = [MAX_TARGET_CHECKS]
     findings: list[Finding] = []
@@ -207,16 +288,32 @@ async def config_findings(ctx: ScanContext) -> list[Finding]:
             continue
         writable = bool(ident) and await writable_by_grant(ctx, kind, ident)
         name = str(config.get("alias") or (state.name if state is not None else ident) or kind)
-        for problem, found in sorted(spots.items()):
-            severity = _SEVERITY[problem]
-            if kind == "script" and severity == "high":
-                severity = "medium"
-            findings.append(Finding(
-                SECTION, problem, severity, kind, ident or name, name, params={"count": len(found)},
-                evidence={"refs": found[:MAX_SPOTS]},
-                fix={"kind": f"edit_{kind}", "tool": f"edit_{kind}", "target": ident} if writable else None,
-                manual=None if writable else "yaml_edit",
-                agent_hidden=entity_id is not None and entity_id in ctx.prohibited))
+        fix = {"kind": f"edit_{kind}", "tool": f"edit_{kind}", "target": ident} if writable else None
+        findings += _holder_findings(ctx, kind, ident or name, name, spots, entity_id, fix, "yaml_edit")
+    if ctx.excluded_integration("template"):
+        return findings
+    for kind, ident, config, entity_id, name, manual in template_holders(ctx, templates):
+        if entity_id is not None and ctx.excluded_entity(entity_id):
+            ctx.skip_excluded(entity_id)
+            continue
+        ctx.cover(SECTION).checked += 1
+        if spots := await holder_spots(ctx, kind, config, registries, offered, budget):
+            findings += _holder_findings(ctx, kind, ident, name, spots, entity_id, None, manual)
+    return findings
+
+
+def _holder_findings(ctx: ScanContext, kind: str, ident: str, name: str, spots: dict[str, list[dict[str, Any]]],
+                     entity_id: str | None, fix: dict[str, Any] | None, manual: str) -> list[Finding]:
+    """One finding per problem of one holder. Only an automation's problems rank high."""
+    findings = []
+    for problem, found in sorted(spots.items()):
+        severity = _SEVERITY[problem]
+        if kind != "automation" and severity == "high":
+            severity = "medium"
+        findings.append(Finding(
+            SECTION, problem, severity, kind, ident, name, params={"count": len(found)},
+            evidence={"refs": found[:MAX_SPOTS]}, fix=fix, manual=None if fix else manual,
+            agent_hidden=entity_id is not None and entity_id in ctx.prohibited))
     return findings
 
 
@@ -360,6 +457,10 @@ async def person_findings(ctx: ScanContext) -> list[Finding]:
 
 
 async def more_references(ctx: ScanContext) -> list[Finding]:
-    """Every check of this module, in one list for the references section."""
-    return [*await config_findings(ctx), *await pipeline_findings(ctx), *await energy_findings(ctx),
-            *await resource_findings(ctx), *await person_findings(ctx)]
+    """Every check of this module, dashboard_checks.py, setting_references.py and value_checks.py, in one
+    list for the references section."""
+    registries = _Registries(ctx)
+    await registries.async_read_users(ctx.hass)
+    return [*await config_findings(ctx, registries), *await dashboard_findings(ctx, registries),
+            *await pipeline_findings(ctx), *await energy_findings(ctx), *await resource_findings(ctx),
+            *await person_findings(ctx), *await setting_findings(ctx), *await value_findings(ctx)]

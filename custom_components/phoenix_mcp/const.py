@@ -1914,6 +1914,10 @@ HEALTH_UPDATED_EVENT = "phoenix_mcp_health_updated"
 # slowest few are reported.
 HEALTH_SLOW_START_SECONDS = 20
 HEALTH_SLOW_START_MEDIUM_SECONDS = 60
+# Energy findings: the days of use a device is ranked by, and the least draw at a device's quietest hour
+# that the always-on finding lists.
+HEALTH_ENERGY_DAYS = 7
+HEALTH_ALWAYS_ON_DEVICE_WATTS = 5
 HEALTH_SLOW_START_MAX = 5
 # Core's database usage report (2026.12): a scan waits this long for one Core computes, and an
 # entity is reported when its states and attributes take both this many megabytes and this share

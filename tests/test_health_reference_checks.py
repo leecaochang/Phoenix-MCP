@@ -208,3 +208,64 @@ async def test_a_person_following_a_gone_tracker(hass: HomeAssistant):
     [finding] = await reference_checks.person_findings(_ctx(hass))
     assert (finding.problem, finding.object_id, finding.evidence) == (
         "person_tracker_missing", "person.alex", {"trackers": ["device_tracker.alex_old_watch"]})
+
+
+async def test_an_event_trigger_waiting_for_a_split_device_or_a_gone_user(home: HomeAssistant, hass_admin_user):
+    """Core warns that an event trigger filtering on a split device id can no longer fire, while the same
+    id in a target still works; an event trigger waiting for a user that is gone never fires either."""
+    hass = home
+    entry = MockConfigEntry(domain="garden")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("garden", "pump")})
+    _write(hass, "automations.yaml", [{
+        "id": "a1", "alias": "Doorbell",
+        "triggers": [{"trigger": "event", "event_type": "zha_event", "event_data": {"device_id": "composite_old"},
+                      "context": {"user_id": [hass_admin_user.id, "0" * 32]}},
+                     {"trigger": "event", "event_type": "my_event", "event_data": {"device_id": "anything_a_script_fires"}},
+                     {"trigger": "event", "event_type": "zha_event", "event_data": {"device_id": "{{ pump }}"}}],
+        "actions": [{"event": "my_event", "event_data": {"device_id": "composite_old"}}]}])
+    hass.states.async_set("automation.doorbell", "on", {"id": "a1"})
+    original = reference_checks._Registries.__init__
+
+    def with_split(self, scan_ctx):
+        original(self, scan_ctx)
+        self.split["composite_old"] = [device.id]
+
+    reference_checks._Registries.__init__ = with_split  # type: ignore[method-assign]
+    try:
+        found = {f.problem: f for f in await reference_checks.config_findings(_ctx(hass))}
+    finally:
+        reference_checks._Registries.__init__ = original  # type: ignore[method-assign]
+    assert sorted(found) == ["event_trigger_split_device", "references_missing_users"]
+    assert found["event_trigger_split_device"].evidence["refs"] == [
+        {"path": "config.triggers[0].event_data.device_id", "id": "composite_old", "devices": [device.id]}]
+    assert found["event_trigger_split_device"].severity == "high"
+    assert found["references_missing_users"].evidence["refs"] == [
+        {"path": "config.triggers[0].context.user_id[1]", "kind": "user", "id": "0" * 32}]
+
+
+async def test_template_helpers_and_yaml_template_entries_are_read_like_automations(home: HomeAssistant):
+    hass = home
+    kitchen = ar.async_get(hass).async_create("Kitchen")
+    helper = MockConfigEntry(domain="template", title="Kitchen warmth", options={
+        "template_type": "sensor", "name": "Kitchen warmth", "state": "{{ 21 }}", "device_id": "gone_device"})
+    helper.add_to_hass(hass)
+    _write(hass, "configuration.yaml", {"template": [
+        {"triggers": [{"trigger": "state", "entity_id": "input_select.house_mode"}],
+         "actions": [{"action": "sprinkler.water_lawn"},
+                     {"action": "homeassistant.turn_on", "target": {"area_id": [kitchen.id, "old_porch"]}}],
+         "sensor": [{"name": "Mode changed", "state": "{{ now() }}"}]},
+        {"sensor": [{"name": "Plain", "state": "{{ 1 }}"}]}]})
+    hass.config.components.add("template")
+    found = {(f.object_kind, f.problem): f for f in await reference_checks.config_findings(_ctx(hass))}
+    assert sorted(found) == [("helper", "references_missing_ids"), ("template", "action_unknown"),
+                             ("template", "references_missing_ids")]
+    assert found[("helper", "references_missing_ids")].evidence["refs"] == [
+        {"path": "config.device_id", "kind": "device", "id": "gone_device"}]
+    assert found[("template", "references_missing_ids")].evidence["refs"] == [
+        {"path": "config.actions[1].target.area_id[1]", "kind": "area", "id": "old_porch"}]
+    # Only an automation's problems rank high; a template has no editor fix.
+    assert all(f.severity == "medium" and f.fix is None for f in found.values())
+    assert found[("template", "action_unknown")].manual == "yaml_edit"
+    assert found[("helper", "references_missing_ids")].manual == "open_in_ha"

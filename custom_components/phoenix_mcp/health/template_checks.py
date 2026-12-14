@@ -9,6 +9,13 @@ state is read and nothing runs. Three kinds of mistake are found:
   it renders exactly ``true``, so plain text, a quoted template or one that renders ``on`` fails.
 - A function Core does not allow in a limited template (``trigger_variables`` and the templated
   fields of event, MQTT and time triggers). Core's own limited environment says which.
+- A function no template has (``state('x')`` for ``states('x')``), which stops the run with an error,
+  and in an automation that is not made from a blueprint, a name nothing gives a value
+  (``states('x') != off`` for ``'off'``), which renders empty so the comparison never changes. A name
+  guarded by ``is defined`` or a ``default`` is never reported. Core's own environment says which
+  functions exist.
+
+Template helpers and YAML ``template:`` entries are read too.
 
 One finding per holder and kind, with the spots by schema path. The agent reads the paths and
 readable entity ids; the template text itself stays in ``panel`` for the administrator.
@@ -21,7 +28,6 @@ import re
 from typing import Any
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.template import TemplateEnvironment, is_template_string, result_as_boolean
 from jinja2 import TemplateSyntaxError, nodes
 from jinja2.sandbox import ImmutableSandboxedEnvironment
@@ -29,11 +35,14 @@ from jinja2.sandbox import ImmutableSandboxedEnvironment
 from ..tools.discovery import _domain_entries
 from .context import ScanContext, writable_by_grant
 from .findings import Finding
+from .reference_checks import template_holders
 
 SECTION = "templates"
 STATE_NUMBER = "template_state_number"
 NEVER_TRUE = "template_never_true"
 LIMITED_CALL = "template_limited_call"
+UNKNOWN_FUNCTION = "template_unknown_function"
+UNKNOWN_NAME = "template_unknown_variable"
 # A longer template is not parsed: parsing is linear, but a scan reads every holder in the home.
 TEMPLATE_MAX_CHARS = 4000
 # Spots listed per finding; the count says how many there are.
@@ -59,6 +68,86 @@ def limited_unsupported(hass: HomeAssistant) -> frozenset[str]:
     env = TemplateEnvironment(hass, limited=True)
     return frozenset(name for table in (env.globals, env.filters, env.tests) for name, value in table.items()
                      if getattr(value, "__name__", None) == _UNSUPPORTED_NAME)
+
+
+def template_globals(hass: HomeAssistant) -> frozenset[str]:
+    """Every function and value a full template has, from Core's own environment."""
+    return frozenset(TemplateEnvironment(hass).globals)
+
+
+# Names a template gets from Jinja itself inside a loop, a macro or a block.
+_JINJA_GIVEN = frozenset({"loop", "caller", "varargs", "kwargs", "self", "super"})
+# Names an automation run hands its conditions and actions, beyond the variables its config defines:
+# ``state`` is a numeric state condition's own entity.
+_RUN_GIVEN = frozenset({"trigger", "this", "context", "repeat", "wait", "state"})
+_GUARD_TESTS = frozenset({"defined", "undefined"})
+_GUARD_FILTERS = frozenset({"default", "d"})
+
+
+def _defined_in(tree: nodes.Template) -> set[str]:
+    """Names the template gives a value itself: set, for, macro, import and call block names."""
+    names = {name.name for name in tree.find_all(nodes.Name) if name.ctx in ("store", "param")}
+    names |= {macro.name for macro in tree.find_all(nodes.Macro)}
+    for node in tree.find_all(nodes.FromImport):
+        names |= {item if isinstance(item, str) else item[1] for item in node.names}
+    names |= {node.target for node in tree.find_all(nodes.Import)}
+    return names
+
+
+def unknown_calls(tree: nodes.Template, known: frozenset[str]) -> list[str]:
+    """The functions a template calls that neither it nor Core's environment defines."""
+    defined = _defined_in(tree) | _JINJA_GIVEN
+    return sorted({call.node.name for call in tree.find_all(nodes.Call)
+                   if isinstance(call.node, nodes.Name) and call.node.ctx == "load"
+                   and call.node.name not in known and call.node.name not in defined})
+
+
+def unknown_names(tree: nodes.Template, known: frozenset[str], given: frozenset[str]) -> list[str]:
+    """The names a template reads that nothing gives a value: not the template, Core, the run or the
+    config (``given``). A name called as a function is unknown_calls' to report; a guarded one is left alone."""
+    guarded = {node.node.name for node in tree.find_all(nodes.Test)
+               if node.name in _GUARD_TESTS and isinstance(node.node, nodes.Name)}
+    guarded |= {node.node.name for node in tree.find_all(nodes.Filter)
+                if node.name in _GUARD_FILTERS and isinstance(node.node, nodes.Name)}
+    called = {id(call.node) for call in tree.find_all(nodes.Call)}
+    skip = known | given | guarded | _defined_in(tree) | _JINJA_GIVEN | _RUN_GIVEN
+    return sorted({name.name for name in tree.find_all(nodes.Name)
+                   if name.ctx == "load" and id(name) not in called and name.name not in skip})
+
+
+def config_given(config: Any, depth: int = 0) -> set[str]:
+    """The variable names an automation's config defines anywhere: ``variables`` and
+    ``trigger_variables`` keys and ``response_variable`` names."""
+    found: set[str] = set()
+    if depth > _MAX_DEPTH:
+        return found
+    if isinstance(config, dict):
+        for key, value in config.items():
+            if key in ("variables", "trigger_variables") and isinstance(value, dict):
+                found |= {name for name in value if isinstance(name, str)}
+            elif key == "response_variable" and isinstance(value, str):
+                found.add(value)
+            found |= config_given(value, depth + 1)
+    elif isinstance(config, list):
+        for item in config:
+            found |= config_given(item, depth + 1)
+    return found
+
+
+def _run_strings(config: dict[str, Any]) -> Iterator[tuple[str, str]]:
+    """The texts an automation run renders in full: its variables, conditions and actions, not its triggers."""
+    for key in ("variables", "conditions", "condition", "actions", "action"):
+        if key in config:
+            yield from _strings(_enabled(config[key]), f"config.{key}")
+
+
+def _enabled(value: Any) -> Any:
+    """A config without its switched-off steps."""
+    if isinstance(value, dict):
+        return {} if value.get("enabled", True) is False else {key: _enabled(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_enabled(item) for item in value]
+    return value
 
 
 def _parse(text: str) -> nodes.Template | None:
@@ -223,11 +312,12 @@ def _limited_templates(config: Any) -> Iterator[tuple[str, str]]:
 
 
 def holder_spots(config: Any, kind: str, unsupported: frozenset[str],
-                 readable: Callable[[str], bool]) -> dict[str, list[dict[str, Any]]]:
+                 readable: Callable[[str], bool], known: frozenset[str] = frozenset()) -> dict[str, list[dict[str, Any]]]:
     """The mistakes in one holder's config, by problem: each a spot with its path and, for the panel,
-    the template text. An entity the grant may not read is not named."""
+    the template text. An entity the grant may not read is not named. Without ``known`` (Core's
+    template globals) no function or name is judged."""
     spots: dict[str, list[dict[str, Any]]] = {}
-    for path, text in _strings(config, "config"):
+    for path, text in _strings(_enabled(config), "config"):
         tree = _parse(text)
         if tree is None:
             continue
@@ -236,7 +326,16 @@ def holder_spots(config: Any, kind: str, unsupported: frozenset[str],
             if entity == "trigger" or (_ENTITY_ID.fullmatch(entity) and readable(entity)):
                 spot["entity"] = entity
             spots.setdefault(STATE_NUMBER, []).append(spot)
-    if kind in ("automation", "script"):
+        if known and (calls := unknown_calls(tree, known)):
+            spots.setdefault(UNKNOWN_FUNCTION, []).append({"path": path, "how": "no_function", "names": calls,
+                                                           "template": text})
+    if known and kind == "automation" and isinstance(config, dict) and "use_blueprint" not in config:
+        given = frozenset(config_given(config))
+        for path, text in _run_strings(config):
+            if (tree := _parse(text)) is not None and (names := unknown_names(tree, known, given)):
+                spots.setdefault(UNKNOWN_NAME, []).append({"path": path, "how": "no_name", "names": names,
+                                                       "template": text})
+    if kind in ("automation", "script", "template"):
         for path, text in _condition_templates(config, "config"):
             if never_true(text):
                 spots.setdefault(NEVER_TRUE, []).append({"path": path, "template": text})
@@ -247,21 +346,24 @@ def holder_spots(config: Any, kind: str, unsupported: frozenset[str],
     return spots
 
 
-def _read_holders(hass: HomeAssistant) -> tuple[list[Any], dict[str, Any], int]:
-    """Automation and script configs as written, off the loop; the count of branches not read."""
+def _read_holders(hass: HomeAssistant) -> tuple[list[Any], dict[str, Any], list[Any], int]:
+    """Automation, script and YAML ``template:`` configs as written, off the loop; the count of branches not read."""
     automations, gaps = _domain_entries(hass, "automation")
     scripts, more = _domain_entries(hass, "script")
-    return (automations if isinstance(automations, list) else [],
-            scripts if isinstance(scripts, dict) else {}, len(gaps) + len(more))
+    templates, rest = _domain_entries(hass, "template") if "template" in hass.config.components else ([], [])
+    return (automations if isinstance(automations, list) else [], scripts if isinstance(scripts, dict) else {},
+            templates if isinstance(templates, list) else [], len(gaps) + len(more) + len(rest))
 
 
-_SEVERITY = {STATE_NUMBER: "medium", NEVER_TRUE: "medium", LIMITED_CALL: "medium"}
+_SEVERITY = {STATE_NUMBER: "medium", NEVER_TRUE: "medium", LIMITED_CALL: "medium", UNKNOWN_FUNCTION: "medium",
+             UNKNOWN_NAME: "medium"}
 
 
 async def templates(ctx: ScanContext) -> list[Finding]:
     """Template mistakes in automations, scripts and Template helpers the grant reads."""
     unsupported = limited_unsupported(ctx.hass)
-    automations, scripts, unread = await ctx.hass.async_add_executor_job(_read_holders, ctx.hass)
+    known = template_globals(ctx.hass)
+    automations, scripts, written, unread = await ctx.hass.async_add_executor_job(_read_holders, ctx.hass)
     if unread:
         ctx.could_not_check(SECTION, unread)
     automation_states = {str(state.attributes.get("id")): state for state in ctx.hass.states.async_all("automation")
@@ -280,36 +382,32 @@ async def templates(ctx: ScanContext) -> list[Finding]:
         if kind == "automation" and state is not None and state.state != "on":
             continue  # switched off on purpose; nothing runs it
         ctx.cover(SECTION).checked += 1
-        spots = holder_spots(config, kind, unsupported, ctx.readable)
+        spots = holder_spots(config, kind, unsupported, ctx.readable, known)
         if not spots:
             continue
         writable = bool(ident) and await writable_by_grant(ctx, kind, ident)
         name = str(config.get("alias") or (state.name if state is not None else ident) or kind)
         findings += _findings(kind, ident or name, name, spots, entity_id, ctx,
                               fix={"kind": f"edit_{kind}", "tool": f"edit_{kind}", "target": ident} if writable else None)
-    findings += _helper_findings(ctx, unsupported)
+    findings += _template_findings(ctx, written, unsupported, known)
     return findings
 
 
-def _helper_findings(ctx: ScanContext, unsupported: frozenset[str]) -> list[Finding]:
-    """Template helpers: their state and availability templates, by the helper's entity."""
-    findings: list[Finding] = []
-    for entry in ctx.hass.config_entries.async_entries("template"):
-        if entry.disabled_by is not None:
-            continue
-        if ctx.excluded_integration("template"):
+def _template_findings(ctx: ScanContext, written: list[Any], unsupported: frozenset[str],
+                       known: frozenset[str]) -> list[Finding]:
+    """Template helpers and YAML ``template:`` entries, by the entity each makes."""
+    if ctx.excluded_integration("template"):
+        for entry in ctx.hass.config_entries.async_entries("template"):
             ctx.skip_excluded(f"config_entry:{entry.entry_id}")
-            continue
-        entity = next(iter(er.async_entries_for_config_entry(ctx.entities, entry.entry_id)), None)
-        entity_id = entity.entity_id if entity is not None else None
+        return []
+    findings: list[Finding] = []
+    for kind, ident, config, entity_id, name, manual in template_holders(ctx, written):
         if entity_id is not None and ctx.excluded_entity(entity_id):
             ctx.skip_excluded(entity_id)
             continue
         ctx.cover(SECTION).checked += 1
-        spots = holder_spots(dict(entry.options), "helper", unsupported, ctx.readable)
-        if spots:
-            findings += _findings("helper", entity_id or entry.entry_id, entry.title or entity_id or entry.entry_id,
-                                  spots, entity_id, ctx, fix=None, manual="open_in_ha")
+        if spots := holder_spots(config, kind, unsupported, ctx.readable, known):
+            findings += _findings(kind, ident, name, spots, entity_id, ctx, fix=None, manual=manual)
     return findings
 
 

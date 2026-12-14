@@ -56,13 +56,38 @@ In automations and scripts, Phoenix also reports:
 - Entities an action doesn't apply to or doesn't support.
 - Trigger IDs that no trigger in the automation has.
 - Device IDs that Home Assistant split into one device per integration. These still work for now, so the finding ranks {{label:health.severityLow}}.
+- Event triggers that wait for a split device's old ID. They never fire, so that finding ranks {{label:health.severityHigh}}.
+- Event triggers that wait for a user account that no longer exists.
+- States an entity can't be in, such as `On` for a switch or an option that a select doesn't offer. Phoenix checks only entities with a fixed set of states, so it doesn't judge a sensor's value.
+- Attributes an entity doesn't have. Phoenix reports one only if the entity's recorded history shows at least two different states and none of them has the attribute.
 
-Outside automations and scripts, Phoenix also reports:
+Template helpers and template entities in YAML get the same checks for devices, areas, floors, labels, and actions.
+
+In templates, Phoenix also reports functions that don't exist, such as `state()` instead of `states()`. In automations that aren't made from a blueprint, Phoenix also reports names that nothing sets, such as `off` without quotes. Phoenix doesn't report a name that you check with `is defined` or give a `default`.
+
+On dashboards, Phoenix reports:
+
+- Devices, areas, floors, labels, and user accounts that no longer exist.
+- Links to views that no longer exist on that dashboard.
+- Actions Home Assistant doesn't have.
+- Themes that aren't installed.
+- Entity IDs written with capital letters.
+- `mdi:` icons that the built-in icon set doesn't have.
+
+In a custom card, Phoenix checks only the tap, hold, and double-tap actions.
+
+Outside automations, scripts, and dashboards, Phoenix also reports:
 
 - Voice assistants that use a removed speech or conversation engine.
 - An Energy dashboard that uses removed sensors or forecasts.
 - Dashboard resources whose file is gone or that load one card twice.
 - People who follow a removed device tracker.
+- Alerts that watch a removed entity or use a removed notify action.
+- Notify groups that send to a removed notify action.
+- Helpers set up in YAML that read a removed entity.
+- Areas whose temperature or humidity sensor was removed.
+- `customize:` entries for removed entities.
+- Entities, areas, floors, labels, and scripts with an `mdi:` icon that the built-in icon set doesn't have.
 
 Remove a dashboard resource in **Settings** > **Dashboards** > **Resources**, or with [{{label:health.removeResource}}](#yaml-repairs) in Phoenix MCP Pro.
 
@@ -176,6 +201,14 @@ In [Phoenix MCP Pro](guide:topic.pro), **{{label:health.shortenHistory}}** sets 
 When a scan asks, Home Assistant measures how much space each entity takes and keeps these sizes for an hour. If the sizes aren't ready in time, that scan has no size findings. The next scan within the hour uses them.
 
 On MySQL and MariaDB, the sizes are approximate. If the database can't report its table sizes, Phoenix reports no size findings.
+
+## Energy {#energy}
+
+If you use the Energy dashboard, Phoenix lists the devices that measure energy but aren't added to it. It shows how much each one measured in the past week. A device that measured nothing doesn't appear. Phoenix leaves out utility meters and other sensors that add up another sensor, because they aren't devices of their own.
+
+Phoenix also lists the devices that draw at least 5 W even in their quietest hour. For each device, Phoenix finds the lowest hourly average of each of the past seven full days and shows the middle one. It counts only days with at least 20 recorded hours and needs three of them.
+
+Some of these devices need to stay on, such as a fridge or a router. Others might be on standby. A schedule or a smart plug can switch those off.
 
 ## Backups {#backups}
 

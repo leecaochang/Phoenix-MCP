@@ -53,6 +53,7 @@ from ..web_links import web_link
 from ..ws_dispatch import WsCommandNotDispatchedError, WsDispatchError, async_get_lovelace_config, async_ws_command
 from .battery import BatteryPoint, estimate_battery
 from .context import ScanContext, writable_by_grant
+from .dashboard_checks import card_location, dashboard_path
 from .control import control_map
 from .findings import SEVERITY_ORDER, Finding
 from . import outside as outside_lookups
@@ -65,6 +66,7 @@ from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
 from .template_checks import templates as find_template_mistakes
 from .reference_checks import more_references as find_more_references
+from .energy_checks import energy_findings as find_energy_gaps
 from .custom_code import tidy_findings as find_unused_code
 from .silence import drop_outs, reporting_rhythm, silence
 
@@ -344,6 +346,7 @@ async def devices(ctx: ScanContext) -> list[Finding]:
     """Devices whose every entity is unavailable, grouped under a down hub or integration."""
     by_device: dict[str, list[State]] = {}
     restored: list[tuple[State, Any]] = []
+    found: dict[str, bool] = {}
     for state in ctx.states():
         entry = ctx.entry(state.entity_id)
         if entry is None or entry.disabled_by is not None:
@@ -351,6 +354,13 @@ async def devices(ctx: ScanContext) -> list[Finding]:
         if state.attributes.get("restored") is True:
             if not _owner_not_loaded(ctx, entry):
                 restored.append((state, entry))
+            elif not entry.config_entry_id:
+                # Set up from YAML by an integration Home Assistant can no longer find at all (a custom
+                # integration removed from disk): nothing will bring it back, so the entity is left over.
+                if entry.platform not in found:
+                    found[entry.platform] = await _integration_found(ctx.hass, entry.platform)
+                if not found[entry.platform]:
+                    restored.append((state, entry))
             continue
         if (state.domain in _EXPECTED_OFFLINE_DOMAINS or entry.platform in _EXPECTED_OFFLINE_PLATFORMS
                 or entry.device_id is None):
@@ -448,7 +458,8 @@ def _owner_not_loaded(ctx: ScanContext, entry: Any) -> bool:
     state yet, so each entity of an integration that failed to start looks left over. Removing them
     would lose their settings and history; the integration's own finding is the thing to fix. An
     entity with no config entry (set up from YAML) counts as not loaded when neither its integration
-    nor its platform loaded, or when its platform is on Home Assistant's setup error list.
+    nor its platform loaded, or when its platform is on Home Assistant's setup error list; devices()
+    still counts it as left over when Home Assistant cannot find its integration at all.
     """
     if not entry.config_entry_id:
         components = ctx.hass.config.components
@@ -1077,7 +1088,8 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
 # Statistics ---------------------------------------------------------------------------------
 
 async def statistics(ctx: ScanContext) -> list[Finding]:
-    """Statistics Home Assistant's own check reports, with the repair each one takes."""
+    """Statistics Home Assistant's own check reports, with the repair each one takes, then energy use the
+    Energy dashboard does not show (health/energy_checks.py)."""
     hass = ctx.hass
     if "recorder" not in hass.config.components:
         ctx.cover("statistics").status, ctx.cover("statistics").reason = "skipped", "no_recorder"
@@ -1106,7 +1118,7 @@ async def statistics(ctx: ScanContext) -> list[Finding]:
             else:
                 finding.manual = "open_in_ha"
             findings.append(finding)
-    return findings
+    return findings + await find_energy_gaps(ctx)
 
 
 # Automations --------------------------------------------------------------------------------
@@ -1379,60 +1391,6 @@ def _replacements(pool: list[tuple[str, str, list[str]]], missing: str) -> dict[
             "less_likely": [item[-1] for item in less[:_MAX_LESS_LIKELY]]}
 
 
-def _dashboard_path(path: list[Any]) -> str:
-    return "".join(f"[{step}]" if isinstance(step, int) else (f".{step}" if index else str(step))
-                   for index, step in enumerate(path))
-
-
-def _card_title(card: dict[str, Any]) -> str | None:
-    for key in ("title", "name", "heading"):
-        if isinstance(card.get(key), str) and card[key].strip():
-            return card[key].strip()[:80]
-    return None
-
-
-def _card_location(config: Any, url_path: str, path: list[Any]) -> dict[str, Any] | None:
-    """Where a card path points, as a reader finds it: the view (and its address), the section, the
-    outermost card with its type and title, and the entry in that card's list."""
-    if not isinstance(config, dict):
-        return None
-    node: Any = config
-    out: dict[str, Any] = {}
-    steps = list(path)
-    for index, step in enumerate(steps):
-        parent_key = steps[index - 1] if index else None
-        if isinstance(step, int):
-            if not isinstance(node, list) or not 0 <= step < len(node):
-                return out or None
-            node = node[step]
-            if not isinstance(node, dict):
-                continue
-            if parent_key == "views" and "view" not in out:
-                out["view"] = node.get("title") if isinstance(node.get("title"), str) else None
-                out["view_index"] = step
-                view_path = node.get("path") if isinstance(node.get("path"), str) and node.get("path") else str(step)
-                out["view_url"] = f"/{url_path}/{view_path}"
-            elif parent_key == "sections" and "section_index" not in out:
-                heading = next((card for card in node.get("cards") or [] if isinstance(card, dict)
-                                and card.get("type") == "heading"), None)
-                out["section_index"] = step
-                out["section"] = _card_title(heading) if heading else _card_title(node)
-            elif parent_key in ("cards", "badges", "card") and "card_type" not in out:
-                out["card_index"] = step
-                out["card_type"] = str(node.get("type") or "")[:60]
-                out["card"] = _card_title(node)
-            elif parent_key in ("entities", "rows", "chips", "items") and "card_type" in out and "row" not in out:
-                out["row"] = step + 1
-        elif isinstance(node, dict):
-            node = node.get(step)
-            if step == "card" and isinstance(node, dict) and "card_type" not in out:
-                out["card_type"] = str(node.get("type") or "")[:60]
-                out["card"] = _card_title(node)
-        else:
-            return out or None
-    return out or None
-
-
 async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dict]]) -> list[Finding]:
     """Automations, scripts, scenes, groups, helpers and dashboards that point at entities that are gone,
     then the other references health/reference_checks.py finds.
@@ -1488,13 +1446,13 @@ async def references(ctx: ScanContext, call: Callable[[str, dict], Awaitable[dic
         if kind == "dashboard":
             if item["all_paths"] and item["custom_paths"] == item["all_paths"]:
                 problem = "references_possibly_broken"
-            evidence["card_paths"] = [_dashboard_path(path) for path in item["paths"][:_MAX_REFERENCE_LIST]]
+            evidence["card_paths"] = [dashboard_path(path) for path in item["paths"][:_MAX_REFERENCE_LIST]]
             try:
                 config = await async_get_lovelace_config(ctx.hass, None if ident == "lovelace" else ident)
             except WsDispatchError:
                 config = None
             if locations := [place for path in item["paths"][:_MAX_REFERENCE_LIST]
-                             if (place := _card_location(config, ident, path)) is not None]:
+                             if (place := card_location(config, ident, path)) is not None]:
                 evidence["card_locations"] = locations
             if item["paths"]:
                 fix = {"kind": "patch_dashboard", "tool": "patch_dashboard", "target": ident,

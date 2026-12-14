@@ -182,3 +182,33 @@ async def test_a_template_helper_is_checked_by_its_entity(hass: HomeAssistant):
 def test_the_section_is_listed_and_switchable():
     assert "templates" in SECTIONS and "templates" in SECTION_ORDER
     assert HealthSettings().sections.get("templates", True) is True
+
+
+async def test_functions_no_template_has_and_names_nothing_gives_a_value(hass):
+    """Core's own environment says which functions exist; a run's own names, the config's variables,
+    guarded names and switched-off steps are never reported, and a blueprint automation is not read for names."""
+    from custom_components.phoenix_mcp.health import template_checks
+
+    known = template_checks.template_globals(hass)
+    automation = {
+        "id": "a1", "variables": {"limit": 20},
+        "triggers": [{"trigger": "template", "value_template": "{{ is_state('sun.sun', above_horizon) }}"}],
+        "conditions": [{"condition": "template", "value_template": "{{ states('light.porch') != off }}"},
+                       {"condition": "template", "value_template": "{{ trigger.id == 'x' and repeat is defined }}"}],
+        "actions": [{"action": "notify.phone", "data": {"message": "{{ state('sensor.x') }} {{ limit }} {{ answer.v }}"},
+                     "response_variable": "answer"},
+                    {"action": "notify.phone", "enabled": False, "data": {"message": "{{ gone_too() }}"}},
+                    {"action": "notify.phone", "data": {"message": "{% set n = 1 %}{{ n }}{{ who | default('x') }}"}}]}
+    spots = template_checks.holder_spots(automation, "automation", frozenset(), lambda _e: True, known)
+    assert [(s["path"], s["names"]) for s in spots["template_unknown_function"]] == [
+        ("config.actions[0].data.message", ["state"])]
+    # The trigger's bare name is a trigger's own to render, so only the condition is reported.
+    assert [(s["path"], s["names"]) for s in spots["template_unknown_variable"]] == [
+        ("config.conditions[0].value_template", ["off"])]
+    blueprint = {**automation, "use_blueprint": {"path": "x.yaml", "input": {}}}
+    assert "template_unknown_variable" not in template_checks.holder_spots(
+        blueprint, "automation", frozenset(), lambda _e: True, known)
+    # A script may be handed any variable, so only its functions are judged.
+    script = {"sequence": [{"action": "notify.phone", "data": {"message": "{{ who }} {{ stats() }}"}}]}
+    script_spots = template_checks.holder_spots(script, "script", frozenset(), lambda _e: True, known)
+    assert sorted(script_spots) == ["template_unknown_function"]

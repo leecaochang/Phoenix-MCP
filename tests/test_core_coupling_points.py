@@ -32,6 +32,8 @@ COUPLING_POINTS = {
     "_async_write_data": "test_store_still_writes_through_the_method_phoenix_overrides",
     "_deleted_devices": "test_core_behavior_copies.py::test_core_keeps_deleted_records_where_phoenix_drops_them",
     "_device": "test_zigpy_coordinator_field",
+    "_exact": "test_health_setting_references.py::test_customize_entries_for_gone_entities",
+    "_service_name": "test_health_setting_references.py::test_a_legacy_notify_group_naming_a_gone_action",
     "_primary_entities_only": "test_entity_trigger_and_condition_classes_keep_the_primary_flag",
     "_stored_config": "test_logger_control.py::test_installed_logger_compatibility_surface_still_has_required_state",
     "hass.data['entity_components']": "test_update_entities_are_found_in_cores_component_table",
@@ -43,6 +45,7 @@ COUPLING_POINTS = {
 COUPLING_COMMENTS = {
     "health/custom_code.py": "test_health_custom_code.py::test_views_served_without_sign_in_or_open_to_other_sites",
     "health/sections.py": "test_health_sections_still_match_core",
+    "health/setting_references.py": "test_health_setting_references.py::test_a_legacy_notify_group_naming_a_gone_action",
     "health/template_checks.py": "test_health_templates.py::test_the_limited_list_comes_from_core",
     "radio.py": "test_zigpy_coordinator_field",
     "stored_steps.py": "test_rules_helper_drives.py::test_a_helper_is_held_to_the_guardrail_of_what_it_drives",
