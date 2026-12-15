@@ -6813,7 +6813,7 @@
   },
   {
    "name": "read_file",
-   "description": "Read a UTF-8 text file under www/, themes/, or custom_templates/. Returns 'not found' if the file does not exist or is outside the allowed directories. The response includes a content_hash that changes whenever the file does.",
+   "description": "Read a UTF-8 text file under www/, themes/, or custom_templates/. A path outside them is refused, naming get_yaml_config for a YAML configuration file; a missing file inside them is 'not found'. The response includes a content_hash that changes whenever the file does.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6845,17 +6845,30 @@
   },
   {
    "name": "get_yaml_config",
-   "description": "Read a YAML configuration file, or one key inside it. With no arguments this returns configuration.yaml. Pass file to read another YAML file in the configuration directory (an !include target such as automations.yaml or packages/kitchen.yaml), and key to return just that top-level or nested mapping key instead of the whole file. The text is as written except that a value under a credential-named key, a credential inside a URL or other value, and a comment naming one show as <redacted>, so that is not the file's real value. Masking works by name, so a secret under an ordinary name stays visible; the exception is a blueprint input the blueprint passes to a webhook trigger's webhook_id, which is masked too, and when that blueprint cannot be read every input of the automations using it is, with a note saying so. !include and !secret are returned as written, never resolved. A file that does not parse is refused, as its credentials cannot be located; the error gives the line. Files with secret in their name, hidden directories, the esphome directory and paths with control, unassigned, surrogate, line or paragraph separator, or bidirectional control characters cannot be read; other non-ASCII names work. Use get_esphome_yaml for ESPHome device files, where entity scope is enforced. content_hash covers the WHOLE file, even when key is given, and changes after a Home Assistant restart. This tool only reads; automations, scripts and scenes are changed with their own tools.",
+   "description": "Read a YAML configuration file, or one key inside it. With no arguments this returns configuration.yaml. Pass file to read another YAML file in the configuration directory (an !include target such as automations.yaml or packages/kitchen.yaml), and key to return just that top-level or nested mapping key instead of the whole file. A directory as file (an !include_dir_* target such as packages) lists the YAML files in it and its subdirectories that this tool can read, a page at a time. The text is as written except that a value under a credential-named key, a credential inside a URL or other value, and a comment naming one show as <redacted>, so that is not the file's real value. Masking works by name, so a secret under an ordinary name stays visible; the exception is a blueprint input the blueprint passes to a webhook trigger's webhook_id, which is masked too, and when that blueprint cannot be read every input of the automations using it is, with a note saying so. !include and !secret are returned as written, never resolved. A file that does not parse is refused, as its credentials cannot be located; the error gives the line. Files with secret in their name, hidden directories, the esphome directory and paths with control, unassigned, surrogate, line or paragraph separator, or bidirectional control characters cannot be read; other non-ASCII names work. Use get_esphome_yaml for ESPHome device files, where entity scope is enforced. content_hash covers the WHOLE file, even when key is given, and changes after a Home Assistant restart. This tool only reads; automations, scripts and scenes are changed with their own tools.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "file": {
       "type": "string",
-      "description": "Optional. Path relative to the configuration directory, e.g. 'automations.yaml' or 'packages/kitchen.yaml'. Defaults to configuration.yaml. Must be a .yaml or .yml file outside esphome/."
+      "description": "Optional. Path relative to the configuration directory, e.g. 'automations.yaml' or 'packages/kitchen.yaml', never absolute. Defaults to configuration.yaml. A .yaml or .yml file outside esphome/, or a directory to list."
      },
      "key": {
       "type": "string",
-      "description": "Optional. Dotted path to one mapping key, e.g. 'http' or 'homeassistant.packages'. Returns just that fragment."
+      "description": "Optional. Dotted path to one mapping key, e.g. 'http' or 'homeassistant.packages'. Returns just that fragment. Not with a directory."
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000,
+      "default": 500,
+      "description": "With a directory: maximum files in this page."
+     },
+     "offset": {
+      "type": "integer",
+      "minimum": 0,
+      "default": 0,
+      "description": "With a directory: files to skip, from next_offset."
      }
     },
     "additionalProperties": false

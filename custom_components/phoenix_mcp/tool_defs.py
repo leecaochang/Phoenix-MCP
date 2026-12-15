@@ -3493,7 +3493,8 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "name": "read_file",
         "description": (
             "Read a UTF-8 text file under www/, themes/, or custom_templates/. "
-            "Returns 'not found' if the file does not exist or is outside the allowed directories. "
+            "A path outside them is refused, naming get_yaml_config for a YAML configuration file; "
+            "a missing file inside them is 'not found'. "
             "The response includes a content_hash that changes whenever the file does."
         ),
         "cap": "cap_filesystem",
@@ -3511,7 +3512,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "Read a YAML configuration file, or one key inside it. With no arguments this returns "
             "configuration.yaml. Pass file to read another YAML file in the configuration directory "
             "(an !include target such as automations.yaml or packages/kitchen.yaml), and key to "
-            "return just that top-level or nested mapping key instead of the whole file. The text "
+            "return just that top-level or nested mapping key instead of the whole file. A directory "
+            "as file (an !include_dir_* target such as packages) lists the YAML files in it and its "
+            "subdirectories that this tool can read, a page at a time. The text "
             "is as written except that a value under a credential-named key, a credential inside a "
             "URL or other value, and a comment naming one show as <redacted>, so that is not the "
             "file's real value. Masking works by name, so a secret under an ordinary name stays "
@@ -3531,8 +3534,11 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
         "inputSchema": {
             "type": "object",
             "properties": {
-                "file": {"type": "string", "description": "Optional. Path relative to the configuration directory, e.g. 'automations.yaml' or 'packages/kitchen.yaml'. Defaults to configuration.yaml. Must be a .yaml or .yml file outside esphome/."},
-                "key": {"type": "string", "description": "Optional. Dotted path to one mapping key, e.g. 'http' or 'homeassistant.packages'. Returns just that fragment."},
+                "file": {"type": "string", "description": "Optional. Path relative to the configuration directory, e.g. 'automations.yaml' or 'packages/kitchen.yaml', never absolute. Defaults to configuration.yaml. A .yaml or .yml file outside esphome/, or a directory to list."},
+                "key": {"type": "string", "description": "Optional. Dotted path to one mapping key, e.g. 'http' or 'homeassistant.packages'. Returns just that fragment. Not with a directory."},
+                "limit": {"type": "integer", "minimum": 1, "maximum": LIST_FILES_MAX_LIMIT, "default": LIST_FILES_DEFAULT_LIMIT,
+                          "description": "With a directory: maximum files in this page."},
+                "offset": {"type": "integer", "minimum": 0, "default": 0, "description": "With a directory: files to skip, from next_offset."},
             },
         },
     },

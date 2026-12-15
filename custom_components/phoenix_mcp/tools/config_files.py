@@ -4,8 +4,10 @@
 requires containment, so symlinks and traversal cannot escape. `cap_yaml_edit` reads
 configuration.yaml and YAML files inside the configuration directory, never secrets.yaml, hidden
 directories or ESPHome device files. A YAML read walks the composed file to mask credentials, and
-a file that does not parse is refused. Nothing here writes: YAML configuration belongs to the
-operator.
+a file that does not parse is refused. Given a directory, it lists the YAML files it would read
+there, walked as Home Assistant's include_dir loaders walk it. A refused path says which tool or
+path form would work, judged by the path's spelling alone, so the answer never shows whether a
+file exists. Nothing here writes: YAML configuration belongs to the operator.
 """
 
 from __future__ import annotations
@@ -21,7 +23,7 @@ import secrets
 
 from homeassistant.core import HomeAssistant
 
-from ..const import CAP_DENY, FILESYSTEM_ALLOWED_DIRS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT
+from ..const import CAP_DENY, FILESYSTEM_ALLOWED_DIRS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, YAML_DIR_SCAN_MAX
 from ..tool_contracts import handler_arguments
 from ..helpers import content_hash
 from ..tool_input import str_arg
@@ -69,6 +71,38 @@ def _resolve_fs_path(hass: HomeAssistant, path: Any) -> str | None:
     return None
 
 
+_ALLOWED_DIRS_TEXT = ", ".join(d + "/" for d in FILESYSTEM_ALLOWED_DIRS)
+
+
+def _lexical_rel(hass: HomeAssistant, path: str) -> str | None:
+    """A path relative to the configuration directory by its spelling alone, or None when it leads out."""
+    config_dir = os.path.normpath(hass.config.config_dir)
+    rel = os.path.relpath(os.path.normpath(os.path.join(config_dir, path)), config_dir)
+    return None if rel == os.pardir or rel.startswith(os.pardir + os.sep) else rel
+
+
+def _outside_fs_refusal(hass: HomeAssistant, access_key: AccessKeyRecord, path: Any, tool: str) -> str | None:
+    """The answer for a path spelled outside the allowed dirs, naming get_yaml_config when it would serve.
+
+    None for a path spelled inside them, which reads as not found instead. Lexical only, so the
+    answer is the same whether or not the file exists.
+    """
+    if _usable_path_arg(path) is None:
+        return None
+    rel = _lexical_rel(hass, path)
+    if rel is not None and rel.split(os.sep)[0] in FILESYSTEM_ALLOWED_DIRS:
+        return None
+    verb = "reads files" if tool == "read_file" else "lists directories"
+    message = f"{tool} {verb} under {_ALLOWED_DIRS_TEXT} only."
+    if rel is None or effective_cap(access_key, "cap_yaml_edit") == CAP_DENY:
+        return message
+    if tool == "read_file" and _yaml_read_path_ok(rel):
+        return message + f" For this YAML file use get_yaml_config with file {rel.replace(os.sep, '/')!r}."
+    if tool == "list_files" and rel != os.curdir and _yaml_dir_path_ok(rel):
+        return message + f" get_yaml_config with file {rel.replace(os.sep, '/')!r} lists the YAML files in it."
+    return message
+
+
 def _links_to_private_file(target: str, config_dir: str) -> bool:
     """Whether a file is secrets.yaml or a .storage file under another name, by identity. Executor only.
 
@@ -111,6 +145,8 @@ async def _tool_list_files(
         return _tool_success(json.dumps({"directories": list(FILESYSTEM_ALLOWED_DIRS)})), "allowed", "list_files"
     target = await hass.async_add_executor_job(_resolve_fs_path, hass, path)
     if target is None or not await hass.async_add_executor_job(os.path.isdir, target):
+        if refusal := _outside_fs_refusal(hass, access_key, path, "list_files"):
+            return _tool_error(refusal), "invalid_request", path
         return _tool_error("Directory not found."), "not_found", path
     paged = await hass.async_add_executor_job(_listdir_page, target, args)
     if isinstance(paged, str):
@@ -131,9 +167,10 @@ async def _tool_read_file(
         return _tool_error(error), "invalid_request", "read_file"
     path = str_arg(args.get("path"))
     target = await hass.async_add_executor_job(_resolve_fs_path, hass, path)
-    if target is None or not await hass.async_add_executor_job(os.path.isfile, target):
-        return _tool_error("File not found."), "not_found", path
-    if await hass.async_add_executor_job(_links_to_private_file, target, hass.config.config_dir):
+    if (target is None or not await hass.async_add_executor_job(os.path.isfile, target)
+            or await hass.async_add_executor_job(_links_to_private_file, target, hass.config.config_dir)):
+        if refusal := _outside_fs_refusal(hass, access_key, path, "read_file"):
+            return _tool_error(refusal), "invalid_request", path
         return _tool_error("File not found."), "not_found", path
     try:
         content = await hass.async_add_executor_job(_read_text_capped, target)
@@ -156,10 +193,26 @@ async def _tool_read_file(
 
 
 _YAML_READ_REFUSED = (
-    "Only .yaml and .yml files inside the Home Assistant configuration directory can "
-    "be read; files named like secrets, the esphome directory, and hidden directories are excluded. "
+    "Only .yaml and .yml files, and directories, inside the Home Assistant configuration directory can "
+    "be read, named relative to it, as configuration.yaml, packages/kitchen.yaml or packages; files "
+    "named like secrets, the esphome directory, and hidden directories are excluded. "
     "Use get_esphome_yaml for ESPHome device configuration."
 )
+
+
+def absolute_path_refusal(hass: HomeAssistant, file_arg: Any) -> str | None:
+    """The answer for an absolute YAML path, naming its relative form when that is a readable name; else None.
+
+    Lexical only, so it says nothing of whether the file exists. Pro's YAML writes give it too.
+    """
+    if not isinstance(file_arg, str) or not os.path.isabs(file_arg.strip()):
+        return None
+    config_dir = os.path.normpath(hass.config.config_dir)
+    path = os.path.normpath(file_arg.strip())
+    if path.startswith(config_dir + os.sep) and _yaml_read_path_ok(rel := os.path.relpath(path, config_dir)):
+        return f"file is a path relative to the configuration directory: pass {rel.replace(os.sep, '/')!r}."
+    return ("file is a path relative to the configuration directory, as configuration.yaml or "
+            "packages/kitchen.yaml; an absolute path is not accepted.")
 
 
 def _yaml_read_path_ok(rel: str) -> bool:
@@ -177,6 +230,77 @@ def _yaml_read_path_ok(rel: str) -> bool:
         return False  # dedicated tool applies entity scope and credential masking
     name = parts[-1]
     return "secret" not in name and name.endswith((".yaml", ".yml"))
+
+
+def _yaml_dir_path_ok(rel: str) -> bool:
+    """Structural rules for a directory get_yaml_config lists: not hidden, not under esphome."""
+    parts = folded_path_parts(rel.replace(os.sep, "/"))
+    return parts is not None and bool(parts) and not any(p.startswith(".") for p in parts) and parts[0] != "esphome"
+
+
+def _resolve_yaml_dir_path(hass: HomeAssistant, file_arg: Any) -> tuple[str, str] | None:
+    """(realpath, config-relative path) of a directory below the configuration directory, or None. Executor only.
+
+    Rules apply to the argument and to the realpath, as for one file; the configuration directory
+    itself is not listed.
+    """
+    if _usable_path_arg(file_arg) is None:
+        return None
+    rel_arg = file_arg.strip()
+    if os.path.isabs(rel_arg) or not _yaml_dir_path_ok(rel_arg):
+        return None
+    config_dir = os.path.realpath(hass.config.config_dir)
+    candidate = os.path.realpath(os.path.join(config_dir, rel_arg))
+    if not candidate.startswith(config_dir + os.sep):
+        return None
+    rel = os.path.relpath(candidate, config_dir)
+    if not _yaml_dir_path_ok(rel) or not os.path.isdir(candidate):
+        return None
+    return candidate, rel
+
+
+def _yaml_dir_files(hass: HomeAssistant, target: str, rel: str) -> tuple[list[str], bool]:
+    """The YAML files get_yaml_config would read below a directory, and whether the walk stopped early. Executor only.
+
+    Walked as Home Assistant's include_dir loaders walk: subdirectories too, hidden names skipped,
+    links to directories not followed. Each file passes _resolve_yaml_read_path itself.
+    """
+    found: list[str] = []
+    seen = 0
+    for root, dirs, files in os.walk(target):
+        dirs[:] = [name for name in dirs if not name.startswith(".")]
+        for name in files:
+            seen += 1
+            if seen > YAML_DIR_SCAN_MAX:
+                return sorted(found), True
+            if name.startswith(".") or not name.endswith((".yaml", ".yml")):
+                continue
+            path = os.path.join(rel, os.path.relpath(os.path.join(root, name), target))
+            if _resolve_yaml_read_path(hass, path) is not None:
+                found.append(path.replace(os.sep, "/"))
+    return sorted(found), False
+
+
+async def _yaml_dir_listing(args: dict, hass: HomeAssistant) -> tuple[dict, str, str] | None:
+    """get_yaml_config's answer for a directory argument, or None when file names none it may list."""
+    resolved = await hass.async_add_executor_job(_resolve_yaml_dir_path, hass, args.get("file"))
+    if resolved is None:
+        return None
+    if args.get("key") is not None:
+        return _tool_error("key reads inside one file; file names a directory."), "invalid_request", "get_yaml_config"
+    target, rel = resolved
+    files, stopped = await hass.async_add_executor_job(_yaml_dir_files, hass, target, rel)
+    paged = offset_page(files, args, default_limit=LIST_FILES_DEFAULT_LIMIT, max_limit=LIST_FILES_MAX_LIMIT)
+    if isinstance(paged, str):
+        return _tool_error(paged), "invalid_request", "get_yaml_config"
+    page, envelope = paged
+    extra: dict[str, Any] = {}
+    if stopped:
+        extra["note"] = (f"The directory holds more than {YAML_DIR_SCAN_MAX} files, so only the YAML files "
+                         "among the first of them are listed; list a directory below it.")
+    body = fitted_offset_page(page, envelope, lambda rows, env: {
+        "path": rel.replace(os.sep, "/"), "directory": True, **env, "files": rows, **extra})
+    return _tool_success(json.dumps(body)), "allowed", "get_yaml_config"
 
 
 def _resolve_yaml_read_path(hass: HomeAssistant, file_arg: Any) -> tuple[str, str] | None:
@@ -244,7 +368,10 @@ async def _tool_get_yaml_config(
         return _tool_error(error), "invalid_request", "get_yaml_config"
     resolved = await hass.async_add_executor_job(_resolve_yaml_read_path, hass, args.get("file"))
     if resolved is None:
-        return _tool_error(_YAML_READ_REFUSED), "invalid_request", "get_yaml_config"
+        if (listing := await _yaml_dir_listing(args, hass)) is not None:
+            return listing
+        refusal = absolute_path_refusal(hass, args.get("file")) or _YAML_READ_REFUSED
+        return _tool_error(refusal), "invalid_request", "get_yaml_config"
     path, rel = resolved
     key = args.get("key")
     if key is not None and (not isinstance(key, str) or not key.strip()):

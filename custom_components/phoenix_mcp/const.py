@@ -156,9 +156,11 @@ LOG_DETAIL_STALE_MESSAGE = "Invalid or stale log detail reference. Restart the q
 SERVICE_RESULT_STATES_MAX = 20
 # Authoring results name at most this many unresolvable references.
 REFERENCE_WARNING_MAX = 20
-# list_files: entries per page.
+# list_files, and get_yaml_config on a directory: entries per page.
 LIST_FILES_DEFAULT_LIMIT = 500
 LIST_FILES_MAX_LIMIT = 1000
+# get_yaml_config on a directory looks at no more files than this before it stops and says so.
+YAML_DIR_SCAN_MAX = 5000
 # Nested stack cards checked for list shape before a dashboard write.
 LAYOUT_SHAPE_MAX_DEPTH = 10
 # One patch_dashboard call applies at most this many changes under one approval.

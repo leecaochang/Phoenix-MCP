@@ -1,9 +1,11 @@
 """Tests for the scoped filesystem MCP tools (list_files, read_file).
 
 Both gate on cap_filesystem, a read capability. Access is confined to www/,
-themes/ and custom_templates/ under the config dir; traversal, symlinks that
-leave the allowlist, and sibling directories sharing an allowed prefix all read
-as not found.
+themes/ and custom_templates/ under the config dir. A path spelled outside them is
+refused with the folders, and with get_yaml_config named when the key holds it and
+the path is a YAML file or directory; the answer is the same whether or not the file
+exists. Symlinks that leave the allowlist from inside it, and hard links to private
+files, read as not found.
 """
 
 from __future__ import annotations
@@ -75,7 +77,57 @@ class TestReadFile:
 
     async def test_traversal_refused(self, hass, fs_env):
         content, outcome, _ = await _call("read_file", {"path": "www/../secrets.yaml"}, _access_key(), hass)
-        assert outcome == "not_found"  # outside allowlist looks identical to missing
+        assert outcome == "invalid_request"
+        assert "supersecret" not in str(content)
+
+    @pytest.mark.parametrize("path, file", [
+        ("configuration.yaml", "configuration.yaml"),
+        ("packages/kitchen.yaml", "packages/kitchen.yaml"),
+        ("www/../template.yml", "template.yml"),
+    ])
+    async def test_a_yaml_file_outside_the_folders_names_get_yaml_config(self, hass, fs_env, path, file):
+        """The same answer whether or not the file is there, naming the file to pass."""
+        answers = set()
+        for present in (False, True):
+            if present:
+                os.makedirs(os.path.dirname(hass.config.path(file)), exist_ok=True)
+                with open(hass.config.path(file), "w", encoding="utf-8") as f:
+                    f.write("sensor: []\n")
+            content, outcome, _ = await _call("read_file", {"path": path}, _access_key(cap_yaml_edit="allow"), hass)
+            assert outcome == "invalid_request"
+            answers.add(content["content"][0]["text"])
+        (text,) = answers
+        assert "www/, themes/, custom_templates/" in text
+        assert f"get_yaml_config with file {file!r}" in text
+        assert "sensor" not in text
+
+    async def test_an_absolute_path_is_told_its_relative_form(self, hass, fs_env):
+        path = os.path.join(hass.config.config_dir, "configuration.yaml")
+        content, _, _ = await _call("read_file", {"path": path}, _access_key(cap_yaml_edit="allow"), hass)
+        assert "get_yaml_config with file 'configuration.yaml'" in content["content"][0]["text"]
+
+    @pytest.mark.parametrize("path, caps", [
+        ("configuration.yaml", {"cap_yaml_edit": "deny"}),
+        ("configuration.yaml", {}),
+        ("secrets.yaml", {"cap_yaml_edit": "allow"}),
+        ("esphome/porch.yaml", {"cap_yaml_edit": "allow"}),
+        (".storage/core.yaml", {"cap_yaml_edit": "allow"}),
+        ("notes.txt", {"cap_yaml_edit": "allow"}),
+        ("../outside.yaml", {"cap_yaml_edit": "allow"}),
+    ])
+    async def test_get_yaml_config_is_named_only_where_it_would_read(self, hass, fs_env, path, caps):
+        """Not for a key without it, a name it refuses, or a path out of the configuration directory."""
+        content, outcome, _ = await _call("read_file", {"path": path}, _access_key(**caps), hass)
+        text = content["content"][0]["text"]
+        assert outcome == "invalid_request"
+        assert "www/, themes/, custom_templates/" in text
+        assert "get_yaml_config" not in text
+        assert "supersecret" not in text
+
+    async def test_a_missing_file_inside_the_folders_is_not_found(self, hass, fs_env):
+        content, outcome, _ = await _call("read_file", {"path": "www/site.yaml"}, _access_key(cap_yaml_edit="allow"), hass)
+        assert outcome == "not_found"
+        assert content["content"][0]["text"] == "File not found."
 
     async def test_missing(self, hass, fs_env):
         _, outcome, _ = await _call("read_file", {"path": "www/nope.txt"}, _access_key(), hass)
@@ -145,11 +197,36 @@ class TestListFiles:
         content, outcome, _ = await _call("list_files", {"path": "www", "limit": 0}, _access_key(), hass)
         assert outcome == "invalid_request"
 
-    @pytest.mark.parametrize("path", ["www/missing", "www/..", "../", "www/hello.txt"])
-    async def test_outside_or_absent_directory_is_not_found(self, hass, fs_env, path):
+    @pytest.mark.parametrize("path", ["www/missing", "www/hello.txt"])
+    async def test_an_absent_directory_is_not_found(self, hass, fs_env, path):
         content, outcome, _ = await _call("list_files", {"path": path}, _access_key(), hass)
         assert outcome == "not_found"
         assert "secrets.yaml" not in str(content)
+
+    @pytest.mark.parametrize("path", ["www/..", "../", "packages"])
+    async def test_a_directory_outside_the_folders_is_refused_with_them(self, hass, fs_env, path):
+        content, outcome, _ = await _call("list_files", {"path": path}, _access_key(), hass)
+        text = content["content"][0]["text"]
+        assert outcome == "invalid_request"
+        assert "www/, themes/, custom_templates/" in text
+        assert "secrets.yaml" not in text and "get_yaml_config" not in text
+
+    async def test_an_included_directory_names_get_yaml_config(self, hass, fs_env):
+        """Whether or not the directory is there."""
+        answers = set()
+        for present in (False, True):
+            if present:
+                os.makedirs(hass.config.path("packages"))
+            content, outcome, _ = await _call("list_files", {"path": "packages"}, _access_key(cap_yaml_edit="allow"), hass)
+            assert outcome == "invalid_request"
+            answers.add(content["content"][0]["text"])
+        (text,) = answers
+        assert "get_yaml_config with file 'packages' lists the YAML files in it" in text
+
+    @pytest.mark.parametrize("path", ["www/..", "esphome", ".storage"])
+    async def test_get_yaml_config_is_not_named_for_a_directory_it_refuses(self, hass, fs_env, path):
+        content, _, _ = await _call("list_files", {"path": path}, _access_key(cap_yaml_edit="allow"), hass)
+        assert "get_yaml_config" not in content["content"][0]["text"]
 
     async def test_deny(self, hass, fs_env):
         _, outcome, _ = await _call("list_files", {"path": "www"}, _access_key(cap_filesystem="deny"), hass)
@@ -214,7 +291,7 @@ async def test_config_sibling_with_allowed_prefix_is_outside_jail(hass, fs_env, 
     sibling.mkdir()
     (sibling / "private.txt").write_text("private fixture")
     result, outcome, _ = await _call("read_file", {"path": path}, _access_key(), hass)
-    assert outcome == "not_found"
+    assert outcome == "invalid_request"
     assert "private fixture" not in str(result)
     _, allowed, _ = await _call("read_file", {"path": "www/hello.txt"}, _access_key(), hass)
     assert allowed == "allowed"

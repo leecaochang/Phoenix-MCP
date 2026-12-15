@@ -2,7 +2,9 @@
 
 get_yaml_config reads configuration.yaml and the other YAML files in the
 configuration directory, one key at a time when asked, and never secrets.yaml,
-the esphome directory or hidden directories, whatever a symlink is named.
+the esphome directory or hidden directories, whatever a symlink is named. Given a
+directory, it lists the YAML files there it would read; an absolute path is told
+its relative form.
 """
 
 from __future__ import annotations
@@ -220,9 +222,129 @@ class TestGetYamlConfigFileArg:
         assert outcome == "allowed"
         assert _json(content)["content"] == "[]\n"
 
+    @pytest.mark.parametrize("name, answer", [
+        ("configuration.yaml", "pass 'configuration.yaml'."),
+        ("packages/kitchen.yaml", "pass 'packages/kitchen.yaml'."),
+        ("secrets.yaml", "an absolute path is not accepted."),
+    ])
+    async def test_an_absolute_path_is_told_its_relative_form(self, hass, name, answer):
+        """Only a name the tool reads is suggested, and the answer does not depend on the file being there."""
+        answers = set()
+        for present in (False, True):
+            if present:
+                os.makedirs(os.path.dirname(hass.config.path(name)), exist_ok=True)
+                with open(hass.config.path(name), "w", encoding="utf-8") as f:
+                    f.write("token: hunter2\n")
+            content, outcome, _ = await _call(
+                "get_yaml_config", {"file": hass.config.path(name)}, _access_key(), hass)
+            assert outcome == "invalid_request"
+            answers.add(content["content"][0]["text"])
+        (text,) = answers
+        assert text.startswith("file is a path relative to the configuration directory")
+        assert text.endswith(answer)
+        assert "hunter2" not in text
+
     async def test_deny_applies_to_file_reads(self, hass):
         _, outcome, _ = await _call(
             "get_yaml_config", {"file": "automations.yaml"}, _access_key(cap_yaml_edit="deny"), hass)
+        assert outcome == "denied"
+
+
+class TestGetYamlConfigDirectory:
+    """A directory lists the YAML files get_yaml_config reads there, walked as include_dir loaders walk."""
+
+    @staticmethod
+    def _write(hass, files):
+        for name, text in files.items():
+            os.makedirs(os.path.dirname(hass.config.path(name)), exist_ok=True)
+            with open(hass.config.path(name), "w", encoding="utf-8") as f:
+                f.write(text)
+
+    async def test_lists_the_readable_yaml_files_below_it(self, hass):
+        self._write(hass, {
+            "packages/kitchen.yaml": "sensor: []\n",
+            "packages/lights/porch.yml": "light: []\n",
+            "packages/notes.txt": "x",
+            "packages/secrets.yaml": "token: hunter2\n",
+            "packages/.hidden/x.yaml": "a: 1\n",
+            "packages/.dotfile.yaml": "a: 1\n",
+            "secrets.yaml": "db: hunter2\n",
+        })
+        os.symlink(hass.config.path("secrets.yaml"), hass.config.path("packages/innocent.yaml"))
+        content, outcome, _ = await _call("get_yaml_config", {"file": "packages"}, _access_key(), hass)
+        assert outcome == "allowed"
+        body = _json(content)
+        assert body["path"] == "packages" and body["directory"] is True
+        assert body["files"] == ["packages/kitchen.yaml", "packages/lights/porch.yml"]
+        assert "hunter2" not in str(content)
+        for name in body["files"]:
+            assert (await _call("get_yaml_config", {"file": name}, _access_key(), hass))[1] == "allowed"
+
+    async def test_a_trailing_slash_and_a_subdirectory_work(self, hass):
+        self._write(hass, {"packages/lights/porch.yaml": "light: []\n"})
+        content, _, _ = await _call("get_yaml_config", {"file": "packages/lights/"}, _access_key(), hass)
+        assert _json(content)["files"] == ["packages/lights/porch.yaml"]
+
+    async def test_a_linked_directory_is_not_followed(self, hass):
+        """Home Assistant's include_dir loaders do not follow one either."""
+        self._write(hass, {"packages/a.yaml": "a: 1\n", "elsewhere/b.yaml": "b: 1\n"})
+        os.symlink(hass.config.path("elsewhere"), hass.config.path("packages/more"), target_is_directory=True)
+        content, _, _ = await _call("get_yaml_config", {"file": "packages"}, _access_key(), hass)
+        assert _json(content)["files"] == ["packages/a.yaml"]
+
+    @pytest.mark.parametrize("name", [".", "./", "esphome", "ESPHOME", ".storage", "packages/.hidden", "missing", "../"])
+    async def test_refused_directories(self, hass, name):
+        self._write(hass, {"esphome/porch.yaml": "wifi:\n  password: house-password\n",
+                           ".storage/x.yaml": "token: storage-token\n",
+                           "packages/.hidden/y.yaml": "a: 1\n",
+                           "configuration.yaml": "default_config:\n"})
+        content, outcome, _ = await _call("get_yaml_config", {"file": name}, _access_key(), hass)
+        assert outcome == "invalid_request"
+        text = content["content"][0]["text"]
+        assert "configuration directory" in text
+        assert "porch" not in text and "storage-token" not in text and "y.yaml" not in text
+
+    async def test_a_linked_directory_into_a_refused_one_is_refused(self, hass, tmp_path):
+        self._write(hass, {"esphome/porch.yaml": "wifi: {}\n"})
+        os.symlink(hass.config.path("esphome"), hass.config.path("devices"), target_is_directory=True)
+        outside = tmp_path.parent / f"outside-{uuid.uuid4().hex}"
+        outside.mkdir()
+        (outside / "o.yaml").write_text("a: 1\n")
+        os.symlink(outside, hass.config.path("shared"), target_is_directory=True)
+        for name in ("devices", "shared"):
+            content, outcome, _ = await _call("get_yaml_config", {"file": name}, _access_key(), hass)
+            assert outcome == "invalid_request", name
+            assert "porch" not in str(content) and "o.yaml" not in str(content)
+
+    async def test_key_with_a_directory_is_refused(self, hass):
+        self._write(hass, {"packages/a.yaml": "a: 1\n"})
+        content, outcome, _ = await _call("get_yaml_config", {"file": "packages", "key": "a"}, _access_key(), hass)
+        assert outcome == "invalid_request"
+        assert "names a directory" in content["content"][0]["text"]
+
+    async def test_pages(self, hass):
+        self._write(hass, {f"packages/p{index}.yaml": "a: 1\n" for index in range(5)})
+        content, _, _ = await _call("get_yaml_config", {"file": "packages", "limit": 2, "offset": 2}, _access_key(), hass)
+        body = _json(content)
+        assert body["files"] == ["packages/p2.yaml", "packages/p3.yaml"]
+        assert body["total"] == 5 and body["has_more"] is True and body["next_offset"] == 4
+        _, outcome, _ = await _call("get_yaml_config", {"file": "packages", "limit": 0}, _access_key(), hass)
+        assert outcome == "invalid_request"
+
+    async def test_a_huge_directory_stops_and_says_so(self, hass, monkeypatch):
+        from custom_components.phoenix_mcp.tools import config_files
+
+        self._write(hass, {f"packages/p{index}.yaml": "a: 1\n" for index in range(4)})
+        monkeypatch.setattr(config_files, "YAML_DIR_SCAN_MAX", 2)
+        content, outcome, _ = await _call("get_yaml_config", {"file": "packages"}, _access_key(), hass)
+        body = _json(content)
+        assert outcome == "allowed"
+        assert len(body["files"]) == 2
+        assert "more than 2 files" in body["note"]
+
+    async def test_deny_applies_to_directories(self, hass):
+        self._write(hass, {"packages/a.yaml": "a: 1\n"})
+        _, outcome, _ = await _call("get_yaml_config", {"file": "packages"}, _access_key(cap_yaml_edit="deny"), hass)
         assert outcome == "denied"
 
 

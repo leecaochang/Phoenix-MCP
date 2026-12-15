@@ -1,1 +1,1 @@
-export const JS_BUILD = "3.0.27";
+export const JS_BUILD = "3.0.28";
