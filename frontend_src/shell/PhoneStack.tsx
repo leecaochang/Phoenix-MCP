@@ -18,7 +18,9 @@ import { WindowVisibleContext } from "./visibility";
 import { WindowPlaceContext } from "./tools";
 import type { GlobalSettings } from "../types";
 import { ARCHIVED_WINDOW, ATTENTION_WINDOW, SHARED_WINDOWS, WINDOW_CONTENT, WORKSPACES, canAddToMy, windowAvailable, windowTitle, type WindowId } from "./workspaces";
-import { movedOrder, phoneOrder, withMember, type PhoneLayout } from "./phoneLayout";
+import { movedOrder, phoneOrder, withMember, withWindowOpen, type PhoneLayout } from "./phoneLayout";
+import { PhoneWindowsContext, type PhoneWindows } from "./windowTools";
+import { scrollMotion } from "../ui/motion";
 import { PHONE_ROWS, RowLimitContext } from "../ui/table/rowLimit";
 
 /** Windows a phone never stacks: their content shows inside the window that opens them. */
@@ -167,8 +169,33 @@ function PhoneWindow({ id, workspace, folded, labels, maximized, menu, onFold, o
   );
 }
 
+const NO_RESET = () => () => {};
+
+/** How long a window just opened is kept at the top of the page while its content arrives. */
+const ARRIVE_MS = 3000;
+
+/**
+ * Bring a window just opened to the top of the page and keep it there while it loads: it opens short, so at the end
+ * of the stack the page cannot scroll it up until its content is there. The reader's own touch ends it.
+ */
+function arriveAt(el: HTMLElement): void {
+  const toTop = () => el.scrollIntoView?.({ block: "start", behavior: scrollMotion() });
+  toTop();
+  if (typeof ResizeObserver === "undefined") return;
+  const observer = new ResizeObserver(toTop);
+  const moves = ["touchstart", "wheel", "keydown", "pointerdown"] as const;
+  const stop = () => {
+    observer.disconnect();
+    window.clearTimeout(timer);
+    for (const name of moves) window.removeEventListener(name, stop, true);
+  };
+  const timer = window.setTimeout(stop, ARRIVE_MS);
+  for (const name of moves) window.addEventListener(name, stop, { capture: true, passive: true });
+  observer.observe(el);
+}
+
 export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMaximize, showAttention, onCloseAttention, settings,
-  showArchived = false, onCloseArchived, myWindows = [], onAddToMy, onRemoveFromMy, hidden = [], guide }: {
+  showArchived = false, onCloseArchived, myWindows = [], onAddToMy, onRemoveFromMy, hidden = [], guide, onReset = NO_RESET }: {
   workspace: WorkspaceId;
   /** The user's arrangement of this workspace; absent until they change it. */
   layout?: PhoneLayout;
@@ -192,6 +219,8 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
   hidden?: readonly string[];
   /** The Guide, at the bottom of the stack while it is open. */
   guide?: ReactNode;
+  /** Hears when the workspace on screen is reset. */
+  onReset?: (listener: () => void) => () => void;
 }) {
   const defaults = phoneDefaults(workspace);
   const folded = layout?.folded ?? defaults.folded;
@@ -207,7 +236,13 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
   const movable: string[] = windows.filter((id) => id !== ATTENTION_WINDOW);
   const current = maximized && (windows as string[]).includes(maximized) ? maximized : null;
 
-  const change = (next: Partial<PhoneLayout>) => onLayout({ ...layout, folded, closed, ...next });
+  // The arrangement as last changed, also within one event, so two changes in a row never undo each other.
+  const arranged = useRef<PhoneLayout>({});
+  arranged.current = { ...layout, folded, closed };
+  const change = (next: Partial<PhoneLayout>) => {
+    arranged.current = { ...arranged.current, ...next };
+    onLayout(arranged.current);
+  };
   const fold = (id: string) => change({ folded: withMember(folded, id, !folded.includes(id)) });
   const move = (id: string, by: -1 | 1) => {
     const order = movedOrder(all, movable, id, by);
@@ -220,7 +255,7 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
     if (id === ARCHIVED_WINDOW) return onCloseArchived;
     return () => {
       if (current === id) onMaximize(null);
-      change({ closed: withMember(closed, id, true) });
+      change({ closed: withMember(closed, id, true), dismissed: withMember(layout?.dismissed, id, true) });
     };
   };
   const menu = (id: WindowId): MenuEntry[] => {
@@ -254,8 +289,42 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
     return entries;
   };
 
+  // What a window here may ask of the others. It stays the same object until what is open changes, and reads the
+  // latest arrangement when asked.
+  const stack = useRef<HTMLDivElement | null>(null);
+  const asked = useRef<Omit<PhoneWindows, "onReset">>(null!);
+  asked.current = {
+    has: (id) => (all as string[]).includes(id),
+    isOpen: (id) => (all as string[]).includes(id) && !arranged.current.closed?.includes(id),
+    show: (id) => {
+      if (!(all as string[]).includes(id)) return;
+      const now = arranged.current;
+      const opened = !!(now.closed?.includes(id) || now.folded?.includes(id));
+      if (opened) change(withWindowOpen(now, id));
+      // A window maximized over the stack steps back for another one.
+      if (current && current !== id) onMaximize(null);
+      requestAnimationFrame(() => {
+        const el = stack.current?.querySelector(`[data-phx-window="${id}"]`)?.closest<HTMLElement>(".phx-phone-window");
+        if (!el) return;
+        if (opened) arriveAt(el); else el.scrollIntoView?.({ block: "nearest", behavior: scrollMotion() });
+      });
+    },
+    close: (id) => close(id)?.(),
+    autoOpen: (id) => {
+      const now = arranged.current;
+      if ((all as string[]).includes(id) && now.closed?.includes(id) && !now.dismissed?.includes(id)) change({ closed: withMember(now.closed, id, false) });
+    },
+  };
+  const held = `${all.join()}|${windows.join()}`;
+  const reach = useMemo<PhoneWindows>(() => ({
+    has: (id) => asked.current.has(id), isOpen: (id) => asked.current.isOpen(id), show: (id) => asked.current.show(id),
+    close: (id) => asked.current.close(id), autoOpen: (id) => asked.current.autoOpen(id),
+    onReset: workspace === "my" ? NO_RESET : onReset,
+  }), [workspace, held, onReset]); // eslint-disable-line react-hooks/exhaustive-deps -- a new object tells the windows what is open has changed
+
   return (
-    <div className={`phx-phone-stack${current ? " has-maximized" : ""}`} data-workspace={workspace}>
+    <PhoneWindowsContext.Provider value={reach}>
+    <div ref={stack} className={`phx-phone-stack${current ? " has-maximized" : ""}`} data-workspace={workspace}>
       {/* A maximized window hides the rest, which keep their state. */}
       {windows.map((id) => (
         <PhoneWindow key={`${workspace}:${id}`} id={id} workspace={workspace}
@@ -265,5 +334,6 @@ export function PhoneStack({ workspace, layout, onLayout, maximized = null, onMa
       {workspace === "my" && !windows.length && <p className="phx-workspace-empty phx-phone-empty">{t("workspace.myEmptyPhone")}</p>}
       {guide}
     </div>
+    </PhoneWindowsContext.Provider>
   );
 }

@@ -14,6 +14,8 @@ export interface PhoneLayout {
   closed?: string[];
   /** Windows whose buttons always show icons and text. */
   labels?: string[];
+  /** Windows the user closed, which do not open by themselves until reopened or the workspace is reset. */
+  dismissed?: string[];
   /** In My Workspace's saved default only: the windows it held. */
   windows?: string[];
 }
@@ -31,7 +33,7 @@ const ids = (raw: unknown): string[] | undefined => {
 export function readPhoneLayout(raw: unknown): PhoneLayout {
   const r = (raw && typeof raw === "object" ? raw : {}) as Record<keyof PhoneLayout, unknown>;
   const out: PhoneLayout = {};
-  for (const key of ["order", "folded", "closed", "labels", "windows"] as const) {
+  for (const key of ["order", "folded", "closed", "labels", "dismissed", "windows"] as const) {
     const list = ids(r[key]);
     if (list) out[key] = list;
   }
@@ -73,6 +75,14 @@ export function movedOrder(all: readonly string[], shown: readonly string[], id:
   if (i < 0 || j < 0) return null;
   [out[i], out[j]] = [out[j], out[i]];
   return out;
+}
+
+/** The arrangement with a window open and unfolded, and free to open by itself again. */
+export function withWindowOpen(layout: PhoneLayout, id: string): PhoneLayout {
+  return {
+    ...layout, closed: withMember(layout.closed, id, false), folded: withMember(layout.folded, id, false),
+    ...(layout.dismissed ? { dismissed: withMember(layout.dismissed, id, false) } : {}),
+  };
 }
 
 /** `list` with `id` in it or out of it. */

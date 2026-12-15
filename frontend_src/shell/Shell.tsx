@@ -20,7 +20,7 @@ import { useAreaKeys } from "./areaFocus";
 import { WorkspaceDock } from "./dock/WorkspaceDock";
 import { openedByLink, usePanelData } from "./PanelData";
 import { PhoneStack, closedPhoneWindows, phoneDefaults } from "./PhoneStack";
-import { withMember, type PhoneLayout } from "./phoneLayout";
+import { withWindowOpen, type PhoneLayout } from "./phoneLayout";
 import { DEFAULT_HELP, DEFAULT_TOOLBAR, helpOpen, readRecord, withHelpIn, workspaceEnabled, writeRecord, WORKSPACE_IDS, type Env, type GuideState, GUIDE_CLOSED, type HelpPrefs, type ShellRecord, type ToolbarState, type WelcomeStep, type WorkspaceId } from "./storage";
 import { WelcomeContext, type Welcome } from "./guideWelcome";
 import { RemoteRecord, shouldAdopt, writerId, type Section, type UserDataConnection } from "./sync";
@@ -231,6 +231,12 @@ export function Shell() {
   phoneRef.current = phone;
   // Phones: the window maximized over each workspace's stack (never saved).
   const [phoneMax, setPhoneMax] = useState<Partial<Record<WorkspaceId, string | null>>>({});
+  /** Windows in the phone's stack to tell when their workspace is reset, as a desktop's controller tells them. */
+  const phoneResets = useMemo(() => new Set<() => void>(), []);
+  const onPhoneReset = useCallback((forget: () => void) => {
+    phoneResets.add(forget);
+    return () => { phoneResets.delete(forget); };
+  }, [phoneResets]);
   /** Close Agent Chat, whichever window shows it; set once the chat state below is known. */
   const closeChatRef = useRef<() => void>(() => {});
   /** Take a window out of My Workspace; set once My Workspace's actions below are known. */
@@ -530,7 +536,7 @@ export function Shell() {
   phoneRevealRef.current = (ws, windowId) => {
     const layout = phoneLayoutOf(ws);
     if (layout.closed?.includes(windowId) || layout.folded?.includes(windowId)) {
-      updatePhone(ws, { ...layout, closed: withMember(layout.closed, windowId, false), folded: withMember(layout.folded, windowId, false) });
+      updatePhone(ws, withWindowOpen(layout, windowId));
     }
     setPhoneMax((prev) => (prev[ws] && prev[ws] !== windowId ? { ...prev, [ws]: null } : prev));
   };
@@ -717,6 +723,7 @@ export function Shell() {
     setPhone({});
     phoneRef.current = {};
     setPhoneMax({});
+    for (const forget of phoneResets) forget();
     // Needs Attention comes back everywhere while items are waiting, as Reset This Workspace brings it back there.
     for (const id of WORKSPACE_IDS) attentionRef.current.showAttentionIn(id);
     setShowArchived(false);
@@ -734,7 +741,7 @@ export function Shell() {
     markChanged(sections, true);
     if (rec) commit(WORKSPACE_IDS.filter((id) => !controllers.has(id)).map((id) => `ws:${id}` as Section), true);
     notify(t("workspace.panelDefaultsRestored"));
-  }, [clearMy, commit, controllers, deselectKey, markChanged, notify, recordRef, setShowArchived]);
+  }, [clearMy, commit, controllers, deselectKey, markChanged, notify, recordRef, setShowArchived, phoneResets]);
 
   const actions = useMemo<WorkspaceActions>(() => ({
     saveMyDefault: (controller) => {
@@ -820,9 +827,10 @@ export function Shell() {
       attentionRef.current.showAttentionIn(ws);
       setPhoneMax((prev) => ({ ...prev, [ws]: null }));
       updatePhone(ws, null);
+      if (ws === workspaceRef.current) for (const forget of phoneResets) forget();
       if (ws === "my") markChanged(["myWindows"]);
     },
-  }), [clearMy, commit, deselectKey, markChanged, notify, setShowArchived, updatePhone]); // eslint-disable-line react-hooks/exhaustive-deps
+  }), [clearMy, commit, deselectKey, markChanged, notify, phoneResets, setShowArchived, updatePhone]); // eslint-disable-line react-hooks/exhaustive-deps
   const phoneOptions = useCallback((): MenuEntry[] => {
     const ws = workspaceRef.current;
     const layout = phoneLayoutOf(ws);
@@ -830,7 +838,7 @@ export function Shell() {
       id: `reopen-${id}`,
       label: t("workspace.reopen", { window: windowTitle(id) }),
       help: t("help.menuReopen", { window: windowTitle(id) }),
-      onSelect: () => updatePhone(ws, { ...layout, closed: withMember(layout.closed, id, false) }),
+      onSelect: () => updatePhone(ws, withWindowOpen(layout, id)),
     }));
     if (attentionRef.current.waiting && !attentionRef.current.attentionShownIn(ws)) {
       items.push({ id: "show-attention", label: t("workspace.showAttention"), help: t("help.menuShowAttention"), onSelect: () => attentionRef.current.showAttentionIn(ws) });
@@ -1018,7 +1026,7 @@ export function Shell() {
             ))
             : <PhoneStack workspace={active} showAttention={attentionShownIn(active)}
               hidden={active === "accessKeys" ? hiddenKeyWindows : EMPTY_IDS}
-              layout={phone[active]} onLayout={(next) => updatePhone(active, next)}
+              layout={phone[active]} onLayout={(next) => updatePhone(active, next)} onReset={onPhoneReset}
               maximized={phoneMax[active] ?? null} onMaximize={(id) => setPhoneMax((prev) => ({ ...prev, [active]: id }))}
               onCloseArchived={() => setShowArchived(false)}
               onCloseAttention={() => { setDismissedAt((prev) => ({ ...prev, [active]: attentionKeys })); dismissAttention(); }}

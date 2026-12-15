@@ -35,7 +35,6 @@ import { usePanelDataOrNull } from "../shell/PanelData";
 import { useFindSettingTool, useSettings, useSettingsChange, type Theme } from "../shell/settings";
 import { HOME_TAB_LABEL_KEYS, HOME_TABS, SETTINGS_WINDOW_TITLE_KEYS, type HomeTab, type SettingsWindowId } from "../shell/settingsIndex";
 import { WindowPlaceContext, useToolbarTools, type Tool } from "../shell/tools";
-import { ControllerContext } from "../shell/dock/TitleBar";
 import { useWindowToggle } from "../shell/windowTools";
 import { ActionButton } from "../ui/ActionButton";
 import { palettesByName, readPalette, setPalette, subscribeTheme, type Palette } from "../ui/theme";
@@ -156,8 +155,7 @@ const STATISTICS_WINDOW = { chat: "chatRoutingStatistics", voice: "voiceRoutingS
 function RoutingStatisticsButton({ surface }: { surface: RoutingSurface }) {
   const id = STATISTICS_WINDOW[surface];
   const toggle = useWindowToggle(id);
-  const controller = useContext(ControllerContext);
-  if (!toggle || !controller?.windows.includes(id)) return <RoutingStatistics surface={surface} />;
+  if (!toggle?.available) return <RoutingStatistics surface={surface} />;
   return (
     <div className="phx-window-actions phx-window-actions-end routing-statistics-open">
       <ActionButton icon="statistics" label={t(surface === "ai_task" ? "routingStats.aiTaskShow" : "routingStats.show")}

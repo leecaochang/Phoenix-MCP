@@ -26,6 +26,7 @@ import { MenuRootContext } from "../ui/Menu";
 import { Icon } from "../ui/Icon";
 import type { Tool } from "./tools";
 import { ControllerContext } from "./dock/TitleBar";
+import { PhoneWindowsContext } from "./windowTools";
 import { visibleWindowEl } from "./visibility";
 import { HOME_TAB_LABEL_KEYS, SETTING_INDEX, SETTINGS_WINDOW_TITLE_KEYS, type AriaName, type HomeTab, type SettingEntry, type SettingsWindowId } from "./settingsIndex";
 import { isImeKey } from "../utils/ime";
@@ -357,15 +358,26 @@ export function useFindSettingTool(): Tool | null {
 /** Log Settings on the Logs toolbar: the Logs and Notifications settings, floating over the logs; again closes them. */
 export function useLogSettingsTool(): Tool[] {
   const controller = useContext(ControllerContext);
+  const phone = useContext(PhoneWindowsContext);
   useSyncExternalStore(controller?.subscribe ?? noSubscribe, controller?.getVersion ?? noVersion);
-  if (!controller || !controller.windows.includes(LOG_SETTINGS_WINDOW)) return [];
   const label = t("logs.logSettings");
+  const tool = { id: "logSettings", label, icon: "settings" as const, help: "help.logSettings", shared: { id: "logSettings", label } };
+  if (phone) {
+    if (!phone.has(LOG_SETTINGS_WINDOW)) return [];
+    // As below: both logs get the request, so compare with the window as it is now.
+    const set = (on: boolean) => {
+      if (on === phone.isOpen(LOG_SETTINGS_WINDOW)) return;
+      if (on) phone.show(LOG_SETTINGS_WINDOW); else phone.close(LOG_SETTINGS_WINDOW);
+    };
+    return [{ ...tool, pressed: phone.isOpen(LOG_SETTINGS_WINDOW), onSelect: () => set(!phone.isOpen(LOG_SETTINGS_WINDOW)), onSet: set }];
+  }
+  if (!controller || !controller.windows.includes(LOG_SETTINGS_WINDOW)) return [];
   const open = !!controller.hostOf(LOG_SETTINGS_WINDOW);
   // It opens at a guess of its height; its content then sets the height it keeps.
   const toggle = () => { controller.toggleFloating(LOG_SETTINGS_WINDOW, LOG_SETTINGS_SIZE.width, LOG_SETTINGS_SIZE.height); controller.requestFollow(); };
   // Both logs share this tool and each receives the same request, so compare with the window as it is now, not as rendered.
   const set = (on: boolean) => { if (on !== !!controller.hostOf(LOG_SETTINGS_WINDOW)) toggle(); };
-  return [{ id: "logSettings", label, icon: "settings", help: "help.logSettings", pressed: open, shared: { id: "logSettings", label }, onSelect: toggle, onSet: set }];
+  return [{ ...tool, pressed: open, onSelect: toggle, onSet: set }];
 }
 const LOG_SETTINGS_WINDOW = "settingsLogs";
 // One column: narrower than the width at which the settings split into two columns.

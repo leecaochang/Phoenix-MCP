@@ -5,7 +5,7 @@
  * bringing a window into view.
  */
 
-import { useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useSyncExternalStore } from "react";
 import { ControllerContext } from "./dock/TitleBar";
 import { WindowPlaceContext, type Tool, type ToolGroup } from "./tools";
 import { ToolButton } from "./ToolButton";
@@ -58,19 +58,55 @@ export function WindowToolbar({ label, groups }: { label: string; groups: ToolGr
   );
 }
 
+/**
+ * A phone's stack, for the windows in it: what the desktop's controller does for a docked window. The stack has no
+ * controller, so a window reaches the others through this instead.
+ */
+export interface PhoneWindows {
+  /** Whether this workspace's stack can hold the window at all. */
+  has: (windowId: string) => boolean;
+  isOpen: (windowId: string) => boolean;
+  /** Reopen and unfold a window and bring it into view. */
+  show: (windowId: string) => void;
+  close: (windowId: string) => void;
+  /** Open a window where it stands, unless the user closed it. */
+  autoOpen: (windowId: string) => void;
+  onReset: (listener: () => void) => () => void;
+}
+/** Null outside a phone's stack. */
+export const PhoneWindowsContext = createContext<PhoneWindows | null>(null);
+
 const noSubscribe = () => () => {};
 const noVersion = () => 0;
+
+export interface WindowToggle {
+  /** Whether this workspace holds the window: My Workspace holds only what was added to it, and a tool for another window has nothing to open there. */
+  available: boolean;
+  open: boolean;
+  toggle: () => void;
+  autoOpen: () => void;
+}
 
 /**
  * A toolbar toggle that opens a closed window or closes an open one, for the
  * window it belongs to. A window the workspace floats opens
- * over the workspace rather than in the grid.
+ * over the workspace rather than in the grid; on a phone it opens in the stack. Null outside the shell.
  */
-export function useWindowToggle(windowId: string, floating = false): { open: boolean; toggle: () => void; autoOpen: () => void } | null {
+export function useWindowToggle(windowId: string, floating = false): WindowToggle | null {
   const controller = useContext(ControllerContext);
+  const phone = useContext(PhoneWindowsContext);
   useSyncExternalStore(controller?.subscribe ?? noSubscribe, controller?.getVersion ?? noVersion);
+  if (phone) {
+    return {
+      available: phone.has(windowId),
+      open: phone.isOpen(windowId),
+      toggle: () => { if (phone.isOpen(windowId)) phone.close(windowId); else phone.show(windowId); },
+      autoOpen: () => phone.autoOpen(windowId),
+    };
+  }
   if (!controller) return null;
   return {
+    available: controller.windows.includes(windowId),
     open: !!controller.hostOf(windowId),
     toggle: () => {
       if (floating) { controller.openFloating(windowId); return; }
@@ -86,15 +122,19 @@ export function useWindowToggle(windowId: string, floating = false): { open: boo
 /** Forget what this window had chosen when the workspace is reset. */
 export function useWorkspaceReset(forget: () => void): void {
   const controller = useContext(ControllerContext);
+  const phone = useContext(PhoneWindowsContext);
+  const onPhoneReset = phone?.onReset;
   const latest = useRef(forget);
   latest.current = forget;
   // My Workspace's copies share their workspace's selection, and its reset only empties it,
   // so they forget nothing: the source workspace keeps its chosen record.
   useEffect(() => (controller && controller.id !== "my" ? controller.onReset(() => latest.current()) : undefined), [controller]);
+  useEffect(() => onPhoneReset?.(() => latest.current()), [onPhoneReset]);
 }
 
-/** Open (or unfold) a window of this workspace; does nothing outside the shell. */
+/** Open (or unfold) a window of this workspace, and on a phone bring it into view; does nothing outside the shell. */
 export function useEnsureOpen(): (windowId: string) => void {
   const controller = useContext(ControllerContext);
-  return useCallback((windowId: string) => { controller?.ensureOpen(windowId); }, [controller]);
+  const phone = useContext(PhoneWindowsContext);
+  return useCallback((windowId: string) => { if (phone) phone.show(windowId); else controller?.ensureOpen(windowId); }, [controller, phone]);
 }

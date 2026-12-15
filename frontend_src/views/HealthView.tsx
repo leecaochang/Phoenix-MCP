@@ -1672,11 +1672,14 @@ export function HealthFindingsWindow() {
           { id: "csv", label: t("health.exportCsv"), help: t("help.healthExportCsv"), onSelect: () => exportShown() },
           { id: "report", label: t("health.exportReport"), help: t("help.healthExportReport"), onSelect: () => downloadReport(shown) },
         ] },
+      // A window this workspace does not hold (My Workspace holds only what was added) gets no tool here.
       // Ignored Findings needs one ignored, or its window open.
-      ...(h.report?.findings.some((f) => f.ignored) || ignoredWindow?.open ? [{ id: "ignored", label: t("health.ignoredTitle"), icon: "ignore" as IconName,
+      ...(ignoredWindow?.available !== false && (h.report?.findings.some((f) => f.ignored) || ignoredWindow?.open) ? [{ id: "ignored", label: t("health.ignoredTitle"), icon: "ignore" as IconName,
         help: "help.healthIgnoredOpen", pressed: !!ignoredWindow?.open, onSelect: () => ignoredWindow?.toggle() }] : []),
-      { id: "scope", label: t("health.scopeTitle"), icon: "checkupScope", help: "help.healthScopeOpen", pressed: !!scopeWindow?.open, onSelect: () => scopeWindow?.toggle() },
-      { id: "settings", label: t("health.healthSettings"), icon: "settings", help: "help.healthSettingsOpen", pressed: !!settingsWindow?.open, onSelect: () => settingsWindow?.toggle() },
+      ...(scopeWindow?.available !== false ? [{ id: "scope", label: t("health.scopeTitle"), icon: "checkupScope" as IconName, help: "help.healthScopeOpen",
+        pressed: !!scopeWindow?.open, onSelect: () => scopeWindow?.toggle() }] : []),
+      ...(settingsWindow?.available !== false ? [{ id: "settings", label: t("health.healthSettings"), icon: "settings" as IconName, help: "help.healthSettingsOpen",
+        pressed: !!settingsWindow?.open, onSelect: () => settingsWindow?.toggle() }] : []),
     ],
   }, ...accessTools(h)] : [];
   const onToolbar = useToolbarTools(groups);

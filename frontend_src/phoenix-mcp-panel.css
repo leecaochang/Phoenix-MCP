@@ -3771,7 +3771,7 @@ section.phx-guide:focus-visible,
 /* The column is as wide as the buttons: what excludes a row is cut to them, and its title says it whole. */
 .phx-scope-cell { display: inline-grid; grid-template-columns: max-content; gap: 3px; vertical-align: middle; }
 .phx-scope-cell > .tree-effective { width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.phx-scope-selector .perm-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; }
+.phx-scope-selector .perm-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 8px; }
 .phx-scope-selector .perm-btn[aria-pressed="true"] { font-weight: 600; }
 .phx-scope-selector .perm-btn:disabled { cursor: not-allowed; }
 .phx-scope-selector .perm-btn:disabled[aria-pressed="false"] { opacity: 0.5; }
