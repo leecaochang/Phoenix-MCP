@@ -2,7 +2,8 @@
 
 Built on Home Assistant's real device and entity registries. A disabled entity still counts as an
 entity; a disabled device, a service, a hub, a parent of child devices, a device whose integration is
-not running, and a device younger than a day are never reported. A child device is checked like any
+not running, a device younger than a day, and the only device of a config entry with no entity at all
+(it stands for the entry's services) are never reported. A child device is checked like any
 other. When its one integration can remove a device and the guardrails would not refuse a device
 with no entity, the fix asks it to through remove_device, and the Health grant may make exactly that call;
 otherwise the step is Home Assistant's.
@@ -58,6 +59,8 @@ async def _empty(hass, ctx) -> list[str]:
 def garden(hass):
     entry = MockConfigEntry(domain="garden", title="Garden hub", state=ConfigEntryState.LOADED)
     entry.add_to_hass(hass)
+    # A working entity, so that the entry is not one that only provides services.
+    er.async_get(hass).async_get_or_create("sensor", "garden", "hub_status", config_entry=entry)
     return entry
 
 
@@ -104,6 +107,7 @@ async def test_a_hub_and_a_parent_are_skipped_and_an_empty_child_is_reported(has
 async def test_a_device_whose_integration_is_not_running_is_skipped(hass, state):
     entry = MockConfigEntry(domain="garden", title="Garden hub", state=state)
     entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create("sensor", "garden", "hub_status", config_entry=entry)
     _device(hass, entry, "Old valve")
     assert await _empty(hass, _ctx(hass)) == []
 
@@ -152,6 +156,35 @@ async def test_the_removal_fix_is_offered_only_where_the_rules_let_it_run(hass, 
 async def test_a_bluetooth_adapter_has_no_entity_by_design(hass):
     entry = MockConfigEntry(domain="bluetooth", title="Proxy", state=ConfigEntryState.LOADED)
     entry.add_to_hass(hass)
+    er.async_get(hass).async_get_or_create("sensor", "bluetooth", "proxy_status", config_entry=entry)
     dr.async_get(hass).async_get_or_create(config_entry_id=entry.entry_id, identifiers={("bluetooth", "AA:BB")},
                                            name="Bluetooth Proxy")
     assert await _empty(hass, _ctx(hass)) == []
+
+
+@pytest.fixture
+def file_tools(hass):
+    """An entry that provides services only, and registers one device to stand for them."""
+    entry = MockConfigEntry(domain="file_tools", title="File tools", state=ConfigEntryState.LOADED)
+    entry.add_to_hass(hass)
+    _device(hass, entry, "File tools")
+    return entry
+
+
+async def test_the_only_device_of_an_entry_with_no_entity_stands_for_its_services(hass, garden, file_tools):
+    """Another entry's left-over device is still reported beside it."""
+    _device(hass, garden, "Old valve")
+    assert await _empty(hass, _ctx(hass)) == ["Old valve"]
+
+
+@pytest.mark.parametrize("disabled_by", [None, er.RegistryEntryDisabler.USER], ids=["enabled", "disabled"])
+async def test_the_only_device_of_an_entry_with_an_entity_is_reported(hass, file_tools, disabled_by):
+    """The entry's one entity belongs to no device; a disabled one counts too."""
+    er.async_get(hass).async_get_or_create("sensor", "file_tools", "status", config_entry=file_tools,
+                                           disabled_by=disabled_by)
+    assert await _empty(hass, _ctx(hass)) == ["File tools"]
+
+
+async def test_one_of_several_devices_without_entities_is_reported(hass, file_tools):
+    _device(hass, file_tools, "Old tools")
+    assert await _empty(hass, _ctx(hass)) == ["File tools", "Old tools"]

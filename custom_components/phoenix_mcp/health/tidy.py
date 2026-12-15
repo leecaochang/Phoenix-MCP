@@ -11,13 +11,16 @@ A device with no entity at all, disabled ones included, does nothing in Home Ass
 usually left over from removing or re-pairing a device. It is reported only where that is the
 likely reading: an enabled device that is not a service, a hub or a parent, is not part of a
 composite device, whose config entries are all loaded, whose integration does not register devices
-without entities by design (Bluetooth adapters), and that has existed for a day. When its one
-integration supports removing a device, the fix asks it to through remove_device; otherwise the step
-is Home Assistant's own.
+without entities by design (Bluetooth adapters), and that has existed for a day. The only device of
+a config entry that has no entity at all stands for the services that entry provides, and is skipped;
+a device left over beside other devices or entities is reported. When its one integration supports
+removing a device, the fix asks it to through remove_device; otherwise the step is Home Assistant's
+own.
 """
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from datetime import timedelta
 import re
@@ -143,6 +146,7 @@ async def _empty_devices(ctx: ScanContext) -> list[Finding]:
     # A hub or bridge connects other devices, and a parent holds child devices; both may have no entity.
     linked = {device_entry_value(device, "via_device_id") for device in devices} | {
         device_entry_value(device, "parent_device_id") for device in devices}
+    entry_devices = Counter(entry_id for device in devices for entry_id in device_config_entry_ids(device))
     findings: list[Finding] = []
     for device in devices:
         if device.disabled_by is not None or device.id in linked:
@@ -165,6 +169,10 @@ async def _empty_devices(ctx: ScanContext) -> list[Finding]:
         if len(entries) != len(entry_ids) or not entries or any(entry.state is not ConfigEntryState.LOADED for entry in entries):
             continue
         if any(entry.domain in _ENTITYLESS_DOMAINS for entry in entries):
+            continue
+        # Only services come from such an entry, and the device stands for them.
+        if all(entry_devices[entry.entry_id] == 1
+               and not ctx.entities.entities.get_entries_for_config_entry_id(entry.entry_id) for entry in entries):
             continue
         if ctx.now - device.created_at < _EMPTY_DEVICE_AGE:
             continue

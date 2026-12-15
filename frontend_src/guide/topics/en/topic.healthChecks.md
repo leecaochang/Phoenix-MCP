@@ -149,7 +149,9 @@ Each tidy-up names the one change that fixes it.
 
 If a device has no area, Home Assistant leaves it out of area commands, cards, and voice requests. The agent moves it into an area its name suggests, or asks you which area to use.
 
-If a device has no entities, not even disabled ones, it does nothing in Home Assistant. It's usually left over from removing or re-pairing a device. Phoenix skips hubs, devices with child devices, and devices whose integration isn't running. If the device's integration can remove devices, select **{{label:health.removeOne}}** and approve the request.
+If a device has no entities, not even disabled ones, it does nothing in Home Assistant. It's usually left over from removing or re-pairing a device. If the device's integration can remove devices, select **{{label:health.removeOne}}** and approve the request.
+
+Phoenix skips hubs, devices with child devices, and devices whose integration isn't running. It also skips a device that is the only one in its integration entry when that entry has no entities. Some integrations only provide actions.
 
 If a guardrail other than {{label:rules.modeAllow}} applies to the device, remove the device in Home Assistant instead. A device with no entities can't wait for your approval, so the guardrail refuses the removal.
 
