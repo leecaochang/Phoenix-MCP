@@ -48,7 +48,7 @@ def _notify_gone(hass: HomeAssistant, name: Any) -> bool:
 # The YAML keys holding the entities each helper reads, by (domain, platform), from each platform's
 # documented schema. ``*`` steps into every value of a mapping, ``[]`` into every item of a list.
 _GROUP_DOMAINS = ("binary_sensor", "cover", "event", "fan", "light", "lock", "media_player", "sensor", "switch", "valve")
-_HELPER_SOURCES: dict[tuple[str, str], tuple[str, ...]] = {
+HELPER_SOURCES: dict[tuple[str, str], tuple[str, ...]] = {
     ("sensor", "min_max"): ("entity_ids",),
     ("sensor", "derivative"): ("source",),
     ("sensor", "integration"): ("source",),
@@ -63,31 +63,38 @@ _HELPER_SOURCES: dict[tuple[str, str], tuple[str, ...]] = {
     **{(domain, "group"): ("entities",) for domain in _GROUP_DOMAINS},
 }
 # Helper domains set up under their own key rather than as a platform.
-_HELPER_DOMAINS: dict[str, tuple[str, ...]] = {
+HELPER_DOMAINS: dict[str, tuple[str, ...]] = {
     "utility_meter": ("source",), "compensation": ("source",), "generic_hygrostat": ("humidifier", "target_sensor"),
 }
-_HELPER_ENTITY_DOMAIN = {"utility_meter": "sensor", "compensation": "sensor", "generic_hygrostat": "humidifier"}
+HELPER_ENTITY_DOMAIN = {"utility_meter": "sensor", "compensation": "sensor", "generic_hygrostat": "humidifier"}
 
 
-def _join(path: str, step: object) -> str:
-    return f"{path}.{step}" if path else str(step)
+def source_spots(node: Any, source: str) -> list[tuple[tuple[str | int, ...], str]]:
+    """(steps, value) for each string a helper holds at one of its HELPER_SOURCES keys, as written."""
+    return _spots(node, source.split("."))
 
 
-def _values_at(node: Any, steps: list[str], path: str = "") -> list[tuple[str, str]]:
-    """(path, value) for each string down a source key path."""
-    if not steps:
-        values = node if isinstance(node, list) else [node]
-        return [(f"{path}[{index}]" if isinstance(node, list) else path, value)
-                for index, value in enumerate(values) if isinstance(value, str) and value]
-    step, rest = steps[0], steps[1:]
-    if step == "*":
-        return [found for key, value in (node.items() if isinstance(node, dict) else [])
-                for found in _values_at(value, rest, _join(path, key))]
-    if step.endswith("[]"):
-        items = node.get(step[:-2]) if isinstance(node, dict) else None
+def _spots(node: Any, keys: list[str], at: tuple[str | int, ...] = ()) -> list[tuple[tuple[str | int, ...], str]]:
+    if not keys:
+        values: list[tuple[tuple[str | int, ...], Any]] = (
+            [((*at, index), value) for index, value in enumerate(node)] if isinstance(node, list) else [(at, node)])
+        return [(steps, value) for steps, value in values if isinstance(value, str) and value]
+    key, rest = keys[0], keys[1:]
+    if key == "*":
+        return [found for name, value in (node.items() if isinstance(node, dict) else [])
+                for found in _spots(value, rest, (*at, name))]
+    if key.endswith("[]"):
+        items = node.get(key[:-2]) if isinstance(node, dict) else None
         return [found for index, item in enumerate(items if isinstance(items, list) else [])
-                for found in _values_at(item, rest, f"{_join(path, step[:-2])}[{index}]")]
-    return _values_at(node.get(step) if isinstance(node, dict) else None, rest, _join(path, step))
+                for found in _spots(item, rest, (*at, key[:-2], index))]
+    return _spots(node.get(key) if isinstance(node, dict) else None, rest, (*at, key))
+
+
+def _spot_text(steps: tuple[str | int, ...]) -> str:
+    text = ""
+    for step in steps:
+        text += f"[{step}]" if isinstance(step, int) else f".{step}" if text else str(step)
+    return text
 
 
 def _read_helpers(hass: HomeAssistant) -> tuple[list[tuple[str, str, int | str, dict[str, Any]]], bool]:
@@ -95,13 +102,13 @@ def _read_helpers(hass: HomeAssistant) -> tuple[list[tuple[str, str, int | str, 
     could not be read."""
     found: list[tuple[str, str, int | str, dict[str, Any]]] = []
     unread = False
-    for domain in sorted({domain for domain, _platform in _HELPER_SOURCES}):
+    for domain in sorted({domain for domain, _platform in HELPER_SOURCES}):
         entries, gaps = _domain_entries(hass, domain)
         unread = unread or bool(gaps)
         for index, entry in enumerate(entries if isinstance(entries, list) else []):
-            if isinstance(entry, dict) and (domain, entry.get("platform")) in _HELPER_SOURCES:
+            if isinstance(entry, dict) and (domain, entry.get("platform")) in HELPER_SOURCES:
                 found.append((domain, str(entry["platform"]), index, entry))
-    for domain in _HELPER_DOMAINS:
+    for domain in HELPER_DOMAINS:
         entries, gaps = _domain_entries(hass, domain)
         unread = unread or bool(gaps)
         items = entries.items() if isinstance(entries, dict) else enumerate(entries if isinstance(entries, list) else [])
@@ -111,7 +118,7 @@ def _read_helpers(hass: HomeAssistant) -> tuple[list[tuple[str, str, int | str, 
 
 def _helper_entity(ctx: ScanContext, domain: str, platform: str, key: int | str, entry: dict[str, Any]) -> str | None:
     """The entity a YAML helper made, by its unique id, else by the name Core derives its entity id from."""
-    entity_domain = _HELPER_ENTITY_DOMAIN.get(domain, domain)
+    entity_domain = HELPER_ENTITY_DOMAIN.get(domain, domain)
     unique_id = entry.get("unique_id")
     if isinstance(unique_id, str) and unique_id:
         if (entity_id := ctx.entities.async_get_entity_id(entity_domain, platform, unique_id)) is not None:
@@ -131,7 +138,7 @@ async def helper_findings(ctx: ScanContext) -> list[Finding]:
         ctx.could_not_check(SECTION)
     findings: list[Finding] = []
     for domain, platform, key, entry in helpers:
-        loaded = platform in components if domain in _HELPER_DOMAINS else f"{platform}.{domain}" in components
+        loaded = platform in components if domain in HELPER_DOMAINS else f"{platform}.{domain}" in components
         if not loaded:
             continue
         entity_id = _helper_entity(ctx, domain, platform, key, entry)
@@ -139,9 +146,9 @@ async def helper_findings(ctx: ScanContext) -> list[Finding]:
             ctx.skip_excluded(entity_id)
             continue
         ctx.cover(SECTION).checked += 1
-        paths = _HELPER_SOURCES.get((domain, platform)) or _HELPER_DOMAINS[domain]
-        missing = [{"field": field, "value": value} for path in paths
-                   for field, value in _values_at(entry, path.split("."))
+        paths = HELPER_SOURCES.get((domain, platform)) or HELPER_DOMAINS[domain]
+        missing = [{"field": _spot_text(steps), "value": value} for path in paths
+                   for steps, value in source_spots(entry, path)
                    if _gone(ctx, value.lower())]
         if not missing:
             continue

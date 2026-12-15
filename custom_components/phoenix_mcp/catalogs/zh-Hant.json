@@ -935,7 +935,11 @@
       "health_repair.alert_entity_replace.body": "這將讓警報監看您選擇的實體，以代替已不存在的實體。Home Assistant 會在重新啟動後套用此變更。",
       "health_repair.helper_source_replace.body": "這將讓輔助項目讀取您選擇的實體，以代替已不存在的實體，然後重新載入它的整合。",
       "health_repair.alert_entity_replace.title": "讓 {file} 中的警報 {alert} 監看 {entity_id}",
-      "health_repair.helper_source_replace.title": "讓 {file} 中的輔助項目 {helper} 讀取 {entity_id}"
+      "health_repair.helper_source_replace.title": "讓 {file} 中的輔助項目 {helper} 讀取 {entity_id}",
+      "health_repair.helper_source_replace_restart.body": "這將讓輔助項目讀取您選擇的實體，以代替已不存在的實體。Home Assistant 會在重新啟動後套用此變更。",
+      "health_repair.helper_source_replace_restart.title": "讓 {file} 中的輔助項目 {helper} 讀取 {entity_id}",
+      "health_repair.integration_remove.body": "這將從 custom_components 中刪除該整合的資料夾，Phoenix 不會保留副本。此變更無法從「變更」還原。請確認您可以重新安裝該整合，或已有備份。",
+      "health_repair.integration_remove.title": "刪除未使用的自訂整合 {name}（{folder}）"
     },
     "approvals": {
       "approve": "核准",
@@ -1689,7 +1693,9 @@
       "health_repair.alert_prune": "從 {file} 中的警報 {alert} 移除缺少的通知對象（通知對象：{count}）",
       "health_repair.helper_source_prune": "從 {file} 中的輔助項目 {helper} 移除缺少的來源（來源：{count}）",
       "health_repair.alert_entity_replace": "讓 {file} 中的警報 {alert} 監看 {entity_id}",
-      "health_repair.helper_source_replace": "讓 {file} 中的輔助項目 {helper} 讀取 {entity_id}"
+      "health_repair.helper_source_replace": "讓 {file} 中的輔助項目 {helper} 讀取 {entity_id}",
+      "health_repair.helper_source_replace_restart": "讓 {file} 中的輔助項目 {helper} 讀取 {entity_id}",
+      "health_repair.integration_remove": "刪除未使用的自訂整合 {name}（{folder}）"
     },
     "inject": {
       "openFailed": "無法開啟護欄視窗。請重新載入頁面後再試一次。",
@@ -3443,6 +3449,7 @@
       "healthRemoveMissingNotifyMembers": "將一項核准加入佇列，從此群組移除通知動作已不存在的成員。",
       "healthRemoveArea": "將一項核准加入佇列，刪除這個空分區。",
       "healthRemoveBlueprint": "將一項核准加入佇列，刪除這個未使用的藍圖。",
+      "healthRemoveIntegration": "將一項核准加入佇列，刪除這個整合的資料夾。",
       "healthRemoveFloor": "將一項核准加入佇列，刪除這個空樓層。",
       "healthRemoveLabel": "將一項核准加入佇列，刪除這個未使用的分類。",
       "healthRemoveMissingNotifiers": "將一項核准加入佇列，從這個警報移除通知動作已不存在的通知對象。",
@@ -4747,6 +4754,7 @@
       "removeEntries": "移除項目",
       "removeEntriesExplain": "核心設定會立即重新載入。此修復只會在您核准後執行。",
       "removeBlueprintExplain": "沒有任何自動化或腳本使用它，且 Phoenix 會保留一份可還原的副本。此修復只會在您核准後執行。",
+      "removeIntegrationExplain": "Phoenix 會刪除該整合的資料夾，且不保留副本。此修復只會在您核准後執行。",
       "removeEmptyExplain": "其中沒有任何內容，沒有任何項目帶有或參照它，且 Phoenix 會在刪除前再次檢查。此修復只會在您核准後執行。",
       "removeMissingNotifiers": "移除缺少的通知對象",
       "removeMissingNotifiersExplain": "Home Assistant 會在重新啟動後套用此變更。此修復只會在您核准後執行。",
@@ -4757,6 +4765,7 @@
       "replacement": "替代項目",
       "chooseAlertEntityExplain": "選擇這個警報監看的實體，以代替缺少的實體。Home Assistant 會在重新啟動後套用此變更。此修復只會在您核准後執行。",
       "chooseHelperSourceExplain": "選擇這個輔助項目讀取的實體，以代替缺少的實體。輔助項目會立即重新載入。此修復只會在您核准後執行。",
+      "chooseHelperSourceRestartExplain": "選擇這個輔助項目讀取的實體，以代替缺少的實體。Home Assistant 會在重新啟動後套用此變更。此修復只會在您核准後執行。",
       "chooseNoCandidates": "沒有同類型的實體可以替代它，請手動修改 YAML。",
       "evidenceFile": "檔案",
       "colKind": "種類",

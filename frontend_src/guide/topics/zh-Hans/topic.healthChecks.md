@@ -109,9 +109,15 @@ Phoenix 也会检查您在 YAML 中设置的仪表盘。智能体无法更改这
 
 如果警报的所有通知动作都已不存在，Phoenix 不会提供 **{{label:health.removeMissingNotifiers}}**。请在 YAML 中编辑该警报，指定新的通知动作。
 
-如果在 YAML 中设置的最小/最大值或群组辅助元素仍列出已删除的实体，请使用 **{{label:health.removeMissingSources}}**。如果辅助元素读取的所有实体都已不存在，Phoenix 不会提供此修复。请在 YAML 中编辑该辅助元素，指定新的实体。
+如果在 YAML 中设置的最小/最大值或群组辅助元素仍列出已删除的实体，请使用 **{{label:health.removeMissingSources}}**。如果辅助元素读取的所有实体都已不存在，请改为选择替代项。
 
-如果警报监视的实体已不存在，请选择 **{{label:health.chooseReplacement}}**。导数等辅助元素失去它唯一读取的实体时也一样。从列表中选择一个实体。列表显示同类型的实体，名称最接近的排在前面。然后选择 **{{label:health.replace}}** 并批准更改。智能体不能做这个选择。
+如果警报监视的实体已不存在，请选择 **{{label:health.chooseReplacement}}**。在 YAML 中设置的辅助元素（例如导数或公用事业仪表）读取的实体已不存在时也一样。
+
+从列表中选择一个实体。列表显示同类型的实体，名称最接近的排在前面。然后选择 **{{label:health.replace}}** 并批准更改。智能体不能做这个选择。
+
+Home Assistant 无法重新加载某些辅助元素，例如公用事业仪表。它会在重启后应用更改，{{label:agentchat.title}}会提供重启。
+
+一次替换只处理一个缺失的实体。如果该辅助元素还读取另一个已不存在的实体，请重新运行检查，再选择它的替代项。
 
 **{{label:health.removeMissingMembers}}** 还能修复写在 YAML 中的群组。您批准后，Phoenix 会从该群组中移除不存在的实体，并重新加载群组。Pro 还能修复 `configuration.yaml` 所包含文件中的自动化、脚本或场景里失效的引用。
 
@@ -186,7 +192,11 @@ Phoenix 还会报告这些未使用的项目：
 
 Home Assistant 自带的示例蓝图如果没有被使用，也会被报告，发现会注明它是示例。
 
-要移除未使用的蓝图、区域、楼层或标签，请选择 **{{label:health.removeOne}}** 并批准请求。Phoenix 在删除前会再次确认没有任何东西使用它，并为蓝图保留一份可恢复的副本。自定义集成请在 Home Assistant 或 Marketplace 中移除。
+要移除未使用的蓝图、区域、楼层或标签，请选择 **{{label:health.removeOne}}** 并批准请求。Phoenix 在删除前会再次确认没有任何东西使用它，并为蓝图保留一份可恢复的副本。
+
+如果未使用的自定义集成是由 Marketplace 或 HACS 安装的，请在那里卸载它。如果是您手动安装的，请从 `custom_components` 中删除它的文件夹。
+
+Phoenix MCP Pro 可以替您删除该文件夹：选择 **{{label:health.removeOne}}** 并批准请求。Phoenix 不会保留该文件夹的副本，因此请确认您可以重新安装该集成，或已有备份。
 
 如果默认主题或默认深色主题已不存在，Home Assistant 会改用自带的主题。您批准后，**{{label:health.useDefaultTheme}}** 会把 Home Assistant 的主题设为默认主题，或清除深色主题设置。
 

@@ -52,6 +52,7 @@ The toolbar shows the actions that apply to this finding. For a row of several f
 - After you fix something yourself, select **{{label:health.checkAgain}}** to scan this finding's category again. If Health access is off, Phoenix asks you to start it first.
 - After you queue a fix, **{{label:health.reviewApproval}}** opens its request in {{label:shell.tabApprovals}}.
 - After you approve, **{{label:health.removeOne}}** deletes an unused helper or script, a device with no entities, or a leftover entity its integration no longer provides. Phoenix can't bring back a removed device or leftover entity.
+- In Phoenix MCP Pro, **{{label:health.removeOne}}** also deletes an unused custom integration that you installed by hand. Phoenix can't bring it back.
 - **{{label:health.removeAllName}}** deletes a group of leftover entities, with one approval per 500.
 - For devices with no area, **{{label:health.setSuggestedAreasName}}** moves each device into the area its name suggests, with one approval per 100 devices. If a name suggests no area or several, set that device's area yourself, or ask the agent.
 - **{{label:health.ignore}}** hides the finding from every administrator for as long as you choose. **{{label:health.ignoreUntilChanged}}** brings it back if the problem changes, and **{{label:health.ignoreAlways}}** keeps it hidden until you show it again in [{{label:health.ignoredTitle}}](guide:window.healthIgnored).

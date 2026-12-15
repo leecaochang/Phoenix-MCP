@@ -1581,7 +1581,9 @@
       "health_repair.alert_prune": "Fehlende Empfänger aus Alarm {alert} in {file} entfernen (Empfänger: {count})",
       "health_repair.helper_source_prune": "Fehlende Quellen aus Helfer {helper} in {file} entfernen (Quellen: {count})",
       "health_repair.alert_entity_replace": "Alarm {alert} in {file} {entity_id} überwachen lassen",
-      "health_repair.helper_source_replace": "Helfer {helper} in {file} {entity_id} lesen lassen"
+      "health_repair.helper_source_replace": "Helfer {helper} in {file} {entity_id} lesen lassen",
+      "health_repair.helper_source_replace_restart": "Helfer {helper} in {file} {entity_id} lesen lassen",
+      "health_repair.integration_remove": "Ungenutzte benutzerdefinierte Integration {name} löschen ({folder})"
     },
     "adminError": {
       "authRequired": "Authentifizierung erforderlich.",
@@ -2301,7 +2303,11 @@
       "health_repair.alert_entity_replace.body": "Dadurch überwacht der Alarm die gewählte Entität statt der, die es nicht mehr gibt. Home Assistant übernimmt die Änderung beim nächsten Neustart.",
       "health_repair.helper_source_replace.body": "Dadurch liest der Helfer die gewählte Entität statt der, die es nicht mehr gibt, und danach wird seine Integration neu geladen.",
       "health_repair.alert_entity_replace.title": "Alarm {alert} in {file} {entity_id} überwachen lassen",
-      "health_repair.helper_source_replace.title": "Helfer {helper} in {file} {entity_id} lesen lassen"
+      "health_repair.helper_source_replace.title": "Helfer {helper} in {file} {entity_id} lesen lassen",
+      "health_repair.helper_source_replace_restart.body": "Dadurch liest der Helfer die gewählte Entität statt der, die es nicht mehr gibt. Home Assistant übernimmt die Änderung beim nächsten Neustart.",
+      "health_repair.helper_source_replace_restart.title": "Helfer {helper} in {file} {entity_id} lesen lassen",
+      "health_repair.integration_remove.body": "Dadurch wird der Ordner der Integration aus custom_components gelöscht, und Phoenix behält keine Kopie. Diese Änderung lässt sich nicht aus Änderungen wiederherstellen. Stelle sicher, dass du die Integration wieder installieren kannst oder ein Backup hast.",
+      "health_repair.integration_remove.title": "Ungenutzte benutzerdefinierte Integration {name} löschen ({folder})"
     },
     "common": {
       "after": "Nachher",
@@ -3437,6 +3443,7 @@
       "healthRemoveMissingNotifyMembers": "Eine Genehmigung einreihen, die die Mitglieder, deren Benachrichtigungsaktion es nicht mehr gibt, aus dieser Gruppe entfernt.",
       "healthRemoveArea": "Eine Genehmigung einreihen, die diesen leeren Bereich löscht.",
       "healthRemoveBlueprint": "Eine Genehmigung einreihen, die diesen ungenutzten Blueprint löscht.",
+      "healthRemoveIntegration": "Eine Genehmigung einreihen, die den Ordner dieser Integration löscht.",
       "healthRemoveFloor": "Eine Genehmigung einreihen, die diese leere Etage löscht.",
       "healthRemoveLabel": "Eine Genehmigung einreihen, die dieses ungenutzte Label löscht.",
       "healthRemoveMissingNotifiers": "Eine Genehmigung einreihen, die aus diesem Alarm die Empfänger entfernt, deren Benachrichtigungsaktion es nicht mehr gibt.",
@@ -4741,6 +4748,7 @@
       "removeEntries": "Einträge entfernen",
       "removeEntriesExplain": "Die Kernkonfiguration wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "removeBlueprintExplain": "Keine Automation und kein Skript verwendet ihn, und Phoenix behält eine Kopie, die du wiederherstellen kannst. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "removeIntegrationExplain": "Phoenix löscht den Ordner der Integration und behält keine Kopie. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "removeEmptyExplain": "Nichts ist darin, trägt es oder verweist darauf, und Phoenix prüft das vor dem Löschen noch einmal. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "removeMissingNotifiers": "Fehlende Empfänger entfernen",
       "removeMissingNotifiersExplain": "Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
@@ -4751,6 +4759,7 @@
       "replacement": "Ersatz",
       "chooseAlertEntityExplain": "Wähle die Entität, die dieser Alarm statt der fehlenden überwachen soll. Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "chooseHelperSourceExplain": "Wähle die Entität, die dieser Helfer statt der fehlenden lesen soll. Der Helfer wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "chooseHelperSourceRestartExplain": "Wähle die Entität, die dieser Helfer statt der fehlenden lesen soll. Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "chooseNoCandidates": "Es gibt keine Entität desselben Typs als Ersatz, ändere das YAML also von Hand.",
       "evidenceFile": "Datei",
       "colKind": "Art",

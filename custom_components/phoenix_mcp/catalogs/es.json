@@ -1197,7 +1197,9 @@
       "health_repair.alert_prune": "Quitar destinatarios que faltan de la alerta {alert} en {file} (destinatarios: {count})",
       "health_repair.helper_source_prune": "Quitar fuentes que faltan del ayudante {helper} en {file} (fuentes: {count})",
       "health_repair.alert_entity_replace": "Hacer que la alerta {alert} vigile {entity_id} en {file}",
-      "health_repair.helper_source_replace": "Hacer que el ayudante {helper} lea {entity_id} en {file}"
+      "health_repair.helper_source_replace": "Hacer que el ayudante {helper} lea {entity_id} en {file}",
+      "health_repair.helper_source_replace_restart": "Hacer que el ayudante {helper} lea {entity_id} en {file}",
+      "health_repair.integration_remove": "Eliminar la integración personalizada sin usar {name} ({folder})"
     },
     "adminError": {
       "authRequired": "Se requiere autenticación.",
@@ -2531,7 +2533,11 @@
       "health_repair.alert_entity_replace.body": "Esto hará que la alerta vigile la entidad que elegiste en lugar de la que ya no existe. Home Assistant aplica el cambio cuando se reinicia.",
       "health_repair.helper_source_replace.body": "Esto hará que el ayudante lea la entidad que elegiste en lugar de la que ya no existe y después recargará su integración.",
       "health_repair.alert_entity_replace.title": "Hacer que la alerta {alert} vigile {entity_id} en {file}",
-      "health_repair.helper_source_replace.title": "Hacer que el ayudante {helper} lea {entity_id} en {file}"
+      "health_repair.helper_source_replace.title": "Hacer que el ayudante {helper} lea {entity_id} en {file}",
+      "health_repair.helper_source_replace_restart.body": "Esto hará que el ayudante lea la entidad que elegiste en lugar de la que ya no existe. Home Assistant aplica el cambio cuando se reinicia.",
+      "health_repair.helper_source_replace_restart.title": "Hacer que el ayudante {helper} lea {entity_id} en {file}",
+      "health_repair.integration_remove.body": "Esto eliminará la carpeta de la integración de custom_components, y Phoenix no guarda ninguna copia. Este cambio no se puede restaurar desde Cambios. Asegúrate de que puedes volver a instalar la integración o de que tienes una copia de seguridad.",
+      "health_repair.integration_remove.title": "Eliminar la integración personalizada sin usar {name} ({folder})"
     },
     "common": {
       "after": "Después",
@@ -3437,6 +3443,7 @@
       "healthRemoveMissingNotifyMembers": "Pon en cola una aprobación que quita de este grupo los miembros cuya acción de notificación ya no existe.",
       "healthRemoveArea": "Pon en cola una aprobación que elimina esta área vacía.",
       "healthRemoveBlueprint": "Pon en cola una aprobación que elimina este plano sin usar.",
+      "healthRemoveIntegration": "Pon en cola una aprobación que elimina la carpeta de esta integración.",
       "healthRemoveFloor": "Pon en cola una aprobación que elimina esta planta vacía.",
       "healthRemoveLabel": "Pon en cola una aprobación que elimina esta etiqueta sin usar.",
       "healthRemoveMissingNotifiers": "Pon en cola una aprobación que quita de esta alerta los destinatarios cuya acción de notificación ya no existe.",
@@ -4741,6 +4748,7 @@
       "removeEntries": "Quitar entradas",
       "removeEntriesExplain": "La configuración principal se recarga de inmediato. Esta corrección solo se ejecuta después de que la apruebes.",
       "removeBlueprintExplain": "Ninguna automatización ni script lo usa, y Phoenix guarda una copia que puedes restaurar. Esta corrección solo se ejecuta después de que la apruebes.",
+      "removeIntegrationExplain": "Phoenix elimina la carpeta de la integración y no guarda ninguna copia. Esta corrección solo se ejecuta después de que la apruebes.",
       "removeEmptyExplain": "Nada lo contiene, lo lleva ni hace referencia a ello, y Phoenix lo vuelve a comprobar antes de eliminarlo. Esta corrección solo se ejecuta después de que la apruebes.",
       "removeMissingNotifiers": "Quitar destinatarios que faltan",
       "removeMissingNotifiersExplain": "Home Assistant aplica esto cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
@@ -4751,6 +4759,7 @@
       "replacement": "Reemplazo",
       "chooseAlertEntityExplain": "Selecciona la entidad que vigila esta alerta en lugar de la que falta. Home Assistant aplica el cambio cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
       "chooseHelperSourceExplain": "Selecciona la entidad que lee este ayudante en lugar de la que falta. El ayudante se recarga enseguida. Esta corrección solo se ejecuta después de que la apruebes.",
+      "chooseHelperSourceRestartExplain": "Selecciona la entidad que lee este ayudante en lugar de la que falta. Home Assistant aplica el cambio cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
       "chooseNoCandidates": "No existe ninguna entidad del mismo tipo para ponerla en su lugar, así que cambia el YAML a mano.",
       "evidenceFile": "Archivo",
       "colKind": "Tipo",

@@ -44,6 +44,7 @@ PRO_SUMMARY_KEYS: frozenset[str] = frozenset({
     "health_repair.customize_prune", "health_repair.notify_group_prune",
     "health_repair.alert_prune", "health_repair.helper_source_prune",
     "health_repair.alert_entity_replace", "health_repair.helper_source_replace",
+    "health_repair.helper_source_replace_restart", "health_repair.integration_remove",
 })
 
 

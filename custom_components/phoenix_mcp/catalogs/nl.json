@@ -857,7 +857,9 @@
       "health_repair.alert_prune": "Ontbrekende ontvangers verwijderen uit alert {alert} in {file} (ontvangers: {count})",
       "health_repair.helper_source_prune": "Ontbrekende bronnen verwijderen uit helper {helper} in {file} (bronnen: {count})",
       "health_repair.alert_entity_replace": "Alert {alert} {entity_id} laten bewaken in {file}",
-      "health_repair.helper_source_replace": "Helper {helper} {entity_id} laten lezen in {file}"
+      "health_repair.helper_source_replace": "Helper {helper} {entity_id} laten lezen in {file}",
+      "health_repair.helper_source_replace_restart": "Helper {helper} {entity_id} laten lezen in {file}",
+      "health_repair.integration_remove": "Ongebruikte aangepaste integratie {name} verwijderen ({folder})"
     },
     "approvals": {
       "approve": "Goedkeuren",
@@ -2727,7 +2729,11 @@
       "health_repair.alert_entity_replace.body": "Hiermee bewaakt de alert de gekozen entiteit in plaats van de entiteit die niet meer bestaat. Home Assistant past de wijziging toe bij de volgende herstart.",
       "health_repair.helper_source_replace.body": "Hiermee leest de helper de gekozen entiteit in plaats van de entiteit die niet meer bestaat, waarna de integratie ervan opnieuw wordt geladen.",
       "health_repair.alert_entity_replace.title": "Alert {alert} {entity_id} laten bewaken in {file}",
-      "health_repair.helper_source_replace.title": "Helper {helper} {entity_id} laten lezen in {file}"
+      "health_repair.helper_source_replace.title": "Helper {helper} {entity_id} laten lezen in {file}",
+      "health_repair.helper_source_replace_restart.body": "Hiermee leest de helper de gekozen entiteit in plaats van de entiteit die niet meer bestaat. Home Assistant past de wijziging toe bij de volgende herstart.",
+      "health_repair.helper_source_replace_restart.title": "Helper {helper} {entity_id} laten lezen in {file}",
+      "health_repair.integration_remove.body": "Hiermee wordt de map van de integratie uit custom_components verwijderd, en Phoenix bewaart geen kopie. Deze wijziging kan niet worden hersteld vanuit Wijzigingen. Zorg dat je de integratie opnieuw kunt installeren of een back-up hebt.",
+      "health_repair.integration_remove.title": "Ongebruikte aangepaste integratie {name} verwijderen ({folder})"
     },
     "routing": {
       "providerOptions": "Laad de modellijst van dit account opnieuw. Er wordt geen opdracht uitgevoerd en niet getest hoe goed een model routeert.",
@@ -3524,6 +3530,7 @@
       "healthRemoveMissingNotifyMembers": "Zet een goedkeuring in de wachtrij die de leden waarvan de notificatieactie er niet meer is uit deze groep verwijdert.",
       "healthRemoveArea": "Zet een goedkeuring in de wachtrij die deze lege ruimte verwijdert.",
       "healthRemoveBlueprint": "Zet een goedkeuring in de wachtrij die deze ongebruikte blueprint verwijdert.",
+      "healthRemoveIntegration": "Zet een goedkeuring in de wachtrij die de map van deze integratie verwijdert.",
       "healthRemoveFloor": "Zet een goedkeuring in de wachtrij die deze lege verdieping verwijdert.",
       "healthRemoveLabel": "Zet een goedkeuring in de wachtrij die dit ongebruikte label verwijdert.",
       "healthRemoveMissingNotifiers": "Zet een goedkeuring in de wachtrij die uit deze alert de ontvangers verwijdert waarvan de notificatieactie niet meer bestaat.",
@@ -4828,6 +4835,7 @@
       "removeEntries": "Items verwijderen",
       "removeEntriesExplain": "De kernconfiguratie wordt meteen herladen. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd.",
       "removeBlueprintExplain": "Geen automatisering of script gebruikt deze, en Phoenix bewaart een kopie die je kunt herstellen. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd.",
+      "removeIntegrationExplain": "Phoenix verwijdert de map van de integratie en bewaart geen kopie. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd.",
       "removeEmptyExplain": "Er is niets in, niets heeft het en niets verwijst ernaar, en Phoenix controleert dat opnieuw voordat het wordt verwijderd. Deze oplossing wordt pas uitgevoerd nadat je die hebt goedgekeurd.",
       "removeMissingNotifiers": "Ontbrekende ontvangers verwijderen",
       "removeMissingNotifiersExplain": "Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
@@ -4838,6 +4846,7 @@
       "replacement": "Vervanging",
       "chooseAlertEntityExplain": "Selecteer de entiteit die deze alert bewaakt in plaats van de ontbrekende. Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "chooseHelperSourceExplain": "Selecteer de entiteit die deze helper leest in plaats van de ontbrekende. De helper wordt direct opnieuw geladen. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
+      "chooseHelperSourceRestartExplain": "Selecteer de entiteit die deze helper leest in plaats van de ontbrekende. Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "chooseNoCandidates": "Er is geen entiteit van hetzelfde type om in de plaats te zetten, dus wijzig de YAML met de hand.",
       "evidenceFile": "Bestand",
       "colKind": "Soort",

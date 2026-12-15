@@ -328,6 +328,7 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "async_get_translations": "0.0.0",
     },
     "homeassistant.loader": {
+        "Integration": "0.0.0",
         "IntegrationNotFound": "0.0.0",
         # Verified present in 2026.7.0 and long older.
         "async_get_custom_components": "0.0.0",

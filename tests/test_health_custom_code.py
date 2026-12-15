@@ -11,6 +11,7 @@ from datetime import timedelta
 import importlib.util
 import os
 from pathlib import Path
+import shutil
 import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -23,6 +24,7 @@ from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.phoenix_mcp.health import custom_code
 from custom_components.phoenix_mcp.health.context import Coverage, ScanContext
@@ -182,6 +184,39 @@ async def test_custom_integrations_nothing_sets_up(hass: HomeAssistant, tmp_path
     assert [(f.problem, f.object_id, f.manual) for f in found] == [("integration_unused", "old_pump", "remove_unused_integration")]
     # How long its files have gone unchanged, never read as how long it has been unused.
     assert found[0].params["unchanged_days"] >= 40 and "days" not in found[0].params
+
+
+async def test_a_removal_checks_again_that_nothing_uses_the_integration(hass: HomeAssistant, tmp_path):
+    """One loaded, set up, named in YAML, changed lately or already deleted is not offered for removal."""
+    hass.config.config_dir = str(tmp_path)
+    folder = tmp_path / "custom_components" / "old_pump"
+    folder.mkdir(parents=True)
+    (folder / "__init__.py").write_text("")
+    _age(folder, 40)
+    custom = {"old_pump": SimpleNamespace(file_path=folder, manifest={"name": "Old Pump"})}
+
+    async def unused():
+        return await custom_code.async_unused_integration(hass, custom, "old_pump", utcnow())
+
+    assert await unused() is custom["old_pump"]
+    assert await custom_code.async_unused_integration(hass, custom, "other", utcnow()) is None
+    (tmp_path / "configuration.yaml").write_text("old_pump:\n  port: 1\n")
+    assert await unused() is None
+    (tmp_path / "configuration.yaml").write_text("")
+    hass.config.components.add("old_pump")
+    assert await unused() is None
+    hass.config.components.remove("old_pump")
+    entry = MockConfigEntry(domain="old_pump")
+    entry.add_to_hass(hass)
+    assert await unused() is None
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert await unused() is custom["old_pump"]
+    _age(folder, 1)
+    assert await unused() is None
+    shutil.rmtree(folder)
+    assert await unused() is None
+    # Home Assistant lists the deleted folder until it restarts; the finding is gone all the same.
+    assert await custom_code.unused_integrations(_ctx(hass), custom) == []
 
 
 async def test_a_part_another_custom_integration_links_in_is_not_reported(hass: HomeAssistant, tmp_path):

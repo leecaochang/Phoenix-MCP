@@ -2834,13 +2834,14 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
   security_core_country: { label: "health.setCountry", help: "help.healthSetCountry", explain: "health.setCountryExplain" },
   security_core_currency: { label: "health.setCurrency", help: "help.healthSetCurrency", explain: "health.setCurrencyExplain" },
   security_core_unit_system: { label: "health.useUsCustomary", help: "help.healthUseUsCustomary", explain: "health.useUsCustomaryExplain" },
+  security_integration_remove: { label: "health.removeOne", help: "help.healthRemoveIntegration", explain: "health.removeIntegrationExplain", icon: "delete" },
   security_reinstall_integration: { label: "health.reinstallIntegration", help: "help.healthReinstallIntegration", explain: "health.reinstallIntegrationExplain" },
 };
 
 /** Fixes that write a replacement the administrator picks here from the fix's choices; never the agent. */
-const CHOOSE_FIXES: Record<string, { help: string; explain: string }> = {
+const CHOOSE_FIXES: Record<string, { help: string; explain: string; restart?: string }> = {
   security_alert_entity_replace: { help: "help.healthChooseAlertEntity", explain: "health.chooseAlertEntityExplain" },
-  security_helper_source_replace: { help: "help.healthChooseHelperSource", explain: "health.chooseHelperSourceExplain" },
+  security_helper_source_replace: { help: "help.healthChooseHelperSource", explain: "health.chooseHelperSourceExplain", restart: "health.chooseHelperSourceRestartExplain" },
 };
 
 /** The choices of a fix that takes the administrator's pick, or undefined for any other. */
@@ -2867,13 +2868,16 @@ function useReplacementPick(h: HealthState, finding: HealthFinding): { tools: To
   const choices = pickChoices(finding);
   const [choice, setChoice] = useState("");
   if (!choices || finding.status === "fixed") return { tools: [], status: null };
-  const kind = CHOOSE_FIXES[(finding.fix as { kind: string }).kind];
+  const fix = finding.fix as { kind: string; replaces?: unknown; restart?: unknown };
+  const kind = CHOOSE_FIXES[fix.kind];
+  // Some helpers can't reload, so Home Assistant applies their change only after a restart.
+  const explain = fix.restart === true && kind.restart ? kind.restart : kind.explain;
   const picked = choice && choices.includes(choice) ? choice : choices[0] ?? "";
   const busy = h.busy.has(`fix:${finding.ref}`);
   const label = t("health.chooseReplacement");
   const queue = () => {
     const request = t("common.labelValue", { label: t("health.replacement"), value: `${finding.name} > ${picked}` });
-    void h.queueFix(finding.ref, { request, reply: [t(kind.explain), t("health.fixChatDecide")].join(t("common.sentenceSeparator")),
+    void h.queueFix(finding.ref, { request, reply: [t(explain), t("health.fixChatDecide")].join(t("common.sentenceSeparator")),
       choice: picked }).then(() => setOpen(false));
   };
   const tools: Tool[] = open ? [
@@ -2886,7 +2890,10 @@ function useReplacementPick(h: HealthState, finding: HealthFinding): { tools: To
   ];
   const status = (
     <>
-      <p key="explain">{t(choices.length ? kind.explain : "health.chooseNoCandidates")}</p>
+      <p key="explain">{t(choices.length ? explain : "health.chooseNoCandidates")}</p>
+      {open && typeof fix.replaces === "string" && (
+        <p key="replaces">{t("common.labelValue", { label: t("health.colMissing"), value: fix.replaces })}</p>
+      )}
       {open && (
         <label className="phx-health-pick">
           <span>{t("health.replacement")}</span>

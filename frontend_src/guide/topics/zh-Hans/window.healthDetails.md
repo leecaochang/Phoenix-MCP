@@ -53,6 +53,7 @@
 - 自己修复之后，选择 **{{label:health.checkAgain}}** 再次扫描此发现所在的类别。如果健康访问已关闭，Phoenix 会先请您开启。
 - 修复加入队列后，**{{label:health.reviewApproval}}** 会在{{label:shell.tabApprovals}}中打开它的请求。
 - 您批准后，**{{label:health.removeOne}}** 会删除未使用的辅助元素或脚本、没有实体的设备，或集成已不再提供的遗留实体。Phoenix 无法找回已移除的设备或遗留实体。
+- 在 Phoenix MCP Pro 中，**{{label:health.removeOne}}** 还会删除您手动安装且未使用的自定义集成。Phoenix 无法找回它。
 - **{{label:health.removeAllName}}** 会删除一组遗留实体，每 500 个使用一次审批。
 - 对于没有区域的设备，**{{label:health.setSuggestedAreasName}}** 按名称把设备移到对应区域，每 100 个一次审批。名称未指向区域或指向多个区域时，请自己设置区域，或询问智能体。
 - **{{label:health.ignore}}** 会按您选择的时长为所有管理员隐藏该发现。**{{label:health.ignoreUntilChanged}}** 会在问题变化时让它回来，**{{label:health.ignoreAlways}}** 会一直隐藏它，直到您在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中重新显示它。

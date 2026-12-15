@@ -117,9 +117,15 @@ Use **{{label:health.removeMissingNotifiers}}** when an alert still lists notify
 
 If every notify action of the alert is gone, Phoenix doesn't offer **{{label:health.removeMissingNotifiers}}**. Edit the alert in YAML to name a new notify action.
 
-Use **{{label:health.removeMissingSources}}** when a min/max or group helper set up in YAML still lists deleted entities. If every entity the helper reads is gone, Phoenix doesn't offer this fix. Edit the helper in YAML to name a new entity.
+Use **{{label:health.removeMissingSources}}** when a min/max or group helper set up in YAML still lists deleted entities. If every entity the helper reads is gone, choose a replacement instead.
 
-If the entity an alert watches is gone, select **{{label:health.chooseReplacement}}**. Do the same when a helper such as a derivative loses the one entity it reads. Select an entity from the list. It shows entities of the same type, closest names first. Then select **{{label:health.replace}}** and approve the change. The agent can't make this choice.
+If the entity an alert watches is gone, select **{{label:health.chooseReplacement}}**. Do the same when a helper set up in YAML, such as a derivative or a utility meter, reads an entity that's gone.
+
+Select an entity from the list, which shows entities of the same type with the closest names first. Then select **{{label:health.replace}}** and approve the change. The agent can't make this choice.
+
+Home Assistant can't reload some helpers, such as a utility meter. It applies the change after a restart, and {{label:agentchat.title}} offers the restart.
+
+A replacement covers one missing entity. If the helper reads another one that's gone, run a new checkup, then choose its replacement.
 
 **{{label:health.removeResource}}** removes a dashboard resource whose file is gone, so dashboards stop trying to load it. It runs only after you approve. When two resources load the same card, it removes one and keeps the one the Marketplace or HACS installed.
 
@@ -186,7 +192,11 @@ Phoenix counts an area, floor, or label as named only where its ID points at it,
 
 Phoenix reports an unused example blueprint that came with Home Assistant too, and the finding says it's an example.
 
-To remove an unused blueprint, area, floor, or label, select **{{label:health.removeOne}}** and approve the request. Before Phoenix deletes it, it checks again that nothing uses it. For a blueprint, Phoenix keeps a copy that you can restore. Remove a custom integration in Home Assistant or the Marketplace.
+To remove an unused blueprint, area, floor, or label, select **{{label:health.removeOne}}** and approve the request. Before Phoenix deletes it, it checks again that nothing uses it. For a blueprint, Phoenix keeps a copy that you can restore.
+
+If the Marketplace or HACS installed an unused custom integration, uninstall it there. If you installed it by hand, delete its folder from `custom_components`.
+
+Phoenix MCP Pro can delete that folder for you: select **{{label:health.removeOne}}** and approve the request. Phoenix keeps no copy of the folder, so make sure you have a backup or can install the integration again.
 
 If the default theme or the default dark theme no longer exists, Home Assistant falls back to its own theme. After you approve, **{{label:health.useDefaultTheme}}** sets Home Assistant's theme as the default, or clears the dark theme setting.
 

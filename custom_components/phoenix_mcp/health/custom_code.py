@@ -20,7 +20,7 @@ blueprints no automation or script uses, and areas, floors and labels nothing is
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import timedelta
+from datetime import datetime, timedelta
 import importlib.util
 import os
 import re
@@ -31,6 +31,7 @@ from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers import (
     area_registry as ar, device_registry as dr, entity_registry as er, floor_registry as fr, label_registry as lr,
 )
+from homeassistant.loader import Integration
 from homeassistant.util.dt import utc_from_timestamp
 
 from ..const import DOMAIN, OAUTH_ISSUER_PATH, OAUTH_RESOURCE_PATH
@@ -262,18 +263,34 @@ def _bundled(folders: dict[str, str]) -> set[str]:
             if any(other != domain and path.startswith(parent + os.sep) for other, parent in real.items())}
 
 
-async def unused_integrations(ctx: ScanContext, custom: dict[str, Any]) -> list[Finding]:
+async def _idle_integrations(hass: HomeAssistant, custom: dict[str, Integration]) -> dict[str, Integration]:
+    """The custom integrations on disk that are not loaded, have no config entry and are not a part another
+    one links in. Home Assistant lists a folder deleted since it started until it starts again."""
+    idle = {domain: integration for domain, integration in custom.items()
+            if domain not in hass.config.components and not hass.config_entries.async_entries(domain)}
+    if not idle:
+        return {}
+
+    def left_out() -> set[str]:
+        return _bundled({domain: str(integration.file_path) for domain, integration in custom.items()}) | {
+            domain for domain, integration in idle.items() if not os.path.isdir(integration.file_path)}
+
+    skipped = await hass.async_add_executor_job(left_out)
+    return {domain: integration for domain, integration in idle.items() if domain not in skipped}
+
+
+async def _unchanged_days(hass: HomeAssistant, integration: Integration, now: datetime) -> int | None:
+    """Whole days since the integration's folder changed, or None before ``UNUSED_DAYS``."""
+    changed = utc_from_timestamp(await hass.async_add_executor_job(_changed_at, str(integration.file_path)))
+    return (now - changed).days if now - changed >= timedelta(days=UNUSED_DAYS) else None
+
+
+async def unused_integrations(ctx: ScanContext, custom: dict[str, Integration]) -> list[Finding]:
     """Custom integration folders that nothing sets up: no config entry, not loaded, not named in
     any YAML file, unchanged for ``UNUSED_DAYS``, and not a part another custom integration links in."""
     hass = ctx.hass
-    idle = {domain: integration for domain, integration in custom.items()
-            if domain not in hass.config.components and not hass.config_entries.async_entries(domain)
-            and not ctx.excluded_integration(domain)}
-    if not idle:
-        return []
-    bundled = await hass.async_add_executor_job(
-        _bundled, {domain: str(integration.file_path) for domain, integration in custom.items()})
-    idle = {domain: integration for domain, integration in idle.items() if domain not in bundled}
+    idle = {domain: integration for domain, integration in (await _idle_integrations(hass, custom)).items()
+            if not ctx.excluded_integration(domain)}
     if not idle:
         return []
     named = await hass.async_add_executor_job(yaml_mentions, hass.config.config_dir, list(idle))
@@ -283,15 +300,24 @@ async def unused_integrations(ctx: ScanContext, custom: dict[str, Any]) -> list[
     findings: list[Finding] = []
     for domain, integration in sorted(idle.items()):
         ctx.cover(TIDY).checked += 1
-        if domain in named:
-            continue
-        changed = utc_from_timestamp(await hass.async_add_executor_job(_changed_at, str(integration.file_path)))
-        if ctx.now - changed < timedelta(days=UNUSED_DAYS):
+        if domain in named or (days := await _unchanged_days(hass, integration, ctx.now)) is None:
             continue
         findings.append(Finding(TIDY, UNUSED_INTEGRATION, "low", "integration", domain,
                                 str(integration.manifest.get("name") or domain),
-                                params={"unchanged_days": (ctx.now - changed).days}, manual="remove_unused_integration"))
+                                params={"unchanged_days": days}, manual="remove_unused_integration"))
     return findings
+
+
+async def async_unused_integration(hass: HomeAssistant, custom: dict[str, Integration], domain: str,
+                                   now: datetime) -> Integration | None:
+    """The custom integration if nothing sets it up or names it now, else None: what a removal checks again
+    before it runs. None too when a YAML file could not be read."""
+    if (integration := (await _idle_integrations(hass, custom)).get(domain)) is None:
+        return None
+    named = await hass.async_add_executor_job(yaml_mentions, hass.config.config_dir, [domain])
+    if named is None or domain in named or await _unchanged_days(hass, integration, now) is None:
+        return None
+    return integration
 
 
 def _blueprints(config_dir: str) -> list[tuple[str, str, float]]:

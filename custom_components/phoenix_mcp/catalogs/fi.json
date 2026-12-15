@@ -1139,7 +1139,11 @@
       "health_repair.alert_entity_replace.body": "Tämä saa hälytyksen seuraamaan valitsemaasi entiteettiä sen sijaan, jota ei enää ole. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen.",
       "health_repair.helper_source_replace.body": "Tämä saa apurin lukemaan valitsemaasi entiteettiä sen sijaan, jota ei enää ole, ja lataa sitten sen integraation uudelleen.",
       "health_repair.alert_entity_replace.title": "Anna hälytyksen {alert} seurata entiteettiä {entity_id} tiedostossa {file}",
-      "health_repair.helper_source_replace.title": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}"
+      "health_repair.helper_source_replace.title": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}",
+      "health_repair.helper_source_replace_restart.body": "Tämä saa apurin lukemaan valitsemaasi entiteettiä sen sijaan, jota ei enää ole. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen.",
+      "health_repair.helper_source_replace_restart.title": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}",
+      "health_repair.integration_remove.body": "Tämä poistaa integraation kansion custom_components-kansiosta, eikä Phoenix säilytä kopiota. Tätä muutosta ei voi palauttaa Muutokset-näkymästä. Varmista, että voit asentaa integraation uudelleen tai että sinulla on varmuuskopio.",
+      "health_repair.integration_remove.title": "Poista käyttämätön mukautettu integraatio {name} ({folder})"
     },
     "approvals": {
       "approve": "Hyväksy",
@@ -2153,7 +2157,9 @@
       "health_repair.alert_prune": "Poista puuttuvat vastaanottajat hälytyksestä {alert} tiedostossa {file} (vastaanottajia: {count})",
       "health_repair.helper_source_prune": "Poista puuttuvat lähteet apurista {helper} tiedostossa {file} (lähteitä: {count})",
       "health_repair.alert_entity_replace": "Anna hälytyksen {alert} seurata entiteettiä {entity_id} tiedostossa {file}",
-      "health_repair.helper_source_replace": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}"
+      "health_repair.helper_source_replace": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}",
+      "health_repair.helper_source_replace_restart": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}",
+      "health_repair.integration_remove": "Poista käyttämätön mukautettu integraatio {name} ({folder})"
     },
     "inject": {
       "openFailed": "Suojakaideikkunaa ei voitu avata. Lataa sivu uudelleen ja yritä uudelleen.",
@@ -3443,6 +3449,7 @@
       "healthRemoveMissingNotifyMembers": "Lisää jonoon hyväksyntä, joka poistaa tästä ryhmästä jäsenet, joiden ilmoitustoimintoa ei enää ole.",
       "healthRemoveArea": "Lisää jonoon hyväksyntä, joka poistaa tämän tyhjän huoneen.",
       "healthRemoveBlueprint": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän mallipohjan.",
+      "healthRemoveIntegration": "Lisää jonoon hyväksyntä, joka poistaa tämän integraation kansion.",
       "healthRemoveFloor": "Lisää jonoon hyväksyntä, joka poistaa tämän tyhjän kerroksen.",
       "healthRemoveLabel": "Lisää jonoon hyväksyntä, joka poistaa tämän käyttämättömän tunnisteen.",
       "healthRemoveMissingNotifiers": "Lisää jonoon hyväksyntä, joka poistaa tästä hälytyksestä vastaanottajat, joiden ilmoitustoimintoa ei enää ole.",
@@ -4747,6 +4754,7 @@
       "removeEntries": "Poista merkinnät",
       "removeEntriesExplain": "Ydinkonfiguraatio ladataan uudelleen heti. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
       "removeBlueprintExplain": "Mikään automaatio tai skripti ei käytä sitä, ja Phoenix säilyttää kopion, jonka voit palauttaa. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
+      "removeIntegrationExplain": "Phoenix poistaa integraation kansion eikä säilytä kopiota. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
       "removeEmptyExplain": "Siinä ei ole mitään, millään ei ole sitä eikä mikään viittaa siihen, ja Phoenix tarkistaa tämän uudelleen ennen poistamista. Tämä ratkaisu suoritetaan vasta, kun olet hyväksynyt sen.",
       "removeMissingNotifiers": "Poista puuttuvat vastaanottajat",
       "removeMissingNotifiersExplain": "Home Assistant ottaa tämän käyttöön, kun se käynnistyy uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
@@ -4757,6 +4765,7 @@
       "replacement": "Korvaaja",
       "chooseAlertEntityExplain": "Valitse entiteetti, jota tämä hälytys seuraa puuttuvan sijaan. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
       "chooseHelperSourceExplain": "Valitse entiteetti, jota tämä apuri lukee puuttuvan sijaan. Apuri ladataan heti uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
+      "chooseHelperSourceRestartExplain": "Valitse entiteetti, jota tämä apuri lukee puuttuvan sijaan. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
       "chooseNoCandidates": "Samantyyppistä entiteettiä ei ole sen tilalle, joten muuta YAMLia käsin.",
       "evidenceFile": "Tiedosto",
       "colKind": "Laji",

@@ -52,6 +52,7 @@
 - 自行修復後，選擇 **{{label:health.checkAgain}}** 再次掃描此發現所在的類別。如果健康存取已關閉，Phoenix 會先請您開啟。
 - 修復加入佇列後，**{{label:health.reviewApproval}}** 會在{{label:shell.tabApprovals}}中開啟該請求。
 - 您核准後，**{{label:health.removeOne}}** 會刪除未使用的輔助項目或腳本、沒有實體的裝置，或其整合已不再提供的遺留實體。Phoenix 無法找回已移除的裝置或遺留實體。
+- 在 Phoenix MCP Pro 中，**{{label:health.removeOne}}** 還會刪除您手動安裝且未使用的自訂整合。Phoenix 無法找回它。
 - **{{label:health.removeAllName}}** 會刪除一組遺留實體，每 500 個使用一次核准。
 - 對於沒有分區的裝置，**{{label:health.setSuggestedAreasName}}** 會把每個裝置移到其名稱暗示的分區，每 100 個使用一次核准。如果名稱沒有暗示分區，或暗示多個，請自行設定，或詢問智慧體。
 - **{{label:health.ignore}}** 會在您選擇的期間內為每位管理員隱藏該發現。**{{label:health.ignoreUntilChanged}}** 會在問題有所變化時讓它回來，**{{label:health.ignoreAlways}}** 則讓它保持隱藏，直到您在 [{{label:health.ignoredTitle}}](guide:window.healthIgnored) 中再次顯示它。

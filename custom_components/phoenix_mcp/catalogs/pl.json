@@ -865,7 +865,9 @@
       "health_repair.alert_prune": "Usuń brakujących odbiorców z alertu {alert} w {file} (odbiorcy: {count})",
       "health_repair.helper_source_prune": "Usuń brakujące źródła z pomocnika {helper} w {file} (źródła: {count})",
       "health_repair.alert_entity_replace": "Niech alert {alert} obserwuje {entity_id} w {file}",
-      "health_repair.helper_source_replace": "Niech pomocnik {helper} odczytuje {entity_id} w {file}"
+      "health_repair.helper_source_replace": "Niech pomocnik {helper} odczytuje {entity_id} w {file}",
+      "health_repair.helper_source_replace_restart": "Niech pomocnik {helper} odczytuje {entity_id} w {file}",
+      "health_repair.integration_remove": "Usuń nieużywaną niestandardową integrację {name} ({folder})"
     },
     "approvals": {
       "approve": "Zatwierdź",
@@ -2775,7 +2777,11 @@
       "health_repair.alert_entity_replace.body": "Spowoduje to, że alert będzie obserwować wybraną encję zamiast tej, której już nie ma. Home Assistant zastosuje zmianę po ponownym uruchomieniu.",
       "health_repair.helper_source_replace.body": "Spowoduje to, że pomocnik będzie odczytywać wybraną encję zamiast tej, której już nie ma, a następnie przeładowanie jego integracji.",
       "health_repair.alert_entity_replace.title": "Niech alert {alert} obserwuje {entity_id} w {file}",
-      "health_repair.helper_source_replace.title": "Niech pomocnik {helper} odczytuje {entity_id} w {file}"
+      "health_repair.helper_source_replace.title": "Niech pomocnik {helper} odczytuje {entity_id} w {file}",
+      "health_repair.helper_source_replace_restart.body": "Spowoduje to, że pomocnik będzie odczytywać wybraną encję zamiast tej, której już nie ma. Home Assistant zastosuje zmianę po ponownym uruchomieniu.",
+      "health_repair.helper_source_replace_restart.title": "Niech pomocnik {helper} odczytuje {entity_id} w {file}",
+      "health_repair.integration_remove.body": "Spowoduje to usunięcie folderu integracji z custom_components, a Phoenix nie zachowuje kopii. Tej zmiany nie można przywrócić w Zmianach. Upewnij się, że możesz ponownie zainstalować integrację lub masz kopię zapasową.",
+      "health_repair.integration_remove.title": "Usuń nieużywaną niestandardową integrację {name} ({folder})"
     },
     "routing": {
       "providerOptions": "Wczytaj ponownie listę modeli tego konta. Nie wykonuje żadnego polecenia i nie sprawdza, jak dobrze model kieruje żądania.",
@@ -3588,6 +3594,7 @@
       "healthRemoveMissingNotifyMembers": "Dodaj do kolejki zatwierdzenie, które usuwa z tej grupy członków, których akcji powiadomień już nie ma.",
       "healthRemoveArea": "Dodaj do kolejki zatwierdzenie, które usuwa ten pusty obszar.",
       "healthRemoveBlueprint": "Dodaj do kolejki zatwierdzenie, które usuwa ten nieużywany schemat.",
+      "healthRemoveIntegration": "Dodaj do kolejki zatwierdzenie, które usuwa folder tej integracji.",
       "healthRemoveFloor": "Dodaj do kolejki zatwierdzenie, które usuwa to puste piętro.",
       "healthRemoveLabel": "Dodaj do kolejki zatwierdzenie, które usuwa tę nieużywaną etykietę.",
       "healthRemoveMissingNotifiers": "Dodaj do kolejki zatwierdzenie, które usuwa z tego alertu odbiorców, których akcja powiadomień już nie istnieje.",
@@ -4942,6 +4949,7 @@
       "removeEntries": "Usuń wpisy",
       "removeEntriesExplain": "Konfiguracja podstawowa zostanie od razu przeładowana. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
       "removeBlueprintExplain": "Żadna automatyzacja ani skrypt go nie używa, a Phoenix zachowuje kopię, którą możesz przywrócić. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
+      "removeIntegrationExplain": "Phoenix usuwa folder integracji i nie zachowuje kopii. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
       "removeEmptyExplain": "Nic się w tym nie znajduje, nic tego nie nosi ani się do tego nie odwołuje, a Phoenix sprawdza to ponownie przed usunięciem. Ta poprawka uruchamia się dopiero po Twoim zatwierdzeniu.",
       "removeMissingNotifiers": "Usuń brakujących odbiorców",
       "removeMissingNotifiersExplain": "Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
@@ -4952,6 +4960,7 @@
       "replacement": "Zamiennik",
       "chooseAlertEntityExplain": "Wybierz encję, którą ten alert ma obserwować zamiast brakującej. Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "chooseHelperSourceExplain": "Wybierz encję, którą ten pomocnik ma odczytywać zamiast brakującej. Pomocnik zostanie od razu przeładowany. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
+      "chooseHelperSourceRestartExplain": "Wybierz encję, którą ten pomocnik ma odczytywać zamiast brakującej. Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "chooseNoCandidates": "Nie ma encji tego samego typu, którą można wstawić w jej miejsce, więc zmień YAML ręcznie.",
       "evidenceFile": "Plik",
       "colKind": "Rodzaj",

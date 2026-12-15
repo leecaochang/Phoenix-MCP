@@ -1032,7 +1032,9 @@
       "health_repair.alert_prune": "从 {file} 中的警报 {alert} 移除缺失的通知对象（通知对象：{count}）",
       "health_repair.helper_source_prune": "从 {file} 中的辅助元素 {helper} 移除缺失的来源（来源：{count}）",
       "health_repair.alert_entity_replace": "让 {file} 中的警报 {alert} 监视 {entity_id}",
-      "health_repair.helper_source_replace": "让 {file} 中的辅助元素 {helper} 读取 {entity_id}"
+      "health_repair.helper_source_replace": "让 {file} 中的辅助元素 {helper} 读取 {entity_id}",
+      "health_repair.helper_source_replace_restart": "让 {file} 中的辅助元素 {helper} 读取 {entity_id}",
+      "health_repair.integration_remove": "删除未使用的自定义集成 {name}（{folder}）"
     },
     "approvals": {
       "approve": "批准",
@@ -2640,7 +2642,11 @@
       "health_repair.alert_entity_replace.body": "这将让警报监视你选择的实体，以代替已不存在的实体。Home Assistant 会在重启后应用此更改。",
       "health_repair.helper_source_replace.body": "这将让辅助元素读取你选择的实体，以代替已不存在的实体，然后重新加载它的集成。",
       "health_repair.alert_entity_replace.title": "让 {file} 中的警报 {alert} 监视 {entity_id}",
-      "health_repair.helper_source_replace.title": "让 {file} 中的辅助元素 {helper} 读取 {entity_id}"
+      "health_repair.helper_source_replace.title": "让 {file} 中的辅助元素 {helper} 读取 {entity_id}",
+      "health_repair.helper_source_replace_restart.body": "这将让辅助元素读取你选择的实体，以代替已不存在的实体。Home Assistant 会在重启后应用此更改。",
+      "health_repair.helper_source_replace_restart.title": "让 {file} 中的辅助元素 {helper} 读取 {entity_id}",
+      "health_repair.integration_remove.body": "这将从 custom_components 中删除该集成的文件夹，Phoenix 不会保留副本。此更改无法从“变更”还原。请确认你可以重新安装该集成，或已有备份。",
+      "health_repair.integration_remove.title": "删除未使用的自定义集成 {name}（{folder}）"
     },
     "routing": {
       "providerOptions": "重新加载此账户的模型列表。不会执行任何命令，也不会测试模型的路由效果。",
@@ -3437,6 +3443,7 @@
       "healthRemoveMissingNotifyMembers": "将一项审批加入队列，从此群组移除通知动作已不存在的成员。",
       "healthRemoveArea": "将一项审批加入队列，删除这个空区域。",
       "healthRemoveBlueprint": "将一项审批加入队列，删除这个未使用的蓝图。",
+      "healthRemoveIntegration": "将一项审批加入队列，删除这个集成的文件夹。",
       "healthRemoveFloor": "将一项审批加入队列，删除这个空楼层。",
       "healthRemoveLabel": "将一项审批加入队列，删除这个未使用的标签。",
       "healthRemoveMissingNotifiers": "将一项审批加入队列，从这个警报中移除通知动作已不存在的通知对象。",
@@ -4741,6 +4748,7 @@
       "removeEntries": "移除条目",
       "removeEntriesExplain": "核心配置会立即重新加载。此修复只会在您批准后运行。",
       "removeBlueprintExplain": "没有任何自动化或脚本使用它，且 Phoenix 会保留一份可还原的副本。此修复只会在您批准后运行。",
+      "removeIntegrationExplain": "Phoenix 会删除该集成的文件夹，且不保留副本。此修复只会在您批准后运行。",
       "removeEmptyExplain": "其中没有任何内容，没有任何东西带有或引用它，且 Phoenix 会在删除前再次检查。此修复只会在您批准后运行。",
       "removeMissingNotifiers": "移除缺失的通知对象",
       "removeMissingNotifiersExplain": "Home Assistant 会在重启后应用此更改。此修复只会在你批准后运行。",
@@ -4751,6 +4759,7 @@
       "replacement": "替代项",
       "chooseAlertEntityExplain": "选择这个警报监视的实体，以代替缺失的实体。Home Assistant 会在重启后应用此更改。此修复只会在你批准后运行。",
       "chooseHelperSourceExplain": "选择这个辅助元素读取的实体，以代替缺失的实体。辅助元素会立即重新加载。此修复只会在你批准后运行。",
+      "chooseHelperSourceRestartExplain": "选择这个辅助元素读取的实体，以代替缺失的实体。Home Assistant 会在重启后应用此更改。此修复只会在你批准后运行。",
       "chooseNoCandidates": "没有同类型的实体可以替代它，请手动修改 YAML。",
       "evidenceFile": "文件",
       "colKind": "种类",

@@ -1772,7 +1772,9 @@
       "health_repair.alert_prune": "{file} のアラート {alert} から存在しない通知先を削除（通知先: {count}）",
       "health_repair.helper_source_prune": "{file} のヘルパー {helper} から存在しないソースを削除（ソース: {count}）",
       "health_repair.alert_entity_replace": "{file} のアラート {alert} に {entity_id} を監視させる",
-      "health_repair.helper_source_replace": "{file} のヘルパー {helper} に {entity_id} を読み取らせる"
+      "health_repair.helper_source_replace": "{file} のヘルパー {helper} に {entity_id} を読み取らせる",
+      "health_repair.helper_source_replace_restart": "{file} のヘルパー {helper} に {entity_id} を読み取らせる",
+      "health_repair.integration_remove": "未使用のカスタム統合 {name} を削除 ({folder})"
     },
     "settings": {
       "addProviderFirst": "先に「AI プロバイダー」でプロバイダーアカウントを追加してください。",
@@ -2640,7 +2642,11 @@
       "health_repair.alert_entity_replace.body": "アラートが、存在しなくなったエンティティの代わりに、選択したエンティティを監視するようにします。Home Assistant は再起動時にこの変更を適用します。",
       "health_repair.helper_source_replace.body": "ヘルパーが、存在しなくなったエンティティの代わりに、選択したエンティティを読み取るようにし、その後その統合を再読み込みします。",
       "health_repair.alert_entity_replace.title": "{file} のアラート {alert} に {entity_id} を監視させる",
-      "health_repair.helper_source_replace.title": "{file} のヘルパー {helper} に {entity_id} を読み取らせる"
+      "health_repair.helper_source_replace.title": "{file} のヘルパー {helper} に {entity_id} を読み取らせる",
+      "health_repair.helper_source_replace_restart.body": "ヘルパーが、存在しなくなったエンティティの代わりに、選択したエンティティを読み取るようにします。Home Assistant は再起動時にこの変更を適用します。",
+      "health_repair.helper_source_replace_restart.title": "{file} のヘルパー {helper} に {entity_id} を読み取らせる",
+      "health_repair.integration_remove.body": "custom_components からこの統合のフォルダーを削除します。Phoenix はコピーを保持しません。この変更は「変更履歴」から復元できません。統合を再インストールできること、またはバックアップがあることを確認してください。",
+      "health_repair.integration_remove.title": "未使用のカスタム統合 {name} を削除 ({folder})"
     },
     "routing": {
       "providerOptions": "このアカウントのモデル一覧を再読み込みします。コマンドは実行せず、ルーティングの精度もテストしません。",
@@ -3437,6 +3443,7 @@
       "healthRemoveMissingNotifyMembers": "このグループから、通知アクションが存在しないメンバーを削除する承認をキューに追加します。",
       "healthRemoveArea": "この空のエリアを削除する承認をキューに追加します。",
       "healthRemoveBlueprint": "この未使用のブループリントを削除する承認をキューに追加します。",
+      "healthRemoveIntegration": "この統合のフォルダーを削除する承認をキューに追加します。",
       "healthRemoveFloor": "この空のフロアを削除する承認をキューに追加します。",
       "healthRemoveLabel": "この未使用のラベルを削除する承認をキューに追加します。",
       "healthRemoveMissingNotifiers": "このアラートから、通知アクションが存在しなくなった通知先を削除する承認をキューに追加します。",
@@ -4741,6 +4748,7 @@
       "removeEntries": "項目を削除",
       "removeEntriesExplain": "コア設定はすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
       "removeBlueprintExplain": "どのオートメーションやスクリプトでも使われておらず、Phoenix は復元できるコピーを保持します。この修正は、あなたが承認した後にだけ実行されます。",
+      "removeIntegrationExplain": "Phoenix は統合のフォルダーを削除し、コピーを保持しません。この修正は、あなたが承認した後にだけ実行されます。",
       "removeEmptyExplain": "中に何もなく、何にも付いておらず、何からも参照されていません。Phoenix は削除する前にもう一度確認します。この修正は、あなたが承認した後にだけ実行されます。",
       "removeMissingNotifiers": "存在しない通知先を削除",
       "removeMissingNotifiersExplain": "Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
@@ -4751,6 +4759,7 @@
       "replacement": "代わりのエンティティ",
       "chooseAlertEntityExplain": "存在しないエンティティの代わりに、このアラートが監視するエンティティを選択します。Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
       "chooseHelperSourceExplain": "存在しないエンティティの代わりに、このヘルパーが読み取るエンティティを選択します。ヘルパーはすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
+      "chooseHelperSourceRestartExplain": "存在しないエンティティの代わりに、このヘルパーが読み取るエンティティを選択します。Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
       "chooseNoCandidates": "代わりにできる同じ種類のエンティティがないため、YAML を手動で変更してください。",
       "evidenceFile": "ファイル",
       "colKind": "種類",

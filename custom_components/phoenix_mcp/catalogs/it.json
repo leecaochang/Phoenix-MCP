@@ -987,7 +987,11 @@
       "health_repair.alert_entity_replace.body": "Questo farà sorvegliare all'allerta l'entità che hai scelto al posto di quella che non esiste più. Home Assistant applica la modifica al riavvio.",
       "health_repair.helper_source_replace.body": "Questo farà leggere all'aiutante l'entità che hai scelto al posto di quella che non esiste più, poi ricaricherà la sua integrazione.",
       "health_repair.alert_entity_replace.title": "Fai sorvegliare {entity_id} all'allerta {alert} in {file}",
-      "health_repair.helper_source_replace.title": "Fai leggere {entity_id} all'aiutante {helper} in {file}"
+      "health_repair.helper_source_replace.title": "Fai leggere {entity_id} all'aiutante {helper} in {file}",
+      "health_repair.helper_source_replace_restart.body": "Questo farà leggere all'aiutante l'entità che hai scelto al posto di quella che non esiste più. Home Assistant applica la modifica al riavvio.",
+      "health_repair.helper_source_replace_restart.title": "Fai leggere {entity_id} all'aiutante {helper} in {file}",
+      "health_repair.integration_remove.body": "Questo eliminerà la cartella dell'integrazione da custom_components e Phoenix non ne conserva alcuna copia. Questa modifica non può essere ripristinata da Modifiche. Assicurati di poter reinstallare l'integrazione o di avere un backup.",
+      "health_repair.integration_remove.title": "Elimina l'integrazione personalizzata inutilizzata {name} ({folder})"
     },
     "approvals": {
       "approve": "Approva",
@@ -2499,7 +2503,9 @@
       "health_repair.alert_prune": "Rimuovi destinatari mancanti dall'allerta {alert} in {file} (destinatari: {count})",
       "health_repair.helper_source_prune": "Rimuovi sorgenti mancanti dall'aiutante {helper} in {file} (sorgenti: {count})",
       "health_repair.alert_entity_replace": "Fai sorvegliare {entity_id} all'allerta {alert} in {file}",
-      "health_repair.helper_source_replace": "Fai leggere {entity_id} all'aiutante {helper} in {file}"
+      "health_repair.helper_source_replace": "Fai leggere {entity_id} all'aiutante {helper} in {file}",
+      "health_repair.helper_source_replace_restart": "Fai leggere {entity_id} all'aiutante {helper} in {file}",
+      "health_repair.integration_remove": "Elimina l'integrazione personalizzata inutilizzata {name} ({folder})"
     },
     "wizard": {
       "accessSub": "Seleziona il triangolo accanto a <code>light</code> per aprire il gruppo delle luci. Elenca i tuoi dispositivi di illuminazione; seleziona il triangolo accanto a un dispositivo per vederne le entità. Oppure digita il nome della luce nel campo filtro. Poi seleziona <strong>W</strong> su una luce che puoi verificare, così l'agente può leggerla e controllarla. Aggiungi altre autorizzazioni in seguito.",
@@ -3437,6 +3443,7 @@
       "healthRemoveMissingNotifyMembers": "Metti in coda un'approvazione che rimuove da questo gruppo i membri la cui azione di notifica non esiste più.",
       "healthRemoveArea": "Metti in coda un'approvazione che elimina quest'area vuota.",
       "healthRemoveBlueprint": "Metti in coda un'approvazione che elimina questo progetto inutilizzato.",
+      "healthRemoveIntegration": "Metti in coda un'approvazione che elimina la cartella di questa integrazione.",
       "healthRemoveFloor": "Metti in coda un'approvazione che elimina questo piano vuoto.",
       "healthRemoveLabel": "Metti in coda un'approvazione che elimina questa etichetta inutilizzata.",
       "healthRemoveMissingNotifiers": "Metti in coda un'approvazione che rimuove da questa allerta i destinatari la cui azione di notifica non esiste più.",
@@ -4741,6 +4748,7 @@
       "removeEntries": "Rimuovi le voci",
       "removeEntriesExplain": "La configurazione principale si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "removeBlueprintExplain": "Nessuna automazione o script lo usa, e Phoenix conserva una copia che puoi ripristinare. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "removeIntegrationExplain": "Phoenix elimina la cartella dell'integrazione e non ne conserva alcuna copia. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "removeEmptyExplain": "Nulla vi si trova, lo porta o vi fa riferimento, e Phoenix lo ricontrolla prima di eliminarlo. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "removeMissingNotifiers": "Rimuovi destinatari mancanti",
       "removeMissingNotifiersExplain": "Home Assistant applica la modifica al riavvio. Questa correzione viene eseguita solo dopo la tua approvazione.",
@@ -4751,6 +4759,7 @@
       "replacement": "Sostituto",
       "chooseAlertEntityExplain": "Seleziona l'entità che questa allerta sorveglia al posto di quella mancante. Home Assistant applica la modifica al riavvio. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "chooseHelperSourceExplain": "Seleziona l'entità che questo aiutante legge al posto di quella mancante. L'aiutante si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "chooseHelperSourceRestartExplain": "Seleziona l'entità che questo aiutante legge al posto di quella mancante. Home Assistant applica la modifica al riavvio. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "chooseNoCandidates": "Non esiste un'entità dello stesso tipo da mettere al suo posto, quindi modifica lo YAML a mano.",
       "evidenceFile": "File",
       "colKind": "Tipo",

@@ -1139,7 +1139,11 @@
       "health_repair.alert_entity_replace.body": "Dette får alarmvarselet til å overvåke entiteten du valgte i stedet for den som ikke finnes lenger. Home Assistant tar i bruk endringen når den starter på nytt.",
       "health_repair.helper_source_replace.body": "Dette får hjelperen til å lese entiteten du valgte i stedet for den som ikke finnes lenger, og laster deretter inn integrasjonen dens på nytt.",
       "health_repair.alert_entity_replace.title": "La alarmvarselet {alert} overvåke {entity_id} i {file}",
-      "health_repair.helper_source_replace.title": "La hjelperen {helper} lese {entity_id} i {file}"
+      "health_repair.helper_source_replace.title": "La hjelperen {helper} lese {entity_id} i {file}",
+      "health_repair.helper_source_replace_restart.body": "Dette får hjelperen til å lese entiteten du valgte i stedet for den som ikke finnes lenger. Home Assistant tar i bruk endringen når den starter på nytt.",
+      "health_repair.helper_source_replace_restart.title": "La hjelperen {helper} lese {entity_id} i {file}",
+      "health_repair.integration_remove.body": "Dette sletter integrasjonens mappe fra custom_components, og Phoenix tar ikke vare på noen kopi. Denne endringen kan ikke gjenopprettes fra Endringer. Sørg for at du kan installere integrasjonen igjen, eller at du har en sikkerhetskopi.",
+      "health_repair.integration_remove.title": "Slett den ubrukte egendefinerte integrasjonen {name} ({folder})"
     },
     "approvals": {
       "approve": "Godkjenn",
@@ -2153,7 +2157,9 @@
       "health_repair.alert_prune": "Fjern manglende mottakere fra alarmvarselet {alert} i {file} (mottakere: {count})",
       "health_repair.helper_source_prune": "Fjern manglende kilder fra hjelperen {helper} i {file} (kilder: {count})",
       "health_repair.alert_entity_replace": "La alarmvarselet {alert} overvåke {entity_id} i {file}",
-      "health_repair.helper_source_replace": "La hjelperen {helper} lese {entity_id} i {file}"
+      "health_repair.helper_source_replace": "La hjelperen {helper} lese {entity_id} i {file}",
+      "health_repair.helper_source_replace_restart": "La hjelperen {helper} lese {entity_id} i {file}",
+      "health_repair.integration_remove": "Slett den ubrukte egendefinerte integrasjonen {name} ({folder})"
     },
     "inject": {
       "openFailed": "Kunne ikke åpne rekkverksvinduet. Last inn siden på nytt og prøv igjen.",
@@ -3443,6 +3449,7 @@
       "healthRemoveMissingNotifyMembers": "Legg i kø en godkjenning som fjerner medlemmene der varslingshandlingen er borte, fra denne gruppen.",
       "healthRemoveArea": "Legg i kø en godkjenning som sletter dette tomme området.",
       "healthRemoveBlueprint": "Legg i kø en godkjenning som sletter denne ubrukte blåkopien.",
+      "healthRemoveIntegration": "Legg i kø en godkjenning som sletter mappen til denne integrasjonen.",
       "healthRemoveFloor": "Legg i kø en godkjenning som sletter denne tomme etasjen.",
       "healthRemoveLabel": "Legg i kø en godkjenning som sletter denne ubrukte etiketten.",
       "healthRemoveMissingNotifiers": "Legg i kø en godkjenning som fjerner mottakerne fra dette alarmvarselet når varslingshandlingen deres ikke finnes lenger.",
@@ -4747,6 +4754,7 @@
       "removeEntries": "Fjern oppføringer",
       "removeEntriesExplain": "Kjernekonfigurasjonen lastes inn på nytt med en gang. Denne rettingen kjøres først etter at du har godkjent den.",
       "removeBlueprintExplain": "Ingen automasjon eller skript bruker den, og Phoenix tar vare på en kopi du kan gjenopprette. Denne rettingen kjøres først etter at du har godkjent den.",
+      "removeIntegrationExplain": "Phoenix sletter integrasjonens mappe og tar ikke vare på noen kopi. Denne rettingen kjøres først etter at du har godkjent den.",
       "removeEmptyExplain": "Ingenting er i den, er merket med den eller viser til den, og Phoenix sjekker det igjen før den slettes. Denne rettingen kjøres først etter at du har godkjent den.",
       "removeMissingNotifiers": "Fjern manglende mottakere",
       "removeMissingNotifiersExplain": "Home Assistant tar i bruk endringen når den starter på nytt. Denne rettingen kjører først når du har godkjent den.",
@@ -4757,6 +4765,7 @@
       "replacement": "Erstatning",
       "chooseAlertEntityExplain": "Velg entiteten dette alarmvarselet skal overvåke i stedet for den som mangler. Home Assistant tar i bruk endringen når den starter på nytt. Denne rettingen kjører først når du har godkjent den.",
       "chooseHelperSourceExplain": "Velg entiteten denne hjelperen skal lese i stedet for den som mangler. Hjelperen lastes inn på nytt med en gang. Denne rettingen kjører først når du har godkjent den.",
+      "chooseHelperSourceRestartExplain": "Velg entiteten denne hjelperen skal lese i stedet for den som mangler. Home Assistant tar i bruk endringen når den starter på nytt. Denne rettingen kjører først når du har godkjent den.",
       "chooseNoCandidates": "Det finnes ingen entitet av samme type å sette i stedet, så endre YAML for hånd.",
       "evidenceFile": "Fil",
       "colKind": "Type",

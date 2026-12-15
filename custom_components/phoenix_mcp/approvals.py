@@ -592,10 +592,12 @@ async def async_reconcile_interrupted_approvals(
     if changed:
         store.set_pending_approvals(raw)
         await store.async_save()
+    # A restart that happened answered its own approval; only the others are in doubt.
+    if interrupted := sum(approval.status == STATUS_FAILED for approval in changed):
         _LOGGER.warning(
             "Phoenix MCP: %d approval(s) started running and never reported an "
             "outcome; whether they applied is unknown, so they were resolved as "
-            "failed rather than left approvable again", len(changed),
+            "failed rather than left approvable again", interrupted,
         )
     return changed
 

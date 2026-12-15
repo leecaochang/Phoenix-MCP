@@ -1730,6 +1730,40 @@ describe("Health workspace", () => {
     await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("al", "binary_sensor.gate"));
   });
 
+  it("says which entity a replacement stands in for, and that a helper that cannot reload waits for a restart", async () => {
+    getHealthReport.mockResolvedValue(report([finding("um", {
+      section: "references", problem: "helper_source_missing", severity: "medium", name: "Daily Water", object_kind: "entity",
+      object_id: "sensor.daily_water", evidence: { missing_parts: [{ field: "source", value: "sensor.water_old" }] }, fixable: true,
+      fix: { kind: "security_helper_source_replace", tool: "fix_security_finding", target: "helper_source_replace:sensor.daily_water",
+        choose: true, choices: ["sensor.water_total"], choices_total: 1, replaces: "sensor.water_old", restart: true } })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    const details = area("Details");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(await within(details).findByRole("button", { name: "Choose Replacement" }));
+    expect(details).toHaveTextContent("Missing: sensor.water_old");
+    expect(details).toHaveTextContent("Home Assistant applies the change after it restarts");
+    expect(details).not.toHaveTextContent("reloads right away");
+  });
+
+  it("offers Remove for an unused custom integration and says no copy is kept", async () => {
+    getHealthReport.mockResolvedValue(report([finding("iu", {
+      section: "tidy", problem: "integration_unused", severity: "low", name: "Old Sprinkler", object_kind: "integration",
+      object_id: "old_sprinkler", params: { unchanged_days: 40 }, fixable: true,
+      fix: { kind: "security_integration_remove", tool: "fix_security_finding", target: "integration_remove:old_sprinkler" } })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "iu", outcome: "pending_approval", approval_id: "appr_9" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    const details = area("Details");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const remove = await within(details).findByRole("button", { name: "Remove" });
+    expect(details).toHaveTextContent("keeps no copy");
+    fireEvent.click(remove);
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("iu"));
+  });
+
   it("queues a Matter map from its finding and shows a Matter router's cut-off devices and signal", async () => {
     getHealthReport.mockResolvedValue(report([finding("mm", {
       section: "radio", problem: "matter_mesh_unmapped", severity: "low", name: "Matter", object_kind: "system",

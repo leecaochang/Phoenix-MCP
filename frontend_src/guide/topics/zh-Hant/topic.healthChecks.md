@@ -111,9 +111,15 @@ Phoenix 也會檢查您在 YAML 中設定的儀表板。智慧體無法變更這
 
 如果警報的所有通知動作都已不存在，Phoenix 不會提供 **{{label:health.removeMissingNotifiers}}**。請在 YAML 中編輯該警報，指定新的通知動作。
 
-如果在 YAML 中設定的最小/最大值或群組輔助項目仍列出已刪除的實體，請使用 **{{label:health.removeMissingSources}}**。如果輔助項目讀取的所有實體都已不存在，Phoenix 不會提供此修正。請在 YAML 中編輯該輔助項目，指定新的實體。
+如果在 YAML 中設定的最小/最大值或群組輔助項目仍列出已刪除的實體，請使用 **{{label:health.removeMissingSources}}**。如果輔助項目讀取的所有實體都已不存在，請改為選擇替代項。
 
-如果警報監看的實體已不存在，請選擇 **{{label:health.chooseReplacement}}**。導數等輔助項目失去它唯一讀取的實體時也一樣。從清單中選擇一個實體。清單顯示同類型的實體，名稱最接近的排在前面。然後選擇 **{{label:health.replace}}** 並核准變更。智慧體不能做這個選擇。
+如果警報監看的實體已不存在，請選擇 **{{label:health.chooseReplacement}}**。在 YAML 中設定的輔助項目（例如導數或公用事業儀表）讀取的實體已不存在時也一樣。
+
+從清單中選擇一個實體。清單顯示同類型的實體，名稱最接近的排在前面。然後選擇 **{{label:health.replace}}** 並核准變更。智慧體不能做這個選擇。
+
+Home Assistant 無法重新載入某些輔助項目，例如公用事業儀表。它會在重新啟動後套用變更，{{label:agentchat.title}}會提供重新啟動。
+
+一次替換只處理一個缺少的實體。如果該輔助項目還讀取另一個已不存在的實體，請重新執行檢查，再選擇它的替代項。
 
 **{{label:health.removeMissingMembers}}** 還能修復寫在 YAML 中的群組。您核准後，Phoenix 會從該群組中移除缺少的實體，並重新載入群組。Pro 還能修復 `configuration.yaml` 所引入檔案中的自動化、腳本或場景裡失效的參照。
 
@@ -186,7 +192,11 @@ Phoenix 還會回報這些未使用的項目：
 
 Home Assistant 內建的範例藍圖如果沒有被使用，也會被回報，發現會註明它是範例。
 
-要移除未使用的藍圖、分區、樓層或分類，請選擇 **{{label:health.removeOne}}** 並核准請求。Phoenix 在刪除前會再次確認沒有任何東西使用它，並為藍圖保留一份可還原的副本。自訂整合請在 Home Assistant 或 Marketplace 中移除。
+要移除未使用的藍圖、分區、樓層或分類，請選擇 **{{label:health.removeOne}}** 並核准請求。Phoenix 在刪除前會再次確認沒有任何東西使用它，並為藍圖保留一份可還原的副本。
+
+如果未使用的自訂整合是由 Marketplace 或 HACS 安裝的，請在那裡解除安裝它。如果是您手動安裝的，請從 `custom_components` 中刪除它的資料夾。
+
+Phoenix MCP Pro 可以替您刪除該資料夾：選擇 **{{label:health.removeOne}}** 並核准請求。Phoenix 不會保留該資料夾的副本，因此請確認您可以重新安裝該整合，或已有備份。
 
 如果預設主題或預設深色主題已不存在，Home Assistant 會改用內建的主題。您核准後，**{{label:health.useDefaultTheme}}** 會把 Home Assistant 的主題設為預設主題，或清除深色主題設定。
 
