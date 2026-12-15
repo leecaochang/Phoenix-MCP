@@ -8,8 +8,6 @@ availability and battery without ever handing them to the agent.
 from __future__ import annotations
 
 from collections.abc import Iterator
-import fnmatch
-import re
 import contextvars
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -85,9 +83,6 @@ class ScanContext:
         self.entities = er.async_get(self.hass)
         self.devices = dr.async_get(self.hass)
         self._excluded = {kind: frozenset(ids) for kind, ids in self.exclusions.items()}
-        # Entity ID patterns such as sensor.docker_*: one expression for all, matched whole.
-        patterns = self.exclusions.get("patterns") or []
-        self._pattern = re.compile("|".join(fnmatch.translate(item) for item in patterns)) if patterns else None
         self._skipped: set[str] = set()
         self._readable: dict[str, bool] = {}
         self._removed: dict[str, Any] | None = None
@@ -138,10 +133,9 @@ class ScanContext:
         return self.hass.states.get(entity_id)
 
     def excluded_entity(self, entity_id: str) -> bool:
-        """Whether an exclusion rule covers this entity, an entity ID pattern matches it, or one covers its
-        device, area, labels or integration."""
+        """Whether an exclusion rule covers this entity, or its device, area, labels or integration."""
         rules = self._excluded
-        if entity_id in rules.get("entities", ()) or (self._pattern is not None and self._pattern.match(entity_id)):
+        if entity_id in rules.get("entities", ()):
             return True
         entry = self.entry(entity_id)
         if entry is None:

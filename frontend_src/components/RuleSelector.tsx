@@ -22,7 +22,8 @@ const BUTTONS: { mode: RuleMode | null; letterKey: string; titleKey: string; hel
   { mode: "hide", letterKey: "rules.letterHide", titleKey: "rules.modeHide", helpKey: "help.ruleHide" },
 ];
 
-function arrowKeys(e: React.KeyboardEvent<HTMLDivElement>) {
+/** Moves focus between a group's buttons with the arrow keys, Home and End, keeping one Tab stop. */
+export function arrowKeys(e: React.KeyboardEvent<HTMLDivElement>) {
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   const buttons = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button.perm-btn")];
   const at = buttons.indexOf(e.target as HTMLButtonElement);

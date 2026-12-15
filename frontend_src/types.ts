@@ -1109,8 +1109,6 @@ export interface HealthExclusions {
   integrations: string[];
   devices: string[];
   entities: string[];
-  /** Entity ID patterns such as sensor.docker_*, matched against every entity ID. */
-  patterns: string[];
 }
 
 /** What a pending update's finding shows before it installs, read live: notes, link and the integration's steps. */

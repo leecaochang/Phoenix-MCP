@@ -9,8 +9,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 
 const calls = vi.hoisted(() => ({
   getHealthReport: vi.fn(), getHealthGrant: vi.fn(), changeHealthGrant: vi.fn(), getHealthScan: vi.fn(),
-  startHealthScan: vi.fn(), startHealthGrant: vi.fn(), ignoreHealthFinding: vi.fn(), putHealthSettings: vi.fn(), putHealthExclusions: vi.fn(), getAgentCliModels: vi.fn(), getHealthSeries: vi.fn(), getHealthNotes: vi.fn(), getHealthSettings: vi.fn(),
-  getHealthPlaces: vi.fn(), forgetHealthPlaces: vi.fn(), getEntityTree: vi.fn(), getHealthExclusions: vi.fn(),
+  startHealthScan: vi.fn(), startHealthGrant: vi.fn(), ignoreHealthFinding: vi.fn(), putHealthSettings: vi.fn(), getAgentCliModels: vi.fn(), getHealthSeries: vi.fn(), getHealthNotes: vi.fn(), getHealthSettings: vi.fn(),
+  getHealthPlaces: vi.fn(), forgetHealthPlaces: vi.fn(),
   getAgentCliProviders: vi.fn(),
 }));
 const language = vi.hoisted(() => ({ shown: "en" }));
@@ -22,7 +22,7 @@ vi.mock("../i18n", async (original) => ({
 
 import { HealthProvider, useHealth, type HealthState } from "../shell/health";
 import { PanelDataContext, type PanelData } from "../shell/PanelData";
-import { HealthDetailsWindow, HealthFindingsWindow, HealthScopeWindow, HealthSettingsBody, HealthSummaryWindow } from "../views/HealthView";
+import { HealthDetailsWindow, HealthFindingsWindow, HealthSettingsBody, HealthSummaryWindow } from "../views/HealthView";
 import { HEALTH_GRANT_EVENT, HEALTH_SETTINGS_EVENT } from "../utils/health_bridge";
 import en from "../../custom_components/phoenix_mcp/catalogs/en.json";
 import type { HealthFinding, HealthReport } from "../types";
@@ -442,32 +442,5 @@ describe("Health Settings", () => {
     calls.getAgentCliProviders.mockResolvedValue(accounts("one", "two", "three"));
     act(() => { window.dispatchEvent(new CustomEvent("phx-agentcli-providers-changed")); });
     expect(await screen.findByRole("option", { name: "Account three" })).toBeInTheDocument();
-  });
-});
-
-describe("Checkup Scope", () => {
-  it("keeps what its other copy turned off", async () => {
-    const none = { areas: [], labels: [], integrations: [], devices: [], entities: [] };
-    calls.getHealthExclusions.mockResolvedValue(none);
-    calls.putHealthExclusions.mockImplementation((body: unknown) => Promise.resolve(body));
-    calls.getEntityTree.mockResolvedValue({ light: { devices: {}, entity_details: {
-      "light.a": { entity_id: "light.a", labels: [] }, "light.b": { entity_id: "light.b", labels: [] } } } });
-    render(<><section aria-label="health"><HealthScopeWindow /></section><section aria-label="my"><HealthScopeWindow /></section></>);
-    const item = (id: string, name: string) => within(screen.getByRole("region", { name: id })).findByRole("checkbox", { name });
-    await item("my", "light.b");
-    fireEvent.click(await item("health", "light.a"));
-    await waitFor(async () => expect(await item("my", "light.a")).not.toBeChecked());
-    fireEvent.click(await item("my", "light.b"));
-    await waitFor(() => expect(calls.putHealthExclusions).toHaveBeenLastCalledWith({ ...none, entities: ["light.a", "light.b"] }));
-  });
-
-  it("says how many items a search leaves", async () => {
-    calls.getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: [], entities: [] });
-    calls.getEntityTree.mockResolvedValue({ light: { devices: {}, entity_details: {
-      "light.a": { entity_id: "light.a", labels: [] }, "light.b": { entity_id: "light.b", labels: [] } } } });
-    render(<HealthScopeWindow />);
-    fireEvent.change(await screen.findByRole("searchbox"), { target: { value: "light.a" } });
-    await waitFor(() => expect([...document.querySelectorAll('.sr-only[role="status"]')].map((el) => el.textContent).join(""))
-      .toMatch(/1 result/i), { timeout: 3000 });
   });
 });

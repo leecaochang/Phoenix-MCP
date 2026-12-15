@@ -1,14 +1,16 @@
 ---
 { "id": "window.healthScope", "title": "{{label:health.scopeTitle}}", "parent": "workspace.health", "order": 6, "keywords": ["范围", "跳过", "排除", "关闭", "区域", "标签", "集成"] }
 ---
-选择检查要查看的内容。这里列出的每个区域、标签、集成、设备和实体都有一个开关，默认全部启用。开关关闭期间，每次扫描都会跳过该项目。
+选择检查要查看的内容。列表显示您的区域、标签、集成、设备和实体，默认全部为 **{{label:health.scopeIncluded}}**。在某个项目上选择 **{{label:health.scopeExcluded}}**，每次扫描都会跳过它。
+
+排除一个项目后，每次扫描也会跳过其中包含的所有内容。如果您之后把设备加入已排除的区域，或给设备打上已排除的标签，扫描也会跳过它。排除一个集线器也会跳过通过它连接的设备。
+
+因此被一并排除的项目也会显示 **{{label:health.scopeExcluded}}**，并注明是哪个项目排除了它。您无法单独更改它。要重新扫描它，请重新包含排除它的那个项目。
 
 没有实体的设备不会列出。如果扫描报告了某个您想保留的此类设备，请在它的发现上选择 **{{label:health.ignore}}**。
 
-用下拉列表选择列表显示的内容。选择一种类型，例如 **{{label:health.excludeAreas}}** 或 **{{label:health.excludeDevices}}**，只查看该类型。选择 **{{label:health.excludeAll}}** 会把所有类型一起列出，一次搜索就能找到任何项目。
+## {{label:selectBy.menu}} {#filter}
 
-**{{label:health.scopeEnabled}}** 只显示已启用的项目，**{{label:health.scopeDisabled}}** 只显示已禁用的项目及其数量。
+将长列表缩小到您要检查或更改的项目。选择 **{{label:health.scopeExcluded}}** 可查看扫描跳过的所有内容。
 
-禁用一个项目后，每次扫描也会跳过其中包含的所有内容。如果您之后把设备加入已禁用的区域，或给设备打上已禁用的标签，扫描也会跳过它。禁用一个集线器也会跳过通过它连接的设备。
-
-要按 ID 跳过实体，请在 **{{label:health.excludePatterns}}** 下输入一个模式（例如 `sensor.docker_*`），然后选择 **{{label:health.addPattern}}**。`*` 匹配任意文本，`?` 匹配一个字符。模式必须匹配整个实体 ID。
+要只查看一种项目，请在 **{{label:selectBy.menu}}** 中选择该类型，例如 **{{label:health.excludeLabels}}**。然后在旁边的列表中选择一个标签，列表会显示该标签以及带有它的设备和实体。区域、集成和设备也是如此。对于实体，请选择一个域，例如 `light`。

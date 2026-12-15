@@ -102,10 +102,9 @@ async def test_a_partial_section_map_changes_only_the_sections_it_names(hass, he
 
 
 async def test_exclusions_keep_only_known_kinds(hass, health):
-    body = json.dumps({"areas": ["garage", 7], "labels": ["test"], "other": ["x"]}).encode()
+    body = json.dumps({"areas": ["garage", 7], "labels": ["test"], "patterns": ["sensor.docker_*"]}).encode()
     response = await _view(PhoenixAdminHealthExclusionsView, hass).put(make_admin_request(body=body))
-    assert _body(response) == {"areas": ["garage"], "labels": ["test"], "integrations": [], "devices": [], "entities": [],
-                               "patterns": []}
+    assert _body(response) == {"areas": ["garage"], "labels": ["test"], "integrations": [], "devices": [], "entities": []}
 
 
 async def test_an_ignore_needs_a_current_finding_and_a_known_mode(hass, health):

@@ -10,7 +10,6 @@ import asyncio
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass, field, fields
 import logging
-import re
 from typing import Any
 
 from ..durable_storage import DurableStore
@@ -29,10 +28,7 @@ SECURITY_SECTIONS = frozenset({"signin", "access", "exposure", "secrets", "phoen
 # Outside lookups ask services outside the home, so an administrator turns them on.
 _SECTIONS_OFF_BY_DEFAULT: frozenset[str] = frozenset({"outside"})
 IGNORE_MODES = frozenset({"until_changed", "seven_days", "always"})
-EXCLUSION_KINDS = ("areas", "labels", "integrations", "devices", "entities", "patterns")
-# An entity ID pattern: a domain and object ID in entity ID letters with at least one * or ? wildcard.
-ENTITY_PATTERN = re.compile(r"(?=[^?*]*[?*])[a-z0-9_*?]+\.[a-z0-9_*?]+")
-_MAX_PATTERN_CHARS = 100
+EXCLUSION_KINDS = ("areas", "labels", "integrations", "devices", "entities")
 _MAX_IGNORES = 2000
 _MAX_EXCLUSIONS = 2000
 _MAX_REVIEWS = 500
@@ -106,12 +102,9 @@ def _string_list(value: object, limit: int) -> list[str]:
 
 
 def _exclusions(raw: object) -> dict[str, list[str]]:
-    """Each kind's ids, deduplicated and sorted; a pattern that is not an entity ID pattern is dropped."""
+    """Each known kind's ids, deduplicated and sorted; any other kind is dropped."""
     data = raw if isinstance(raw, Mapping) else {}
-    out = {kind: sorted(set(_string_list(data.get(kind), _MAX_EXCLUSIONS))) for kind in EXCLUSION_KINDS}
-    out["patterns"] = [item for item in out["patterns"]
-                       if len(item) <= _MAX_PATTERN_CHARS and ENTITY_PATTERN.fullmatch(item)]
-    return out
+    return {kind: sorted(set(_string_list(data.get(kind), _MAX_EXCLUSIONS))) for kind in EXCLUSION_KINDS}
 
 
 def _ignores(raw: object) -> dict[str, dict[str, Any]]:

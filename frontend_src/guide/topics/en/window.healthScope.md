@@ -1,12 +1,16 @@
 ---
-{ "id": "window.healthScope", "title": "{{label:health.scopeTitle}}", "parent": "workspace.health", "order": 6, "keywords": ["scope", "skip", "exclude", "turn off", "disable", "area", "label", "integration"], "covers": ["frontend_src/views/HealthView.tsx", "frontend_src/shell/health.tsx"] }
+{ "id": "window.healthScope", "title": "{{label:health.scopeTitle}}", "parent": "workspace.health", "order": 6, "keywords": ["scope", "skip", "exclude", "include", "area", "label", "integration"], "sectionKeywords": { "filter": ["filter", "narrow", "domain"] }, "covers": ["frontend_src/views/HealthScopeView.tsx", "frontend_src/utils/health_scope.ts"] }
 ---
-Choose what the checkup looks at. Every area, label, integration, device, and entity listed here has a switch, and all of them start on. Every scan skips an item while its switch is off.
+Choose what the checkup looks at. The list shows your areas, labels, integrations, devices, and entities. All of them start as **{{label:health.scopeIncluded}}**. Select **{{label:health.scopeExcluded}}** on an item to skip it in every scan.
 
-A device with no entities isn't listed. If a scan reports one you want to keep, select **{{label:health.ignore}}** on its finding.
+When you exclude an item, scans skip everything in it too. That includes a device you later add to an excluded area, or give an excluded label. Excluding a hub also skips the devices that connect through it.
 
-Use the dropdown to choose what the list shows. Select a kind, such as **{{label:health.excludeAreas}}** or **{{label:health.excludeDevices}}**, to see only that kind. Select **{{label:health.excludeAll}}** to list every kind together, so one search finds any item. **{{label:health.scopeEnabled}}** shows only the items that are on, and **{{label:health.scopeDisabled}}** shows only those that are off and says how many there are.
+Items skipped this way also show **{{label:health.scopeExcluded}}**, with the name of the item that excludes them. You can't change them on their own. To scan them again, include the item that excludes them.
 
-When you disable an item, every scan also skips everything in it. That includes a device you later add to a disabled area, or give a disabled label. Disabling a hub also skips the devices that connect through it.
+A device with no entities isn't listed. If a scan reports a device like this and you want to keep the device, select **{{label:health.ignore}}** on its finding.
 
-To skip entities by their ID, enter a pattern under **{{label:health.excludePatterns}}**, such as `sensor.docker_*`, and select **{{label:health.addPattern}}**. `*` matches any text and `?` matches one character. The pattern must match the whole entity ID.
+## {{label:selectBy.menu}} {#filter}
+
+Narrow a long list to the items you want to check or change. Select **{{label:health.scopeExcluded}}** to review everything that scans skip.
+
+To see one kind of item, such as **{{label:health.excludeLabels}}**, select it from **{{label:selectBy.menu}}**. Then select a label in the list beside it. The list shows that label and the devices and entities that have it. Areas, integrations, and devices work the same way. For entities, select a domain, such as `light`.

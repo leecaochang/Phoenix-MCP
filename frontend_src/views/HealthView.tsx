@@ -1,8 +1,8 @@
 /**
  * The Health workspace's windows. Health Summary holds your Health access, the
  * scan and its coverage; Findings is the ranked list; Finding Details shows one
- * finding with its evidence and actions; Ignored Findings, Health Settings and
- * Health Exclusions are tool windows. Their shared state is `shell/health.tsx`.
+ * finding with its evidence and actions; Ignored Findings and Health Settings are
+ * tool windows, and so is Checkup Scope (`HealthScopeView.tsx`). Their shared state is `shell/health.tsx`.
  *
  * Many findings of one kind (statistics, mostly) fold into one row, so a
  * single noisy kind never buries the rest of the report. Findings a reviewing
@@ -32,7 +32,7 @@ import { DAYS_FROM_HOURS, healthDuration } from "../utils/health_duration";
 import { renderMarkdown } from "../utils/markdown";
 import { useOnToolbar, useToolbarTools, type Tool, type ToolGroup } from "../shell/tools";
 import { InlineTools, WindowToolbar, useEnsureOpen, useWindowToggle, useWorkspaceReset } from "../shell/windowTools";
-import type { AgentCliInstance, EntityTree, HealthExclusions, HealthFinding, HealthPlaces, HealthReport, HealthSeries, HealthSettings, HealthUpdateNotes } from "../types";
+import type { AgentCliInstance, HealthFinding, HealthPlaces, HealthReport, HealthSeries, HealthSettings, HealthUpdateNotes } from "../types";
 import { ActionButton, DisplayModeContext } from "../ui/ActionButton";
 import { CopyBox, CopyButton } from "../ui/CopyButton";
 import { Icon, type IconName } from "../ui/Icon";
@@ -3676,212 +3676,6 @@ function SigninPlaces() {
           {forgetButton("all", t("health.placesForgetAll"), "help.healthPlacesForgetAll", {}, "clearList")}
         </div>
       )}
-    </div>
-  );
-}
-
-// ---- Checkup Scope ----------------------------------------------------------------------------
-
-/** The kinds Checkup Scope lists as items with a switch; entity ID patterns are typed in instead. */
-type ExclusionKind = Exclude<keyof HealthExclusions, "patterns">;
-
-/** An entity ID pattern the server keeps: entity ID letters, a dot, and at least one * or ? wildcard (health/store.py). */
-const ENTITY_PATTERN = /^(?=[^?*]*[?*])[a-z0-9_*?]+\.[a-z0-9_*?]+$/;
-
-/** Entity ID patterns the checkup skips, such as sensor.docker_*: each one matches the whole entity ID. */
-function ScopePatterns({ patterns, saving, save }: {
-  patterns: string[]; saving: boolean; save: (next: string[]) => Promise<void>;
-}) {
-  const [draft, setDraft] = useState("");
-  const pattern = draft.trim().toLowerCase();
-  const valid = pattern.length <= 100 && ENTITY_PATTERN.test(pattern) && !patterns.includes(pattern);
-  const add = async () => {
-    if (!valid) return;
-    await save([...patterns, pattern]);
-    setDraft("");
-  };
-  return (
-    <section className="phx-health-scope-patterns" aria-label={t("health.excludePatterns")}>
-      <h5 className="phx-health-evidence-heading">{t("health.excludePatterns")}</h5>
-      <div className="filter-row">
-        <input className="input" value={draft} placeholder="sensor.docker_*" aria-label={t("health.excludePatterns")}
-          data-help="help.healthExcludePattern" disabled={saving} onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => { if (e.key === "Enter" && !isImeKey(e)) void add(); }} />
-        <ActionButton icon="add" label={t("health.addPattern")} help="help.healthAddPattern" busy={saving}
-          disabled={!valid} onClick={() => void add()} />
-      </div>
-      {patterns.length > 0 && (
-        <ul className="phx-health-entity-list">
-          {patterns.map((item) => (
-            <li key={item}>
-              <code>{item}</code>
-              <ActionButton icon="delete" label={t("health.removePattern")} name={t("health.removePatternNamed", { pattern: item })}
-                help="help.healthRemovePattern" busy={saving} onClick={() => void save(patterns.filter((other) => other !== item))} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-const EXCLUSION_KINDS: { kind: ExclusionKind; label: string; one: string }[] = [
-  { kind: "areas", label: "health.excludeAreas", one: "health.excludeKindArea" },
-  { kind: "labels", label: "health.excludeLabels", one: "health.excludeKindLabel" },
-  { kind: "integrations", label: "health.excludeIntegrations", one: "health.excludeKindIntegration" },
-  { kind: "devices", label: "health.excludeDevices", one: "health.excludeKindDevice" },
-  { kind: "entities", label: "health.excludeEntities", one: "health.excludeKindEntity" },
-];
-
-interface Option { id: string; name: string }
-
-function useExclusionOptions(): Record<ExclusionKind, Option[]> | null {
-  const [tree, setTree] = useState<EntityTree | null>(null);
-  const [entries, setEntries] = useState<Option[]>([]);
-  useEffect(() => {
-    api.getEntityTree().then(setTree).catch(() => setTree({}));
-    const hass = currentHass() as { callWS?: (msg: object) => Promise<{ domain: string; title: string }[]> } | null;
-    hass?.callWS?.({ type: "config_entries/get" }).then((rows) => {
-      const domains = new Map<string, string>();
-      for (const row of rows) if (!domains.has(row.domain)) domains.set(row.domain, row.domain);
-      setEntries([...domains.keys()].sort().map((id) => ({ id, name: id })));
-    }).catch(() => undefined);
-  }, []);
-  return useMemo(() => {
-    if (!tree) return null;
-    const areas = new Map<string, string>();
-    const labels = new Map<string, string>();
-    const devices = new Map<string, string>();
-    const entities = new Map<string, string>();
-    for (const domain of Object.values(tree)) {
-      for (const device of Object.values(domain.devices)) {
-        devices.set(device.device_id, device.name);
-        if (device.area_id && device.area_name) areas.set(device.area_id, device.area_name);
-      }
-      for (const detail of Object.values(domain.entity_details)) {
-        entities.set(detail.entity_id, detail.friendly_name ? `${detail.friendly_name} (${detail.entity_id})` : detail.entity_id);
-        if (detail.area_id && detail.area_name) areas.set(detail.area_id, detail.area_name);
-        for (const label of detail.labels) labels.set(label.id, label.name);
-      }
-    }
-    const sorted = (map: Map<string, string>) => [...map].map(([id, name]) => ({ id, name })).sort((a, b) => compareStrings(a.name, b.name));
-    return { areas: sorted(areas), labels: sorted(labels), integrations: entries, devices: sorted(devices), entities: sorted(entities) };
-  }, [tree, entries]);
-}
-
-/** Fired with the saved exclusions, for every open Checkup Scope. */
-const EXCLUSIONS_EVENT = "phx-health-exclusions-changed";
-
-/** Items Checkup Scope lists at a time, before Load More. */
-const SCOPE_PAGE = 200;
-
-/** What the list shows: every kind together, only the items turned on or off, or one kind. */
-type ScopeView = ExclusionKind | "all" | "enabled" | "disabled";
-
-/**
- * Checkup Scope: every area, label, integration, device and entity with a switch that is on while the checkup
- * looks at it. Turning one off adds it to the stored exclusions, so the scan skips it and everything in it.
- */
-export function HealthScopeWindow() {
-  const options = useExclusionOptions();
-  const [rules, setRules] = useState<HealthExclusions | null>(null);
-  // All lists every kind together, so one search finds an area, an integration or an entity alike.
-  const [kind, setKind] = useState<ScopeView>("all");
-  const [search, setSearch] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  // A long home lists its items a page at a time; a new filter or search starts again from the first page.
-  const [pages, setPages] = useState(1);
-  useEffect(() => { setPages(1); }, [kind, search]);
-  const latest = useLatestRequest();
-  useEffect(() => {
-    const current = latest();
-    api.getHealthExclusions().then((next) => { if (current()) setRules(next); })
-      .catch((e) => { if (current()) setError(e instanceof Error ? e.message : t("health.loadFailed")); });
-    // A save writes the whole list, so the window's other copy takes what this one saved before it saves its own.
-    const saved = (e: Event) => { latest(); setRules((e as CustomEvent<HealthExclusions>).detail); };
-    window.addEventListener(EXCLUSIONS_EVENT, saved);
-    return () => window.removeEventListener(EXCLUSIONS_EVENT, saved);
-  }, [latest]);
-  if (error && !rules) return <ErrorMsg msg={error} />;
-  if (!rules || !options) return <Loading />;
-  // A switch turned off excludes its item; turned back on, the item is checked again.
-  const toggle = async (of: ExclusionKind, id: string, checked: boolean) => {
-    const next = { ...rules, [of]: checked ? rules[of].filter((item) => item !== id) : [...rules[of], id] };
-    setSaving(true);
-    setError(null);
-    try {
-      window.dispatchEvent(new CustomEvent(EXCLUSIONS_EVENT, { detail: await api.putHealthExclusions(next) }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("health.actionFailed"));
-    } finally {
-      setSaving(false);
-    }
-  };
-  const savePatterns = async (patterns: string[]) => {
-    setSaving(true);
-    setError(null);
-    try {
-      window.dispatchEvent(new CustomEvent(EXCLUSIONS_EVENT, { detail: await api.putHealthExclusions({ ...rules, patterns }) }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : t("health.actionFailed"));
-    } finally {
-      setSaving(false);
-    }
-  };
-  const everyKind = kind === "all" || kind === "enabled" || kind === "disabled";
-  const kinds = everyKind ? EXCLUSION_KINDS : EXCLUSION_KINDS.filter((item) => item.kind === kind);
-  const list = kinds.flatMap((item) => options[item.kind]
-    .filter((o) => {
-      const off = rules[item.kind].includes(o.id);
-      if ((kind === "enabled" && off) || (kind === "disabled" && !off)) return false;
-      // An item turned off stays in view whatever the search, so what the scan skips is never hidden.
-      return off || matchesListSearch(`${o.name} ${o.id}`, search);
-    })
-    .map((o) => ({ ...o, of: item.kind, one: item.one })))
-    // All, Enabled and Disabled list every kind together, so one alphabetical list reads best; each row names its kind.
-    .sort((a, b) => (everyKind ? compareStrings(a.name, b.name) : 0));
-  const totalExcluded = EXCLUSION_KINDS.reduce((sum, item) => sum + rules[item.kind].length, 0);
-  const itemHelp = t("help.healthExcludeItem");
-  const limit = pages * SCOPE_PAGE;
-  const shown: ReactNode = list.length ? (
-    <div className="phx-setting-checks phx-health-scope-list">
-      {list.slice(0, limit).map((o) => (
-        <div key={`${o.of}:${o.id}`} className="toggle-row" {...helpRow(itemHelp)}>
-          <SettingLabel help={itemHelp}>
-            <span>{o.name}</span>
-            {everyKind && <span className="conversation-secondary phx-health-scope-kind">{t(o.one)}</span>}
-          </SettingLabel>
-          <label className={`toggle-switch${saving ? " disabled" : ""}`}>
-            <input type="checkbox" aria-label={o.name} data-help="help.healthExcludeItem" checked={!rules[o.of].includes(o.id)} disabled={saving}
-              onChange={(e) => void toggle(o.of, o.id, e.target.checked)} />
-            <span className="toggle-switch-track" />
-          </label>
-        </div>
-      ))}
-      {list.length > limit && (
-        <ActionButton icon="loadMore" label={t("common.loadMore")} className="btn btn-outline btn-sm phx-health-scope-more"
-          helpText={t("help.healthScopeMore", { count: localeNumber(Math.min(SCOPE_PAGE, list.length - limit)) })}
-          onClick={() => setPages((n) => n + 1)} />
-      )}
-    </div>
-  ) : <p className="audit-empty">{t("health.excludeNone")}</p>;
-  return (
-    <div className="phx-window-pad phx-settings phx-health-scope" data-guide="window.healthScope">
-      <div className="filter-row">
-        <select className="input input-auto" data-help="help.healthExcludeKind" value={kind} onChange={(e) => setKind(e.target.value as ScopeView)} aria-label={t("health.excludeBy")}>
-          <option value="all">{t("health.excludeAll")}</option>
-          <option value="enabled">{t("health.scopeEnabled")}</option>
-          {/* The count only while something is off: "Disabled (0)" says nothing "Disabled" doesn't. */}
-          <option value="disabled">{totalExcluded ? `${t("health.scopeDisabled")} (${localeNumber(totalExcluded)})` : t("health.scopeDisabled")}</option>
-          {EXCLUSION_KINDS.map((item) => <option key={item.kind} value={item.kind}>{t(item.label)}</option>)}
-        </select>
-        <FilterInput onClear={() => setSearch("")} type="search" className="input" value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t("health.scopeSearch")}
-          aria-label={t("health.scopeSearch")} data-help="help.healthExcludeSearch" />
-      </div>
-      {shown}
-      <ResultCount count={list.length} query={`${kind}|${search}`} />
-      <ScopePatterns patterns={rules.patterns ?? []} saving={saving} save={savePatterns} />
-      {error && <ErrorMsg msg={error} />}
     </div>
   );
 }

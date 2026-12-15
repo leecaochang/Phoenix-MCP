@@ -16,7 +16,8 @@ import { ApprovalsListWindow, RequestDetailsWindow, ReviewWindow } from "../view
 import { AuditView } from "../views/AuditView";
 import { ChangesListWindow, ComparisonWindow, ItemHistoryWindow } from "../views/ChangesView";
 import { ConversationsView } from "../views/ConversationsView";
-import { HealthDetailsWindow, HealthScopeWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSummaryWindow } from "../views/HealthView";
+import { HealthScopeWindow } from "../views/HealthScopeView";
+import { HealthDetailsWindow, HealthFindingsWindow, HealthIgnoredWindow, HealthSummaryWindow } from "../views/HealthView";
 import { GuardrailsWindow } from "../views/GuardrailsView";
 import { GuardrailListWindow } from "../views/GuardrailListView";
 import { SETTINGS_WINDOW_TITLE_KEYS } from "./settingsIndex";
@@ -127,6 +128,8 @@ export interface WorkspaceDef {
   contentFill?: readonly WindowId[];
   /** The width a window opens at when it floats for the first time, within the workspace's own. */
   floatWidths?: Partial<Record<WindowId, number>>;
+  /** Windows that float at a size of their own: width in pixels, height as a fraction of the visible height. */
+  floatSizes?: Partial<Record<WindowId, { width: number; height: number }>>;
   /** Windows that open beside a partner in its pinned band (see WorkspaceExtras.pairs). */
   pairs?: Readonly<Record<string, string>>;
 }
@@ -295,11 +298,13 @@ const OWN_WINDOWS: Record<WorkspaceId, WorkspaceDef> = {
     },
     toolWindows: ["healthIgnored", "healthScope", "settingsHealth"],
     floatWidths: { settingsHealth: 520 },
+    // A long list: wide enough for a name beside its buttons, and several rows tall.
+    floatSizes: { healthScope: { width: 600, height: 0.75 } },
     // Every Health window shows its buttons' names, also when the toolbar shows icons only.
     labels: ["healthSummary", "healthFindings", "healthDetails", "healthIgnored", "healthScope", "settingsHealth"],
-    // The floating windows are as tall as what they hold, up to the workspace's own height.
-    contentWindows: ["healthIgnored", "healthScope", "settingsHealth"],
-    contentMax: { healthIgnored: 1, healthScope: 1, settingsHealth: 1 },
+    // These floating windows are as tall as what they hold, up to the workspace's own height.
+    contentWindows: ["healthIgnored", "settingsHealth"],
+    contentMax: { healthIgnored: 1, settingsHealth: 1 },
     // 2: Summary on the left at full height; Findings over Finding Details on the right.
     layoutVersion: 2,
     fit: true,

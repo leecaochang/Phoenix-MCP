@@ -190,6 +190,11 @@ export interface WorkspaceExtras {
   /** The width a window opens at when it floats for the first time, within the workspace's own. */
   floatWidths?: Readonly<Record<string, number>>;
   /**
+   * A window that floats at a size of its own rather than at a third of the workspace: its width in pixels and
+   * its height as a fraction of the visible height, for a long list that scrolls by itself.
+   */
+  floatSizes?: Readonly<Record<string, { width: number; height: number }>>;
+  /**
    * Windows that open beside a partner in its pinned band, at its height, rather
    * than along the bottom: { notifications: "help" } puts Notifications to the
    * right of Help, and Help back to its left. Without the partner open, the
@@ -1382,9 +1387,11 @@ export class WorkspaceController {
       if (slot?.host === "float" && this.apiOf("float")) {
         this.floatedFrom.set(id, slot.from !== undefined ? slot.from : slot.neighbor ? { neighbor: slot.neighbor, side: slot.side, height } : null);
         // A window with a width of its own (a wide table) takes it, as far as the workspace allows.
-        const wide = this.extras.floatWidths?.[id];
+        const own = this.extras.floatSizes?.[id];
+        const wide = own?.width ?? this.extras.floatWidths?.[id];
+        const tall = own ? Math.round(this.visibleHeight() * own.height) : Math.min(FLOAT_BOUNDS.maxHeight, height);
         const room = (this.canvas?.host.clientWidth ?? 0) - 2 * FLOAT_BOUNDS.left;
-        if (wide) this.addFloating(id, Math.max(FLOAT_BOUNDS.minWidth, room > 0 ? Math.min(wide, room) : wide), Math.min(FLOAT_BOUNDS.maxHeight, height), true);
+        if (wide) this.addFloating(id, Math.max(FLOAT_BOUNDS.minWidth, room > 0 ? Math.min(wide, room) : wide), tall, true);
         else this.addFloating(id, FLOAT_BOUNDS.minWidth + 120, Math.min(FLOAT_BOUNDS.maxHeight, height));
         return;
       }
@@ -1560,15 +1567,16 @@ export class WorkspaceController {
   /**
    * Open a window over the workspace, at a third of its width and height and in
    * the bottom corner: the size and place a window the workspace floats takes
-   * when it has none of its own yet. The width stays within the floating bounds,
-   * or the window's own width, so a wide screen does not stretch it. The corner
-   * keeps it off the list the workspace is built around; from
-   * there the user moves it.
+   * when it has none of its own yet, unless `floatSizes` gives it one. The width
+   * stays within the floating bounds, or the window's own width, so a wide screen
+   * does not stretch it. The corner keeps it off the list the workspace is built
+   * around; from there the user moves it.
    */
   openFloating(id: string, fraction = 1 / 3): void {
     const room = this.canvas?.host.clientWidth ?? 0;
-    const width = floatOpenWidth(room, fraction, this.extras.floatWidths?.[id]);
-    const height = Math.round(this.visibleHeight() * fraction);
+    const own = this.extras.floatSizes?.[id];
+    const width = own ? Math.min(own.width, room > 0 ? room - 2 * FLOAT_BOUNDS.left : own.width) : floatOpenWidth(room, fraction, this.extras.floatWidths?.[id]);
+    const height = Math.round(this.visibleHeight() * (own?.height ?? fraction));
     if (!this.floatBoxes.has(id) && room > 0 && height > 0) {
       this.floatBoxes.set(id, { left: Math.max(0, room - width - FLOAT_BOUNDS.left), top: Math.max(0, this.visibleHeight() - height - FLOAT_MARGIN), width, height });
     }

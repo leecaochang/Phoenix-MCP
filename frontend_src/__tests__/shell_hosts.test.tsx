@@ -29,8 +29,8 @@ const stacked: Arrange = (_, add) => {
 };
 
 /** A controller with all four hosts, each a real Dockview instance with a stubbed size. */
-function mount(opts: { bandMax?: number; contentHeights?: boolean; windows?: string[];  heights?: Record<string, number>; pinned?: Partial<Record<"top" | "bottom", string[]>>; frame?: number; pairs?: Record<string, string>; closedAt?: Record<string, { neighbor: string; side: "bottom"; host?: "float" }>; arrange?: Arrange; floatWidths?: Record<string, number> } = {}) {
-  const controller = new WorkspaceController("test", opts.windows ?? WINDOWS, opts.arrange ?? stacked, (id) => `Title ${id}`, { heights: opts.heights, pinned: opts.pinned, pairs: opts.pairs, closedAt: opts.closedAt, floatWidths: opts.floatWidths, contentHeights: opts.contentHeights });
+function mount(opts: { bandMax?: number; contentHeights?: boolean; windows?: string[];  heights?: Record<string, number>; pinned?: Partial<Record<"top" | "bottom", string[]>>; frame?: number; pairs?: Record<string, string>; closedAt?: Record<string, { neighbor: string; side: "bottom"; host?: "float" }>; arrange?: Arrange; floatWidths?: Record<string, number>; floatSizes?: Record<string, { width: number; height: number }> } = {}) {
+  const controller = new WorkspaceController("test", opts.windows ?? WINDOWS, opts.arrange ?? stacked, (id) => `Title ${id}`, { heights: opts.heights, pinned: opts.pinned, pairs: opts.pairs, closedAt: opts.closedAt, floatWidths: opts.floatWidths, floatSizes: opts.floatSizes, contentHeights: opts.contentHeights });
   const components = Object.fromEntries((opts.windows ?? WINDOWS).map((id) => [id, () => <div>{id}</div>]));
   const hosts: Partial<Record<HostId, HTMLElement>> = {};
   const apis: Partial<Record<HostId, DockviewApi>> = {};
@@ -208,6 +208,15 @@ describe("pinned bands and the floating layer", () => {
     w.controller.want("c", true);
     expect(w.controller.hostOf("c")).toBe("float");
     expect(w.group("c").element.closest<HTMLElement>(".dv-resize-container")?.style.width).toBe("960px");
+  });
+
+  it("floats a long list at a size of its own rather than a third of the workspace (Checkup Scope)", () => {
+    const twoOpen: Arrange = (_, add) => { add("a"); add("b", { referencePanel: "a", direction: "below" }); };
+    const w = mount({ arrange: twoOpen, closedAt: { c: { neighbor: "a", side: "bottom", host: "float" } }, floatSizes: { c: { width: 600, height: 0.75 } } });
+    w.controller.want("c", true);
+    const frame = w.group("c").element.closest<HTMLElement>(".dv-resize-container")!;
+    expect(frame.style.width).toBe("600px");
+    expect(Number.parseInt(frame.style.height, 10)).toBe(Math.round(w.controller.visibleHeight() * 0.75));
   });
 
   it("opens a window by itself until the user closes it, then only after a reopen or a reset", () => {

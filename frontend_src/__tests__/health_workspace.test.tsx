@@ -26,9 +26,6 @@ const clearHealthVerdict = vi.fn();
 const queueHealthFix = vi.fn();
 const forgetHealthPlaces = vi.fn();
 const queueHealthGroupFix = vi.fn();
-const getEntityTree = vi.fn();
-const getHealthExclusions = vi.fn();
-const putHealthExclusions = vi.fn();
 const checkHealthFinding = vi.fn();
 
 // No Home Assistant connection unless a test gives one: no brand images, so each item shows its Phoenix icon.
@@ -56,9 +53,6 @@ vi.mock("../api", () => ({
     queueHealthFix: (...a: unknown[]) => queueHealthFix(...a),
     forgetHealthPlaces: (...a: unknown[]) => forgetHealthPlaces(...a),
     queueHealthGroupFix: (...a: unknown[]) => queueHealthGroupFix(...a),
-    getEntityTree: (...a: unknown[]) => getEntityTree(...a),
-    getHealthExclusions: (...a: unknown[]) => getHealthExclusions(...a),
-    putHealthExclusions: (...a: unknown[]) => putHealthExclusions(...a),
     checkHealthFinding: (...a: unknown[]) => checkHealthFinding(...a),
   },
 }));
@@ -66,7 +60,7 @@ vi.mock("../api", () => ({
 import { HealthProvider, useHealth } from "../shell/health";
 import { PanelDataContext } from "../shell/PanelData";
 import { workspaceEnabled, WORKSPACE_IDS } from "../shell/storage";
-import { HealthDetailsWindow, HealthIgnoredWindow, HealthScopeWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
+import { HealthDetailsWindow, HealthIgnoredWindow, HealthFindingsWindow, HealthSummaryWindow } from "../views/HealthView";
 import { takeHealthPrompt } from "../utils/health_bridge";
 import type { HealthFinding, HealthReport, HealthSeverity } from "../types";
 import { TableSettingsContext, TableSettingsStore } from "../ui/table/settings";
@@ -121,7 +115,7 @@ const area = (name: string) => screen.getByRole("region", { name });
 const rows = () => [...area("Findings").querySelectorAll<HTMLElement>("tbody tr[data-row]")];
 
 beforeEach(() => {
-  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, changeHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix, forgetHealthPlaces, getEntityTree, getHealthExclusions, putHealthExclusions]) fn.mockReset();
+  for (const fn of [getHealthReport, getHealthGrant, startHealthGrant, changeHealthGrant, startHealthScan, getHealthScan, getHealthSeries, getHealthSettings, setHealthVerdict, clearHealthVerdict, clearHealthResults, cancelHealthScan, queueHealthFix, queueHealthGroupFix, forgetHealthPlaces]) fn.mockReset();
   clearHealthResults.mockResolvedValue({ cleared: true });
   cancelHealthScan.mockResolvedValue({ cancelled: true });
   setHealthVerdict.mockResolvedValue({});
@@ -416,83 +410,6 @@ describe("Health workspace", () => {
     renderHealth();
     await waitFor(() => expect(within(area("Findings")).getByRole("button", { name: "Ignored Findings" })).toBeInTheDocument());
     expect(within(area("Findings")).queryByRole("button", { name: "Re-open Access" })).toBeNull();
-  });
-
-  it("adds an entity ID pattern the server keeps and removes it again", async () => {
-    getEntityTree.mockResolvedValue({});
-    getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: [], entities: [], patterns: [] });
-    putHealthExclusions.mockImplementation(async (next) => next);
-    render(<HealthScopeWindow />);
-    const field = await screen.findByRole("textbox", { name: "Entity ID patterns" });
-    const add = screen.getByRole("button", { name: "Add Pattern" });
-    // Not an entity ID pattern: no wildcard.
-    fireEvent.change(field, { target: { value: "sensor.docker" } });
-    expect(add).toBeDisabled();
-    fireEvent.change(field, { target: { value: " Sensor.Docker_* " } });
-    fireEvent.click(add);
-    await waitFor(() => expect(putHealthExclusions).toHaveBeenLastCalledWith(expect.objectContaining({ patterns: ["sensor.docker_*"] })));
-    const remove = await screen.findByRole("button", { name: "Remove sensor.docker_*" });
-    fireEvent.click(remove);
-    await waitFor(() => expect(putHealthExclusions).toHaveBeenLastCalledWith(expect.objectContaining({ patterns: [] })));
-  });
-
-  it("lists a long home a page at a time, with Load More for the rest", async () => {
-    const entity_details = Object.fromEntries(Array.from({ length: 250 }, (_, i) => {
-      const id = `sensor.s${String(i).padStart(3, "0")}`;
-      return [id, { entity_id: id, friendly_name: `Sensor ${String(i).padStart(3, "0")}`, labels: [] }];
-    }));
-    getEntityTree.mockResolvedValue({ sensor: { devices: {}, entity_details } });
-    getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: [], entities: [] });
-    render(<HealthScopeWindow />);
-    const items = () => document.querySelectorAll(".phx-health-scope-list .toggle-row").length;
-    await waitFor(() => expect(items()).toBe(200));
-    const more = screen.getByRole("button", { name: "Load More" });
-    expect(more).toHaveAttribute("data-help-text", "Show the next 50 items in this list.");
-    fireEvent.click(more);
-    expect(items()).toBe(250);
-    expect(screen.queryByRole("button", { name: "Load More" })).toBeNull();
-    // A new search starts again from the first page.
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "sensor" } });
-    await waitFor(() => expect(items()).toBe(200));
-  });
-
-  it("starts Checkup Scope on All, where one search finds every kind, and a switch turned off leaves its item out", async () => {
-    getEntityTree.mockResolvedValue({ light: {
-      devices: { d1: { device_id: "d1", name: "Kitchen Lamp", area_id: "kitchen", area_name: "Kitchen" } },
-      entity_details: { "light.kitchen": { entity_id: "light.kitchen", friendly_name: "Kitchen Light", area_id: "kitchen", area_name: "Kitchen", labels: [] },
-        "light.bath_fan": { entity_id: "light.bath_fan", friendly_name: "Bathroom Fan", labels: [] } },
-    } });
-    getHealthExclusions.mockResolvedValue({ areas: [], labels: [], integrations: [], devices: ["d1"], entities: [] });
-    putHealthExclusions.mockImplementation(async (next) => next);
-    render(<HealthScopeWindow />);
-    const kind = await screen.findByRole("combobox", { name: "Show" });
-    expect(kind).toHaveValue("all");
-    // All, then the two states (Disabled counts what the scan skips), then each kind.
-    expect([...kind.querySelectorAll("option")].map((o) => o.textContent)).toEqual(
-      ["All", "Enabled", "Disabled (1)", "Areas", "Labels", "Integrations", "Devices", "Entities"]);
-    const rowsShown = () => [...document.querySelectorAll(".phx-health-scope-list .toggle-row")]
-      .map((row) => [...row.querySelectorAll("span")].filter((span) => !span.children.length && span.textContent).map((span) => span.textContent).slice(0, 2).join(" / "));
-    // Every kind together in one alphabetical list, never grouped by kind; each row names its kind.
-    await waitFor(() => expect(rowsShown()).toEqual(["Bathroom Fan (light.bath_fan) / Entity", "Kitchen / Area", "Kitchen Lamp / Device",
-      "Kitchen Light (light.kitchen) / Entity"]));
-    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "kitchen" } });
-    expect(rowsShown()).toEqual(["Kitchen / Area", "Kitchen Lamp / Device", "Kitchen Light (light.kitchen) / Entity"]);
-    // On while the checkup looks at it: the excluded device's switch is off, the others on.
-    expect(screen.getByRole("checkbox", { name: "Kitchen Lamp" })).not.toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Kitchen" })).toBeChecked();
-    fireEvent.change(kind, { target: { value: "disabled" } });
-    expect(rowsShown()).toEqual(["Kitchen Lamp / Device"]);
-    fireEvent.change(kind, { target: { value: "enabled" } });
-    expect(rowsShown()).toEqual(["Kitchen / Area", "Kitchen Light (light.kitchen) / Entity"]);
-    // Turning a switch off excludes its item; turning one on includes it again.
-    fireEvent.click(screen.getByRole("checkbox", { name: "Kitchen" }));
-    await waitFor(() => expect(putHealthExclusions).toHaveBeenCalledWith(expect.objectContaining({ areas: ["kitchen"], devices: ["d1"] })));
-    fireEvent.change(kind, { target: { value: "all" } });
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Kitchen Lamp" }));
-    await waitFor(() => expect(putHealthExclusions).toHaveBeenLastCalledWith(expect.objectContaining({ areas: ["kitchen"], devices: [] })));
-    // With nothing switched off, Disabled carries no count.
-    fireEvent.click(await screen.findByRole("checkbox", { name: "Kitchen" }));
-    await waitFor(() => expect(kind.querySelector('option[value="disabled"]')).toHaveTextContent(/^Disabled$/));
   });
 
   it("shows how far the model's review is, and asks for patience while it runs", async () => {

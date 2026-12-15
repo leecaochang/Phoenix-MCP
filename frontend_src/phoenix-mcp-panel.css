@@ -1778,6 +1778,7 @@ select.input:not(.agentcli-select) { flex: 0 0 auto; width: clamp(10rem, 33%, 18
   border-right: 1px solid var(--phx-border);
   background: none;
   cursor: pointer;
+  font-family: inherit;
   font-size: 12px;
   font-weight: 600;
   color: var(--phx-text-2);
@@ -3562,7 +3563,6 @@ section.phx-guide:focus-visible,
 .phx-health-finding-ref .phx-copy:hover, .phx-health-finding-ref .phx-copy:focus-visible { opacity: 1; }
 .phx-health-gone { padding-top: 6px; }
 /* In Health Exclusions' All list, what kind of thing each row is, after its name. */
-.phx-health-scope-kind { margin-inline-start: 8px; font-size: 12px; }
 .phx-health-triage { display: flex; flex-direction: column; gap: 6px; }
 .phx-health-triage p { margin: 0; }
 .phx-health-sent { max-height: 220px; overflow: auto; font-family: var(--phx-mono); font-size: 12px; }
@@ -3766,8 +3766,15 @@ section.phx-guide:focus-visible,
 .phx-health-progress li.phx-health-progress-done > svg { color: var(--phx-success); }
 .phx-health-progress li.phx-health-progress-timed_out > svg { color: var(--phx-warning); }
 .phx-health-progress li.phx-health-progress-failed > svg { color: var(--phx-error); }
-.phx-health-scope .filter-row { display: flex; flex-wrap: wrap; gap: 8px; }
-.phx-health-scope-more { align-self: flex-start; margin-top: 8px; }
+/* Checkup Scope: Included or Excluded on each row, the Guardrails control with an icon and a word on each button.
+   The weight stays the same in both states, so choosing one never shifts the other. */
+/* The column is as wide as the buttons: what excludes a row is cut to them, and its title says it whole. */
+.phx-scope-cell { display: inline-grid; grid-template-columns: max-content; gap: 3px; vertical-align: middle; }
+.phx-scope-cell > .tree-effective { width: 0; min-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.phx-scope-selector .perm-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; }
+.phx-scope-selector .perm-btn[aria-pressed="true"] { font-weight: 600; }
+.phx-scope-selector .perm-btn:disabled { cursor: not-allowed; }
+.phx-scope-selector .perm-btn:disabled[aria-pressed="false"] { opacity: 0.5; }
 
 /* Finding Details: no text below the prose size (14px), outside its toolbar and buttons. Shared pieces drawn in it
    (tables, notes, an update's warnings and release notes, a chart's tip, empty messages) are raised here. */
