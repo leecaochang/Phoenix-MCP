@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.install", "title": "Installing Phoenix MCP", "parent": "topic.about", "order": 10, "keywords": ["install", "setup", "HACS", "Marketplace", "requirements"], "sectionKeywords": { "requirements": ["version", "minimum"], "marketplace": ["browse", "search", "default store", "HACS"], "manual": ["custom_components", "copy"], "setup": ["add integration", "devices and services"], "panel": ["sidebar", "administrator"], "language": ["translation", "16 languages"], "removing": ["uninstall", "delete", "remove integration"] }, "covers": ["custom_components/phoenix_mcp/config_flow.py", "custom_components/phoenix_mcp/panel.py", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/__init__.py", "frontend_src/i18n/index.ts"] }
+{ "id": "topic.install", "title": "Installing Phoenix MCP", "parent": "topic.about", "order": 10, "keywords": ["install", "setup", "HACS", "Marketplace", "requirements"], "sectionKeywords": { "requirements": ["version", "minimum"], "marketplace": ["browse", "search", "default store", "HACS"], "manual": ["custom_components", "copy"], "setup": ["add integration", "devices and services"], "panel": ["sidebar", "administrator"], "language": ["translation", "16 languages"], "removing": ["uninstall", "delete", "remove integration"] }, "covers": ["custom_components/phoenix_mcp/config_flow.py", "custom_components/phoenix_mcp/panel.py", "custom_components/phoenix_mcp/const.py", "custom_components/phoenix_mcp/__init__.py", "custom_components/phoenix_mcp/removal.py", "frontend_src/i18n/index.ts"] }
 ---
 Phoenix MCP is a Home Assistant integration. Install it, add it once, and its panel appears in the sidebar.
 
@@ -36,5 +36,7 @@ Deleting the integration revokes every access key, cancels requests waiting for 
 Deleting the integration also removes every OAuth sign-in and the location data the Security Checkup downloaded. The {{label:settings.healthLabel}} loses its settings, results, exclusions, ignored findings, and {{label:health.placesTitle}}.
 
 Everything else stays in Home Assistant's storage, including the audit log, the {{label:conversations.title}}, guardrails, change history, safety copies, and your other settings, such as the kill switch. If you add Phoenix again, it picks them up, and the revoked keys appear in {{label:accessKeys.archivedTitle}}.
+
+To keep your keys, accounts, and settings while you [change editions](guide:topic.pro#change-editions), select **{{label:settings.keepSubmit}}** first.
 
 To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** in [{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core) before deleting the integration. [A few things stay](guide:topic.security#removing), including safety copies.

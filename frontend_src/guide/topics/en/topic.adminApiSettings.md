@@ -150,6 +150,41 @@ The three tool review modes ask the decision provider to check each tool call th
 
 Related: [How a command is routed](guide:topic.commandRouting)
 
+## Keeping settings at removal {#keep-settings}
+
+```
+GET /api/phoenix-mcp/admin/keep_settings
+POST /api/phoenix-mcp/admin/keep_settings
+DELETE /api/phoenix-mcp/admin/keep_settings
+```
+
+`POST` keeps access keys, OAuth sign-ins, and settings at the next removal of Phoenix, if it happens within a day. `DELETE` cancels the choice, and `GET` returns it.
+
+```json
+{"confirm": "KEEP", "providers": true}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `confirm` | string | Required. Exactly `"KEEP"`. |
+| `providers` | boolean | Required. `true` keeps AI and decision provider accounts with their API keys. |
+
+All three answer with the current choice:
+
+```json
+{"active": true, "providers": true, "expires_at": "2026-12-16T09:30:00+00:00"}
+```
+
+Without a choice, `active` is `false` and the other two fields are `null`.
+
+| Status | `error` | `message_key` | When |
+|---|---|---|---|
+| 400 | `invalid_request` | `adminError.keepConfirmationRequired` | `confirm` isn't exactly `"KEEP"`. |
+| 400 | `invalid_request` | `adminError.keepProvidersInvalid` | `providers` is missing or isn't a boolean. |
+| 500 | `internal_error` | `adminError.keepNotSaved` | Phoenix couldn't save the choice, so removal would still delete everything. |
+
+Related: [Changing Phoenix Editions](guide:topic.pro#change-editions)
+
 ## Wiping data {#wipe}
 
 ```
@@ -182,6 +217,7 @@ A missing flag, or one that isn't a boolean, uses its default. So `{"confirm": "
 - Per-key sensors and expiry timers. Phoenix also puts back any integration log level an agent changed for a limited time.
 - {{label:settings.healthLabel}} data: reports, settings, exclusions, ignored findings, verdicts, Health access, and {{label:health.placesTitle}}. A running scan stops.
 - The Phoenix Assist pipeline, unless it's Home Assistant's only one.
+- The choice to [keep settings](guide:#keep-settings).
 
 Afterward, Phoenix applies the restored defaults, for example to the {{label:settings.voiceCard}}, to {{label:settings.aiTaskCard}}, and to what it adds to Home Assistant's pages. If the agent routes were off, Phoenix opens them.
 
@@ -205,10 +241,11 @@ Related: [Safety settings](guide:window.settingsSafety#data-management)
 
 ### Confirmation fields {#confirmations}
 
-Three routes on this page ask for a confirmation in the body. The settings PATCH asks for none.
+Four routes on this page ask for a confirmation in the body. The settings PATCH asks for none.
 
 | Route | Body |
 |---|---|
+| [Keep settings at removal](guide:#keep-settings) | `{"confirm": "KEEP"}` plus `providers` |
 | [Wipe data](guide:#wipe) | `{"confirm": "WIPE"}` plus optional scope flags |
 | [Clear the Conversation Log](guide:#clear-conversations) | Exactly `{"confirm": true}` |
 | [Reset routing statistics](guide:#reset-statistics) | Exactly `{"surface": "voice", "confirm": true}`, or `"chat"` or `"ai_task"` |

@@ -104,6 +104,7 @@ export const SETTING_INDEX: readonly SettingEntry[] = [
   { id: "wipeCore", labelKey: "settings.wipeCoreLabel", window: "settingsSafety", aria: ["settings.wipeCoreLabel"] },
   { id: "wipeProviders", labelKey: "settings.wipeProvidersLabel", window: "settingsSafety", aria: ["settings.wipeProvidersLabel"] },
   { id: "wipeRules", labelKey: "settings.wipeRulesLabel", window: "settingsSafety", aria: ["settings.wipeRulesLabel"] },
+  { id: "keepSettings", labelKey: "settings.keepCard", window: "settingsSafety", selector: ".phx-keep-settings button" },
 
   { id: "logEnable", labelKey: "settings.logEnableLabel", window: "settingsLogs", aria: ["settings.logEnableLabel"] },
   { id: "logAllowed", labelKey: "settings.logAllowedLabel", window: "settingsLogs", aria: ["settings.logAllowedLabel"] },

@@ -26,6 +26,7 @@ import { NotificationSettings } from "../components/NotificationSettings";
 import { RoutingStatistics, RoutingStatisticsContent } from "../components/RoutingStatistics";
 import type { RoutingSurface } from "../types";
 import { VoiceAgentSettings } from "../components/VoiceAgentSettings";
+import { KeepSettingsCard } from "../components/KeepSettings";
 import { DEFAULT_WIPE_SCOPES, WIPE_SCOPES, WipeConfirmModal, type WipeScopes } from "../components/WipeConfirmModal";
 import { LANGUAGES, LANGUAGE_AUTO, t, tn } from "../i18n";
 import { tPlain } from "../i18n/rich";
@@ -273,6 +274,7 @@ export function SafetyWindow() {
             help="settings.wipeSubmitHelp" onClick={() => setShowWipe(true)} />
         </div>
       </Disclosure>
+      <KeepSettingsCard />
       {showWipe && <WipeConfirmModal scopes={scopes} onWiped={() => window.location.reload()} onClose={() => setShowWipe(false)} />}
     </SettingsBody>
   );

@@ -92,6 +92,8 @@ class AiTaskSetupError(Exception):
 _GENERATE_SUFFIX = "ai_task"
 _EVALUATE_SUFFIX = "ai_evaluate"
 _IMAGE_SUFFIX = "ai_image"
+# What follows the config entry id in each AI Task entity's unique id.
+AI_TASK_SUFFIXES = (_GENERATE_SUFFIX, _EVALUATE_SUFFIX, _IMAGE_SUFFIX)
 _IMAGE_AUDIT_METHOD = "ai_task/generate_image"
 _DATA_PICTURES_AUDIT_METHOD = "ai_task/generate_data"
 # How long, and how often, Phoenix looks for the file Home Assistant saves a picture as.

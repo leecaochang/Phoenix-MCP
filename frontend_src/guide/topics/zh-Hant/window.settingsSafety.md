@@ -1,7 +1,7 @@
 ---
 { "id": "window.settingsSafety", "title": "{{label:workspace.safety}}", "parent": "workspace.settings", "order": 4, "sectionKeywords": { "kill-switch": ["緊急", "停止", "停用"], "data-management": ["清除", "刪除", "重設", "擦除"] } }
 ---
-在緊急情況下停止 Phoenix，並刪除 Phoenix 的資料。
+在緊急情況下停止 Phoenix、刪除它的資料，或在更換發行版時保留它的設定。
 
 ## {{label:settings.killSwitchCard}} {#kill-switch}
 
@@ -36,3 +36,13 @@
 ### {{label:settings.wipeRulesLabel}} {#wipe-rules}
 
 刪除所有層級的每條護欄。門鎖和警報控制面板的初始護欄不會回來，因此之後不會有任何護欄適用。它還會取代 Phoenix 無法讀取的護欄檔案。預設為關閉。
+
+## {{label:settings.keepCard}} {#keep-settings}
+
+更換發行版之前請選擇 **{{label:settings.keepSubmit}}**，這樣就不必重新設定 Phoenix。移除 Phoenix 時，它會保留您的存取金鑰、登入和設定。
+
+輸入 `KEEP` 以確認。它適用於接下來一天內的一次移除，此視窗會顯示這一天何時結束。若要恢復為刪除存取金鑰、登入和設定，請選擇 **{{label:settings.keepCancel}}**。
+
+{{label:settings.keepProvidersLabel}}會同時保留您的 AI 提供者帳戶及其 API 金鑰。預設開啟。選擇 **{{label:settings.keepSubmit}}** 之後無法變更，因此請先設定。
+
+相關：[更換 Phoenix 發行版](guide:topic.pro#change-editions)

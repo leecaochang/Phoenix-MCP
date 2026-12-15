@@ -2,13 +2,10 @@
 
 from __future__ import annotations
 
-import contextlib
 import importlib
 import inspect
 import logging
-import shutil
-from collections.abc import Awaitable, Callable, Iterator
-from dataclasses import dataclass
+from collections.abc import Awaitable, Callable
 from datetime import timedelta
 
 from homeassistant.config_entries import ConfigEntry
@@ -43,7 +40,7 @@ from .routing.routing_tables import (
 from .data import DurableState, PhoenixData
 from .log_scrub import install_traceback_scrub
 from .time_text import guard_parser, release_parser
-from .helpers import RepeatedFailureLog, cancel_expiry_timer, dismiss_rate_limit_notification
+from .helpers import RepeatedFailureLog, cancel_expiry_timer
 from .catalog_text import async_load_catalogs
 from .policy_engine import template_blocklist_vars
 from .rate_limiter import RateLimiter
@@ -95,7 +92,7 @@ _SETUP_MODULES = (
     "dashboard_resource_ownership", "debug_capture", "durable_storage", "edition", "health.manager", "health.store",
     "llm.accounts",
     "log_read", "logger_control", "mcp_transport", "oauth_views",
-    "oauth_grants", "panel", "recovery_storage", "redaction", "routing.decision_budget",
+    "oauth_grants", "panel", "recovery_storage", "redaction", "removal", "routing.decision_budget",
     "routing.routing_statistics", "rules", "sensor", "skill_view", "template_sandbox", "tool_registration",
     "tools.calendar", "voice_agent", "ws_dispatch",
 )
@@ -477,10 +474,13 @@ async def _async_durable_state(hass: HomeAssistant) -> DurableState:
     return state
 
 
-async def _async_build_runtime(hass: HomeAssistant) -> tuple[PhoenixData, DurableState]:
+async def _async_build_runtime(hass: HomeAssistant, entry: ConfigEntry) -> tuple[PhoenixData, DurableState]:
     """Load durable state and publish the runtime under hass.data."""
     await async_load_catalogs(hass)
     state = await _async_durable_state(hass)
+    # Before anything is published: a removal that kept the settings is finished by the setup after it.
+    from .removal import async_finish_removal
+    await async_finish_removal(hass, entry, state)
     store, audit, agent_recovery = state.store, state.audit, state.agent_recovery
     rate_limiter = RateLimiter()
     state.conversations.configure(store.get_settings())
@@ -1045,7 +1045,7 @@ async def _async_setup_entry_impl(hass: HomeAssistant, entry: ConfigEntry) -> bo
 
     Storage, admin views and the panel always load; MCP views only with the kill switch off.
     """
-    data, state = await _async_build_runtime(hass)
+    data, state = await _async_build_runtime(hass, entry)
     await _async_attach_diagnostics(hass, data)
     _warn_on_incompatible_internals(hass)
     await _async_register_surfaces(hass, data)
@@ -1139,119 +1139,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return unload_ok
 
 
-@dataclass
-class _PipelineOwner:
-    """The part of PhoenixData pipeline removal needs, after unload discarded it."""
-
-    store: AccessKeyStore
-
-
-@contextlib.contextmanager
-def _removal_step(what: str) -> Iterator[None]:
-    """Run one step of the integration's removal; its failure is logged and never stops the next step."""
-    try:
-        yield
-    except Exception:  # removal retires credentials regardless
-        _LOGGER.exception("Phoenix MCP: could not %s during removal", what)
-
-
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Delete credentials while preserving configuration and recovery evidence."""
-    from .llm.accounts import async_wipe_agentcli_secrets
-    from .ai_task import clear_ai_evaluate_preferred, clear_ai_image_preferred, clear_ai_task_preferred
-    from .durable_storage import DurableStore, ReportingStore
-    from .approvals import (
-        REASON_INTEGRATION_REMOVED,
-        async_cancel_approvals_for_access_key,
-        audit_closed_approvals,
-        dismiss_approval_notification,
-        fire_approval_resolved_event,
-    )
+    """Delete credentials, or keep them when an administrator chose Keep Settings (removal)."""
+    from .removal import async_remove
 
-    # Home Assistant asks once and forgets the entry whatever happens here, so every step stands alone: one
-    # that fails is logged and the rest still run. Credentials kept in files of their own go first.
-    # An entry that never set up in this process has no state to share.
-    state: DurableState | None = hass.data.get(_DURABLE_STATE_KEY)
-    with _removal_step("remove the provider accounts"):
-        await async_wipe_agentcli_secrets(hass)
-    with _removal_step("remove the OAuth sign-in file"):
-        # Every key is retired below, so no sign-in can be used; the file goes with them.
-        if state is not None:
-            await state.oauth_grants.async_clear()
-        else:
-            await DurableStore(hass, OAUTH_GRANTS_STORAGE_VERSION, OAUTH_GRANTS_STORAGE_KEY,
-                               private=True).async_remove()
-    with _removal_step("remove the content hash key"):
-        from .content_hash_key import async_remove_content_hash_key
-
-        await async_remove_content_hash_key(hass)
-    with _removal_step("end timed logger overrides"):
-        from .logger_control import async_remove_logger_overrides
-
-        await async_remove_logger_overrides(hass)
-    with _removal_step("remove the cache folder"):
-        # It holds only downloaded location data; a new setup downloads it again.
-        await hass.async_add_executor_job(shutil.rmtree, hass.config.cache_path(DOMAIN), True)
-    with _removal_step("clear an AI Task default"):
-        # HA removes the registry entries after this returns and leaves its preferences
-        # alone, so this is the last point at which Phoenix's entity can be recognized.
-        clear_ai_task_preferred(hass, entry)
-        clear_ai_evaluate_preferred(hass, entry)
-        clear_ai_image_preferred(hass, entry)
-    if state is None:
-        with _removal_step("clear Health grants"):
-            # Grants, findings and learned sign-in places an earlier process saved.
-            await DurableStore(hass, 1, HEALTH_STORAGE_KEY).async_remove()
-    store: AccessKeyStore | None = state.store if state is not None else None
-    with _removal_step("read the access keys"):
-        store = store or await AccessKeyStore.async_create(hass)
-    if store is None:
-        return  # a main store this version cannot read is left for the one that can
-    with _removal_step("remove the Assist pipeline"):
-        from .voice_agent import async_remove_assist_pipeline
-
-        await async_remove_assist_pipeline(hass, _PipelineOwner(store))
-    changed: list = []
-    # Each step below covers an entry that never set up in this process too.
-    retired = [key.id for key in (*store.list_access_keys(), *store.list_internal_keys())]
-    async with store.async_lock:
-        # Every unclaimed approval goes, whoever queued it: a key, a Health grant or recovery.
-        for queued_by in dict.fromkeys(row.get("access_key_id") for row in store.get_pending_approvals()):
-            if isinstance(queued_by, str):
-                with _removal_step("cancel an approval"):
-                    changed.extend(await async_cancel_approvals_for_access_key(
-                        store, queued_by, reason=REASON_INTEGRATION_REMOVED))
-        for access_key in store.list_access_keys():
-            with _removal_step("retire an access key"):
-                await store.async_archive_access_key(access_key.id, revoked=True)
-        with _removal_step("reset the settings that name a key or an account"):
-            await store.async_patch_settings(assist_bound_access_key_id=None,
-                voice_agent_enabled=False, voice_agent_access_key_id=None,
-                voice_agent_provider_id=None, voice_agent_model=None, ai_task_enabled=False, ai_task_access_key_id=None,
-                ai_task_provider_id=None, ai_task_model=None, ai_task_decisions_enabled=False,
-                ai_task_decisions_access_key_id=None, ai_image_enabled=False, ai_image_access_key_id=None,
-                ai_image_provider_id=None, ai_image_model=None, decision_provider_id=None,
-                decision_provider_default_id=None)
-    for record in changed:
-        dismiss_approval_notification(hass, record.id)
-        fire_approval_resolved_event(hass, record)
-    for access_key_id in retired:
-        dismiss_rate_limit_notification(hass, access_key_id)
-    if changed:
-        # Removal keeps the audit log, so the closures are written to it and saved now.
-        with _removal_step("save the audit log"):
-            audit = state.audit if state is not None else AuditLog(
-                store=ReportingStore(hass, AUDIT_STORAGE_VERSION, AUDIT_STORAGE_KEY, private=True),
-                maxlen=store.get_settings().audit_log_maxlen)
-            if state is None:
-                await audit.async_load()
-            audit_closed_approvals(audit, store.get_settings(), changed)
-            await audit.async_save()
-    if state is not None:
-        with _removal_step("clear Health grants"):
-            for grant in store.list_internal_keys():
-                store.pop_internal_key(grant.id)
-            await state.health.async_wipe()
+    await async_remove(hass, entry, hass.data.get(_DURABLE_STATE_KEY))
 
 
 @callback

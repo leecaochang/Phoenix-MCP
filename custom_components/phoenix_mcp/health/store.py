@@ -328,6 +328,12 @@ class HealthStore:
             return len(places)
         return 1 if places.pop(address, None) is not None else 0
 
+    async def async_end_grants(self) -> None:
+        """End every administrator's Health access, and the re-check it would run; everything else stays."""
+        async with self.lock:
+            self.grants, self.recheck_after_restart = [], {}
+            await self.async_save()
+
     async def async_wipe(self) -> None:
         async with self.lock:
             self.wipes += 1

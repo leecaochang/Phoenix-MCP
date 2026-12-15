@@ -44,7 +44,7 @@
   "issues": {
     "marketplace_owns_folder": {
       "title": "The next Marketplace update would replace Phoenix MCP Pro",
-      "description": "The Marketplace still lists Phoenix MCP (the Marketplace edition) as installed. To keep Phoenix MCP Pro, delete the Phoenix MCP integration in Settings > Devices & services, then uninstall Phoenix MCP in the Marketplace. Add the Phoenix MCP Pro repository, install it, restart Home Assistant, and add the integration again. Deleting the integration revokes your access keys and removes your AI provider accounts. It also clears the settings for the Health Checkup, Voice Agent, Assist, AI tasks, and decision provider. Guardrails, other settings, and history stay."
+      "description": "The Marketplace still lists Phoenix MCP (the Marketplace edition) as installed. To keep Phoenix MCP Pro, delete the Phoenix MCP integration in Settings > Devices & services, then uninstall Phoenix MCP in the Marketplace. Add the Phoenix MCP Pro repository, install it, restart Home Assistant, and add the integration again. Before you delete the integration, open Settings > Safety in the Phoenix panel and select Keep Settings. Otherwise, deleting the integration removes your access keys, AI provider accounts, and many settings."
     }
   }
 }

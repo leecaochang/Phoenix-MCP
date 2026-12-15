@@ -24,6 +24,7 @@ import { withMember, type PhoneLayout } from "./phoneLayout";
 import { DEFAULT_HELP, DEFAULT_TOOLBAR, helpOpen, readRecord, withHelpIn, workspaceEnabled, writeRecord, WORKSPACE_IDS, type Env, type GuideState, GUIDE_CLOSED, type HelpPrefs, type ShellRecord, type ToolbarState, type WelcomeStep, type WorkspaceId } from "./storage";
 import { WelcomeContext, type Welcome } from "./guideWelcome";
 import { RemoteRecord, shouldAdopt, writerId, type Section, type UserDataConnection } from "./sync";
+import { OpenGuideContext, type GuideRequest } from "./openGuide";
 import { Toolbar, WorkspaceActionsContext, workspaceMenu, type WorkspaceActions } from "./Toolbar";
 import { HealthProvider } from "./health";
 import { ToolRegistry, ToolRegistryContext } from "./tools";
@@ -671,6 +672,17 @@ export function Shell() {
     root.current?.querySelector(".phx-guide-phone")?.scrollIntoView?.({ block: "start", behavior: scrollMotion() });
   }, [revealGuide]);
 
+  // A window's own link into the Guide opens it at that page, unfolded and, on a phone, in view.
+  const [guideRequest, setGuideRequest] = useState<GuideRequest | null>(null);
+  const requestCount = useRef(0);
+  const openGuideAt = useCallback((topic: string, anchor?: string) => {
+    requestCount.current += 1;
+    setGuideRequest({ topic, anchor: anchor ?? null, id: requestCount.current });
+    updateGuide({ open: true, folded: false });
+    if (env === "mobile") setRevealGuide(true);
+  }, [env, updateGuide]);
+  const guideRequestShown = useCallback(() => setGuideRequest(null), []);
+
   // The Help menu: Quick Help (every workspace; not on phones) and the Guide (every workspace).
   // The Guide is the manual, so the menu offers no website.
   const documentationMenu = useCallback((): MenuEntry[] => {
@@ -968,6 +980,7 @@ export function Shell() {
       language={d.language} onLanguageChange={d.onLanguageChange} active={shown("settings")} root={rootEl}
       revealWindow={revealSettings} onNavigate={showSettings}>
     <WorkspaceActionsContext.Provider value={actions}>
+    <OpenGuideContext.Provider value={openGuideAt}>
     <WindowMenuExtrasContext.Provider value={menuExtras}>
     <ChatDockContext.Provider value={chatDock}>
     <WizardGuideContext.Provider value={wizardGuide}>
@@ -1011,7 +1024,7 @@ export function Shell() {
               onCloseAttention={() => { setDismissedAt((prev) => ({ ...prev, [active]: attentionKeys })); dismissAttention(); }}
               onAddToMy={addToMy} onRemoveFromMy={removeFromMy} settings={s} showArchived={d.showArchived} myWindows={myWindows}
               guide={guideShown ? <PhoneGuide workspace={active} language={language} onClose={wizardGuideShown ? undefined : () => updateGuide({ open: false })}
-                topicId={wizardGuideShown ? `wizard.${wizardStep.step}` : null} /> : null} />}
+                topicId={wizardGuideShown ? `wizard.${wizardStep.step}` : null} request={guideRequest} onRequestShown={guideRequestShown} /> : null} />}
         </WorkspaceArea>
 
         {/* Panel-only Agent Chat window. Not rendered in global-visibility mode (the
@@ -1040,7 +1053,7 @@ export function Shell() {
             rect={guide.rect} onRect={(rect) => updateGuide({ rect })} onClose={() => updateGuide({ open: false })}
             folded={!!guide.folded} onFold={(folded) => updateGuide({ folded })}
             topicId={wizardGuideShown ? `wizard.${wizardStep.step}` : null}
-            follow={wizardGuideShown ? wizardStep : null} opensItself={TRANSIENT} />
+            follow={wizardGuideShown ? wizardStep : null} opensItself={TRANSIENT} request={guideRequest} onRequestShown={guideRequestShown} />
         )}
         <Toasts center={notifications} />
         {/* Home Assistant away: one notice over the panel, cleared when it answers again. */}
@@ -1053,6 +1066,7 @@ export function Shell() {
     </WizardGuideContext.Provider>
     </ChatDockContext.Provider>
     </WindowMenuExtrasContext.Provider>
+    </OpenGuideContext.Provider>
     </WorkspaceActionsContext.Provider>
     </SettingsProvider>
     </GuardrailsDataProvider>

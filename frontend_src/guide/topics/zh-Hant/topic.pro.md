@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "發行版", "Marketplace", "YAML", "檔案", "升級"], "sectionKeywords": { "adds": ["寫入檔案", "能力", "核心設定", "健康檢查修復", "徽章", "偵錯日誌", "升級", "角色", "立即生效"], "switch": ["安裝", "從連結新增", "GitHub 連結", "解除安裝", "修復項"], "back": ["降級", "Marketplace 發行版"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
+{ "id": "topic.pro", "title": "Phoenix MCP Pro", "parent": "topic.about", "order": 15, "keywords": ["Pro", "發行版", "Marketplace", "YAML", "檔案", "升級"], "sectionKeywords": { "adds": ["寫入檔案", "能力", "核心設定", "健康檢查修復", "徽章", "偵錯日誌", "升級", "角色", "立即生效"], "change-editions": ["更換發行版"], "keep-settings": ["KEEP", "保留"], "switch": ["安裝", "從連結新增", "GitHub 連結", "解除安裝", "修復項"], "back": ["降級", "Marketplace 發行版"] }, "covers": ["frontend_src/edition/pro_names.ts"] }
 ---
 Phoenix MCP Pro 是 Phoenix MCP 的一個發行版，透過 GitHub 連結新增到 Marketplace 後安裝。它增加了 Marketplace 發行版沒有的工具，例如寫入檔案以及變更 YAML 設定和 ESPHome 裝置檔案。存取金鑰、權限、護欄和核准在兩個發行版中的運作方式相同。
 
@@ -22,26 +22,48 @@ Pro 還會在頁面隱藏時讓 [{{label:agentchat.title}}](guide:topic.agentCha
 
 指南中的 {{label:guide.proBadge}} 徽章標出只有 Pro 才有的部分。
 
-## 切換到 Pro {#switch}
+## 更換 Phoenix 發行版 {#change-editions}
 
-Home Assistant 不能同時安裝兩個發行版，而且只有在您刪除 Phoenix MCP 整合之後，Marketplace 才會解除安裝它。
+Home Assistant 不能同時安裝兩個發行版。您只有在刪除 Phoenix MCP 整合後，才能在 Marketplace 中解除安裝其中一個。通常，刪除整合會[移除您的存取金鑰、AI 提供者帳戶和許多設定](guide:topic.install#removing)。
 
-刪除整合會撤銷您的存取金鑰，並移除您的 AI 提供者帳戶。它也會清除{{label:settings.healthLabel}}、{{label:settings.voiceCard}}、助理、AI 任務和決策提供者的設定。護欄、其他設定、日誌和變更歷史會保留，Pro 會繼續使用它們。[移除 Phoenix MCP](guide:topic.install#removing)列出了會被刪除的所有內容。
+若要保留它們，請在開始之前到 [{{label:workspace.safety}}](guide:window.settingsSafety#keep-settings) 中選擇 **{{label:settings.keepSubmit}}**。之後您有一天時間刪除整合並重新新增 Phoenix。
 
-1. 前往 **設定** > **裝置與服務**，開啟 Phoenix MCP 並將其刪除。
-2. 在 Marketplace 中解除安裝 Phoenix MCP。
-3. 在 Marketplace 中開啟 **從連結新增** 分頁。在 **GitHub 連結** 欄位中輸入 `https://github.com/leecaochang/Phoenix-MCP-Pro`，然後選擇 **新增**。
-4. 如果 Home Assistant 要求您連線 GitHub，請完成連線並再次選擇 **新增**。如果它要求選擇 **類型**，請選擇 **整合**。
-5. 安裝 Phoenix MCP Pro，然後重新啟動 Home Assistant。
-6. 前往 **設定** > **裝置與服務**，新增 Phoenix MCP。
-7. 重新新增您的 AI 提供者帳戶，並為每個應用程式建立新的存取金鑰。
+### {{label:settings.keepCard}}會保留什麼 {#keep-settings}
+
+- 存取金鑰和 OAuth 登入，因此您的應用程式會保持連線。
+- {{label:settings.healthLabel}}、{{label:settings.voiceCard}}、助理、AI 任務和決策提供者的設定。
+- AI 提供者帳戶及其 API 金鑰，除非您先關閉 **{{label:settings.keepProvidersLabel}}**。沒有帳戶時，語音助理和 AI 任務會停止，直到您新增一個帳戶。
+
+語音助理、AI 任務實體和每個金鑰的感測器都會以相同的名稱和實體 ID 恢復。在 Phoenix 移除期間，語音助理仍在 Home Assistant 的清單中，但不會回答。
+
+刪除整合時，Phoenix 會取消等待核准的請求，並結束健康存取。
+
+Phoenix 保留的內容會留在 Home Assistant 的磁碟和備份中，直到您重新新增 Phoenix，其中包括明文 API 金鑰。如果您在這一天結束後才重新新增 Phoenix，它會先刪除保留的內容。
+
+如果您不打算重新新增 Phoenix，請不要使用 **{{label:settings.keepSubmit}}**，因為它保留的內容會留在磁碟上。
+
+### 從 Marketplace 發行版換到 Pro {#switch}
+
+1. 在 Phoenix 中前往{{label:shell.tabSettings}} > {{label:workspace.safety}}，開啟{{label:settings.keepCard}}，然後選擇 **{{label:settings.keepSubmit}}**。輸入 `KEEP` 以確認。
+2. 前往 **設定** > **裝置與服務**，開啟 Phoenix MCP 並將其刪除。如果 Home Assistant 詢問是否也要解除安裝，請選擇 **移除**，並略過第 3 步。
+3. 在 Marketplace 中解除安裝 Phoenix MCP。
+4. 在 Marketplace 中開啟 **從連結新增** 分頁。在 **GitHub 連結** 欄位中輸入 `https://github.com/leecaochang/Phoenix-MCP-Pro`，然後選擇 **新增**。
+5. 如果 Home Assistant 要求您連線 GitHub，請完成連線並再次選擇 **新增**。如果它要求選擇 **類型**，請選擇 **整合**。
+6. 安裝 Phoenix MCP Pro，然後重新啟動 Home Assistant。
+7. 前往 **設定** > **裝置與服務**，新增 Phoenix MCP。
+
+第 2 步中的 **移除** 和 **保留** 針對的是 Phoenix 的程式檔案，都不會改變{{label:settings.keepCard}}所保留的內容。
 
 [{{label:settings.about}}](guide:window.settingsGeneral#about)會顯示正在執行的發行版。
 
 如果您手動用 Pro 的檔案覆蓋 Phoenix MCP，Marketplace 仍會列出 Phoenix MCP，它的下一次更新會取代 Pro。這時 Home Assistant 會顯示一個修復項。若要解決這個修復項，請完成第 1 到 7 步。
 
-## 切換回去 {#back}
+### 從 Pro 換到 Marketplace 發行版 {#back}
 
-刪除整合，在 Marketplace 中解除安裝 Phoenix MCP Pro，然後安裝 Phoenix MCP。接著重新啟動 Home Assistant，新增整合，並重新設定您的帳戶和金鑰。
+1. 選擇 **{{label:settings.keepSubmit}}** 並確認，方法與[從 Marketplace 發行版換到 Pro](guide:#switch)的第 1 步相同。
+2. 前往**設定** > **裝置與服務**，開啟 Phoenix MCP 並將其刪除。如果 Home Assistant 詢問是否也要解除安裝，請選擇 **移除**。
+3. 在 Marketplace 中，如果 Phoenix MCP Pro 仍已安裝，請將其解除安裝，然後安裝 Phoenix MCP。
+4. 重新啟動 Home Assistant。
+5. 前往**設定** > **裝置與服務**，新增 Phoenix MCP。
 
-Marketplace 發行版沒有 Pro 能力，因此它的金鑰無法擁有這些能力。
+Marketplace 發行版沒有 Pro 能力，因此它的金鑰無法擁有這些能力。如果以後換回 Pro，使用角色的金鑰會重新取得 Pro 能力，其他金鑰需要重新設定。如果用過{{label:settings.debugCaptureAllLabel}}，也要重新啟用。

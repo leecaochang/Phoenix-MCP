@@ -33,6 +33,7 @@
   "frontend_src/inject/dom.ts": "DOM helpers for injected modules.",
   "frontend_src/inject/ownership.ts": "Bundle coordination.",
   "frontend_src/shell/PanelData.tsx": "Shared panel state.",
+  "frontend_src/shell/openGuide.ts": "Plumbing: lets a window open the Guide at a page. topic.pro and window.settingsSafety describe the one link that uses it.",
   "frontend_src/shell/visibility.ts": "Pauses polling for hidden windows.",
   "frontend_src/types.ts": "Type definitions.",
   "frontend_src/ui/CopyButton.tsx": "Shared copy button; each place that offers it is described where it appears.",

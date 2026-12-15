@@ -325,6 +325,26 @@ describe("the Guide window with sections, Contents and Search", () => {
     expect(document.querySelector('[data-guide-section="decision-provider"]')).toHaveClass("is-target");
   });
 
+  it("shows a page a window asked for once, on top of the window's own page", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ format: GUIDE_FORMAT, language: "en", topics }) })));
+    const controller = new WorkspaceController("settings", [], () => {}, (id) => id);
+    const shown = vi.fn();
+    const request = { topic: "window.settingsProviders", anchor: "decision-provider", id: 1 };
+    const guide = (asked: typeof request | null) => (
+      <GuideWindow workspace="settings" controller={controller} language="en" rect={{ x: 10, y: 10, w: 360, h: 400 }} onRect={() => {}} onClose={() => {}}
+        request={asked} onRequestShown={shown} />);
+    const { rerender } = render(guide(request));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("AI Providers"));
+    expect(document.querySelector('[data-guide-section="decision-provider"]')).toHaveClass("is-target");
+    expect(shown).toHaveBeenCalledTimes(1);
+    rerender(guide(null));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("Settings");
+    // Asking for the same page again counts as a new request.
+    rerender(guide({ ...request, id: 2 }));
+    await waitFor(() => expect(screen.getByRole("heading", { level: 3 }).textContent).toBe("AI Providers"));
+  });
+
   it("lists recent searches under an empty field, and a search from the list replaces them with its results", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, json: async () => ({ format: GUIDE_FORMAT, language: "en", topics }) })));
     localStorage.setItem("phx-guide-searches", JSON.stringify(["accounts", 7, ""]));

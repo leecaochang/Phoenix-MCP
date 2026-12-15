@@ -17,6 +17,7 @@
  * keeps it where they put it.
  */
 
+import type { GuideRequest } from "./openGuide";
 import { createPortal } from "react-dom";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { clampPosToViewport, snapResizeRect } from "../components/AgentCliWindow";
@@ -361,7 +362,8 @@ const noSubscribe = () => () => {};
 const noVersion = () => 0;
 
 /** The topics and the chosen page and section, shared by the floating Guide and the phone one. */
-function useGuideTopic(workspace: string, windowId: string | null, language: string, topicId: string | null = null) {
+function useGuideTopic(workspace: string, windowId: string | null, language: string, topicId: string | null = null,
+  request: GuideRequest | null = null, onRequestShown?: () => void) {
   const [bundles, setBundles] = useState<Array<GuideBundle | null> | null>(null);
   // The catalog the labels come from. A language switch shows the new pages before that
   // language's catalog arrives, so the pages, Contents and Search are built again when it does.
@@ -466,6 +468,14 @@ function useGuideTopic(workspace: string, windowId: string | null, language: str
     setHistory((h) => pushStep(unrecorded ? pushStep(h, unrecorded) : h, next));
     setMoves((n) => n + 1);
   };
+  // A page a window asked for goes on top of the page the workspace points at, once the pages have loaded.
+  const shownRequest = useRef<number | null>(null);
+  useEffect(() => {
+    if (!request || !bundles || shownRequest.current === request.id) return;
+    shownRequest.current = request.id;
+    if (topicById(bundles, request.topic)) go({ kind: "topic", id: request.topic, anchor: request.anchor });
+    onRequestShown?.();
+  }, [request, bundles]); // eslint-disable-line react-hooks/exhaustive-deps
   return {
     loading: bundles === null,
     failed: !!bundles && bundles.every((b) => !b),
@@ -769,7 +779,7 @@ export function fitGuideRect(r: GuideRect, vw: number, vh: number): GuideRect {
  * menu with keyboard Move and Resize, Maximize and Close, but no Dock, since
  * a Guide docked in one workspace would not fit the others.
  */
-export function GuideWindow({ workspace, controller, language, rect, onRect, onClose, folded = false, onFold, topicId = null, follow = null, opensItself = NO_WINDOWS }: {
+export function GuideWindow({ workspace, controller, language, rect, onRect, onClose, folded = false, onFold, topicId = null, follow = null, opensItself = NO_WINDOWS, request = null, onRequestShown }: {
   workspace: string;
   controller: WorkspaceController | null;
   language: string;
@@ -792,10 +802,13 @@ export function GuideWindow({ workspace, controller, language, rect, onRect, onC
    * in them; otherwise the workspace's own page stays.
    */
   opensItself?: ReadonlySet<string>;
+  /** A page a window asked for, shown once. */
+  request?: GuideRequest | null;
+  onRequestShown?: () => void;
 }) {
   useSyncExternalStore(controller?.subscribe ?? noSubscribe, controller?.getVersion ?? noVersion);
   const active = controller?.activeWindow ?? null;
-  const guide = useGuideTopic(workspace, active && opensItself.has(active) ? null : active, language, topicId);
+  const guide = useGuideTopic(workspace, active && opensItself.has(active) ? null : active, language, topicId, request, onRequestShown);
   const placed = () => fitGuideRect(rect ?? defaultGuideRect(window.innerWidth, window.innerHeight), window.innerWidth, window.innerHeight);
   const [live, setLive] = useState<GuideRect>(placed);
   // A saved place applies unless the Guide is pinned beside the wizard; after the wizard it returns there.
@@ -1132,8 +1145,10 @@ export function GuideWindow({ workspace, controller, language, rect, onRect, onC
 }
 
 /** The phone Guide, heading the workspace's stack; without `onClose` (during the wizard) it cannot be closed. */
-export function PhoneGuide({ workspace, language, onClose, topicId = null }: { workspace: string; language: string; onClose?: () => void; topicId?: string | null }) {
-  const guide = useGuideTopic(workspace, null, language, topicId);
+export function PhoneGuide({ workspace, language, onClose, topicId = null, request = null, onRequestShown }: {
+  workspace: string; language: string; onClose?: () => void; topicId?: string | null; request?: GuideRequest | null; onRequestShown?: () => void;
+}) {
+  const guide = useGuideTopic(workspace, null, language, topicId, request, onRequestShown);
   return (
     <section className="phx-phone-window phx-guide-phone" aria-label={t("guide.title")}>
       <header className="phx-phone-title">

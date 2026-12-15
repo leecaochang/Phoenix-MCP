@@ -696,6 +696,13 @@ export interface ApprovalRecord {
   in_progress?: boolean;
 }
 
+/** The one-time choice to keep settings when Phoenix is next removed; the rest is null while it is off. */
+export interface KeepSettingsState {
+  active: boolean;
+  providers: boolean | null;
+  expires_at: string | null;
+}
+
 export interface ApprovalListResponse {
   approvals: ApprovalRecord[];
   total: number;

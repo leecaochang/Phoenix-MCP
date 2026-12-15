@@ -37,4 +37,6 @@ Home Assistant 2026.11.0 或更高版本。Phoenix 不需要安装其他东西�
 
 其他所有内容都保留在 Home Assistant 的存储中。这包括审计日志、{{label:conversations.title}}、护栏、变更历史和安全副本，以及紧急停止开关等其他设置。如果您再次添加 Phoenix，它会读取这些内容，已吊销的密钥会出现在{{label:accessKeys.archivedTitle}}中。
 
+要在[更换发行版](guide:topic.pro#change-editions)时保留密钥、账户和设置，请先选择 **{{label:settings.keepSubmit}}**。
+
 要同时移除 Phoenix 的数据，请在删除集成前使用[{{label:settings.dataCard}}](guide:window.settingsSafety#wipe-core)中的 **{{label:settings.wipeCoreLabel}}**。[有少量内容会保留](guide:topic.security#removing)，包括安全副本。

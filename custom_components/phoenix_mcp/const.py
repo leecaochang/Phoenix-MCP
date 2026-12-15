@@ -309,6 +309,10 @@ CONFIG_RECOVERY_STORAGE_KEY = "phoenix_mcp_config_recovery"
 # The secret every content hash Phoenix hands out is keyed with, saved so hashes survive a restart.
 CONTENT_HASH_KEY_STORAGE_KEY = "phoenix_mcp_hash_key"
 CONTENT_HASH_KEY_STORAGE_VERSION = 1
+# The one-time choice to keep settings when Phoenix is next removed (removal.py), and how long it lasts.
+KEEP_SETTINGS_STORAGE_KEY = "phoenix_mcp_keep_settings"
+KEEP_SETTINGS_STORAGE_VERSION = 1
+KEEP_SETTINGS_WINDOW = datetime.timedelta(days=1)
 CONFIG_RECOVERY_SNAPSHOT_PREFIX = CONFIG_RECOVERY_STORAGE_KEY + ".snapshot."
 CONFIG_RECOVERY_MAX_RECORDS = 256
 CONFIG_RECOVERY_MAX_BYTES = 1_048_576

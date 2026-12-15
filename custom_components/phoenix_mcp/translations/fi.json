@@ -43,7 +43,7 @@
   "issues": {
     "marketplace_owns_folder": {
       "title": "Seuraava Marketplace-päivitys korvaisi Phoenix MCP Pro -integraation",
-      "description": "Marketplace näyttää yhä Phoenix MCP:n (Marketplace-painoksen) asennettuna. Jos haluat pitää Phoenix MCP Pron, poista Phoenix MCP -integraatio kohdasta Asetukset > Laitteet & palvelut ja poista sitten Phoenix MCP:n asennus Marketplacesta. Lisää Phoenix MCP Pro -repositorio, asenna se, käynnistä Home Assistant uudelleen ja lisää integraatio takaisin. Integraation poistaminen mitätöi käyttöavaimesi ja poistaa tekoälypalveluntarjoajien tilisi. Se tyhjentää myös kuntotarkastuksen, ääniagentin, Assistin, tekoälytehtävien ja päätöstarjoajan asetukset. Suojakaiteet, muut asetukset ja historia säilyvät."
+      "description": "Marketplace näyttää yhä Phoenix MCP:n (Marketplace-painoksen) asennettuna. Jos haluat pitää Phoenix MCP Pron, poista Phoenix MCP -integraatio kohdasta Asetukset > Laitteet & palvelut ja poista sitten Phoenix MCP:n asennus Marketplacesta. Lisää Phoenix MCP Pro -repositorio, asenna se, käynnistä Home Assistant uudelleen ja lisää integraatio takaisin. Ennen kuin poistat integraation, avaa Phoenixin paneelissa Asetukset > Turvallisuus ja valitse Säilytä asetukset. Muuten poistaminen hävittää käyttöavaimesi, tekoälypalveluntarjoajien tilit ja monia asetuksia."
     }
   }
 }

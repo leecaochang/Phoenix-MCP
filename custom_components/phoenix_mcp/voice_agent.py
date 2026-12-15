@@ -336,7 +336,7 @@ else:  # pragma: no cover - conversation absent only in broken envs
     PhoenixConversationAgent = None  # type: ignore[assignment,misc]
 
 
-_VOICE_ENTITY_SUFFIX = "voice_agent"
+VOICE_ENTITY_SUFFIX = "voice_agent"
 
 
 def voice_entity_supported() -> bool:
@@ -345,7 +345,7 @@ def voice_entity_supported() -> bool:
 
 
 def voice_entity_unique_id(entry_id: str) -> str:
-    return f"{entry_id}_{_VOICE_ENTITY_SUFFIX}"
+    return f"{entry_id}_{VOICE_ENTITY_SUFFIX}"
 
 
 def voice_entity_id(hass: HomeAssistant, entry: Any) -> str | None:

@@ -1,7 +1,7 @@
 ---
-{ "id": "window.settingsSafety", "title": "{{label:workspace.safety}}", "parent": "workspace.settings", "order": 4, "sectionKeywords": { "kill-switch": ["emergency", "stop", "disable"], "data-management": ["wipe", "delete", "reset", "erase"] }, "covers": ["frontend_src/components/KillSwitch.tsx", "frontend_src/components/WipeConfirmModal.tsx"] }
+{ "id": "window.settingsSafety", "title": "{{label:workspace.safety}}", "parent": "workspace.settings", "order": 4, "sectionKeywords": { "kill-switch": ["emergency", "stop", "disable"], "data-management": ["wipe", "delete", "reset", "erase"], "keep-settings": ["keep", "change editions", "remove Phoenix"] }, "covers": ["frontend_src/components/KillSwitch.tsx", "frontend_src/components/WipeConfirmModal.tsx", "frontend_src/components/KeepSettings.tsx"] }
 ---
-Stop Phoenix in an emergency and delete Phoenix's data.
+Stop Phoenix in an emergency, delete its data, or keep its settings while you change editions.
 
 ## {{label:settings.killSwitchCard}} {#kill-switch}
 
@@ -36,3 +36,13 @@ Deletes every AI and decision provider account and its key. The {{label:settings
 ### {{label:settings.wipeRulesLabel}} {#wipe-rules}
 
 Deletes every guardrail, at every level. The starter guardrails for locks and alarm panels don't come back, so no guardrail applies afterward. It also replaces a guardrails file that Phoenix can't read. Off by default.
+
+## {{label:settings.keepCard}} {#keep-settings}
+
+Select **{{label:settings.keepSubmit}}** before you change editions, so you don't have to set Phoenix up again. When you remove Phoenix, it keeps your access keys, sign-ins, and settings.
+
+Enter `KEEP` to confirm. It covers one removal within the next day. This window shows when that day ends. To go back to deleting your access keys, sign-ins, and settings, select **{{label:settings.keepCancel}}**.
+
+{{label:settings.keepProvidersLabel}} keeps your AI provider accounts and their API keys too. On by default. You can't change it after you select **{{label:settings.keepSubmit}}**, so set it first.
+
+Related: [Changing Phoenix Editions](guide:topic.pro#change-editions)

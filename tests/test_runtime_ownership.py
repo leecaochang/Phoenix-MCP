@@ -545,7 +545,7 @@ async def test_removal_clears_the_ai_task_default(hass, hass_storage, enable_cus
 async def test_removal_forgets_the_tracked_assist_pipeline(hass, enable_custom_integrations):
     entry, data = await _setup(hass)
     await data.store.async_patch_settings(voice_agent_pipeline_id="pipeline")
-    with patch("custom_components.phoenix_mcp.voice_agent.async_remove_assist_pipeline",
+    with patch("custom_components.phoenix_mcp.removal.async_remove_assist_pipeline",
                AsyncMock(return_value=False)) as remove:
         assert await hass.config_entries.async_remove(entry.entry_id)
     assert remove.await_args.args[1].store is data.store

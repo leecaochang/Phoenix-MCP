@@ -128,6 +128,8 @@ Phoenix 依您提供的位址存取本機 Ollama 伺服器或 OpenAI 相容伺�
 
 刪除整合會撤銷所有存取金鑰，並移除 AI 提供者帳戶、OAuth 登入以及[移除 Phoenix MCP](guide:topic.install#removing)列出的其他所有內容。
 
+{{label:settings.keepCard}}生效期間，刪除整合時會保留您的存取金鑰、OAuth 登入和設定。若要將它們一併刪除，請在刪除整合之前在 [{{label:workspace.safety}}](guide:window.settingsSafety#keep-settings) 中選擇 **{{label:settings.keepCancel}}**。
+
 其他設定、日誌和{{label:accessKeys.archivedTitle}}中的金鑰會保留。要同時移除 Phoenix 的資料，請在刪除整合前使用{{label:settings.dataCard}}中的 **{{label:settings.wipeCoreLabel}}**。
 
 「{{label:settings.wipeCoreLabel}}」會留下安全副本、行事曆變更記錄和儀表板資源記錄。除非您同時選擇[{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules)，它也會留下護欄。刪除整合後，請刪除 `.storage` 資料夾中所有以 `phoenix_mcp` 開頭的剩餘檔案。

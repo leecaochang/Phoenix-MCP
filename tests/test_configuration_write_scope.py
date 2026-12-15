@@ -32,7 +32,7 @@ WRITERS = {
     ("yaml_includes", "_fallback_write"): "rewrites a domain's editor file when configuration.yaml cannot be read",
     # Not configuration: downloaded data in Home Assistant's cache folder, which backups leave out.
     ("health.geo", "_install"): "puts the monthly sign-in location databases in Home Assistant's cache folder",
-    ("__init__", "async_remove_entry"): "deletes Phoenix's own cache folder, those databases, when Phoenix is removed",
+    ("removal", "_async_clear_caches"): "deletes Phoenix's own cache folder, those databases, when Phoenix is removed",
 }
 
 # The active edition declares its own writers, each with why; the Marketplace edition has none.

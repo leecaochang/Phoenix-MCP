@@ -55,6 +55,9 @@ function helpKeys(): Set<string> {
   return keys;
 }
 
+// Written by the project's owner, word for word, and kept as it is: it names the risk and the steps.
+const OWNER_WORDED = new Set(["settings.keepCardHelp"]);
+
 const plain = (text: string) => text.replace(/<[^>]+>/g, "");
 const words = (text: string) => plain(text).split(/\s+/).filter(Boolean).length;
 const sentences = (text: string) => plain(text).split(/(?<=[.!?])\s+/).filter((s) => s.trim()).length;
@@ -73,6 +76,7 @@ describe("Help text", () => {
 
   it("stays within one sentence of 20 words, plus a short second one at most", () => {
     const long = [...keys].filter((key) => typeof catalog[key] === "string")
+      .filter((key) => !OWNER_WORDED.has(key))
       .filter((key) => words(catalog[key]) > 20 || sentences(catalog[key]) > 2)
       .map((key) => `${key}: ${words(catalog[key])} words, ${sentences(catalog[key])} sentences`);
     expect(long).toEqual([]);
@@ -90,7 +94,7 @@ describe("Help text", () => {
       { pattern: /\b(?:if|unless|except|whichever|otherwise|provided that|as long as)\b/i, rule: "no conditions: say what the control is for, not when it applies" },
       { pattern: /\b(?:OpenAI|Gemini|Grok|OpenRouter|Anthropic|ChatGPT|Claude|Ollama|Qwen|MiniMax|Bedrock|Azure|Groq|Cloudflare)\b/, rule: "no provider names: the accounts a reader has added decide the list" },
     ];
-    const found = [...keys].filter((key) => typeof catalog[key] === "string").flatMap((key) =>
+    const found = [...keys].filter((key) => typeof catalog[key] === "string" && !OWNER_WORDED.has(key)).flatMap((key) =>
       STATE_RULES.filter(({ pattern }) => pattern.test(plain(catalog[key]))).map(({ rule }) => `${key}: ${rule}`));
     expect(found).toEqual([]);
   });

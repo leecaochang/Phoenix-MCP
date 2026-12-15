@@ -4,6 +4,7 @@ import type {
   AttentionItem,
   HealthExclusions, HealthGrant, HealthPlaces, HealthReport, HealthScanProgress, HealthSeries, HealthSettings, HealthTranslation, HealthUpdateNotes,
   ConversationEntry, ConversationListResponse,
+  KeepSettingsState,
   CommandRoutePreview,
   RoutingStatisticsResponse,
   RoutingSurface,
@@ -334,6 +335,10 @@ export const api = {
 
   wipe: (scope?: { wipe_core?: boolean; wipe_providers?: boolean; wipe_rules?: boolean }) =>
     req<void>("DELETE", "/wipe", { confirm: "WIPE", ...(scope ?? {}) }),
+
+  getKeepSettings: () => req<KeepSettingsState>("GET", "/keep_settings"),
+  chooseKeepSettings: (providers: boolean) => req<KeepSettingsState>("POST", "/keep_settings", { confirm: "KEEP", providers }),
+  cancelKeepSettings: () => req<KeepSettingsState>("DELETE", "/keep_settings"),
 
   listApprovals: (params?: ApprovalListParams) => {
     const p = new URLSearchParams();

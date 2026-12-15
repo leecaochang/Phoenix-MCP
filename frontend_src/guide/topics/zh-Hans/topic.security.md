@@ -128,6 +128,8 @@ Phoenix 按您提供的地址访问本地 Ollama 服务器或 OpenAI 兼容服�
 
 删除集成会吊销所有访问密钥，并移除 AI 提供商账户、OAuth 登录以及[移除 Phoenix MCP](guide:topic.install#removing)列出的其他所有内容。
 
+{{label:settings.keepCard}}生效期间，删除集成时会保留您的访问密钥、OAuth 登录和设置。要将它们一并删除，请在删除集成之前在 [{{label:workspace.safety}}](guide:window.settingsSafety#keep-settings) 中选择 **{{label:settings.keepCancel}}**。
+
 其他设置、日志和{{label:accessKeys.archivedTitle}}中的密钥会保留。要同时移除 Phoenix 的数据，请在删除集成前使用{{label:settings.dataCard}}中的 **{{label:settings.wipeCoreLabel}}**。
 
 “{{label:settings.wipeCoreLabel}}”会留下安全副本、日历更改记录和仪表盘资源记录。除非您同时选择[{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules)，它也会留下护栏。删除集成后，请删除 `.storage` 文件夹中所有以 `phoenix_mcp` 开头的剩余文件。

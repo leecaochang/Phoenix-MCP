@@ -148,6 +148,41 @@ Phoenix 在写入任何内容之前检查每个值。第一个问题会拒绝整
 
 相关：[命令如何路由](guide:topic.commandRouting)
 
+## 移除时保留设置 {#keep-settings}
+
+```
+GET /api/phoenix-mcp/admin/keep_settings
+POST /api/phoenix-mcp/admin/keep_settings
+DELETE /api/phoenix-mcp/admin/keep_settings
+```
+
+如果在一天内移除 Phoenix，`POST` 会让下一次移除保留访问密钥、OAuth 登录和设置。`DELETE` 取消该选择，`GET` 返回它。
+
+```json
+{"confirm": "KEEP", "providers": true}
+```
+
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `confirm` | string | 必填。必须正好是 `"KEEP"`。 |
+| `providers` | boolean | 必填。`true` 会保留 AI 和决策提供商账户及其 API 密钥。 |
+
+三者都会返回当前的选择：
+
+```json
+{"active": true, "providers": true, "expires_at": "2026-12-16T09:30:00+00:00"}
+```
+
+没有选择时，`active` 为 `false`，另外两个字段为 `null`。
+
+| 状态 | `error` | `message_key` | 条件 |
+|---|---|---|---|
+| 400 | `invalid_request` | `adminError.keepConfirmationRequired` | `confirm` 不是正好 `"KEEP"`。 |
+| 400 | `invalid_request` | `adminError.keepProvidersInvalid` | `providers` 缺失或不是布尔值。 |
+| 500 | `internal_error` | `adminError.keepNotSaved` | Phoenix 无法保存该选择，因此移除时仍会删除所有内容。 |
+
+相关：[更换 Phoenix 发行版](guide:topic.pro#change-editions)
+
 ## 清除数据 {#wipe}
 
 ```
@@ -180,6 +215,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 - 每个密钥的传感器和过期计时器。智能体限时更改的集成日志级别也会恢复为原先的级别。
 - {{label:settings.healthLabel}}数据：报告、设置、排除项、已忽略的发现、判断、健康访问和{{label:health.placesTitle}}。正在运行的扫描会停止。
 - Phoenix 的语音助手管道，除非它是 Home Assistant 唯一的管道。
+- [保留设置](guide:#keep-settings)的选择。
 
 之后，Phoenix 会应用重置后的默认值，例如应用到{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它添加到 Home Assistant 页面的内容。如果智能体路由已关闭，Phoenix 会打开它们。
 
@@ -203,10 +239,11 @@ DELETE /api/phoenix-mcp/admin/wipe
 
 ### 确认字段 {#confirmations}
 
-本页有三个路由在正文中要求确认。设置 PATCH 不要求任何确认。
+本页有四个路由在正文中要求确认。设置 PATCH 不要求任何确认。
 
 | 路由 | 正文 |
 |---|---|
+| [移除时保留设置](guide:#keep-settings) | `{"confirm": "KEEP"}` 加上 `providers` |
 | [清除数据](guide:#wipe) | `{"confirm": "WIPE"}` 加上可选的范围标志 |
 | [清除{{label:conversations.title}}](guide:#clear-conversations) | 完全为 `{"confirm": true}` |
 | [重置路由统计](guide:#reset-statistics) | 完全为 `{"surface": "voice", "confirm": true}`，或 `"chat"`、`"ai_task"` |

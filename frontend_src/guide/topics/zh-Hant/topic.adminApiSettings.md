@@ -150,6 +150,41 @@ Phoenix 在寫入任何內容之前檢查每個值。只要有任何值未通過
 
 相關：[命令如何路由](guide:topic.commandRouting)
 
+## 移除時保留設定 {#keep-settings}
+
+```
+GET /api/phoenix-mcp/admin/keep_settings
+POST /api/phoenix-mcp/admin/keep_settings
+DELETE /api/phoenix-mcp/admin/keep_settings
+```
+
+如果在一天內移除 Phoenix，`POST` 會讓下一次移除保留存取金鑰、OAuth 登入和設定。`DELETE` 取消該選擇，`GET` 傳回它。
+
+```json
+{"confirm": "KEEP", "providers": true}
+```
+
+| 欄位 | 類型 | 說明 |
+|---|---|---|
+| `confirm` | string | 必填。必須正好是 `"KEEP"`。 |
+| `providers` | boolean | 必填。`true` 會保留 AI 和決策提供者帳戶及其 API 金鑰。 |
+
+三者都會傳回目前的選擇：
+
+```json
+{"active": true, "providers": true, "expires_at": "2026-12-16T09:30:00+00:00"}
+```
+
+沒有選擇時，`active` 為 `false`，另外兩個欄位為 `null`。
+
+| 狀態 | `error` | `message_key` | 條件 |
+|---|---|---|---|
+| 400 | `invalid_request` | `adminError.keepConfirmationRequired` | `confirm` 不是正好 `"KEEP"`。 |
+| 400 | `invalid_request` | `adminError.keepProvidersInvalid` | `providers` 缺少或不是布林值。 |
+| 500 | `internal_error` | `adminError.keepNotSaved` | Phoenix 無法儲存該選擇，因此移除時仍會刪除所有內容。 |
+
+相關：[更換 Phoenix 發行版](guide:topic.pro#change-editions)
+
 ## 清除資料 {#wipe}
 
 ```
@@ -182,6 +217,7 @@ DELETE /api/phoenix-mcp/admin/wipe
 - 每個金鑰的感測器和過期計時器。Phoenix 也會還原智慧體限時變更的整合日誌等級。
 - {{label:settings.healthLabel}}資料：報告、設定、排除項、已忽略的發現、判斷、健康存取和{{label:health.placesTitle}}。正在執行的掃描會停止。
 - Phoenix 的助理設定，除非它是 Home Assistant 唯一的一個。
+- [保留設定](guide:#keep-settings)的選擇。
 
 之後，Phoenix 會套用恢復後的預設值，例如套用到{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}，以及它新增到 Home Assistant 頁面的內容。如果智慧體路由已關閉，Phoenix 會開啟它們。
 
@@ -205,10 +241,11 @@ DELETE /api/phoenix-mcp/admin/wipe
 
 ### 確認欄位 {#confirmations}
 
-本頁有三個路由在本文中要求確認。設定 PATCH 不要求任何確認。
+本頁有四個路由在本文中要求確認。設定 PATCH 不要求任何確認。
 
 | 路由 | 本文 |
 |---|---|
+| [移除時保留設定](guide:#keep-settings) | `{"confirm": "KEEP"}` 加上 `providers` |
 | [清除資料](guide:#wipe) | `{"confirm": "WIPE"}` 加上選填的範圍旗標 |
 | [清除對話記錄](guide:#clear-conversations) | 完全為 `{"confirm": true}` |
 | [重設路由統計](guide:#reset-statistics) | 完全為 `{"surface": "voice", "confirm": true}`，或 `"chat"`、`"ai_task"` |

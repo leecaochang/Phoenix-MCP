@@ -43,7 +43,7 @@
   "issues": {
     "marketplace_owns_folder": {
       "title": "次の Marketplace の更新で Phoenix MCP Pro が置き換えられます",
-      "description": "Marketplace には Phoenix MCP（Marketplace エディション）がまだインストール済みとして表示されています。Phoenix MCP Pro を使い続けるには、設定 > デバイスとサービス で Phoenix MCP の統合を削除してから、Marketplace で Phoenix MCP をアンインストールしてください。Phoenix MCP Pro のリポジトリを追加してインストールし、Home Assistant を再起動して、統合をもう一度追加します。統合を削除すると、アクセスキーは取り消され、AI プロバイダーアカウントは削除されます。ヘルスチェック、音声エージェント、アシスト、AI タスク、判断プロバイダーの設定も消去されます。ガードレール、その他の設定、履歴は残ります。"
+      "description": "Marketplace には Phoenix MCP（Marketplace エディション）がまだインストール済みとして表示されています。Phoenix MCP Pro を使い続けるには、設定 > デバイスとサービス で Phoenix MCP の統合を削除してから、Marketplace で Phoenix MCP をアンインストールしてください。Phoenix MCP Pro のリポジトリを追加してインストールし、Home Assistant を再起動して、統合をもう一度追加します。統合を削除する前に、Phoenix パネルの 設定 > 安全性 を開き、設定を保持 を選択してください。選択しないと、統合の削除によってアクセスキー、AI プロバイダーアカウント、多くの設定が消去されます。"
     }
   }
 }

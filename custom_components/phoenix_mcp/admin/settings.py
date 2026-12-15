@@ -33,6 +33,7 @@ from ..const import (
 )
 from ..conversation_log import recorder
 from ..data import PhoenixData
+from ..durable_storage import DurableStorageError
 from ..helpers import cancel_expiry_timer
 from ..llm.image_generation import image_generation_supported
 from ..llm.accounts import (
@@ -47,6 +48,7 @@ from ..provider_constants import (
 from ..routing.command_routing import RoutingAuthority, async_evaluate_command, routing_language
 from ..routing.decision_batch import async_preview_batch
 from ..routing.decision_context import async_preview_context
+from ..removal import KeepChoice, async_choose_keep, async_forget_choice, async_keep_choice, provider_reset
 from ..rules import RulesSaveError
 from ..routing.decision_history import context_history
 from ..routing.decision_reference import async_preview_reference
@@ -1081,6 +1083,7 @@ class PhoenixAdminWipeView(PhoenixView):
                             ("the card catalog", data.card_catalog.async_clear),
                             ("Health", data.health_store.async_wipe),
                             ("OAuth sign-ins", data.oauth_grants.async_clear),
+                            ("the Keep Settings choice", lambda: async_forget_choice(hass)),
                         ):
                             with _wipe_step(what, core_failed):
                                 await wipe()
@@ -1153,31 +1156,9 @@ class PhoenixAdminWipeView(PhoenixView):
                         settings = data.store.get_settings()
                         voice_provider_removed = bool(settings.voice_agent_provider_id)
                         ai_task_provider_removed = bool(settings.ai_task_provider_id)
-                        provider_patch: dict[str, Any] = {}
-                        if voice_provider_removed:
-                            provider_patch.update(
-                                voice_agent_provider_id=None,
-                                voice_agent_model=None,
-                            )
-                        if ai_task_provider_removed:
-                            provider_patch.update(
-                                ai_task_provider_id=None,
-                                ai_task_model=None,
-                            )
                         ai_image_provider_removed = bool(settings.ai_image_provider_id)
-                        if ai_image_provider_removed:
-                            provider_patch.update(ai_image_provider_id=None, ai_image_model=None)
                         decision_removed = bool(settings.decision_provider_id)
-                        if decision_removed:
-                            provider_patch.update(decision_provider_id=None, decision_shadow_enabled=False,
-                                                  ai_task_decisions_enabled=False,
-                                                  **{key: "off" for key in TOOL_ROUTING_SETTINGS.values()})
-                            for key in ("voice_agent_routing_mode", "agentcli_routing_mode"):
-                                if getattr(settings, key) == "hybrid":
-                                    # As a settings change does, a routing mode turned off ends Chat shadow.
-                                    provider_patch.update({key: "off", "agentcli_routing_shadow_enabled": False})
-                        if settings.decision_provider_default_id:
-                            provider_patch["decision_provider_default_id"] = None
+                        provider_patch = provider_reset(settings)
                         if provider_patch:
                             await data.store.async_patch_settings(**provider_patch)
 
@@ -1213,6 +1194,54 @@ class PhoenixAdminWipeView(PhoenixView):
             raise rules_unsaved
 
         return web.Response(status=204, headers={"X-Phoenix-Request-ID": rid})
+
+
+def _keep_state(choice: KeepChoice | None) -> dict[str, Any]:
+    active = choice if choice is not None and choice.active() else None
+    return {"active": active is not None, "providers": active.providers if active else None,
+            "expires_at": active.expires_at.isoformat() if active else None}
+
+
+class PhoenixAdminKeepSettingsView(PhoenixView):
+    """GET, POST or DELETE /api/phoenix-mcp/admin/keep_settings - the one-time choice to keep settings.
+
+    POST {confirm: "KEEP", providers: bool} makes the next removal within a day keep keys, sign-ins and
+    settings, and provider accounts when ``providers`` is true (removal.py); DELETE takes it back.
+    """
+
+    url = "/api/phoenix-mcp/admin/keep_settings"
+    name = "api:phoenix-mcp:admin:keep_settings"
+    requires_auth = True
+
+    @require_admin
+    async def get(self, request: web.Request) -> web.Response:
+        return _ok(_keep_state(await async_keep_choice(self.hass)), request_id=request["phoenix_mcp_rid"])
+
+    @require_admin
+    async def post(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        body = await _read_body(request, rid)
+        if isinstance(body, web.Response):
+            return body
+        if body.get("confirm") != "KEEP":
+            return _err("invalid_request", 'confirm must be "KEEP".', 400, rid, key="keepConfirmationRequired")
+        providers = body.get("providers")
+        if not isinstance(providers, bool):
+            return _err("invalid_request", "providers must be true or false.", 400, rid, key="keepProvidersInvalid")
+        try:
+            choice = await async_choose_keep(self.hass, providers=providers)
+        except DurableStorageError:
+            return _err("internal_error", "The choice could not be saved, so removal would still delete everything.",
+                        500, rid, key="keepNotSaved")
+        _audit_admin(self.hass, request, rid, request.path, action("keep_settings", providers=providers))
+        return _ok(_keep_state(choice), request_id=rid)
+
+    @require_admin
+    async def delete(self, request: web.Request) -> web.Response:
+        rid = request["phoenix_mcp_rid"]
+        await async_forget_choice(self.hass)
+        _audit_admin(self.hass, request, rid, request.path, action("keep_settings_cancelled"))
+        return _ok(_keep_state(None), request_id=rid)
 
 
 class PhoenixAdminCardCatalogView(PhoenixView):

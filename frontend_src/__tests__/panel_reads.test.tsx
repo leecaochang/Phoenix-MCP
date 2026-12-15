@@ -17,7 +17,9 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("../api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../api")>();
-  return { ...actual, api: { ...actual.api, ...api }, currentHass: () => null };
+  // The Safety window reads this too; it is not what these tests are about.
+  const getKeepSettings = async () => ({ active: false, providers: null, expires_at: null });
+  return { ...actual, api: { ...actual.api, getKeepSettings, ...api }, currentHass: () => null };
 });
 
 import { PanelDataProvider, usePanelData, type PanelData } from "../shell/PanelData";

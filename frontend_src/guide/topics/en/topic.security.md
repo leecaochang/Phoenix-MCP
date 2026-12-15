@@ -128,6 +128,8 @@ If an agent misbehaves, turn on the [{{label:settings.killSwitchCard}}](guide:to
 
 Deleting the integration revokes every access key and removes AI provider accounts, OAuth sign-ins, and everything else that [Removing Phoenix MCP](guide:topic.install#removing) lists.
 
+While {{label:settings.keepCard}} is active, deleting the integration keeps your access keys, OAuth sign-ins, and settings. To delete them too, select **{{label:settings.keepCancel}}** in [{{label:workspace.safety}}](guide:window.settingsSafety#keep-settings) before you delete the integration.
+
 Other settings, logs, and the keys in {{label:accessKeys.archivedTitle}} stay. To remove Phoenix's data too, use **{{label:settings.wipeCoreLabel}}** in {{label:settings.dataCard}} before you delete the integration.
 
 {{label:settings.wipeCoreLabel}} leaves safety copies, the record of calendar changes, and dashboard resource records. Unless you also select [{{label:settings.wipeRulesLabel}}](guide:window.settingsSafety#wipe-rules), it leaves guardrails too. After you delete the integration, delete any remaining files that start with `phoenix_mcp` in the `.storage` folder.
