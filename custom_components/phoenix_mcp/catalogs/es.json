@@ -1199,6 +1199,7 @@
       "health_repair.alert_entity_replace": "Hacer que la alerta {alert} vigile {entity_id} en {file}",
       "health_repair.helper_source_replace": "Hacer que el ayudante {helper} lea {entity_id} en {file}",
       "health_repair.helper_source_replace_restart": "Hacer que el ayudante {helper} lea {entity_id} en {file}",
+      "health_repair.template_reference_replace": "Hacer que la entrada de plantilla de {entity} use {value} en {file}",
       "health_repair.integration_remove": "Eliminar la integración personalizada sin usar {name} ({folder})"
     },
     "adminError": {
@@ -2536,6 +2537,8 @@
       "health_repair.helper_source_replace.title": "Hacer que el ayudante {helper} lea {entity_id} en {file}",
       "health_repair.helper_source_replace_restart.body": "Esto hará que el ayudante lea la entidad que elegiste en lugar de la que ya no existe. Home Assistant aplica el cambio cuando se reinicia.",
       "health_repair.helper_source_replace_restart.title": "Hacer que el ayudante {helper} lea {entity_id} en {file}",
+      "health_repair.template_reference_replace.body": "Esto escribirá lo que elegiste en lugar de lo que ya no existe y después recargará las plantillas. Si una acción de la entrada lo usa, esa acción pasará a controlar lo que elegiste.",
+      "health_repair.template_reference_replace.title": "Hacer que la entrada de plantilla de {entity} use {value} en {file}",
       "health_repair.integration_remove.body": "Esto eliminará la carpeta de la integración de custom_components, y Phoenix no guarda ninguna copia. Este cambio no se puede restaurar desde Cambios. Asegúrate de que puedes volver a instalar la integración o de que tienes una copia de seguridad.",
       "health_repair.integration_remove.title": "Eliminar la integración personalizada sin usar {name} ({folder})"
     },
@@ -3450,6 +3453,7 @@
       "healthRemoveMissingSources": "Pon en cola una aprobación que quita de este ayudante las entidades de origen que ya no existen.",
       "healthChooseAlertEntity": "Selecciona la entidad que vigila esta alerta y luego pon en cola una aprobación que reemplace la que falta.",
       "healthChooseHelperSource": "Selecciona la entidad que lee este ayudante y luego pon en cola una aprobación que reemplace la que falta.",
+      "healthChooseTemplateReference": "Selecciona un reemplazo para lo que falta en esta entrada de plantilla y pon en cola una aprobación que haga el cambio.",
       "healthKindFilter": "Muestra solo los hallazgos sobre un tipo de cosa."
     },
     "guide": {
@@ -4760,6 +4764,7 @@
       "chooseAlertEntityExplain": "Selecciona la entidad que vigila esta alerta en lugar de la que falta. Home Assistant aplica el cambio cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
       "chooseHelperSourceExplain": "Selecciona la entidad que lee este ayudante en lugar de la que falta. El ayudante se recarga enseguida. Esta corrección solo se ejecuta después de que la apruebes.",
       "chooseHelperSourceRestartExplain": "Selecciona la entidad que lee este ayudante en lugar de la que falta. Home Assistant aplica el cambio cuando se reinicia. Esta corrección solo se ejecuta después de que la apruebes.",
+      "chooseTemplateReferenceExplain": "Selecciona lo que usa esta entrada de plantilla en lugar de lo que falta. Si una acción de la entrada lo usa, esa acción pasará a controlar lo que selecciones. Esta corrección solo se ejecuta después de que la apruebes.",
       "chooseNoCandidates": "No existe ninguna entidad del mismo tipo para ponerla en su lugar, así que cambia el YAML a mano.",
       "evidenceFile": "Archivo",
       "colKind": "Tipo",

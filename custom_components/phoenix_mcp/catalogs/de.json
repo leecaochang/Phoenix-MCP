@@ -1583,6 +1583,7 @@
       "health_repair.alert_entity_replace": "Alarm {alert} in {file} {entity_id} überwachen lassen",
       "health_repair.helper_source_replace": "Helfer {helper} in {file} {entity_id} lesen lassen",
       "health_repair.helper_source_replace_restart": "Helfer {helper} in {file} {entity_id} lesen lassen",
+      "health_repair.template_reference_replace": "Template-Eintrag von {entity} in {file} {value} verwenden lassen",
       "health_repair.integration_remove": "Ungenutzte benutzerdefinierte Integration {name} löschen ({folder})"
     },
     "adminError": {
@@ -2306,6 +2307,8 @@
       "health_repair.helper_source_replace.title": "Helfer {helper} in {file} {entity_id} lesen lassen",
       "health_repair.helper_source_replace_restart.body": "Dadurch liest der Helfer die gewählte Entität statt der, die es nicht mehr gibt. Home Assistant übernimmt die Änderung beim nächsten Neustart.",
       "health_repair.helper_source_replace_restart.title": "Helfer {helper} in {file} {entity_id} lesen lassen",
+      "health_repair.template_reference_replace.body": "Dadurch wird deine Auswahl anstelle dessen eingetragen, was es nicht mehr gibt, und danach werden die Templates neu geladen. Wenn eine Aktion im Eintrag es verwendet, steuert diese Aktion danach deine Auswahl.",
+      "health_repair.template_reference_replace.title": "Template-Eintrag von {entity} in {file} {value} verwenden lassen",
       "health_repair.integration_remove.body": "Dadurch wird der Ordner der Integration aus custom_components gelöscht, und Phoenix behält keine Kopie. Diese Änderung lässt sich nicht aus Änderungen wiederherstellen. Stelle sicher, dass du die Integration wieder installieren kannst oder ein Backup hast.",
       "health_repair.integration_remove.title": "Ungenutzte benutzerdefinierte Integration {name} löschen ({folder})"
     },
@@ -3450,6 +3453,7 @@
       "healthRemoveMissingSources": "Eine Genehmigung einreihen, die die Quellentitäten, die es nicht mehr gibt, aus diesem Helfer entfernt.",
       "healthChooseAlertEntity": "Wähle die Entität, die dieser Alarm überwachen soll, und reihe dann eine Genehmigung ein, die die fehlende ersetzt.",
       "healthChooseHelperSource": "Wähle die Entität, die dieser Helfer lesen soll, und reihe dann eine Genehmigung ein, die die fehlende ersetzt.",
+      "healthChooseTemplateReference": "Wähle einen Ersatz für das Fehlende in diesem Template-Eintrag und reihe dann eine Genehmigung für die Änderung ein.",
       "healthKindFilter": "Nur Befunde zu einer Art von Ding anzeigen."
     },
     "guide": {
@@ -4760,6 +4764,7 @@
       "chooseAlertEntityExplain": "Wähle die Entität, die dieser Alarm statt der fehlenden überwachen soll. Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "chooseHelperSourceExplain": "Wähle die Entität, die dieser Helfer statt der fehlenden lesen soll. Der Helfer wird sofort neu geladen. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "chooseHelperSourceRestartExplain": "Wähle die Entität, die dieser Helfer statt der fehlenden lesen soll. Home Assistant übernimmt das beim nächsten Neustart. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
+      "chooseTemplateReferenceExplain": "Wähle, was dieser Template-Eintrag statt des Fehlenden verwenden soll. Wenn eine Aktion im Eintrag es verwendet, steuert diese Aktion danach deine Auswahl. Diese Korrektur läuft erst, nachdem du sie genehmigt hast.",
       "chooseNoCandidates": "Es gibt keine Entität desselben Typs als Ersatz, ändere das YAML also von Hand.",
       "evidenceFile": "Datei",
       "colKind": "Art",

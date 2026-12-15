@@ -1142,6 +1142,8 @@
       "health_repair.helper_source_replace.title": "Låt hjälparen {helper} läsa {entity_id} i {file}",
       "health_repair.helper_source_replace_restart.body": "Detta låter hjälparen läsa entiteten du valde i stället för den som inte finns längre. Home Assistant tillämpar ändringen när den startar om.",
       "health_repair.helper_source_replace_restart.title": "Låt hjälparen {helper} läsa {entity_id} i {file}",
+      "health_repair.template_reference_replace.body": "Detta skriver in det du valde i stället för det som inte finns längre och läser sedan in mallar igen. Om en åtgärd i posten använder det styr den åtgärden därefter det du valde.",
+      "health_repair.template_reference_replace.title": "Låt mallposten för {entity} använda {value} i {file}",
       "health_repair.integration_remove.body": "Detta tar bort integrationens mapp från custom_components, och Phoenix sparar ingen kopia. Den här ändringen kan inte återställas från Ändringar. Se till att du kan installera integrationen igen eller har en säkerhetskopia.",
       "health_repair.integration_remove.title": "Ta bort den oanvända anpassade integrationen {name} ({folder})"
     },
@@ -2159,6 +2161,7 @@
       "health_repair.alert_entity_replace": "Låt larmet {alert} bevaka {entity_id} i {file}",
       "health_repair.helper_source_replace": "Låt hjälparen {helper} läsa {entity_id} i {file}",
       "health_repair.helper_source_replace_restart": "Låt hjälparen {helper} läsa {entity_id} i {file}",
+      "health_repair.template_reference_replace": "Låt mallposten för {entity} använda {value} i {file}",
       "health_repair.integration_remove": "Ta bort den oanvända anpassade integrationen {name} ({folder})"
     },
     "inject": {
@@ -3456,6 +3459,7 @@
       "healthRemoveMissingSources": "Köa ett godkännande som tar bort källentiteterna som inte finns längre från den här hjälparen.",
       "healthChooseAlertEntity": "Välj den entitet som det här larmet bevakar och köa sedan ett godkännande som ersätter den som saknas.",
       "healthChooseHelperSource": "Välj den entitet som den här hjälparen läser och köa sedan ett godkännande som ersätter den som saknas.",
+      "healthChooseTemplateReference": "Välj en ersättare för det som saknas i den här mallposten och köa sedan ett godkännande som gör ändringen.",
       "healthKindFilter": "Visa bara fynd om en sorts sak."
     },
     "guide": {
@@ -4766,6 +4770,7 @@
       "chooseAlertEntityExplain": "Välj den entitet som det här larmet bevakar i stället för den som saknas. Home Assistant tillämpar detta när den startar om. Den här åtgärden körs först när du har godkänt den.",
       "chooseHelperSourceExplain": "Välj den entitet som den här hjälparen läser i stället för den som saknas. Hjälparen läses in igen direkt. Den här åtgärden körs först när du har godkänt den.",
       "chooseHelperSourceRestartExplain": "Välj den entitet som den här hjälparen läser i stället för den som saknas. Home Assistant tillämpar detta när den startar om. Den här åtgärden körs först när du har godkänt den.",
+      "chooseTemplateReferenceExplain": "Välj vad den här mallposten ska använda i stället för det som saknas. Om en åtgärd i posten använder det styr den åtgärden därefter det du väljer. Den här åtgärden körs först när du har godkänt den.",
       "chooseNoCandidates": "Det finns ingen entitet av samma typ att sätta i stället, så ändra YAML för hand.",
       "evidenceFile": "Fil",
       "colKind": "Typ",

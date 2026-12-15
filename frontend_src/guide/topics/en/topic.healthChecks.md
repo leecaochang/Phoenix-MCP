@@ -61,7 +61,7 @@ In automations and scripts, Phoenix also reports:
 - States an entity can't be in, such as `On` for a switch or an option that a select doesn't offer. Phoenix checks only entities with a fixed set of states, so it doesn't judge a sensor's value.
 - Attributes an entity doesn't have. Phoenix reports one only if the entity's recorded history shows at least two different states and none of them has the attribute.
 
-Template helpers and template entities in YAML get the same checks for devices, areas, floors, labels, and actions.
+Template helpers and template entities in YAML get the same checks for entities, devices, areas, floors, labels, and actions.
 
 Phoenix checks an entity ID written as a template only when the template always gives the same ID, such as `{{ 'light.' ~ 'porch' }}`. It doesn't check a template that depends on a state or a variable.
 
@@ -109,7 +109,9 @@ In Pro, the agent can fix a mistake or a broken reference in the templates that 
 
 The agent changes only the text at the spot the finding names. After you approve, Phoenix reloads templates.
 
-Fix a broken reference in the entry's triggers, conditions, or actions by hand. Health fixes stay out of the parts that decide when the entry runs and what it controls.
+If the entry names an entity, device, area, floor, or label that no longer exists, select **{{label:health.chooseReplacement}}**, then choose what to use instead. Check your choice before you approve. If an action in the entry used the missing item, it will control the one you chose.
+
+If a device trigger, condition, or action names a device that's gone, edit it by hand. Its type and options belong to the old device, so Phoenix doesn't offer a replacement.
 
 Use **{{label:health.removeEntries}}** to clean up `customize:` after you delete entities. **{{label:health.removeMissingMembers}}** also fixes a notify group that still lists a notify action that no longer exists. Both edit `configuration.yaml`, or the file that `configuration.yaml` includes for these settings. Neither runs until you approve.
 

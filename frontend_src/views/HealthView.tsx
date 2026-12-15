@@ -2842,6 +2842,7 @@ const DIRECT_FIXES: Record<string, { label: string; help: string; explain: strin
 const CHOOSE_FIXES: Record<string, { help: string; explain: string; restart?: string }> = {
   security_alert_entity_replace: { help: "help.healthChooseAlertEntity", explain: "health.chooseAlertEntityExplain" },
   security_helper_source_replace: { help: "help.healthChooseHelperSource", explain: "health.chooseHelperSourceExplain", restart: "health.chooseHelperSourceRestartExplain" },
+  security_template_reference_replace: { help: "help.healthChooseTemplateReference", explain: "health.chooseTemplateReferenceExplain" },
 };
 
 /** The choices of a fix that takes the administrator's pick, or undefined for any other. */
@@ -2868,7 +2869,9 @@ function useReplacementPick(h: HealthState, finding: HealthFinding): { tools: To
   const choices = pickChoices(finding);
   const [choice, setChoice] = useState("");
   if (!choices || finding.status === "fixed") return { tools: [], status: null };
-  const fix = finding.fix as { kind: string; replaces?: unknown; restart?: unknown };
+  const fix = finding.fix as { kind: string; replaces?: unknown; restart?: unknown; choice_names?: Record<string, string> };
+  // An area, floor, label or device is chosen by name; an entity by its ID.
+  const nameOf = (item: string) => fix.choice_names?.[item] ?? item;
   const kind = CHOOSE_FIXES[fix.kind];
   // Some helpers can't reload, so Home Assistant applies their change only after a restart.
   const explain = fix.restart === true && kind.restart ? kind.restart : kind.explain;
@@ -2876,7 +2879,7 @@ function useReplacementPick(h: HealthState, finding: HealthFinding): { tools: To
   const busy = h.busy.has(`fix:${finding.ref}`);
   const label = t("health.chooseReplacement");
   const queue = () => {
-    const request = t("common.labelValue", { label: t("health.replacement"), value: `${finding.name} > ${picked}` });
+    const request = t("common.labelValue", { label: t("health.replacement"), value: `${finding.name} > ${nameOf(picked)}` });
     void h.queueFix(finding.ref, { request, reply: [t(explain), t("health.fixChatDecide")].join(t("common.sentenceSeparator")),
       choice: picked }).then(() => setOpen(false));
   };
@@ -2898,7 +2901,7 @@ function useReplacementPick(h: HealthState, finding: HealthFinding): { tools: To
         <label className="phx-health-pick">
           <span>{t("health.replacement")}</span>
           <select className="input" value={picked} onChange={(e) => setChoice(e.target.value)} data-help={kind.help}>
-            {choices.map((item) => <option key={item} value={item}>{item}</option>)}
+            {choices.map((item) => <option key={item} value={item}>{nameOf(item)}</option>)}
           </select>
         </label>
       )}

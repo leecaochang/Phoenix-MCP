@@ -1883,6 +1883,7 @@
       "health_repair.alert_entity_replace": "Faire surveiller {entity_id} par l'alerte {alert} dans {file}",
       "health_repair.helper_source_replace": "Faire lire {entity_id} par l'entrée {helper} dans {file}",
       "health_repair.helper_source_replace_restart": "Faire lire {entity_id} par l'entrée {helper} dans {file}",
+      "health_repair.template_reference_replace": "Faire utiliser {value} par l'entrée de modèle de {entity} dans {file}",
       "health_repair.integration_remove": "Supprimer l'intégration personnalisée inutilisée {name} ({folder})"
     },
     "version": {
@@ -2645,6 +2646,8 @@
       "health_repair.helper_source_replace.title": "Faire lire {entity_id} par l'entrée {helper} dans {file}",
       "health_repair.helper_source_replace_restart.body": "Cela fera lire à l'entrée l'entité que vous avez choisie à la place de celle qui n'existe plus. Home Assistant applique le changement à son redémarrage.",
       "health_repair.helper_source_replace_restart.title": "Faire lire {entity_id} par l'entrée {helper} dans {file}",
+      "health_repair.template_reference_replace.body": "Cela écrira votre choix à la place de ce qui n'existe plus, puis rechargera les modèles. Si une action de l'entrée l'utilise, cette action contrôlera alors votre choix.",
+      "health_repair.template_reference_replace.title": "Faire utiliser {value} par l'entrée de modèle de {entity} dans {file}",
       "health_repair.integration_remove.body": "Cela supprimera le dossier de l'intégration de custom_components, et Phoenix n'en garde aucune copie. Cette modification ne peut pas être restaurée depuis Modifications. Assurez-vous de pouvoir réinstaller l'intégration ou d'avoir une sauvegarde.",
       "health_repair.integration_remove.title": "Supprimer l'intégration personnalisée inutilisée {name} ({folder})"
     },
@@ -3450,6 +3453,7 @@
       "healthRemoveMissingSources": "Mettez en file une approbation qui retire de cette entrée les entités sources qui n'existent plus.",
       "healthChooseAlertEntity": "Sélectionnez l'entité que surveille cette alerte, puis mettez en file une approbation qui remplace celle qui manque.",
       "healthChooseHelperSource": "Sélectionnez l'entité que lit cette entrée, puis mettez en file une approbation qui remplace celle qui manque.",
+      "healthChooseTemplateReference": "Sélectionnez un remplacement pour l'élément manquant de cette entrée de modèle, puis mettez en file une approbation qui applique le changement.",
       "healthKindFilter": "Afficher uniquement les constats sur un type de chose."
     },
     "guide": {
@@ -4760,6 +4764,7 @@
       "chooseAlertEntityExplain": "Sélectionnez l'entité que surveille cette alerte à la place de celle qui manque. Home Assistant applique ce changement à son redémarrage. Ce correctif ne s'exécute qu'après votre approbation.",
       "chooseHelperSourceExplain": "Sélectionnez l'entité que lit cette entrée à la place de celle qui manque. L'entrée se recharge immédiatement. Ce correctif ne s'exécute qu'après votre approbation.",
       "chooseHelperSourceRestartExplain": "Sélectionnez l'entité que lit cette entrée à la place de celle qui manque. Home Assistant applique ce changement à son redémarrage. Ce correctif ne s'exécute qu'après votre approbation.",
+      "chooseTemplateReferenceExplain": "Sélectionnez ce que cette entrée de modèle utilise à la place de ce qui manque. Si une action de l'entrée l'utilise, cette action contrôlera alors votre choix. Ce correctif ne s'exécute qu'après votre approbation.",
       "chooseNoCandidates": "Aucune entité du même type n'existe pour la remplacer : modifiez le YAML à la main.",
       "evidenceFile": "Fichier",
       "colKind": "Type",

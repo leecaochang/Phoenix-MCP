@@ -1142,6 +1142,8 @@
       "health_repair.helper_source_replace.title": "Lad hjælperen {helper} læse {entity_id} i {file}",
       "health_repair.helper_source_replace_restart.body": "Dette får hjælperen til at læse den entitet, du valgte, i stedet for den, der ikke findes længere. Home Assistant bruger ændringen, når den genstarter.",
       "health_repair.helper_source_replace_restart.title": "Lad hjælperen {helper} læse {entity_id} i {file}",
+      "health_repair.template_reference_replace.body": "Dette skriver det, du valgte, i stedet for det, der ikke findes længere, og genindlæser derefter skabeloner. Hvis en handling i posten bruger det, styrer den handling derefter det, du valgte.",
+      "health_repair.template_reference_replace.title": "Lad skabelonposten for {entity} bruge {value} i {file}",
       "health_repair.integration_remove.body": "Dette sletter integrationens mappe fra custom_components, og Phoenix gemmer ingen kopi. Denne ændring kan ikke gendannes fra Ændringer. Sørg for, at du kan installere integrationen igen, eller at du har en sikkerhedskopi.",
       "health_repair.integration_remove.title": "Slet den ubrugte brugerdefinerede integration {name} ({folder})"
     },
@@ -2159,6 +2161,7 @@
       "health_repair.alert_entity_replace": "Lad alarmen {alert} overvåge {entity_id} i {file}",
       "health_repair.helper_source_replace": "Lad hjælperen {helper} læse {entity_id} i {file}",
       "health_repair.helper_source_replace_restart": "Lad hjælperen {helper} læse {entity_id} i {file}",
+      "health_repair.template_reference_replace": "Lad skabelonposten for {entity} bruge {value} i {file}",
       "health_repair.integration_remove": "Slet den ubrugte brugerdefinerede integration {name} ({folder})"
     },
     "inject": {
@@ -3456,6 +3459,7 @@
       "healthRemoveMissingSources": "Sæt en godkendelse i kø, der fjerner de kildeentiteter, der ikke findes længere, fra denne hjælper.",
       "healthChooseAlertEntity": "Vælg den entitet, som denne alarm skal overvåge, og sæt derefter en godkendelse i kø, der erstatter den manglende.",
       "healthChooseHelperSource": "Vælg den entitet, som denne hjælper skal læse, og sæt derefter en godkendelse i kø, der erstatter den manglende.",
+      "healthChooseTemplateReference": "Vælg en erstatning for det manglende i denne skabelonpost, og sæt derefter en godkendelse af ændringen i kø.",
       "healthKindFilter": "Vis kun fund om én slags ting."
     },
     "guide": {
@@ -4766,6 +4770,7 @@
       "chooseAlertEntityExplain": "Vælg den entitet, som denne alarm skal overvåge i stedet for den manglende. Home Assistant bruger ændringen, når den genstarter. Denne rettelse kører først, når du har godkendt den.",
       "chooseHelperSourceExplain": "Vælg den entitet, som denne hjælper skal læse i stedet for den manglende. Hjælperen genindlæses med det samme. Denne rettelse kører først, når du har godkendt den.",
       "chooseHelperSourceRestartExplain": "Vælg den entitet, som denne hjælper skal læse i stedet for den manglende. Home Assistant bruger ændringen, når den genstarter. Denne rettelse kører først, når du har godkendt den.",
+      "chooseTemplateReferenceExplain": "Vælg, hvad denne skabelonpost skal bruge i stedet for det manglende. Hvis en handling i posten bruger det, styrer den handling derefter det, du vælger. Denne rettelse kører først, når du har godkendt den.",
       "chooseNoCandidates": "Der findes ingen entitet af samme type at sætte i stedet, så ret YAML i hånden.",
       "evidenceFile": "Fil",
       "colKind": "Type",

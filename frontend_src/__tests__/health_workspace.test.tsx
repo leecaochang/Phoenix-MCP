@@ -1747,6 +1747,27 @@ describe("Health workspace", () => {
     expect(details).not.toHaveTextContent("reloads right away");
   });
 
+  it("offers areas by name for a template entry's missing area and queues the pick by its ID", async () => {
+    getHealthReport.mockResolvedValue(report([finding("ta", {
+      section: "references", problem: "references_missing_ids", severity: "medium", name: "Morning Check", object_kind: "template",
+      object_id: "sensor.morning_check", evidence: { refs: [{ path: "config.actions[0].target.area_id", kind: "area", id: "old_shed" }] },
+      fixable: true, fix: { kind: "security_template_reference_replace", tool: "fix_security_finding",
+        target: "template_reference_replace:sensor.morning_check:area:old_shed", choose: true, choices: ["shed", "garden_2"],
+        choices_total: 2, choice_names: { shed: "Shed", garden_2: "Back Garden" }, replaces: "old_shed", restart: false } })]));
+    getHealthGrant.mockResolvedValue(GRANT);
+    queueHealthFix.mockResolvedValue({ ref: "ta", outcome: "pending_approval", approval_id: "appr_10" });
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    const details = area("Details");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    fireEvent.click(await within(details).findByRole("button", { name: "Choose Replacement" }));
+    expect(details).toHaveTextContent("that action then controls what you select");
+    expect(within(details).getAllByRole("option").map((o) => o.textContent)).toEqual(["Shed", "Back Garden"]);
+    fireEvent.change(within(details).getByRole("combobox"), { target: { value: "garden_2" } });
+    fireEvent.click(within(details).getByRole("button", { name: "Replace" }));
+    await waitFor(() => expect(queueHealthFix).toHaveBeenCalledWith("ta", "garden_2"));
+  });
+
   it("offers Remove for an unused custom integration and says no copy is kept", async () => {
     getHealthReport.mockResolvedValue(report([finding("iu", {
       section: "tidy", problem: "integration_unused", severity: "low", name: "Old Sprinkler", object_kind: "integration",

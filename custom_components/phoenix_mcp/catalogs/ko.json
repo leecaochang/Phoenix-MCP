@@ -989,6 +989,7 @@
       "health_repair.alert_entity_replace": "{file}의 경보 {alert}가 {entity_id}를 감시하도록 설정",
       "health_repair.helper_source_replace": "{file}의 도우미 {helper}가 {entity_id}를 읽도록 설정",
       "health_repair.helper_source_replace_restart": "{file}의 도우미 {helper}가 {entity_id}를 읽도록 설정",
+      "health_repair.template_reference_replace": "{file}에서 {entity}의 템플릿 항목이 {value} 사용하도록 설정",
       "health_repair.integration_remove": "사용하지 않는 사용자 지정 통합 구성 요소 {name} 삭제({folder})"
     },
     "adminError": {
@@ -2122,6 +2123,8 @@
       "health_repair.helper_source_replace.title": "{file}의 도우미 {helper}가 {entity_id}를 읽도록 설정",
       "health_repair.helper_source_replace_restart.body": "도우미가 더 이상 없는 엔티티 대신 선택한 엔티티를 읽도록 합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다.",
       "health_repair.helper_source_replace_restart.title": "{file}의 도우미 {helper}가 {entity_id}를 읽도록 설정",
+      "health_repair.template_reference_replace.body": "더 이상 없는 것 대신 선택한 것을 기록한 다음 템플릿을 다시 로드합니다. 항목의 동작이 이를 사용하면 그 동작은 이후 선택한 것을 제어합니다.",
+      "health_repair.template_reference_replace.title": "{file}에서 {entity}의 템플릿 항목이 {value} 사용하도록 설정",
       "health_repair.integration_remove.body": "custom_components에서 이 통합 구성 요소의 폴더를 삭제하며, Phoenix는 사본을 보관하지 않습니다. 이 변경은 변경 내역에서 복원할 수 없습니다. 통합 구성 요소를 다시 설치할 수 있는지 또는 백업이 있는지 확인하세요.",
       "health_repair.integration_remove.title": "사용하지 않는 사용자 지정 통합 구성 요소 {name} 삭제({folder})"
     },
@@ -3456,6 +3459,7 @@
       "healthRemoveMissingSources": "이 도우미에서 더 이상 없는 소스 엔티티를 제거하는 승인을 대기열에 추가합니다.",
       "healthChooseAlertEntity": "이 경보가 감시할 엔티티를 선택한 다음 없는 엔티티를 대체하는 승인을 대기열에 추가합니다.",
       "healthChooseHelperSource": "이 도우미가 읽을 엔티티를 선택한 다음 없는 엔티티를 대체하는 승인을 대기열에 추가합니다.",
+      "healthChooseTemplateReference": "이 템플릿 항목에서 없는 항목의 대체 항목을 선택한 다음, 변경하는 승인을 대기열에 추가합니다.",
       "healthKindFilter": "한 종류의 대상에 관한 발견 사항만 표시합니다."
     },
     "guide": {
@@ -4766,6 +4770,7 @@
       "chooseAlertEntityExplain": "없는 엔티티 대신 이 경보가 감시할 엔티티를 선택합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다. 이 수정은 승인한 후에만 실행됩니다.",
       "chooseHelperSourceExplain": "없는 엔티티 대신 이 도우미가 읽을 엔티티를 선택합니다. 도우미가 바로 다시 로드됩니다. 이 수정은 승인한 후에만 실행됩니다.",
       "chooseHelperSourceRestartExplain": "없는 엔티티 대신 이 도우미가 읽을 엔티티를 선택합니다. Home Assistant가 다시 시작할 때 이 변경을 적용합니다. 이 수정은 승인한 후에만 실행됩니다.",
+      "chooseTemplateReferenceExplain": "없는 것 대신 이 템플릿 항목이 사용할 것을 선택합니다. 항목의 동작이 이를 사용하면 그 동작은 이후 선택한 것을 제어합니다. 이 수정은 승인한 후에만 실행됩니다.",
       "chooseNoCandidates": "대신 넣을 같은 종류의 엔티티가 없으므로 YAML을 직접 수정하세요.",
       "evidenceFile": "파일",
       "colKind": "종류",

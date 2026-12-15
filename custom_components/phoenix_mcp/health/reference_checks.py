@@ -14,7 +14,7 @@ following a tracker that is gone. Everything is read as written; nothing runs.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 import os
 from typing import Any
 from urllib.parse import unquote
@@ -36,6 +36,7 @@ from .findings import Finding
 
 SECTION = "references"
 MISSING_IDS = "references_missing_ids"
+BROKEN = "references_broken"
 SPLIT_DEVICE = "references_split_device"
 EVENT_SPLIT = "event_trigger_split_device"
 USER_MISSING = "references_missing_users"
@@ -51,6 +52,7 @@ MAX_SPOTS = 10
 # Entity targets whose actions are checked per scan; Core's answer per entity is kept for the scan.
 MAX_TARGET_CHECKS = 400
 _ID_KEYS = {"device_id": "device", "area_id": "area", "floor_id": "floor", "label_id": "label"}
+_ENTITY_KEYS = {"entity_id": "entity"}
 _SKIPPED_KEYS = frozenset({"variables", "trigger_variables", "response_variable", "event_data"})
 _MAX_DEPTH = 24
 # A resource file name too common to tell two cards apart by.
@@ -65,8 +67,9 @@ def _templated(value: Any) -> bool:
     return isinstance(value, str) and ("{{" in value or "{%" in value)
 
 
-def id_references(config: Any, path: str = "config", depth: int = 0) -> Iterator[tuple[str, str, str]]:
-    """(path, kind, id) for each literal device, area, floor or label id in a config."""
+def id_references(config: Any, path: str = "config", depth: int = 0,
+                  keys: Mapping[str, str] = _ID_KEYS) -> Iterator[tuple[str, str, str]]:
+    """(path, kind, id) for each literal device, area, floor or label id in a config, or for those of ``keys``."""
     if depth > _MAX_DEPTH:
         return
     if isinstance(config, dict):
@@ -78,17 +81,22 @@ def id_references(config: Any, path: str = "config", depth: int = 0) -> Iterator
             if key in _SKIPPED_KEYS:
                 continue
             shown = key if isinstance(key, str) and key.isidentifier() else "[field]"
-            if key in _ID_KEYS:
+            if key in keys:
                 values = value if isinstance(value, list) else [value]
                 for index, item in enumerate(values):
                     if isinstance(item, str) and item and not _templated(item) and item not in ("all", "none"):
                         yield (f"{path}.{shown}" + (f"[{index}]" if isinstance(value, list) else ""),
-                               _ID_KEYS[key], item)
+                               keys[key], item)
             else:
-                yield from id_references(value, f"{path}.{shown}", depth + 1)
+                yield from id_references(value, f"{path}.{shown}", depth + 1, keys)
     elif isinstance(config, list):
         for index, item in enumerate(config):
-            yield from id_references(item, f"{path}[{index}]", depth + 1)
+            yield from id_references(item, f"{path}[{index}]", depth + 1, keys)
+
+
+def entity_references(config: Any) -> Iterator[tuple[str, str, str]]:
+    """(path, "entity", id) for each literal entity id under an ``entity_id`` key of a config."""
+    return (found for found in id_references(config, keys=_ENTITY_KEYS) if found[1] == "entity")
 
 
 def _literal_ids(value: Any) -> Iterator[tuple[str, str]]:
@@ -240,6 +248,13 @@ def _template_entity(ctx: ScanContext, config: dict[str, Any]) -> str | None:
     return None
 
 
+def _gone_entities(ctx: ScanContext, config: Any) -> list[str]:
+    """The entities a config names that are gone, less any a guardrail hides."""
+    named = {ident.lower() for _path, _kind, ident in entity_references(config)}
+    return [item for item in sorted(named) if valid_entity_id(item) and item not in ctx.prohibited
+            and _entity_gone(ctx, item)][:MAX_SPOTS]
+
+
 def template_helper_fix(ctx: ScanContext, entity_id: str | None) -> dict[str, Any] | None:
     """The fix a Template helper's finding carries: its options edited by its domain and unique id."""
     entry = ctx.entities.async_get(entity_id) if entity_id else None
@@ -306,6 +321,13 @@ async def config_findings(ctx: ScanContext, registries: _Registries | None = Non
             ctx.skip_excluded(entity_id)
             continue
         ctx.cover(SECTION).checked += 1
+        if kind == "template" and (gone := _gone_entities(ctx, config)):
+            # get_relationships reads a Template helper's entities, never those of a YAML entry.
+            removed = {item: when for item in gone if (when := ctx.removed_at(item))}
+            findings.append(Finding(
+                SECTION, BROKEN, "medium", kind, ident, name, params={"count": len(gone)},
+                evidence={"missing_entities": gone, **({"removed": removed} if removed else {})}, manual=manual,
+                agent_hidden=entity_id is not None and entity_id in ctx.prohibited))
         if spots := await holder_spots(ctx, kind, config, registries, offered, budget):
             fix = template_helper_fix(ctx, entity_id) if kind == "helper" else None
             findings += _holder_findings(ctx, kind, ident, name, spots, entity_id, fix, manual)

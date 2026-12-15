@@ -1142,6 +1142,8 @@
       "health_repair.helper_source_replace.title": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}",
       "health_repair.helper_source_replace_restart.body": "Tämä saa apurin lukemaan valitsemaasi entiteettiä sen sijaan, jota ei enää ole. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen.",
       "health_repair.helper_source_replace_restart.title": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}",
+      "health_repair.template_reference_replace.body": "Tämä kirjoittaa valintasi sen tilalle, jota ei enää ole, ja lataa sitten mallit uudelleen. Jos jokin merkinnän toiminto käyttää sitä, toiminto ohjaa sen jälkeen valintaasi.",
+      "health_repair.template_reference_replace.title": "Aseta kohteen {entity} mallimerkintä käyttämään kohdetta {value} tiedostossa {file}",
       "health_repair.integration_remove.body": "Tämä poistaa integraation kansion custom_components-kansiosta, eikä Phoenix säilytä kopiota. Tätä muutosta ei voi palauttaa Muutokset-näkymästä. Varmista, että voit asentaa integraation uudelleen tai että sinulla on varmuuskopio.",
       "health_repair.integration_remove.title": "Poista käyttämätön mukautettu integraatio {name} ({folder})"
     },
@@ -2159,6 +2161,7 @@
       "health_repair.alert_entity_replace": "Anna hälytyksen {alert} seurata entiteettiä {entity_id} tiedostossa {file}",
       "health_repair.helper_source_replace": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}",
       "health_repair.helper_source_replace_restart": "Anna apurin {helper} lukea entiteettiä {entity_id} tiedostossa {file}",
+      "health_repair.template_reference_replace": "Aseta kohteen {entity} mallimerkintä käyttämään kohdetta {value} tiedostossa {file}",
       "health_repair.integration_remove": "Poista käyttämätön mukautettu integraatio {name} ({folder})"
     },
     "inject": {
@@ -3456,6 +3459,7 @@
       "healthRemoveMissingSources": "Lisää jonoon hyväksyntä, joka poistaa tästä apurista lähde-entiteetit, joita ei enää ole.",
       "healthChooseAlertEntity": "Valitse entiteetti, jota tämä hälytys seuraa, ja lisää sitten jonoon hyväksyntä, joka korvaa puuttuvan.",
       "healthChooseHelperSource": "Valitse entiteetti, jota tämä apuri lukee, ja lisää sitten jonoon hyväksyntä, joka korvaa puuttuvan.",
+      "healthChooseTemplateReference": "Valitse korvaaja tämän mallimerkinnän puuttuvalle kohteelle ja lisää sitten jonoon hyväksyntä, joka tekee muutoksen.",
       "healthKindFilter": "Näytä vain löydökset, jotka koskevat yhtä asialajia."
     },
     "guide": {
@@ -4766,6 +4770,7 @@
       "chooseAlertEntityExplain": "Valitse entiteetti, jota tämä hälytys seuraa puuttuvan sijaan. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
       "chooseHelperSourceExplain": "Valitse entiteetti, jota tämä apuri lukee puuttuvan sijaan. Apuri ladataan heti uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
       "chooseHelperSourceRestartExplain": "Valitse entiteetti, jota tämä apuri lukee puuttuvan sijaan. Home Assistant ottaa muutoksen käyttöön, kun se käynnistyy uudelleen. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
+      "chooseTemplateReferenceExplain": "Valitse, mitä tämä mallimerkintä käyttää puuttuvan sijaan. Jos jokin merkinnän toiminto käyttää sitä, toiminto ohjaa sen jälkeen valintaasi. Tämä korjaus suoritetaan vasta, kun olet hyväksynyt sen.",
       "chooseNoCandidates": "Samantyyppistä entiteettiä ei ole sen tilalle, joten muuta YAMLia käsin.",
       "evidenceFile": "Tiedosto",
       "colKind": "Laji",

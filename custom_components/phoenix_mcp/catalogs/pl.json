@@ -867,6 +867,7 @@
       "health_repair.alert_entity_replace": "Niech alert {alert} obserwuje {entity_id} w {file}",
       "health_repair.helper_source_replace": "Niech pomocnik {helper} odczytuje {entity_id} w {file}",
       "health_repair.helper_source_replace_restart": "Niech pomocnik {helper} odczytuje {entity_id} w {file}",
+      "health_repair.template_reference_replace": "Niech wpis szablonu {entity} używa {value} w {file}",
       "health_repair.integration_remove": "Usuń nieużywaną niestandardową integrację {name} ({folder})"
     },
     "approvals": {
@@ -2780,6 +2781,8 @@
       "health_repair.helper_source_replace.title": "Niech pomocnik {helper} odczytuje {entity_id} w {file}",
       "health_repair.helper_source_replace_restart.body": "Spowoduje to, że pomocnik będzie odczytywać wybraną encję zamiast tej, której już nie ma. Home Assistant zastosuje zmianę po ponownym uruchomieniu.",
       "health_repair.helper_source_replace_restart.title": "Niech pomocnik {helper} odczytuje {entity_id} w {file}",
+      "health_repair.template_reference_replace.body": "Spowoduje to zapisanie Twojego wyboru zamiast tego, czego już nie ma, a następnie przeładowanie szablonów. Jeśli używa tego akcja we wpisie, będzie ona odtąd sterować tym, co wybrano.",
+      "health_repair.template_reference_replace.title": "Niech wpis szablonu {entity} używa {value} w {file}",
       "health_repair.integration_remove.body": "Spowoduje to usunięcie folderu integracji z custom_components, a Phoenix nie zachowuje kopii. Tej zmiany nie można przywrócić w Zmianach. Upewnij się, że możesz ponownie zainstalować integrację lub masz kopię zapasową.",
       "health_repair.integration_remove.title": "Usuń nieużywaną niestandardową integrację {name} ({folder})"
     },
@@ -3601,6 +3604,7 @@
       "healthRemoveMissingSources": "Dodaj do kolejki zatwierdzenie, które usuwa z tego pomocnika encje źródłowe, których już nie ma.",
       "healthChooseAlertEntity": "Wybierz encję, którą ten alert ma obserwować, a potem dodaj do kolejki zatwierdzenie, które zastępuje brakującą.",
       "healthChooseHelperSource": "Wybierz encję, którą ten pomocnik ma odczytywać, a potem dodaj do kolejki zatwierdzenie, które zastępuje brakującą.",
+      "healthChooseTemplateReference": "Wybierz zamiennik brakującego elementu w tym wpisie szablonu, a następnie dodaj do kolejki zatwierdzenie, które wprowadzi zmianę.",
       "healthKindFilter": "Pokaż tylko ustalenia dotyczące jednego rodzaju rzeczy."
     },
     "guide": {
@@ -4961,6 +4965,7 @@
       "chooseAlertEntityExplain": "Wybierz encję, którą ten alert ma obserwować zamiast brakującej. Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "chooseHelperSourceExplain": "Wybierz encję, którą ten pomocnik ma odczytywać zamiast brakującej. Pomocnik zostanie od razu przeładowany. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "chooseHelperSourceRestartExplain": "Wybierz encję, którą ten pomocnik ma odczytywać zamiast brakującej. Home Assistant zastosuje to po ponownym uruchomieniu. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
+      "chooseTemplateReferenceExplain": "Wybierz, czego ten wpis szablonu ma używać zamiast brakującego elementu. Jeśli używa tego akcja we wpisie, będzie ona odtąd sterować tym, co wybierzesz. Ta poprawka zostanie wykonana dopiero po Twoim zatwierdzeniu.",
       "chooseNoCandidates": "Nie ma encji tego samego typu, którą można wstawić w jej miejsce, więc zmień YAML ręcznie.",
       "evidenceFile": "Plik",
       "colKind": "Rodzaj",

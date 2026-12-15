@@ -1774,6 +1774,7 @@
       "health_repair.alert_entity_replace": "{file} のアラート {alert} に {entity_id} を監視させる",
       "health_repair.helper_source_replace": "{file} のヘルパー {helper} に {entity_id} を読み取らせる",
       "health_repair.helper_source_replace_restart": "{file} のヘルパー {helper} に {entity_id} を読み取らせる",
+      "health_repair.template_reference_replace": "{file} で {entity} のテンプレート項目に {value} を使わせる",
       "health_repair.integration_remove": "未使用のカスタム統合 {name} を削除 ({folder})"
     },
     "settings": {
@@ -2645,6 +2646,8 @@
       "health_repair.helper_source_replace.title": "{file} のヘルパー {helper} に {entity_id} を読み取らせる",
       "health_repair.helper_source_replace_restart.body": "ヘルパーが、存在しなくなったエンティティの代わりに、選択したエンティティを読み取るようにします。Home Assistant は再起動時にこの変更を適用します。",
       "health_repair.helper_source_replace_restart.title": "{file} のヘルパー {helper} に {entity_id} を読み取らせる",
+      "health_repair.template_reference_replace.body": "存在しなくなったものの代わりに、選択したものを書き込み、その後テンプレートを再読み込みします。項目内のアクションがそれを使う場合、そのアクションは以後、選択したものを制御します。",
+      "health_repair.template_reference_replace.title": "{file} で {entity} のテンプレート項目に {value} を使わせる",
       "health_repair.integration_remove.body": "custom_components からこの統合のフォルダーを削除します。Phoenix はコピーを保持しません。この変更は「変更履歴」から復元できません。統合を再インストールできること、またはバックアップがあることを確認してください。",
       "health_repair.integration_remove.title": "未使用のカスタム統合 {name} を削除 ({folder})"
     },
@@ -3450,6 +3453,7 @@
       "healthRemoveMissingSources": "このヘルパーから、存在しなくなったソースエンティティを削除する承認をキューに追加します。",
       "healthChooseAlertEntity": "このアラートが監視するエンティティを選択し、存在しないものを置き換える承認をキューに追加します。",
       "healthChooseHelperSource": "このヘルパーが読み取るエンティティを選択し、存在しないものを置き換える承認をキューに追加します。",
+      "healthChooseTemplateReference": "このテンプレート項目で存在しないものの代わりを選択し、変更を行う承認をキューに追加します。",
       "healthKindFilter": "ひとつの種類の対象に関する検出結果だけを表示します。"
     },
     "guide": {
@@ -4760,6 +4764,7 @@
       "chooseAlertEntityExplain": "存在しないエンティティの代わりに、このアラートが監視するエンティティを選択します。Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
       "chooseHelperSourceExplain": "存在しないエンティティの代わりに、このヘルパーが読み取るエンティティを選択します。ヘルパーはすぐに再読み込みされます。この修正は、あなたが承認した後にだけ実行されます。",
       "chooseHelperSourceRestartExplain": "存在しないエンティティの代わりに、このヘルパーが読み取るエンティティを選択します。Home Assistant は再起動時にこの変更を適用します。この修正は、あなたが承認した後にだけ実行されます。",
+      "chooseTemplateReferenceExplain": "存在しないものの代わりに、このテンプレート項目が使うものを選択します。項目内のアクションがそれを使う場合、そのアクションは以後、選択したものを制御します。この修正は、あなたが承認した後にだけ実行されます。",
       "chooseNoCandidates": "代わりにできる同じ種類のエンティティがないため、YAML を手動で変更してください。",
       "evidenceFile": "ファイル",
       "colKind": "種類",

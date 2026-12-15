@@ -859,6 +859,7 @@
       "health_repair.alert_entity_replace": "Alert {alert} {entity_id} laten bewaken in {file}",
       "health_repair.helper_source_replace": "Helper {helper} {entity_id} laten lezen in {file}",
       "health_repair.helper_source_replace_restart": "Helper {helper} {entity_id} laten lezen in {file}",
+      "health_repair.template_reference_replace": "Template-item van {entity} {value} laten gebruiken in {file}",
       "health_repair.integration_remove": "Ongebruikte aangepaste integratie {name} verwijderen ({folder})"
     },
     "approvals": {
@@ -2732,6 +2733,8 @@
       "health_repair.helper_source_replace.title": "Helper {helper} {entity_id} laten lezen in {file}",
       "health_repair.helper_source_replace_restart.body": "Hiermee leest de helper de gekozen entiteit in plaats van de entiteit die niet meer bestaat. Home Assistant past de wijziging toe bij de volgende herstart.",
       "health_repair.helper_source_replace_restart.title": "Helper {helper} {entity_id} laten lezen in {file}",
+      "health_repair.template_reference_replace.body": "Hiermee wordt je keuze geschreven in plaats van wat niet meer bestaat, waarna de templates opnieuw worden geladen. Als een actie in het item het gebruikt, bedient die actie daarna je keuze.",
+      "health_repair.template_reference_replace.title": "Template-item van {entity} {value} laten gebruiken in {file}",
       "health_repair.integration_remove.body": "Hiermee wordt de map van de integratie uit custom_components verwijderd, en Phoenix bewaart geen kopie. Deze wijziging kan niet worden hersteld vanuit Wijzigingen. Zorg dat je de integratie opnieuw kunt installeren of een back-up hebt.",
       "health_repair.integration_remove.title": "Ongebruikte aangepaste integratie {name} verwijderen ({folder})"
     },
@@ -3537,6 +3540,7 @@
       "healthRemoveMissingSources": "Zet een goedkeuring in de wachtrij die de bronentiteiten die niet meer bestaan uit deze helper verwijdert.",
       "healthChooseAlertEntity": "Selecteer de entiteit die deze alert bewaakt en zet dan een goedkeuring in de wachtrij die de ontbrekende vervangt.",
       "healthChooseHelperSource": "Selecteer de entiteit die deze helper leest en zet dan een goedkeuring in de wachtrij die de ontbrekende vervangt.",
+      "healthChooseTemplateReference": "Selecteer een vervanging voor het ontbrekende in dit template-item en zet daarna een goedkeuring voor de wijziging in de wachtrij.",
       "healthKindFilter": "Toon alleen bevindingen over één soort ding."
     },
     "guide": {
@@ -4847,6 +4851,7 @@
       "chooseAlertEntityExplain": "Selecteer de entiteit die deze alert bewaakt in plaats van de ontbrekende. Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "chooseHelperSourceExplain": "Selecteer de entiteit die deze helper leest in plaats van de ontbrekende. De helper wordt direct opnieuw geladen. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "chooseHelperSourceRestartExplain": "Selecteer de entiteit die deze helper leest in plaats van de ontbrekende. Home Assistant past dit toe bij de volgende herstart. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
+      "chooseTemplateReferenceExplain": "Selecteer wat dit template-item gebruikt in plaats van het ontbrekende. Als een actie in het item het gebruikt, bedient die actie daarna je keuze. Deze oplossing wordt pas uitgevoerd nadat je haar hebt goedgekeurd.",
       "chooseNoCandidates": "Er is geen entiteit van hetzelfde type om in de plaats te zetten, dus wijzig de YAML met de hand.",
       "evidenceFile": "Bestand",
       "colKind": "Soort",

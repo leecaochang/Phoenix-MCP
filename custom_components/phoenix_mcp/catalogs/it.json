@@ -990,6 +990,8 @@
       "health_repair.helper_source_replace.title": "Fai leggere {entity_id} all'aiutante {helper} in {file}",
       "health_repair.helper_source_replace_restart.body": "Questo farà leggere all'aiutante l'entità che hai scelto al posto di quella che non esiste più. Home Assistant applica la modifica al riavvio.",
       "health_repair.helper_source_replace_restart.title": "Fai leggere {entity_id} all'aiutante {helper} in {file}",
+      "health_repair.template_reference_replace.body": "Questo scriverà ciò che hai scelto al posto di ciò che non esiste più, poi ricaricherà i modelli. Se un'azione della voce lo usa, quell'azione controllerà ciò che hai scelto.",
+      "health_repair.template_reference_replace.title": "Fai usare {value} alla voce di modello di {entity} in {file}",
       "health_repair.integration_remove.body": "Questo eliminerà la cartella dell'integrazione da custom_components e Phoenix non ne conserva alcuna copia. Questa modifica non può essere ripristinata da Modifiche. Assicurati di poter reinstallare l'integrazione o di avere un backup.",
       "health_repair.integration_remove.title": "Elimina l'integrazione personalizzata inutilizzata {name} ({folder})"
     },
@@ -2505,6 +2507,7 @@
       "health_repair.alert_entity_replace": "Fai sorvegliare {entity_id} all'allerta {alert} in {file}",
       "health_repair.helper_source_replace": "Fai leggere {entity_id} all'aiutante {helper} in {file}",
       "health_repair.helper_source_replace_restart": "Fai leggere {entity_id} all'aiutante {helper} in {file}",
+      "health_repair.template_reference_replace": "Fai usare {value} alla voce di modello di {entity} in {file}",
       "health_repair.integration_remove": "Elimina l'integrazione personalizzata inutilizzata {name} ({folder})"
     },
     "wizard": {
@@ -3450,6 +3453,7 @@
       "healthRemoveMissingSources": "Metti in coda un'approvazione che rimuove da questo aiutante le entità sorgente che non esistono più.",
       "healthChooseAlertEntity": "Seleziona l'entità che questa allerta sorveglia, poi metti in coda un'approvazione che sostituisce quella mancante.",
       "healthChooseHelperSource": "Seleziona l'entità che questo aiutante legge, poi metti in coda un'approvazione che sostituisce quella mancante.",
+      "healthChooseTemplateReference": "Seleziona un sostituto per l'elemento mancante in questa voce di modello, poi metti in coda un'approvazione che applica la modifica.",
       "healthKindFilter": "Mostra solo i risultati su un tipo di cosa."
     },
     "guide": {
@@ -4760,6 +4764,7 @@
       "chooseAlertEntityExplain": "Seleziona l'entità che questa allerta sorveglia al posto di quella mancante. Home Assistant applica la modifica al riavvio. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "chooseHelperSourceExplain": "Seleziona l'entità che questo aiutante legge al posto di quella mancante. L'aiutante si ricarica subito. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "chooseHelperSourceRestartExplain": "Seleziona l'entità che questo aiutante legge al posto di quella mancante. Home Assistant applica la modifica al riavvio. Questa correzione viene eseguita solo dopo la tua approvazione.",
+      "chooseTemplateReferenceExplain": "Seleziona cosa usa questa voce di modello al posto di ciò che manca. Se un'azione della voce lo usa, quell'azione controllerà ciò che selezioni. Questa correzione viene eseguita solo dopo la tua approvazione.",
       "chooseNoCandidates": "Non esiste un'entità dello stesso tipo da mettere al suo posto, quindi modifica lo YAML a mano.",
       "evidenceFile": "File",
       "colKind": "Tipo",

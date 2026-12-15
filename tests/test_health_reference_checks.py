@@ -254,13 +254,16 @@ async def test_template_helpers_and_yaml_template_entries_are_read_like_automati
     _write(hass, "configuration.yaml", {"template": [
         {"triggers": [{"trigger": "state", "entity_id": "input_select.house_mode"}],
          "actions": [{"action": "sprinkler.water_lawn"},
-                     {"action": "homeassistant.turn_on", "target": {"area_id": [kitchen.id, "old_porch"]}}],
+                     {"action": "homeassistant.turn_on", "target": {"area_id": [kitchen.id, "old_porch"],
+                                                                    "entity_id": ["light.old_porch", "{{ lamp }}"]}},
+                     {"condition": "state", "entity_id": "sensor.old_door", "state": "on"},
+                     {"action": "light.turn_on", "target": {"entity_id": "light.gone"}, "enabled": False}],
          "sensor": [{"name": "Mode changed", "state": "{{ now() }}"}]},
         {"sensor": [{"name": "Plain", "state": "{{ 1 }}"}]}]})
     hass.config.components.add("template")
     found = {(f.object_kind, f.problem): f for f in await reference_checks.config_findings(_ctx(hass))}
     assert sorted(found) == [("helper", "references_missing_ids"), ("template", "action_unknown"),
-                             ("template", "references_missing_ids")]
+                             ("template", "references_broken"), ("template", "references_missing_ids")]
     assert found[("helper", "references_missing_ids")].evidence["refs"] == [
         {"path": "config.device_id", "kind": "device", "id": "gone_device"}]
     assert found[("template", "references_missing_ids")].evidence["refs"] == [
@@ -268,4 +271,11 @@ async def test_template_helpers_and_yaml_template_entries_are_read_like_automati
     # Only an automation's problems rank high; a template has no editor fix.
     assert all(f.severity == "medium" and f.fix is None for f in found.values())
     assert found[("template", "action_unknown")].manual == "yaml_edit"
+    # The entities of a YAML entry's triggers and actions are read too; a hidden one is not named.
+    broken = found[("template", "references_broken")]
+    assert (broken.evidence["missing_entities"], broken.manual) == (["light.old_porch", "sensor.old_door"], "yaml_edit")
+    ctx = _ctx(hass)
+    ctx.prohibited = frozenset({"light.old_porch"})
+    [visible] = [f for f in await reference_checks.config_findings(ctx) if f.problem == "references_broken"]
+    assert visible.evidence["missing_entities"] == ["sensor.old_door"]
     assert found[("helper", "references_missing_ids")].manual == "open_in_ha"
