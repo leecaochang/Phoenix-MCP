@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"integration-failed": ["设置失败", "未加载", "重新安装", "文件丢失"], "host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe", "压力", "PSI", "UPS", "NUT", "打开的文件", "media", "share"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片", "群组", "移除缺失的成员"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "ha-repairs": ["国家", "货币", "单位制", "单位系统", "英制"], "tidy-ups": ["整理", "没有区域", "没有实体", "空设备", "设备类别", "未使用的辅助元素", "未使用的脚本", "主题"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "记录器", "Recorder", "数据库大小", "存储", "行", "停止记录", "排除"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
+{"id": "topic.healthChecks", "title": "维护检查", "parent": "workspace.health", "order": 10, "keywords": ["发现类型", "检查"], "sectionKeywords": {"integration-failed": ["设置失败", "未加载", "重新安装", "文件丢失"], "host": ["内存", "处理器", "CPU", "温度", "System Monitor", "交换空间", "磁盘寿命", "eMMC", "NVMe", "压力", "PSI", "UPS", "NUT", "打开的文件", "media", "share"], "backups": ["备份", "自动备份", "网络共享", "Home Assistant Cloud", "快照"], "updates": ["发行说明", "未读取", "外部查询", "OSV", "漏洞", "不兼容变更", "破坏性更新", "补丁版本", "已移除存储库", "HACS"], "broken-references": ["失效的引用", "不存在的实体", "自定义卡片", "群组", "移除缺失的成员"], "control-paths": ["原因", "自动化", "冲突", "相互抵消", "控制路径", "重复"], "ha-repairs": ["国家", "货币", "单位制", "单位系统", "英制"], "tidy-ups": ["整理", "没有区域", "没有实体", "空设备", "设备类别", "未使用的辅助元素", "未使用的脚本", "主题"], "automations": ["自动化", "触发器", "条件", "日落", "日程"], "batteries": ["电池", "虚线", "耗电", "耗尽电量"], "slow-start": ["启动时间", "启动缓慢", "设置时间", "重启"], "database": ["数据库", "记录器", "Recorder", "数据库大小", "存储", "行", "停止记录", "排除"], "offline-devices": ["离线", "不可用", "集线器", "REST", "命令行", "无设备"], "reported-problems": ["问题传感器", "烟雾", "一氧化碳", "燃气", "漏水", "水", "拆动", "卡住", "锁", "警报", "警报器", "扫地机", "割草机", "打开", "关闭"]}}
 ---
 大多数发现都会说明哪里出了问题以及如何修复。本页中的发现需要了解更多背景后再处理。
 
@@ -298,6 +298,16 @@ System Monitor 监视的其他磁盘（例如 `/media` 或 `/share`）也会检�
 会充电再放电的电池没有虚线。以大幅阶梯方式报告的电池，只有在电量从不上升时才有虚线。
 
 相关：[发现的图表](guide:topic.healthCharts#battery)
+
+## {{label:health.sectionDevices}} {#offline-devices}
+
+当设备的所有实体不可用的时间超过[{{label:health.setOfflineGrace}}](guide:window.settingsHealth#thresholds)时，Phoenix 会报告该设备。带电池的设备报告得较少，因此时限是四倍。
+
+如果集线器离线，它的发现还会列出通过它连接的离线设备。如果某个集成的所有设备都离线，您会看到该集成的一个发现。
+
+有些实体不属于任何设备，例如 REST 或命令行传感器。Phoenix 会在这类实体不可用达一周后报告它。它会跳过辅助元素，因为辅助元素读取的实体不可用时，它自己通常也不可用。
+
+按钮、事件、场景和手机在一切正常时也常常不可用，因此 Phoenix 不会将它们报告为离线。
 
 ## {{label:health.sectionProblems}} {#reported-problems}
 

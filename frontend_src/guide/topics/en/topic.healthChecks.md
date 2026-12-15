@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"integration-failed": ["setup failed", "not loaded", "reinstall", "missing files"], "host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe", "pressure", "PSI", "UPS", "NUT", "open files", "media", "share"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card", "group", "remove missing members"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "no entities", "empty device", "device class", "unused helper", "unused script", "theme"], "ha-repairs": ["country", "currency", "unit system", "imperial"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows", "stop recording", "exclude"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
+{"id": "topic.healthChecks", "title": "Maintenance Checks", "parent": "workspace.health", "order": 10, "keywords": ["finding types", "checks"], "sectionKeywords": {"integration-failed": ["setup failed", "not loaded", "reinstall", "missing files"], "host": ["memory", "processor", "CPU", "temperature", "System Monitor", "swap", "disk wear", "eMMC", "NVMe", "pressure", "PSI", "UPS", "NUT", "open files", "media", "share"], "backups": ["backup", "automatic backups", "network share", "Home Assistant Cloud", "snapshot"], "updates": ["release notes", "not read", "outside lookups", "OSV", "vulnerability", "backward-incompatible", "breaking update", "patch release", "removed repositories", "HACS"], "broken-references": ["broken reference", "missing entity", "custom card", "group", "remove missing members"], "control-paths": ["cause", "automations", "conflict", "work against each other", "redundant"], "tidy-ups": ["tidy-up", "no area", "no entities", "empty device", "device class", "unused helper", "unused script", "theme"], "ha-repairs": ["country", "currency", "unit system", "imperial"], "automations": ["automation", "idle", "trigger", "condition", "sunset", "schedule"], "batteries": ["battery", "dashed line", "draining", "empty level"], "slow-start": ["startup time", "slow start", "setup time", "restart", "integration startup"], "database": ["database", "recorder", "database size", "storage", "rows", "stop recording", "exclude"], "offline-devices": ["offline", "unavailable", "hub", "REST", "command line", "no device"], "reported-problems": ["problem sensor", "smoke", "carbon monoxide", "gas", "leak", "water", "tamper", "jammed", "lock", "alarm", "siren", "vacuum", "lawn mower", "stuck", "opening", "closing"]}}
 ---
 Most findings say what's wrong and how to fix it. The findings on this page need more context before you act on them.
 
@@ -298,6 +298,16 @@ A battery's chart has a dashed line that extends its trend to the level you set 
 A battery that charges and drains gets no dashed line. A battery that reports in large steps gets one only if its level never goes up.
 
 Related: [Finding Charts](guide:topic.healthCharts#battery)
+
+## {{label:health.sectionDevices}} {#offline-devices}
+
+Phoenix reports a device when all of its entities have been unavailable for longer than [{{label:health.setOfflineGrace}}](guide:window.settingsHealth#thresholds). A device with a battery gets four times as long, because it reports less often.
+
+If a hub is offline, its finding also lists the offline devices that connect through it. If every device of an integration is offline, you get one finding for the integration.
+
+Some entities don't belong to a device, such as a REST or command line sensor. Phoenix reports one of these after it has been unavailable for a week. Phoenix skips helpers, because a helper is usually unavailable whenever the entity it reads from is unavailable.
+
+Buttons, events, scenes, and phones are often unavailable when nothing is wrong, so Phoenix doesn't report them as offline.
 
 ## {{label:health.sectionProblems}} {#reported-problems}
 

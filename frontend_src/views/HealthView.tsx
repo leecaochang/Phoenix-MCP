@@ -150,6 +150,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   device_offline: "health.problemDeviceOffline",
   integration_devices_offline: "health.problemIntegrationDevicesOffline",
   entity_left_over: "health.problemEntityLeftOver",
+  entity_unavailable: "health.problemEntityUnavailable",
   protected_offline: "health.problemProtectedOffline",
   device_silent: "health.problemDeviceSilent",
   device_drop_outs: "health.problemDeviceDropOuts",
@@ -300,6 +301,7 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   device_offline: "health.problemDeviceOfflineGroup",
   integration_devices_offline: "health.problemIntegrationDevicesOfflineGroup",
   protected_offline: "health.problemProtectedOfflineGroup",
+  entity_unavailable: "health.problemEntityUnavailableGroup",
   device_silent: "health.problemDeviceSilentGroup",
   device_drop_outs: "health.problemDeviceDropOutsGroup",
   reading_stuck: "health.problemReadingStuckGroup",
@@ -397,6 +399,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   integration_broken: "health.whyIntegrationBroken",
   integration_slow_start: "health.whyIntegrationSlowStart",
   device_offline: "health.whyDeviceOffline",
+  entity_unavailable: "health.whyEntityUnavailable",
   integration_devices_offline: "health.whyIntegrationDevicesOffline",
   device_silent: "health.whyDeviceSilent",
   device_drop_outs: "health.whyDeviceDropOuts",
@@ -520,6 +523,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
 
 const MANUAL_KEYS: Record<string, string> = {
   device_visit: "health.manualDeviceVisit",
+  check_entity_source: "health.manualCheckEntitySource",
   replace_battery: "health.manualReplaceBattery",
   charge_battery: "health.manualChargeBattery",
   charge_or_replace_battery: "health.manualChargeOrReplaceBattery",

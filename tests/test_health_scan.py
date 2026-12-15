@@ -19,7 +19,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.dt import utc_from_timestamp, utcnow
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockEntity, MockEntityPlatform
 
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -195,6 +195,72 @@ async def test_a_section_switched_off_reports_no_hidden_item_either(hass, health
         scan = await _scan(hass, health, admin)
     assert scan["coverage"]["batteries"]["status"] == ("scanned" if on else "off")
     assert ("protected_battery_low" in _by_problem(scan)) is on
+
+
+async def test_a_hidden_button_event_or_phone_is_not_offline_and_a_hidden_sensor_is(hass, health, admin):
+    """What is offline by design stays quiet hidden by a guardrail too; its battery is still read."""
+    entry = MockConfigEntry(domain="vault", title="Vault", state=ConfigEntryState.LOADED)
+    entry.add_to_hass(hass)
+    phone = MockConfigEntry(domain="mobile_app", title="Phone", state=ConfigEntryState.LOADED)
+    phone.add_to_hass(hass)
+    since = utcnow() - timedelta(days=2)
+    device = _device(hass, entry, "Panel")
+    hidden = [_entity(hass, entry, device, domain, domain, "unavailable", since=since)
+              for domain in ("button", "event", "device_tracker", "sensor")]
+    hidden += [_entity(hass, phone, None, "sensor", "phone_steps", "unavailable", since=since),
+               _entity(hass, phone, None, "sensor", "phone_battery", "9", {"device_class": "battery"})]
+    with patch("custom_components.phoenix_mcp.health.scan.prohibited_entities", AsyncMock(return_value=frozenset(hidden))):
+        found = _by_problem(await _scan(hass, health, admin))
+    assert [item["object_id"] for item in found["protected_offline"]] == ["sensor.sensor"]
+    assert [item["object_id"] for item in found["protected_battery_low"]] == ["sensor.phone_battery"]
+
+
+async def _dead(hass, platform: str, name: str, *, domain: str = "sensor", entry=None, days: float = 10,
+                state: str = "unavailable", unique: bool = True, attributes=None, **registered) -> str:
+    """An entity on no device that its platform really added to Home Assistant, then in one state for days."""
+    added = MockEntityPlatform(hass, domain=domain, platform_name=platform)
+    added.config_entry = entry
+    await added.async_add_entities([MockEntity(name=name, unique_id=f"{platform}_{name}" if unique else None, available=False)])
+    entity_id = f"{domain}.{name.lower().replace(' ', '_')}"
+    if registered:
+        er.async_get(hass).async_update_entity(entity_id, **registered)
+    hass.states.async_remove(entity_id)
+    hass.states.async_set(entity_id, state, attributes or {}, timestamp=(utcnow() - timedelta(days=days)).timestamp())
+    return entity_id
+
+
+async def test_an_entity_on_no_device_unavailable_for_a_week_is_reported(hass, health, admin):
+    """Registered or not, set up from YAML or by a running integration; its age is how long it has been gone."""
+    entry = MockConfigEntry(domain="weather_site", title="Weather Site", state=ConfigEntryState.LOADED)
+    entry.add_to_hass(hass)
+    await _dead(hass, "rest", "River Level")
+    await _dead(hass, "command_line", "Disk Health", unique=False)
+    await _dead(hass, "weather_site", "Forecast Rain", entry=entry)
+    found = {item["object_id"]: item for item in _by_problem(await _scan(hass, health, admin))["entity_unavailable"]}
+    assert sorted(found) == ["sensor.disk_health", "sensor.forecast_rain", "sensor.river_level"]
+    river = found["sensor.river_level"]
+    assert (river["severity"], river["manual"], river["fix"], river["params"]["integration"]) == (
+        "low", "check_entity_source", None, "rest")
+    assert 239 <= river["params"]["hours"] <= 241
+    assert found["sensor.forecast_rain"]["evidence"] == {"entry": "Weather Site"}
+
+
+async def test_an_entity_on_no_device_is_left_alone_when_something_else_explains_it(hass, health, admin):
+    failed = MockConfigEntry(domain="weather_site", title="Weather Site", state=ConfigEntryState.SETUP_RETRY)
+    failed.add_to_hass(hass)
+    await _dead(hass, "rest", "Since Yesterday", days=6)
+    await _dead(hass, "rest", "Not Known Yet", state="unknown")
+    await _dead(hass, "rest", "Restart Router", domain="button")
+    await _dead(hass, "rest", "Hidden Level", hidden_by=er.RegistryEntryHider.USER)
+    await _dead(hass, "rest", "Left Behind", attributes={"restored": True})
+    await _dead(hass, "ping", "Laptop Round Trip")
+    await _dead(hass, "derivative", "Rain Rate")
+    await _dead(hass, "bayesian", "In Bed", domain="binary_sensor")
+    await _dead(hass, "automation", "Broken Config", domain="automation")
+    await _dead(hass, "weather_site", "Forecast Rain", entry=failed)
+    # Nothing provides a state set through the API, so nothing can be checked.
+    hass.states.async_set("sensor.by_hand", "unavailable", timestamp=(utcnow() - timedelta(days=10)).timestamp())
+    assert "entity_unavailable" not in _by_problem(await _scan(hass, health, admin))
 
 
 async def test_a_hidden_device_with_a_battery_gets_the_longer_wait(hass, health, admin):

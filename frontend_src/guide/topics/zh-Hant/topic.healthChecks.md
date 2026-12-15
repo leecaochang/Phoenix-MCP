@@ -1,5 +1,5 @@
 ---
-{"id": "topic.healthChecks", "title": "維護檢查", "parent": "workspace.health", "order": 10, "keywords": ["發現類型", "檢查"], "sectionKeywords": {"integration-failed": ["設定失敗", "未載入", "重新安裝", "檔案遺失"], "host": ["記憶體", "處理器", "CPU", "溫度", "System Monitor", "交換空間", "磁碟壽命", "eMMC", "NVMe"], "backups": ["備份", "自動備份", "網路共用資料夾", "Home Assistant Cloud", "快照"], "updates": ["版本資訊", "未讀取", "外部查詢", "OSV", "漏洞", "不相容變更", "破壞性更新", "修補版本", "已移除存放庫", "HACS"], "broken-references": ["失效的參照", "缺少的實體", "自訂卡片", "群組", "移除缺少的成員"], "control-paths": ["原因", "自動化", "衝突", "相互抵銷", "控制路徑", "重複"], "ha-repairs": ["國家", "貨幣", "單位系統", "英制"] , "tidy-ups": ["整理", "沒有分區", "沒有實體", "空裝置", "裝置類別", "未使用的輔助項目", "未使用的腳本", "主題"], "automations": ["自動化", "觸發", "判斷式", "日落", "排程"], "batteries": ["電池", "虛線", "耗電", "耗盡電量"], "slow-start": ["啟動時間", "啟動緩慢", "設定時間", "重新啟動"], "database": ["資料庫", "記錄器", "Recorder", "資料庫大小", "儲存空間", "列", "停止記錄", "排除"], "reported-problems": ["問題感測器", "煙霧", "一氧化碳", "瓦斯", "漏水", "水", "拆動", "卡住", "門鎖", "警報", "警報器", "掃地機器人", "割草機", "開啟", "關閉"]}}
+{"id": "topic.healthChecks", "title": "維護檢查", "parent": "workspace.health", "order": 10, "keywords": ["發現類型", "檢查"], "sectionKeywords": {"integration-failed": ["設定失敗", "未載入", "重新安裝", "檔案遺失"], "host": ["記憶體", "處理器", "CPU", "溫度", "System Monitor", "交換空間", "磁碟壽命", "eMMC", "NVMe"], "backups": ["備份", "自動備份", "網路共用資料夾", "Home Assistant Cloud", "快照"], "updates": ["版本資訊", "未讀取", "外部查詢", "OSV", "漏洞", "不相容變更", "破壞性更新", "修補版本", "已移除存放庫", "HACS"], "broken-references": ["失效的參照", "缺少的實體", "自訂卡片", "群組", "移除缺少的成員"], "control-paths": ["原因", "自動化", "衝突", "相互抵銷", "控制路徑", "重複"], "ha-repairs": ["國家", "貨幣", "單位系統", "英制"] , "tidy-ups": ["整理", "沒有分區", "沒有實體", "空裝置", "裝置類別", "未使用的輔助項目", "未使用的腳本", "主題"], "automations": ["自動化", "觸發", "判斷式", "日落", "排程"], "batteries": ["電池", "虛線", "耗電", "耗盡電量"], "slow-start": ["啟動時間", "啟動緩慢", "設定時間", "重新啟動"], "database": ["資料庫", "記錄器", "Recorder", "資料庫大小", "儲存空間", "列", "停止記錄", "排除"], "offline-devices": ["離線", "無法使用", "集線器", "REST", "命令列", "無裝置"], "reported-problems": ["問題感測器", "煙霧", "一氧化碳", "瓦斯", "漏水", "水", "拆動", "卡住", "門鎖", "警報", "警報器", "掃地機器人", "割草機", "開啟", "關閉"]}}
 ---
 大多數發現會說明哪裡出了問題以及如何修復。本頁中的發現需要更多背景資訊，您才能據以處理。
 
@@ -298,6 +298,16 @@ System Monitor 監視的其他磁碟（例如 `/media` 或 `/share`）也會檢�
 會充電再放電的電池沒有虛線。以大幅階梯方式回報的電池，只有在電量從未上升時才有虛線。
 
 相關：[發現圖表](guide:topic.healthCharts#battery)
+
+## {{label:health.sectionDevices}} {#offline-devices}
+
+當裝置的所有實體無法使用的時間超過[{{label:health.setOfflineGrace}}](guide:window.settingsHealth#thresholds)時，Phoenix 會回報該裝置。帶電池的裝置回報得較少，因此時限是四倍。
+
+如果集線器離線，它的發現還會列出透過它連線的離線裝置。如果某個整合的所有裝置都離線，您會看到該整合的一個發現。
+
+有些實體不屬於任何裝置，例如 REST 或命令列感測器。Phoenix 會在這類實體無法使用達一週後回報它。它會略過輔助項目，因為輔助項目讀取的實體無法使用時，它自己通常也無法使用。
+
+按鈕、事件、場景和手機在一切正常時也常常無法使用，因此 Phoenix 不會將它們回報為離線。
 
 ## {{label:health.sectionProblems}} {#reported-problems}
 

@@ -22,6 +22,7 @@ from typing import Any
 from homeassistant.config_entries import SOURCE_IGNORE, ConfigEntryState
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN, __version__ as HA_VERSION
 from homeassistant.core import CoreState, HomeAssistant, State
+from homeassistant.helpers.entity import entity_sources
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers import issue_registry as ir
@@ -70,6 +71,7 @@ from .tidy import tidy as find_tidy_ups
 from .template_checks import templates as find_template_mistakes
 from .reference_checks import more_references as find_more_references
 from .energy_checks import energy_findings as find_energy_gaps
+from .setting_references import HELPER_DOMAINS, HELPER_SOURCES
 from .custom_code import tidy_findings as find_unused_code
 from .silence import drop_outs, reporting_rhythm, silence
 
@@ -82,6 +84,12 @@ _EXPECTED_OFFLINE_DOMAINS = frozenset({
 })
 # Integrations whose entities follow a phone or person, not a device on the network.
 _EXPECTED_OFFLINE_PLATFORMS = frozenset({"mobile_app", "ping"})
+# Domains whose unavailable entity is Home Assistant's own configuration error, which has its own repair.
+_CONFIGURED_DOMAINS = frozenset({"automation", "script"})
+# With no device to say what failed, only an entity unavailable this long is worth a look.
+_DEAD_ENTITY_AGE = timedelta(days=7)
+# Integrations that compute from other entities, so one is unavailable because its source is.
+_DERIVED_PLATFORMS = frozenset({*HELPER_DOMAINS, *(platform for _domain, platform in HELPER_SOURCES)})
 # The maker Home Assistant Cloud's service devices name, its own or another integration's mirror of it.
 _CLOUD_MAKER = "Nabu Casa"
 _FAILED_ENTRY_STATES = {
@@ -474,7 +482,53 @@ async def devices(ctx: ScanContext) -> list[Finding]:
             evidence={"entities": [item.entity_id for item in down[:10]]},
             manual="device_visit", affects=children, affects_ids=behind,
         ))
+    findings += await _dead_entities(ctx)
     return findings + await _left_over(ctx, restored) + await _left_in_registry(ctx, restored, found)
+
+
+def _is_helper(hass: HomeAssistant, platform: str) -> bool:
+    if platform in _DERIVED_PLATFORMS:
+        return True
+    try:
+        return async_get_loaded_integration(hass, platform).integration_type == "helper"
+    except Exception:  # not loaded under that name: judged like any other integration
+        return False
+
+
+async def _dead_entities(ctx: ScanContext) -> list[Finding]:
+    """Entities on no device that have been unavailable for a week, such as a REST or command line sensor.
+
+    Left out: helpers, whose source is what failed; entities hidden in Home Assistant; restored ones, which are
+    left over; those of an integration that is not running; and any that nothing provides, such as a state set
+    through the API."""
+    sources = entity_sources(ctx.hass)
+    down: list[tuple[State, str, Any]] = []
+    for state in ctx.states():
+        entry, source = ctx.entry(state.entity_id), sources.get(state.entity_id)
+        if (source is None or state.state != STATE_UNAVAILABLE or state.attributes.get("restored") is True
+                or state.domain in _EXPECTED_OFFLINE_DOMAINS | _CONFIGURED_DOMAINS
+                or source["domain"] in _EXPECTED_OFFLINE_PLATFORMS or ctx.excluded_integration(source["domain"])
+                or entry is not None and (entry.device_id is not None or entry.hidden_by is not None)):
+            continue
+        owner_id = source.get("config_entry")
+        owner = ctx.hass.config_entries.async_get_entry(owner_id) if owner_id else None
+        if (owner is not None and owner.state is not ConfigEntryState.LOADED) or _is_helper(ctx.hass, source["domain"]):
+            continue
+        ctx.cover("devices").checked += 1
+        down.append((state, source["domain"], owner))
+    history = await _significant_history(ctx, [state.entity_id for state, _platform, _owner in down], _history_start(ctx))
+    findings = []
+    for state, platform, owner in down:
+        rows = _history_rows(history.get(state.entity_id, []))
+        since = _state_since(rows, STATE_UNAVAILABLE, state.last_changed)
+        if ctx.now - since < _DEAD_ENTITY_AGE:
+            continue
+        findings.append(Finding(
+            "devices", "entity_unavailable", "low", "entity", state.entity_id, state.name,
+            params={**_aged(ctx, since, _reaches_back(ctx, state.entity_id, rows, since)), "integration": platform},
+            area=ctx.area_name(state.entity_id), since=since.isoformat(),
+            evidence={"entry": owner.title or owner.domain} if owner is not None else {}, manual="check_entity_source"))
+    return findings
 
 
 def _owner_not_loaded(ctx: ScanContext, entry: Any) -> bool:
@@ -2114,7 +2168,10 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
         entry = ctx.entry(state.entity_id)
         # A device with a battery reports seldom, so it gets the same longer wait as any other (devices).
         limit = grace * 4 if entry is not None and entry.device_id and _device_has_battery(ctx, entry.device_id) else grace
-        if state.state == STATE_UNAVAILABLE and ctx.now - since > limit:
+        # A hidden button, event or phone is offline by design as much as any other (devices).
+        expected = state.domain in _EXPECTED_OFFLINE_DOMAINS or (
+            entry is not None and entry.platform in _EXPECTED_OFFLINE_PLATFORMS)
+        if state.state == STATE_UNAVAILABLE and not expected and ctx.now - since > limit:
             findings.append(Finding(
                 "devices", "protected_offline", "high", "entity", state.entity_id, state.name,
                 params=_aged(ctx, since, _reaches_back(ctx, state.entity_id, rows, since)), area=ctx.area_name(state.entity_id),
