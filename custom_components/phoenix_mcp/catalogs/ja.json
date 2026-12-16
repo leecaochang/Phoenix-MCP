@@ -554,7 +554,7 @@
       "previewBadView": "このビューエントリは有効なビュー設定ではありません。",
       "previewCardFailed": "このカードをレンダリングできませんでした。設定の差分を確認してください。",
       "previewTemplateCard": "テンプレートはプレビューしません。カードの設定をテキストで表示しています。",
-      "previewDashboardTemplateCard": "button-card はテンプレートをダッシュボードから読み取るため、プレビューしません。カードの設定をテキストで表示しています。",
+      "previewDashboardTemplateCard": "このカードはテンプレートをダッシュボードから読み取るため、プレビューしません。カードの設定をテキストで表示しています。",
       "previewUnavailableLayout": "このレイアウトではプレビューを利用できません。代わりに差分ビューを使用してください。",
       "previewErrorNoDetail": "設定エラー（詳細情報なし）",
       "previewNoCards": "このビューにはカードがありません。",

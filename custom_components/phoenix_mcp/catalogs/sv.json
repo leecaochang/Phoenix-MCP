@@ -1614,7 +1614,7 @@
       "previewBadView": "Den här posten i vyn är inte en giltig vykonfiguration.",
       "previewCardFailed": "Det gick inte att rendera det här kortet; se diffen för dess konfiguration.",
       "previewTemplateCard": "Mallen förhandsvisas inte; kortets konfiguration visas som text.",
-      "previewDashboardTemplateCard": "Förhandsvisas inte, eftersom button-card läser sin mall från kontrollpanelen. Kortets konfiguration visas som text.",
+      "previewDashboardTemplateCard": "Förhandsvisas inte, eftersom det här kortet läser en mall från kontrollpanelen. Kortets konfiguration visas som text.",
       "previewErrorNoDetail": "Konfigurationsfel (ingen information tillgänglig)",
       "previewNoCards": "Den här vyn har inga kort.",
       "previewNoLayout": "Den här layouten kan inte förhandsgranskas.",

@@ -415,7 +415,7 @@
       "previewBadView": "이 보기 항목은 유효한 보기 구성이 아닙니다.",
       "previewCardFailed": "이 카드를 렌더링할 수 없습니다. diff에서 구성을 확인하세요.",
       "previewTemplateCard": "템플릿은 미리 보지 않습니다. 카드 구성을 텍스트로 표시합니다.",
-      "previewDashboardTemplateCard": "button-card가 대시보드에서 템플릿을 읽으므로 미리 보지 않습니다. 카드 구성을 텍스트로 표시합니다.",
+      "previewDashboardTemplateCard": "이 카드는 대시보드에서 템플릿을 읽으므로 미리 보지 않습니다. 카드 구성을 텍스트로 표시합니다.",
       "previewUnavailableLayout": "이 레이아웃은 미리 보기를 사용할 수 없습니다. 대신 Diff 보기를 사용하세요.",
       "previewErrorNoDetail": "구성 오류(사용 가능한 세부 정보 없음)",
       "previewNoCards": "이 보기에는 카드가 없습니다.",

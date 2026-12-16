@@ -1386,7 +1386,7 @@
       "previewBadView": "此檢視條目不是有效的檢視設定。",
       "previewCardFailed": "此卡片無法算繪，請檢視差異中的設定。",
       "previewTemplateCard": "模板不予預覽，此卡片的設定以文字顯示。",
-      "previewDashboardTemplateCard": "button-card 從儀表板讀取模板，因此不予預覽。此卡片的設定以文字顯示。",
+      "previewDashboardTemplateCard": "此卡片從儀表板讀取模板，因此不予預覽。其設定以文字顯示。",
       "previewUnavailableLayout": "無法預覽此佈局，請改用差異檢視。",
       "previewErrorNoDetail": "設定錯誤（無詳細資訊）",
       "previewNoCards": "此檢視沒有卡片。",

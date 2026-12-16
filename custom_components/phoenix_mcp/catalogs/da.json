@@ -1614,7 +1614,7 @@
       "previewBadView": "Denne visningspost er ikke en gyldig visningskonfiguration.",
       "previewCardFailed": "Dette kort kunne ikke gengives; se diffen for dets konfiguration.",
       "previewTemplateCard": "Skabelonen forhåndsvises ikke; kortets konfiguration vises som tekst.",
-      "previewDashboardTemplateCard": "Forhåndsvises ikke, fordi button-card læser sin skabelon fra betjeningspanelet. Kortets konfiguration vises som tekst.",
+      "previewDashboardTemplateCard": "Forhåndsvises ikke, fordi dette kort læser en skabelon fra betjeningspanelet. Kortets konfiguration vises som tekst.",
       "previewErrorNoDetail": "Konfigurationsfejl (ingen detaljer tilgængelige)",
       "previewNoCards": "Denne visning har ingen kort.",
       "previewNoLayout": "Dette layout kan ikke forhåndsvises.",

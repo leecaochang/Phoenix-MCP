@@ -1510,13 +1510,24 @@ def _card_op_conflict(args: dict, config: dict, op: str, tool_name: str) -> tupl
 _CARD_OP_VERSION_KEYS = {"add": "card.added", "edit": "card.edited", "delete": "card.deleted"}
 
 
+# The custom cards that take templates from the dashboard, each with the option naming them. DashboardPreview.tsx keeps the same list.
+_DASHBOARD_TEMPLATE_KEYS = {
+    "custom:button-card": "template",
+    "custom:apexcharts-card": "config_templates",
+    "custom:decluttering-card": "template",
+    "custom:streamline-card": "template",
+}
+
+
 def _reads_dashboard_template(node: Any) -> bool:
-    """Whether a card is, or holds, a button-card naming a template its dashboard stores, as the panel's preview decides."""
+    """Whether a card is, or holds, one naming a template its dashboard stores, as the panel's preview decides."""
     if isinstance(node, list):
         return any(_reads_dashboard_template(item) for item in node)
     if not isinstance(node, dict):
         return False
-    if node.get("type") == "custom:button-card" and node.get("template"):
+    card_type = node.get("type")
+    key = _DASHBOARD_TEMPLATE_KEYS.get(card_type) if isinstance(card_type, str) else None
+    if key is not None and node.get(key):
         return True
     return any(_reads_dashboard_template(value) for value in node.values())
 
@@ -1526,7 +1537,7 @@ def _card_preview(cards: list[dict], other_changes: int = 0) -> dict:
 
     Each card also comes with its number of changes. Cards past the bounds are left to the diff;
     not_drawn counts the changes no kept card shows. card_drawing is present when Review can draw a
-    card, which it never does for one holding Jinja or a button-card that names a dashboard template.
+    card, which it never does for one holding Jinja or naming a dashboard template.
     """
     kept: list[dict] = []
     size = 0

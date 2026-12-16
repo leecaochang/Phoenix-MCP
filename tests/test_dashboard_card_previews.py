@@ -11,6 +11,8 @@ from __future__ import annotations
 import asyncio
 import copy
 import json
+import re
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -118,14 +120,23 @@ class TestPatchedCards:
         ({"type": "custom:button-card", "entity": "light.utility"}, True),
         ({"type": "custom:button-card", "template": []}, True),
         ({"type": "custom:other-card", "template": "room"}, True),
+        ({"type": "custom:apexcharts-card", "series": []}, True),
+        ({"type": "custom:apexcharts-card", "config_templates": "base"}, False),
+        ({"type": "custom:decluttering-card", "template": "room"}, False),
+        ({"type": "custom:streamline-card", "template": "room"}, False),
         ({"type": "custom:button-card", "template": "room"}, False),
         ({"type": "custom:button-card", "template": ["base", "room"]}, False),
         ({"type": "vertical-stack", "cards": [PLAIN, {"type": "custom:button-card", "template": "room"}]}, False),
     ])
-    async def test_a_button_card_naming_a_dashboard_template_is_kept_but_not_drawn(self, home, card, drawn):
+    async def test_a_card_naming_a_dashboard_template_is_kept_but_not_drawn(self, home, card, drawn):
         preview = await home.preview(_append(["views", 0, "cards"], card))
         assert preview["cards"][0]["after"] == card
         assert ("card_drawing" in preview) is drawn
+
+    def test_the_panel_names_the_same_template_cards(self):
+        source = (Path(__file__).parents[1] / "frontend_src/components/DashboardPreview.tsx").read_text()
+        listed = re.search(r"DASHBOARD_TEMPLATE_KEYS = new Map<unknown, string>\(\[(.*?)\]\);", source, re.S)
+        assert dict(re.findall(r'\["([^"]+)", "([^"]+)"\]', listed[1])) == lovelace._DASHBOARD_TEMPLATE_KEYS
 
     async def test_several_changes_in_one_card_are_one_card(self, home):
         preview = await home.preview(_set(ROW, "light.utility"), _set(["views", 0, "cards", 1, "card", "title"], "Wash"))

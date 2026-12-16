@@ -2474,7 +2474,7 @@
       "previewBadView": "Dieser Ansichtseintrag ist keine gültige Ansichtskonfiguration.",
       "previewCardFailed": "Diese Karte konnte nicht gerendert werden; siehe Diff für ihre Konfiguration.",
       "previewTemplateCard": "Template nicht in der Vorschau; die Konfiguration der Karte wird als Text angezeigt.",
-      "previewDashboardTemplateCard": "Nicht in der Vorschau, weil button-card sein Template aus dem Dashboard liest. Die Konfiguration der Karte wird als Text angezeigt.",
+      "previewDashboardTemplateCard": "Nicht in der Vorschau, weil diese Karte ein Template aus dem Dashboard liest. Ihre Konfiguration wird als Text angezeigt.",
       "previewUnavailableLayout": "Vorschau für dieses Layout nicht verfügbar. Verwende stattdessen die Diff-Ansicht.",
       "previewErrorNoDetail": "Konfigurationsfehler (keine Details verfügbar)",
       "previewNoCards": "Diese Ansicht enthält keine Karten.",

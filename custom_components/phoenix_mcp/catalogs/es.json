@@ -305,7 +305,7 @@
       "previewBadView": "Esta entrada de vista no es una configuración de vista válida.",
       "previewCardFailed": "Esta tarjeta no se pudo renderizar; consulta el diff para ver su configuración.",
       "previewTemplateCard": "Plantilla sin vista previa; la configuración de la tarjeta se muestra como texto.",
-      "previewDashboardTemplateCard": "Sin vista previa, porque button-card lee su plantilla del panel de control. La configuración de la tarjeta se muestra como texto.",
+      "previewDashboardTemplateCard": "Sin vista previa, porque esta tarjeta lee una plantilla del panel de control. Su configuración se muestra como texto.",
       "previewUnavailableLayout": "Vista previa no disponible para este diseño. Usa la vista Diff en su lugar.",
       "previewErrorNoDetail": "Error de configuración (sin detalle disponible)",
       "previewNoCards": "Esta vista no tiene tarjetas.",

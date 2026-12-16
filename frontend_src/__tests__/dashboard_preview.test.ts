@@ -296,10 +296,13 @@ describe("DashboardPreview template cards", () => {
     { type: "custom:button-card", entity: "light.a", template: "room" },
     { type: "custom:button-card", entity: "light.a", template: ["base", "room"] },
     { type: "vertical-stack", cards: [plain, { type: "custom:button-card", template: "room" }] },
+    { type: "custom:apexcharts-card", config_templates: "base", series: [] },
+    { type: "custom:decluttering-card", template: "room", variables: [] },
+    { type: "custom:streamline-card", template: "room" },
     { type: "custom:button-card", custom_fields: { lamp: { card: { type: "custom:button-card", template: "room" } } } },
   ];
 
-  it.each(fromDashboard)("shows a button-card that names a dashboard template as its text, saved or pending: %j", async (card) => {
+  it.each(fromDashboard)("shows a card that names a dashboard template as its text, saved or pending: %j", async (card) => {
     defineRecordingHuiCard();
     for (const renderTemplates of [false, true]) {
       built.length = 0;
@@ -307,19 +310,22 @@ describe("DashboardPreview template cards", () => {
       // A custom card waits for the dashboard resources first.
       await waitFor(() => expect(container.querySelector(".dash-preview-template-card")).toBeTruthy());
       const tile = container.querySelector(".dash-preview-template-card")!;
-      expect(tile.textContent).toContain("button-card reads its template from the dashboard");
+      expect(tile.textContent).toContain("this card reads a template from the dashboard");
       expect(tile.querySelector("pre")!.textContent).toBe(JSON.stringify(card, null, 2));
       await waitFor(() => expect(built).toEqual([plain]));
       unmount();
     }
   });
 
-  it("draws a button-card without a dashboard template, and other cards with a template option", () => {
+  it("draws these cards without a dashboard template, and other cards with a template option", () => {
     for (const card of [
       plain,
       { type: "custom:button-card", entity: "light.a", name: "[[[ return 'x' ]]]" },
       { type: "custom:button-card", template: "" },
       { type: "custom:button-card", template: [] },
+      { type: "custom:apexcharts-card", config_templates: [], series: [] },
+      { type: "custom:apexcharts-card", template: "base", series: [] },
+      { type: "custom:decluttering-card" },
       { type: "custom:other-card", template: "room" },
     ]) expect(readsDashboardTemplate(card)).toBe(false);
     for (const card of fromDashboard) expect(readsDashboardTemplate(card)).toBe(true);

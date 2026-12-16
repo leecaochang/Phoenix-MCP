@@ -282,7 +282,7 @@
       "previewBadView": "Dit weergave-item is geen geldige weergaveconfiguratie.",
       "previewCardFailed": "Deze kaart kon niet worden weergegeven; zie de diff voor de configuratie.",
       "previewTemplateCard": "Template niet in voorbeeld; de configuratie van de kaart wordt als tekst getoond.",
-      "previewDashboardTemplateCard": "Niet in voorbeeld, omdat button-card zijn template uit het dashboard leest. De configuratie van de kaart wordt als tekst getoond.",
+      "previewDashboardTemplateCard": "Niet in voorbeeld, omdat deze kaart een template uit het dashboard leest. De configuratie wordt als tekst getoond.",
       "previewUnavailableLayout": "Voorbeeld niet beschikbaar voor deze indeling. Gebruik in plaats daarvan de Diff-weergave.",
       "previewErrorNoDetail": "Configuratiefout (geen details beschikbaar)",
       "previewNoCards": "Deze weergave heeft geen kaarten.",

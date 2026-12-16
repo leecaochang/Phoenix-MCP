@@ -12,10 +12,11 @@
  * render. Only the Changes tab, which draws layouts that were saved, passes
  * renderTemplates.
  *
- * A card holding a custom:button-card that names a template also shows as its
- * source text, saved layouts included: button-card looks the template up in
- * the open dashboard, and on Phoenix's panel there is none, so drawing it
- * would report an error the real dashboard does not have.
+ * A card that names a template stored in its dashboard
+ * (DASHBOARD_TEMPLATE_KEYS, nested cards included) also shows as its source
+ * text, saved layouts included: such a card looks the template up in the open
+ * dashboard, and on Phoenix's panel there is none, so drawing it would report
+ * an error, or show nothing, where the real dashboard draws it.
  *
  * ACCEPTED RISK, on request only, for every other pending card. Its
  * configuration is written by an MCP client, and drawing it runs its code in
@@ -73,12 +74,21 @@ export function cardHasTemplate(config: unknown): boolean {
   return JINJA_MARKERS.some((marker) => text.includes(marker));
 }
 
-/** True when a card is, or holds at any depth, a button-card that names a template its dashboard stores. */
+// The custom cards that take templates from the dashboard, each with the option naming them. The server keeps the same list.
+const DASHBOARD_TEMPLATE_KEYS = new Map<unknown, string>([
+  ["custom:button-card", "template"],
+  ["custom:apexcharts-card", "config_templates"],
+  ["custom:decluttering-card", "template"],
+  ["custom:streamline-card", "template"],
+]);
+
+/** True when a card is, or holds at any depth, a card that names a template its dashboard stores. */
 export function readsDashboardTemplate(config: unknown): boolean {
   if (Array.isArray(config)) return config.some(readsDashboardTemplate);
   if (!isDict(config)) return false;
-  const { type, template } = config;
-  if (type === "custom:button-card" && (Array.isArray(template) ? template.length > 0 : !!template)) return true;
+  const key = DASHBOARD_TEMPLATE_KEYS.get(config.type);
+  const named = key === undefined ? undefined : config[key];
+  if (Array.isArray(named) ? named.length > 0 : !!named) return true;
   return Object.values(config).some(readsDashboardTemplate);
 }
 

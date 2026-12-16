@@ -61,7 +61,7 @@
 
 儀表板變更送到您這裡之前，Phoenix 會測試其中的新模板。如果某個模板執行太久或超出限制，或者測試本身失敗，Phoenix 會拒絕該變更。
 
-預覽不會繪製含 Jinja 模板的卡片，也不會繪製使用儀表板中 button-card 模板的 button-card。這兩種卡片都以文字顯示其設定。
+預覽不會繪製含 Jinja 模板的卡片，也不會繪製使用儀表板模板的 button-card、apexcharts-card、decluttering-card 或 streamline-card。這些卡片都以文字顯示其設定。
 
 Phoenix 會在此瀏覽器中記住您的選擇：{{label:changes.codeEditorShort}} 還是 {{label:changes.lineViewShort}}、兩側是否上下堆疊，以及 {{label:common.diff}} 還是 {{label:common.preview}}。{{label:shell.tabChanges}}使用相同的選擇。
 
