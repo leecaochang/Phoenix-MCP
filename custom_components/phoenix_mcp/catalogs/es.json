@@ -4835,7 +4835,14 @@
       "whyBackupNoDatabase": "Si restauras una de estas copias, pierdes tu historial y tus estadísticas de energía.",
       "problemBackupNoApps": "Las copias de seguridad automáticas omiten tus aplicaciones",
       "whyBackupNoApps": "Si restauras una de estas copias, tienes que volver a instalar y configurar tus aplicaciones.",
-      "manualBackupInclude": "Cambia lo que incluyen las copias de seguridad automáticas en los ajustes de copias de seguridad de Home Assistant. Si lo omitiste a propósito, ignora este hallazgo."
+      "manualBackupInclude": "Cambia lo que incluyen las copias de seguridad automáticas en los ajustes de copias de seguridad de Home Assistant. Si lo omitiste a propósito, ignora este hallazgo.",
+      "problemControlFight": "Las automatizaciones se deshacen entre sí ({times} veces en {days} días)",
+      "problemControlFightGroup": "Las automatizaciones se deshacen entre sí",
+      "whyControlFight": "Una automatización cambia este dispositivo y otra lo devuelve a su estado en menos de 10 minutos. El historial de Home Assistant muestra que ocurre una y otra vez.",
+      "evidencePutBack": "Cambios deshechos",
+      "colChangedBy": "Cambiado por",
+      "colPutBackBy": "Devuelto por",
+      "colUndoneTimes": "Veces"
     },
     "rules": {
       "levelArea": "Área",

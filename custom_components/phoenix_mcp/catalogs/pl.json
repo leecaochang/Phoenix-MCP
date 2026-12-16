@@ -5036,7 +5036,14 @@
       "whyBackupNoDatabase": "Po przywróceniu takiej kopii utracisz historię i statystyki energii.",
       "problemBackupNoApps": "Automatyczne kopie zapasowe pomijają aplikacje",
       "whyBackupNoApps": "Po przywróceniu takiej kopii trzeba ponownie zainstalować i skonfigurować aplikacje.",
-      "manualBackupInclude": "Zmień zawartość automatycznych kopii w ustawieniach kopii zapasowych Home Assistant. Jeśli pominięto to celowo, zignoruj to znalezisko."
+      "manualBackupInclude": "Zmień zawartość automatycznych kopii w ustawieniach kopii zapasowych Home Assistant. Jeśli pominięto to celowo, zignoruj to znalezisko.",
+      "problemControlFight": "Automatyzacje cofają nawzajem swoje zmiany (liczba razy: {times}, dni: {days})",
+      "problemControlFightGroup": "Automatyzacje cofają nawzajem swoje zmiany",
+      "whyControlFight": "Jedna automatyzacja zmienia to urządzenie, a inna przywraca je w ciągu 10 minut. Historia Home Assistant pokazuje, że dzieje się to raz za razem.",
+      "evidencePutBack": "Cofnięte zmiany",
+      "colChangedBy": "Zmienione przez",
+      "colPutBackBy": "Przywrócone przez",
+      "colUndoneTimes": "Ile razy"
     },
     "rules": {
       "levelArea": "Obszar",

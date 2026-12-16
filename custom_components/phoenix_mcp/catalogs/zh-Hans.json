@@ -4835,7 +4835,14 @@
       "whyBackupNoDatabase": "如果恢复这样的备份，您会丢失历史记录和能源统计数据。",
       "problemBackupNoApps": "自动备份不包含您的应用",
       "whyBackupNoApps": "如果恢复这样的备份，您需要重新安装并设置应用。",
-      "manualBackupInclude": "请在 Home Assistant 的备份设置中更改自动备份包含的内容。如果是有意排除的，请忽略此发现。"
+      "manualBackupInclude": "请在 Home Assistant 的备份设置中更改自动备份包含的内容。如果是有意排除的，请忽略此发现。",
+      "problemControlFight": "自动化互相撤销对方的更改（{days} 天内 {times} 次）",
+      "problemControlFightGroup": "自动化互相撤销对方的更改",
+      "whyControlFight": "一个自动化更改此设备后，另一个自动化在 10 分钟内将其恢复。Home Assistant 的历史记录显示这种情况反复发生。",
+      "evidencePutBack": "被撤销的更改",
+      "colChangedBy": "更改者",
+      "colPutBackBy": "恢复者",
+      "colUndoneTimes": "次数"
     },
     "rules": {
       "levelArea": "区域",

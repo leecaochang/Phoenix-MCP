@@ -4835,7 +4835,14 @@
       "whyBackupNoDatabase": "Se ripristini uno di questi backup, perdi la cronologia e le statistiche dell'energia.",
       "problemBackupNoApps": "I backup automatici escludono le tue app",
       "whyBackupNoApps": "Se ripristini uno di questi backup, devi installare e configurare di nuovo le tue app.",
-      "manualBackupInclude": "Cambia il contenuto dei backup automatici nelle impostazioni di backup di Home Assistant. Se l'hai escluso di proposito, ignora questo risultato."
+      "manualBackupInclude": "Cambia il contenuto dei backup automatici nelle impostazioni di backup di Home Assistant. Se l'hai escluso di proposito, ignora questo risultato.",
+      "problemControlFight": "Le automazioni si annullano a vicenda ({times} volte in {days} giorni)",
+      "problemControlFightGroup": "Le automazioni si annullano a vicenda",
+      "whyControlFight": "Un'automazione cambia questo dispositivo e un'altra lo riporta com'era entro 10 minuti. La cronologia di Home Assistant mostra che succede di continuo.",
+      "evidencePutBack": "Modifiche annullate",
+      "colChangedBy": "Cambiato da",
+      "colPutBackBy": "Riportato com'era da",
+      "colUndoneTimes": "Volte"
     },
     "rules": {
       "levelArea": "Area",

@@ -4841,7 +4841,14 @@
       "whyBackupNoDatabase": "Om du återställer en av dessa säkerhetskopior förlorar du din historik och energistatistik.",
       "problemBackupNoApps": "Automatiska säkerhetskopior utelämnar dina appar",
       "whyBackupNoApps": "Om du återställer en av dessa säkerhetskopior måste du installera och konfigurera dina appar igen.",
-      "manualBackupInclude": "Ändra vad automatiska säkerhetskopior innehåller i inställningarna för säkerhetskopior i Home Assistant. Om du har utelämnat detta med avsikt kan du ignorera det här fyndet."
+      "manualBackupInclude": "Ändra vad automatiska säkerhetskopior innehåller i inställningarna för säkerhetskopior i Home Assistant. Om du har utelämnat detta med avsikt kan du ignorera det här fyndet.",
+      "problemControlFight": "Automatiseringar upphäver varandra ({times} gånger på {days} dagar)",
+      "problemControlFightGroup": "Automatiseringar upphäver varandra",
+      "whyControlFight": "En automatisering ändrar den här enheten och en annan återställer den inom 10 minuter. Home Assistants historik visar att det händer om och om igen.",
+      "evidencePutBack": "Upphävda ändringar",
+      "colChangedBy": "Ändrad av",
+      "colPutBackBy": "Återställd av",
+      "colUndoneTimes": "Gånger"
     },
     "rules": {
       "levelArea": "Område",

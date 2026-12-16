@@ -1970,6 +1970,25 @@ describe("Health workspace", () => {
     await waitFor(() => expect(setHealthVerdict).toHaveBeenCalledWith("oven", "real"));
   });
 
+  it("shows how often two automations undid each other, and which put the change back", async () => {
+    getHealthReport.mockResolvedValue(report([finding("cf1", { section: "control", problem: "control_fight", object_kind: "entity",
+      object_id: "light.hall", name: "Hall Light", verdict: "real", verdict_by: "model", params: { times: 71, days: 10 },
+      triage: { verdict: "real", reason: "The alert keeps turning it off." },
+      evidence: { reason: "The alert keeps turning it off.", entities: ["switch.hall"],
+        put_back: [{ first: "Hall Motion", then: "Door Alert", times: 48 }, { first: "Door Alert", then: "Hall Motion", times: 23 }],
+        drivers: [{ by: "Hall Motion", holder: "automation:motion" }, { by: "Door Alert", holder: "automation:alert" }] } })]));
+    renderHealth();
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    expect(rows()[0]).toHaveTextContent("Automations undo each other (71 times in 10 days)");
+    fireEvent.click(within(rows()[0]).getAllByRole("cell")[1]);
+    const details = area("Details");
+    await waitFor(() => expect(details).toHaveTextContent("Put back by"));
+    expect(details).toHaveTextContent("Hall MotionDoor Alert48");
+    expect(details).toHaveTextContent("Door AlertHall Motion23");
+    expect([...details.querySelectorAll(".phx-health-drivers li")].map((li) => li.textContent)).toEqual(["Hall Motion", "Door Alert"]);
+    expect(details).toHaveTextContent("switch.hall");
+  });
+
   it("lists the automations behind a control path finding, and says when the section needs a model", async () => {
     const scanned = report([finding("cp1", { section: "control", problem: "control_conflict", object_kind: "entity", object_id: "light.path",
       name: "Path Lights", verdict: "real", verdict_by: "model", triage: { verdict: "real", reason: "Both run at sunset." },

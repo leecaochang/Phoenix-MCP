@@ -4835,7 +4835,14 @@
       "whyBackupNoDatabase": "Wenn du eines dieser Backups wiederherstellst, verlierst du deinen Verlauf und deine Energiestatistiken.",
       "problemBackupNoApps": "Automatische Backups lassen deine Apps aus",
       "whyBackupNoApps": "Wenn du eines dieser Backups wiederherstellst, musst du deine Apps erneut installieren und einrichten.",
-      "manualBackupInclude": "Ändere in den Backup-Einstellungen von Home Assistant, was automatische Backups enthalten. Wenn du das absichtlich ausgelassen hast, ignoriere diesen Befund."
+      "manualBackupInclude": "Ändere in den Backup-Einstellungen von Home Assistant, was automatische Backups enthalten. Wenn du das absichtlich ausgelassen hast, ignoriere diesen Befund.",
+      "problemControlFight": "Automationen machen einander rückgängig ({times}-mal in {days} Tagen)",
+      "problemControlFightGroup": "Automationen machen einander rückgängig",
+      "whyControlFight": "Eine Automation ändert dieses Gerät, und eine andere setzt es innerhalb von 10 Minuten zurück. Der Verlauf von Home Assistant zeigt, dass das immer wieder passiert.",
+      "evidencePutBack": "Rückgängig gemachte Änderungen",
+      "colChangedBy": "Geändert von",
+      "colPutBackBy": "Zurückgesetzt von",
+      "colUndoneTimes": "Anzahl"
     },
     "rules": {
       "levelArea": "Bereich",

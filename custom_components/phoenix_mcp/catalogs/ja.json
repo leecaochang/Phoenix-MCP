@@ -4835,7 +4835,14 @@
       "whyBackupNoDatabase": "このバックアップを復元すると、履歴とエネルギー統計が失われます。",
       "problemBackupNoApps": "自動バックアップにアプリが含まれていません",
       "whyBackupNoApps": "このバックアップを復元すると、アプリをインストールして設定し直す必要があります。",
-      "manualBackupInclude": "Home Assistant のバックアップ設定で、自動バックアップに含める内容を変更してください。意図的に除外した場合は、この検出結果を無視してください。"
+      "manualBackupInclude": "Home Assistant のバックアップ設定で、自動バックアップに含める内容を変更してください。意図的に除外した場合は、この検出結果を無視してください。",
+      "problemControlFight": "オートメーション同士が互いの変更を元に戻しています({days} 日間に {times} 回)",
+      "problemControlFightGroup": "オートメーション同士が互いの変更を元に戻しています",
+      "whyControlFight": "あるオートメーションがこのデバイスを変更し、別のオートメーションが 10 分以内に元に戻しています。Home Assistant の履歴に、これが何度も繰り返されていることが記録されています。",
+      "evidencePutBack": "元に戻された変更",
+      "colChangedBy": "変更したもの",
+      "colPutBackBy": "元に戻したもの",
+      "colUndoneTimes": "回数"
     },
     "rules": {
       "levelArea": "エリア",

@@ -4922,7 +4922,14 @@
       "whyBackupNoDatabase": "Als je een van deze back-ups terugzet, ben je je geschiedenis en energiestatistieken kwijt.",
       "problemBackupNoApps": "Automatische back-ups laten je apps weg",
       "whyBackupNoApps": "Als je een van deze back-ups terugzet, moet je je apps opnieuw installeren en instellen.",
-      "manualBackupInclude": "Wijzig wat automatische back-ups bevatten bij de back-upinstellingen van Home Assistant. Als je dit bewust hebt weggelaten, negeer dan deze bevinding."
+      "manualBackupInclude": "Wijzig wat automatische back-ups bevatten bij de back-upinstellingen van Home Assistant. Als je dit bewust hebt weggelaten, negeer dan deze bevinding.",
+      "problemControlFight": "Automatiseringen maken elkaar ongedaan ({times} keer in {days} dagen)",
+      "problemControlFightGroup": "Automatiseringen maken elkaar ongedaan",
+      "whyControlFight": "De ene automatisering wijzigt dit apparaat en een andere zet het binnen 10 minuten terug. De geschiedenis van Home Assistant laat zien dat dit steeds weer gebeurt.",
+      "evidencePutBack": "Ongedaan gemaakte wijzigingen",
+      "colChangedBy": "Gewijzigd door",
+      "colPutBackBy": "Teruggezet door",
+      "colUndoneTimes": "Aantal keer"
     },
     "rules": {
       "levelArea": "Ruimte",

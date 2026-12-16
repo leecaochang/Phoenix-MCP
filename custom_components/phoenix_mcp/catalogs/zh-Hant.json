@@ -4841,7 +4841,14 @@
       "whyBackupNoDatabase": "如果還原這樣的備份，您會失去歷史記錄和能源統計資料。",
       "problemBackupNoApps": "自動備份不包含您的應用程式",
       "whyBackupNoApps": "如果還原這樣的備份，您需要重新安裝並設定應用程式。",
-      "manualBackupInclude": "請在 Home Assistant 的備份設定中變更自動備份包含的內容。如果是刻意排除的，請忽略此發現。"
+      "manualBackupInclude": "請在 Home Assistant 的備份設定中變更自動備份包含的內容。如果是刻意排除的，請忽略此發現。",
+      "problemControlFight": "自動化互相復原對方的變更（{days} 天內 {times} 次）",
+      "problemControlFightGroup": "自動化互相復原對方的變更",
+      "whyControlFight": "一個自動化變更此裝置後，另一個自動化在 10 分鐘內將其復原。Home Assistant 的歷史記錄顯示這種情況反覆發生。",
+      "evidencePutBack": "被復原的變更",
+      "colChangedBy": "變更者",
+      "colPutBackBy": "復原者",
+      "colUndoneTimes": "次數"
     },
     "rules": {
       "levelArea": "分區",

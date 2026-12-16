@@ -30,7 +30,7 @@ from ..recorder_queries import read_recorder_runs
 from ..tool_dispatch import _dispatch_mcp
 from ..tools.discovery import _repair_ref
 from . import sections
-from .control import PROBLEMS as CONTROL_PROBLEMS, control_map
+from .control import FIGHT as CONTROL_FIGHT, PROBLEMS as CONTROL_PROBLEMS, control_map
 from .context import ScanContext, hidden_now
 from .findings import Finding
 from .fixes import FIX_KINDS
@@ -297,9 +297,11 @@ async def check_section(hass: HomeAssistant, data: Any, key: HealthGrantKey, sec
                       await prohibited_entities(hass, data, key), utcnow())
     try:
         if section == "control":
-            # The model found these; checking again asks only whether the automations still share the device.
+            # The model found these; checking again asks only whether the automations still share the device,
+            # and whether the history still shows two of them undoing each other.
             found_refs = frozenset(Finding("control", problem, "medium", "entity", candidate["entity_id"], "").seal().ref
-                                   for candidate in await control_map(ctx) for problem in CONTROL_PROBLEMS.values())
+                                   for candidate in await control_map(ctx)
+                                   for problem in (*CONTROL_PROBLEMS.values(), *([CONTROL_FIGHT] if "fight" in candidate else [])))
             _audit_reads(ctx, "health/check", generate_request_id(), {section: ctx.cover(section).to_dict()}, len(found_refs))
         else:
             found = await (getattr(sections, section)(ctx, _caller(ctx, section)) if section in _CALLING_SECTIONS

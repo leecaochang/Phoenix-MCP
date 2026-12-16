@@ -4841,7 +4841,14 @@
       "whyBackupNoDatabase": "이 백업을 복원하면 기록과 에너지 통계를 잃게 됩니다.",
       "problemBackupNoApps": "자동 백업에 앱이 포함되지 않습니다",
       "whyBackupNoApps": "이 백업을 복원하면 앱을 다시 설치하고 설정해야 합니다.",
-      "manualBackupInclude": "Home Assistant의 백업 설정에서 자동 백업에 포함할 내용을 변경하세요. 일부러 제외했다면 이 결과를 무시하세요."
+      "manualBackupInclude": "Home Assistant의 백업 설정에서 자동 백업에 포함할 내용을 변경하세요. 일부러 제외했다면 이 결과를 무시하세요.",
+      "problemControlFight": "자동화끼리 서로의 변경을 되돌립니다({days}일 동안 {times}회)",
+      "problemControlFightGroup": "자동화끼리 서로의 변경을 되돌립니다",
+      "whyControlFight": "한 자동화가 이 기기를 변경하면 다른 자동화가 10분 안에 되돌립니다. Home Assistant 기록을 보면 이런 일이 계속 반복됩니다.",
+      "evidencePutBack": "되돌려진 변경",
+      "colChangedBy": "변경한 자동화",
+      "colPutBackBy": "되돌린 자동화",
+      "colUndoneTimes": "횟수"
     },
     "rules": {
       "levelArea": "영역",

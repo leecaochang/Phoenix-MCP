@@ -144,6 +144,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   backup_unreachable: "health.problemBackupUnreachable",
   control_conflict: "health.problemControlConflict",
   control_redundant: "health.problemControlRedundant",
+  control_fight: "health.problemControlFight",
   device_no_area: "health.problemDeviceNoArea",
   device_no_entities: "health.problemDeviceNoEntities",
   sensor_no_device_class: "health.problemSensorNoDeviceClass",
@@ -299,6 +300,7 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   exposure_www_unused: "health.problemExposureWwwUnusedGroup",
   exposure_www_not_shown: "health.problemExposureWwwNotShownGroup",
   references_broken: "health.problemReferencesBrokenGroup",
+  control_fight: "health.problemControlFightGroup",
   references_possibly_broken: "health.problemReferencesPossiblyBrokenGroup",
   sensor_no_device_class: "health.problemSensorNoDeviceClassGroup",
   integration_broken: "health.problemIntegrationBrokenGroup",
@@ -526,6 +528,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   store_removed: "health.whyStoreRemoved",
   integration_on_removed_list: "health.whyStoreRemoved",
   control_conflict: "health.whyControlConflict",
+  control_fight: "health.whyControlFight",
   helper_unused: "health.whyLeftOver",
   script_unused: "health.whyLeftOver",
   restarts: "health.whyRestarts",
@@ -1987,6 +1990,7 @@ const EVIDENCE_KEYS: Record<string, string> = {
   readings: "health.evidenceReadings",
   failing_parts: "health.evidenceFailingParts",
   drivers: "health.evidenceDrivers",
+  put_back: "health.evidencePutBack",
   last_automatic_backup: "health.evidenceLastAutomaticBackup",
   last_attempt: "health.evidenceLastAttempt",
   area_hints: "health.evidenceAreaHints",
@@ -2447,9 +2451,18 @@ function missingPartRows(evidence: Record<string, unknown>): GridRow[] | null {
   });
 }
 
+/** Automations that undo each other: which changed the device, which put it back, and how often. */
+function putBackRows(evidence: Record<string, unknown>): GridRow[] | null {
+  if (!Array.isArray(evidence.put_back)) return null;
+  return evidence.put_back.map((entry): GridRow => {
+    const item = (entry ?? {}) as { first?: unknown; then?: unknown; times?: unknown };
+    return [String(item.first ?? ""), String(item.then ?? ""), typeof item.times === "number" ? sortedBy(localeNumber(item.times), item.times) : ""];
+  });
+}
+
 const GRID_EVIDENCE: Record<string, (evidence: Record<string, unknown>) => GridRow[] | null> = {
   runs: runRows, restarts: runRows, integrations: integrationRows, spells: spellRows, card_locations: locationRows,
-  readings: readingRows, heaviest_apps: heaviestRows, spots: templateSpotRows, refs: refRows, missing_parts: missingPartRows,
+  readings: readingRows, heaviest_apps: heaviestRows, spots: templateSpotRows, refs: refRows, missing_parts: missingPartRows, put_back: putBackRows,
   devices: energyRows("devices", "kwh"), always_on: energyRows("always_on", "watts"),
 };
 /** Each grid's column headers, which also name its columns in their menus. */
@@ -2464,6 +2477,7 @@ const GRID_HEADERS: Record<string, string[]> = {
   spots: ["health.colTemplateWhere", "health.excludeKindEntity", "health.colTemplateMistake", "health.colTemplate"],
   refs: ["health.colTemplateWhere", "health.colReference", "health.colTemplateMistake"],
   missing_parts: ["health.colSetting", "health.colMissing"],
+  put_back: ["health.colChangedBy", "health.colPutBackBy", "health.colUndoneTimes"],
   devices: ["health.excludeKindDevice", "health.excludeKindEntity", "health.colEnergyUsed"],
   always_on: ["health.excludeKindDevice", "health.excludeKindEntity", "health.colAlwaysOn"],
 };

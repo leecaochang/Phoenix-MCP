@@ -4835,7 +4835,14 @@
       "whyBackupNoDatabase": "Si vous restaurez l'une de ces sauvegardes, vous perdez votre historique et vos statistiques d'énergie.",
       "problemBackupNoApps": "Les sauvegardes automatiques omettent vos applications",
       "whyBackupNoApps": "Si vous restaurez l'une de ces sauvegardes, vous devez réinstaller et reconfigurer vos applications.",
-      "manualBackupInclude": "Modifiez le contenu des sauvegardes automatiques dans les paramètres de sauvegarde de Home Assistant. Si vous l'avez omis volontairement, ignorez ce constat."
+      "manualBackupInclude": "Modifiez le contenu des sauvegardes automatiques dans les paramètres de sauvegarde de Home Assistant. Si vous l'avez omis volontairement, ignorez ce constat.",
+      "problemControlFight": "Des automatisations s'annulent ({times} fois en {days} jours)",
+      "problemControlFightGroup": "Des automatisations s'annulent",
+      "whyControlFight": "Une automatisation modifie cet appareil et une autre le remet en l'état en moins de 10 minutes. L'historique de Home Assistant montre que cela se répète.",
+      "evidencePutBack": "Changements annulés",
+      "colChangedBy": "Modifié par",
+      "colPutBackBy": "Remis en l'état par",
+      "colUndoneTimes": "Nombre de fois"
     },
     "rules": {
       "levelArea": "Pièce",

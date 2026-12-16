@@ -4841,7 +4841,14 @@
       "whyBackupNoDatabase": "Jos palautat tällaisen varmuuskopion, menetät historiasi ja energiatilastosi.",
       "problemBackupNoApps": "Automaattiset varmuuskopiot jättävät sovelluksesi pois",
       "whyBackupNoApps": "Jos palautat tällaisen varmuuskopion, sinun on asennettava sovelluksesi ja otettava ne käyttöön uudelleen.",
-      "manualBackupInclude": "Muuta automaattisten varmuuskopioiden sisältöä Home Assistantin varmuuskopioasetuksissa. Jos jätit tämän pois tarkoituksella, ohita tämä löydös."
+      "manualBackupInclude": "Muuta automaattisten varmuuskopioiden sisältöä Home Assistantin varmuuskopioasetuksissa. Jos jätit tämän pois tarkoituksella, ohita tämä löydös.",
+      "problemControlFight": "Automaatiot kumoavat toisensa ({times} kertaa {days} päivässä)",
+      "problemControlFightGroup": "Automaatiot kumoavat toisensa",
+      "whyControlFight": "Yksi automaatio muuttaa tätä laitetta, ja toinen palauttaa sen 10 minuutin kuluessa. Home Assistantin historia näyttää, että näin käy yhä uudelleen.",
+      "evidencePutBack": "Kumotut muutokset",
+      "colChangedBy": "Muuttaja",
+      "colPutBackBy": "Palauttaja",
+      "colUndoneTimes": "Kertaa"
     },
     "rules": {
       "levelArea": "Huone",

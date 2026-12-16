@@ -142,6 +142,10 @@ For example, if one automation turns a light on at sunset and another turns it o
 
 Scenes and scripts you run yourself, from a dashboard or by voice, count too. If an automation keeps undoing one of them soon after, for example every few minutes or on motion, that's a conflict. An automation that turns its devices off at a fixed bedtime isn't.
 
+Phoenix also checks the past 10 days of history for an automation that puts back another automation's change within 10 minutes. If that has happened at least 10 times and still happens, the finding shows which automation made each change, which put it back, and how often.
+
+If the review judges that one automation is meant to interrupt the other, such as an alert that flashes a light, the finding goes under {{label:health.verdictExpected}}. The review doesn't report an ordinary pair, such as a motion light and the automation that turns it off again.
+
 Under {{label:health.evidenceDrivers}}, the finding lists the automations, scenes, and scripts involved. The review says what each one does and when. Select a name to open it in Home Assistant and fix the problem there.
 
 ## {{label:health.sectionTemplates}} {#templates}

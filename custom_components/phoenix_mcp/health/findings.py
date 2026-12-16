@@ -19,8 +19,9 @@ SEVERITIES = ("high", "medium", "low")
 SEVERITY_ORDER = MappingProxyType({severity: rank for rank, severity in enumerate(SEVERITIES)})
 # Counts that grow by themselves are not a change "ignore until it changes" wakes for: how long a
 # problem has lasted (and whether that reaches back past the history), how long a folder or file has
-# gone unchanged, and the files an integration keeps adding to a www folder.
-_AGE_PARAMS = frozenset({"hours", "days", "at_least", "unchanged_days", "file_count"})
+# gone unchanged, the files an integration keeps adding to a www folder, and how often two automations
+# undid each other.
+_AGE_PARAMS = frozenset({"hours", "days", "at_least", "unchanged_days", "file_count", "times"})
 # Evidence that is what the problem is about, not a reading of it: a different list is a different problem.
 _IDENTITY_EVIDENCE = ("missing_entities", "failing_parts")
 # Below this many hours a duration reads in hours, from it in whole days, as the panel writes it.
