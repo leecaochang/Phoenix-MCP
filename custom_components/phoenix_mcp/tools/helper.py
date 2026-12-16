@@ -862,24 +862,13 @@ async def _tool_list_helpers(
     type_filter = args.get("helper_type")
     registry = er.async_get(hass)
     scoped_storage_items: dict[str, dict[str, dict[str, Any]]] = {}
-    for helper_type in _SCOPED_STORAGE_HELPER_TYPES:
+    not_searched: list[dict[str, str]] = []
+    for helper_type in sorted(_SCOPED_STORAGE_HELPER_TYPES):
         if type_filter not in (None, helper_type):
             continue
         if helper_type not in hass.config.components:
             continue
-        try:
-            items = await async_ws_command(hass, f"{helper_type}/list", {})
-        except WsDispatchError:
-            if type_filter == helper_type:
-                return (
-                    _tool_error(
-                        f"{helper_type.capitalize()} helper storage is unavailable."
-                    ),
-                    "invalid_request",
-                    "list_helpers",
-                )
-            continue
-        storage_items = _storage_items(helper_type, items)
+        storage_items = await _storage_helper_rows(hass, helper_type)
         if storage_items is None:
             if type_filter == helper_type:
                 return (
@@ -889,6 +878,9 @@ async def _tool_list_helpers(
                     "invalid_request",
                     "list_helpers",
                 )
+            not_searched.append({"kind": helper_type, "reason": (
+                f"Home Assistant's list of {helper_type} helpers could not be read, "
+                f"so any {helper_type} helpers are missing from this result.")})
             continue
         scoped_storage_items[helper_type] = {
             row["id"]: row for row in storage_items
@@ -936,7 +928,8 @@ async def _tool_list_helpers(
             })
         helpers.append(helper)
     helpers.sort(key=lambda h: h["entity_id"])
-    return _tool_success(json.dumps(fitted_list(helpers, "helpers"), default=str)), "allowed", "list_helpers"
+    body = fitted_list(helpers, "helpers", {"not_searched": not_searched} if not_searched else None)
+    return _tool_success(json.dumps(body, default=str)), "allowed", "list_helpers"
 
 
 def _category_names() -> dict[str, str]:

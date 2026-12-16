@@ -132,13 +132,14 @@ def longest_fitting(build: Callable[[int], dict], count: int) -> dict:
     return build(low)
 
 
-def fitted_list(rows: list[dict], key: str) -> dict:
+def fitted_list(rows: list[dict], key: str, extra: dict | None = None) -> dict:
     """A whole listing that fits one result, naming by entity_id the rows past it.
 
     For listings without paging, which would otherwise grow without bound on a large home.
+    extra joins the result whole and counts toward its size.
     """
     def build(count: int) -> dict:
-        body: dict = {"count": count, key: rows[:count]}
+        body: dict = {"count": count, key: rows[:count], **(extra or {})}
         if count < len(rows):
             body["not_listed"] = [row.get("entity_id") for row in rows[count:]]
             body["warnings"] = ["The result is full: the entities in not_listed were not listed."]

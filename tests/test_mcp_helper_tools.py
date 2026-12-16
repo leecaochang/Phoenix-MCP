@@ -13,6 +13,7 @@ import uuid
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from homeassistant.components import websocket_api
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.const import UnitOfTemperature
 from homeassistant.helpers import entity_registry as er
@@ -24,7 +25,8 @@ from tests.runtime_fixtures import settings_store
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.rules import GlobalRules
 from custom_components.phoenix_mcp.tool_catalog import _EXECUTOR_REGISTRY
-from custom_components.phoenix_mcp.tool_common import UncertainOutcome
+from custom_components.phoenix_mcp.const import TOOL_RESULT_MAX_BYTES
+from custom_components.phoenix_mcp.tool_common import UncertainOutcome, fitted_list, stored_result_bytes
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 from custom_components.phoenix_mcp.version_store import VersionStore
@@ -792,6 +794,52 @@ class TestListHelpers:
     async def test_deny_without_cap(self, hass, helper_env, hass_admin_user):
         _, outcome, _ = await _call("list_helpers", {}, _access_key(cap_registry_read="deny"), hass)
         assert outcome == "denied"
+
+
+    @pytest.mark.parametrize("answer", [
+        lambda connection, msg: connection.send_error(msg["id"], "unauthorized", "Unauthorized"),
+        lambda connection, msg: connection.send_result(msg["id"], "not a list"),
+    ], ids=["refused", "unreadable"])
+    async def test_a_type_whose_list_cannot_be_read_is_named(self, hass, helper_env, hass_admin_user, answer):
+        assert await async_setup_component(hass, "zone", {})
+        assert await async_setup_component(hass, "tag", {})
+        access_key = _access_key()
+        location = {"latitude": 1.0, "longitude": 2.0, "radius": 100}
+        for helper_type, config in (("input_boolean", {"name": "Guest mode"}), ("zone", {"name": "Work", **location}),
+                                    ("tag", {"tag_id": "door-tag", "name": "Door"})):
+            _, outcome, _ = await _call("create_helper", {"helper_type": helper_type, "config": config}, access_key, hass)
+            assert outcome == "allowed"
+        await hass.async_block_till_done()
+
+        async def listed(**args):
+            content, outcome, _ = await _call("list_helpers", args, access_key, hass)
+            assert outcome == "allowed"
+            body = _json(content)
+            return {row["helper_type"] for row in body["helpers"]}, body
+
+        types, body = await listed()
+        assert types == {"input_boolean", "zone", "tag"} and "not_searched" not in body
+
+        # Home Assistant itself gives the answer, through the registered command.
+        websocket_api.async_register_command(hass, "zone/list", callback(
+            lambda _hass, connection, msg: answer(connection, msg)), None)
+        types, body = await listed()
+        assert types == {"input_boolean", "tag"} and body["count"] == len(body["helpers"])
+        assert body["not_searched"] == [{"kind": "zone", "reason": (
+            "Home Assistant's list of zone helpers could not be read, so any zone helpers are missing from this result.")}]
+        # A filter that leaves the type out has nothing missing.
+        types, body = await listed(helper_type="tag")
+        assert types == {"tag"} and "not_searched" not in body
+        _, outcome, _ = await _call("list_helpers", {"helper_type": "zone"}, access_key, hass)
+        assert outcome == "invalid_request"
+
+    def test_the_note_stays_when_a_long_list_is_cut(self):
+        note = {"not_searched": [{"kind": "zone", "reason": "x" * 2000}]}
+        rows = [{"entity_id": f"input_boolean.h{index}", "name": "n" * 2000} for index in range(200)]
+        body = fitted_list(rows, "helpers", note)
+        assert body["not_searched"] == note["not_searched"]
+        assert 0 < body["count"] < len(rows) and body["count"] + len(body["not_listed"]) == len(rows)
+        assert stored_result_bytes(body) <= TOOL_RESULT_MAX_BYTES
 
 
 class TestInputButtonLifecycle:
