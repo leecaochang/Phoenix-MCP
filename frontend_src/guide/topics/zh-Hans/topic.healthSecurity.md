@@ -9,7 +9,7 @@
 - {{label:health.sectionAccess}}：90 天未使用或曾从家庭网络外使用的长期访问令牌。它还报告新用户、新管理员、最近 30 天新增的集成，以及频繁重启。
 - {{label:health.sectionExposure}}：通过受信任网络登录、超出代理所需的受信任代理范围，以及对互联网开放的 Webhook 触发器。它还报告使用未加密 HTTP 的外部地址，以及未发现外部在线监控的情况。
 - {{label:health.sectionSecrets}}：包含用户名和密码的网址，以及写在 YAML 文件中的密码、密钥和令牌（包括已注释掉的行）。
-- {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 自身密钥和 OAuth 登录，以及没有到期日期的直通模式密钥。
+- {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 自身密钥和 OAuth 登录，以及没有到期日期的直通模式密钥。它还会报告针对已不存在的实体、设备或区域的护栏。
 - {{label:health.sectionApps}}：关闭了保护模式或 AppArmor 的应用，以及能管理 Supervisor 和其他应用的应用。它还报告在家庭网络上开放、但不使用 Home Assistant 登录的应用端口。
 - {{label:health.sectionCoreChanges}}：取代内置集成或应答 Home Assistant 自身 WebSocket 命令的自定义集成。它还报告添加登录方式、取代登录功能的代码，或能看到 Home Assistant 网页服务器每个请求的自定义集成。
 - {{label:health.sectionNotices}}：Marketplace 已从其商店移除的集成、仪表盘卡片和主题，以及 Home Assistant 关于您所用集成的警报。
@@ -28,9 +28,9 @@ Webhook 发现会显示 Webhook ID，机密发现会按原样显示每一行。�
 
 {{label:health.sectionExposure}}还会检查 `www` 文件夹，因为任何人无需登录就能下载其中的文件。它会报告其中的高风险文件，例如配置文件、数据库、备份和密钥。
 
-它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容链接到的文件，例如自动化保存的摄像头快照，每个文件夹一项发现。
+它还会报告 `www` 文件夹中 Home Assistant 里没有任何内容使用的文件，例如旧图片，每个文件夹一项发现。
 
-它还会报告由集成、实体或自动化使用、但没有仪表板显示的 `www` 文件，例如摄像头加载的静态图像。这些文件正在使用，但任何人仍然可以下载它们，因此每个文件夹一项{{label:health.severityLow}}发现。
+它还会报告由集成、实体或自动化使用、但没有仪表板显示的 `www` 文件，例如自动化保存的快照。这些文件正在使用，但任何人仍然可以下载它们，因此每个文件夹一项{{label:health.severityLow}}发现。
 
 如果整台机器重新启动过（例如停电后），“{{label:health.sectionAccess}}”中该次重启的条目会显示“{{label:health.runHostRestarted}}”。
 
@@ -104,3 +104,5 @@ Phoenix 只在您的集成和配置文件中查找在线监控。如果您使用
 Phoenix 从不为语音助手、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}实体使用的密钥提供修复。
 
 没有到期日期的直通模式密钥没有修复，因为密钥的到期日期在创建后无法更改。请改为创建一个带到期日期的新密钥，并把它交给使用旧密钥的客户端。然后吊销旧密钥。
+
+护栏的发现同样没有修复。如果该项目有了新 ID，请在[{{label:shell.tabGuardrails}}](guide:workspace.guardrails)中重新为它设置护栏，然后移除旧的护栏。

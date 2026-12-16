@@ -561,6 +561,29 @@ async def test_an_entity_rename_keeps_its_rule(hass, enable_custom_integrations,
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_rules_find_their_entities_again_before_any_agent_can_connect(
+        hass, enable_custom_integrations, hass_storage, monkeypatch):
+    """After Home Assistant rebuilt its entity registry, every ruled entry id is unknown. The rules are back
+    on their entities when Phoenix opens its routes, not some time later."""
+    import custom_components.phoenix_mcp as phoenix
+    from homeassistant.helpers import entity_registry as er
+
+    lock = er.async_get(hass).async_get_or_create("lock", "hub", "front", suggested_object_id="front")
+    hass_storage["phoenix_mcp_rules"] = {"version": 1, "minor_version": 1, "key": "phoenix_mcp_rules", "data": {
+        "rules": {"entities": {"0" * 32: "hide"}}, "entity_ids": {"0" * 32: "lock.front"}}}
+    seen: list[str] = []
+    register = phoenix._async_register_surfaces
+
+    async def recorded(hass_, data):
+        seen.append(data.rules.effective(hass_, "lock.front").mode)
+        await register(hass_, data)
+
+    monkeypatch.setattr(phoenix, "_async_register_surfaces", recorded)
+    await _setup_runtime(hass)
+    assert seen == ["hide"]
+    assert hass_storage["phoenix_mcp_rules"]["data"]["rules"]["entities"] == {lock.id: "hide"}
+
+
 async def test_a_rename_whose_save_fails_keeps_the_entity_protected(hass, enable_custom_integrations):
     """A rename writes nothing to the rules file, so a failing disk cannot lift a rule."""
     from unittest.mock import patch

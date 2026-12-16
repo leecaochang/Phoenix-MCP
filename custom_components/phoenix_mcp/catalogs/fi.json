@@ -4827,7 +4827,10 @@
       "scopeAllEntities": "Kaikki entiteetit",
       "colScope": "Laajuus",
       "scopeFor": "Kohteen {name} laajuus",
-      "scopeExcludedWith": "Suljettu pois kohteen {name} mukana"
+      "scopeExcludedWith": "Suljettu pois kohteen {name} mukana",
+      "problemPhoenixGuardrailUnmatched": "Suojakaide kohteelle, jota Home Assistantissa ei enää ole",
+      "whyPhoenixGuardrailUnmatched": "Tämä suojakaide ei nyt suojaa mitään. Jos lisäsit kohteen uudelleen ja se sai uuden ID:n, agentit pääsevät siihen ilman tätä suojakaidetta.",
+      "manualPhoenixGuardrailCheck": "Jos kohteella on uusi ID, aseta sen suojakaide uudelleen kohdassa Suojakaiteet. Poista sitten tämä."
     },
     "rules": {
       "levelArea": "Huone",

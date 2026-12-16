@@ -186,7 +186,10 @@ async def test_resources_whose_file_is_gone_or_that_load_a_card_twice(hass: Home
              {"id": "r3", "url": "/local/old-card.js", "type": "module"},
              {"id": "r4", "url": "https://cdn.example/index.js", "type": "module"},
              {"id": "r5", "url": "/local/other/index.js?v=2", "type": "module"},
-             {"id": "r6", "url": "/local/../secrets.yaml", "type": "module"}]
+             {"id": "r6", "url": "/local/../secrets.yaml", "type": "module"},
+             # The same address twice: a browser loads it once, so nothing breaks.
+             {"id": "r7", "url": "https://cdn.example/twice-card.js", "type": "module"},
+             {"id": "r8", "url": "https://cdn.example/twice-card.js", "type": "module"}]
 
     async def resources(_hass):
         return LovelaceResources("storage", items)

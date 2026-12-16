@@ -4821,7 +4821,10 @@
       "scopeAllEntities": "Alle Entitäten",
       "colScope": "Umfang",
       "scopeFor": "Umfang für {name}",
-      "scopeExcludedWith": "Mit {name} ausgeschlossen"
+      "scopeExcludedWith": "Mit {name} ausgeschlossen",
+      "problemPhoenixGuardrailUnmatched": "Leitplanke für etwas, das es in Home Assistant nicht mehr gibt",
+      "whyPhoenixGuardrailUnmatched": "Diese Leitplanke schützt jetzt nichts mehr. Wenn du das Element erneut hinzugefügt hast und es eine neue ID bekommen hat, können Agenten es ohne diese Leitplanke erreichen.",
+      "manualPhoenixGuardrailCheck": "Wenn das Element eine neue ID hat, lege seine Leitplanke unter Leitplanken erneut fest. Entferne dann diese."
     },
     "rules": {
       "levelArea": "Bereich",

@@ -4821,7 +4821,10 @@
       "scopeAllEntities": "すべてのエンティティ",
       "colScope": "範囲",
       "scopeFor": "{name} の範囲",
-      "scopeExcludedWith": "{name} とともに除外"
+      "scopeExcludedWith": "{name} とともに除外",
+      "problemPhoenixGuardrailUnmatched": "Home Assistant にもう存在しないものへのガードレール",
+      "whyPhoenixGuardrailUnmatched": "このガードレールは現在何も保護していません。項目を追加し直して新しい ID になった場合、エージェントはこのガードレールなしでその項目にアクセスできます。",
+      "manualPhoenixGuardrailCheck": "項目の ID が新しくなっている場合は、ガードレールで設定し直してください。その後、このガードレールを削除してください。"
     },
     "rules": {
       "levelArea": "エリア",

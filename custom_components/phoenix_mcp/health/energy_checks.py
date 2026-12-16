@@ -53,6 +53,34 @@ async def _energy_preferences(ctx: ScanContext) -> dict[str, Any] | None:
     return dict(manager.data) if manager.data else None
 
 
+async def home_battery_devices(ctx: ScanContext) -> tuple[set[str], set[str]]:
+    """(devices, entities) of the batteries that store energy for the home, which run down by design.
+
+    Those the Energy dashboard uses as a battery source, and any device that reports both a battery level
+    and stored energy. A car reports both too, but its battery is worth a warning: it is told apart by
+    its device tracker.
+    """
+    registry = ctx.entities.entities
+    sources = ((await _energy_preferences(ctx)) or {}).get("energy_sources") or []
+    entities = {ident for source in sources if isinstance(source, dict) and source.get("type") == "battery"
+                for ident in _named_entities(source)}
+    devices = {entry.device_id for ident in entities if (entry := ctx.entry(ident)) is not None and entry.device_id}
+    stored = {entry.device_id for entry in registry.values()
+              if entry.device_id and (entry.device_class or entry.original_device_class) == "energy_storage"}
+    for device_id in stored - devices:
+        if not any(entry.domain == "device_tracker" for entry in registry.get_entries_for_device_id(device_id)):
+            devices.add(device_id)
+    return devices, entities
+
+
+def _named_entities(source: Any) -> set[str]:
+    """Every statistic and entity one Energy source names, its nested power settings included."""
+    if not isinstance(source, dict):
+        return set()
+    found = {value for key, value in source.items() if key.startswith(("stat_", "entity_")) and isinstance(value, str)}
+    return found.union(*(_named_entities(value) for value in source.values()))
+
+
 def _measured(ctx: ScanContext, device_class: str, units: dict[str, float],
               state_classes: frozenset[str]) -> dict[str, list[tuple[str, float]]]:
     """Each device's own sensors of a kind, with the factor to the base unit, by device id."""

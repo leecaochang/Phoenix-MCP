@@ -59,7 +59,7 @@ For example, set the Garage area to {{label:rules.modeConfirm}} and the garage l
 
 Moving an entity or device to another area can change its guardrail. If a move would give the entity a looser guardrail, Phoenix applies the entity's current guardrail to the move. An agent can't move a light out of a {{label:rules.modeReadOnly}} area, and moving it out of a {{label:rules.modeConfirm}} area needs your approval.
 
-If you rename an entity, its guardrail stays with it. If you delete an entity and add it again with the same entity ID, its guardrail applies to the new one.
+If you rename an entity, its guardrail stays with it. If you delete an entity and add it again with the same entity ID, the guardrail applies to the new entity. With a different ID, you need to set the guardrail again. The [Security Checkup](guide:topic.healthSecurity#checks) reports guardrails that no longer apply to anything.
 
 When an agent sends a notification through an action with no entity, such as a phone's notify action, the guardrail on the notify domain applies.
 

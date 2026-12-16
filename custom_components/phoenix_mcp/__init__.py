@@ -1010,11 +1010,11 @@ def _listen_for_registry_changes(hass: HomeAssistant, entry: ConfigEntry, data: 
         _invalidate_entity_tree(event)
         _warn_on_computed_alias_loss(hass, event)
         # A renamed entity keeps its grants, hints and history. Its guardrail needs no move:
-        # rules are kept by registry entry. One set before the entity existed, or whose entity was
-        # removed, moves to the key that names the entity now.
-        if event.data.get("action") in ("create", "remove") and data.rules.rebinds(hass):
-            hass.async_create_background_task(data.rules.async_rebind(hass), "phoenix_mcp_rebind_entity_rules")
+        # rules are kept by registry entry, with the entity ID saved beside it. One set before the
+        # entity existed, or whose entity was removed, moves to the key that names the entity now.
         old_entity_id = event.data.get("old_entity_id")
+        if (event.data.get("action") in ("create", "remove") or old_entity_id) and data.rules.unsettled(hass):
+            hass.async_create_background_task(data.rules.async_rebind(hass), "phoenix_mcp_rebind_entity_rules")
         if event.data.get("action") == "update" and isinstance(old_entity_id, str):
             new_entity_id = event.data["entity_id"]
             # Not an entry task: every object it writes outlives a reload, and an unload
@@ -1046,6 +1046,9 @@ async def _async_setup_entry_impl(hass: HomeAssistant, entry: ConfigEntry) -> bo
     Storage, admin views and the panel always load; MCP views only with the kill switch off.
     """
     data, state = await _async_build_runtime(hass, entry)
+    # Before any agent can connect: a registry that was lost and started again has none of the entries
+    # the entity rules are kept by, so without this they would apply to nothing.
+    await data.rules.async_rebind(hass)
     await _async_attach_diagnostics(hass, data)
     _warn_on_incompatible_internals(hass)
     await _async_register_surfaces(hass, data)

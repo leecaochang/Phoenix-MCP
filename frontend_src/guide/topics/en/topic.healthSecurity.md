@@ -9,7 +9,7 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 - {{label:health.sectionAccess}}: long-lived access tokens unused for 90 days or used from outside your home network. New users, new administrators, integrations added in the last 30 days, and frequent restarts show up here too.
 - {{label:health.sectionExposure}}: sign-in through trusted networks, a trusted proxy range wider than needed, and webhook triggers open to the internet. It also reports plain HTTP on the outside address, and no sign of an outside uptime monitor.
 - {{label:health.sectionSecrets}}: web addresses that contain a user name and password, and passwords, keys, and tokens written into YAML files, including commented-out lines.
-- {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, and pass-through keys with no expiry date.
+- {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, and pass-through keys with no expiry date. It also reports guardrails on an entity, device, or area that no longer exists.
 - {{label:health.sectionApps}}: apps with protection mode or AppArmor off, and apps that can manage the Supervisor and other apps. The scan also reports app ports that are open on your home network and don't use Home Assistant's sign-in.
 - {{label:health.sectionCoreChanges}}: custom integrations that replace a built-in integration or answer Home Assistant's own WebSocket commands. It also reports those that add a way to sign in, replace sign-in code, or see every request to Home Assistant's web server.
 - {{label:health.sectionNotices}}: integrations, dashboard cards, and themes that the Marketplace removed from its store, and Home Assistant's alerts about integrations you use.
@@ -28,9 +28,9 @@ A webhook finding shows the webhook ID, and a secrets finding shows each line as
 
 {{label:health.sectionExposure}} also checks the `www` folder, because anyone can download its files without signing in. It reports risky files there, such as configuration files, databases, backups, and keys.
 
-Phoenix also reports `www` files that nothing in Home Assistant links to, such as camera snapshots saved by an automation. You get one finding per folder.
+Phoenix also reports `www` files that nothing in Home Assistant uses, such as old pictures, in one finding per folder.
 
-Phoenix also reports `www` files that an integration, entity, or automation uses but no dashboard shows, such as the still image a camera loads. These files are in use, but anyone can still download them, so you get one {{label:health.severityLow}} finding per folder.
+If an integration, entity, or automation uses a `www` file but no dashboard shows it, anyone can still download it. An example is a snapshot that an automation saves. You get one {{label:health.severityLow}} finding per folder.
 
 If the whole machine restarted, such as after a power outage, the entry for that restart under {{label:health.sectionAccess}} shows {{label:health.runHostRestarted}}.
 
@@ -104,3 +104,5 @@ Before a repair runs, Phoenix checks again that its finding still applies and sk
 Phoenix never offers a repair for a key that Assist, the {{label:settings.voiceCard}}, {{label:settings.aiTaskCard}}, {{label:settings.aiImageCard}}, or the {{label:settings.aiDecisionsHeading}} entity uses.
 
 A pass-through key with no expiry date has no repair, because you can't change a key's expiry date after you create it. Instead, create a new key with an expiry date and give it to the client that used the old one. Then revoke the old key.
+
+A guardrail finding has no repair either. If the item has a new ID, set its guardrail again in [{{label:shell.tabGuardrails}}](guide:workspace.guardrails), then remove the old guardrail.

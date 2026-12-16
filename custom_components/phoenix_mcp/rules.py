@@ -17,6 +17,7 @@ import os
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.storage import Store
@@ -102,6 +103,14 @@ def _parse(raw: Any) -> RuleTable | None:
     return table
 
 
+def _parse_entity_ids(raw: Any) -> dict[str, str]:
+    """The last known entity ID of each ruled registry entry; a file from before it was kept has none."""
+    stored = raw.get("entity_ids") if isinstance(raw, dict) else None
+    if not isinstance(stored, dict):
+        return {}
+    return {key: value for key, value in stored.items() if isinstance(key, str) and isinstance(value, str)}
+
+
 def _corrupt_copies(path: str) -> list[str]:
     """Copies Home Assistant set aside when a store could not be parsed. Touches the disk."""
     return glob.glob(f"{glob.escape(path)}.corrupt.*")
@@ -117,6 +126,9 @@ class GlobalRules:
     def __init__(self, store: Store[dict] | None = None) -> None:
         self._store = store
         self._rules: RuleTable = _empty()
+        # Each ruled registry entry's entity ID, so its rule outlives the registry: Home Assistant starts a
+        # new registry, with new entry ids, when its file is corrupt.
+        self._entity_ids: dict[str, str] = {}
         self.lock = asyncio.Lock()
         self.unreadable: str | None = None
         # Whether any rule hides or makes Read-only, kept with the table so the permission
@@ -155,7 +167,7 @@ class GlobalRules:
         else:
             table = _parse(raw)
             if table is not None:
-                self._use(table)
+                self._use(table, _parse_entity_ids(raw))
                 return
             self.unreadable = (f"The rules file at {path} has an invalid shape. Restore it from a backup, "
                                "or delete it to start again with the starter rules, then reload Phoenix MCP.")
@@ -170,21 +182,23 @@ class GlobalRules:
             # Read into a fresh owner, so the hide-everything fallback holds until the swap.
             fresh = GlobalRules(self._store)
             await fresh.async_load(hass)
-            self._rules, self._restricts, self.unreadable = fresh._rules, fresh._restricts, fresh.unreadable
+            self._rules, self._entity_ids = fresh._rules, fresh._entity_ids
+            self._restricts, self.unreadable = fresh._restricts, fresh.unreadable
 
-    async def _async_commit(self, table: RuleTable) -> None:
-        """Write ``table`` and make it current only once the write succeeded, even for a caller that went away."""
+    async def _async_commit(self, table: RuleTable, entity_ids: dict[str, str] | None = None) -> None:
+        """Write ``table``, with the entity ID of each registry entry it rules, and make it current only once the write succeeded, even for a caller that went away."""
         async def commit() -> None:
             if self._store is not None:
                 try:
-                    await self._store.async_save({"rules": table})
+                    await self._store.async_save({"rules": table, "entity_ids": entity_ids or {}})
                 except DurableStorageError as err:
                     raise RulesSaveError("The rules could not be saved.") from err
-            self._use(table)
+            self._use(table, entity_ids)
         await save_through_cancellation(commit())
 
-    def _use(self, table: RuleTable) -> None:
+    def _use(self, table: RuleTable, entity_ids: dict[str, str] | None = None) -> None:
         self._rules = table
+        self._entity_ids = entity_ids or {}
         self._restricts = any(mode in (RULE_HIDE, RULE_READ_ONLY) for rules in table.values() for mode in rules.values())
 
     # -- reading --------------------------------------------------------------
@@ -337,16 +351,31 @@ class GlobalRules:
             else:
                 table[level][stored] = mode
             if table != self._rules:
-                await self._async_commit(table)
+                await self._async_commit(table, self._known_entity_ids(hass, table))
             return prior
+
+    def _known_entity_ids(self, hass: HomeAssistant, table: RuleTable) -> dict[str, str]:
+        """The entity ID of each registry entry ``table`` rules: today's, else the last one known."""
+        registry = er.async_get(hass)
+        known: dict[str, str] = {}
+        for key in table["entities"]:
+            if "." in key:
+                continue
+            entry = registry.async_get(key)
+            entity_id = entry.entity_id if entry is not None else self._entity_ids.get(key)
+            if entity_id is not None:
+                known[key] = entity_id
+        return known
 
     def rebinds(self, hass: HomeAssistant) -> dict[str, str]:
         """Entity rules stored under a key that no longer names their entity, mapped to the key that does.
 
         A rule is kept under the entity's registry id so a rename keeps it. Two cases leave it
         under the wrong key: a rule set on an entity ID before the entity was registered, which
-        belongs under the registry id once there is one, and a rule whose entity was removed,
+        belongs under the registry id once there is one, and a rule whose registry entry is gone,
         which follows the entity ID so that an entity created again under that ID is still ruled.
+        The entry is gone when the entity was removed, and when the registry itself was lost and
+        started again: that one keeps no record of it, so the entity ID saved with the rule is used.
         """
         registry = er.async_get(hass)
         removed = {item.id: item.entity_id for item in registry.deleted_entities.values()}
@@ -356,17 +385,41 @@ class GlobalRules:
                 entry = registry.async_get(key)
                 if entry is not None:
                     moves[key] = entry.id
-            elif registry.async_get(key) is None and key in removed:
-                moves[key] = removed[key]
+            elif registry.async_get(key) is None and (
+                    entity_id := removed.get(key) or self._entity_ids.get(key)) is not None:
+                again = registry.async_get(entity_id)
+                moves[key] = again.id if again is not None else entity_id
         return moves
 
+    def unsettled(self, hass: HomeAssistant) -> bool:
+        """Whether a rule must move to another key, or an entity ID saved with one is out of date."""
+        return bool(self.rebinds(hass)) or self._known_entity_ids(hass, self._rules) != self._entity_ids
+
+    def unmatched(self, hass: HomeAssistant) -> list[tuple[str, str, str]]:
+        """(level, key, mode) of each restriction on an entity, device or area Home Assistant no longer has.
+
+        An Allow is left out, since losing it makes nothing looser, and so are integrations and domains,
+        which may be ruled before anything of theirs exists.
+        """
+        entities, devices, areas = er.async_get(hass), dr.async_get(hass), ar.async_get(hass)
+
+        def gone(level: str, key: str) -> bool:
+            if level == "entities":
+                return entities.async_get(key) is None and ("." not in key or hass.states.get(key) is None)
+            return (devices.async_get(key) if level == "devices" else areas.async_get_area(key)) is None
+
+        return [(level, key, mode) for level in ("entities", "devices", "areas")
+                for key, mode in self._rules[level].items() if mode != RULE_ALLOW and gone(level, key)]
+
     async def async_rebind(self, hass: HomeAssistant) -> None:
-        """Move entity rules to the key that names their entity now. Event loop only."""
-        if self.unreadable is not None or not self.rebinds(hass):
+        """Move entity rules to the key that names their entity now, and keep the entity IDs saved with
+        them current. Event loop only."""
+        if self.unreadable is not None or not self.unsettled(hass):
             return
         async with self.lock:
-            if self.unreadable is not None or not (moves := self.rebinds(hass)):
+            if self.unreadable is not None or not self.unsettled(hass):
                 return
+            moves = self.rebinds(hass)
             table = copy.deepcopy(self._rules)
             for old, new in moves.items():
                 mode = table["entities"].pop(old)
@@ -374,12 +427,15 @@ class GlobalRules:
                 # Both keys held a rule: the stricter stays, so a move never loosens anything.
                 if kept is None or RULE_STRICTNESS[mode] > RULE_STRICTNESS[kept]:
                     table["entities"][new] = mode
+            known = self._known_entity_ids(hass, table)
             try:
-                await self._async_commit(table)
+                await self._async_commit(table, known)
             except RulesSaveError:
-                # Still in force under the old keys, which every lookup also reads; the next
-                # registry change tries again.
-                _LOGGER.warning("Entity rules could not be moved to their entity's current key")
+                # In force now: no lookup finds a rule left under an entry id of a lost registry. The
+                # file keeps the old keys with their entity IDs, so the next start moves them again.
+                self._use(table, known)
+                _LOGGER.warning("Entity rules moved to their entity's current key could not be saved; "
+                                "they apply, and the next rule change saves them")
 
     async def async_reset(self) -> None:
         """Write a file with no rules, which also repairs an unreadable one. Raises RulesSaveError."""

@@ -4827,7 +4827,10 @@
       "scopeAllEntities": "Alle entiteter",
       "colScope": "Omfang",
       "scopeFor": "Omfang for {name}",
-      "scopeExcludedWith": "Ekskludert med {name}"
+      "scopeExcludedWith": "Ekskludert med {name}",
+      "problemPhoenixGuardrailUnmatched": "Rekkverk for noe Home Assistant ikke lenger har",
+      "whyPhoenixGuardrailUnmatched": "Dette rekkverket beskytter ingenting nå. Hvis du la til elementet på nytt og det fikk en ny ID, kan agenter nå det uten dette rekkverket.",
+      "manualPhoenixGuardrailCheck": "Hvis elementet har en ny ID, angi rekkverket på nytt under Rekkverk. Fjern deretter dette."
     },
     "rules": {
       "levelArea": "Område",

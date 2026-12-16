@@ -103,6 +103,38 @@ async def test_devices_the_energy_dashboard_does_not_count_ranked_by_use(recorde
                            "choices": [heater, dryer]}
 
 
+async def test_batteries_that_store_energy_for_the_home_are_told_apart(recorder_mock, hass: HomeAssistant):
+    """A battery the Energy dashboard uses, or one that reports stored energy, runs down by design. A car
+    reports stored energy too, and a thermostat only its own battery: both still get a warning."""
+    from homeassistant.components.energy.data import async_get_manager
+
+    from custom_components.phoenix_mcp.health import sections
+
+    assert await async_setup_component(hass, "energy", {})
+    entry = MockConfigEntry(domain="garden")
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    levels = {}
+    for name in ("wall", "barn", "car", "thermostat", "loose"):
+        levels[name] = _sensor(hass, entry, name, "battery", "%")
+        registry.async_update_entity(levels[name], device_class="battery")
+        hass.states.async_set(levels[name], "8", {"device_class": "battery", "unit_of_measurement": "%"})
+    out = _sensor(hass, entry, "wall", "energy", "kWh")
+    for name in ("barn", "car"):
+        registry.async_update_entity(_sensor(hass, entry, name, "stored", "kWh"), device_class="energy_storage")
+    car = registry.async_get(levels["car"])
+    assert car is not None
+    registry.async_get_or_create("device_tracker", "garden", "car", device_id=car.device_id, config_entry=entry)
+    manager = await async_get_manager(hass)
+    await manager.async_update({"energy_sources": [
+        {"type": "battery", "stat_energy_from": out, "stat_energy_to": "sensor.other", "stat_soc": levels["loose"]}]})
+    found = {f.object_id for f in await sections.batteries(_ctx(hass)) if f.section == "batteries"}
+    assert found == {levels["car"], levels["thermostat"]}
+    # Hidden by a guardrail, the same rule holds.
+    hidden = {f.object_id for f in await sections.prohibited(_ctx(hass, frozenset(levels.values())))}
+    assert hidden == {levels["car"], levels["thermostat"]}
+
+
 async def test_a_home_without_the_energy_dashboard_is_not_asked_to_use_it(recorder_mock, hass: HomeAssistant):
     entry = MockConfigEntry(domain="garden")
     entry.add_to_hass(hass)

@@ -4821,7 +4821,10 @@
       "scopeAllEntities": "Tutte le entità",
       "colScope": "Ambito",
       "scopeFor": "Ambito per {name}",
-      "scopeExcludedWith": "Escluso con {name}"
+      "scopeExcludedWith": "Escluso con {name}",
+      "problemPhoenixGuardrailUnmatched": "Guardrail per qualcosa che Home Assistant non ha più",
+      "whyPhoenixGuardrailUnmatched": "Questo guardrail ora non protegge nulla. Se hai aggiunto di nuovo l'elemento e ha ricevuto un nuovo ID, gli agenti possono raggiungerlo senza questo guardrail.",
+      "manualPhoenixGuardrailCheck": "Se l'elemento ha un nuovo ID, imposta di nuovo il suo guardrail in Guardrail. Poi rimuovi questo."
     },
     "rules": {
       "levelArea": "Area",

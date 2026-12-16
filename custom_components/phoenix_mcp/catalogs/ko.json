@@ -4827,7 +4827,10 @@
       "scopeAllEntities": "모든 엔티티",
       "colScope": "범위",
       "scopeFor": "{name}의 범위",
-      "scopeExcludedWith": "{name}과(와) 함께 제외됨"
+      "scopeExcludedWith": "{name}과(와) 함께 제외됨",
+      "problemPhoenixGuardrailUnmatched": "Home Assistant에 더 이상 없는 항목의 가드레일",
+      "whyPhoenixGuardrailUnmatched": "이 가드레일은 이제 아무것도 보호하지 않습니다. 항목을 다시 추가해 새 ID가 지정되었다면 에이전트가 이 가드레일 없이 해당 항목에 접근할 수 있습니다.",
+      "manualPhoenixGuardrailCheck": "항목의 ID가 바뀌었다면 가드레일에서 다시 설정하세요. 그런 다음 이 가드레일을 제거하세요."
     },
     "rules": {
       "levelArea": "영역",

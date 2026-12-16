@@ -4821,7 +4821,10 @@
       "scopeAllEntities": "Todas las entidades",
       "colScope": "Alcance",
       "scopeFor": "Alcance de {name}",
-      "scopeExcludedWith": "Excluido con {name}"
+      "scopeExcludedWith": "Excluido con {name}",
+      "problemPhoenixGuardrailUnmatched": "Barrera de protección para algo que Home Assistant ya no tiene",
+      "whyPhoenixGuardrailUnmatched": "Esta barrera de protección ya no protege nada. Si volviste a añadir el elemento y recibió un ID nuevo, los agentes pueden acceder a él sin esta barrera de protección.",
+      "manualPhoenixGuardrailCheck": "Si el elemento tiene un ID nuevo, vuelve a establecer su barrera de protección en Barreras de protección. Después, elimina esta."
     },
     "rules": {
       "levelArea": "Área",

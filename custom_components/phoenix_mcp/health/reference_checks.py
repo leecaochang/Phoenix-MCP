@@ -444,7 +444,8 @@ def resource_file(config_dir: str, url: str) -> str | None:
 
 
 async def resource_findings(ctx: ScanContext) -> list[Finding]:
-    """Dashboard resources whose file is gone, and cards loaded twice under different URLs."""
+    """Dashboard resources whose file is gone, and cards loaded twice under different URLs. The same URL
+    listed twice loads once: a browser runs a module it already has only the first time."""
     resources = await async_lovelace_resources(ctx.hass)
     if resources is None:
         ctx.could_not_check(SECTION)
@@ -462,7 +463,9 @@ async def resource_findings(ctx: ScanContext) -> list[Finding]:
         if exists.get(url) is False:
             findings.append(Finding(SECTION, RESOURCE_MISSING, "medium", "resource", str(item.get("id") or url), url,
                                     evidence={"url": url}, manual=manual))
-        by_file.setdefault(resource_key(url), []).append(url)
+        same_card = by_file.setdefault(resource_key(url), [])
+        if url not in same_card:
+            same_card.append(url)
     for key, urls in sorted(by_file.items()):
         if len(urls) > 1:
             findings.append(Finding(SECTION, RESOURCE_DUPLICATE, "medium", "resource", f"duplicate:{key}",

@@ -4908,7 +4908,10 @@
       "scopeAllEntities": "Alle entiteiten",
       "colScope": "Bereik",
       "scopeFor": "Bereik voor {name}",
-      "scopeExcludedWith": "Uitgesloten met {name}"
+      "scopeExcludedWith": "Uitgesloten met {name}",
+      "problemPhoenixGuardrailUnmatched": "Vangrail voor iets dat Home Assistant niet meer heeft",
+      "whyPhoenixGuardrailUnmatched": "Deze vangrail beschermt nu niets. Als je het item opnieuw hebt toegevoegd en het een nieuwe ID heeft gekregen, kunnen agents het bereiken zonder deze vangrail.",
+      "manualPhoenixGuardrailCheck": "Als het item een nieuwe ID heeft, stel de vangrail dan opnieuw in bij Vangrails. Verwijder daarna deze."
     },
     "rules": {
       "levelArea": "Ruimte",

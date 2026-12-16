@@ -4827,7 +4827,10 @@
       "scopeAllEntities": "Alle entiteter",
       "colScope": "Omfang",
       "scopeFor": "Omfang for {name}",
-      "scopeExcludedWith": "Udelukket med {name}"
+      "scopeExcludedWith": "Udelukket med {name}",
+      "problemPhoenixGuardrailUnmatched": "Rækværk for noget, som Home Assistant ikke længere har",
+      "whyPhoenixGuardrailUnmatched": "Dette rækværk beskytter ikke noget nu. Hvis du har tilføjet elementet igen, og det har fået et nyt id, kan agenter nå det uden dette rækværk.",
+      "manualPhoenixGuardrailCheck": "Hvis elementet har et nyt id, så angiv dets rækværk igen under Rækværker. Fjern derefter dette."
     },
     "rules": {
       "levelArea": "Område",

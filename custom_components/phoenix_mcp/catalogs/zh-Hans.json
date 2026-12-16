@@ -4821,7 +4821,10 @@
       "scopeAllEntities": "所有实体",
       "colScope": "范围",
       "scopeFor": "{name} 的范围",
-      "scopeExcludedWith": "随 {name} 一起排除"
+      "scopeExcludedWith": "随 {name} 一起排除",
+      "problemPhoenixGuardrailUnmatched": "护栏所针对的内容在 Home Assistant 中已不存在",
+      "whyPhoenixGuardrailUnmatched": "此护栏现在不保护任何内容。如果您重新添加了该项目并且它获得了新 ID，智能体可以在没有此护栏的情况下访问它。",
+      "manualPhoenixGuardrailCheck": "如果该项目有了新 ID，请在“护栏”中重新为它设置护栏，然后移除此护栏。"
     },
     "rules": {
       "levelArea": "区域",

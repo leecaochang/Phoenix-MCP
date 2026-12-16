@@ -5022,7 +5022,10 @@
       "scopeAllEntities": "Wszystkie encje",
       "colScope": "Zakres",
       "scopeFor": "Zakres dla {name}",
-      "scopeExcludedWith": "Wykluczone razem z {name}"
+      "scopeExcludedWith": "Wykluczone razem z {name}",
+      "problemPhoenixGuardrailUnmatched": "Bariera ochronna dla czegoś, czego Home Assistant już nie ma",
+      "whyPhoenixGuardrailUnmatched": "Ta bariera ochronna niczego teraz nie chroni. Jeśli element został dodany ponownie i otrzymał nowy identyfikator, agenci mają do niego dostęp bez tej bariery ochronnej.",
+      "manualPhoenixGuardrailCheck": "Jeśli element ma nowy identyfikator, ustaw jego barierę ochronną ponownie w Barierach ochronnych. Następnie usuń tę."
     },
     "rules": {
       "levelArea": "Obszar",

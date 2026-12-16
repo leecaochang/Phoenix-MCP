@@ -70,7 +70,7 @@ from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
 from .template_checks import templates as find_template_mistakes
 from .reference_checks import more_references as find_more_references
-from .energy_checks import energy_findings as find_energy_gaps
+from .energy_checks import energy_findings as find_energy_gaps, home_battery_devices
 from .setting_references import HELPER_DOMAINS, HELPER_SOURCES
 from .custom_code import tidy_findings as find_unused_code
 from .silence import drop_outs, reporting_rhythm, silence
@@ -748,17 +748,30 @@ def _statistic_points(rows: list[dict[str, Any]]) -> list[BatteryPoint]:
     return points
 
 
+async def _home_batteries(ctx: ScanContext) -> Callable[[str], bool]:
+    """Whether an entity belongs to a battery that stores energy for the home (home_battery_devices)."""
+    devices, entities = await home_battery_devices(ctx)
+
+    def is_home_battery(entity_id: str) -> bool:
+        entry = ctx.entry(entity_id)
+        return entity_id in entities or (entry is not None and entry.device_id in devices)
+
+    return is_home_battery
+
+
 async def batteries(ctx: ScanContext) -> list[Finding]:
     """Batteries ranked by projected days to empty, not by percentage.
 
     A device's battery-low switch is reported only when the device has no battery level to read: the
     level says the same and more, so one battery never shows as two findings ranked differently.
+    A battery that stores energy for the home runs down every night and is never reported.
     """
+    home_batteries = await _home_batteries(ctx)
     sensors: dict[str, State] = {}
     findings: list[Finding] = []
     low_switches: list[State] = []
     for state in ctx.states():
-        if state.attributes.get("device_class") != "battery":
+        if state.attributes.get("device_class") != "battery" or home_batteries(state.entity_id):
             continue
         if state.domain == "binary_sensor":
             ctx.cover("batteries").checked += 1
@@ -2162,6 +2175,7 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
     states = list(ctx.prohibited_states())
     down = [state.entity_id for state in states if state.state == STATE_UNAVAILABLE]
     history = await _significant_history(ctx, down, _history_start(ctx))
+    home_batteries = await _home_batteries(ctx)
     for state in states:
         rows = _history_rows(history.get(state.entity_id, [])) if state.state == STATE_UNAVAILABLE else []
         since = _state_since(rows, STATE_UNAVAILABLE, state.last_changed) if rows else state.last_changed
@@ -2176,7 +2190,7 @@ async def prohibited(ctx: ScanContext) -> list[Finding]:
                 "devices", "protected_offline", "high", "entity", state.entity_id, state.name,
                 params=_aged(ctx, since, _reaches_back(ctx, state.entity_id, rows, since)), area=ctx.area_name(state.entity_id),
                 since=since.isoformat(), manual="device_visit", agent_hidden=True))
-        elif state.attributes.get("device_class") == "battery":
+        elif state.attributes.get("device_class") == "battery" and not home_batteries(state.entity_id):
             level = _float(state.state)
             low = (state.domain == "binary_sensor" and state.state == STATE_ON) or (level is not None and level <= 20)
             if low:

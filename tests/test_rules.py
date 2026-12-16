@@ -16,7 +16,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import area_registry as ar
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, mock_registry
 
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
 from custom_components.phoenix_mcp.admin.rules import (
@@ -86,7 +86,7 @@ async def test_a_missing_file_starts_the_starter_rules_and_writes_them(hass: Hom
     assert rules.own_rule("domains", "lock") == "confirm"
     assert rules.own_rule("domains", "alarm_control_panel") == "confirm"
     assert store.saves == [{"rules": {"entities": {}, "devices": {}, "areas": {}, "integrations": {},
-                                      "domains": {"lock": "confirm", "alarm_control_panel": "confirm"}}}]
+                                      "domains": {"lock": "confirm", "alarm_control_panel": "confirm"}}, "entity_ids": {}}]
 
 
 async def test_starter_rules_apply_even_when_their_first_save_fails(hass: HomeAssistant) -> None:
@@ -462,6 +462,95 @@ async def test_a_rule_follows_the_entity_id_when_the_entity_is_removed_and_made_
     assert store.saves[-1]["rules"]["entities"] == {second.id: "hide"}
     assert rules.effective(hass, "input_boolean.probe").mode == "hide"
     assert rules.rebinds(hass) == {}
+
+
+async def _ruled_lock(hass: HomeAssistant, store: _FakeStore, object_id: str = "front") -> er.RegistryEntry:
+    """A registered lock with a Hide of its own, saved to ``store`` as Phoenix writes it."""
+    rules = GlobalRules(store)  # type: ignore[arg-type]
+    await rules.async_load(hass)
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    lock = er.async_get(hass).async_get_or_create("lock", "hub", object_id, suggested_object_id=object_id, config_entry=entry)
+    await rules.async_set(hass, "entities", lock.entity_id, "hide")
+    return lock
+
+
+def _lose_registry(hass: HomeAssistant) -> er.EntityRegistry:
+    """What Home Assistant does with a corrupt registry file: an empty registry, with no record of removals."""
+    mock_registry(hass)
+    return er.async_get(hass)
+
+
+async def test_a_rule_outlives_a_registry_that_was_lost_and_started_again(hass: HomeAssistant) -> None:
+    """Every entity gets a new entry id and nothing records the old ones; the saved entity ID finds it."""
+    store = _FakeStore({"rules": {}})
+    first = await _ruled_lock(hass, store)
+    assert store.raw["entity_ids"] == {first.id: "lock.front"}
+    registry = _lose_registry(hass)
+    assert registry.async_get(first.id) is None and not registry.deleted_entities
+    # Phoenix starts before the lock's integration has registered it again.
+    rules = GlobalRules(store)  # type: ignore[arg-type]
+    await rules.async_load(hass)
+    await rules.async_rebind(hass)
+    assert rules.effective(hass, "lock.front").mode == "hide"
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    second = registry.async_get_or_create("lock", "hub", "front", suggested_object_id="front", config_entry=entry)
+    assert second.id != first.id and rules.effective(hass, "lock.front").mode == "hide"
+    await rules.async_rebind(hass)
+    assert store.raw == {"rules": {**store.raw["rules"], "entities": {second.id: "hide"}}, "entity_ids": {second.id: "lock.front"}}
+    assert not rules.unsettled(hass)
+
+
+async def test_a_lost_registry_moves_the_rule_straight_to_the_entity_registered_again(hass: HomeAssistant) -> None:
+    """The lock is back before Phoenix starts, and a failed save still leaves the rule in force."""
+    store = _FakeStore({"rules": {}})
+    first = await _ruled_lock(hass, store)
+    registry = _lose_registry(hass)
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    second = registry.async_get_or_create("lock", "hub", "front", suggested_object_id="front", config_entry=entry)
+    rules = GlobalRules(store)  # type: ignore[arg-type]
+    await rules.async_load(hass)
+    store.fail = True
+    await rules.async_rebind(hass)
+    assert rules.effective(hass, "lock.front").mode == "hide"
+    assert store.raw["entity_ids"] == {first.id: "lock.front"}
+    store.fail = False
+    again = GlobalRules(store)  # type: ignore[arg-type]
+    await again.async_load(hass)
+    await again.async_rebind(hass)
+    assert store.raw["rules"]["entities"] == {second.id: "hide"}
+
+
+async def test_a_file_from_before_entity_ids_were_saved_gains_them(hass: HomeAssistant) -> None:
+    """The first start on an existing file writes them, and a rename keeps them current."""
+    entry = MockConfigEntry(domain="hub")
+    entry.add_to_hass(hass)
+    registry = er.async_get(hass)
+    lamp = registry.async_get_or_create("light", "hub", "lamp", suggested_object_id="lamp", config_entry=entry)
+    rules, store = await _rules({"rules": {"entities": {lamp.id: "hide", "0" * 32: "confirm"}}})
+    await rules.async_load(hass)
+    await rules.async_rebind(hass)
+    assert store.raw["entity_ids"] == {lamp.id: "light.lamp"}
+    registry.async_update_entity("light.lamp", new_entity_id="light.desk")
+    assert rules.unsettled(hass)
+    await rules.async_rebind(hass)
+    assert store.raw["entity_ids"] == {lamp.id: "light.desk"}
+
+
+async def test_restrictions_on_things_that_are_gone_are_listed(hass: HomeAssistant) -> None:
+    """An entity, device or area that is gone counts; what exists, an Allow, and a domain do not."""
+    home = _home(hass)
+    hass.states.async_set("light.yaml_only", "on")
+    rules, _ = await _rules({"rules": {
+        "entities": {home.lamp: "hide", "light.yaml_only": "hide", "lock.gone": "hide", "0" * 32: "confirm", "light.freed": "allow"},
+        "devices": {home.main: "confirm", "old_device": "read_only"},
+        "areas": {home.area: "hide", "old_room": "hide"},
+        "integrations": {"not_installed": "hide"}, "domains": {"siren": "confirm"}}})
+    await rules.async_load(hass)
+    assert rules.unmatched(hass) == [("entities", "lock.gone", "hide"), ("entities", "0" * 32, "confirm"),
+                                     ("devices", "old_device", "read_only"), ("areas", "old_room", "hide")]
 
 
 async def test_a_move_between_keys_keeps_the_stricter_rule(hass: HomeAssistant) -> None:

@@ -19,6 +19,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import ipaddress
 import logging
+import os
 import re
 from typing import Any
 from urllib.parse import unquote, urlsplit
@@ -29,9 +30,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
 
+from ..const import RULE_HIDE
 from ..helpers import log_fail_open
 from ..log_read import SystemLogUnavailableError, collect_log_entries
 from ..recorder_queries import read_events, read_recorder_runs
+from ..rules import rules_of
 from ..stored_steps import loaded_blueprint, loaded_config
 from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..yaml_includes import read_all_entries
@@ -743,27 +746,43 @@ _BUILT_LINK = re.compile(r"""/local/([^\s'"?#]*?)(?:\{\{|\{%|\$\{|['"]\s*[~+])""
 _CONFIGURED_DOMAINS = ("automation", "script")
 
 
-def _collect_local(node: Any, found: set[str]) -> None:
-    """Every text in ``node`` that mentions /local/. Custom cards keep pictures under any key, so
-    every string counts, not a list of known keys."""
+def _www_paths(config_dir: str) -> re.Pattern[str]:
+    """How a path on disk into the www folder starts: through the configuration folder, as named and with
+    links followed, or from that folder (``www/``, ``./www/``). Executor only: it looks at the disk.
+
+    Never inside a longer path, such as /media/www/.
+    """
+    roots = {config_dir.rstrip("/"), os.path.realpath(config_dir)}
+    return re.compile(rf"(?<![\w.%/-])(?:(?:{'|'.join(re.escape(root) for root in sorted(roots))})/+|(?:\./+)?)www/+")
+
+
+def _collect_local(node: Any, found: set[str], www: re.Pattern[str]) -> None:
+    """Every text in ``node`` that mentions /local/, a path on disk into www written as its link.
+
+    Custom cards keep pictures under any key, so every string counts, not a list of known keys. A path
+    is how a Local File camera names its picture and an automation the snapshot it saves.
+    """
     if isinstance(node, str):
+        if "www/" in node:
+            node = www.sub("/local/", node)
         if "/local/" in node:
             found.add(node)
     elif isinstance(node, dict):
         for value in node.values():
-            _collect_local(value, found)
+            _collect_local(value, found, www)
     elif isinstance(node, (list, tuple, set)):
         for value in node:
-            _collect_local(value, found)
+            _collect_local(value, found, www)
 
 
 async def _local_link_texts(hass: HomeAssistant) -> tuple[set[str], set[str]] | None:
-    """What dashboards and themes say about /local/, and what states, automations, scripts and
-    config entries say about it.
+    """What dashboards and themes say about /local/ or the www folder, and what states, automations,
+    scripts and config entries say about it.
 
     None when a dashboard can't be read: without its links, files it shows would be reported.
     """
     found: set[str] = set()
+    www = await hass.async_add_executor_job(_www_paths, hass.config.config_dir)
     data = hass.data.get(LOVELACE_DATA)
     dashboards = dict(data.dashboards) if data is not None else {}
     for key, dashboard in dashboards.items():
@@ -775,19 +794,19 @@ async def _local_link_texts(hass: HomeAssistant) -> tuple[set[str], set[str]] | 
             continue  # generated on the fly, so it links to nothing in www
         except HomeAssistantError:
             return None
-        _collect_local(config, found)
-    _collect_local(hass.data.get(DATA_THEMES, {}), found)
+        _collect_local(config, found, www)
+    _collect_local(hass.data.get(DATA_THEMES, {}), found, www)
     other: set[str] = set()
     for state in hass.states.async_all():
-        _collect_local(state.state, other)
-        _collect_local(dict(state.attributes), other)
+        _collect_local(state.state, other, www)
+        _collect_local(dict(state.attributes), other, www)
     for domain in _CONFIGURED_DOMAINS:
         if component := hass.data.get(DATA_INSTANCES, {}).get(domain):
             for entity in list(component.entities):
-                _collect_local(getattr(entity, "raw_config", None), other)
+                _collect_local(getattr(entity, "raw_config", None), other, www)
     for entry in hass.config_entries.async_entries():
-        _collect_local(dict(entry.data), other)
-        _collect_local(dict(entry.options), other)
+        _collect_local(dict(entry.data), other, www)
+        _collect_local(dict(entry.options), other, www)
     return found, other
 
 
@@ -903,11 +922,26 @@ def _idle_days(ctx: ScanContext, last: datetime | None, created: datetime) -> in
     return (ctx.now - (last or created)).days
 
 
+def _unmatched_guardrails(ctx: ScanContext) -> list[Finding]:
+    """Guardrails that restrict an entity, device or area Home Assistant no longer has, so nothing.
+
+    Something added again under another id is not covered by its old guardrail, which no other check
+    says. A hidden item's name stays from the agent even once it is gone.
+    """
+    rules = rules_of(ctx.hass)
+    if rules is None or rules.unreadable is not None:
+        return []
+    ctx.cover(PHOENIX).checked += 1
+    return [Finding(PHOENIX, "phoenix_guardrail_unmatched", "medium", "guardrail", f"{level}:{key}", key,
+                    manual="phoenix_guardrail_check", agent_hidden=mode == RULE_HIDE)
+            for level, key, mode in rules.unmatched(ctx.hass)]
+
+
 async def phoenix(ctx: ScanContext) -> list[Finding]:
     """Phoenix's own access: keys nobody used lately, pass-through keys that never expire, OAuth
-    sign-ins nobody used lately."""
+    sign-ins nobody used lately, and guardrails on things that are gone."""
     data = ctx.data
-    findings: list[Finding] = []
+    findings = _unmatched_guardrails(ctx)
     for key in data.store.list_access_keys():
         if not key.is_valid():
             continue

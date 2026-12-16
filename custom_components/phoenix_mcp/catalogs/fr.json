@@ -4821,7 +4821,10 @@
       "scopeAllEntities": "Toutes les entités",
       "colScope": "Périmètre",
       "scopeFor": "Périmètre pour {name}",
-      "scopeExcludedWith": "Exclu avec {name}"
+      "scopeExcludedWith": "Exclu avec {name}",
+      "problemPhoenixGuardrailUnmatched": "Garde-fou pour un élément que Home Assistant n'a plus",
+      "whyPhoenixGuardrailUnmatched": "Ce garde-fou ne protège plus rien. Si vous avez ajouté l'élément à nouveau et qu'il a reçu un nouvel ID, les agents peuvent y accéder sans ce garde-fou.",
+      "manualPhoenixGuardrailCheck": "Si l'élément a un nouvel ID, définissez à nouveau son garde-fou dans Garde-fous. Supprimez ensuite celui-ci."
     },
     "rules": {
       "levelArea": "Pièce",

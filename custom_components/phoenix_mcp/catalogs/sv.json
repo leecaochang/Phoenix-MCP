@@ -4827,7 +4827,10 @@
       "scopeAllEntities": "Alla entiteter",
       "colScope": "Omfattning",
       "scopeFor": "Omfattning för {name}",
-      "scopeExcludedWith": "Exkluderad med {name}"
+      "scopeExcludedWith": "Exkluderad med {name}",
+      "problemPhoenixGuardrailUnmatched": "Skyddsräcke för något som Home Assistant inte längre har",
+      "whyPhoenixGuardrailUnmatched": "Det här skyddsräcket skyddar ingenting nu. Om du har lagt till objektet igen och det fått ett nytt ID kan agenter nå det utan det här skyddsräcket.",
+      "manualPhoenixGuardrailCheck": "Om objektet har ett nytt ID, ange dess skyddsräcke igen under Skyddsräcken. Ta sedan bort det här."
     },
     "rules": {
       "levelArea": "Område",

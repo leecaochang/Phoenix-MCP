@@ -598,6 +598,28 @@ async def test_phoenix_idle_keys_open_ended_pass_through_and_idle_oauth(hass: Ho
     assert found[("phoenix_oauth_unused", "Chat app")].evidence["key"] == "Pass-through"
 
 
+async def test_a_guardrail_on_something_that_is_gone_is_reported(hass: HomeAssistant):
+    """A restriction that covers nothing any more is said, and a hidden item's name stays from the agent."""
+    from custom_components.phoenix_mcp.const import DOMAIN
+    from custom_components.phoenix_mcp.rules import GlobalRules
+    from tests.runtime_fixtures import make_admin_data
+
+    data = make_admin_data([])
+    data.rules = rules = GlobalRules()
+    hass.data[DOMAIN] = data
+    hass.states.async_set("lock.front", "locked")
+    for level, key, mode in (("entities", "lock.front", "hide"), ("entities", "lock.old_gate", "hide"),
+                             ("devices", "gone_device", "confirm"), ("areas", "old_room", "allow")):
+        await rules.async_set(hass, level, key, mode)
+    found = {f.object_id: f for f in await security.phoenix(_scan_ctx(hass, data))}
+    assert {key: (f.problem, f.severity, f.name, f.agent_hidden) for key, f in found.items()} == {
+        "entities:lock.old_gate": ("phoenix_guardrail_unmatched", "medium", "lock.old_gate", True),
+        "devices:gone_device": ("phoenix_guardrail_unmatched", "medium", "gone_device", False)}
+    # An unreadable file hides everything and has its own notice, so nothing is said about single rules.
+    rules.unreadable = "broken"
+    assert await security.phoenix(_scan_ctx(hass, data)) == []
+
+
 def test_names_people_choose_and_home_hosts_are_masked_for_a_cloud_model():
     """A token's or a Phoenix key's name can be a person's, and a redirect host on the home network
     names a machine there: each reads as a label. A public app domain and an app's own name stay."""
@@ -844,6 +866,26 @@ async def test_unused_www_files_come_from_what_dashboards_and_states_link_to(has
         assert [item.problem for item in await security._www_files(_ctx(hass))] == ["exposure_www_unused", "exposure_www_not_shown"]
     finally:
         hass.config.components.remove("spook")
+
+
+async def test_a_path_on_disk_into_www_counts_as_a_link_to_the_file(hass: HomeAssistant, tmp_path):
+    """A Local File camera names its picture by its path on disk, and so does an automation that saves a
+    snapshot. A folder of the same name elsewhere is not the www folder."""
+    config = tmp_path / "config"
+    for name in ("cam/latest.jpg", "relative/a.jpg", "dot/b.jpg", "made/c.jpg", "idle/d.jpg", "elsewhere/e.jpg"):
+        (config / "www" / name).parent.mkdir(parents=True, exist_ok=True)
+        (config / "www" / name).write_text("x")
+    (tmp_path / "linked").symlink_to(config)
+    hass.config.config_dir = str(tmp_path / "linked")
+    hass.states.async_set("camera.porch", "idle", {"file_path": f"{config}/www/cam/latest.jpg"})
+    hass.states.async_set("sensor.paths", "x", {
+        "relative": "www/relative/a.jpg", "dot": "./www/dot/b.jpg",
+        "made": f"{tmp_path}/linked/www//made/{{{{ now().day }}}}.jpg",
+        "elsewhere": "/media/www/elsewhere/e.jpg"})
+    found = {(f.problem, f.name) for f in await security._www_files(_ctx(hass))}
+    assert found == {("exposure_www_not_shown", "/local/cam/"), ("exposure_www_not_shown", "/local/relative/"),
+                     ("exposure_www_not_shown", "/local/dot/"), ("exposure_www_unused", "/local/idle/"),
+                     ("exposure_www_unused", "/local/elsewhere/")}
 
 
 async def test_an_unreadable_dashboard_stops_the_unused_files_check(hass: HomeAssistant, tmp_path):

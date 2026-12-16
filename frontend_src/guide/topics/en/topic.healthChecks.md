@@ -82,7 +82,7 @@ Outside automations, scripts, and dashboards, Phoenix also reports:
 
 - Voice assistants that use a removed speech or conversation engine.
 - An Energy dashboard that uses removed sensors or forecasts.
-- Dashboard resources whose file is gone or that load one card twice.
+- Dashboard resources whose file is gone, or that load one card from two addresses.
 - People who follow a removed device tracker.
 - Alerts that watch a removed entity or use a removed notify action.
 - Notify groups that send to a removed notify action.
@@ -129,7 +129,7 @@ Home Assistant can't reload some helpers, such as a utility meter. It applies th
 
 A replacement covers one missing entity. If the helper reads another one that's gone, run a new checkup, then choose its replacement.
 
-**{{label:health.removeResource}}** removes a dashboard resource whose file is gone, so dashboards stop trying to load it. It runs only after you approve. When two resources load the same card, it removes one and keeps the one the Marketplace or HACS installed.
+**{{label:health.removeResource}}** removes a dashboard resource whose file is gone. When two resources load the same card, it removes one and keeps the one the Marketplace updates.
 
 ## {{label:health.sectionControl}} {#control-paths}
 
@@ -292,6 +292,8 @@ If a UPS set up through NUT or APC UPS Daemon runs on battery or asks for a new 
 If System Monitor counts a process's open files, Phoenix reports a count that grows through the week.
 
 ## {{label:health.sectionBatteries}} {#batteries}
+
+Phoenix doesn't report a home battery as low, because it drains every day. A battery counts as a home battery if your Energy dashboard uses it or if it has a sensor for stored energy. A car that reports both stored energy and its location still gets a low battery finding.
 
 A battery's chart has a dashed line that extends its trend to the level you set in [{{label:health.setBatteryEmpty}}](guide:window.settingsHealth#thresholds). If the battery starts draining faster, the line uses only the last week of readings.
 

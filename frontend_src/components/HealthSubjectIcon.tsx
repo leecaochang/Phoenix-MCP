@@ -125,7 +125,7 @@ const KIND_MDI: Record<string, string> = {
   entity: "mdi:shape", automation: "mdi:robot", script: "mdi:script-text", scene: "mdi:palette", group: "mdi:google-circles-communities",
   device: "mdi:devices", integration: "mdi:puzzle", entry: "mdi:puzzle", config_entry: "mdi:puzzle", app: "mdi:puzzle",
   dashboard: "mdi:view-dashboard", statistic: "mdi:chart-line", repair: "mdi:wrench", logger: "mdi:text-box-outline",
-  user: "mdi:account", token: "mdi:key-variant", access_key: "mdi:key", package: "mdi:package-variant",
+  user: "mdi:account", token: "mdi:key-variant", access_key: "mdi:key", guardrail: "mdi:shield-outline", package: "mdi:package-variant",
   file: "mdi:file-document-outline", system: "mdi:home-assistant", repository: "mdi:source-repository",
   frontend_code: "mdi:web",
 };

@@ -9,7 +9,7 @@
 - {{label:health.sectionAccess}}：90 天未使用或從家庭網路外使用的永久有效存取權杖。它還回報新使用者、新管理員、最近 30 天新增的整合，以及頻繁的重新啟動。
 - {{label:health.sectionExposure}}：透過受信任網路登入、範圍過寬的信任代理伺服器，以及對網際網路開放的 Webhook 觸發。它還回報使用未加密 HTTP 的外部位址，以及未發現外部運作時間監控的情況。
 - {{label:health.sectionSecrets}}：包含使用者名稱和密碼的網址，以及寫在 YAML 檔案中的密碼、金鑰和權杖（包括已註解掉的行）。
-- {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 金鑰和 OAuth 登入，以及沒有到期日期的直通模式金鑰。
+- {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 金鑰和 OAuth 登入，以及沒有到期日期的直通模式金鑰。它還會回報針對已不存在的實體、裝置或分區的護欄。
 - {{label:health.sectionApps}}：關閉了保護模式或 AppArmor 的應用程式，以及能管理 Supervisor 和其他應用程式的應用程式。它還回報在家庭網路上開放、但不使用 Home Assistant 登入的應用程式連接埠。
 - {{label:health.sectionCoreChanges}}：取代內建整合或回應 Home Assistant 本身 WebSocket 命令的自訂整合。它還回報新增登入方式、取代登入程式碼，或能看到 Home Assistant 網頁伺服器每個請求的自訂整合。
 - {{label:health.sectionNotices}}：Marketplace 已從其商店移除的整合、儀表板卡片和主題，以及 Home Assistant 關於您所用整合的警報。
@@ -28,9 +28,9 @@ Webhook 發現會顯示 Webhook ID，機密發現會原樣顯示每一行。智�
 
 {{label:health.sectionExposure}}還會檢查 `www` 資料夾，因為任何人無需登入就能下載其中的檔案。它會回報其中的高風險檔案，例如設定檔、資料庫、備份和金鑰。
 
-它還會回報 `www` 資料夾中 Home Assistant 裡沒有任何內容連結到的檔案，例如自動化儲存的攝影機快照，每個資料夾一項發現。
+它還會回報 `www` 資料夾中 Home Assistant 裡沒有任何內容使用的檔案，例如舊圖片，每個資料夾一項發現。
 
-它還會回報由整合、實體或自動化使用、但沒有儀表板顯示的 `www` 檔案，例如攝影機載入的靜態影像。這些檔案正在使用，但任何人仍然可以下載它們，因此每個資料夾一項{{label:health.severityLow}}發現。
+它還會回報由整合、實體或自動化使用、但沒有儀表板顯示的 `www` 檔案，例如自動化儲存的快照。這些檔案正在使用，但任何人仍然可以下載它們，因此每個資料夾一項{{label:health.severityLow}}發現。
 
 如果整台機器重新啟動過（例如停電後），{{label:health.sectionAccess}}中該次重新啟動的項目會顯示「{{label:health.runHostRestarted}}」。
 
@@ -104,3 +104,5 @@ Phoenix 只在您的整合和設定檔中尋找運作時間監控。如果您使
 Phoenix 從不為助理、{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}、{{label:settings.aiImageCard}}或{{label:settings.aiDecisionsHeading}}實體使用的金鑰提供修復。
 
 沒有到期日期的直通模式金鑰沒有修復，因為金鑰建立後就無法變更到期日期。請改為建立一個帶到期日期的新金鑰，並把它交給使用舊金鑰的用戶端。然後撤銷舊金鑰。
+
+護欄的發現同樣沒有修復。如果該項目有了新 ID，請在[{{label:shell.tabGuardrails}}](guide:workspace.guardrails)中重新為它設定護欄，然後移除舊的護欄。
