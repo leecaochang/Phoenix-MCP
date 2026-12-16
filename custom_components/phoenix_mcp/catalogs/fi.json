@@ -4830,7 +4830,18 @@
       "scopeExcludedWith": "Suljettu pois kohteen {name} mukana",
       "problemPhoenixGuardrailUnmatched": "Suojakaide kohteelle, jota Home Assistantissa ei enää ole",
       "whyPhoenixGuardrailUnmatched": "Tämä suojakaide ei nyt suojaa mitään. Jos lisäsit kohteen uudelleen ja se sai uuden ID:n, agentit pääsevät siihen ilman tätä suojakaidetta.",
-      "manualPhoenixGuardrailCheck": "Jos kohteella on uusi ID, aseta sen suojakaide uudelleen kohdassa Suojakaiteet. Poista sitten tämä."
+      "manualPhoenixGuardrailCheck": "Jos kohteella on uusi ID, aseta sen suojakaide uudelleen kohdassa Suojakaiteet. Poista sitten tämä.",
+      "problemTemplateZeroTotal": "Laskee puuttuvan mittarilukeman arvoksi 0",
+      "whyTemplateZeroTotal": "Kun lähde ei ole käytettävissä, tämän anturin kokonaismäärä putoaa arvoon 0. Home Assistant tulkitsee sen mittarin nollaukseksi ja lisää koko määrän uudelleen, kun lähde palaa. Saatavuusmalli estää tämän.",
+      "templateHowZero": "Lasketaan arvoksi 0, kun lähde ei ole käytettävissä",
+      "problemReferencesMissingEntries": "Käyttää integraatiomerkintää, jota ei enää ole",
+      "whyReferencesMissingEntries": "Kun poistat integraation ja lisäät sen uudelleen, se saa uuden merkinnän ID:n. Toiminto, joka käyttää yhä vanhaa ID:tä, pysähtyy virheeseen.",
+      "refNoEntry": "Integraatiomerkintää ei ole",
+      "problemBackupNoDatabase": "Automaattiset varmuuskopiot jättävät historiasi pois",
+      "whyBackupNoDatabase": "Jos palautat tällaisen varmuuskopion, menetät historiasi ja energiatilastosi.",
+      "problemBackupNoApps": "Automaattiset varmuuskopiot jättävät sovelluksesi pois",
+      "whyBackupNoApps": "Jos palautat tällaisen varmuuskopion, sinun on asennettava sovelluksesi ja otettava ne käyttöön uudelleen.",
+      "manualBackupInclude": "Muuta automaattisten varmuuskopioiden sisältöä Home Assistantin varmuuskopioasetuksissa. Jos jätit tämän pois tarkoituksella, ohita tämä löydös."
     },
     "rules": {
       "levelArea": "Huone",

@@ -4830,7 +4830,18 @@
       "scopeExcludedWith": "Ekskludert med {name}",
       "problemPhoenixGuardrailUnmatched": "Rekkverk for noe Home Assistant ikke lenger har",
       "whyPhoenixGuardrailUnmatched": "Dette rekkverket beskytter ingenting nå. Hvis du la til elementet på nytt og det fikk en ny ID, kan agenter nå det uten dette rekkverket.",
-      "manualPhoenixGuardrailCheck": "Hvis elementet har en ny ID, angi rekkverket på nytt under Rekkverk. Fjern deretter dette."
+      "manualPhoenixGuardrailCheck": "Hvis elementet har en ny ID, angi rekkverket på nytt under Rekkverk. Fjern deretter dette.",
+      "problemTemplateZeroTotal": "Teller en manglende måleravlesning som 0",
+      "whyTemplateZeroTotal": "Mens kilden er utilgjengelig, faller totalen til denne sensoren til 0. Home Assistant tolker det som en nullstilt måler og legger til hele totalen på nytt når kilden kommer tilbake. En tilgjengelighetsmal forhindrer dette.",
+      "templateHowZero": "Teller som 0 mens kilden er utilgjengelig",
+      "problemReferencesMissingEntries": "Bruker en integrasjonsoppføring som ikke finnes lenger",
+      "whyReferencesMissingEntries": "Når du fjerner en integrasjon og legger den til på nytt, får den en ny oppførings-ID. En handling som fortsatt bruker den gamle ID-en, stopper med en feil.",
+      "refNoEntry": "Integrasjonsoppføringen finnes ikke",
+      "problemBackupNoDatabase": "Automatiske sikkerhetskopier utelater historikken din",
+      "whyBackupNoDatabase": "Hvis du gjenoppretter en av disse sikkerhetskopiene, mister du historikken og energistatistikken.",
+      "problemBackupNoApps": "Automatiske sikkerhetskopier utelater appene dine",
+      "whyBackupNoApps": "Hvis du gjenoppretter en av disse sikkerhetskopiene, må du installere og sette opp appene på nytt.",
+      "manualBackupInclude": "Endre hva automatiske sikkerhetskopier inneholder, i innstillingene for sikkerhetskopier i Home Assistant. Hvis du har utelatt dette med vilje, kan du ignorere dette funnet."
     },
     "rules": {
       "levelArea": "Område",

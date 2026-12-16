@@ -4824,7 +4824,18 @@
       "scopeExcludedWith": "{name} とともに除外",
       "problemPhoenixGuardrailUnmatched": "Home Assistant にもう存在しないものへのガードレール",
       "whyPhoenixGuardrailUnmatched": "このガードレールは現在何も保護していません。項目を追加し直して新しい ID になった場合、エージェントはこのガードレールなしでその項目にアクセスできます。",
-      "manualPhoenixGuardrailCheck": "項目の ID が新しくなっている場合は、ガードレールで設定し直してください。その後、このガードレールを削除してください。"
+      "manualPhoenixGuardrailCheck": "項目の ID が新しくなっている場合は、ガードレールで設定し直してください。その後、このガードレールを削除してください。",
+      "problemTemplateZeroTotal": "取得できないメーターの値を 0 として数えます",
+      "whyTemplateZeroTotal": "ソースが利用できない間、このセンサーの合計は 0 に下がります。Home Assistant はこれをメーターのリセットとみなし、ソースが戻ると合計全体をもう一度加算します。可用性テンプレートでこれを防げます。",
+      "templateHowZero": "ソースが利用できない間は 0 として数えます",
+      "problemReferencesMissingEntries": "なくなった統合エントリを使用しています",
+      "whyReferencesMissingEntries": "統合を削除して追加し直すと、新しいエントリ ID になります。古い ID を使い続けるアクションはエラーで止まります。",
+      "refNoEntry": "該当する統合エントリはありません",
+      "problemBackupNoDatabase": "自動バックアップに履歴が含まれていません",
+      "whyBackupNoDatabase": "このバックアップを復元すると、履歴とエネルギー統計が失われます。",
+      "problemBackupNoApps": "自動バックアップにアプリが含まれていません",
+      "whyBackupNoApps": "このバックアップを復元すると、アプリをインストールして設定し直す必要があります。",
+      "manualBackupInclude": "Home Assistant のバックアップ設定で、自動バックアップに含める内容を変更してください。意図的に除外した場合は、この検出結果を無視してください。"
     },
     "rules": {
       "levelArea": "エリア",

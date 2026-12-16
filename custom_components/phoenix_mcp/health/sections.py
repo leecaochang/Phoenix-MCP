@@ -26,6 +26,7 @@ from homeassistant.helpers.entity import entity_sources
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.hassio import is_hassio
 from homeassistant.loader import IntegrationNotFound, async_get_integration, async_get_loaded_integration
 from homeassistant.setup import async_get_domain_setup_times, async_get_setup_timings
 from homeassistant.util import dt as dt_util
@@ -1627,7 +1628,7 @@ def _excerpt(text: str, chars: int) -> str:
     return cut.rsplit(" ", 1)[0] if " " in cut else cut
 
 
-# Home Assistant's own setup and loader lines name the integration they are about in the message.
+# Home Assistant's own setup, loader and blocking call lines name the integration they are about in the message.
 _SETUP_SUBJECT = re.compile(
     r"Setup failed for (?:custom integration )?'(?P<a>[a-z0-9_]+)"
     r"|Unable to set up dependencies of '(?P<b>[a-z0-9_]+)'"
@@ -1636,9 +1637,11 @@ _SETUP_SUBJECT = re.compile(
     r"|Error setting up entry .* for (?P<e>[a-z0-9_]+)$"
     r"|custom_components/(?P<f>[a-z0-9_]+)/manifest\.json"
     r"|Detected that (?:custom )?integration '(?P<g>[a-z0-9_]+)'"
-    r"|Integration '(?P<h>[a-z0-9_]+)' not found")
+    r"|Integration '(?P<h>[a-z0-9_]+)' not found"
+    r"|inside the event loop by (?:custom )?integration '(?P<i>[a-z0-9_]+)'"
+    r"|Detected blocking call to .*?custom_components/(?P<j>[a-z0-9_]+)/")
 _SETUP_LOGGERS = ("homeassistant.setup", "homeassistant.loader", "homeassistant.config_entries",
-                  "homeassistant.helpers.frame", "homeassistant.helpers.translation")
+                  "homeassistant.helpers.frame", "homeassistant.helpers.translation", "homeassistant.util.loop")
 
 
 def _integration_of(logger: str, message: str = "") -> str:
@@ -2061,6 +2064,9 @@ async def system(ctx: ScanContext) -> list[Finding]:
             findings.append(Finding(
                 "system", "backup_on_server", "low", "system", "backup_storage", "Backup storage",
                 evidence={"backup_locations": sorted(stored)}, manual="backup_store_elsewhere"))
+        if schedule == "scheduled":
+            findings += [Finding("system", problem, "low", "system", "backup", "Backups",
+                                 manual="backup_include") for problem in _left_out_of_backups(hass)]
     findings += await host_checks.host_findings(ctx)
     return findings
 
@@ -2104,6 +2110,38 @@ def _automatic_backup_record(
         schedule = "off" if recurrence == "never" else None
     return (completed if isinstance(completed, datetime) else None,
             attempted if isinstance(attempted, datetime) else None, destinations, schedule)
+
+
+def _left_out_of_backups(hass: HomeAssistant) -> list[str]:
+    """What automatic backups leave out that a restore would miss: the history database, and every app.
+
+    A database on a server of its own is never in a Home Assistant backup, so it is not missed. Some apps
+    chosen and others not is a choice someone made.
+    """
+    if "backup" not in hass.config.components:
+        return []
+    # Local: optional component, loaded (checked above).
+    from homeassistant.components.backup.const import DATA_MANAGER
+
+    data = getattr(getattr(hass.data.get(DATA_MANAGER), "config", None), "data", None)
+    contents = getattr(data, "create_backup", None)
+    left_out = []
+    if getattr(contents, "include_database", None) is False and _database_is_a_file(hass):
+        left_out.append("backup_no_database")
+    if is_hassio(hass) and getattr(contents, "include_all_addons", None) is False \
+            and not getattr(contents, "include_addons", None):
+        left_out.append("backup_no_apps")
+    return left_out
+
+
+def _database_is_a_file(hass: HomeAssistant) -> bool:
+    """Whether the Recorder writes to SQLite, the file a backup can hold."""
+    if "recorder" not in hass.config.components:
+        return False
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder import get_instance
+
+    return str(getattr(get_instance(hass), "dialect_name", None)) == "sqlite"
 
 
 def _holds_home_assistant(backup: Any) -> bool:

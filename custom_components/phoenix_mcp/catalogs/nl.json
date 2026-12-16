@@ -4911,7 +4911,18 @@
       "scopeExcludedWith": "Uitgesloten met {name}",
       "problemPhoenixGuardrailUnmatched": "Vangrail voor iets dat Home Assistant niet meer heeft",
       "whyPhoenixGuardrailUnmatched": "Deze vangrail beschermt nu niets. Als je het item opnieuw hebt toegevoegd en het een nieuwe ID heeft gekregen, kunnen agents het bereiken zonder deze vangrail.",
-      "manualPhoenixGuardrailCheck": "Als het item een nieuwe ID heeft, stel de vangrail dan opnieuw in bij Vangrails. Verwijder daarna deze."
+      "manualPhoenixGuardrailCheck": "Als het item een nieuwe ID heeft, stel de vangrail dan opnieuw in bij Vangrails. Verwijder daarna deze.",
+      "problemTemplateZeroTotal": "Telt een ontbrekende meterstand als 0",
+      "whyTemplateZeroTotal": "Zolang de bron niet beschikbaar is, zakt het totaal van deze sensor naar 0. Home Assistant ziet dat als een meter die is gereset en telt het hele totaal opnieuw op als de bron terugkomt. Een beschikbaarheidstemplate voorkomt dit.",
+      "templateHowZero": "Telt als 0 zolang de bron niet beschikbaar is",
+      "problemReferencesMissingEntries": "Gebruikt een integratie-item dat niet meer bestaat",
+      "whyReferencesMissingEntries": "Als je een integratie verwijdert en opnieuw toevoegt, krijgt die een nieuwe item-ID. Een actie die nog de oude ID gebruikt, stopt met een fout.",
+      "refNoEntry": "Integratie-item bestaat niet",
+      "problemBackupNoDatabase": "Automatische back-ups laten je geschiedenis weg",
+      "whyBackupNoDatabase": "Als je een van deze back-ups terugzet, ben je je geschiedenis en energiestatistieken kwijt.",
+      "problemBackupNoApps": "Automatische back-ups laten je apps weg",
+      "whyBackupNoApps": "Als je een van deze back-ups terugzet, moet je je apps opnieuw installeren en instellen.",
+      "manualBackupInclude": "Wijzig wat automatische back-ups bevatten bij de back-upinstellingen van Home Assistant. Als je dit bewust hebt weggelaten, negeer dan deze bevinding."
     },
     "rules": {
       "levelArea": "Ruimte",

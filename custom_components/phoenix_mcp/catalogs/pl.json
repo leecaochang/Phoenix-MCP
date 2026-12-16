@@ -5025,7 +5025,18 @@
       "scopeExcludedWith": "Wykluczone razem z {name}",
       "problemPhoenixGuardrailUnmatched": "Bariera ochronna dla czegoś, czego Home Assistant już nie ma",
       "whyPhoenixGuardrailUnmatched": "Ta bariera ochronna niczego teraz nie chroni. Jeśli element został dodany ponownie i otrzymał nowy identyfikator, agenci mają do niego dostęp bez tej bariery ochronnej.",
-      "manualPhoenixGuardrailCheck": "Jeśli element ma nowy identyfikator, ustaw jego barierę ochronną ponownie w Barierach ochronnych. Następnie usuń tę."
+      "manualPhoenixGuardrailCheck": "Jeśli element ma nowy identyfikator, ustaw jego barierę ochronną ponownie w Barierach ochronnych. Następnie usuń tę.",
+      "problemTemplateZeroTotal": "Liczy brakujący odczyt licznika jako 0",
+      "whyTemplateZeroTotal": "Gdy źródło jest niedostępne, suma tego czujnika spada do 0. Home Assistant uznaje to za wyzerowanie licznika i po powrocie źródła dodaje całą sumę jeszcze raz. Zapobiega temu szablon dostępności.",
+      "templateHowZero": "Liczone jako 0, gdy źródło jest niedostępne",
+      "problemReferencesMissingEntries": "Używa wpisu integracji, którego już nie ma",
+      "whyReferencesMissingEntries": "Po usunięciu integracji i dodaniu jej ponownie otrzymuje ona nowy identyfikator wpisu. Akcja, która nadal używa starego identyfikatora, zatrzymuje się z błędem.",
+      "refNoEntry": "Nie ma takiego wpisu integracji",
+      "problemBackupNoDatabase": "Automatyczne kopie zapasowe pomijają historię",
+      "whyBackupNoDatabase": "Po przywróceniu takiej kopii utracisz historię i statystyki energii.",
+      "problemBackupNoApps": "Automatyczne kopie zapasowe pomijają aplikacje",
+      "whyBackupNoApps": "Po przywróceniu takiej kopii trzeba ponownie zainstalować i skonfigurować aplikacje.",
+      "manualBackupInclude": "Zmień zawartość automatycznych kopii w ustawieniach kopii zapasowych Home Assistant. Jeśli pominięto to celowo, zignoruj to znalezisko."
     },
     "rules": {
       "levelArea": "Obszar",

@@ -4830,7 +4830,18 @@
       "scopeExcludedWith": "Udelukket med {name}",
       "problemPhoenixGuardrailUnmatched": "Rækværk for noget, som Home Assistant ikke længere har",
       "whyPhoenixGuardrailUnmatched": "Dette rækværk beskytter ikke noget nu. Hvis du har tilføjet elementet igen, og det har fået et nyt id, kan agenter nå det uden dette rækværk.",
-      "manualPhoenixGuardrailCheck": "Hvis elementet har et nyt id, så angiv dets rækværk igen under Rækværker. Fjern derefter dette."
+      "manualPhoenixGuardrailCheck": "Hvis elementet har et nyt id, så angiv dets rækværk igen under Rækværker. Fjern derefter dette.",
+      "problemTemplateZeroTotal": "Tæller en manglende måleraflæsning som 0",
+      "whyTemplateZeroTotal": "Mens kilden er utilgængelig, falder denne sensors total til 0. Home Assistant opfatter det som en nulstillet måler og lægger hele totalen til igen, når kilden vender tilbage. En tilgængelighedsskabelon forhindrer det.",
+      "templateHowZero": "Tæller som 0, mens kilden er utilgængelig",
+      "problemReferencesMissingEntries": "Bruger en integrationspost, der ikke længere findes",
+      "whyReferencesMissingEntries": "Når du fjerner en integration og tilføjer den igen, får den et nyt post-id. En handling, der stadig bruger det gamle id, stopper med en fejl.",
+      "refNoEntry": "Integrationsposten findes ikke",
+      "problemBackupNoDatabase": "Automatiske sikkerhedskopier udelader din historik",
+      "whyBackupNoDatabase": "Hvis du gendanner en af disse sikkerhedskopier, mister du din historik og dine energistatistikker.",
+      "problemBackupNoApps": "Automatiske sikkerhedskopier udelader dine apps",
+      "whyBackupNoApps": "Hvis du gendanner en af disse sikkerhedskopier, skal du installere og konfigurere dine apps igen.",
+      "manualBackupInclude": "Skift, hvad automatiske sikkerhedskopier omfatter, i Home Assistants indstillinger for sikkerhedskopiering. Hvis du har udeladt dette med vilje, så ignorer dette fund."
     },
     "rules": {
       "levelArea": "Område",

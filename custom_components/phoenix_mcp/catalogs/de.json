@@ -4824,7 +4824,18 @@
       "scopeExcludedWith": "Mit {name} ausgeschlossen",
       "problemPhoenixGuardrailUnmatched": "Leitplanke für etwas, das es in Home Assistant nicht mehr gibt",
       "whyPhoenixGuardrailUnmatched": "Diese Leitplanke schützt jetzt nichts mehr. Wenn du das Element erneut hinzugefügt hast und es eine neue ID bekommen hat, können Agenten es ohne diese Leitplanke erreichen.",
-      "manualPhoenixGuardrailCheck": "Wenn das Element eine neue ID hat, lege seine Leitplanke unter Leitplanken erneut fest. Entferne dann diese."
+      "manualPhoenixGuardrailCheck": "Wenn das Element eine neue ID hat, lege seine Leitplanke unter Leitplanken erneut fest. Entferne dann diese.",
+      "problemTemplateZeroTotal": "Zählt einen fehlenden Zählerstand als 0",
+      "whyTemplateZeroTotal": "Solange die Quelle nicht verfügbar ist, fällt der Gesamtwert dieses Sensors auf 0. Home Assistant hält das für einen zurückgesetzten Zähler und addiert den ganzen Gesamtwert erneut, wenn die Quelle zurückkommt. Ein Verfügbarkeits-Template verhindert das.",
+      "templateHowZero": "Zählt als 0, solange die Quelle nicht verfügbar ist",
+      "problemReferencesMissingEntries": "Verwendet einen Integrationseintrag, den es nicht mehr gibt",
+      "whyReferencesMissingEntries": "Wenn du eine Integration entfernst und wieder hinzufügst, bekommt sie eine neue Eintrags-ID. Eine Aktion, die noch die alte ID verwendet, bricht mit einem Fehler ab.",
+      "refNoEntry": "Kein solcher Integrationseintrag",
+      "problemBackupNoDatabase": "Automatische Backups lassen deinen Verlauf aus",
+      "whyBackupNoDatabase": "Wenn du eines dieser Backups wiederherstellst, verlierst du deinen Verlauf und deine Energiestatistiken.",
+      "problemBackupNoApps": "Automatische Backups lassen deine Apps aus",
+      "whyBackupNoApps": "Wenn du eines dieser Backups wiederherstellst, musst du deine Apps erneut installieren und einrichten.",
+      "manualBackupInclude": "Ändere in den Backup-Einstellungen von Home Assistant, was automatische Backups enthalten. Wenn du das absichtlich ausgelassen hast, ignoriere diesen Befund."
     },
     "rules": {
       "levelArea": "Bereich",

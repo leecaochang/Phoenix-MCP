@@ -1,7 +1,7 @@
 """Template mistakes Home Assistant accepts and never reports: the ``templates`` section.
 
 Each template in an automation, a script or a Template helper is parsed, never rendered, so no
-state is read and nothing runs. Three kinds of mistake are found:
+state is read and nothing runs. These mistakes are found:
 
 - A state compared with, or used as, a number. A state is always text, so ``states('x') == 20``
   is never true and ``states('x') > 20`` or ``states('x') + 1`` stops the run with an error.
@@ -14,6 +14,9 @@ state is read and nothing runs. Three kinds of mistake are found:
   (``states('x') != off`` for ``'off'``), which renders empty so the comparison never changes. A name
   guarded by ``is defined`` or a ``default`` is never reported. Core's own environment says which
   functions exist.
+- A ``total_increasing`` template sensor that counts a missing source as 0 (``| float(0)``) with no
+  availability template. Core reads a fall of more than a tenth as a meter that was reset, so when the
+  source returns, its whole total is added to the statistics again.
 
 Template helpers and YAML ``template:`` entries are read too.
 
@@ -43,6 +46,7 @@ NEVER_TRUE = "template_never_true"
 LIMITED_CALL = "template_limited_call"
 UNKNOWN_FUNCTION = "template_unknown_function"
 UNKNOWN_NAME = "template_unknown_variable"
+ZERO_TOTAL = "template_zero_total"
 # A longer template is not parsed: parsing is linear, but a scan reads every holder in the home.
 TEMPLATE_MAX_CHARS = 4000
 # Spots listed per finding; the count says how many there are.
@@ -311,6 +315,60 @@ def _limited_templates(config: Any) -> Iterator[tuple[str, str]]:
                 yield from _strings(trigger.get(key), f"config.{field}[{index}].{key}")
 
 
+# What a template asks or names when it handles a source that is not there itself.
+_SOURCE_GUARDS = frozenset({"has_value", "is_number", "this"})
+_MISSING_STATES = frozenset({"unavailable", "unknown"})
+_NUMBER_FILTERS = frozenset({"float", "int"})
+
+
+def _zero(args: list[nodes.Expr], kwargs: list[Any], position: int) -> bool:
+    """Whether a conversion's default, at ``position`` or by name, is the number 0."""
+    default = args[position] if len(args) > position else next((item.value for item in kwargs if item.key == "default"), None)
+    return isinstance(default, nodes.Const) and _number(default) and default.value == 0
+
+
+def zero_fallbacks(tree: nodes.Template) -> list[str | None]:
+    """The entity (None when it is not named in place) of each state a template counts as 0 when it is
+    not a number. Nothing when the template checks its sources itself."""
+    names = {name.name for name in tree.find_all(nodes.Name)} | {item.name for item in tree.find_all(nodes.Filter)}
+    names |= {test.name for test in tree.find_all(nodes.Test)}
+    constants = {node.value for node in tree.find_all(nodes.Const) if isinstance(node.value, str)}
+    if names & _SOURCE_GUARDS or constants & _MISSING_STATES \
+            or not (names | constants) & {"states", "state_attr"}:
+        return []
+    found: list[str | None] = []
+    for node in tree.find_all(nodes.Filter):
+        if node.name in _NUMBER_FILTERS and node.node is not None and _zero(node.args, node.kwargs, 0):
+            found.append(_state_of(node.node))
+        elif node.name == "map" and node.args and isinstance(first := node.args[0], nodes.Const) \
+                and first.value in _NUMBER_FILTERS and _zero(node.args, node.kwargs, 1):
+            found.append(None)
+    for call in tree.find_all(nodes.Call):
+        if isinstance(call.node, nodes.Name) and call.node.name in _NUMBER_FILTERS and call.args \
+                and _zero(call.args, call.kwargs, 1):
+            found.append(_state_of(call.args[0]))
+    return found
+
+
+def _running_totals(config: Any, kind: str) -> Iterator[tuple[str, str]]:
+    """(path, state template) of each ``total_increasing`` sensor with no availability template that a
+    Template helper or a YAML ``template:`` entry makes."""
+    if not isinstance(config, dict):
+        return
+    if kind == "helper":
+        extra = config.get("additional_options")
+        listed = [("config", {**config, **(extra if isinstance(extra, dict) else {})})] \
+            if config.get("template_type") == "sensor" else []
+    else:
+        sensors = config.get("sensor")
+        listed = [(f"config.sensor[{index}]", item) for index, item in enumerate(sensors) if isinstance(item, dict)] \
+            if isinstance(sensors, list) else [("config.sensor", sensors)] if isinstance(sensors, dict) else []
+    for path, item in listed:
+        if item.get("state_class") == "total_increasing" and not item.get("availability") \
+                and isinstance(text := item.get("state"), str):
+            yield f"{path}.state", text
+
+
 def holder_spots(config: Any, kind: str, unsupported: frozenset[str],
                  readable: Callable[[str], bool], known: frozenset[str] = frozenset()) -> dict[str, list[dict[str, Any]]]:
     """The mistakes in one holder's config, by problem: each a spot with its path and, for the panel,
@@ -339,6 +397,14 @@ def holder_spots(config: Any, kind: str, unsupported: frozenset[str],
         for path, text in _condition_templates(config, "config"):
             if never_true(text):
                 spots.setdefault(NEVER_TRUE, []).append({"path": path, "template": text})
+    if kind in ("helper", "template"):
+        for path, text in _running_totals(config, kind):
+            tree = _parse(text)
+            for source in dict.fromkeys(zero_fallbacks(tree) if tree is not None else []):
+                spot = {"path": path, "how": "zero", "template": text}
+                if source is not None and _ENTITY_ID.fullmatch(source) and readable(source):
+                    spot["entity"] = source
+                spots.setdefault(ZERO_TOTAL, []).append(spot)
     if kind == "automation":
         for path, text in _limited_templates(config):
             if (tree := _parse(text)) is not None and (names := limited_calls(tree, unsupported)):
@@ -356,7 +422,7 @@ def _read_holders(hass: HomeAssistant) -> tuple[list[Any], dict[str, Any], list[
 
 
 _SEVERITY = {STATE_NUMBER: "medium", NEVER_TRUE: "medium", LIMITED_CALL: "medium", UNKNOWN_FUNCTION: "medium",
-             UNKNOWN_NAME: "medium"}
+             UNKNOWN_NAME: "medium", ZERO_TOTAL: "medium"}
 
 
 async def templates(ctx: ScanContext) -> list[Finding]:

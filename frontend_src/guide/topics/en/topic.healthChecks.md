@@ -53,6 +53,7 @@ In automations and scripts, Phoenix also reports:
 
 - Devices, areas, floors, and labels that no longer exist.
 - Actions Home Assistant doesn't have, unless their integration failed to start.
+- Actions that name an integration entry that no longer exists, such as the action that reloads an integration.
 - Entities an action doesn't apply to or doesn't support.
 - Trigger IDs that no trigger in the automation has.
 - Device IDs that Home Assistant split into one device per integration. These still work for now, so the finding ranks {{label:health.severityLow}}.
@@ -64,6 +65,8 @@ In automations and scripts, Phoenix also reports:
 Template helpers and template entities in YAML get the same checks for entities, devices, areas, floors, labels, and actions.
 
 Phoenix checks an entity ID written as a template only when the template always gives the same ID, such as `{{ 'light.' ~ 'porch' }}`. It doesn't check a template that depends on a state or a variable.
+
+Phoenix reports a template sensor with the state class `total_increasing` if it counts a missing source as 0, such as with `float(0)`. When the source comes back, Home Assistant adds the whole total to your energy statistics again. Give the sensor an availability template, such as `{{ has_value('sensor.meter') }}`.
 
 In templates, Phoenix also reports functions that don't exist, such as `state()` instead of `states()`. In automations that aren't made from a blueprint, Phoenix also reports names that nothing sets, such as `off` without quotes. Phoenix doesn't report a name that you check with `is defined` or give a `default`.
 
@@ -267,6 +270,8 @@ If backups are old or missing, the finding says what to do. It also says whether
 If automatic backups have somewhere to go, select **{{label:health.backUpNow}}** and approve the request. Phoenix makes the backup with your Home Assistant backup settings. If the newest backup's location can't be reached, such as a network drive that's offline, the finding says so.
 
 If every backup stays on the Home Assistant server, a separate {{label:health.severityLow}} finding suggests storing them elsewhere. Phoenix can't see backups made outside Home Assistant, such as NAS or virtual machine snapshots.
+
+If scheduled automatic backups leave out your history or all of your apps, you get a {{label:health.severityLow}} finding for each. Phoenix doesn't report history kept in a database outside Home Assistant, such as MariaDB, because Home Assistant can't back it up.
 
 ## {{label:health.sectionSystem}} {#host}
 

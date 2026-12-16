@@ -4830,7 +4830,18 @@
       "scopeExcludedWith": "Exkluderad med {name}",
       "problemPhoenixGuardrailUnmatched": "Skyddsräcke för något som Home Assistant inte längre har",
       "whyPhoenixGuardrailUnmatched": "Det här skyddsräcket skyddar ingenting nu. Om du har lagt till objektet igen och det fått ett nytt ID kan agenter nå det utan det här skyddsräcket.",
-      "manualPhoenixGuardrailCheck": "Om objektet har ett nytt ID, ange dess skyddsräcke igen under Skyddsräcken. Ta sedan bort det här."
+      "manualPhoenixGuardrailCheck": "Om objektet har ett nytt ID, ange dess skyddsräcke igen under Skyddsräcken. Ta sedan bort det här.",
+      "problemTemplateZeroTotal": "Räknar en saknad mätaravläsning som 0",
+      "whyTemplateZeroTotal": "När källan är otillgänglig sjunker den här sensorns total till 0. Home Assistant tolkar det som en nollställd mätare och lägger till hela totalen igen när källan kommer tillbaka. En tillgänglighetsmall förhindrar det.",
+      "templateHowZero": "Räknas som 0 när källan är otillgänglig",
+      "problemReferencesMissingEntries": "Använder en integrationspost som inte längre finns",
+      "whyReferencesMissingEntries": "När du tar bort en integration och lägger till den igen får den ett nytt post-ID. En åtgärd som fortfarande använder det gamla ID:t stoppas med ett fel.",
+      "refNoEntry": "Integrationsposten finns inte",
+      "problemBackupNoDatabase": "Automatiska säkerhetskopior utelämnar din historik",
+      "whyBackupNoDatabase": "Om du återställer en av dessa säkerhetskopior förlorar du din historik och energistatistik.",
+      "problemBackupNoApps": "Automatiska säkerhetskopior utelämnar dina appar",
+      "whyBackupNoApps": "Om du återställer en av dessa säkerhetskopior måste du installera och konfigurera dina appar igen.",
+      "manualBackupInclude": "Ändra vad automatiska säkerhetskopior innehåller i inställningarna för säkerhetskopior i Home Assistant. Om du har utelämnat detta med avsikt kan du ignorera det här fyndet."
     },
     "rules": {
       "levelArea": "Område",

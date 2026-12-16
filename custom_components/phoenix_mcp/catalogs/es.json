@@ -4824,7 +4824,18 @@
       "scopeExcludedWith": "Excluido con {name}",
       "problemPhoenixGuardrailUnmatched": "Barrera de protección para algo que Home Assistant ya no tiene",
       "whyPhoenixGuardrailUnmatched": "Esta barrera de protección ya no protege nada. Si volviste a añadir el elemento y recibió un ID nuevo, los agentes pueden acceder a él sin esta barrera de protección.",
-      "manualPhoenixGuardrailCheck": "Si el elemento tiene un ID nuevo, vuelve a establecer su barrera de protección en Barreras de protección. Después, elimina esta."
+      "manualPhoenixGuardrailCheck": "Si el elemento tiene un ID nuevo, vuelve a establecer su barrera de protección en Barreras de protección. Después, elimina esta.",
+      "problemTemplateZeroTotal": "Cuenta como 0 una lectura de contador que falta",
+      "whyTemplateZeroTotal": "Mientras la fuente no está disponible, el total de este sensor baja a 0. Home Assistant lo interpreta como un reinicio del contador y vuelve a sumar todo el total cuando la fuente regresa. Una plantilla de disponibilidad lo evita.",
+      "templateHowZero": "Cuenta como 0 mientras la fuente no está disponible",
+      "problemReferencesMissingEntries": "Usa una entrada de integración que ya no existe",
+      "whyReferencesMissingEntries": "Cuando eliminas una integración y la vuelves a añadir, recibe un nuevo ID de entrada. Una acción que sigue usando el ID anterior se detiene con un error.",
+      "refNoEntry": "No existe esa entrada de integración",
+      "problemBackupNoDatabase": "Las copias de seguridad automáticas omiten tu historial",
+      "whyBackupNoDatabase": "Si restauras una de estas copias, pierdes tu historial y tus estadísticas de energía.",
+      "problemBackupNoApps": "Las copias de seguridad automáticas omiten tus aplicaciones",
+      "whyBackupNoApps": "Si restauras una de estas copias, tienes que volver a instalar y configurar tus aplicaciones.",
+      "manualBackupInclude": "Cambia lo que incluyen las copias de seguridad automáticas en los ajustes de copias de seguridad de Home Assistant. Si lo omitiste a propósito, ignora este hallazgo."
     },
     "rules": {
       "levelArea": "Área",

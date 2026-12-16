@@ -282,3 +282,25 @@ async def test_template_helpers_and_yaml_template_entries_are_read_like_automati
     [visible] = [f for f in await reference_checks.config_findings(ctx) if f.problem == "references_broken"]
     assert visible.evidence["missing_entities"] == ["sensor.old_door"]
     assert found[("helper", "references_missing_ids")].manual == "open_in_ha"
+
+
+async def test_an_action_that_names_a_config_entry_that_is_gone(home: HomeAssistant):
+    """Home Assistant's own description of an action says which of its fields hold a config entry."""
+    hass = home
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "homeassistant", {})
+    kept = MockConfigEntry(domain="garden")
+    kept.add_to_hass(hass)
+    reload = "homeassistant.reload_config_entry"
+    _write(hass, "automations.yaml", [{
+        "id": "a1", "alias": "Nightly reload", "triggers": [],
+        "actions": [{"action": reload, "data": {"entry_id": kept.entry_id}},
+                    {"if": [], "then": [{"action": reload, "data": {"entry_id": "01GONE"}}]},
+                    {"action": reload, "enabled": False, "data": {"entry_id": "01OFF"}},
+                    {"action": reload, "data": {"entry_id": "{{ entry }}"}},
+                    {"action": "homeassistant.update_entity", "data": {"entity_id": "sensor.x", "entry_id": "01OTHER"}}]}])
+    hass.states.async_set("automation.nightly_reload", "on", {"id": "a1"})
+    [finding] = [f for f in await reference_checks.config_findings(_ctx(hass)) if f.problem == "references_missing_entries"]
+    assert (finding.severity, finding.object_id) == ("high", "a1")
+    assert finding.evidence["refs"] == [{"path": "config.actions[1].then[0].data.entry_id", "kind": "entry", "id": "01GONE"}]

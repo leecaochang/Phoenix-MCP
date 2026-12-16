@@ -4824,7 +4824,18 @@
       "scopeExcludedWith": "Exclu avec {name}",
       "problemPhoenixGuardrailUnmatched": "Garde-fou pour un élément que Home Assistant n'a plus",
       "whyPhoenixGuardrailUnmatched": "Ce garde-fou ne protège plus rien. Si vous avez ajouté l'élément à nouveau et qu'il a reçu un nouvel ID, les agents peuvent y accéder sans ce garde-fou.",
-      "manualPhoenixGuardrailCheck": "Si l'élément a un nouvel ID, définissez à nouveau son garde-fou dans Garde-fous. Supprimez ensuite celui-ci."
+      "manualPhoenixGuardrailCheck": "Si l'élément a un nouvel ID, définissez à nouveau son garde-fou dans Garde-fous. Supprimez ensuite celui-ci.",
+      "problemTemplateZeroTotal": "Compte un relevé de compteur manquant comme 0",
+      "whyTemplateZeroTotal": "Quand la source est indisponible, le total de ce capteur tombe à 0. Home Assistant y voit une remise à zéro du compteur et ajoute à nouveau tout le total au retour de la source. Un modèle de disponibilité l'évite.",
+      "templateHowZero": "Compte comme 0 quand la source est indisponible",
+      "problemReferencesMissingEntries": "Utilise une entrée d'intégration qui n'existe plus",
+      "whyReferencesMissingEntries": "Quand vous supprimez une intégration puis l'ajoutez à nouveau, elle reçoit un nouvel ID d'entrée. Une action qui utilise encore l'ancien ID s'arrête avec une erreur.",
+      "refNoEntry": "Entrée d'intégration introuvable",
+      "problemBackupNoDatabase": "Les sauvegardes automatiques omettent votre historique",
+      "whyBackupNoDatabase": "Si vous restaurez l'une de ces sauvegardes, vous perdez votre historique et vos statistiques d'énergie.",
+      "problemBackupNoApps": "Les sauvegardes automatiques omettent vos applications",
+      "whyBackupNoApps": "Si vous restaurez l'une de ces sauvegardes, vous devez réinstaller et reconfigurer vos applications.",
+      "manualBackupInclude": "Modifiez le contenu des sauvegardes automatiques dans les paramètres de sauvegarde de Home Assistant. Si vous l'avez omis volontairement, ignorez ce constat."
     },
     "rules": {
       "levelArea": "Pièce",

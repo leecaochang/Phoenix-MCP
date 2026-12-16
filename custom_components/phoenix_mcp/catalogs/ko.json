@@ -4830,7 +4830,18 @@
       "scopeExcludedWith": "{name}과(와) 함께 제외됨",
       "problemPhoenixGuardrailUnmatched": "Home Assistant에 더 이상 없는 항목의 가드레일",
       "whyPhoenixGuardrailUnmatched": "이 가드레일은 이제 아무것도 보호하지 않습니다. 항목을 다시 추가해 새 ID가 지정되었다면 에이전트가 이 가드레일 없이 해당 항목에 접근할 수 있습니다.",
-      "manualPhoenixGuardrailCheck": "항목의 ID가 바뀌었다면 가드레일에서 다시 설정하세요. 그런 다음 이 가드레일을 제거하세요."
+      "manualPhoenixGuardrailCheck": "항목의 ID가 바뀌었다면 가드레일에서 다시 설정하세요. 그런 다음 이 가드레일을 제거하세요.",
+      "problemTemplateZeroTotal": "누락된 계량기 값을 0으로 계산합니다",
+      "whyTemplateZeroTotal": "소스를 사용할 수 없는 동안 이 센서의 합계가 0으로 떨어집니다. Home Assistant는 이를 계량기 초기화로 보고 소스가 돌아오면 합계 전체를 다시 더합니다. 사용 가능 여부 템플릿을 설정하면 이를 막을 수 있습니다.",
+      "templateHowZero": "소스를 사용할 수 없는 동안 0으로 계산됨",
+      "problemReferencesMissingEntries": "더 이상 없는 통합 구성 요소 항목을 사용합니다",
+      "whyReferencesMissingEntries": "통합 구성 요소를 제거했다가 다시 추가하면 새 항목 ID가 지정됩니다. 이전 ID를 계속 사용하는 동작은 오류로 멈춥니다.",
+      "refNoEntry": "해당 통합 구성 요소 항목이 없음",
+      "problemBackupNoDatabase": "자동 백업에 기록이 포함되지 않습니다",
+      "whyBackupNoDatabase": "이 백업을 복원하면 기록과 에너지 통계를 잃게 됩니다.",
+      "problemBackupNoApps": "자동 백업에 앱이 포함되지 않습니다",
+      "whyBackupNoApps": "이 백업을 복원하면 앱을 다시 설치하고 설정해야 합니다.",
+      "manualBackupInclude": "Home Assistant의 백업 설정에서 자동 백업에 포함할 내용을 변경하세요. 일부러 제외했다면 이 결과를 무시하세요."
     },
     "rules": {
       "levelArea": "영역",

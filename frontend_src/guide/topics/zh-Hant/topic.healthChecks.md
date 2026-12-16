@@ -53,6 +53,7 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 
 - 已不存在的裝置、分區、樓層和分類。
 - Home Assistant 中沒有的動作，除非其整合未能啟動。
+- 動作中指定的、已不存在的整合條目，例如重新載入整合的動作。
 - 動作不適用或不支援的實體。
 - 自動化中沒有任何觸發使用的觸發 ID。
 - Home Assistant 已依整合拆分為多個裝置的裝置 ID。這些 ID 目前仍可使用，因此該發現列為{{label:health.severityLow}}。
@@ -64,6 +65,8 @@ Phoenix 無法確定自訂卡片中的參照是否失效，因為自訂卡片的
 模板輔助項目和 YAML 中的模板實體也會接受同樣的實體、裝置、分區、樓層、分類和動作檢查。
 
 實體 ID 以模板寫成時，只有當模板總是得出同一個 ID（例如 `{{ 'light.' ~ 'porch' }}`）時，Phoenix 才會檢查它。Phoenix 不檢查依賴狀態或變數的模板。
+
+如果狀態類別為 `total_increasing` 的模板感測器把缺少的來源算作 0（例如使用 `float(0)`），Phoenix 會回報它。來源恢復後，Home Assistant 會把全部總量再次加到您的能源統計中。請為該感測器設定可用性模板，例如 `{{ has_value('sensor.meter') }}`。
 
 在模板中，Phoenix 還會回報不存在的函式，例如把 `states()` 寫成 `state()`。在不是由藍圖建立的自動化中，Phoenix 還會回報沒有任何地方設定值的名稱，例如沒有加引號的 `off`。Phoenix 不會回報你用 `is defined` 檢查過或給了 `default` 的名稱。
 
@@ -267,6 +270,8 @@ Phoenix 會讀取 Home Assistant 的備份設定和備份清單，包括網路�
 如果自動備份有存放位置，請選擇 **{{label:health.backUpNow}}** 並核准請求。Phoenix 會依您的 Home Assistant 備份設定建立備份。
 
 如果所有備份都留在 Home Assistant 伺服器上，另一個「{{label:health.severityLow}}」級發現會建議將它們存放在其他位置。Phoenix 看不到在 Home Assistant 之外產生的備份，例如 NAS 或虛擬機器快照。
+
+如果自動備份依排程執行，但不包含您的歷史記錄或任何應用程式，每種情況都會有一項「{{label:health.severityLow}}」級發現。如果歷史記錄儲存在 Home Assistant 之外的資料庫中（例如 MariaDB），Phoenix 不會回報，因為 Home Assistant 無法備份它。
 
 ## {{label:health.sectionSystem}} {#host}
 

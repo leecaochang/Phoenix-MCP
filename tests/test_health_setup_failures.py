@@ -96,6 +96,13 @@ async def test_a_failed_yaml_setup_is_reported_until_it_loads(hass):
     ("homeassistant.config_entries", "Error setting up entry Kitchen for hue", "hue"),
     ("homeassistant.helpers.frame", "Detected that custom integration 'solarman' sets `DeviceInfo`", "solarman"),
     ("homeassistant.helpers.translation", "Failed to load integration for translation: Integration 'water_softener' not found.", "water_softener"),
+    ("homeassistant.util.loop", "Detected blocking call to open with args ('/x',) inside the event loop by custom integration "
+     "'garden_hub' at custom_components/garden_hub/hub.py, line 3: open(x) (offender: /x.py, line 1: y), please report", "garden_hub"),
+    ("homeassistant.util.loop", "Detected blocking call to sleep with args (1,) inside the event loop by integration 'zha' at x", "zha"),
+    ("homeassistant.util.loop", "Detected blocking call to open with args ('/x',) in /config/custom_components/uix/a.py, "
+     "line 3: open(x) inside the event loop; This is causing stability issues.", "uix"),
+    ("homeassistant.util.loop", "Detected blocking call to open with args ('/x',) in /usr/lib/python3.14/a.py, line 3: x "
+     "inside the event loop; This is causing stability issues.", "homeassistant"),
     ("homeassistant.setup", "Something else entirely", "homeassistant"),
     ("homeassistant.components.mqtt.client", "Disconnected", "mqtt"),
     ("custom_components.uix.frontend", "boom", "uix"),

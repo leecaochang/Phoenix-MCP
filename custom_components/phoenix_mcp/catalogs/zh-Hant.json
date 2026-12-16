@@ -4830,7 +4830,18 @@
       "scopeExcludedWith": "隨 {name} 一起排除",
       "problemPhoenixGuardrailUnmatched": "護欄所針對的內容在 Home Assistant 中已不存在",
       "whyPhoenixGuardrailUnmatched": "此護欄目前不保護任何內容。如果您重新加入了該項目且它取得新 ID，智慧體可以在沒有此護欄的情況下存取它。",
-      "manualPhoenixGuardrailCheck": "如果該項目有了新 ID，請在「護欄」中重新為它設定護欄，然後移除此護欄。"
+      "manualPhoenixGuardrailCheck": "如果該項目有了新 ID，請在「護欄」中重新為它設定護欄，然後移除此護欄。",
+      "problemTemplateZeroTotal": "把缺少的儀表讀數算作 0",
+      "whyTemplateZeroTotal": "來源無法使用時，此感測器的總量會降到 0。Home Assistant 會將其視為儀表重設，並在來源恢復後再次加上全部總量。可用性模板可以防止這種情況。",
+      "templateHowZero": "來源無法使用時算作 0",
+      "problemReferencesMissingEntries": "使用了已不存在的整合條目",
+      "whyReferencesMissingEntries": "移除整合後重新加入，它會取得新的條目 ID。仍在使用舊 ID 的操作會因錯誤而停止。",
+      "refNoEntry": "沒有此整合條目",
+      "problemBackupNoDatabase": "自動備份不包含您的歷史記錄",
+      "whyBackupNoDatabase": "如果還原這樣的備份，您會失去歷史記錄和能源統計資料。",
+      "problemBackupNoApps": "自動備份不包含您的應用程式",
+      "whyBackupNoApps": "如果還原這樣的備份，您需要重新安裝並設定應用程式。",
+      "manualBackupInclude": "請在 Home Assistant 的備份設定中變更自動備份包含的內容。如果是刻意排除的，請忽略此發現。"
     },
     "rules": {
       "levelArea": "分區",

@@ -478,6 +478,46 @@ async def test_an_old_backup_says_how_automatic_backups_are_set_up(hass, monkeyp
     assert finding.fix == expected
 
 
+@pytest.mark.parametrize(("changes", "supervised", "expected"), [
+    ({}, True, set()),
+    ({"include_database": False}, True, {"backup_no_database"}),
+    ({"include_all_addons": False}, True, {"backup_no_apps"}),
+    # Some apps were chosen, or there is no Supervisor to have any.
+    ({"include_all_addons": False, "include_addons": ["core_mosquitto"]}, True, set()),
+    ({"include_all_addons": False}, False, set()),
+    # Nothing is made on a schedule, which has a finding of its own.
+    ({"include_database": False, "schedule": "never"}, True, set()),
+])
+async def test_what_automatic_backups_leave_out(hass, monkeypatch, changes, supervised, expected):
+    """Read from the backup integration's own settings."""
+    from homeassistant.components.backup.const import DATA_MANAGER
+    from homeassistant.setup import async_setup_component
+    from custom_components.phoenix_mcp.health import sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    assert await async_setup_component(hass, "backup", {})
+    now = utcnow()
+    config = hass.data[DATA_MANAGER].config
+    recurrence = type(config.data.schedule.recurrence)
+    config.data.schedule.recurrence = recurrence(changes.get("schedule", "daily"))
+    config.data.create_backup.agent_ids = ["cloud.cloud"]
+    config.data.create_backup.include_all_addons = True
+    for key in changes.keys() - {"schedule"}:
+        setattr(config.data.create_backup, key, changes[key])
+    config.data.last_completed_automatic_backup = config.data.last_attempted_automatic_backup = now
+
+    async def newest(_hass):
+        return {"date": now.isoformat(), "name": "Automatic backup", "agents": ["cloud.cloud"]}, []
+
+    monkeypatch.setattr(sections, "_newest_backup", newest)
+    monkeypatch.setattr(sections, "_database_is_a_file", lambda _hass: True)
+    monkeypatch.setattr(sections, "is_hassio", lambda _hass: supervised)
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
+    found = [f for f in await sections.system(ctx) if f.problem.startswith("backup_")]
+    assert {f.problem for f in found} == expected and all(f.severity == "low" for f in found)
+
+
 async def test_backups_kept_only_on_the_home_assistant_server_are_their_own_finding(hass, monkeypatch):
     """Where automatic backups go decides; with none set up, where the newest backup is. A location off the
     server anywhere among them is enough."""

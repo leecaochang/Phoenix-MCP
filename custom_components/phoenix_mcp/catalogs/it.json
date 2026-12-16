@@ -4824,7 +4824,18 @@
       "scopeExcludedWith": "Escluso con {name}",
       "problemPhoenixGuardrailUnmatched": "Guardrail per qualcosa che Home Assistant non ha più",
       "whyPhoenixGuardrailUnmatched": "Questo guardrail ora non protegge nulla. Se hai aggiunto di nuovo l'elemento e ha ricevuto un nuovo ID, gli agenti possono raggiungerlo senza questo guardrail.",
-      "manualPhoenixGuardrailCheck": "Se l'elemento ha un nuovo ID, imposta di nuovo il suo guardrail in Guardrail. Poi rimuovi questo."
+      "manualPhoenixGuardrailCheck": "Se l'elemento ha un nuovo ID, imposta di nuovo il suo guardrail in Guardrail. Poi rimuovi questo.",
+      "problemTemplateZeroTotal": "Conta come 0 una lettura del contatore mancante",
+      "whyTemplateZeroTotal": "Mentre la sorgente non è disponibile, il totale di questo sensore scende a 0. Home Assistant lo interpreta come un azzeramento del contatore e aggiunge di nuovo l'intero totale quando la sorgente torna. Un modello di disponibilità lo evita.",
+      "templateHowZero": "Conta come 0 mentre la sorgente non è disponibile",
+      "problemReferencesMissingEntries": "Usa una voce di integrazione che non esiste più",
+      "whyReferencesMissingEntries": "Quando rimuovi un'integrazione e la aggiungi di nuovo, riceve un nuovo ID voce. Un'azione che usa ancora il vecchio ID si ferma con un errore.",
+      "refNoEntry": "Voce di integrazione inesistente",
+      "problemBackupNoDatabase": "I backup automatici escludono la tua cronologia",
+      "whyBackupNoDatabase": "Se ripristini uno di questi backup, perdi la cronologia e le statistiche dell'energia.",
+      "problemBackupNoApps": "I backup automatici escludono le tue app",
+      "whyBackupNoApps": "Se ripristini uno di questi backup, devi installare e configurare di nuovo le tue app.",
+      "manualBackupInclude": "Cambia il contenuto dei backup automatici nelle impostazioni di backup di Home Assistant. Se l'hai escluso di proposito, ignora questo risultato."
     },
     "rules": {
       "levelArea": "Area",

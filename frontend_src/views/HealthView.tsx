@@ -94,6 +94,7 @@ export const SECURITY_SECTIONS = new Set(["signin", "access", "exposure", "secre
 const PROBLEM_KEYS: Record<string, string> = {
   references_broken: "health.problemReferencesBroken",
   references_missing_ids: "health.problemReferencesMissingIds",
+  references_missing_entries: "health.problemReferencesMissingEntries",
   references_split_device: "health.problemReferencesSplitDevice",
   action_unknown: "health.problemActionUnknown",
   target_wrong_domain: "health.problemTargetWrongDomain",
@@ -113,6 +114,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   helper_source_missing: "health.problemHelperSourceMissing",
   template_unknown_function: "health.problemTemplateUnknownFunction",
   template_unknown_variable: "health.problemTemplateUnknownVariable",
+  template_zero_total: "health.problemTemplateZeroTotal",
   state_value_impossible: "health.problemStateValueImpossible",
   attribute_unknown: "health.problemAttributeUnknown",
   assist_pipeline_broken: "health.problemAssistPipelineBroken",
@@ -137,6 +139,8 @@ const PROBLEM_KEYS: Record<string, string> = {
   references_possibly_broken: "health.problemReferencesPossiblyBroken",
   backup_failed: "health.problemBackupFailed",
   backup_on_server: "health.problemBackupOnServer",
+  backup_no_database: "health.problemBackupNoDatabase",
+  backup_no_apps: "health.problemBackupNoApps",
   backup_unreachable: "health.problemBackupUnreachable",
   control_conflict: "health.problemControlConflict",
   control_redundant: "health.problemControlRedundant",
@@ -427,6 +431,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   database_large: "health.whyDatabaseLarge",
   theme_missing: "health.whyThemeMissing",
   references_missing_ids: "health.whyReferencesMissingIds",
+  references_missing_entries: "health.whyReferencesMissingEntries",
   references_split_device: "health.whyReferencesSplitDevice",
   action_unknown: "health.whyActionUnknown",
   target_wrong_domain: "health.whyTargetWrongDomain",
@@ -446,6 +451,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   helper_source_missing: "health.whyHelperSourceMissing",
   template_unknown_function: "health.whyTemplateUnknownFunction",
   template_unknown_variable: "health.whyTemplateUnknownVariable",
+  template_zero_total: "health.whyTemplateZeroTotal",
   state_value_impossible: "health.whyStateValueImpossible",
   attribute_unknown: "health.whyAttributeUnknown",
   assist_pipeline_broken: "health.whyAssistPipelineBroken",
@@ -473,6 +479,8 @@ const BACKGROUND_KEYS: Record<string, string> = {
   disk_low: "health.whyDiskLow",
   under_voltage: "health.whyUnderVoltage",
   backup_on_server: "health.whyBackupOnServer",
+  backup_no_database: "health.whyBackupNoDatabase",
+  backup_no_apps: "health.whyBackupNoApps",
   backup_none: "health.whyBackupNone",
   backup_old: "health.whyBackupOld",
   zigbee_availability_off: "health.whyZigbeeAvailabilityOff",
@@ -553,6 +561,7 @@ const MANUAL_KEYS: Record<string, string> = {
   backup_see_failure: "health.manualBackupSeeFailure",
   backup_location_offline: "health.manualBackupLocationOffline",
   backup_store_elsewhere: "health.manualBackupStoreElsewhere",
+  backup_include: "health.manualBackupInclude",
   zigbee2mqtt_setting: "health.manualZigbee2mqttSetting",
   check_zigbee2mqtt: "health.manualCheckZigbee2mqtt",
   zigbee_repair_router: "health.manualZigbeeRepairRouter",
@@ -2378,7 +2387,7 @@ function locationRows(evidence: Record<string, unknown>): GridRow[] | null {
 /** How a template treats a state as a number: never equal, an error when compared by size, an error in a sum. */
 const TEMPLATE_HOW_KEYS: Record<string, string> = {
   compare: "health.templateHowCompare", order: "health.templateHowOrder", math: "health.templateHowMath",
-  no_function: "health.templateNoFunction", no_name: "health.templateNoName",
+  no_function: "health.templateNoFunction", no_name: "health.templateNoName", zero: "health.templateHowZero",
 };
 
 /** Each template mistake: where it is in the config, the entity it reads, what is wrong, and the template
@@ -2401,7 +2410,7 @@ function templateSpotRows(evidence: Record<string, unknown>): GridRow[] | null {
 /** What is wrong with each reference, by the kind of id that names nothing. */
 const REF_MISSING_KEYS: Record<string, string> = {
   device: "health.refNoDevice", area: "health.refNoArea", floor: "health.refNoFloor", label: "health.refNoLabel",
-  user: "health.refNoUser", view: "health.refNoView", theme: "health.refNoTheme", icon: "health.refNoIcon",
+  user: "health.refNoUser", entry: "health.refNoEntry", view: "health.refNoView", theme: "health.refNoTheme", icon: "health.refNoIcon",
   case: "health.refWrongCase",
 };
 /** What is wrong with a state or an attribute an entity never has; the reference column names the entity. */

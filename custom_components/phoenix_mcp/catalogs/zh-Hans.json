@@ -4824,7 +4824,18 @@
       "scopeExcludedWith": "随 {name} 一起排除",
       "problemPhoenixGuardrailUnmatched": "护栏所针对的内容在 Home Assistant 中已不存在",
       "whyPhoenixGuardrailUnmatched": "此护栏现在不保护任何内容。如果您重新添加了该项目并且它获得了新 ID，智能体可以在没有此护栏的情况下访问它。",
-      "manualPhoenixGuardrailCheck": "如果该项目有了新 ID，请在“护栏”中重新为它设置护栏，然后移除此护栏。"
+      "manualPhoenixGuardrailCheck": "如果该项目有了新 ID，请在“护栏”中重新为它设置护栏，然后移除此护栏。",
+      "problemTemplateZeroTotal": "把缺失的仪表读数算作 0",
+      "whyTemplateZeroTotal": "来源不可用时，此传感器的总量会降到 0。Home Assistant 会将其视为仪表重置，并在来源恢复后再次加上全部总量。可用性模板可以防止这种情况。",
+      "templateHowZero": "来源不可用时算作 0",
+      "problemReferencesMissingEntries": "使用了已不存在的集成条目",
+      "whyReferencesMissingEntries": "移除集成后重新添加，它会获得新的条目 ID。仍在使用旧 ID 的动作会因错误而停止。",
+      "refNoEntry": "没有此集成条目",
+      "problemBackupNoDatabase": "自动备份不包含您的历史记录",
+      "whyBackupNoDatabase": "如果恢复这样的备份，您会丢失历史记录和能源统计数据。",
+      "problemBackupNoApps": "自动备份不包含您的应用",
+      "whyBackupNoApps": "如果恢复这样的备份，您需要重新安装并设置应用。",
+      "manualBackupInclude": "请在 Home Assistant 的备份设置中更改自动备份包含的内容。如果是有意排除的，请忽略此发现。"
     },
     "rules": {
       "levelArea": "区域",

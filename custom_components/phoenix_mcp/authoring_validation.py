@@ -260,6 +260,44 @@ async def async_target_issues(hass: HomeAssistant, config: Any, readable: Callab
     return issues, "complete"
 
 
+async def async_entry_references(hass: HomeAssistant, config: Any) -> list[tuple[str, str]]:
+    """(path, id) of each config entry an action of a config names, in the fields Home Assistant's own
+    description of that action says hold one. Templated values and disabled steps are skipped; a failed
+    lookup gives none."""
+    try:
+        sites = [site for site in _key_sites(config) if site[1] == "action" and site[3].get("enabled", True) is not False]
+        services = await async_get_all_service_descriptions(hass) if sites else {}
+        found: list[tuple[str, str]] = []
+        for path, _kind, key, item in sites:
+            domain, _, name = key.lower().partition(".")
+            data = item.get("data")
+            if not isinstance(data, dict):
+                continue
+            for field in _entry_fields((services.get(domain) or {}).get(name)):
+                value = data.get(field)
+                here = f"{path.rpartition('.')[0]}.data.{field}"
+                for index, entry_id in enumerate(value if isinstance(value, list) else [value]):
+                    if isinstance(entry_id, str) and entry_id and not _templated(entry_id):
+                        found.append((f"{here}[{index}]" if isinstance(value, list) else here, entry_id))
+        return found
+    except Exception:
+        _LOGGER.debug("config entry reference lookup failed", exc_info=True)
+        return []
+
+
+def _entry_fields(description: Any) -> set[str]:
+    """The fields of one action that choose a config entry, those inside a collapsed section included."""
+    found: set[str] = set()
+    fields = description.get("fields") if isinstance(description, dict) else None
+    for name, field in fields.items() if isinstance(fields, dict) else ():
+        if not isinstance(field, dict):
+            continue
+        if isinstance(selector := field.get("selector"), dict) and "config_entry" in selector:
+            found.add(name)
+        found |= _entry_fields(field)
+    return found
+
+
 async def async_target_findings(hass: HomeAssistant, config: Any, readable: Callable[[str], bool]) -> list[str]:
     """Name each action service Core has not registered and each literal entity target its
     service, trigger or condition does not apply to.

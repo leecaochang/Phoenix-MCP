@@ -5,7 +5,7 @@ labels that no longer exist, device ids
 Home Assistant split into one device per integration (Core keeps the old id working only until
 it drops that lookup, planned for 2027.8, except in an event trigger's ``event_data``, which
 never matches again), user accounts an event trigger waits for that are gone,
-actions Core has not registered, entity targets an action, trigger or condition does not apply
+actions Core has not registered, config entries an action names that are gone, entity targets an action, trigger or condition does not apply
 to, and ``condition: trigger`` ids no trigger of the automation has. In the rest of the home:
 Assist pipelines naming a missing engine, the Energy dashboard naming missing sensors or
 forecasts, dashboard resources whose file is gone or that load one card twice, and people
@@ -22,7 +22,7 @@ from urllib.parse import unquote
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import area_registry as ar, entity_registry as er, floor_registry as fr, label_registry as lr
 
-from ..authoring_validation import async_target_issues
+from ..authoring_validation import async_entry_references, async_target_issues
 from ..component_guard import ComponentNotLoaded, imported_module
 from ..device_semantics import device_entry_value
 from ..tools.dashboard_resources import _same_file
@@ -37,6 +37,7 @@ from .findings import Finding
 SECTION = "references"
 MISSING_IDS = "references_missing_ids"
 BROKEN = "references_broken"
+ENTRY_MISSING = "references_missing_entries"
 SPLIT_DEVICE = "references_split_device"
 EVENT_SPLIT = "event_trigger_split_device"
 USER_MISSING = "references_missing_users"
@@ -60,7 +61,7 @@ _GENERIC_FILES = frozenset({"index.js", "main.js", "bundle.js", "card.js", "dist
 _PIPELINE_ENGINES = {"conversation_engine": "conversation", "stt_engine": "stt", "tts_engine": "tts",
                      "wake_word_entity": "wake_word"}
 _SEVERITY = {MISSING_IDS: "high", ACTION_UNKNOWN: "high", TARGET_WRONG: "medium", TRIGGER_ID: "medium",
-             SPLIT_DEVICE: "low", EVENT_SPLIT: "high", USER_MISSING: "high"}
+             SPLIT_DEVICE: "low", EVENT_SPLIT: "high", USER_MISSING: "high", ENTRY_MISSING: "high"}
 
 
 def _templated(value: Any) -> bool:
@@ -218,6 +219,9 @@ async def holder_spots(ctx: ScanContext, kind: str, config: Any, registries: _Re
                     # wake it is offered no turn on. Home Assistant skips it, so the step does nothing to it.
                     spot["unsupported"] = True
                 spots.setdefault(TARGET_WRONG, []).append(spot)
+    for path, entry_id in await async_entry_references(ctx.hass, config):
+        if ctx.hass.config_entries.async_get_entry(entry_id) is None:
+            spots.setdefault(ENTRY_MISSING, []).append({"path": path, "kind": "entry", "id": entry_id})
     if kind == "automation" and (unknown := unknown_trigger_ids(config)):
         spots[TRIGGER_ID] = unknown
     return spots

@@ -215,3 +215,52 @@ async def test_functions_no_template_has_and_names_nothing_gives_a_value(hass):
     script = {"sequence": [{"action": "notify.phone", "data": {"message": "{{ who }} {{ stats() }}"}}]}
     script_spots = template_checks.holder_spots(script, "script", frozenset(), lambda _e: True, known)
     assert sorted(script_spots) == ["template_unknown_function"]
+
+
+@pytest.mark.parametrize(("text", "sources"), [
+    ("{{ states('sensor.meter') | float(0) }}", ["sensor.meter"]),
+    ("{{ states('sensor.meter') | int(default=0) }}", ["sensor.meter"]),
+    ("{{ float(states('sensor.meter'), 0) * 1000 }}", ["sensor.meter"]),
+    ("{{ ['sensor.a', 'sensor.b'] | map('states') | map('float', 0) | sum }}", [None]),
+    ("{{ [states('sensor.a'), states('sensor.b')] | map('float', 0) | sum }}", [None]),
+    ("{% set a = states('sensor.meter') %}{{ a | float(0) }}", [None]),
+    # It fails instead, or falls back to something that is not a smaller total.
+    ("{{ states('sensor.meter') | float }}", []),
+    ("{{ states('sensor.meter') | float(none) }}", []),
+    ("{{ states('sensor.meter') | float(5) }}", []),
+    # It checks its source, or keeps its own last value.
+    ("{{ states('sensor.meter') | float(0) if has_value('sensor.meter') else none }}", []),
+    ("{{ none if states('sensor.meter') in ['unavailable', 'unknown'] else states('sensor.meter') | float(0) }}", []),
+    ("{{ states('sensor.meter') | float(this.state | float(0)) }}", []),
+    ("{{ '3' | float(0) }}", []),
+])
+def test_a_missing_source_counted_as_zero(text, sources):
+    tree = template_checks._parse(text)
+    assert tree is not None
+    assert template_checks.zero_fallbacks(tree) == sources
+
+
+async def test_a_running_total_that_falls_to_zero_without_an_availability_template(hass: HomeAssistant):
+    """Only a total_increasing sensor counts: Core takes its fall for a new meter. An availability template,
+    stored flat or in the settings page's section, makes it unavailable instead."""
+    state = "{{ states('sensor.meter') | float(0) }}"
+    base = {"template_type": "sensor", "state": state}
+    for title, options in (("Total", {"state_class": "total_increasing"}), ("Power", {"state_class": "measurement"}),
+                           ("Flat", {"state_class": "total_increasing", "availability": "{{ has_value('sensor.meter') }}"}),
+                           ("Section", {"state_class": "total_increasing",
+                                        "additional_options": {"availability": "{{ has_value('sensor.meter') }}"}})):
+        entry = MockConfigEntry(domain="template", title=title, options={**base, "name": title, **options})
+        entry.add_to_hass(hass)
+        er.async_get(hass).async_get_or_create("sensor", "template", entry.entry_id, config_entry=entry,
+                                               suggested_object_id=title.lower())
+    hass.config.components.add("template")
+    _write(hass, "configuration.yaml", {"template": [{"sensor": [
+        {"name": "Fine", "unique_id": "fine", "state_class": "total", "state": state},
+        {"name": "Water", "unique_id": "water", "state_class": "total_increasing", "state": state}]}]})
+    found = [f for f in await template_checks.templates(_ctx(hass)) if f.problem == "template_zero_total"]
+    helper, written = sorted(found, key=lambda f: f.object_kind)
+    assert helper.object_id == "sensor.total" and helper.severity == "medium"
+    assert helper.fix is not None and helper.fix["kind"] == "edit_template_helper"
+    assert helper.evidence["spots"] == [{"path": "config.state", "how": "zero", "entity": "sensor.meter"}]
+    assert written.object_kind == "template" and written.manual == "yaml_edit"
+    assert [spot["path"] for spot in written.evidence["spots"]] == ["config.sensor[1].state"]
