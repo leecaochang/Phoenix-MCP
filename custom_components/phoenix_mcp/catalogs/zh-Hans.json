@@ -666,6 +666,7 @@
       "previewStrategyView": "此视图由运行时策略生成，没有可预览的静态卡片。",
       "previewCardFailed": "此卡片无法渲染，请查看差异中的配置。",
       "previewTemplateCard": "模板不予预览，此卡片的配置以文本显示。",
+      "previewDashboardTemplateCard": "button-card 从仪表盘读取模板，因此不予预览。此卡片的配置以文本显示。",
       "previewUnavailableLayout": "无法预览此布局，请改用差异视图。",
       "previewBadCard": "此条目不是有效的卡片配置，请查看差异。",
       "actionCreate": "创建",

@@ -59,7 +59,9 @@
 
 护栏检查过的请求会把判断折叠成一行，例如 **{{label:approvals.rulesFold}}: {{label:approvals.rulesAllowed}}**。展开即可查看原因。
 
-仪表盘更改送到您这里之前，Phoenix 会测试其中的新模板。如果某个模板运行太久或超出限制，或测试本身失败，Phoenix 会拒绝该更改。预览从不绘制含 Jinja 模板的卡片，而是以文本显示其配置。
+仪表盘更改送到您这里之前，Phoenix 会测试其中的新模板。如果某个模板运行太久或超出限制，或测试本身失败，Phoenix 会拒绝该更改。
+
+预览不会绘制含 Jinja 模板的卡片，也不会绘制使用仪表盘中 button-card 模板的 button-card。这两种卡片都以文本显示其配置。
 
 Phoenix 会在此浏览器中记住您的选择：{{label:changes.codeEditorShort}} 还是 {{label:changes.lineViewShort}}，两侧是否上下堆叠，以及 {{label:common.diff}} 还是 {{label:common.preview}}。{{label:shell.tabChanges}}使用相同的选择。
 

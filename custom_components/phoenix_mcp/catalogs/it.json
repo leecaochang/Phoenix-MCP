@@ -1984,6 +1984,7 @@
       "previewBadView": "Questa voce di vista non è una configurazione di vista valida.",
       "previewCardFailed": "Impossibile visualizzare questa scheda; vedi le differenze per la sua configurazione.",
       "previewTemplateCard": "Modello non visualizzato in anteprima; la configurazione della scheda è mostrata come testo.",
+      "previewDashboardTemplateCard": "Non visualizzata in anteprima, perché button-card legge il suo modello dalla plancia. La configurazione della scheda è mostrata come testo.",
       "previewUnavailableLayout": "Anteprima non disponibile per questo layout. Usa invece la vista Differenze.",
       "previewErrorNoDetail": "Errore di configurazione (nessun dettaglio disponibile)",
       "previewNoCards": "Questa vista non ha schede.",

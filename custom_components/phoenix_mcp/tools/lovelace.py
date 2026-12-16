@@ -1510,12 +1510,23 @@ def _card_op_conflict(args: dict, config: dict, op: str, tool_name: str) -> tupl
 _CARD_OP_VERSION_KEYS = {"add": "card.added", "edit": "card.edited", "delete": "card.deleted"}
 
 
+def _reads_dashboard_template(node: Any) -> bool:
+    """Whether a card is, or holds, a button-card naming a template its dashboard stores, as the panel's preview decides."""
+    if isinstance(node, list):
+        return any(_reads_dashboard_template(item) for item in node)
+    if not isinstance(node, dict):
+        return False
+    if node.get("type") == "custom:button-card" and node.get("template"):
+        return True
+    return any(_reads_dashboard_template(value) for value in node.values())
+
+
 def _card_preview(cards: list[dict], other_changes: int = 0) -> dict:
     """What Review draws of a card change: the cards' path, before and after, masked as _review_json does.
 
     Each card also comes with its number of changes. Cards past the bounds are left to the diff;
     not_drawn counts the changes no kept card shows. card_drawing is present when Review can draw a
-    card, which it never does for one holding Jinja.
+    card, which it never does for one holding Jinja or a button-card that names a dashboard template.
     """
     kept: list[dict] = []
     size = 0
@@ -1531,6 +1542,7 @@ def _card_preview(cards: list[dict], other_changes: int = 0) -> dict:
     if cards and other_changes:
         preview["not_drawn"] = other_changes
     if any(isinstance(side, dict) and not is_template(json.dumps(side, default=str))
+           and not _reads_dashboard_template(side)
            for card in kept for side in (card["before"], card["after"])):
         preview["card_drawing"] = True
     return preview

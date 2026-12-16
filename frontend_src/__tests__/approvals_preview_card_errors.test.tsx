@@ -104,4 +104,12 @@ describe("card configuration errors in the approval preview", () => {
       `Card configuration errors were found in the dashboard preview, please investigate:\n- tile: ${error}\n- gauge: ${error}`,
     ));
   });
+
+  it("reports a failing card but not the button-card beside it that reads a dashboard template", async () => {
+    const cards = [{ type: "custom:button-card", template: "room" }, { type: "custom:button-card", entity: "light.desk" }];
+    const { container } = render(<DashboardPreview config={{ views: [{ cards }] }} />);
+    await waitFor(() => expect(container.querySelectorAll(".dash-preview-error-list li")).toHaveLength(1));
+    expect(container.querySelectorAll("hui-card")).toHaveLength(1);
+    expect(container.querySelectorAll(".dash-preview-template-card")).toHaveLength(1);
+  });
 });

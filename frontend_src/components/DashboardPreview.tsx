@@ -12,6 +12,11 @@
  * render. Only the Changes tab, which draws layouts that were saved, passes
  * renderTemplates.
  *
+ * A card holding a custom:button-card that names a template also shows as its
+ * source text, saved layouts included: button-card looks the template up in
+ * the open dashboard, and on Phoenix's panel there is none, so drawing it
+ * would report an error the real dashboard does not have.
+ *
  * ACCEPTED RISK, on request only, for every other pending card. Its
  * configuration is written by an MCP client, and drawing it runs its code in
  * the reviewing administrator's authenticated session before the decision: a
@@ -66,6 +71,15 @@ export function cardHasTemplate(config: unknown): boolean {
     return true;
   }
   return JINJA_MARKERS.some((marker) => text.includes(marker));
+}
+
+/** True when a card is, or holds at any depth, a button-card that names a template its dashboard stores. */
+export function readsDashboardTemplate(config: unknown): boolean {
+  if (Array.isArray(config)) return config.some(readsDashboardTemplate);
+  if (!isDict(config)) return false;
+  const { type, template } = config;
+  if (type === "custom:button-card" && (Array.isArray(template) ? template.length > 0 : !!template)) return true;
+  return Object.values(config).some(readsDashboardTemplate);
 }
 
 function cardEntries(cards: unknown): PreviewCardEntry[] {
@@ -366,11 +380,11 @@ function PreviewCardTile({ hass, config, errorKey, onErrors }: {
   return <div className="dash-preview-card-slot" ref={slotRef} />;
 }
 
-/** A card with Jinja, shown as its configuration text instead of being built. */
-function TemplateSourceTile({ config }: { config: Record<string, unknown> }) {
+/** A card shown as its configuration text instead of being built, under the reason why. */
+function TemplateSourceTile({ config, note }: { config: Record<string, unknown>; note: string }) {
   return (
     <div className="dash-preview-template-card">
-      <p className="dash-preview-template-note">{t("changes.previewTemplateCard")}</p>
+      <p className="dash-preview-template-note">{note}</p>
       <pre className="dash-preview-template-source">{JSON.stringify(config, null, 2)}</pre>
     </div>
   );
@@ -597,7 +611,9 @@ function DashboardPreviewInner({ config, onConfigErrors, renderTemplates }: {
                     )}
                     {section.cards.map((card, cIdx) =>
                       card.kind === "card" && !renderTemplates && cardHasTemplate(card.config)
-                        ? <TemplateSourceTile key={cIdx} config={card.config} />
+                        ? <TemplateSourceTile key={cIdx} config={card.config} note={t("changes.previewTemplateCard")} />
+                        : card.kind === "card" && readsDashboardTemplate(card.config)
+                        ? <TemplateSourceTile key={cIdx} config={card.config} note={t("changes.previewDashboardTemplateCard")} />
                         : card.kind === "card"
                         ? (
                           <PreviewCardTile

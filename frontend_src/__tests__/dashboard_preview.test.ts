@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { cardHasTemplate, collectConfigErrors, collectPreviewViews, DashboardPreview, wrapCardPreviewConfig } from "../components/DashboardPreview";
+import { cardHasTemplate, collectConfigErrors, collectPreviewViews, DashboardPreview, readsDashboardTemplate, wrapCardPreviewConfig } from "../components/DashboardPreview";
 import { loadLovelaceResources } from "../utils/card_harvest";
 
 vi.mock("../utils/card_harvest", () => ({ loadLovelaceResources: vi.fn().mockResolvedValue(undefined) }));
@@ -290,6 +290,39 @@ describe("DashboardPreview template cards", () => {
     }));
     expect(container.querySelector(".dash-preview-template-card")).toBeNull();
     await waitFor(() => expect(built).toEqual([templated[0]]));
+  });
+
+  const fromDashboard = [
+    { type: "custom:button-card", entity: "light.a", template: "room" },
+    { type: "custom:button-card", entity: "light.a", template: ["base", "room"] },
+    { type: "vertical-stack", cards: [plain, { type: "custom:button-card", template: "room" }] },
+    { type: "custom:button-card", custom_fields: { lamp: { card: { type: "custom:button-card", template: "room" } } } },
+  ];
+
+  it.each(fromDashboard)("shows a button-card that names a dashboard template as its text, saved or pending: %j", async (card) => {
+    defineRecordingHuiCard();
+    for (const renderTemplates of [false, true]) {
+      built.length = 0;
+      const { container, unmount } = render(React.createElement(DashboardPreview, { config: { views: [{ cards: [card, plain] }] }, renderTemplates }));
+      // A custom card waits for the dashboard resources first.
+      await waitFor(() => expect(container.querySelector(".dash-preview-template-card")).toBeTruthy());
+      const tile = container.querySelector(".dash-preview-template-card")!;
+      expect(tile.textContent).toContain("button-card reads its template from the dashboard");
+      expect(tile.querySelector("pre")!.textContent).toBe(JSON.stringify(card, null, 2));
+      await waitFor(() => expect(built).toEqual([plain]));
+      unmount();
+    }
+  });
+
+  it("draws a button-card without a dashboard template, and other cards with a template option", () => {
+    for (const card of [
+      plain,
+      { type: "custom:button-card", entity: "light.a", name: "[[[ return 'x' ]]]" },
+      { type: "custom:button-card", template: "" },
+      { type: "custom:button-card", template: [] },
+      { type: "custom:other-card", template: "room" },
+    ]) expect(readsDashboardTemplate(card)).toBe(false);
+    for (const card of fromDashboard) expect(readsDashboardTemplate(card)).toBe(true);
   });
 
   it("detects markers anywhere and nothing else", () => {

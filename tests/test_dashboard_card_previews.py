@@ -114,6 +114,19 @@ class TestPatchedCards:
         assert preview["cards"] == [{"path": "views[0].cards[1]", "before": WRAPPED, "after": _repaired()}]
         assert preview["card_drawing"] is True and "not_drawn" not in preview
 
+    @pytest.mark.parametrize("card, drawn", [
+        ({"type": "custom:button-card", "entity": "light.utility"}, True),
+        ({"type": "custom:button-card", "template": []}, True),
+        ({"type": "custom:other-card", "template": "room"}, True),
+        ({"type": "custom:button-card", "template": "room"}, False),
+        ({"type": "custom:button-card", "template": ["base", "room"]}, False),
+        ({"type": "vertical-stack", "cards": [PLAIN, {"type": "custom:button-card", "template": "room"}]}, False),
+    ])
+    async def test_a_button_card_naming_a_dashboard_template_is_kept_but_not_drawn(self, home, card, drawn):
+        preview = await home.preview(_append(["views", 0, "cards"], card))
+        assert preview["cards"][0]["after"] == card
+        assert ("card_drawing" in preview) is drawn
+
     async def test_several_changes_in_one_card_are_one_card(self, home):
         preview = await home.preview(_set(ROW, "light.utility"), _set(["views", 0, "cards", 1, "card", "title"], "Wash"))
         (card,) = preview["cards"]

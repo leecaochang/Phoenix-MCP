@@ -1614,6 +1614,7 @@
       "previewBadView": "Tämä näkymämerkintä ei ole kelvollinen näkymän konfiguraatio.",
       "previewCardFailed": "Tätä korttia ei voitu näyttää; katso sen konfiguraatio vertailusta.",
       "previewTemplateCard": "Mallia ei esikatsella; kortin konfiguraatio näytetään tekstinä.",
+      "previewDashboardTemplateCard": "Ei esikatsella, koska button-card lukee mallinsa kojelaudasta. Kortin konfiguraatio näytetään tekstinä.",
       "previewErrorNoDetail": "Konfiguraatiovirhe (ei lisätietoja saatavilla)",
       "previewNoCards": "Tässä näkymässä ei ole kortteja.",
       "previewNoLayout": "Tätä asettelua ei voi esikatsella.",

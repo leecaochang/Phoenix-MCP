@@ -1283,6 +1283,7 @@
       "previewBadView": "This view entry is not a valid view configuration.",
       "previewCardFailed": "This card could not be rendered. See the diff for its config.",
       "previewTemplateCard": "Template not previewed. The card's configuration is shown as text.",
+      "previewDashboardTemplateCard": "Not previewed, because button-card reads its template from the dashboard. The card's configuration is shown as text.",
       "previewUnavailableLayout": "Preview unavailable for this layout. Use the Diff view instead.",
       "previewErrorNoDetail": "Configuration error (no detail available)",
       "previewNoCards": "This view has no cards.",

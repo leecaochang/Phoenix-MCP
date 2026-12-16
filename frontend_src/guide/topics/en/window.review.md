@@ -59,7 +59,9 @@ How the change is shown depends on what the request does:
 
 If guardrails checked the request, their verdict appears as a collapsed line, such as **{{label:approvals.rulesFold}}: {{label:approvals.rulesAllowed}}**. Unfold it to see why.
 
-Before a dashboard change reaches you, Phoenix tests its new templates. If a template takes too long or goes over a limit, or the test itself fails, Phoenix refuses the change. The preview never draws a card that contains a Jinja template, and shows its configuration as text instead.
+Before a dashboard change reaches you, Phoenix tests its new templates. If a template takes too long or goes over a limit, or the test itself fails, Phoenix refuses the change.
+
+The preview doesn't draw a card that contains a Jinja template. It also doesn't draw a button-card that uses one of the dashboard's button-card templates. Both show their configuration as text instead.
 
 Phoenix remembers your choices in this browser: {{label:changes.codeEditorShort}} or {{label:changes.lineViewShort}}, stacked or side by side, and {{label:common.diff}} or {{label:common.preview}}. {{label:shell.tabChanges}} uses the same choices.
 

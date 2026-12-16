@@ -288,6 +288,7 @@
       "previewBadView": "Ten wpis widoku nie jest prawidłową konfiguracją widoku.",
       "previewCardFailed": "Tej karty nie można wyrenderować; zobacz diff jej konfiguracji.",
       "previewTemplateCard": "Szablon bez podglądu; konfiguracja karty jest pokazana jako tekst.",
+      "previewDashboardTemplateCard": "Bez podglądu, ponieważ button-card odczytuje swój szablon z panelu. Konfiguracja karty jest pokazana jako tekst.",
       "previewUnavailableLayout": "Podgląd niedostępny dla tego układu. Użyj zamiast tego widoku Diff.",
       "previewErrorNoDetail": "Błąd konfiguracji (brak szczegółów)",
       "previewNoCards": "Ten widok nie ma kart.",
