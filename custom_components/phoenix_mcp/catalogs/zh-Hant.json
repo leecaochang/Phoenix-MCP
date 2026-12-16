@@ -4848,7 +4848,10 @@
       "evidencePutBack": "被復原的變更",
       "colChangedBy": "變更者",
       "colPutBackBy": "復原者",
-      "colUndoneTimes": "次數"
+      "colUndoneTimes": "次數",
+      "problemVoiceNameShared": "助理無法判斷此名稱指的是哪個實體",
+      "whyVoiceNameShared": "您向助理公開的多個實體使用了此名稱，它們位於同一分區或都沒有分區。使用此名稱的語音命令會失敗，因為助理不知道您指的是哪一個。",
+      "manualVoiceRename": "請重新命名其中一個，移除它們共用的別名，或不再向助理公開其中一個。"
     },
     "rules": {
       "levelArea": "分區",

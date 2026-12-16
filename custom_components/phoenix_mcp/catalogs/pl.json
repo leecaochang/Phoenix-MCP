@@ -5043,7 +5043,10 @@
       "evidencePutBack": "Cofnięte zmiany",
       "colChangedBy": "Zmienione przez",
       "colPutBackBy": "Przywrócone przez",
-      "colUndoneTimes": "Ile razy"
+      "colUndoneTimes": "Ile razy",
+      "problemVoiceNameShared": "Asystent nie wie, którą encję oznacza ta nazwa",
+      "whyVoiceNameShared": "Kilka encji udostępnionych Asystentowi ma tę nazwę w tym samym obszarze albo bez obszaru. Polecenie głosowe z tą nazwą nie działa, bo Asystent nie wie, o którą encję chodzi.",
+      "manualVoiceRename": "Zmień nazwę jednej z nich, usuń wspólny alias albo przestań udostępniać jedną z nich Asystentowi."
     },
     "rules": {
       "levelArea": "Obszar",

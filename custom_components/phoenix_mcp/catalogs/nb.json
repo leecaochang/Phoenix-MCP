@@ -4848,7 +4848,10 @@
       "evidencePutBack": "Opphevede endringer",
       "colChangedBy": "Endret av",
       "colPutBackBy": "Satt tilbake av",
-      "colUndoneTimes": "Ganger"
+      "colUndoneTimes": "Ganger",
+      "problemVoiceNameShared": "Assist vet ikke hvilken entitet dette navnet betyr",
+      "whyVoiceNameShared": "Flere entiteter du eksponerer for Assist, har dette navnet i samme område eller uten område. En talekommando med navnet mislykkes, fordi Assist ikke vet hvilken du mener.",
+      "manualVoiceRename": "Gi en av dem et nytt navn, fjern aliaset de deler, eller slutt å eksponere en av dem for Assist."
     },
     "rules": {
       "levelArea": "Område",

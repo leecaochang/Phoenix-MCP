@@ -67,6 +67,7 @@ from . import apps as app_checks, core_changes as core_change_checks, frontend_c
 from .mesh import mesh as find_mesh_problems
 from . import theme
 from .unused import unused as find_unused
+from .voice_names import shared_names
 from .plausible import impossible_reading, stuck_reading
 from .tidy import tidy as find_tidy_ups
 from .template_checks import templates as find_template_mistakes
@@ -1794,9 +1795,10 @@ async def control(ctx: ScanContext) -> list[Finding]:
 
 async def tidy(ctx: ScanContext) -> list[Finding]:
     """Devices with no area, sensors with a unit but no device class, unused helpers and scripts, a
-    default theme that no longer exists, and custom integrations and blueprints nothing uses."""
+    default theme that no longer exists, custom integrations and blueprints nothing uses, and entities
+    Assist cannot tell apart by name."""
     return (_runnable_removals(ctx, await find_tidy_ups(ctx)) + await find_unused(ctx) + await theme.themes(ctx)
-            + await find_unused_code(ctx))
+            + await find_unused_code(ctx) + await shared_names(ctx))
 
 
 def _runnable_removals(ctx: ScanContext, findings: list[Finding]) -> list[Finding]:

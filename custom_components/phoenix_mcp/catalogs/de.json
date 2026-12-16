@@ -4842,7 +4842,10 @@
       "evidencePutBack": "Rückgängig gemachte Änderungen",
       "colChangedBy": "Geändert von",
       "colPutBackBy": "Zurückgesetzt von",
-      "colUndoneTimes": "Anzahl"
+      "colUndoneTimes": "Anzahl",
+      "problemVoiceNameShared": "Assist kann nicht erkennen, welche Entität dieser Name meint",
+      "whyVoiceNameShared": "Mehrere Entitäten, die du für Assist freigibst, haben diesen Namen, im selben Bereich oder ohne Bereich. Ein Sprachbefehl mit dem Namen schlägt fehl, weil Assist nicht weiß, welche du meinst.",
+      "manualVoiceRename": "Benenne eine davon um, entferne den gemeinsamen Alias oder gib eine nicht mehr für Assist frei."
     },
     "rules": {
       "levelArea": "Bereich",

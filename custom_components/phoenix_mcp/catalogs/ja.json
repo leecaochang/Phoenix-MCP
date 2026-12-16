@@ -4842,7 +4842,10 @@
       "evidencePutBack": "元に戻された変更",
       "colChangedBy": "変更したもの",
       "colPutBackBy": "元に戻したもの",
-      "colUndoneTimes": "回数"
+      "colUndoneTimes": "回数",
+      "problemVoiceNameShared": "この名前がどのエンティティを指すのか、アシストが判断できません",
+      "whyVoiceNameShared": "アシストに露出している複数のエンティティが、同じエリア内またはエリアなしでこの名前を持っています。どれを指すのかアシストが判断できないため、この名前を使う音声コマンドは失敗します。",
+      "manualVoiceRename": "いずれかの名前を変更するか、共通のエイリアスを削除するか、いずれかをアシストに露出しないようにしてください。"
     },
     "rules": {
       "levelArea": "エリア",

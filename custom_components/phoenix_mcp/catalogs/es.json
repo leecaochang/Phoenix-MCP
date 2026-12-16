@@ -4842,7 +4842,10 @@
       "evidencePutBack": "Cambios deshechos",
       "colChangedBy": "Cambiado por",
       "colPutBackBy": "Devuelto por",
-      "colUndoneTimes": "Veces"
+      "colUndoneTimes": "Veces",
+      "problemVoiceNameShared": "Assist no puede saber a qué entidad se refiere este nombre",
+      "whyVoiceNameShared": "Varias entidades que expones a Assist tienen este nombre, en la misma área o sin área. Un comando de voz con ese nombre falla, porque Assist no sabe a cuál te refieres.",
+      "manualVoiceRename": "Cambia el nombre de una de ellas, elimina el alias que comparten o deja de exponer una a Assist."
     },
     "rules": {
       "levelArea": "Área",

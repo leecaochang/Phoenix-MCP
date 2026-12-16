@@ -4842,7 +4842,10 @@
       "evidencePutBack": "Changements annulés",
       "colChangedBy": "Modifié par",
       "colPutBackBy": "Remis en l'état par",
-      "colUndoneTimes": "Nombre de fois"
+      "colUndoneTimes": "Nombre de fois",
+      "problemVoiceNameShared": "Assist ne sait pas quelle entité ce nom désigne",
+      "whyVoiceNameShared": "Plusieurs entités que vous exposez à Assist portent ce nom, dans la même zone ou sans zone. Une commande vocale avec ce nom échoue, car Assist ne sait pas de laquelle vous parlez.",
+      "manualVoiceRename": "Renommez l'une d'elles, supprimez l'alias qu'elles partagent ou cessez d'en exposer une à Assist."
     },
     "rules": {
       "levelArea": "Pièce",

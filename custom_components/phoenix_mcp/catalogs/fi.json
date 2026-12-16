@@ -4848,7 +4848,10 @@
       "evidencePutBack": "Kumotut muutokset",
       "colChangedBy": "Muuttaja",
       "colPutBackBy": "Palauttaja",
-      "colUndoneTimes": "Kertaa"
+      "colUndoneTimes": "Kertaa",
+      "problemVoiceNameShared": "Assist ei tiedä, mitä entiteettiä tämä nimi tarkoittaa",
+      "whyVoiceNameShared": "Usealla Assistille paljastamallasi entiteetillä on tämä nimi samalla alueella tai ilman aluetta. Nimeä käyttävä äänikomento epäonnistuu, koska Assist ei tiedä, mitä niistä tarkoitat.",
+      "manualVoiceRename": "Nimeä yksi niistä uudelleen, poista yhteinen alias tai lopeta yhden paljastaminen Assistille."
     },
     "rules": {
       "levelArea": "Huone",

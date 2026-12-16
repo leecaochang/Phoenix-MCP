@@ -4842,7 +4842,10 @@
       "evidencePutBack": "被撤销的更改",
       "colChangedBy": "更改者",
       "colPutBackBy": "恢复者",
-      "colUndoneTimes": "次数"
+      "colUndoneTimes": "次数",
+      "problemVoiceNameShared": "语音助手无法判断此名称指的是哪个实体",
+      "whyVoiceNameShared": "您向语音助手公开的多个实体使用了此名称，它们位于同一区域或都没有区域。使用此名称的语音命令会失败，因为语音助手不知道您指的是哪一个。",
+      "manualVoiceRename": "请重命名其中一个，移除它们共用的别名，或不再向语音助手公开其中一个。"
     },
     "rules": {
       "levelArea": "区域",

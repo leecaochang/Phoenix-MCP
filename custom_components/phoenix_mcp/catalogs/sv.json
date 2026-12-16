@@ -4848,7 +4848,10 @@
       "evidencePutBack": "Upphävda ändringar",
       "colChangedBy": "Ändrad av",
       "colPutBackBy": "Återställd av",
-      "colUndoneTimes": "Gånger"
+      "colUndoneTimes": "Gånger",
+      "problemVoiceNameShared": "Assist vet inte vilken entitet det här namnet avser",
+      "whyVoiceNameShared": "Flera entiteter som du exponerar för Assist har det här namnet, i samma område eller utan område. Ett röstkommando med namnet misslyckas, eftersom Assist inte vet vilken du menar.",
+      "manualVoiceRename": "Byt namn på en av dem, ta bort det alias de delar eller sluta exponera en av dem för Assist."
     },
     "rules": {
       "levelArea": "Område",

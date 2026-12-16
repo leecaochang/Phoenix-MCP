@@ -118,6 +118,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   state_value_impossible: "health.problemStateValueImpossible",
   attribute_unknown: "health.problemAttributeUnknown",
   assist_pipeline_broken: "health.problemAssistPipelineBroken",
+  voice_name_shared: "health.problemVoiceNameShared",
   energy_reference_missing: "health.problemEnergyReferenceMissing",
   resource_missing: "health.problemResourceMissing",
   resource_duplicate: "health.problemResourceDuplicate",
@@ -457,6 +458,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   state_value_impossible: "health.whyStateValueImpossible",
   attribute_unknown: "health.whyAttributeUnknown",
   assist_pipeline_broken: "health.whyAssistPipelineBroken",
+  voice_name_shared: "health.whyVoiceNameShared",
   energy_reference_missing: "health.whyEnergyReferenceMissing",
   resource_missing: "health.whyResourceMissing",
   resource_duplicate: "health.whyResourceDuplicate",
@@ -605,6 +607,7 @@ const MANUAL_KEYS: Record<string, string> = {
   phoenix_key_revoke: "health.manualPhoenixKeyRevoke",
   phoenix_key_expiry: "health.manualPhoenixKeyExpiry",
   phoenix_guardrail_check: "health.manualPhoenixGuardrailCheck",
+  voice_rename: "health.manualVoiceRename",
   phoenix_oauth_revoke: "health.manualPhoenixOauthRevoke",
   update_custom_integration: "health.manualUpdateCustomIntegration",
   remove_malicious_package: "health.manualRemoveMaliciousPackage",
@@ -1357,12 +1360,12 @@ function entityOf(finding: HealthFinding): string | null {
 
 /**
  * What a finding's copy button copies: an entity ID where there is one, else a device's ID, else the
- * object's own id, such as a dashboard's path. Nothing for people, sign-ins or tokens, nor for Home
+ * object's own id, such as a dashboard's path. Nothing for people, sign-ins, tokens or a spoken name, nor for Home
  * Assistant as a whole, whose ids (restarts, fault_log) are Phoenix's own names.
  */
 function copyTarget(finding: HealthFinding): { text: string; label: string } | null {
   const id = finding.object_id;
-  if (!id || SECURITY_SECTIONS.has(finding.section) || finding.agent_hidden || finding.object_kind === "system") return null;
+  if (!id || SECURITY_SECTIONS.has(finding.section) || finding.agent_hidden || finding.object_kind === "system" || finding.object_kind === "voice_name") return null;
   const entity = entityOf(finding);
   if (entity) return { text: entity, label: t("health.copyEntityId") };
   if (finding.object_kind === "device") return { text: id, label: t("health.copyDeviceId") };
@@ -1896,6 +1899,7 @@ function haPath(finding: HealthFinding): string | null {
   if (finding.object_kind === "area") return `/config/areas/area/${id}`;
   if (finding.object_kind === "floor") return "/config/areas/dashboard";
   if (finding.object_kind === "label") return "/config/labels";
+  if (finding.object_kind === "voice_name") return "/config/voice-assistants/expose";
   if (finding.section === "outside" && finding.object_kind === "integration") return `/config/integrations/integration/${id}`;
   if (finding.section === "radio" && finding.object_kind === "system") {
     // A network as a whole: its own page in Home Assistant, never the log.
@@ -1926,7 +1930,7 @@ const KIND_GROUPS: Record<string, string[]> = {
   device: ["device"], entity: ["entity"], statistic: ["statistic"],
   helper: ["group", "template", "yaml_helper", "helper"],
   integration: ["integration", "entry", "config_entry", "package", "logger"],
-  area: ["area", "floor", "label"], blueprint: ["blueprint"], voice: ["pipeline"], action: ["service"],
+  area: ["area", "floor", "label"], blueprint: ["blueprint"], voice: ["pipeline", "voice_name"], action: ["service"],
   app: ["app"], account: ["user", "token", "access_key"], other: [],
 };
 const KIND_LABELS: Record<string, string> = {

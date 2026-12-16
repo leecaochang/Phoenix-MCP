@@ -4929,7 +4929,10 @@
       "evidencePutBack": "Ongedaan gemaakte wijzigingen",
       "colChangedBy": "Gewijzigd door",
       "colPutBackBy": "Teruggezet door",
-      "colUndoneTimes": "Aantal keer"
+      "colUndoneTimes": "Aantal keer",
+      "problemVoiceNameShared": "Assist weet niet welke entiteit deze naam bedoelt",
+      "whyVoiceNameShared": "Meerdere entiteiten die je voor Assist beschikbaar maakt, hebben deze naam, in dezelfde ruimte of zonder ruimte. Een spraakopdracht met die naam mislukt, omdat Assist niet weet welke je bedoelt.",
+      "manualVoiceRename": "Hernoem er een, verwijder de alias die ze delen of maak er een niet meer beschikbaar voor Assist."
     },
     "rules": {
       "levelArea": "Ruimte",
