@@ -35,7 +35,7 @@ async def batch_home(hass, access_key_store):
     data = PhoenixData(store=access_key_store, rate_limiter=MagicMock(), audit=MagicMock())
     hass.data[DOMAIN] = data
     store = llm_accounts.AgentCliStore(AsyncMock())
-    account = await store.add('typesafe', {'api_key': 'test-secret', 'model': 'jev-latest'})
+    account = await store.add('typesafe', {'api_key': 'test-secret', 'model': 'jev-1.13.0'})
     hass.data['_phoenix_agentcli_store'] = store
     await access_key_store.async_patch_settings(decision_provider_id=account)
     assert await async_setup_component(hass, 'homeassistant', {})
@@ -975,7 +975,7 @@ async def test_temporal_catalog_pools_repeated_attributes_without_losing_competi
         body = wire_response(payload, 'timer_duration', timer_key)
         body['answers']['value'].update(choice='value', probabilities={'value': 1.0, 'none': 0.0})
         return body
-    provider = DecisionProvider(llm_accounts.ProviderConfig('typesafe', 'jev-latest', 'https://example.test'), 'systemone')
+    provider = DecisionProvider(llm_accounts.ProviderConfig('typesafe', 'jev-1.13.0', 'https://example.test'), 'systemone')
     with patch.object(provider, '_request', side_effect=response) as request:
         answers = await provider.route_temporal(MagicMock(), 'Start timer named Duration fixture for five minutes',
                                                'en', targets, {'kind': 'duration', 'value': '00:05:00'}, 'UTC', 1000)
@@ -993,7 +993,7 @@ async def test_temporal_groups_keep_all_candidates_and_require_one_confident_win
     targets = {f't{i}': {'entity_id': f'timer.fixture_{i}', 'name': f'Timer {i}',
                         'eligible_categories': ['timer_duration'], 'temporal_operations': {'timer_duration': 'duration'}}
                for i in range(count)}
-    cfg = llm_accounts.ProviderConfig('typesafe', 'jev-latest', 'https://api.typesafe.ai/v1')
+    cfg = llm_accounts.ProviderConfig('typesafe', 'jev-1.13.0', 'https://api.typesafe.ai/v1')
     if case == 'unqualified':
         cfg = llm_accounts.ProviderConfig('typesafe', 'other', 'https://example.test')
     provider = DecisionProvider(cfg, 'systemone')

@@ -805,16 +805,18 @@ async def test_decision_request_records_identity_and_outcome_without_request_env
     ('jev-preview', 'official', 'jev-1.14.0', False),
 ])
 def test_revision_admission_follows_only_the_official_alias(model, base_url, returned, admitted):
+    """The alias follows each revision on sequential first messages only; a pinned 1.13.0 keeps every registry."""
     from custom_components.phoenix_mcp.routing.routing_tables import (
         DECISION_BATCH_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS,
         DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS,
-        DECISION_REFERENCE_EXECUTION_MODELS, DECISION_TYPESAFE_BASE_URL,
+        DECISION_REFERENCE_EXECUTION_MODELS, DECISION_SEQUENTIAL_EXECUTION_MODELS, DECISION_TYPESAFE_BASE_URL,
     )
     from custom_components.phoenix_mcp.routing.decision_provider import revision_admitted
     cfg = llm_accounts.ProviderConfig('typesafe', model, DECISION_TYPESAFE_BASE_URL if base_url == 'official' else base_url, 'key')
+    assert revision_admitted(DECISION_SEQUENTIAL_EXECUTION_MODELS, cfg, returned) is admitted
     for registry in (DECISION_BATCH_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS,
                      DECISION_PERCENTAGE_EXECUTION_MODELS, DECISION_REFERENCE_EXECUTION_MODELS):
-        assert revision_admitted(registry, cfg, returned) is admitted
+        assert revision_admitted(registry, cfg, returned) is (admitted and model != 'jev-latest')
     assert revision_admitted({}, cfg, returned) is False
 
 

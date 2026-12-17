@@ -43,7 +43,7 @@ async def reference_home(hass, access_key_store):
     hass.data[DOMAIN] = data
     store = llm_accounts.AgentCliStore(AsyncMock())
     hass.data['_phoenix_agentcli_store'] = store
-    account = await store.add('typesafe', {'api_key': 'reference-private-key', 'model': 'jev-latest'})
+    account = await store.add('typesafe', {'api_key': 'reference-private-key', 'model': 'jev-1.13.0'})
     await access_key_store.async_patch_settings(decision_provider_id=account, command_routing_timeout_ms=5000)
     assert await async_setup_component(hass, 'homeassistant', {})
     assert await async_setup_component(hass, 'conversation', {})
@@ -233,7 +233,7 @@ async def test_reference_plan_binds_proposal_account_and_complete_catalog(hass, 
     if change == 'source_removed': plan.pop('decision_batch')
     if change in ('account', 'account_restored'):
         await store.set_model(account, 'other')
-        if change == 'account_restored': await store.set_model(account, 'jev-latest')
+        if change == 'account_restored': await store.set_model(account, 'jev-1.13.0')
     if change == 'scope': access_key.permissions.domains['light'].state = 'RED'
     if change == 'alias': er.async_get(hass).async_update_entity(entity_id, aliases={'New name'})
     if change == 'competitor':

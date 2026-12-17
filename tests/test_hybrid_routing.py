@@ -517,7 +517,7 @@ async def test_preexisting_numeric_decision_approval_cannot_execute(hass, hybrid
 async def jev_hybrid_home(hybrid_home):
     """Enable only the independently qualified joint configuration."""
     _, _, store, account, _ = hybrid_home
-    await store.set_model(account, "jev-latest")
+    await store.set_model(account, "jev-1.13.0")
     return hybrid_home
 
 
@@ -723,8 +723,8 @@ async def test_jev_joint_routes_one_request_through_existing_executor(hass, jev_
     assert jev_hybrid_home[0].decision_shadow.summary()["hybrid"]["reasons"] == {"plan_ready": 1}
 
 
-@pytest.mark.parametrize("returned", ["jev-1.13.0", "jev-1.14.0"])
-async def test_jev_latest_acts_on_whichever_revision_answers(hass, jev_hybrid_home, returned, service_calls):
+@pytest.mark.parametrize("returned", ["jev-1.13.0"])
+async def test_a_pinned_jev_acts_in_joint_routing_as_itself(hass, jev_hybrid_home, returned, service_calls):
     data, *_, entity_id = jev_hybrid_home
     async def respond(session, method, path, timeout, payload):
         return wire_answer(payload, "light_on", model=returned)

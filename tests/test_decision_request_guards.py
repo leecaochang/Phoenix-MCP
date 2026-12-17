@@ -47,7 +47,8 @@ class Home:
         self.store, self.account, self.wire = store, account, wire
 
     async def change_account(self) -> None:
-        assert await self.store.set_model(self.account, "jev-1.13.0")
+        # Any other model changes the account's fingerprint.
+        assert await self.store.set_model(self.account, "jev-latest")
 
     async def change_key(self) -> None:
         assert await self.data.store.async_archive_access_key(self.access_key.id, True)
@@ -75,7 +76,7 @@ async def home(hass, access_key_store, decision_wire):
     hass.data[DOMAIN] = data
     store = llm_accounts.AgentCliStore(AsyncMock())
     hass.data["_phoenix_agentcli_store"] = store
-    account = await store.add("typesafe", {"api_key": "wire-secret", "model": "jev-latest"})
+    account = await store.add("typesafe", {"api_key": "wire-secret", "model": "jev-1.13.0"})
     await access_key_store.async_patch_settings(
         decision_provider_id=account, command_routing_timeout_ms=5000, agentcli_routing_mode="hybrid")
     assert await async_setup_component(hass, "homeassistant", {})

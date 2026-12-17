@@ -36,7 +36,7 @@ Phoenix 只用测试过的模型执行命令。其他模型仍会回答“评估
 
 ## 后续消息和数值 {#differences}
 
-大多数执行命令的模型也会处理依赖对话内容的后续消息。以下模型只处理首条消息：Microsoft-Decision-1、Liquid d1.3、Clef 2，以及您按版本选择的 JEV 1.14 或 1.16。
+大多数执行命令的模型也会处理依赖对话内容的后续消息。Microsoft-Decision-1、Liquid d1.3、Clef 2 和 JEV（除非您选择 1.13 版）只处理首条消息。
 
 使用 {{label:settings.providerLocalSystemOne}} 时，只有 `clef` 模型处理后续消息。它能处理句子匹配可以识别的后续消息，以及用“它”代替设备名称的后续消息。其他后续消息会交给您的主 AI 模型。
 

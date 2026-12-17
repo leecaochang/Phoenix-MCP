@@ -36,7 +36,7 @@ A newer version of a model might be more or less confident in its answers. If yo
 
 ## Follow-ups and numbers {#differences}
 
-Most models that carry out commands also handle follow-up messages that depend on the conversation. These handle only first messages: Microsoft-Decision-1, Liquid d1.3, Clef 2, and JEV 1.14 or 1.16 when you choose that version.
+Most models that carry out commands also handle follow-up messages that depend on the conversation. Microsoft-Decision-1, Liquid d1.3, Clef 2, and JEV, unless you choose version 1.13, handle only first messages.
 
 With {{label:settings.providerLocalSystemOne}}, only the `clef` model handles follow-ups. It handles a follow-up that sentence matching recognizes, or one that says "it" instead of naming the device. Other follow-ups go to your main AI model.
 

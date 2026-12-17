@@ -148,7 +148,7 @@ async def test_jev_selects_query_phoenix_counts_via_real_dispatch(hass,summary_h
     from custom_components.phoenix_mcp.routing.command_execution import async_execute_chat_plan
     data,access_key,_=summary_home
     store=llm_accounts.AgentCliStore(AsyncMock())
-    account=await store.add('typesafe',{'api_key':'test-secret','model':'jev-latest'})
+    account=await store.add('typesafe',{'api_key':'test-secret','model':'jev-1.13.0'})
     hass.data['_phoenix_agentcli_store']=store
     await data.store.async_patch_settings(agentcli_routing_mode='hybrid',decision_provider_id=account)
     async def response(*args):
@@ -239,7 +239,7 @@ async def test_jev_summary_refusals(hass,summary_home,damage):
     from custom_components.phoenix_mcp.routing.decision_batch import async_preview_batch
     data,access_key,ids=summary_home
     store=llm_accounts.AgentCliStore(AsyncMock())
-    account=await store.add('typesafe',{'api_key':'test-secret','model':'jev-latest'})
+    account=await store.add('typesafe',{'api_key':'test-secret','model':'jev-1.13.0'})
     hass.data['_phoenix_agentcli_store']=store
     await data.store.async_patch_settings(decision_provider_id=account)
     async def response(*args):
@@ -270,7 +270,7 @@ async def test_jev_summary_with_history_binds_context_and_query(hass,summary_hom
     from custom_components.phoenix_mcp.routing.routing_tables import DECISION_CONTEXT_REQUIRED_CHOICES
     data,access_key,_=summary_home
     store=llm_accounts.AgentCliStore(AsyncMock())
-    account=await store.add('typesafe',{'api_key':'test-secret','model':'jev-latest'})
+    account=await store.add('typesafe',{'api_key':'test-secret','model':'jev-1.13.0'})
     hass.data['_phoenix_agentcli_store']=store
     await data.store.async_patch_settings(agentcli_routing_mode='hybrid',decision_provider_id=account)
     history=[{'role':'user','content':'Only read my home states.'},{'role':'assistant','content':'OK.'}]
@@ -302,7 +302,7 @@ async def test_summary_area_metadata_cannot_disclose_configured_secret(hass,summ
     from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider
     data,access_key,_=summary_home
     store=llm_accounts.AgentCliStore(AsyncMock())
-    account=await store.add('typesafe',{'api_key':'private-opaque-credential','model':'jev-latest'})
+    account=await store.add('typesafe',{'api_key':'private-opaque-credential','model':'jev-1.13.0'})
     hass.data['_phoenix_agentcli_store']=store
     await data.store.async_patch_settings(decision_provider_id=account)
     ar.async_get(hass).async_update('office',aliases={'private-opaque-credential'})
@@ -345,7 +345,7 @@ async def test_summary_question_instructions_are_independent_and_consistent():
     from unittest.mock import AsyncMock
     from custom_components.phoenix_mcp.llm.accounts import ProviderConfig
     from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider
-    provider=DecisionProvider(ProviderConfig('typesafe','jev-latest','https://example.test'),'systemone')
+    provider=DecisionProvider(ProviderConfig('typesafe','jev-1.13.0','https://example.test'),'systemone')
     scopes={'s0':{'summary_scope':{'domain':'light','device_class':'','area_id':''},
                   'area':'','area_aliases':[],'states':['on','off']}}
     async def response(*args):

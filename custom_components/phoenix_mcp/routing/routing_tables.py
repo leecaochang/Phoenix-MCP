@@ -394,6 +394,8 @@ DECISION_TYPESAFE_HTTP_ERRORS = MappingProxyType({"max_tokens_exceeded": "provid
 # it accepts whichever revision answers, by operator decision, wherever the
 # registries below admit the alias; a pinned revision must answer as itself.
 DECISION_FOLLOWED_ALIASES = frozenset({("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-latest")})
+# The alias acts on sequential first messages only, as a pinned 1.14 or 1.16 does, by operator
+# decision: answering as 1.14, it passed two must-not-act follow-ups at 0.90 on the inert corpus.
 DECISION_FOLLOWED_REVISION = r"jev-\d+\.\d+\.\d+"
 DECISION_METRIC_SAMPLES = 256
 DECISION_METRIC_SCOPES = frozenset({"preview", "voice", "chat", "voice_shadow", "chat_shadow", "tool_chat", "tool_voice", "tool_ai_task", "ai_task_evaluate"})
@@ -465,7 +467,6 @@ DECISION_LOCAL_FOLLOWUP_FAMILIES = frozenset({"clef"})
 DECISION_REFERENCE_LANGUAGES = frozenset(_COMMAND_ROUTING_LANGUAGES.values())
 DECISION_REFERENCE_INTENTS = frozenset({"HassTurnOn", "HassTurnOff", "HassGetState"})
 DECISION_REFERENCE_EXECUTION_MODELS = MappingProxyType({
-    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-latest"): frozenset({"jev-1.13.0"}),
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0"): frozenset({"jev-1.13.0"}),
     **DECISION_HOSTED_FOLLOWUP_MODELS,
 })
@@ -487,27 +488,23 @@ DECISION_REFERENCE_CHECKS = _sealed_groups({
 })
 # Initial evaluated revisions only; every adapter remains eligible for inert previews.
 DECISION_CONTEXT_EXECUTION_MODELS = MappingProxyType({
-    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-latest"): frozenset({"jev-1.13.0"}),
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0"): frozenset({"jev-1.13.0"}),
     **DECISION_HOSTED_FOLLOWUP_MODELS,
 })
 DECISION_CONTEXT_EXECUTION_LANGUAGES = frozenset(_COMMAND_ROUTING_LANGUAGES.values())
 # Combining decision-derived candidates with context review is qualified separately.
 DECISION_FOLLOWUP_EXECUTION_MODELS = MappingProxyType({
-    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-latest"): frozenset({"jev-1.13.0"}),
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0"): frozenset({"jev-1.13.0"}),
     **DECISION_HOSTED_FOLLOWUP_MODELS,
 })
 # Joint routing has its own qualification, independent of context and numeric decisions.
 DECISION_BATCH_EXECUTION_MODELS = MappingProxyType({
-    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-latest"): frozenset({"jev-1.13.0"}),
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0"): frozenset({"jev-1.13.0"}),
     **DECISION_HOSTED_EXECUTION_MODELS,
 })
 DECISION_BATCH_EXECUTION_LANGUAGES = frozenset(_COMMAND_ROUTING_LANGUAGES.values())
 # Numeric execution is qualified independently from categorical routing.
 DECISION_PERCENTAGE_EXECUTION_MODELS = MappingProxyType({
-    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-latest"): frozenset({"jev-1.13.0"}),
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0"): frozenset({"jev-1.13.0"}),
     **DECISION_HOSTED_EXECUTION_MODELS,
 })

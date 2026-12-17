@@ -111,7 +111,7 @@ async def test_chat_executes_qualified_source_checked_percentages(hass, chat_hom
     from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
     data, access_key = chat_home
     store = hass.data['_phoenix_agentcli_store']
-    await store.set_model(data.store.get_settings().decision_provider_id, 'jev-latest')
+    await store.set_model(data.store.get_settings().decision_provider_id, 'jev-1.13.0')
     await data.store.async_patch_settings(agentcli_routing_mode='hybrid')
     access_key.cap_physical_control = 'allow'
     access_key.permissions.domains[domain] = PermissionNode(state='GREEN')
@@ -989,7 +989,7 @@ async def context_chat(hass, executing_chat):
     # These exercise execution gates, not executor scheduling under a short budget.
     await data.store.async_patch_settings(agentcli_routing_mode='auto', command_routing_timeout_ms=5000)
     store = await llm_accounts._get_secret_store(hass)
-    await store.set_model(data.store.get_settings().decision_provider_id, 'jev-latest')
+    await store.set_model(data.store.get_settings().decision_provider_id, 'jev-1.13.0')
     return executing_chat
 
 
@@ -1066,7 +1066,7 @@ async def test_context_fallback_keeps_the_full_conversation(hass, context_chat, 
     if case == 'endpoint':
         store = await llm_accounts._get_secret_store(hass)
         account = await store.add('typesafe', {'base_url': 'https://unreviewed.example/v1',
-                                              'api_key': 'other-secret', 'model': 'jev-latest'})
+                                              'api_key': 'other-secret', 'model': 'jev-1.13.0'})
         await data.store.async_patch_settings(decision_provider_id=account)
     if case == 'configured_revision':
         store = await llm_accounts._get_secret_store(hass)
@@ -1098,7 +1098,7 @@ async def test_context_wait_changes_stop_without_dispatch_or_provider_replay(has
             store = await llm_accounts._get_secret_store(hass)
             account = data.store.get_settings().decision_provider_id
             await store.set_model(account, 'changed')
-            if change == 'account_back': await store.set_model(account, 'jev-latest')
+            if change == 'account_back': await store.set_model(account, 'jev-1.13.0')
         if change == 'target': er.async_get(hass).async_update_entity('light.test_desk', name='Replacement')
         if change == 'history': messages[0]['content'] = 'Do not operate devices.'
         if change == 'scope': access_key.permissions = PermissionTree()
@@ -1184,7 +1184,7 @@ async def test_context_saved_approval_rechecks_provider_and_exact_action(hass, c
     account = data.store.get_settings().decision_provider_id
     if change in ('account', 'account_back'):
         await store.set_model(account, 'changed')
-        if change == 'account_back': await store.set_model(account, 'jev-latest')
+        if change == 'account_back': await store.set_model(account, 'jev-1.13.0')
     if change == 'deleted': await store.delete(account)
     if change == 'mode': await data.store.async_patch_settings(agentcli_routing_mode='local')
     if change == 'target': er.async_get(hass).async_update_entity('light.test_desk', name='Replacement')
@@ -1285,7 +1285,7 @@ async def test_context_account_change_during_local_recognition_stops_before_hist
         result = await evaluate(*args, **kwargs)
         assert result['proposal']
         store = await llm_accounts._get_secret_store(hass)
-        await store.set_model(data.store.get_settings().decision_provider_id, 'jev-1.13.0')
+        await store.set_model(data.store.get_settings().decision_provider_id, 'jev-latest')
         return result
     with (patch.object(chat_routing, 'async_evaluate_command', side_effect=changed),
           patch.object(DecisionProvider, '_request') as remote,
@@ -1368,7 +1368,7 @@ async def test_qualified_jev_chat_uses_one_joint_request(hass, hybrid_chat, cate
     from custom_components.phoenix_mcp.tools import service as service_tools
     data, _ = hybrid_chat
     store = await llm_accounts._get_secret_store(hass)
-    await store.set_model(data.store.get_settings().decision_provider_id, 'jev-latest')
+    await store.set_model(data.store.get_settings().decision_provider_id, 'jev-1.13.0')
     async def response(session, method, path, timeout, payload):
         assert set(payload['questions']) == {'route', 'target', 'summary', 'summary_scope', 'act'}
         return {**chat_decision_wire(payload, category), 'model': 'jev-1.13.0'}
@@ -1395,7 +1395,7 @@ async def test_qualified_jev_chat_hands_an_unlock_to_the_conversation_model(hass
     hass.states.async_set(entry.entity_id, 'locked', {'friendly_name': 'Front door'})
     async_expose_entity(hass, 'conversation', entry.entity_id, True)
     store = await llm_accounts._get_secret_store(hass)
-    await store.set_model(data.store.get_settings().decision_provider_id, 'jev-latest')
+    await store.set_model(data.store.get_settings().decision_provider_id, 'jev-1.13.0')
     async def response(session, method, path, timeout, payload):
         target = next(key for key, item in payload['state']['targets'].items() if item['entity_id'] == entry.entity_id)
         return {**chat_decision_wire(payload, 'lock_unlock', target=target), 'model': 'jev-1.13.0'}

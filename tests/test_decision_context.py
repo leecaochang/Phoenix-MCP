@@ -57,7 +57,7 @@ async def context_home(hass, access_key_store):
     data = PhoenixData(store=access_key_store, rate_limiter=MagicMock(), audit=MagicMock())
     hass.data[DOMAIN] = data
     store = llm_accounts.AgentCliStore(AsyncMock())
-    account = await store.add('typesafe', {'api_key': 'test-private-key', 'model': 'jev-latest'})
+    account = await store.add('typesafe', {'api_key': 'test-private-key', 'model': 'jev-1.13.0'})
     # Context tests exercise real recognition without depending on cold-start speed.
     await access_key_store.async_patch_settings(decision_provider_id=account, command_routing_timeout_ms=5000)
     assert await async_setup_component(hass, 'homeassistant', {})
@@ -212,7 +212,7 @@ async def test_wait_rechecks_relevant_authority_and_context(hass, context_home, 
         if change == 'settings': await data.store.async_patch_settings(kill_switch=True)
         if change in ('account', 'change_back'):
             await store.set_model(account, 'changed-model')
-            if change == 'change_back': await store.set_model(account, 'jev-latest')
+            if change == 'change_back': await store.set_model(account, 'jev-1.13.0')
         if change == 'deleted': await store.delete(account)
         if change == 'runtime': hass.data[DOMAIN] = None
         if change == 'target': er.async_get(hass).async_update_entity(entity, name='Different lamp')
