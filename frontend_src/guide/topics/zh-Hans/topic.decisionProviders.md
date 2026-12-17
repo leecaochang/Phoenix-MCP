@@ -21,22 +21,25 @@
 
 ## 只观察的模型 {#observe}
 
-Phoenix 只用测试过的模型执行命令。未经测试的模型仍会回答“评估”操作和 {{label:settings.healthLabel}}。句子匹配未识别的命令会交给您的主 AI 模型。
+Phoenix 只用测试过的模型执行命令。其他模型仍会回答“评估”操作和 {{label:settings.healthLabel}}。句子匹配未识别的命令会交给您的主 AI 模型。
+
+测试过的模型通过任何提供它的提供商都能执行命令。免费版本（例如名称以 `:free` 结尾的 OpenRouter 模型）只观察，因为免费服务可能保留您发送的内容。
 
 以下模型只观察：
 
-- Liquid、NVIDIA、OpenRouter 和 Perplexity 的所有模型
-- Gemini Decision 2，来自 Google 或 OpenCode
-- Clef 2 和 Clef Omni
-- JEV 1.14 和 1.16，来自 TypeSafe 或 OpenCode
+- Nemotron 3.5 Decision、Clef Omni 和 Decider Flash 1.3
+- d1.3 以外的 Liquid 模型
+- Phoenix 尚未测试的 OpenRouter 模型，以及所有免费版本
 - 比 Microsoft-Decision-1 更新的模型的 Microsoft 部署
 
 模型的较新版本对答案的信心可能更高或更低。切换版本后，请重新检查[{{label:routing.decisionThreshold}}](guide:window.settingsProviders#decision-threshold)。
 
 ## 后续消息和数值 {#differences}
 
-在执行命令的模型中，除 Microsoft 的模型外，所有模型也会处理依赖对话内容的后续消息。使用 {{label:settings.providerLocalSystemOne}} 时，只有 `clef` 模型会处理。它能处理句子匹配可以识别的后续消息，以及用“它”代替设备名称的后续消息。其他后续消息会交给您的主 AI 模型。
+大多数执行命令的模型也会处理依赖对话内容的后续消息。以下模型只处理首条消息：Microsoft-Decision-1、Liquid d1.3、Clef 2，以及您按版本选择的 JEV 1.14 或 1.16。
 
-{{label:settings.providerLocalSystemOne}} 和 Microsoft 只会打开或关闭灯，或读取您说出名称的设备的状态。其他所有命令，例如带数值的命令，都会交给您的主 AI 模型。
+使用 {{label:settings.providerLocalSystemOne}} 时，只有 `clef` 模型处理后续消息。它能处理句子匹配可以识别的后续消息，以及用“它”代替设备名称的后续消息。其他后续消息会交给您的主 AI 模型。
+
+{{label:settings.providerLocalSystemOne}} 和只处理首条消息的模型只会打开或关闭灯，或读取您说出名称的设备的状态。其他所有命令，例如带数值的命令，都会交给您的主 AI 模型。
 
 相关：[后续消息](guide:topic.commandRouting#follow-ups)

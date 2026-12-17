@@ -800,27 +800,79 @@ async def test_an_openrouter_refusal_is_no_confident_answer(socket_enabled):
             await DecisionProvider(cfg, "systemone").classify(session, "Turn on the lamp", 1000)
 
 
-NEW_MODELS = [
-    ("gemini_decision", DECISION_GEMINI_BASE_URL, "gemini-decision-2"),
-    ("opencode_decision", DECISION_OPENCODE_BASE_URL, "gemini-decision-2"),
-    ("opencode_decision", DECISION_OPENCODE_BASE_URL, "jev-1.14"),
-    ("cloudflare_decision", DECISION_CLOUDFLARE_BASE_URL.format(account_id=ACCOUNT), "clef-2"),
+ALL_REGISTRIES = {
+    "sequential": DECISION_SEQUENTIAL_EXECUTION_MODELS, "batch": DECISION_BATCH_EXECUTION_MODELS,
+    "percentage": DECISION_PERCENTAGE_EXECUTION_MODELS, "context": DECISION_CONTEXT_EXECUTION_MODELS,
+    "reference": DECISION_REFERENCE_EXECUTION_MODELS, "followup": DECISION_FOLLOWUP_EXECUTION_MODELS,
+}
+OPENROUTER = DECISION_OPENROUTER_BASE_URL
+# (kind, endpoint, configured model, the model it answers as) for the models admitted by name.
+FULLY_ADMITTED = [
+    ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, "pplx-decider-v1.3", "pplx-decider-v1.3"),
+    ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "perplexity-ai/pplx-decider-v1.3", "pplx-decider-v1.3"),
+    ("gemini_decision", DECISION_GEMINI_BASE_URL, "gemini-decision-2", "gemini-decision-2"),
+    ("openrouter_decision", OPENROUTER, "google/gemini-decision-2", "google/gemini-decision-2-20261215"),
+    # Admitted by model on routes the corpus did not run: the same model acted alike on every pair of routes.
+    ("opencode_decision", DECISION_OPENCODE_BASE_URL, "gemini-decision-2", "gemini-decision-2"),
+    ("openrouter_decision", OPENROUTER, "google/gemini-decision-2", "google/gemini-decision-2-20270301"),
+    # Earlier models keep their own scope on new routes.
+    ("openrouter_decision", OPENROUTER, "google/gemini-decision-1", "google/gemini-decision-1-20261111"),
+    ("openrouter_decision", OPENROUTER, "cloudflare/clef-flash", "cloudflare/clef-flash-20261020"),
+]
+FIRST_MESSAGES_ONLY = [
+    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.16.0", "jev-1.16.0"),
+    ("openrouter_decision", OPENROUTER, "typesafe/jev-1.16", "typesafe/jev-1.16-20261216"),
+    ("liquid_decision", DECISION_LIQUID_BASE_URL, "d1.3", "d1.3"),
+    ("openrouter_decision", OPENROUTER, "liquid/d1.3", "liquid/d1.3-20261210"),
+    ("cloudflare_decision", DECISION_CLOUDFLARE_BASE_URL.format(account_id=ACCOUNT), "clef-2", "clef-2"),
+    ("opencode_decision", DECISION_OPENCODE_BASE_URL, "jev-1.14", "jev-1.14"),
+    ("openrouter_decision", OPENROUTER, "cloudflare/clef-2", "cloudflare/clef-2-20261211"),
+    ("openrouter_decision", OPENROUTER, "typesafe/jev-1.14", "typesafe/jev-1.14-20261014"),
+    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.14.0", "jev-1.14.0"),
+    ("openrouter_decision", OPENROUTER, "microsoft/microsoft-decision-1", "microsoft/microsoft-decision-1-20261118"),
+]
+# Models the corpus did not qualify, free variants, moving aliases and addresses outside the official ones.
+OBSERVE_ONLY = [
     ("cloudflare_decision", DECISION_CLOUDFLARE_BASE_URL.format(account_id=ACCOUNT), "clef-omni"),
-    ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, "pplx-decider-v1.3"),
+    ("openrouter_decision", OPENROUTER, "~google/gemini-decision-latest"),
+    ("openrouter_decision", OPENROUTER, "nvidia/nemotron-3.5-decision-8b:free"),
+    ("perplexity_decision", "https://elsewhere.test/v1", "pplx-decider-v1.3"),
     ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, "pplx-decider-flash-v1.3"),
-    ("liquid_decision", DECISION_LIQUID_BASE_URL, "d1.3"),
+    ("openrouter_decision", OPENROUTER, "perplexity/pplx-decider-v1.3:free"),
     ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "nvidia/nemotron-3.5-decision-8b"),
-    ("openrouter_decision", DECISION_OPENROUTER_BASE_URL, "google/gemini-decision-2"),
+    ("liquid_decision", DECISION_LIQUID_BASE_URL, "d1.3-ultra"),
 ]
 
 
-@pytest.mark.parametrize("kind,base_url,model", NEW_MODELS)
-def test_models_added_without_a_qualification_run_only_observe(kind, base_url, model):
-    """No execution registry names a model that has not run the inert corpora, even answering as itself."""
+@pytest.mark.parametrize("kind,base_url,model,answers", FULLY_ADMITTED)
+def test_a_fully_admitted_route_acts_everywhere_but_only_as_the_model_measured(kind, base_url, model, answers):
     cfg = llm_accounts.ProviderConfig(kind, model, base_url, "k")
-    for registry in (DECISION_SEQUENTIAL_EXECUTION_MODELS, DECISION_BATCH_EXECUTION_MODELS,
-                     DECISION_PERCENTAGE_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS,
-                     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS):
+    for name, registry in ALL_REGISTRIES.items():
+        assert revision_admitted(registry, cfg, answers), name
+        # Another model never acts in its place.
+        assert not revision_admitted(registry, cfg, answers + "-next"), name
+        assert not revision_admitted(registry, cfg, "jev-1.13.0"), name
+    assert sequential_revision_admitted(cfg, answers, answers)
+    assert batch_execution_eligible(cfg, "en")
+
+
+@pytest.mark.parametrize("kind,base_url,model,answers", FIRST_MESSAGES_ONLY)
+def test_a_first_message_route_acts_only_in_sequential_routing(kind, base_url, model, answers):
+    """It passed must-not-act follow-ups, so follow-up, joint and numeric registries leave it out."""
+    cfg = llm_accounts.ProviderConfig(kind, model, base_url, "k")
+    assert sequential_revision_admitted(cfg, answers, answers)
+    assert not sequential_revision_admitted(cfg, answers + "-next", answers + "-next")
+    for name, registry in ALL_REGISTRIES.items():
+        if name != "sequential":
+            assert decision_key(cfg) not in registry, name
+    assert not batch_execution_eligible(cfg, "en")
+
+
+@pytest.mark.parametrize("kind,base_url,model", OBSERVE_ONLY)
+def test_routes_the_corpus_did_not_qualify_only_observe(kind, base_url, model):
+    """No execution registry names a route that has not run the inert corpora, even answering as itself."""
+    cfg = llm_accounts.ProviderConfig(kind, model, base_url, "k")
+    for registry in ALL_REGISTRIES.values():
         assert decision_key(cfg) not in registry
         assert not revision_admitted(registry, cfg, model)
     assert not sequential_revision_admitted(cfg, model, model)

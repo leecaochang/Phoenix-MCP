@@ -21,22 +21,25 @@
 
 ## 只觀察的模型 {#observe}
 
-Phoenix 只用測試過的模型執行命令。未經測試的模型仍會回答「評估」動作和 {{label:settings.healthLabel}}。句子比對未認出的命令會交給您的主 AI 模型。
+Phoenix 只用測試過的模型執行命令。其他模型仍會回答「評估」動作和 {{label:settings.healthLabel}}。句子比對未認出的命令會交給您的主 AI 模型。
+
+測試過的模型透過任何提供它的提供者都能執行命令。免費版本（例如名稱以 `:free` 結尾的 OpenRouter 模型）只觀察，因為免費服務可能保留您傳送的內容。
 
 以下模型只觀察：
 
-- Liquid、NVIDIA、OpenRouter 和 Perplexity 的所有模型
-- Gemini Decision 2，來自 Google 或 OpenCode
-- Clef 2 和 Clef Omni
-- JEV 1.14 和 1.16，來自 TypeSafe 或 OpenCode
+- Nemotron 3.5 Decision、Clef Omni 和 Decider Flash 1.3
+- d1.3 以外的 Liquid 模型
+- Phoenix 尚未測試的 OpenRouter 模型，以及所有免費版本
 - 比 Microsoft-Decision-1 更新的模型的 Microsoft 部署
 
 模型的較新版本對答案的信心可能更高或更低。切換版本後，請重新檢查[{{label:routing.decisionThreshold}}](guide:window.settingsProviders#decision-threshold)。
 
 ## 後續訊息和數值 {#differences}
 
-在執行命令的模型中，除 Microsoft 的模型外，所有模型也會處理依賴對話內容的後續訊息。使用 {{label:settings.providerLocalSystemOne}} 時，只有 `clef` 模型會處理。它能處理句子比對認得出的後續訊息，或用「它」代替裝置名稱的後續訊息。其他後續訊息會交給您的主 AI 模型。
+大多數執行命令的模型也會處理依賴對話內容的後續訊息。以下模型只處理首則訊息：Microsoft-Decision-1、Liquid d1.3、Clef 2，以及您按版本選擇的 JEV 1.14 或 1.16。
 
-{{label:settings.providerLocalSystemOne}} 和 Microsoft 只會開燈或關燈，或讀取您說出名稱的裝置狀態。其他所有命令（例如帶數值的命令）都會交給您的主 AI 模型。
+使用 {{label:settings.providerLocalSystemOne}} 時，只有 `clef` 模型處理後續訊息。它能處理句子比對認得出的後續訊息，或用「它」代替裝置名稱的後續訊息。其他後續訊息會交給您的主 AI 模型。
+
+{{label:settings.providerLocalSystemOne}} 和只處理首則訊息的模型只會開燈或關燈，或讀取您說出名稱的裝置狀態。其他所有命令（例如帶數值的命令）都會交給您的主 AI 模型。
 
 相關：[後續訊息](guide:topic.commandRouting#follow-ups)

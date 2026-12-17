@@ -35,7 +35,8 @@ from .routing_tables import (
     DECISION_CLOUDFLARE_BASE_URL, DECISION_CLOUDFLARE_ACCOUNT_ID, DECISION_FIXED_MODELS,
     DECISION_ACT_NOW_CHOICES, DECISION_ACT_NOW_INSTRUCTIONS, DECISION_ACT_NOW_MIN_PROBABILITY,
     DECISION_CONTEXT_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_LOCAL_FOLLOWUP_FAMILIES,
-    DECISION_REFERENCE_EXECUTION_MODELS,
+    DECISION_REFERENCE_EXECUTION_MODELS, DECISION_BATCH_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS,
+    DECISION_FULL_MODELS, DECISION_FIRST_MESSAGE_MODELS, DECISION_MODEL_ADMISSION_ENDPOINTS,
     DECISION_LOCAL_PROBE_CHOICES, DECISION_LOCAL_SHOW_MAX_BYTES, DECISION_LOCAL_SHOW_MAX_MODELS, DECISION_TIMEOUT_MAX_MS,
     DECISION_AZURE_API_PATH, DECISION_AZURE_BASE_URL, DECISION_AZURE_CONTEXT_REFUSALS, DECISION_AZURE_DEPLOYMENT,
     DECISION_AZURE_MODEL_PREFIX, DECISION_DECISIONS_PATH_KINDS, DECISION_KEYLESS_LIST_KINDS,
@@ -49,7 +50,7 @@ from ..entity_commands import value_choices
 from ..helpers import log_internal_failure
 from ..catalog_text import LocalizedReason
 from ..provider_error_text import provider_error_detail
-from .decision_types import DecisionError, confident_choice
+from .decision_types import DecisionError, confident_choice, decision_model_name
 
 if TYPE_CHECKING:
     from ..llm.accounts import ProviderConfig
@@ -396,9 +397,27 @@ def _local_followup(registry: Mapping, cfg: Any) -> bool:
                 DECISION_FOLLOWUP_EXECUTION_MODELS)))
 
 
+def _model_level(registry: Mapping[tuple[str, str, str], frozenset[str]], cfg: Any) -> bool:
+    """Whether model-level admission lets this hosted account act under this registry.
+
+    The account must be at its kind's official endpoint with a model of DECISION_FULL_MODELS (every
+    registry) or DECISION_FIRST_MESSAGE_MODELS (sequential only); never a free variant or an alias.
+    """
+    model = cfg.model if isinstance(cfg.model, str) else ""
+    if (DECISION_MODEL_ADMISSION_ENDPOINTS.get(cfg.kind) != decision_endpoint(cfg)
+            or model.endswith(":free") or model.startswith("~")):
+        return False
+    name = decision_model_name(model)
+    if name in DECISION_FIRST_MESSAGE_MODELS:
+        return registry is DECISION_SEQUENTIAL_EXECUTION_MODELS
+    return name in DECISION_FULL_MODELS and any(registry is qualified for qualified in (
+        DECISION_SEQUENTIAL_EXECUTION_MODELS, DECISION_BATCH_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS,
+        DECISION_CONTEXT_EXECUTION_MODELS, DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS))
+
+
 def registry_covers(registry: Mapping[tuple[str, str, str], frozenset[str]], cfg: Any) -> bool:
-    """Whether an execution registry names this account's endpoint and model, or its local family."""
-    return decision_key(cfg) in registry or _local_followup(registry, cfg)
+    """Whether an execution registry names this account's endpoint and model, its local family, or its model."""
+    return decision_key(cfg) in registry or _local_followup(registry, cfg) or _model_level(registry, cfg)
 
 
 def revision_admitted(registry: Mapping[tuple[str, str, str], frozenset[str]], cfg: Any, returned: Any) -> bool:
@@ -406,10 +425,14 @@ def revision_admitted(registry: Mapping[tuple[str, str, str], frozenset[str]], c
 
     The account's endpoint and configured model must be registered. A followed
     alias admits any JEV revision; otherwise the revision must be listed. A local
-    server in a qualified follow-up family must answer as its configured model.
+    server in a qualified follow-up family must answer as its configured model, and a
+    model admitted by name must answer as that model, under whatever id its route gives.
     """
     if _local_followup(registry, cfg):
         return isinstance(returned, str) and returned == cfg.model
+    if _model_level(registry, cfg) and decision_key(cfg) not in registry:
+        # The answer must come from the same model, however the route names it.
+        return isinstance(returned, str) and decision_model_name(returned) == decision_model_name(cfg.model)
     key = decision_key(cfg)
     if key not in registry or not isinstance(returned, str):
         return False

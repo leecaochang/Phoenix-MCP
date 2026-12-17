@@ -21,22 +21,25 @@ Choose from these decision providers:
 
 ## Models that only observe {#observe}
 
-Phoenix carries out commands only with models it has tested. A model it hasn't tested still answers the Evaluate action and {{label:settings.healthLabel}}. Commands that sentence matching misses go to your main AI model.
+Phoenix carries out commands only with models it has tested. Any other model still answers the Evaluate action and {{label:settings.healthLabel}}. Commands that sentence matching misses go to your main AI model.
+
+A tested model carries out commands through every provider that serves it. A free variant, such as an OpenRouter model whose name ends in `:free`, only observes, because a free service might keep what you send it.
 
 These models only observe:
 
-- Every model from Liquid, NVIDIA, OpenRouter, and Perplexity
-- Gemini Decision 2, from Google or OpenCode
-- Clef 2 and Clef Omni
-- JEV 1.14 and 1.16, from TypeSafe or OpenCode
+- Nemotron 3.5 Decision, Clef Omni, and Decider Flash 1.3
+- Liquid models other than d1.3
+- OpenRouter models that Phoenix hasn't tested, and every free variant
 - A Microsoft deployment of a model newer than Microsoft-Decision-1
 
 A newer version of a model might be more or less confident in its answers. If you switch versions, check the [{{label:routing.decisionThreshold}}](guide:window.settingsProviders#decision-threshold) again.
 
 ## Follow-ups and numbers {#differences}
 
-Every model that carries out commands, except Microsoft's, also handles follow-up messages that depend on the conversation. With {{label:settings.providerLocalSystemOne}}, only the `clef` model does. It handles a follow-up that sentence matching recognizes, or one that says "it" instead of naming the device. Other follow-ups go to your main AI model.
+Most models that carry out commands also handle follow-up messages that depend on the conversation. These handle only first messages: Microsoft-Decision-1, Liquid d1.3, Clef 2, and JEV 1.14 or 1.16 when you choose that version.
 
-{{label:settings.providerLocalSystemOne}} and Microsoft only turn a light on or off, or read the state of a device you name. They pass every other command, such as one with a number, to your main AI model.
+With {{label:settings.providerLocalSystemOne}}, only the `clef` model handles follow-ups. It handles a follow-up that sentence matching recognizes, or one that says "it" instead of naming the device. Other follow-ups go to your main AI model.
+
+{{label:settings.providerLocalSystemOne}} and the models that handle only first messages turn a light on or off, or read the state of a device you name. They pass every other command, such as one with a number, to your main AI model.
 
 Related: [Follow-up messages](guide:topic.commandRouting#follow-ups)

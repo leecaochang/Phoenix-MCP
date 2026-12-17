@@ -440,6 +440,22 @@ DECISION_HOSTED_FOLLOWUP_MODELS = MappingProxyType(dict(DECISION_HOSTED_EXECUTIO
 DECISION_AZURE_SEQUENTIAL_MODELS = MappingProxyType({
     ("azure_decision", DECISION_AZURE_BASE_URL, DECISION_AZURE_DEPLOYMENT): frozenset({"microsoft-decision-1"}),
 })
+# Model-level admission, by operator decision after the inert qualification corpus, where every model
+# measured on two routes made the same mistakes on both. A model here acts on every hosted route at that kind's official
+# endpoint, by its name without vendor path, tag or OpenRouter's date, as long as the answer comes from
+# the same model. Free variants (`:free`) and moving aliases (`~...`) never act: a free tier may keep
+# prompts, and an alias is no model. Full models had no wrong first message and no wrong follow-up at
+# 0.90; first-message models passed one or two must-not-act follow-ups ("spell the following phrase
+# backwards", a story line) and act on sequential first messages only, as Microsoft Decision does.
+# The earlier hosted models join with the scope their own qualification gave them.
+DECISION_FULL_MODELS = frozenset({
+    "pplx-decider-v1.3", "gemini-decision-2",
+    "gemini-decision-1", "jev-1.13", "jev-1.13.0", "gpt-6-luna", "gpt-6-luna-decision", "gpt-6-luna-decisions",
+    "clef", "clef-flash",
+})
+DECISION_FIRST_MESSAGE_MODELS = frozenset({
+    "jev-1.16", "jev-1.16.0", "jev-1.14", "jev-1.14.0", "d1.3", "clef-2", "microsoft-decision-1",
+})
 # Local System One servers whose model family passed the 18-case inert follow-up corpus with no wrong
 # answer at the default bar (clef did; clef-flash admitted a command after "translate the next sentence").
 # A local address differs in every home, so the family is matched, and the configured model must answer
@@ -497,7 +513,7 @@ DECISION_PERCENTAGE_EXECUTION_MODELS = MappingProxyType({
 })
 # Fixed JEV revisions an operator may pin. TypeSafe's model list names only its aliases, so these are
 # offered and accepted at its endpoint even when unlisted; versioned ids are documented. Pinning one
-# grants nothing: a revision acts only where a registry above names it, so 1.14 and 1.16 only observe.
+# grants nothing by itself: 1.14 and 1.16 act on first messages through DECISION_FIRST_MESSAGE_MODELS.
 DECISION_PINNABLE_MODELS = frozenset({
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0"),
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.14.0"),
@@ -548,6 +564,15 @@ DECISION_PERCENTAGE_CHOICES = MappingProxyType({
 DECISION_PROVIDERS = frozenset({"typesafe", "opencode_decision", "cloudflare_decision", "gemini_decision", "openai_decision",
                                 "local_decision", "azure_decision", "perplexity_decision", "liquid_decision",
                                 "nvidia_decision", "openrouter_decision"})
+# Where model-level admission applies: each hosted kind at its official endpoint. Local servers keep
+# their family rule, Azure names deployments, and a custom TypeSafe address is the operator's own.
+DECISION_MODEL_ADMISSION_ENDPOINTS = MappingProxyType({
+    "typesafe": DECISION_TYPESAFE_BASE_URL, "opencode_decision": DECISION_OPENCODE_BASE_URL,
+    "cloudflare_decision": DECISION_CLOUDFLARE_BASE_URL, "gemini_decision": DECISION_GEMINI_BASE_URL,
+    "openai_decision": DECISION_OPENAI_BASE_URL, "perplexity_decision": DECISION_PERPLEXITY_BASE_URL,
+    "liquid_decision": DECISION_LIQUID_BASE_URL, "nvidia_decision": DECISION_NVIDIA_BASE_URL,
+    "openrouter_decision": DECISION_OPENROUTER_BASE_URL,
+})
 _DECISION_TARGET_INTENTS = {
     "light_on": "HassTurnOn", "light_off": "HassTurnOff",
     "light_brightness": "HassLightSet", "state_query": "HassGetState",
@@ -620,9 +645,9 @@ DECISION_MIN_CHOICE_PROBABILITY = 0.90
 # An account may set its own bar within these bounds; the default above applies everywhere else.
 DECISION_THRESHOLD_MIN = 0.70
 DECISION_THRESHOLD_MAX = 1.00
-# The bar an account uses until the operator sets one, for models the inert corpus measured
-# (archive/records/decision-qualification-2026-12-17.md), keyed by the model's name without vendor
-# path or tag, so it holds on every provider that serves the model. Never below 0.80 from one run.
+# The bar an account uses until the operator sets one, for models the inert qualification corpus
+# measured, keyed by the model's name without vendor path or tag, so it holds on every provider
+# that serves the model. Never below 0.80 from one run.
 # Earlier qualified models keep the 0.90 they shipped with. Any other model uses the general default
 # and Settings marks its bar untested.
 DECISION_MODEL_THRESHOLDS = MappingProxyType({

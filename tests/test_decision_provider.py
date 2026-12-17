@@ -844,8 +844,8 @@ async def test_a_reviewed_fixed_revision_is_selectable_where_the_listing_names_o
 
 
 @pytest.mark.parametrize("revision", ["jev-1.14.0", "jev-1.16.0"])
-def test_a_pinnable_revision_without_a_registry_entry_only_observes(revision):
-    """Pinning 1.14 or 1.16 makes it selectable; no execution registry admits it, even as itself."""
+def test_a_pinned_1_14_or_1_16_acts_on_first_messages_only(revision):
+    """Both passed must-not-act follow-ups, so only sequential first messages admit them, as themselves."""
     from custom_components.phoenix_mcp.llm.accounts import ProviderConfig
     from custom_components.phoenix_mcp.routing.decision_provider import revision_admitted, sequential_revision_admitted
     from custom_components.phoenix_mcp.routing.routing_tables import (
@@ -854,4 +854,5 @@ def test_a_pinnable_revision_without_a_registry_entry_only_observes(revision):
     cfg = ProviderConfig(kind="typesafe", model=revision, base_url=DECISION_TYPESAFE_BASE_URL, api_key="k")
     for registry in (DECISION_BATCH_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS):
         assert not revision_admitted(registry, cfg, revision)
-    assert not sequential_revision_admitted(cfg, revision, revision)
+    assert sequential_revision_admitted(cfg, revision, revision)
+    assert not sequential_revision_admitted(cfg, "jev-1.13.0", "jev-1.13.0")

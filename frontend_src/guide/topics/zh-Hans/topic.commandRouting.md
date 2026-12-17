@@ -49,7 +49,7 @@
 - 在日期或时间的实体或辅助元素上设置您说出的日期或时间
 - 按您说出的时长启动计时器
 
-{{label:settings.providerLocalSystemOne}} 和 Microsoft 只执行其中几种操作。请参阅[每个提供商执行哪些操作](guide:topic.decisionProviders#differences)。[只观察的模型](guide:topic.decisionProviders#observe)一项也不执行。
+{{label:settings.providerLocalSystemOne}} 和只处理首条消息的模型只执行其中几种操作。请参阅[每个提供商执行哪些操作](guide:topic.decisionProviders#differences)。[只观察的模型](guide:topic.decisionProviders#observe)一项也不执行。
 
 清空播放列表或重置计数器会丢失原来的内容。
 
