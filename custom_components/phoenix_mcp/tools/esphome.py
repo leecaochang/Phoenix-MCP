@@ -523,18 +523,40 @@ def _esphome_packages(hass: HomeAssistant, file: str) -> PackageSource:
 
 
 def _read_esphome_secrets(hass: HomeAssistant) -> tuple[set[str], set[str] | None]:
-    """Read the ESPHome secrets.yaml internally: (values, key names); no tool returns either.
+    """Read the ESPHome secrets files internally: (values, key names); no tool returns either.
 
-    Values feed layer-3 redaction and key names feed `defined_secrets`. An unreadable file degrades
-    to (empty values, None keys), leaving redaction layers 1 and 2.
+    Values come from every secrets.yaml in the folder and feed layer-3 redaction; key names, for
+    `defined_secrets`, from the top-level one. An unreadable top-level file degrades to None keys.
     """
-    path = os.path.join(hass.config.config_dir, _ESPHOME_DIR, yaml_includes.SECRETS_YAML)
+    root = os.path.join(hass.config.config_dir, _ESPHOME_DIR)
+    values = _nested_esphome_secret_values(root)
     try:
-        with open(path, "r", encoding="utf-8") as handle:
+        with open(os.path.join(root, yaml_includes.SECRETS_YAML), "r", encoding="utf-8") as handle:
             text = handle.read()
     except (OSError, ValueError):
-        return set(), None
-    return secret_values_from_text(text), secret_keys_from_text(text)
+        return values, None
+    return values | secret_values_from_text(text), secret_keys_from_text(text)
+
+
+def _nested_esphome_secret_values(root: str) -> set[str]:
+    """Values of the secrets.yaml files in subfolders, hidden ones skipped. Executor only.
+
+    A device below devices/ takes its secrets from the file beside it, and a package from the one in its
+    own folder first. Past the inventory budget the rest are left unread.
+    """
+    values: set[str] = set()
+    visited = 0
+    for directory, dirs, files in os.walk(root, followlinks=False):
+        visited += len(dirs) + len(files)
+        if visited > ESPHOME_YAML_INVENTORY_MAX_ENTRIES:
+            break
+        dirs[:] = sorted(d for d in dirs if not d.startswith("."))
+        if directory != root and yaml_includes.SECRETS_YAML in files:
+            try:
+                values |= secret_values_from_text(_read_text_capped(os.path.join(directory, yaml_includes.SECRETS_YAML)))
+            except (OSError, ValueError):
+                continue
+    return values
 
 
 @lru_cache(maxsize=ESPHOME_DECLARED_CACHE_ENTRIES)
@@ -1132,8 +1154,8 @@ async def _esphome_file_precheck(
 def _esphome_scrub_values(hass: HomeAssistant, path: str) -> set[str]:
     """Every credential value that must not appear in Device Builder output.
 
-    The values of both secrets.yaml files plus whatever this file inlines: ESPHome prints what a file
-    includes, and one written by hand can include Home Assistant's. An unparseable file still
+    The values of every ESPHome secrets.yaml and Home Assistant's, plus whatever this file inlines:
+    ESPHome prints what a file includes, and one written by hand can include Home Assistant's. An unparseable file still
     contributes the secrets, since a broken edit is when the scrub matters most.
     """
     secret_values, _keys = _read_esphome_secrets(hass)

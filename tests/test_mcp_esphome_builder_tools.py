@@ -190,6 +190,27 @@ class TestValidate:
         # The useful part of the message survives.
         assert "is not valid" in _json(content)["output"]
 
+    async def test_output_scrubs_the_secrets_file_beside_a_device_below_devices(self, hass, esphome_dir):
+        """A device below devices/ takes its !secret values from the secrets.yaml in its own folder."""
+        nested, hidden = "nestedwifipass42", "hiddenfolderpass7"
+        folder = esphome_dir / "devices" / "garage"
+        folder.mkdir(parents=True)
+        (folder / "secrets.yaml").write_text(f"wifi_password: {nested}\n")
+        (folder / "door.yaml").write_text("esphome:\n  name: door\nwifi:\n  password: !secret wifi_password\n")
+        (esphome_dir / ".cache").mkdir()
+        (esphome_dir / ".cache" / "secrets.yaml").write_text(f"x: {hidden}\n")
+        result = BuilderResult(output=f'ERROR wifi password "{nested}" rejected, near "{hidden}"\n',
+                               success=False, exit_code=1)
+        with patch(_DASHBOARD_PATCH, return_value=_dash()), \
+                patch(_COMMAND_PATCH, AsyncMock(return_value=result)):
+            content, outcome, _ = await _call(
+                "validate_esphome_yaml", {"file": "devices/garage/door.yaml"}, _yaml_access_key(), hass)
+        text = content["content"][0]["text"]
+        assert outcome == "allowed"
+        assert nested not in text
+        # A hidden folder is not walked.
+        assert hidden in text
+
     async def test_scrub_survives_an_unparseable_file(self, hass, esphome_dir):
         """A broken file is exactly when someone validates, so the scrub must still run."""
         (esphome_dir / "broken.yaml").write_text(

@@ -6,8 +6,8 @@
 #
 # Source-qualified protocol target, used only to add context to failures. The compiler and
 # the Builder use independent version families.
-ESPHOME_BUILDER_VERIFIED_VERSION = "1.28.1"
-ESPHOME_COMPILER_VERIFIED_VERSION = "2026.11.0"
+ESPHOME_BUILDER_VERIFIED_VERSION = "1.30.2"
+ESPHOME_COMPILER_VERIFIED_VERSION = "2026.12.1"
 ESPHOME_BUILDER_REQUEST_TIMEOUT_SECONDS = 10.0
 # Validation runs the config through ESPHome itself (no compile), which is
 # seconds on a small file but can pull external_components on a large one.
@@ -127,7 +127,7 @@ ESPHOME_DOMAIN = "esphome"
 # outright. An edition's extra commands (edition.EDITION.builder_commands) are checked against this.
 ESPHOME_BUILDER_NEVER_COMMANDS = frozenset({
     "firmware/reset_build_env", "devices/get_api_key", "devices/get_encryption_key", "devices/get_config",
-    "version_history/get_diff", "yaml/search", "devices/delete", "config/set_wifi_credentials",
+    "version_history/get_diff", "yaml/search", "devices/delete", "files/delete", "config/set_wifi_credentials",
 })
 ESPHOME_BUILDER_NEVER_PREFIXES = ("remote_build/",)
 ESPHOME_BUILDER_NEVER_SUFFIXES = ("_bulk",)

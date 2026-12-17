@@ -359,7 +359,7 @@ def test_the_pro_names_are_what_pro_adds():
 
 
 @pytest.mark.parametrize("command", [
-    "firmware/reset_build_env", "devices/get_api_key", "devices/get_config", "devices/delete",
+    "firmware/reset_build_env", "devices/get_api_key", "devices/get_config", "devices/delete", "files/delete",
     "remote_build/start", "devices/update_config_bulk", "yaml/search", "version_history/get_diff",
 ])
 def test_an_edition_cannot_enable_a_forbidden_builder_command(command):
