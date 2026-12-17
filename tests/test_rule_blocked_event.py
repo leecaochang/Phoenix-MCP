@@ -28,7 +28,7 @@ from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
-from tests.runtime_fixtures import esphome_device_info, esphome_entry, esphome_runtime, firmware_dash
+from tests.runtime_fixtures import esphome_device_info, esphome_entry, esphome_runtime, firmware_dash, load_radio
 
 _ENTITIES = ("light.kitchen", "light.hall", "cover.gate", "cover.blind", "media_player.den", "assist_satellite.den",
              "notify.screen")
@@ -212,9 +212,9 @@ async def things(home, esphome_entries, monkeypatch):
     async def items(call):
         return {entity_id: {"items": []} for entity_id in call.data["entity_id"]}
     hass.services.async_register("todo", "get_items", items, supports_response=SupportsResponse.ONLY)
-    hass.config.components.add("zha")
     entry = MockConfigEntry(domain="zha", title="Zigbee")
     entry.add_to_hass(hass)
+    load_radio(hass, "zha")
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={("zha", "00:11:22:33:44:55:66:77")},
         connections={("zigbee", "00:11:22:33:44:55:66:77")}, name="Held")

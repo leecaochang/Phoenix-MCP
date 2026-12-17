@@ -35,6 +35,7 @@ from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execut
 from custom_components.phoenix_mcp.tools import radio as radio_tools
 from tests.runtime_fixtures import FIRMWARE_FILE as FILE, FIRMWARE_JOB as JOB, FakeBuilder, firmware_dash as _dash
 from tests.runtime_fixtures import esphome_device_info, esphome_entry as _esphome_entry, esphome_runtime as _runtime
+from tests.runtime_fixtures import load_radio
 
 _RADIO = "custom_components.phoenix_mcp.tools.radio"
 _DASHBOARD = "custom_components.phoenix_mcp.tools.esphome._esphome_dashboard"
@@ -89,6 +90,7 @@ def _data(hass: HomeAssistant) -> PhoenixData:
 def zigbee_device(hass: HomeAssistant):
     entry = MockConfigEntry(domain="zha", entry_id="zigbee")
     entry.add_to_hass(hass)
+    load_radio(hass, "zha")
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={("zha", _IEEE)}, name="Node",
     )
@@ -381,6 +383,7 @@ async def test_a_device_with_no_entity_answers_to_its_own_rule(hass: HomeAssista
     and anything but Allow refuses, since no entity can carry a Confirm to an approval."""
     entry = MockConfigEntry(domain="zha", entry_id="bare")
     entry.add_to_hass(hass)
+    load_radio(hass, "zha")
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={("zha", "aa:bb:cc:dd:ee:ff:00:11")}, name="Bare",
     )
@@ -427,6 +430,7 @@ async def test_an_unreadable_rules_file_refuses_a_device_with_no_entity(hass: Ho
     """A corrupt rules file hides everything, entity-less devices included, so the device reads as absent."""
     entry = MockConfigEntry(domain="zha", entry_id="bare")
     entry.add_to_hass(hass)
+    load_radio(hass, "zha")
     device = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id, identifiers={("zha", "aa:bb:cc:dd:ee:ff:00:33")}, name="Bare",
     )

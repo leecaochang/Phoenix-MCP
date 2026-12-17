@@ -31,7 +31,7 @@ import pytest
 from zwave_js_server.model.driver import Driver
 from zwave_js_server.model.version import VersionInfo
 
-from custom_components.phoenix_mcp import zwave_radio
+from custom_components.phoenix_mcp import radio_entry, zwave_radio
 from custom_components.phoenix_mcp.policy_engine import device_registry_entries
 from custom_components.phoenix_mcp.health import mesh
 from custom_components.phoenix_mcp.health.context import Coverage
@@ -40,7 +40,7 @@ from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.data import PhoenixData
-from tests.runtime_fixtures import settings_store
+from tests.runtime_fixtures import settings_store, with_health_reads
 
 FIXTURES = Path(__file__).parent / "fixtures" / "zwave"
 CONTROLLER, PLUG, LIGHT, DOOR, PUMP, PATH = 1, 102, 2, 53, 32, 52
@@ -356,7 +356,7 @@ async def test_a_lost_connection_to_the_z_wave_js_server_is_named_on_every_path(
     """While Home Assistant retries the server, no path calls the network empty or the device unknown."""
     entry = hass.config_entries.async_entries("zwave_js")[0]
     pump = _device(hass, "Pond Pump")
-    lost = zwave_radio.NOT_CONNECTED_MESSAGE
+    lost = radio_entry.RETRYING["zwave_js"]
     entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
     try:
         network, outcome = await _call(hass, "get_radio_network", {}, _key(**EVERYTHING))
@@ -373,7 +373,9 @@ async def test_a_lost_connection_to_the_z_wave_js_server_is_named_on_every_path(
             assert (body, outcome) == ({"error": lost}, "invalid_request"), tool
         assert data.store.get_pending_approvals() == []
         # Health judges nothing it cannot read: no dead or weak device for a server it cannot reach.
-        assert not mesh.zwave(_ctx(hass))
+        ctx = _ctx(hass)
+        assert mesh.zwave(ctx) == []
+        assert ctx.covers["radio"].checked == 0 and ctx.covers["radio"].not_checked > 0
     finally:
         entry.mock_state(hass, ConfigEntryState.LOADED)
     assert _commands(garden) == []
@@ -390,10 +392,11 @@ def _ctx(hass: HomeAssistant, excluded: frozenset[str] = frozenset()) -> SimpleN
         entry = er.async_get(hass).async_get(entity_id)
         return dr.async_get(hass).async_get(entry.device_id) if entry is not None and entry.device_id else None
 
-    return SimpleNamespace(hass=hass, now=utcnow(), cover=lambda name: covers.setdefault(name, Coverage()),
-                           covers=covers, states=lambda domain=None: states(domain), device_of=device_of,
-                           excluded_integration=lambda domain: domain in excluded,
-                           device_name=lambda device: device.name_by_user or device.name or device.id)
+    return with_health_reads(SimpleNamespace(
+        hass=hass, now=utcnow(), cover=lambda name: covers.setdefault(name, Coverage()),
+        covers=covers, states=lambda domain=None: states(domain), device_of=device_of,
+        excluded_integration=lambda domain: domain in excluded,
+        device_name=lambda device: device.name_by_user or device.name or device.id))
 
 
 def _problems(findings) -> dict[str, tuple[str, str]]:

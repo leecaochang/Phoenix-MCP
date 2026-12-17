@@ -25,7 +25,7 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er, translation
 from homeassistant.util.dt import utcnow
-from pytest_homeassistant.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry, MockModule, mock_integration
 from pytest_homeassistant.test_util.aiohttp import AiohttpClientMockResponse
 
 from custom_components.phoenix_mcp import mcp_transport, tool_defs
@@ -52,6 +52,22 @@ from custom_components.phoenix_mcp.tools import authoring as _authoring, bluepri
 from custom_components.phoenix_mcp.mcp_transport import PhoenixMcpView
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.rate_limiter import RateLimiter, RateLimitResult
+
+
+def load_radio(hass: HomeAssistant, *domains: str) -> None:
+    """Make each radio integration look running: component loaded, and its entry (added when missing) too.
+
+    The integration is a stand-in that only unloads, which Home Assistant does to a loaded entry when it stops.
+    """
+    for domain in domains:
+        mock_integration(hass, MockModule(domain, async_unload_entry=AsyncMock(return_value=None)))
+        hass.config.components.add(domain)
+        entries = hass.config_entries.async_entries(domain)
+        if not entries:
+            entries = [MockConfigEntry(domain=domain)]
+            entries[0].add_to_hass(hass)
+        for entry in entries:
+            entry.mock_state(hass, ConfigEntryState.LOADED)
 
 
 @contextmanager

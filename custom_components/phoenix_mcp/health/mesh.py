@@ -33,7 +33,7 @@ from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 
-from .. import matter_radio, zwave_radio
+from .. import matter_radio, radio_entry, zwave_radio
 from .. import radio as radio_backend
 from ..const import ZIGBEE2MQTT_MQTT_BACKLOG_MIN, ZIGBEE_TOPOLOGY_LATE_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
 from ..radio import BACKEND_Z2M, BACKEND_ZHA, RadioError
@@ -477,7 +477,7 @@ async def thread(ctx: ScanContext) -> list[Finding] | None:
     hass = ctx.hass
     if not radio_backend.thread_present(hass) or ctx.excluded_integration("thread"):
         return None
-    matter = any(entry.disabled_by is None for entry in hass.config_entries.async_entries("matter"))
+    matter = radio_entry.present(hass, matter_radio.DOMAIN)
     try:
         datasets = await radio_backend.async_thread_datasets(hass)
     except RadioError:
@@ -564,7 +564,7 @@ def analyze_matter(ctx: ScanContext, topology: Mapping[str, Any], devices: Mappi
 async def matter(ctx: ScanContext) -> list[Finding] | None:
     """Matter findings from the map the Matter server keeps, or None when there is nothing to judge."""
     hass = ctx.hass
-    if not matter_radio.matter_present(hass) or ctx.excluded_integration("matter"):
+    if not radio_entry.present(hass, matter_radio.DOMAIN) or ctx.excluded_integration("matter"):
         return None
     devices = _matter_devices(ctx)
     if not devices:
@@ -678,11 +678,14 @@ def _zwave_node(hass: HomeAssistant, device_id: str) -> Any | None:
 
 def zwave(ctx: ScanContext) -> list[Finding] | None:
     """Z-Wave findings from what Z-Wave JS keeps, or None when there is nothing to judge; sends nothing."""
-    if not zwave_radio.zwave_present(ctx.hass) or ctx.excluded_integration(zwave_radio.DOMAIN):
+    if not radio_entry.present(ctx.hass, zwave_radio.DOMAIN) or ctx.excluded_integration(zwave_radio.DOMAIN):
         return None
     devices = _zwave_devices(ctx)
     if not devices:
         return None
+    if not radio_entry.loaded(ctx.hass, zwave_radio.DOMAIN):
+        ctx.could_not_check(SECTION, len(devices))
+        return []
     ctx.cover(SECTION).checked += len(devices)
     return analyze_zwave(ctx, devices)
 
@@ -698,12 +701,16 @@ async def mesh(ctx: ScanContext, kept_maps: Mapping[str, Any]) -> list[Finding]:
         cover.status, cover.reason = "skipped", "no_radio"
         return []
     findings: list[Finding] = [*(thread_findings or []), *(matter_findings or []), *(zwave_findings or [])]
-    if not present:
-        return findings
-    devices = _zigbee_devices(ctx)
-    ctx.cover(SECTION).checked += len(devices)
-    if BACKEND_Z2M in present and not ctx.excluded_integration("mqtt"):
-        findings.extend(await _z2m(ctx, devices, kept_maps.get(BACKEND_Z2M)))
-    if BACKEND_ZHA in present and not ctx.excluded_integration("zha"):
-        findings.extend(_zha(ctx, devices, kept_maps.get(BACKEND_ZHA)))
+    every = _zigbee_devices(ctx) if present else {}
+    for backend in present:
+        if ctx.excluded_integration("mqtt" if backend == BACKEND_Z2M else "zha"):
+            continue
+        devices = {key: device for key, device in every.items() if key[0] == backend}
+        if radio_backend.backend_problem(ctx.hass, backend) is not None:
+            # An entry that failed to start is the Integrations section's finding; its mesh cannot be judged.
+            ctx.could_not_check(SECTION, max(len(devices), 1))
+            continue
+        ctx.cover(SECTION).checked += len(devices)
+        kept = kept_maps.get(backend)
+        findings.extend(await _z2m(ctx, devices, kept) if backend == BACKEND_Z2M else _zha(ctx, devices, kept))
     return findings

@@ -16,6 +16,7 @@ import json
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
+from homeassistant.config_entries import ConfigEntryDisabler
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
@@ -31,7 +32,7 @@ from custom_components.phoenix_mcp.health.manager import HealthGrantError, Healt
 from custom_components.phoenix_mcp.health.scan import build_scope
 from custom_components.phoenix_mcp.health.store import HealthStore
 from custom_components.phoenix_mcp.radio import RadioError
-from tests.runtime_fixtures import with_health_reads, THREAD_NETWORK_KEY, thread_router, thread_tlv
+from tests.runtime_fixtures import load_radio, with_health_reads, THREAD_NETWORK_KEY, thread_router, thread_tlv
 
 
 def test_a_router_is_a_single_point_only_when_other_routers_hang_on_it():
@@ -101,9 +102,9 @@ _DEVICES = {
 
 def _z2m_home(hass: HomeAssistant) -> dict[str, dr.DeviceEntry]:
     """Zigbee2MQTT devices as MQTT discovery registers them, each with one sensor."""
-    hass.config.components.add("mqtt")
     entry = MockConfigEntry(domain="mqtt")
     entry.add_to_hass(hass)
+    load_radio(hass, "mqtt")
     devices, entities = dr.async_get(hass), er.async_get(hass)
     devices.async_get_or_create(config_entry_id=entry.entry_id, identifiers={("mqtt", "zigbee2mqtt_bridge_0x00124b00ffffffff")},
                                 name="Zigbee2MQTT Bridge")
@@ -290,16 +291,19 @@ async def test_end_devices_with_no_router_and_a_home_with_no_zigbee(hass: HomeAs
     found = await _scan(hass, _topics(**{"bridge/devices": lonely, "bridge/health": None}), {})
     assert [(f.problem, f.params) for f in found if f.problem == "zigbee_no_routers"] == [("zigbee_no_routers", {"count": 10})]
 
-    hass.config.components.remove("mqtt")
+    # A disabled entry leaves its component loaded until Home Assistant restarts.
+    entry = hass.config_entries.async_entries("mqtt")[0]
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, ConfigEntryDisabler.USER)
+    assert "mqtt" in hass.config.components
     ctx = _ctx(hass)
     assert await mesh.mesh(ctx, {}) == []
     assert ctx.covers["radio"].status == "skipped" and ctx.covers["radio"].reason == "no_radio"
 
 
 async def test_zha_is_judged_from_its_own_neighbor_tables_and_backup_times(hass: HomeAssistant):
-    hass.config.components.add("zha")
     entry = MockConfigEntry(domain="zha")
     entry.add_to_hass(hass)
+    load_radio(hass, "zha")
     devices, entities = dr.async_get(hass), er.async_get(hass)
     ieees = {"Hall Plug": "00:12:4b:00:00:00:00:01", "Shed Plug": "00:12:4b:00:00:00:00:02",
              "Shed Door": "00:12:4b:00:00:00:00:04", "Shed Motion": "00:12:4b:00:00:00:00:05"}

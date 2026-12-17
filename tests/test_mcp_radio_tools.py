@@ -37,7 +37,7 @@ import custom_components.phoenix_mcp.radio as radio
 from custom_components.phoenix_mcp.tool_common import ReportedFailure, UncertainOutcome
 import custom_components.phoenix_mcp.tools.radio as radio_tools
 from custom_components.phoenix_mcp.const import DOMAIN
-from tests.runtime_fixtures import settings_store
+from tests.runtime_fixtures import load_radio, settings_store
 
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool, async_execute_approved_tool
@@ -419,6 +419,7 @@ def radio_env(hass: HomeAssistant):
     plain non-radio device with a visible entity."""
     entry = MockConfigEntry(domain="mqtt", entry_id="e_radio")
     entry.add_to_hass(hass)
+    load_radio(hass, "mqtt")
     dev_reg = dr.async_get(hass)
     ent_reg = er.async_get(hass)
 
@@ -566,7 +567,7 @@ class TestGetRadioNetwork:
         res = await _call_tool("get_radio_network", {}, _light_access_key(cap_diagnostics="deny"), hass, _data())
         assert res[1] == "denied"
 
-    async def test_no_backends_empty_list(self, hass, radio_env, broker):
+    async def test_no_backends_empty_list(self, hass, broker):
         res = await _call_tool("get_radio_network", {}, _light_access_key(cap_diagnostics="allow"), hass, _data())
         assert res[1] == "allowed"
         # Said outright, so a question about Zigbee devices ends here.
@@ -590,8 +591,8 @@ class TestGetRadioNetwork:
         assert "hunter2" not in text
         assert "config_schema" not in text
 
-    async def test_zha_projection_no_key_material(self, hass, hass_admin_user, radio_env, broker):
-        hass.config.components.add("zha")
+    async def test_zha_projection_no_key_material(self, hass, hass_admin_user, broker):
+        load_radio(hass, "zha")
         recorded = _zha_recording("network_settings")
         _serve_zha(hass, {"zha/network/settings": lambda _args: recorded})
         res = await _call_tool("get_radio_network", {}, _light_access_key(cap_diagnostics="allow"), hass, _data())
@@ -757,7 +758,7 @@ class TestScanZigbeeTopology:
             assert secret not in text
 
     async def test_both_backends_require_selection(self, hass, radio_env, broker):
-        hass.config.components.update({"mqtt", "zha"})
+        load_radio(hass, "mqtt", "zha")
         result = await _call_tool(
             "scan_radio_network",
             {"network": "zigbee"},
@@ -1154,6 +1155,7 @@ class TestGetRadioDevice:
         _serve_zha(hass, {"zha/device": lambda _args: _zha_recording("device_lantern")})
 
     async def test_zha_device_scoped_projection(self, hass, hass_admin_user, radio_env, broker):
+        load_radio(hass, "zha")
         # The plug the lantern routes through is visible to the key; the motion sensor is not.
         plug = dr.async_get(hass).async_get_or_create(
             config_entry_id="e_radio", identifiers={("zha", ZHA_PLUG_IEEE)}, name="Porch Plug")
@@ -1184,6 +1186,7 @@ class TestGetRadioDevice:
         assert "routes" not in body
 
     async def test_zha_device_pass_through_unredacted(self, hass, hass_admin_user, radio_env, broker):
+        load_radio(hass, "zha")
         self._serve_lantern(hass)
         access_key = _access_key(cap_diagnostics="allow")
         access_key.pass_through = True
@@ -1197,6 +1200,7 @@ class TestGetRadioDevice:
         self, hass, hass_admin_user, radio_env, broker,
     ):
         """A pass-through key under the Assist filter sees a hidden neighbour's address no more than a scoped key."""
+        load_radio(hass, "zha")
         from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
         from homeassistant.setup import async_setup_component
 
@@ -1234,7 +1238,7 @@ class TestPermitZigbeeJoin:
             assert res[1] == "invalid_request"
         assert store._p == []
 
-    async def test_no_backend_available(self, hass, radio_env, broker):
+    async def test_no_backend_available(self, hass, broker):
         res = await _call_tool(
             "permit_zigbee_join", {}, _light_access_key(cap_radio_write="allow"), hass, _data(),
         )
@@ -1243,7 +1247,7 @@ class TestPermitZigbeeJoin:
 
     async def test_both_backends_require_backend_arg(self, hass, radio_env, broker):
         hass.config.components.add("mqtt")
-        hass.config.components.add("zha")
+        load_radio(hass, "zha")
         res = await _call_tool(
             "permit_zigbee_join", {}, _light_access_key(cap_radio_write="allow"), hass, _data(),
         )
@@ -1282,8 +1286,8 @@ class TestPermitZigbeeJoin:
         assert res[1] == "allowed"
         assert _body(res)["verified"] is None
 
-    async def test_zha_reports_no_join_state(self, hass, radio_env, broker, monkeypatch):
-        monkeypatch.setattr(radio, "present_zigbee_backends", lambda _hass: ["zha"])
+    async def test_zha_reports_no_join_state(self, hass, broker):
+        load_radio(hass, "zha")
         hass.services.async_register("zha", "permit", AsyncMock())
         res = await _call_tool(
             "permit_zigbee_join", {"duration": 30},
@@ -1334,8 +1338,8 @@ class TestPermitZigbeeJoin:
         assert res[1] == "invalid_request"
         assert "no permit for you" in _text(res)
 
-    async def test_zha_allow_calls_service(self, hass, radio_env, broker):
-        hass.config.components.add("zha")
+    async def test_zha_allow_calls_service(self, hass, broker):
+        load_radio(hass, "zha")
         calls = []
 
         async def _permit(call):
@@ -1414,6 +1418,7 @@ class TestReconfigureZigbeeDevice:
         assert body["partial"] is True
 
     async def test_zha_dispatches_background_reinterview(self, hass, radio_env, broker, monkeypatch):
+        load_radio(hass, "zha")
         started = AsyncMock()
         monkeypatch.setattr(radio, "async_zha_reconfigure_device", started)
         res = await _call_tool(
@@ -1436,6 +1441,7 @@ class TestReconfigureZigbeeDevice:
     async def test_the_approval_says_what_each_backend_does(
         self, hass, radio_env, broker, device, summary_key, note
     ):
+        load_radio(hass, "zha")
         hass.config.components.add("mqtt")
         data, store = _appr_data()
         res = await _call_tool(
@@ -1486,6 +1492,7 @@ class TestSetZigbeeDeviceOptions:
         assert broker.published == []
 
     async def test_read_only_and_zha_rejected(self, hass, radio_env, broker):
+        load_radio(hass, "zha")
         read_only = await _call_tool(
             "set_zigbee_device_options",
             {
@@ -2230,6 +2237,7 @@ class TestSetZigbeeBinding:
     async def test_zha_uses_registry_derived_addresses_and_rejects_z2m_fields(
         self, hass, radio_env, broker, monkeypatch
     ):
+        load_radio(hass, "zha")
         dispatch = AsyncMock(return_value=None)
         monkeypatch.setattr(radio, "async_ws_command", dispatch)
         access_key = _light_access_key(
@@ -2279,6 +2287,7 @@ class TestSetZigbeeBinding:
         monkeypatch.setattr(radio, "async_ws_command", dispatch)
         other = MockConfigEntry(domain="zha", entry_id="e_other_zha")
         other.add_to_hass(hass)
+        load_radio(hass, "zha")
         device = dr.async_get(hass).async_get_or_create(
             config_entry_id=other.entry_id,
             identifiers={("zha", "00:11:22:33:44:55:66:99")},
@@ -2434,6 +2443,7 @@ class TestConfigureZigbeeReporting:
     async def test_zha_and_stale_hash_fail_before_publish(
         self, hass, radio_env, broker
     ):
+        load_radio(hass, "zha")
         access_key = _light_access_key(
             cap_diagnostics="allow", cap_radio_write="allow"
         )
@@ -2556,6 +2566,7 @@ class TestRemoveZigbeeDevice:
         assert (body["removed"], body["verified"]) == (True, True)
 
     async def test_zha_reads_the_device_list_back(self, hass, hass_admin_user, radio_env, broker):
+        load_radio(hass, "zha")
         hass.services.async_register("zha", "remove", AsyncMock())
         recorded = _zha_recording("devices")
         listing = {"devices": [d for d in recorded if d["ieee"] != ZHA_BULB_IEEE]}
@@ -2573,6 +2584,7 @@ class TestRemoveZigbeeDevice:
         assert (_body(res)["removed"], _body(res)["verified"]) == (False, False)
 
     async def test_an_unreadable_device_list_leaves_the_removal_unconfirmed(self, hass, hass_admin_user, radio_env, broker):
+        load_radio(hass, "zha")
         hass.services.async_register("zha", "remove", AsyncMock())
         _serve_zha(hass, {"zha/devices": lambda _args: {"unexpected": "shape"}})
         res = await _call_tool(
@@ -2620,6 +2632,7 @@ class TestRemoveZigbeeDevice:
         assert res[1] == "invalid_request" and isinstance(res[0], ReportedFailure)
 
     async def test_zha_allow_calls_remove_service(self, hass, radio_env, broker):
+        load_radio(hass, "zha")
         calls = []
 
         async def _remove(call):
@@ -2994,7 +3007,7 @@ class TestZigbeeGroups:
     async def test_zha_group_lifecycle_uses_registry_ids(
         self, hass, hass_admin_user, radio_env, broker
     ):
-        hass.config.components.add("zha")
+        load_radio(hass, "zha")
         entry = MockConfigEntry(domain="zha", entry_id="e_zha_groups")
         entry.add_to_hass(hass)
         # The recorded "Porch Lights" group: the lantern and the wall light, anchored by the
@@ -3394,7 +3407,7 @@ class TestEnableZigbeeAvailability:
         assert out[1] == "allowed" and body["success"] is False and body["restarted"] is False and body["enabled"] is False
         assert "did not report" in body["message"]
 
-    async def test_a_denied_key_or_a_home_without_zigbee2mqtt_sends_nothing(self, hass, radio_env, broker):
+    async def test_a_denied_key_or_a_home_without_zigbee2mqtt_sends_nothing(self, hass, broker):
         res = await _call_tool("enable_zigbee_availability", {}, _light_access_key(cap_radio_write="allow"), hass, _data())
         assert res[1] == "invalid_request" and "not set up" in _text(res)
         hass.config.components.add("mqtt")
@@ -3484,7 +3497,7 @@ class TestSharedRadioTools:
         ({"network": "matter", "backend": "zha"}, "backend applies to the Zigbee network only."),
     ])
     async def test_a_scan_names_one_network_it_covers(self, hass, radio_env, broker, args, message):
-        hass.config.components.update({"mqtt", "zha"})
+        load_radio(hass, "mqtt", "zha")
         result = await _call_tool("scan_radio_network", args,
                                   _light_access_key(cap_diagnostics="allow", cap_radio_write="allow"), hass, _data())
         assert result[1] == "invalid_request"
@@ -3623,7 +3636,7 @@ def _serve_silent_zha(hass, command):
 @pytest.mark.parametrize("tool", ["set_zigbee_binding", "create_zigbee_group"])
 async def test_a_zha_write_that_outlasts_the_wait_may_have_applied(hass, hass_admin_user, radio_env, broker, monkeypatch, tool):
     """A plain failure would have the agent send it again: a second group, or a binding set twice."""
-    hass.config.components.add("zha")
+    load_radio(hass, "zha")
     MockConfigEntry(domain="zha", entry_id="e_zha_slow").add_to_hass(hass)
     _serve_zha(hass, {"zha/groups": lambda _a: [], "zha/devices/groupable": lambda _a: _zha_recording("devices_groupable")})
     command, args = {

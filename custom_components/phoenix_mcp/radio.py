@@ -29,6 +29,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util.dt import utcnow
 
+from . import radio_entry
 from .durable_storage import save_through_cancellation
 from .redaction import scrub_error_text
 from .const import (
@@ -188,8 +189,8 @@ def device_radio_types(device: Any) -> set[str]:
 
 
 def z2m_present(hass: HomeAssistant) -> bool:
-    """True when the mqtt integration is loaded and a Z2M bridge device exists."""
-    if "mqtt" not in hass.config.components:
+    """True when an mqtt entry is enabled and a Z2M bridge device exists."""
+    if not radio_entry.present(hass, "mqtt"):
         return False
     registry = dr.async_get(hass)
     for device in device_registry_entries(registry):
@@ -205,8 +206,21 @@ def z2m_present(hass: HomeAssistant) -> bool:
 
 
 def zha_present(hass: HomeAssistant) -> bool:
-    """True when the zha integration is loaded."""
-    return "zha" in hass.config.components
+    """True when a zha entry is enabled."""
+    return radio_entry.present(hass, "zha")
+
+
+def backend_problem(hass: HomeAssistant, backend: str) -> str | None:
+    """Why a device backend's radio cannot be read now, or None: its integration's entry decides.
+
+    Takes the Zigbee backends and, as _resolve_radio_device names them, the matter and zwave_js domains.
+    """
+    return radio_entry.problem(hass, "mqtt" if backend == BACKEND_Z2M else backend)
+
+
+def _require_backend(hass: HomeAssistant, backend: str) -> None:
+    if (reason := backend_problem(hass, backend)) is not None:
+        raise RadioError(reason)
 
 
 def present_zigbee_backends(hass: HomeAssistant) -> list[str]:
@@ -1761,6 +1775,7 @@ async def async_radio_networks(hass: HomeAssistant) -> list[dict[str, Any]]:
     networks: list[dict[str, Any]] = []
     if z2m_present(hass):
         try:
+            _require_backend(hass, BACKEND_Z2M)
             info = await async_z2m_retained(hass, "bridge/info")
             networks.append(project_z2m_network(info))
         except RadioError as exc:
@@ -1769,9 +1784,10 @@ async def async_radio_networks(hass: HomeAssistant) -> list[dict[str, Any]]:
             )
     if zha_present(hass):
         try:
+            _require_backend(hass, BACKEND_ZHA)
             raw = await async_ws_command(hass, "zha/network/settings", {})
             networks.append(project_zha_network(raw))
-        except WsDispatchError as exc:
+        except (RadioError, WsDispatchError) as exc:
             networks.append(
                 {"protocol": "zigbee", "backend": BACKEND_ZHA, "error": str(exc)}
             )
@@ -2248,6 +2264,7 @@ async def async_zigbee_groups(
     hass: HomeAssistant, backend: str
 ) -> list[dict[str, Any]]:
     """Read and normalize the complete group state for one Zigbee backend."""
+    _require_backend(hass, backend)
     try:
         if backend == BACKEND_Z2M:
             raw = await async_z2m_retained(hass, "bridge/groups")
@@ -2262,6 +2279,7 @@ async def async_zigbee_groups(
 
 async def async_zha_groupable_devices(hass: HomeAssistant) -> list[dict[str, Any]]:
     """Read ZHA's groupable device endpoints for scoped projection upstream."""
+    _require_backend(hass, BACKEND_ZHA)
     try:
         raw = await async_ws_command(hass, "zha/devices/groupable", {})
     except WsDispatchError as exc:

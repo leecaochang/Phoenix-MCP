@@ -1611,8 +1611,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "routes and finished its interview, weak or failing links, the repeaters other devices' last "
             "working routes go through, and the controller's own message drops. Returns an empty list when "
             "no radio network is present; absent names zigbee, thread, matter or zwave when there is none of "
-            "it. Network keys and other credentials are never included, and device addresses are left out "
-            "except the Zigbee coordinator's own. A pass-through key also gets the Bluetooth "
+            "it, or its integration is disabled in Home Assistant. A network whose integration is not loaded "
+            "has an error that says why. Network keys and other credentials are never included, and device "
+            "addresses are left out except the Zigbee coordinator's own. A pass-through key also gets the Bluetooth "
             "network (each scanner, and the devices heard nearby with their addresses) and the serial "
             "port inventory, unless it is limited to Assist-exposed entities or any guardrail is Read-only or Hide."
         ),

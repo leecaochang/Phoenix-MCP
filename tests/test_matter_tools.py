@@ -33,7 +33,7 @@ from matter_server.common.models import MatterNodeData, ServerInfoMessage
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.phoenix_mcp import matter_radio
+from custom_components.phoenix_mcp import matter_radio, radio_entry
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionNode, PermissionTree
 from custom_components.phoenix_mcp.const import (
     HEALTH_EXECUTION_MARGINS, HEALTH_GRANT_EXECUTION_MARGIN_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
@@ -361,7 +361,7 @@ async def test_a_lost_connection_to_the_matter_server_is_named_on_every_path(
     once an entry connects, so after a restart with the server down the command is missing altogether.
     """
     entry = hass.config_entries.async_entries("matter")[0]
-    lost = matter_radio.NOT_CONNECTED_MESSAGE
+    lost = radio_entry.RETRYING["matter"]
     entry.mock_state(hass, ConfigEntryState.SETUP_RETRY)
     try:
         network, outcome = await _call(hass, "get_radio_network", {}, _key(*EVERYTHING))
