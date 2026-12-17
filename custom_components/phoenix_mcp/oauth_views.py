@@ -38,7 +38,7 @@ from .data import PhoenixData
 from .durable_storage import DurableStorageError
 from .helpers import get_client_ip, read_bounded_body
 from .oauth_flow import (
-    issuer_url, oauth_offered, pkce_matches, public_origin, redirect_host, resource_matches, resource_url,
+    issuer_url, oauth_offered, pkce_matches, public_origin, redirect_host, check_audience, resource_url,
     valid_client_id, valid_code_challenge, valid_redirect_uri,
 )
 from .oauth_grants import GrantLimitError, GrantStaleError, IssuedTokens, secret_hash
@@ -246,7 +246,7 @@ class PhoenixOAuthAuthorizeView(PhoenixView):
                 or not valid_client_id(client_id)
                 or not valid_redirect_uri(redirect_uri)
                 or (state is not None and len(state) > OAUTH_STATE_MAX_LENGTH)
-                or not resource_matches(resource, origin)):
+                or not check_audience(resource, origin)):
             return self._to_panel("invalid")
         if not data.oauth.any_window_open(data.store):
             return self._parked_nothing()
@@ -319,7 +319,7 @@ class PhoenixOAuthTokenView(PhoenixView):
         if (form.get("client_id") != code.client_id
                 or form.get("redirect_uri") != code.redirect_uri
                 or (presented_resource is not None and presented_resource.rstrip("/") != code.resource)
-                or not resource_matches(presented_resource, origin)):
+                or not check_audience(presented_resource, origin)):
             return refuse()
         if not pkce_matches(form.get("code_verifier"), code.code_challenge):
             return refuse()
@@ -365,7 +365,7 @@ class PhoenixOAuthTokenView(PhoenixView):
         if (not raw.startswith(OAUTH_REFRESH_TOKEN_PREFIX) or len(raw) != OAUTH_REFRESH_TOKEN_LENGTH
                 or not raw.isascii()):
             return _oauth_error("invalid_grant", rid=rid)
-        if not resource_matches(form.get("resource"), origin):
+        if not check_audience(form.get("resource"), origin):
             named = data.oauth_grants.grant_for_refresh(raw)
             access_key = data.store.get_access_key_by_id(named.access_key_id) if named is not None else None
             if named is not None and access_key is not None:

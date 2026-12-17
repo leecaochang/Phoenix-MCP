@@ -103,7 +103,7 @@ async def async_get_authenticated_access_key(
     if presented.startswith(OAUTH_ACCESS_TOKEN_PREFIX):
         if len(presented) != OAUTH_ACCESS_TOKEN_LENGTH or not presented.isascii():
             return _401
-        access_key = _access_key_for_oauth_token(data, request, presented)
+        access_key = _verify_access_token(data, request, presented)
         if access_key is None:
             return unauthorized_response(request_id, bearer_challenge(hass, data, request, invalid_token=True))
     else:
@@ -185,12 +185,13 @@ def note_refused_key(data: PhoenixData, address: str | None) -> None:
         del addresses[next(iter(addresses))]
 
 
-def _access_key_for_oauth_token(data: PhoenixData, request: web.Request, presented: str) -> AccessKeyRecord | None:
-    """The access key an OAuth access token presents, or None when it presents nothing.
+def _verify_access_token(data: PhoenixData, request: web.Request, presented: str) -> AccessKeyRecord | None:
+    """The access key an OAuth access token presents, or None for an unknown, expired or ended one.
 
     The lookup in Phoenix's own sign-in store is the audience check: no other server's
-    token can be found there. The sign-in it names, and when the token ends, are left on the
-    request for RequestAuthority, which rechecks both at every authority boundary.
+    token can be found there, and an expired one is never returned. The sign-in it names, and
+    when the token ends, are left on the request for RequestAuthority, which rechecks both at
+    every authority boundary.
     """
     found = data.oauth_grants.find_access_token(secret_hash(presented))
     if found is None:

@@ -157,7 +157,7 @@ def wrapper_tool() -> dict:
     }
 
 
-def authorize_call(access_key: Any, name: str, arguments: Any) -> str | None:
+def authorize_tool_for_companion(access_key: Any, name: str, arguments: Any) -> str | None:
     """Refuse guessed tools and recursive wrappers before dispatch or approvals."""
     if access_key.pass_through:
         return "Home Companion requires scoped permissions; disable pass-through."

@@ -30,7 +30,7 @@ from ..policy_engine import Permission, resolve_read, scrub_sensitive_attributes
 from ..request_authority import AuthorityChangedError, check_request_authority, mark_dispatch_started, write_boundary
 from ..template_render import async_render_template_for_access_key, TemplateRenderError
 from ..tool_catalog import (
-    _EXECUTOR_REGISTRY, _tool_any_caps, _tool_required_caps, _write_gate_open,
+    _EXECUTOR_REGISTRY, _tool_any_caps, _scopes_for_tool, _write_gate_open,
     _WRITE_GATED_TOOLS,
 )
 from ..tool_common import _CAP_FORBIDDEN_MESSAGE, _gate, _tool_error, _tool_success, _tool_uncertain
@@ -71,7 +71,7 @@ def _tool_gate_map(
     for tool_def in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS):
         name = tool_def["name"]
         internal_name = _NATIVE_TOOL_PUBLIC_TO_INTERNAL.get(name, name)
-        caps = _tool_required_caps(tool_def)
+        caps = _scopes_for_tool(tool_def)
         any_caps = _tool_any_caps(tool_def)
         if not household_tool_access(name):
             unavailable.append(name)

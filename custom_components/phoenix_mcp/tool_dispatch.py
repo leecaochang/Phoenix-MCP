@@ -39,7 +39,7 @@ from .helpers import log_internal_failure, log_request as _log
 from .capability import access_key_has_write_scope, effective_cap, effective_caps
 from .template_sandbox import build_permitted_states as _build_permitted_states
 from .redaction import access_key_notes_block, access_key_notes_for_agent, entity_hint_for_agent
-from .home_companion import is_companion, wrapper_tool, authorize_call, record_outcome
+from .home_companion import is_companion, wrapper_tool, authorize_tool_for_companion, record_outcome
 from .household_authority import household_tool_access
 from .skills import (
     PHOENIX_SKILL_URI, SKILLS_EXTENSION, phoenix_skill_contents, phoenix_skill_entry, phoenix_skill_resource,
@@ -55,7 +55,7 @@ from .request_authority import (
 from .tool_catalog import (
     GATING_FIELDS,
     _EXECUTOR_REGISTRY, _tool_any_caps, _TOOL_CATALOG_FINGERPRINT, _TOOL_DEFS_BY_NAME,
-    _TOOL_HANDLERS, _tool_is_announced, _tool_required_caps, executor_tracked, run_companion_turn as run_request, run_security_fix,
+    _TOOL_HANDLERS, _tool_is_announced, _scopes_for_tool, executor_tracked, run_companion_turn as run_request, run_security_fix,
 )
 from .tool_common import (
     hand_written_review,
@@ -225,8 +225,8 @@ async def async_execute_approved_tool(
         raise ExecutorNotRegistered(f"No executor registered for tool {tool_name!r}")
     # Every capability the tool's definition declares, not only the one its handler queued under,
     # is checked again here, so an executor that skips its own check cannot run once one is Deny.
-    if _tool_capability_denied(_NATIVE_TOOL_NAMES.get(tool_name, tool_name), access_key, args):
-        return _tool_refused_before_write(_CAP_FORBIDDEN_MESSAGE), "denied", tool_name
+    if refusal := authorize_tool_call(_NATIVE_TOOL_NAMES.get(tool_name, tool_name), access_key, args):
+        return _tool_refused_before_write(refusal), "denied", tool_name
     if APPROVAL_TARGETS_KEY in args:
         binding = args[APPROVAL_TARGETS_KEY]
         entities = binding.get("entity_ids") if isinstance(binding, dict) else None
@@ -253,24 +253,26 @@ async def async_execute_approved_tool(
         _approved_exec_ctx.reset(ctx)
 
 
-def _tool_capability_denied(tool_name: str, access_key: AccessKeyRecord, arguments: dict | None = None) -> bool:
-    """Whether a declared capability already refuses this tool (and these arguments) for the access key.
+def authorize_tool_call(tool_name: str, access_key: AccessKeyRecord, arguments: dict | None = None) -> str | None:
+    """The refusal when the access key's capabilities deny this tool (and these arguments), else None.
 
+    A required capability set to Deny refuses, as does Deny on every capability of `caps_any`.
     `caps_when` declares extra capabilities an argument value needs, such as a
     log source that also requires Diagnostics, so they are refused here too.
     """
     tool_def = _TOOL_DEFS_BY_NAME.get(tool_name)
     if tool_def is None:
-        return False
-    required = list(_tool_required_caps(tool_def))
+        return None
+    required = list(_scopes_for_tool(tool_def))
     for name, by_value in (tool_def.get("caps_when") or {}).items():
         value = (arguments or {}).get(name)
         if isinstance(value, str):
             required.extend(by_value.get(value, ()))
     any_caps = _tool_any_caps(tool_def)
-    return any(effective_cap(access_key, cap) == CAP_DENY for cap in required) or bool(
-        any_caps and all(effective_cap(access_key, cap) == CAP_DENY for cap in any_caps)
-    )
+    if any(effective_cap(access_key, cap) == CAP_DENY for cap in required) or (
+            any_caps and all(effective_cap(access_key, cap) == CAP_DENY for cap in any_caps)):
+        return _CAP_FORBIDDEN_MESSAGE
+    return None
 
 
 async def _call_tool(
@@ -330,7 +332,7 @@ async def _call_tool_checked(
     if INTENT_PREFERENCE_KEY in arguments:
         return _tool_refused_before_write("The requesting device's area is server-owned."), "invalid_request", tool_name
     if is_companion(access_key):
-        refusal = authorize_call(access_key, tool_name, arguments)
+        refusal = authorize_tool_for_companion(access_key, tool_name, arguments)
         if refusal:
             record_outcome(access_key, tool_name, "denied", arguments=arguments)
             return _tool_error(refusal), "denied", tool_name
@@ -354,8 +356,8 @@ async def _call_tool_checked(
     handler, wanted, bound = entry
     # A denied capability learns nothing about its arguments: it is refused here,
     # before any argument check or handler can describe its input.
-    if _tool_capability_denied(tool_name, access_key, arguments):
-        return _tool_error(_CAP_FORBIDDEN_MESSAGE), "denied", tool_name
+    if refusal := authorize_tool_call(tool_name, access_key, arguments):
+        return _tool_error(refusal), "denied", tool_name
     # Curated tools diagnose their arguments inside their handlers, after the
     # capability checks only they can make (call_service's depend on the
     # service). Every other tool is checked here: unknown names first, so a

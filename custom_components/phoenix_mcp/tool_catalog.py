@@ -78,8 +78,8 @@ _WRITE_GATED_TOOLS = frozenset({
 })
 
 
-def _tool_required_caps(tool_def: dict) -> tuple[str, ...]:
-    """Return capabilities which are all required."""
+def _scopes_for_tool(tool_def: dict) -> tuple[str, ...]:
+    """The capabilities a tool requires, every one of them: its per-tool scopes."""
     caps = tool_def.get("caps")
     if isinstance(caps, (list, tuple)):
         return tuple(cap for cap in caps if isinstance(cap, str))
@@ -110,7 +110,7 @@ def _tool_is_announced(
     surface; the rest always show. The caller applies announce_all_tools. _tool_gate_map
     decides independently, so change both together.
     """
-    caps = _tool_required_caps(tool_def)
+    caps = _scopes_for_tool(tool_def)
     any_caps = _tool_any_caps(tool_def)
     if any(effective_cap(access_key, cap) == CAP_DENY for cap in caps):
         return False

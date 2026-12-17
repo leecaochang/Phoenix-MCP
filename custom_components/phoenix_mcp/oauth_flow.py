@@ -508,8 +508,12 @@ def pkce_matches(verifier: str | None, challenge: str) -> bool:
     return hmac.compare_digest(digest, challenge)
 
 
-def resource_matches(presented: str | None, origin: str) -> bool:
-    """Absent, or Phoenix's MCP address with or without its trailing slash."""
+def check_audience(presented: str | None, origin: str) -> bool:
+    """Whether a client's RFC 8707 ``resource`` names Phoenix's MCP address, trailing slash optional.
+
+    An absent ``resource`` is accepted: some clients omit it, and a token is found only in
+    Phoenix's own store, so it cannot be spent on another server either way.
+    """
     if presented is None:
         return True
     return presented.rstrip("/") == resource_url(origin)
