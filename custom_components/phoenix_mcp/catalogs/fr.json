@@ -2696,6 +2696,7 @@
       "saveModelHelp": "Enregistrez le modèle de ce compte pour les décisions de routage.",
       "connectionSettingsHelp": "Affichez ou masquez les réglages de connexion des requêtes de décision.",
       "decisionThreshold": "Seuil de confiance",
+      "thresholdUntested": "Pas encore testé avec ce modèle : le seuil de confiance part donc de la valeur prudente par défaut.",
       "decisionThresholdHelp": "Définissez le degré de certitude requis de ce compte avant d'exécuter une commande."
     },
     "routingStats": {

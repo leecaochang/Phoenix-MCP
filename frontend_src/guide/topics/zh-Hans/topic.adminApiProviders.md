@@ -62,7 +62,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | `azure_decision`（Microsoft） | 决策 | `base_url`、`api_key`、`model`：Microsoft Decision 模型的部署 |
 | `perplexity_decision`（Perplexity） | 决策 | `api_key`、`model`：`pplx-decider-v1.3`、`pplx-decider-flash-v1.3` |
 | `liquid_decision`（Liquid） | 决策 | `api_key`、`model`：Liquid 列出的决策模型，例如 `d1.3` |
-| `nvidia_decision`（NVIDIA） | 决策 | `api_key`、`model`：`nvidia/nemotron-3.5-decision-8b` |
+| `nvidia_decision`（NVIDIA） | 决策 | `api_key`、`model`：NVIDIA 列出的决策模型，例如 `nvidia/nemotron-3.5-decision-8b` |
 | `openrouter_decision`（OpenRouter） | 决策 | `api_key`、`model`：OpenRouter 列出的决策模型，例如 `google/gemini-decision-2` |
 
 ### 设置字段 {#setup-fields}
@@ -111,6 +111,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | `endpoint_id` | 按设置时的值。 |
 | `tool_loading` | `auto`（默认）、`always` 或 `never`。 |
 | `decision_threshold` | 仅限决策账户。账户执行前回答必须达到的确定程度。 |
+| `decision_threshold_source` | 仅限决策账户。`set` 表示阈值由您设置，`tested` 表示它是 Phoenix 为该模型测得的值，`untested` 表示它是通用默认值 0.90。 |
 | `capabilities` | 按模型：提供商声明的、探测发现的，以及提供商在过去 30 天拒绝的选项。 |
 | `capabilities_checked_at` | Phoenix 上次检查能力的时间。 |
 
@@ -128,7 +129,8 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 - `openai_decision`
 - `perplexity_decision`
 - `nvidia_decision`
-- `openrouter_decision`
+
+对于 `openrouter_decision`，Phoenix 改为读取 OpenRouter 的密钥端点，这不产生任何费用。
 
 如果通过，Phoenix 会存储账户，并尝试读取其模型列表和声明的能力。
 
@@ -158,7 +160,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | `model` | string | 要使用的模型。对话账户接受任何模型 ID。决策账户需要提供商当前列出的模型。对于 `typesafe`，`jev-1.16.0` 这样的固定版本也可以。 |
 | `auto` | boolean | `true` 会自动跟随提供商的模型。决策账户拒绝此项。 |
 | `tool_loading` | string | `auto`、`always` 或 `never`：账户的对话轮次如何获得访问密钥的工具。决策账户拒绝此项。 |
-| `decision_threshold` | number | 仅限决策账户：账户执行前回答必须达到的确定程度，0.70 到 1.00，精确到百分位。请单独发送。 |
+| `decision_threshold` | number | 仅限决策账户：账户执行前回答必须达到的确定程度，0.70 到 1.00，精确到百分位。请单独发送。发送 `null` 可清除它，让账户回到默认值。 |
 
 发送 `model` 或 `auto: true`，不要同时发送。`tool_loading` 可以单独发送，也可以与其中任一项一起发送。使用 `auto: true` 时，Phoenix 会立即读取模型列表，因此响应会显示它选择的模型。
 

@@ -801,8 +801,11 @@ class PhoenixAgentCliProviderView(PhoenixView):
 
     async def _set_decision_threshold(self, request: web.Request, rid: str, instance_id: str,
                                       value: object) -> web.Response:
-        """Store a decision account's bar, a number from the minimum to the maximum in hundredths."""
-        if (not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)
+        """Store a decision account's bar, a number from the minimum to the maximum in hundredths.
+
+        None clears it, so the account follows its model's measured bar or the general default again.
+        """
+        if value is not None and (not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value)
                 or not DECISION_THRESHOLD_MIN <= value <= DECISION_THRESHOLD_MAX
                 or round(value, 2) != value):
             return _err("invalid_request",
@@ -814,13 +817,15 @@ class PhoenixAgentCliProviderView(PhoenixView):
         if record is None:
             return _err("not_found", "Provider account not found.", 404, rid, key="providerAccountNotFound")
         before = _account_row(store, instance_id)
-        if not await store.set_decision_threshold(instance_id, float(value)):
+        if not await store.set_decision_threshold(instance_id, None if value is None else float(value)):
             return _err("invalid_request", "Only decision accounts have a threshold.", 400, rid,
                         key="decisionThresholdConversation")
         if self.hass.data.get(DOMAIN) is not None:
             _audit_admin(self.hass, request, rid, f"provider:{instance_id}", audit_row.changes(
                 before, _account_row(store, instance_id), ("decision_threshold",), target=_account_target(before)))
-        return _ok({"instance": {"id": instance_id, "decision_threshold": float(value)}}, request_id=rid)
+        current = next((item for item in store.list_instances() if item["id"] == instance_id), {})
+        return _ok({"instance": {"id": instance_id, "decision_threshold": current.get("decision_threshold"),
+                                 "decision_threshold_source": current.get("decision_threshold_source")}}, request_id=rid)
 
     async def _set_tool_loading(self, request: web.Request, rid: str, instance_id: str, mode: object) -> web.Response | None:
         """Store a conversation account's tool-loading setting; the refusal, or None once saved."""

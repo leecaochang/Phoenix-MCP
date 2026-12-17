@@ -2783,6 +2783,7 @@
       "saveModelHelp": "Sla het model van dit account op voor routeringsbeslissingen.",
       "connectionSettingsHelp": "Toon of verberg de verbindingsinstellingen voor beslissingsverzoeken.",
       "decisionThreshold": "Zekerheidsdrempel",
+      "thresholdUntested": "Nog niet getest met dit model, dus de zekerheidsdrempel begint bij de voorzichtige standaardwaarde.",
       "decisionThresholdHelp": "Stel in hoe zeker dit account moet zijn voordat het een opdracht uitvoert."
     },
     "routingStats": {

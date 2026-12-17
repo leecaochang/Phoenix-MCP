@@ -2309,6 +2309,7 @@
       "saveModelHelp": "Tallenna tämän tilin malli reitityspäätöksiä varten.",
       "connectionSettingsHelp": "Näytä tai piilota päätöspyyntöjen yhteysasetukset.",
       "decisionThreshold": "Varmuuskynnys",
+      "thresholdUntested": "Tätä mallia ei ole vielä testattu, joten varmuuskynnys alkaa varovaisesta oletusarvosta.",
       "decisionThresholdHelp": "Aseta, kuinka varma tämän tilin on oltava ennen kuin se suorittaa komennon."
     },
     "routingStats": {

@@ -435,6 +435,8 @@ async def test_store_keeps_a_decision_threshold_only_for_decision_accounts(hass)
     ({"decision_threshold": "0.8"}, 400, None),
     ({"decision_threshold": True}, 400, None),
     ({"decision_threshold": 0.8, "model": "x"}, 400, None),
+    # null clears the account's own bar, so it follows its model's again.
+    ({"decision_threshold": None}, 200, "cleared"),
 ])
 async def test_patch_validates_the_threshold(hass, body, status, saved):
     import json as _json
@@ -462,7 +464,7 @@ async def test_patch_validates_the_threshold(hass, body, status, saved):
     if saved is None:
         secret_store.set_decision_threshold.assert_not_awaited()
     else:
-        secret_store.set_decision_threshold.assert_awaited_once_with("pid", saved)
+        secret_store.set_decision_threshold.assert_awaited_once_with("pid", None if saved == "cleared" else saved)
 
 
 @pytest.mark.parametrize("details,expected", [
@@ -658,7 +660,7 @@ async def test_an_integer_past_the_digit_limit_is_a_malformed_answer(socket_enab
 
 
 @pytest.mark.parametrize("kind", ["openai_decision", "opencode_decision", "gemini_decision", "cloudflare_decision",
-                                  "perplexity_decision", "nvidia_decision"])
+                                  "perplexity_decision"])
 async def test_adding_a_fixed_list_account_asks_one_decision_and_refuses_a_key_that_fails(kind, hass):
     """A fixed model list proves no key, so Add asks one small decision before it stores the account."""
     body = {"kind": kind, "api_key": "a-key", "account_id": ACCOUNT, "model": sorted(DECISION_FIXED_MODELS[kind])[0]}
@@ -722,14 +724,24 @@ async def test_liquid_lists_its_models_by_name_with_the_key_and_posts_system_one
     assert isinstance(seen[0]["body"]["state"], dict)
 
 
-async def test_nvidia_sends_the_state_as_json_text(socket_enabled):
-    """NVIDIA's reference types the state as a string, so a structured state goes as its JSON text."""
+async def test_nvidia_lists_its_system_one_models_and_sends_the_state_as_json_text(socket_enabled):
+    """NVIDIA's list holds every hosted model; those naming the System One endpoint decide.
+
+    Its reference types the state as a string, so a structured state goes as its JSON text.
+    """
     app, seen = await _serve("/v1/systemone", lambda _: _answer("nvidia/nemotron-3.5-decision-8b"))
+    listed: list[dict] = []
+    app.router.add_get(*await _serve_models("/v1/models", {"data": [
+        {"id": "meta/llama-3.3-70b-instruct"},
+        {"id": "vendor/chat", "supported_endpoints": ["/v1/chat/completions"]},
+        {"id": "nvidia/nemotron-3.5-decision-8b", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]},
+        {"id": "perplexity-ai/pplx-decider-v1.3", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]},
+    ]}, listed))
     async with TestServer(app) as server, ClientSession() as session:
         cfg = llm_accounts.ProviderConfig("nvidia_decision", "nvidia/nemotron-3.5-decision-8b",
                                           str(server.make_url("/v1")), "nvapi-k")
         provider = DecisionProvider(cfg, "systemone")
-        assert await provider.list_models(session) == ["nvidia/nemotron-3.5-decision-8b"]
+        assert await provider.list_models(session) == ["nvidia/nemotron-3.5-decision-8b", "perplexity-ai/pplx-decider-v1.3"]
         result = await provider.classify(session, "Turn on the lamp", 1000)
     assert result["choice"] == "light_on"
     state = seen[0]["body"]["state"]
@@ -737,14 +749,15 @@ async def test_nvidia_sends_the_state_as_json_text(socket_enabled):
     assert seen[0]["headers"]["Authorization"] == "Bearer nvapi-k"
 
 
-async def test_openrouter_lists_decision_models_and_proves_the_key_with_one_decision(socket_enabled):
-    """OpenRouter's filtered list answers without a key, so setup also asks one small decision."""
+async def test_openrouter_lists_decision_models_and_proves_the_key_at_its_key_endpoint(socket_enabled):
+    """OpenRouter's filtered list answers without a key, so setup also reads its key endpoint.
+
+    That spends no credit and names no model, so a route refusing one model cannot fail setup.
+    """
     def reply(request):
-        if "check" in request["body"]["questions"]:
-            return {"model": "google/gemini-decision-2-20261215", "answers": {"check": {
-                "type": "choice", "choice": "ready", "confidence": 0.99, "probabilities": {"ready": 0.99, "other": 0.01}}}}
         return _answer("liquid/d1.3-20261209")
     seen: list[dict] = []
+    keys: list[dict] = []
 
     async def decisions(request: web.Request) -> web.Response:
         request["body"] = await request.json()
@@ -753,14 +766,18 @@ async def test_openrouter_lists_decision_models_and_proves_the_key_with_one_deci
     app = web.Application()
     app.router.add_post("/api/v1/decisions", decisions)
     listed: list[dict] = []
+    # Each row also names its model for people; only the id is a model a request can name.
     app.router.add_get(*await _serve_models("/api/v1/models", {"data": [
-        {"id": "google/gemini-decision-2"}, {"id": "liquid/d1.3"}, {"id": "nvidia/nemotron-3.5-decision-8b"}]}, listed))
+        {"id": "google/gemini-decision-2", "name": "Google: Gemini Decision 2"},
+        {"id": "liquid/d1.3", "name": "Liquid: d1.3"},
+        {"id": "nvidia/nemotron-3.5-decision-8b", "name": "NVIDIA: Nemotron 3.5 Decision 8B"}]}, listed))
+    app.router.add_get(*await _serve_models("/api/v1/key", {"data": {"label": "sk-or-v1-...", "limit": None}}, keys))
     async with TestServer(app) as server, ClientSession() as session:
         cfg = llm_accounts.ProviderConfig("openrouter_decision", "google/gemini-decision-2",
                                           str(server.make_url("/api/v1")), "or-k")
         provider = DecisionProvider(cfg, "systemone")
         assert await provider.validate(session) == (True, "")
-        assert len(seen) == 1 and set(seen[0]["body"]["questions"]) == {"check"}
+        assert seen == [] and keys[0]["headers"]["Authorization"] == "Bearer or-k"
         assert await provider.list_models(session) == [
             "google/gemini-decision-2", "liquid/d1.3", "nvidia/nemotron-3.5-decision-8b"]
         assert listed[0]["query"] == "output_modalities=decisions"
@@ -824,16 +841,17 @@ def test_the_255_choice_format_holds_only_where_the_vendor_documents_it(kind, ba
                                 "systemone").supports_exact_percentages()
 
 
-async def test_adding_an_openrouter_account_lists_then_asks_one_decision(hass):
+@pytest.mark.parametrize("kind,model", [("nvidia_decision", "nvidia/nemotron-3.5-decision-8b")])
+async def test_adding_a_keyless_list_account_lists_then_asks_one_decision(kind, model, hass):
     """Its list answers without a key, so Add asks one small decision before it stores the account."""
-    body = {"kind": "openrouter_decision", "api_key": "or-k", "model": "liquid/d1.3"}
+    body = {"kind": kind, "api_key": "a-key", "model": model}
 
     async def add(answer):
         store = llm_accounts.AgentCliStore(AsyncMock())
         view = agent_chat_views.PhoenixAgentCliProvidersView()
         view.hass = hass
         with patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)), \
-                patch.object(DecisionProvider, "list_models", AsyncMock(return_value=["liquid/d1.3"])), \
+                patch.object(DecisionProvider, "list_models", AsyncMock(return_value=[model])), \
                 patch.object(DecisionProvider, "request_evaluation", answer):
             response = await view.post(make_admin_request(body=json.dumps(body).encode()))
         return response, store
@@ -844,3 +862,76 @@ async def test_adding_an_openrouter_account_lists_then_asks_one_decision(hass):
     accepted = AsyncMock(return_value={"answers": {}})
     response, store = await add(accepted)
     assert response.status == 201 and len(store.list_instances()) == 1
+
+
+async def test_a_key_openrouter_refuses_fails_setup(socket_enabled):
+    """A rejected key at the key endpoint fails setup as a rejected key, with no decision sent."""
+    app = web.Application()
+    listed: list[dict] = []
+    app.router.add_get(*await _serve_models("/api/v1/models", {"data": [{"id": "liquid/d1.3"}]}, listed))
+
+    async def refused(request: web.Request) -> web.Response:
+        return web.json_response({"error": {"code": 401, "message": "User not found."}}, status=401)
+    app.router.add_get("/api/v1/key", refused)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("openrouter_decision", "liquid/d1.3", str(server.make_url("/api/v1")), "bad")
+        ok, reason = await DecisionProvider(cfg, "systemone").validate(session)
+    assert ok is False and reason.key == "providerKeyRejected"
+
+
+async def test_openrouter_target_capacity_reads_its_own_model_by_id(socket_enabled):
+    """The device step finds the account's model in OpenRouter's list by id, not by its display name."""
+    app = web.Application()
+    listed: list[dict] = []
+    app.router.add_get(*await _serve_models("/api/v1/models", {"data": [
+        {"id": "liquid/d1.3", "name": "Liquid: d1.3", "x_max_choice_options": 255}]}, listed))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("openrouter_decision", "liquid/d1.3", str(server.make_url("/api/v1")), "or-k")
+        assert await DecisionProvider(cfg, "systemone").target_choice_limit(session, 1000) == 255
+
+
+@pytest.mark.parametrize("model,bar", [
+    ("gemini-decision-2", 0.85), ("google/gemini-decision-2", 0.85), ("d1.3", 0.85), ("liquid/d1.3", 0.85),
+    ("clef-2", 0.80), ("cloudflare/clef-2", 0.80), ("pplx-decider-v1.3", 0.90),
+    ("perplexity-ai/pplx-decider-v1.3", 0.90), ("perplexity/pplx-decider-v1.3:free", 0.90),
+    ("clef:latest", 0.90), ("typesafe/jev-1.16", 0.90),
+    ("pplx-decider-flash-v1.3", None), ("~google/gemini-decision-latest", None), ("upstage/solar-decide", None),
+    ("", None), (None, None),
+])
+def test_a_measured_model_has_the_same_default_bar_on_every_provider(model, bar):
+    from custom_components.phoenix_mcp.routing.decision_types import model_threshold
+    assert model_threshold(model) == bar
+
+
+def test_an_account_bar_is_its_own_then_its_models_then_the_general_default():
+    """The operator's bar wins; an unset one follows the model, and an unmeasured model is marked untested."""
+    from custom_components.phoenix_mcp.llm.accounts import decision_threshold, decision_threshold_source
+    measured = {"kind": "openrouter_decision", "model": "google/gemini-decision-2"}
+    assert (decision_threshold(measured), decision_threshold_source(measured)) == (0.85, "tested")
+    unmeasured = {"kind": "openrouter_decision", "model": "upstage/solar-decide"}
+    assert (decision_threshold(unmeasured), decision_threshold_source(unmeasured)) == (0.90, "untested")
+    for chosen in (0.95, 0.7, 1):
+        stored = {**measured, "decision_threshold": chosen}
+        assert (decision_threshold(stored), decision_threshold_source(stored)) == (chosen, "set")
+    # A stored value out of bounds is no choice: the model's bar applies.
+    for broken in (1.5, 0.2, True, "0.8"):
+        assert decision_threshold({**measured, "decision_threshold": broken}) == 0.85
+
+
+async def test_the_account_list_and_resolved_config_carry_the_models_bar():
+    store = llm_accounts.AgentCliStore(AsyncMock())
+    account = await store.add("liquid_decision", {"api_key": "k", "model": "d1.3"})
+    row = next(item for item in store.list_instances() if item["id"] == account)
+    assert (row["decision_threshold"], row["decision_threshold_source"]) == (0.85, "tested")
+    assert store.resolve(account, purpose="decision").decision_threshold == 0.85
+    # A model change moves an unset bar with it.
+    await store.set_model(account, "d1.3-ultra")
+    row = next(item for item in store.list_instances() if item["id"] == account)
+    assert (row["decision_threshold"], row["decision_threshold_source"]) == (0.90, "untested")
+    await store.set_decision_threshold(account, 0.8)
+    assert store.resolve(account, purpose="decision").decision_threshold == 0.8
+    # Clearing it returns the account to its model's bar.
+    await store.set_model(account, "d1.3")
+    await store.set_decision_threshold(account, None)
+    row = next(item for item in store.list_instances() if item["id"] == account)
+    assert (row["decision_threshold"], row["decision_threshold_source"]) == (0.85, "tested")

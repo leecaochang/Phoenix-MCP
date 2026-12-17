@@ -2696,6 +2696,7 @@
       "saveModelHelp": "Das Modell dieses Kontos für Routing-Entscheidungen speichern.",
       "connectionSettingsHelp": "Die Verbindungseinstellungen für Entscheidungsanfragen ein- oder ausblenden.",
       "decisionThreshold": "Konfidenzschwelle",
+      "thresholdUntested": "Mit diesem Modell noch nicht getestet, daher beginnt die Konfidenzschwelle beim vorsichtigen Standardwert.",
       "decisionThresholdHelp": "Festlegen, wie sicher dieses Konto sein muss, bevor es einen Befehl ausführt."
     },
     "routingStats": {

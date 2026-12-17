@@ -2831,6 +2831,7 @@
       "saveModelHelp": "Zapisz model tego konta do decyzji routingu.",
       "connectionSettingsHelp": "Pokaż lub ukryj ustawienia połączenia dla żądań decyzji.",
       "decisionThreshold": "Próg pewności",
+      "thresholdUntested": "Jeszcze nie przetestowano z tym modelem, więc próg pewności zaczyna od ostrożnej wartości domyślnej.",
       "decisionThresholdHelp": "Ustaw, jak pewne musi być to konto, zanim wykona polecenie."
     },
     "routingStats": {

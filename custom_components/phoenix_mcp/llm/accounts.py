@@ -49,7 +49,7 @@ from ..routing.routing_tables import (
     DECISION_NVIDIA_BASE_URL, DECISION_OPENROUTER_BASE_URL,
     DECISION_LOCAL_PROBE_CHOICES, DECISION_MIN_CHOICE_PROBABILITY,
 )
-from ..routing.decision_types import bounded_threshold
+from ..routing.decision_types import bounded_threshold, model_threshold
 from ..time_text import parse_datetime
 
 _LOGGER = logging.getLogger(__name__)
@@ -894,14 +894,17 @@ class AgentCliStore:
             await self._save(before)
             return True
 
-    async def set_decision_threshold(self, instance_id: str, value: float) -> bool:
-        """Change one decision account's bar. False if the account is unknown or not a decision account."""
+    async def set_decision_threshold(self, instance_id: str, value: float | None) -> bool:
+        """Change one decision account's bar, or clear it with None. False if not a decision account."""
         async with self._lock:
             cfg = self._data.get(instance_id)
             if not isinstance(cfg, dict) or provider_purpose(cfg.get("kind", "")) != "decision":
                 return False
             before = self._snapshot()
-            cfg["decision_threshold"] = value
+            if value is None:
+                cfg.pop("decision_threshold", None)
+            else:
+                cfg["decision_threshold"] = value
             await self._save(before)
             return True
 
@@ -1050,7 +1053,8 @@ class AgentCliStore:
                 "base_url": inst.get("base_url", ""),
                 "endpoint_id": inst.get("endpoint_id") or None,
                 "tool_loading": _tool_loading(inst),
-                **({"decision_threshold": decision_threshold(inst)} if decision else {}),
+                **({"decision_threshold": decision_threshold(inst),
+                    "decision_threshold_source": decision_threshold_source(inst)} if decision else {}),
                 "capabilities": _with_learned(inst),
                 "capabilities_checked_at": inst.get("capabilities_checked_at") or None,
             })
@@ -1120,8 +1124,17 @@ def _choice_limit(model_caps: dict) -> int | None:
 
 
 def decision_threshold(cfg: dict) -> float:
-    """A decision account's stored bar, or the default for anything unset or out of bounds."""
-    return bounded_threshold(cfg.get("decision_threshold"))
+    """A decision account's stored bar; unset, its model's measured bar, else the general default."""
+    if decision_threshold_source(cfg) == "set":
+        return bounded_threshold(cfg.get("decision_threshold"))
+    return model_threshold(cfg.get("model")) or bounded_threshold(None)
+
+
+def decision_threshold_source(cfg: dict) -> str:
+    """Where an account's bar comes from: `set` by the operator, `tested` for a measured model, else `untested`."""
+    if bounded_threshold(cfg.get("decision_threshold")) == cfg.get("decision_threshold"):
+        return "set"
+    return "tested" if model_threshold(cfg.get("model")) is not None else "untested"
 
 
 def _tool_loading(cfg: dict) -> str:

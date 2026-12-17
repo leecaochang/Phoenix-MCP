@@ -628,3 +628,27 @@ it("does not send a default again after the server refuses it", async () => {
   }
   expect(change).toHaveBeenCalledTimes(1);
 });
+
+it("marks the threshold of an untested model, and follows a model change while the bar is unset", async () => {
+  mocks.list.mockResolvedValue({ instances: [
+    { id: "or", kind: "openrouter_decision", name: "OpenRouter", model: "upstage/solar-decide", decision_threshold: 0.9, decision_threshold_source: "untested" },
+    { id: "liquid", kind: "liquid_decision", name: "Liquid", model: "d1.3", decision_threshold: 0.85, decision_threshold_source: "tested" },
+  ], provider_types: types });
+  mocks.models.mockResolvedValue({ models: ["upstage/solar-decide", "google/gemini-decision-2"] });
+  mocks.setModel.mockResolvedValue({ instance: { id: "or", model: "google/gemini-decision-2" } });
+  render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "or", decision_provider_default_id: "or" }} onChange={vi.fn()} saving={false} />);
+  await openAccount("OpenRouter");
+  expect(await screen.findByText(t("routing.thresholdUntested"))).toBeInTheDocument();
+  expect(screen.getByLabelText("Confidence threshold")).toHaveValue(0.9);
+  // A measured model starts at its own bar, with no mark.
+  mocks.list.mockResolvedValue({ instances: [
+    { id: "or", kind: "openrouter_decision", name: "OpenRouter", model: "google/gemini-decision-2", decision_threshold: 0.85, decision_threshold_source: "tested" },
+    { id: "liquid", kind: "liquid_decision", name: "Liquid", model: "d1.3", decision_threshold: 0.85, decision_threshold_source: "tested" },
+  ], provider_types: types });
+  fireEvent.click(screen.getByRole("button", { name: "Change Model" }));
+  await screen.findByRole("option", { name: "google/gemini-decision-2" });
+  fireEvent.change(screen.getByLabelText("Model for OpenRouter"), { target: { value: "google/gemini-decision-2" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(screen.getByLabelText("Confidence threshold")).toHaveValue(0.85));
+  expect(screen.queryByText(t("routing.thresholdUntested"))).toBeNull();
+});

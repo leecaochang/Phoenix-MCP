@@ -2702,6 +2702,7 @@
       "saveModelHelp": "儲存此帳戶用於路由決策的模型。",
       "connectionSettingsHelp": "顯示或隱藏決策請求的連線設定。",
       "decisionThreshold": "信心臨界值",
+      "thresholdUntested": "尚未用此模型測試，因此信心臨界值從保守的預設值開始。",
       "decisionThresholdHelp": "設定此帳戶執行命令前必須有多大把握。"
     },
     "routingStats": {

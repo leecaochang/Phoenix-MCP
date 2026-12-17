@@ -1071,9 +1071,16 @@ async def test_nvidia_bearer_url_and_non_chat_model_filter():
         {"id": "nvidia/nv-embedqa-e5-v5"},
         {"id": "nvidia/nv-rerankqa-mistral-4b-v3"},
         {"id": "deepseek-ai/deepseek-r1"},
+        # Decision models name only the decision endpoints they serve, so they cannot chat.
+        {"id": "nvidia/nemotron-3.5-decision-8b", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]},
+        {"id": "perplexity-ai/pplx-decider-v1.3", "supported_endpoints": ["/v1/decisions", "/v1/systemone"]},
+        {"id": "vendor/chat-model", "supported_endpoints": ["/v1/chat/completions"]},
+        # An entity extractor and a code-completion base model.
+        {"id": "fastino/gliner2-pii"},
+        {"id": "bigcode/starcoder2-15b"},
     ]}
     models = await provider.list_models(_FakeSession(_FakeResp(200, b"", json_data=models_json)))
-    assert models == ["deepseek-ai/deepseek-r1", "meta/llama-3.3-70b-instruct"]
+    assert models == ["deepseek-ai/deepseek-r1", "meta/llama-3.3-70b-instruct", "vendor/chat-model"]
 
 
 @pytest.mark.asyncio

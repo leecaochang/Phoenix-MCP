@@ -360,6 +360,8 @@ export interface AgentCliInstance {
   tool_loading?: ToolLoadingMode;
   /** How sure a decision account's answer must be before it acts; decision accounts only. */
   decision_threshold?: number;
+  /** Where a decision account's bar comes from: the operator, its measured model, or the general default for an untested model. */
+  decision_threshold_source?: "set" | "tested" | "untested";
 }
 
 /** An account's tool loading: automatic by catalog size, always, or never (unless the provider's cap forces it). */

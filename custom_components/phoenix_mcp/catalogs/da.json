@@ -2309,6 +2309,7 @@
       "saveModelHelp": "Gem denne kontos model til routingbeslutninger.",
       "connectionSettingsHelp": "Vis eller skjul forbindelsesindstillingerne for beslutningsanmodninger.",
       "decisionThreshold": "Sikkerhedstærskel",
+      "thresholdUntested": "Endnu ikke testet med denne model, så sikkerhedstærsklen starter ved den forsigtige standard.",
       "decisionThresholdHelp": "Angiv, hvor sikker denne konto skal være, før den udfører en kommando."
     },
     "routingStats": {

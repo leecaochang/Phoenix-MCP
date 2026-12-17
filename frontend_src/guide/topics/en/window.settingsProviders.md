@@ -110,7 +110,9 @@ Related: [How a command is routed](guide:topic.commandRouting)
 
 ### {{label:routing.decisionThreshold}} {#decision-threshold}
 
-How sure the decision provider must be to carry out a command: 0.70 to 1.00 (default 0.90). Less certain commands go to your main AI model. Each account keeps its own threshold, which shows when you select the account.
+How sure the decision provider must be to carry out a command: 0.70 to 1.00. Less certain commands go to your main AI model. Each account keeps its own threshold, which shows when you select the account.
+
+Until you set it, the threshold follows the account's model. A model that Phoenix has tested starts at the value that suited it, whichever provider serves it. Any other model starts at 0.90, and the account's options say it's untested.
 
 A lower threshold sends fewer commands to your main AI model. Depending on the model, it might also let more mistakes through.
 

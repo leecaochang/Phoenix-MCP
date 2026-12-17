@@ -3235,6 +3235,7 @@
       "saveModelHelp": "Save this account's model for routing decisions.",
       "connectionSettingsHelp": "Show or hide the connection settings for decision requests.",
       "decisionThreshold": "Confidence threshold",
+      "thresholdUntested": "Not yet tested with this model, so its confidence threshold starts at the cautious default.",
       "decisionThresholdHelp": "Set how sure this account must be before it carries out a command."
     },
     "routingStats": {

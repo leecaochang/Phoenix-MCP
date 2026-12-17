@@ -39,7 +39,7 @@ from .routing_tables import (
     DECISION_LOCAL_PROBE_CHOICES, DECISION_LOCAL_SHOW_MAX_BYTES, DECISION_LOCAL_SHOW_MAX_MODELS, DECISION_TIMEOUT_MAX_MS,
     DECISION_AZURE_API_PATH, DECISION_AZURE_BASE_URL, DECISION_AZURE_CONTEXT_REFUSALS, DECISION_AZURE_DEPLOYMENT,
     DECISION_AZURE_MODEL_PREFIX, DECISION_DECISIONS_PATH_KINDS, DECISION_KEYLESS_LIST_KINDS,
-    DECISION_OPENROUTER_MODELS_PATH,
+    DECISION_OPENROUTER_MODELS_PATH, DECISION_OPENROUTER_KEY_PATH, DECISION_NVIDIA_SYSTEMONE_ENDPOINT,
 )
 from ..provider_constants import AGENT_CHAT_AZURE_DEPLOYMENTS_PATH, AGENT_CHAT_AZURE_HOST_SUFFIXES
 from .command_operations import numeric_operation
@@ -763,15 +763,32 @@ class DecisionProvider:
             raise DecisionError("malformed")
         if self.cfg.kind == "azure_decision":
             return self._azure_decision_deployments(entries)
+        if self.cfg.kind == "nvidia_decision":
+            # The list is every hosted model; the decision models name the System One endpoint.
+            entries = [item for item in entries if isinstance(item, dict)
+                       and isinstance(item.get("supported_endpoints"), list)
+                       and DECISION_NVIDIA_SYSTEMONE_ENDPOINT in item["supported_endpoints"]]
         models = []
         for item in entries:
-            name = item.get("name", item.get("id")) if isinstance(item, dict) else None
+            name = self._listed_id(item)
             if not isinstance(name, str) or not name or len(name) > 200:
                 raise DecisionError("malformed")
             models.append(name)
         if self.cfg.kind == "local_decision":
             models = await self._ollama_decision_models(session, models)
         return sorted(set(models))
+
+    def _listed_id(self, item: Any) -> Any:
+        """The model id a list row names: System One lists by `name`, OpenAI-style lists by `id`.
+
+        OpenRouter's rows carry both, and its `name` is for people ("Google: Gemini Decision 2"),
+        while a request must name the `id`.
+        """
+        if not isinstance(item, dict):
+            return None
+        if self.cfg.kind == "openrouter_decision":
+            return item.get("id")
+        return item.get("name", item.get("id"))
 
     @staticmethod
     def _azure_decision_deployments(entries: list) -> list[str]:
@@ -854,6 +871,11 @@ class DecisionProvider:
                 # The model list proves the address; one question proves the model decides.
                 await self.list_models(session)
                 await self.probe_choice_limit(session)
+            elif self.cfg.kind == "openrouter_decision":
+                # Its model list answers without a key; its key endpoint proves the key, spends no
+                # credit and needs no model, so one upstream route refusing a request cannot fail setup.
+                await self.list_models(session)
+                await self._request(session, "GET", DECISION_OPENROUTER_KEY_PATH, DECISION_TIMEOUT_DEFAULT_MS)
             elif self.cfg.kind in DECISION_FIXED_MODELS or self.cfg.kind in DECISION_KEYLESS_LIST_KINDS:
                 # No model list proves the key here, so one small decision does.
                 await self.request_evaluation(session, "Phoenix connection check.", {"check": {
@@ -881,7 +903,7 @@ class DecisionProvider:
         if not isinstance(entries, list):
             raise DecisionError("malformed")
         matches = [item for item in entries if isinstance(item, dict)
-                   and item.get("name", item.get("id")) == self.cfg.model]
+                   and self._listed_id(item) == self.cfg.model]
         if len(matches) != 1:
             raise DecisionError("model_unverified")
         # A local server's model list may name no capacity; what it accepted at setup stands in.

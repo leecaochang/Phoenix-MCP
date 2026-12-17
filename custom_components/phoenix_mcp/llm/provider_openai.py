@@ -465,12 +465,13 @@ def _filter_nvidia_models(models: list[str]) -> list[str]:
     """
     # NVIDIA's catalog advertises no per-model parameters, so tool support cannot be detected and is
     # left to the operator; only ids that provably cannot chat are removed, and the medical, finance,
-    # creative-writing and code-completion fine-tunes, which no agent turn suits.
+    # creative-writing and code-completion fine-tunes, which no agent turn suits, and GLiNER's
+    # entity extractors.
     chat = sorted(
         m for m in models
         if not _NON_CHAT_MODEL_RE.search(m) and not re.search(
             r"rerank|reward|safety|parse|clip|vila|neva|kosmos|deplot|detector|"
-            r"retriever|calibration|riva|palmyra-(?:med|fin|creative)|codellama", m, re.I)
+            r"retriever|calibration|riva|palmyra-(?:med|fin|creative)|codellama|starcoder|gliner", m, re.I)
     )
     return chat or sorted(models)
 
@@ -783,6 +784,11 @@ class OpenAICompatProvider:
                     and not re.search(r"(?:^|[-/])(?:asr|video)(?:[-/]|$)", row["id"], re.I)
                     and (self.kind != "tencent" or row.get("status") == "online")
                 )
+            if self.definition.model_filter == "nvidia":
+                # A row that names the endpoints it serves without chat completions cannot chat:
+                # NVIDIA's decision models name only /v1/decisions and /v1/systemone.
+                data = [row for row in data if not isinstance(row.get("supported_endpoints"), list)
+                        or "/v1/chat/completions" in row["supported_endpoints"]]
             models = [m["id"] for m in data if m.get("id")]
             if self.definition.model_filter == "openai":
                 models = _filter_chatgpt_models(models)

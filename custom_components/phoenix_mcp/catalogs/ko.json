@@ -2702,6 +2702,7 @@
       "saveModelHelp": "라우팅 결정에 사용할 이 계정의 모델을 저장합니다.",
       "connectionSettingsHelp": "결정 요청의 연결 설정을 표시하거나 숨깁니다.",
       "decisionThreshold": "신뢰도 임계값",
+      "thresholdUntested": "이 모델은 아직 테스트되지 않아 신뢰도 임계값이 신중한 기본값으로 시작합니다.",
       "decisionThresholdHelp": "이 계정이 명령을 실행하기 전에 얼마나 확신해야 하는지 설정합니다."
     },
     "routingStats": {

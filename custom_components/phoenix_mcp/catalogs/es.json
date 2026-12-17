@@ -2696,6 +2696,7 @@
       "saveModelHelp": "Guarda el modelo de esta cuenta para las decisiones de enrutamiento.",
       "connectionSettingsHelp": "Muestra u oculta los ajustes de conexión de las solicitudes de decisión.",
       "decisionThreshold": "Umbral de confianza",
+      "thresholdUntested": "Aún no se ha probado con este modelo, así que el umbral de confianza empieza en el valor prudente predeterminado.",
       "decisionThresholdHelp": "Fija qué tan seguro debe estar esta cuenta antes de ejecutar un comando."
     },
     "routingStats": {

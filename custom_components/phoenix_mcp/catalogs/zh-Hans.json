@@ -2696,6 +2696,7 @@
       "saveModelHelp": "保存此账户用于路由决策的模型。",
       "connectionSettingsHelp": "显示或隐藏决策请求的连接设置。",
       "decisionThreshold": "置信度阈值",
+      "thresholdUntested": "尚未用此模型测试，因此置信度阈值从保守的默认值开始。",
       "decisionThresholdHelp": "设置此账户执行命令前必须有多大把握。"
     },
     "routingStats": {

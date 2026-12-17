@@ -62,7 +62,7 @@ Every account has a `kind`. If a kind has endpoints, it also takes an `endpoint_
 | `azure_decision` (Microsoft) | decision | `base_url`, `api_key`, `model`: a deployment of a Microsoft Decision model |
 | `perplexity_decision` (Perplexity) | decision | `api_key`, `model`: `pplx-decider-v1.3`, `pplx-decider-flash-v1.3` |
 | `liquid_decision` (Liquid) | decision | `api_key`, `model`: a decision model Liquid lists, such as `d1.3` |
-| `nvidia_decision` (NVIDIA) | decision | `api_key`, `model`: `nvidia/nemotron-3.5-decision-8b` |
+| `nvidia_decision` (NVIDIA) | decision | `api_key`, `model`: a decision model NVIDIA lists, such as `nvidia/nemotron-3.5-decision-8b` |
 | `openrouter_decision` (OpenRouter) | decision | `api_key`, `model`: a decision model OpenRouter lists, such as `google/gemini-decision-2` |
 
 ### Setup fields {#setup-fields}
@@ -113,6 +113,7 @@ Each account in `instances` has these fields. The API key is never among them.
 | `endpoint_id` | As set up. |
 | `tool_loading` | `auto` (default), `always`, or `never`. |
 | `decision_threshold` | Decision accounts only. How sure an answer must be before the account acts. |
+| `decision_threshold_source` | Decision accounts only. `set` when you chose the threshold, `tested` when it's the value Phoenix measured for the model, or `untested` when it's the general default of 0.90. |
 | `capabilities` | Per model: what the provider declares, what a probe found, and options the provider refused in the last 30 days. |
 | `capabilities_checked_at` | When Phoenix last checked capabilities. |
 
@@ -130,7 +131,8 @@ For `local_decision`, Phoenix also asks the model one or two short test question
 - `openai_decision`
 - `perplexity_decision`
 - `nvidia_decision`
-- `openrouter_decision`
+
+For `openrouter_decision`, Phoenix reads OpenRouter's key endpoint instead, which costs nothing.
 
 If the check passes, Phoenix stores the account and tries to read its model list and declared capabilities.
 
@@ -160,7 +162,7 @@ The response is `201` with `{"instance": {...}}`, holding the account fields lis
 | `model` | string | The model to use. Conversation accounts accept any model ID. Decision accounts need a model the provider lists now. For `typesafe`, a fixed version such as `jev-1.16.0` also works. |
 | `auto` | boolean | `true` follows the provider's model automatically. Decision accounts refuse it. |
 | `tool_loading` | string | `auto`, `always`, or `never`: how the account's turns get the access key's tools. Decision accounts refuse it. |
-| `decision_threshold` | number | Decision accounts only: how sure an answer must be before the account acts, from 0.70 to 1.00 in hundredths. Send it alone. |
+| `decision_threshold` | number | Decision accounts only: how sure an answer must be before the account acts, from 0.70 to 1.00 in hundredths. Send it alone. Send `null` to clear it and return the account to its default. |
 
 Send `model` or `auto: true`, not both. `tool_loading` can come alone or with either. With `auto: true`, Phoenix reads the model list straight away, so the response shows the model it picked.
 

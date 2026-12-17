@@ -2696,6 +2696,7 @@
       "saveModelHelp": "このアカウントのモデルをルーティング判断用に保存します。",
       "connectionSettingsHelp": "判断リクエストの接続設定を表示または非表示にします。",
       "decisionThreshold": "信頼度のしきい値",
+      "thresholdUntested": "このモデルはまだテストされていないため、信頼度のしきい値は慎重な既定値から始まります。",
       "decisionThresholdHelp": "このアカウントがコマンドを実行する前に必要な確信度を設定します。"
     },
     "routingStats": {

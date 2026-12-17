@@ -2696,6 +2696,7 @@
       "saveModelHelp": "Salva il modello di questo account per le decisioni di instradamento.",
       "connectionSettingsHelp": "Mostra o nascondi le impostazioni di connessione per le richieste di decisione.",
       "decisionThreshold": "Soglia di confidenza",
+      "thresholdUntested": "Non ancora testato con questo modello, quindi la soglia di confidenza parte dal valore predefinito prudente.",
       "decisionThresholdHelp": "Imposta quanto deve essere sicuro questo account prima di eseguire un comando."
     },
     "routingStats": {

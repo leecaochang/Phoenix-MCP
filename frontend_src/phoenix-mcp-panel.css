@@ -3152,6 +3152,8 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .routing-provider-section .agentcli-add-row { margin-top: 12px; }
 /* The list of the account in use, then the accounts' table, whose rows open their options. */
 .routing-accounts { margin-top: 12px; }
+/* Says that a decision account's model starts at the general bar because it was never measured. */
+.routing-threshold-untested { margin: 0; }
 .routing-provider-section > .settings-divider { margin: 12px 0 0; }
 .routing-disclosure { margin-top: 12px; }
 .routing-disclosure > summary { padding: 14px 0; cursor: pointer; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }

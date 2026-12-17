@@ -273,6 +273,8 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
           value={thresholdDraft} busy={saving || busy}
           onChange={event => setThresholdDraft(event.target.value)} onBlur={() => void saveThreshold(account)} />
       </label>
+      {/* An untested model starts at the general default; a measured model starts at its own bar. */}
+      {account.decision_threshold_source === "untested" && <p className="agentcli-settings-hint routing-threshold-untested">{t("routing.thresholdUntested")}</p>}
       {error && editing !== account.id && <p className="banner banner-error" role="alert">{error}</p>}
     </div>;
   };
@@ -283,6 +285,11 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
     { id: "model", label: t("settings.model"), maxWidth: 320, sortValue: account => account.model ?? "",
       cell: account => account.model ? modelLabel(account.kind, account.model) : t("settings.agentcliNotSet") },
   ];
+  // An unset bar follows the model, so a model change can move it while the options are open.
+  const openThreshold = accounts.find(account => account.id === open)?.decision_threshold;
+  useEffect(() => {
+    if (openThreshold !== undefined) setThresholdDraft(openThreshold.toFixed(2));
+  }, [open, openThreshold]);
   /** Choosing an account's row opens its options under it; choosing it again closes them. */
   const pick = (account: AgentCliInstance) => {
     const reopen = open !== account.id;

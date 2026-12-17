@@ -348,18 +348,22 @@ DECISION_PERPLEXITY_BASE_URL = "https://api.perplexity.ai/v1"
 DECISION_PERPLEXITY_MODELS = ("pplx-decider-v1.3", "pplx-decider-flash-v1.3")
 # Liquid serves System One under /decisions/v1 and lists its decision models there; the list needs the key.
 DECISION_LIQUID_BASE_URL = "https://api.liquid.ai/decisions/v1"
-# NVIDIA's hosted API serves System One beside its chat models, whose public list proves no key. Its
-# reference types the state as a string, so the state is sent as JSON text.
+# NVIDIA's hosted API serves System One beside its chat models, for its own decision models and other
+# vendors' (Perplexity's Decider). Its public list marks each with the endpoints it serves and proves no
+# key. Its reference types the state as a string, so the state is sent as JSON text.
 DECISION_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
-DECISION_NVIDIA_MODELS = ("nvidia/nemotron-3.5-decision-8b",)
+DECISION_NVIDIA_SYSTEMONE_ENDPOINT = "/v1/systemone"
 # OpenRouter serves every vendor's decision models in System One's shape at /decisions and names the
 # dated model that answered. Its model list filters to them, and answers without a key.
 DECISION_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DECISION_OPENROUTER_MODELS_PATH = "models?output_modalities=decisions"
+# Its account endpoint for the key in use: proves a key without a decision or any credit.
+DECISION_OPENROUTER_KEY_PATH = "key"
 # Kinds that take System One at /decisions rather than /systemone.
 DECISION_DECISIONS_PATH_KINDS = frozenset({"perplexity_decision", "openrouter_decision"})
-# Listed kinds whose list answers without a key, so setup proves the key with one small decision.
-DECISION_KEYLESS_LIST_KINDS = frozenset({"openrouter_decision"})
+# Listed kinds whose list answers without a key, so setup proves the key apart: OpenRouter at its key
+# endpoint, the others with one small decision.
+DECISION_KEYLESS_LIST_KINDS = frozenset({"openrouter_decision", "nvidia_decision"})
 # OpenAI's own Decisions API: the same question types in ordered arrays, with predicate for yes/no.
 DECISION_OPENAI_BASE_URL = "https://api.openai.com/v1"
 DECISION_OPENAI_MODELS = ("gpt-6-luna",)
@@ -379,7 +383,6 @@ DECISION_FIXED_MODELS = MappingProxyType({
     "cloudflare_decision": DECISION_CLOUDFLARE_MODELS,
     "gemini_decision": DECISION_GEMINI_MODELS,
     "perplexity_decision": DECISION_PERPLEXITY_MODELS,
-    "nvidia_decision": DECISION_NVIDIA_MODELS,
 })
 DECISION_TIMEOUT_DEFAULT_MS = 5000
 DECISION_TIMEOUT_MIN_MS = 250
@@ -617,6 +620,18 @@ DECISION_MIN_CHOICE_PROBABILITY = 0.90
 # An account may set its own bar within these bounds; the default above applies everywhere else.
 DECISION_THRESHOLD_MIN = 0.70
 DECISION_THRESHOLD_MAX = 1.00
+# The bar an account uses until the operator sets one, for models the inert corpus measured
+# (archive/records/decision-qualification-2026-12-17.md), keyed by the model's name without vendor
+# path or tag, so it holds on every provider that serves the model. Never below 0.80 from one run.
+# Earlier qualified models keep the 0.90 they shipped with. Any other model uses the general default
+# and Settings marks its bar untested.
+DECISION_MODEL_THRESHOLDS = MappingProxyType({
+    "gemini-decision-2": 0.85, "d1.3": 0.85, "clef-2": 0.80,
+    "pplx-decider-v1.3": 0.90, "jev-1.16": 0.90, "jev-1.16.0": 0.90, "jev-1.14": 0.90, "jev-1.14.0": 0.90,
+    "nemotron-3.5-decision-8b": 0.90,
+    "gemini-decision-1": 0.90, "jev-latest": 0.90, "jev-1.13": 0.90, "jev-1.13.0": 0.90, "clef": 0.90,
+    "clef-flash": 0.90, "gpt-6-luna": 0.90, "gpt-6-luna-decision": 0.90, "gpt-6-luna-decisions": 0.90,
+})
 # Sequential numeric decisions remain preview-only; joint execution needs source evidence.
 DECISION_NUMERIC_CATEGORIES = frozenset({"light_brightness", "media_volume", "cover_position", *DECISION_ADDITIONAL_NUMERIC})
 # Value evidence is independent of model qualification and never grants execution.

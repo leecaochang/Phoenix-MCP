@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .routing_tables import (
     DECISION_ACT_NOW_CHOICES, DECISION_MIN_CHOICE_PROBABILITY, DECISION_SUMMARY_COMPONENTS,
-    DECISION_THRESHOLD_MAX, DECISION_THRESHOLD_MIN,
+    DECISION_THRESHOLD_MAX, DECISION_THRESHOLD_MIN, DECISION_MODEL_THRESHOLDS,
 )
 
 
@@ -14,6 +14,17 @@ def bounded_threshold(value: object) -> float:
             and DECISION_THRESHOLD_MIN <= value <= DECISION_THRESHOLD_MAX):
         return float(value)
     return DECISION_MIN_CHOICE_PROBABILITY
+
+
+def model_threshold(model: object) -> float | None:
+    """The measured default bar for a decision model on any provider, or None for an unmeasured one.
+
+    The name is compared without its vendor path and tag: `google/gemini-decision-2`, `clef:latest`
+    and `perplexity/pplx-decider-v1.3:free` name the measured models.
+    """
+    if not isinstance(model, str) or not model:
+        return None
+    return DECISION_MODEL_THRESHOLDS.get(model.rsplit("/", 1)[-1].split(":", 1)[0].lower())
 
 
 def choice_threshold(answer: dict) -> float:
