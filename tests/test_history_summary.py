@@ -467,6 +467,45 @@ async def test_an_empty_select_scans_every_entity_only_with_in_state(recorder_mo
     assert "light.hidden" not in json.dumps(body)
 
 
+async def test_top_transitions_returns_the_busiest_entities_first(recorder_mock, hass: HomeAssistant) -> None:
+    """"Which entities changed most" in one call: ranked by transitions, the rest only counted."""
+    _anchor(hass)
+    for entity_id, changes in (("sensor.calm", 1), ("sensor.busy", 6), ("sensor.middle", 3)):
+        _set(hass, entity_id, "0", -3600)
+        for index in range(changes):
+            _set(hass, entity_id, str(index + 1), 100 + index * 100)
+    await async_wait_recording_done(hass)
+    body = await _many(hass, 0, 3600, entity_id=["sensor.calm", "sensor.busy", "sensor.middle"], top_transitions=2)
+    assert [(row["entity_id"], row["transitions"]) for row in body["entities"]] == [
+        ("sensor.busy", 6), ("sensor.middle", 3)]
+    assert body["top_transitions"] == 2 and body["scanned"] == 3 and body["ranked"] == 3
+    assert "sensor.calm" not in json.dumps(body)
+
+
+async def test_top_transitions_ranks_every_entity_with_an_empty_select(recorder_mock, hass: HomeAssistant) -> None:
+    _anchor(hass)
+    _flappers(hass)
+    _set(hass, "light.hidden", "on", 100)
+    _set(hass, "light.hidden", "off", 200)
+    _set(hass, "light.hidden", "on", 300)
+    await async_wait_recording_done(hass)
+    key = _key()
+    key.cap_search = "allow"
+    key.permissions.domains.pop("light")
+    body = await _many(hass, 0, 3600, key=key, select={}, top_transitions=1)
+    assert [row["entity_id"] for row in body["entities"]] == ["sensor.dropped"]
+    assert "light.hidden" not in json.dumps(body)
+
+
+@pytest.mark.parametrize("value", [0, 51, "5x", True, 2.5])
+async def test_top_transitions_is_refused_outside_its_range_or_alone(recorder_mock, hass: HomeAssistant, value) -> None:
+    refused = await _call_tool("get_history", {"mode": "summary", "entity_id": ["sensor.a", "sensor.b"],
+                                               "top_transitions": value}, _key(), hass, MagicMock(), "r", None)
+    assert refused[1] == "invalid_request"
+    alone = await _call(hass, "sensor.a", 0, 3600, top_transitions=3)
+    assert alone[1] == "invalid_request" and "several entities" in alone[0]["content"][0]["text"]
+
+
 async def test_rows_name_the_entity_and_its_area(recorder_mock, hass: HomeAssistant) -> None:
     from homeassistant.helpers import area_registry as ar
     from homeassistant.helpers import entity_registry as er

@@ -20,7 +20,8 @@ from ..access_key_store import AccessKeyRecord
 from ..const import (
     CAP_DENY, DOMAIN, GET_STATE_MAX_IDS, HISTORY_SUMMARY_BATCH_SECONDS,
     HISTORY_SUMMARY_MANY_MAX_STATES, HISTORY_SUMMARY_MAX_ROWS, HISTORY_SUMMARY_MAX_SECONDS,
-    HISTORY_SUMMARY_MAX_STATES, HISTORY_SUMMARY_PAGE_ROWS, RECORDER_PARALLEL_READS, SEARCH_ENTITIES_MAX_LIMIT,
+    HISTORY_SUMMARY_MAX_STATES, HISTORY_SUMMARY_PAGE_ROWS, HISTORY_TOP_TRANSITIONS_MAX, RECORDER_PARALLEL_READS,
+    SEARCH_ENTITIES_MAX_LIMIT,
     STATISTIC_SEARCH_DEFAULT_LIMIT, STATISTIC_SEARCH_MAX_LIMIT, TOOL_RESULT_MAX_BYTES,
 )
 from ..conversation_log import json_size
@@ -118,6 +119,10 @@ async def _tool_get_history(
             note_argument_adjustment(f"Ignored {', '.join(ignored)}, which do not apply to a summary of several entities; "
                                      "continue an entity that returned next_cursor in a single-entity call.")
             args = {key: value for key, value in args.items() if key not in ignored}
+    if "top_transitions" in args and not several:
+        return _tool_error(
+            "top_transitions ranks a summary of several entities: pass an entity_id list or select."
+        ), "invalid_request", "get_history"
     if "select" in args:
         return await _history_summary_select(args["select"], args, access_key, hass, data)
     if isinstance(args.get("entity_id"), list) and mode == "state_changes":
@@ -402,7 +407,7 @@ async def _resolve_select(
     if not filters and not every:
         return _tool_error(
             'select needs at least one filter, for example {"radio": "zigbee", "domain": "binary_sensor"}, '
-            "or in_state, which keeps only the entities that were in a state and lets an empty select scan every entity."
+            "or in_state or top_transitions, either of which lets an empty select scan every entity."
         ), "invalid_request", tool
     denied = "select uses search_entities, which this access key cannot use; pass entity_id instead."
     if not filters:
@@ -458,7 +463,8 @@ async def _history_summary_select(
     if str(args.get("mode") or "").strip().lower() != "summary":
         return _tool_error("select is accepted only with mode summary."), "invalid_request", tool
     resolved = await _resolve_select(select, tool, access_key, hass, data,
-                                     every=bool(args.get("in_state") or args.get("not_in_state")))
+                                     every=bool(args.get("in_state") or args.get("not_in_state")
+                                                or args.get("top_transitions")))
     if not isinstance(resolved[0], list):
         return cast(tuple[dict, str, str], resolved)
     chosen, selection = cast(tuple[list[str], dict[str, Any]], resolved)
@@ -505,6 +511,11 @@ async def _history_summary_many(
         return _tool_error("not_in_state must be a state or a list of states."), "invalid_request", tool
     if in_state and not_in_state:
         return _tool_error("Pass in_state or not_in_state, not both."), "invalid_request", tool
+    top = args.get("top_transitions")
+    if top is not None and (type(top) is not int or not 1 <= top <= HISTORY_TOP_TRANSITIONS_MAX):
+        return _tool_error(
+            f"top_transitions must be a whole number from 1 to {HISTORY_TOP_TRANSITIONS_MAX}."
+        ), "invalid_request", tool
     try:
         window = parse_recorder_window(args, default_range=timedelta(hours=24))
     except ValueError as err:
@@ -529,6 +540,8 @@ async def _history_summary_many(
     scanned = 0
     selection_warnings = list(selected.pop("warnings", []))
     rows: dict[str, Any] = {}
+    # With top_transitions every scanned row is ranked first; only the top ones become rows.
+    ranked: list[tuple[str, dict[str, Any]]] = []
     not_recorded: list[str] = []
     unscanned: list[str] = []
     unavailable: list[str] = []
@@ -563,6 +576,7 @@ async def _history_summary_many(
             **({"attribute": attribute} if attribute is not None else {}),
             **({"in_state": sorted(in_state), "scanned": scanned} if in_state else {}),
             **({"not_in_state": sorted(not_in_state), "scanned": scanned} if not_in_state else {}),
+            **({"top_transitions": top, "scanned": scanned, "ranked": len(ranked)} if top is not None else {}),
             "requested_range": {"start": window.start.isoformat(), "end": window.end.isoformat()},
             **selected,
             "count": len(kept),
@@ -631,6 +645,9 @@ async def _history_summary_many(
                     row = {"entity_id": entity_id, "name": state.name if state is not None else None,
                            "area": _area_name_for_entity(entity_id, er.async_get(hass), devices.current(), ar.async_get(hass)),
                            **{key: value for key, value in row.items() if key != "entity_id"}}
+                    if top is not None:
+                        ranked.append((entity_id, row))
+                        continue
                     size = _stored_bytes(row)
                     if used + size + to_come <= TOOL_RESULT_MAX_BYTES:
                         rows[entity_id] = row
@@ -643,6 +660,9 @@ async def _history_summary_many(
         return _tool_error("History call failed."), "invalid_request", tool
     finally:
         devices.close()
+    if top is not None:
+        # Most changes first; ties keep entity order. Entities outside the top are counted, not named.
+        rows = dict(sorted(ranked, key=lambda item: -item[1]["transitions"])[:top])
     check_request_authority()
     authority = request_authority.get()
     if authority is not None:

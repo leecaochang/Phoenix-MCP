@@ -14,7 +14,7 @@ from copy import deepcopy
 
 from .edition import EDITION
 from .edition_types import HAND_WRITTEN_REFUSED
-from .const import BACKUP_COMPLETION_WAIT_SECONDS, FLOW_PROGRESS_WAIT_SECONDS, GET_STATE_MAX_IDS, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, STATISTIC_SEARCH_DEFAULT_LIMIT, STATISTIC_SEARCH_MAX_LIMIT, SERVICE_TARGET_MAX_IDS, SENSOR_DISPLAY_PRECISION_MAX, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH, SET_DEVICE_MAX_BATCH
+from .const import BACKUP_COMPLETION_WAIT_SECONDS, FLOW_PROGRESS_WAIT_SECONDS, GET_STATE_MAX_IDS, HISTORY_TOP_TRANSITIONS_MAX, LIST_FILES_DEFAULT_LIMIT, LIST_FILES_MAX_LIMIT, ORIENTATION_GUIDANCE, PATCH_DASHBOARD_MAX_CHANGES, SEARCH_ENTITIES_MAX_LIMIT, SEARCH_POWER_TYPES, SEARCH_RADIO_TYPES, SERVICE_TARGET_MAX_GROUPS, STATISTIC_SEARCH_DEFAULT_LIMIT, STATISTIC_SEARCH_MAX_LIMIT, SERVICE_TARGET_MAX_IDS, SENSOR_DISPLAY_PRECISION_MAX, SET_ENTITY_MAX_BATCH, DELETE_ENTITY_MAX_BATCH, SET_DEVICE_MAX_BATCH
 
 _SYSTEM_LOG_DETAIL_PROPERTIES = {
     "detail_ref": {
@@ -200,6 +200,8 @@ _ENTITY_TOOL_DEFS: list[dict] = [
             "in_state checks every entity (which went unavailable today); not_in_state lists only the entities "
             "never in those states, so which sensors did not trigger this week is not_in_state on, without reading "
             "every row. Each row names the entity and its area. "
+            "top_transitions ranks the entities by how often they changed state and returns only the busiest, "
+            "so which entities changed most today is select {} with top_transitions 5. "
             "With state_changes, an entity_id list returns each entity's own page in one call (limit and "
             "order apply per entity; continue one alone with its next_cursor). "
             "A state's last_entered is when it last began, such as when someone last arrived home; a row "
@@ -269,6 +271,12 @@ _ENTITY_TOOL_DEFS: list[dict] = [
                     "description": "Summary of several entities only: keep the entities never in any of these states "
                                    "in the range, including at its start, e.g. on for sensors that did not trigger; "
                                    "the rest are only counted in scanned. Not with in_state.",
+                },
+                "top_transitions": {
+                    "type": "integer", "minimum": 1, "maximum": HISTORY_TOP_TRANSITIONS_MAX,
+                    "description": "Summary of several entities only: return just this many entities, those with the "
+                                   "most state changes (transitions) in the range, most first; the rest are only "
+                                   "counted in scanned and ranked. An empty select then ranks every accessible entity.",
                 },
             },
         },
@@ -2243,7 +2251,9 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "enabled devices; set registry_state to disabled or all to include disabled entries. A device "
             "is visible through an explicit device grant or an accessible attached entity. Rows include "
             "effective/original/user names, area, disabled state, labels, manufacturer/model, accessible "
-            "entity count, owner count, and the visible parent device id. Sensitive device identity is omitted. "
+            "entity count, owner count, the owning integrations (domains) and the visible parent device id. Sensitive "
+            "device identity is omitted. by_integration counts every matching device per owning integration, "
+            "across all pages. "
             "Filter by area, owning integration or a name/manufacturer/model query; results are paged "
             "(total, has_more, next_offset)."
         ),

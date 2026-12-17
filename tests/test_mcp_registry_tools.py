@@ -250,6 +250,19 @@ class TestListDevices:
         assert ids == {reg_env["hub"].id}  # Sensor Hub has no accessible entity
         assert body["devices"][0]["manufacturer"] == "Acme"
 
+    async def test_rows_name_the_owning_integration_and_the_filter_agrees(self, hass, reg_env):
+        """Devices group by integration from one listing, with the same domains the filter matches."""
+        listed, _, _ = await _call("list_devices", {}, _access_key(), hass)
+        assert _result_json(listed)["devices"][0]["integrations"] == ["test_integration"]
+        # Counted over every match, so a page of one still counts the rest.
+        assert _result_json(listed)["by_integration"] == {"test_integration": 1}
+        same, _, _ = await _call("list_devices", {"integration": "test_integration"}, _access_key(), hass)
+        other, _, _ = await _call("list_devices", {"integration": "zha"}, _access_key(), hass)
+        assert [d["device_id"] for d in _result_json(same)["devices"]] == [reg_env["hub"].id]
+        assert _result_json(other)["devices"] == []
+        device, _, _ = await _call("get_device", {"device_id": reg_env["hub"].id}, _access_key(), hass)
+        assert _result_json(device)["integrations"] == ["test_integration"]
+
     async def test_child_device_is_listed_with_inherited_area_and_parent(
         self, hass, reg_env
     ):

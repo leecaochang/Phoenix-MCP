@@ -11,6 +11,7 @@ tools/system.py.
 from __future__ import annotations
 
 import asyncio
+from collections import Counter
 from collections.abc import Callable, Iterator, Mapping
 from datetime import datetime, timedelta
 from typing import Any
@@ -1095,10 +1096,7 @@ async def _tool_list_devices(
             continue
         if has_area is not None and (device_snapshot.effective_area_id(device.id) is not None) != has_area:
             continue
-        if integration and not any(
-            (entry := hass.config_entries.async_get_entry(entry_id)) is not None and entry.domain == integration
-            for entry_id in device_config_entry_ids(device)
-        ):
+        if integration and integration not in _device_integrations(device, hass):
             continue
         row = _device_list_projection(device, access_key, hass, device_snapshot)
         if query and query not in " ".join(
@@ -1111,7 +1109,10 @@ async def _tool_list_devices(
     if isinstance(paged, str):
         return _tool_error(paged), "invalid_request", "list_devices"
     page, envelope = paged
-    body = fitted_offset_page(page, envelope, lambda rows, env: {**env, "devices": rows})
+    # Counted over every match, not the page: "how many per integration" needs no counting by the model.
+    counts = Counter(domain for row in devices for domain in row["integrations"])
+    by_integration = dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+    body = fitted_offset_page(page, envelope, lambda rows, env: {**env, "by_integration": by_integration, "devices": rows})
     return _tool_success(json.dumps(body, default=str)), "allowed", "list_devices"
 
 
@@ -1214,9 +1215,16 @@ def _device_list_projection(
             _accessible_device_entity_ids(device.id, access_key, hass)
         ),
         "owner_count": len(device_config_entry_ids(device)),
+        "integrations": _device_integrations(device, hass),
         "via_device_id": via_device_id,
         "parent_device_id": parent_device_id,
     }
+
+
+def _device_integrations(device: Any, hass: HomeAssistant) -> list[str]:
+    """The domains of a device's loaded owning config entries, sorted, so devices group by integration."""
+    entries = (hass.config_entries.async_get_entry(entry_id) for entry_id in device_config_entry_ids(device))
+    return sorted({entry.domain for entry in entries if entry is not None})
 
 
 def _device_config_entry_summaries(device: Any, hass: HomeAssistant) -> list[dict]:

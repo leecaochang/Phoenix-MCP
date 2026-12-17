@@ -106,6 +106,8 @@ HISTORY_SUMMARY_BATCH_SECONDS = 20.0
 # States listed per entity in that call; the rest are combined, so a numeric
 # sensor's hundreds of distinct values do not crowd out the other entities.
 HISTORY_SUMMARY_MANY_MAX_STATES = 5
+# Most entities a get_history summary ranked by state changes returns ("which changed most").
+HISTORY_TOP_TRANSITIONS_MAX = 50
 # Statistics window reads one get_statistics call over several entities runs at
 # once: Recorder's database executor has four workers (its pool of five less the
 # recorder thread's), so more would only queue.
