@@ -164,6 +164,10 @@ const PROVIDER_KINDS = {
   local_openai: true,
   local_decision: true,
   azure_decision: true,
+  perplexity_decision: true,
+  liquid_decision: true,
+  nvidia_decision: true,
+  openrouter_decision: true,
 } satisfies Record<AgentCliProviderKind, true>;
 
 describe("frontend/backend agentCLI provider contract", () => {

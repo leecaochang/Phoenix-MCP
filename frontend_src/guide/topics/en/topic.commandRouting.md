@@ -49,7 +49,7 @@ The decision provider picks the action from your words. When that action targets
 - Setting a date or time you say, on a date or time entity or helper
 - Starting a timer for a length of time you say
 
-{{label:settings.providerLocalSystemOne}} and Microsoft / Decision run only a few of these actions. See [what each provider runs](guide:topic.decisionProviders#differences).
+{{label:settings.providerLocalSystemOne}} and Microsoft run only a few of these actions. See [what each provider runs](guide:topic.decisionProviders#differences). [Models that only observe](guide:topic.decisionProviders#observe) run none of them.
 
 Clearing a playlist or resetting a counter loses what was there before.
 

@@ -3219,7 +3219,7 @@
       "enableChat": "Handle chat commands directly",
       "providerSection": "Decision Provider",
       "providerHint": "An optional account that handles commands Home Assistant doesn't recognize. API charges might apply.",
-      "decisionAccount": "Decision account",
+      "decisionAccount": "Selected decision provider:",
       "connectionSettings": "Connection Settings",
       "decisionBudget": "Decision timeout (ms)",
       "timeoutHint": "Set how long Phoenix waits for a decision.",

@@ -2812,7 +2812,7 @@
       "enableChat": "Obsługuj polecenia czatu bezpośrednio",
       "providerSection": "Dostawca decyzji",
       "providerHint": "Opcjonalne konto obsługujące polecenia, których Home Assistant nie rozpoznaje. Mogą obowiązywać opłaty za API.",
-      "decisionAccount": "Konto dostawcy decyzji",
+      "decisionAccount": "Wybrany dostawca decyzji:",
       "connectionSettings": "Ustawienia połączenia",
       "decisionBudget": "Limit czasu decyzji (ms)",
       "timeoutHint": "Ustaw, jak długo Phoenix czeka na decyzję.",

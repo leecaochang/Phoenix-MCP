@@ -334,13 +334,32 @@ DECISION_TYPESAFE_MODEL = "jev-latest"
 # Further hosted System One endpoints. Each has a fixed model list, since none of them
 # lists its decision models; Cloudflare's address carries the operator's account id.
 DECISION_OPENCODE_BASE_URL = "https://opencode.ai/inference/systemone/v1"
-DECISION_OPENCODE_MODELS = ("jev-1.13", "gemini-decision-1", "gpt-6-luna-decision")
+DECISION_OPENCODE_MODELS = ("jev-1.13", "jev-1.14", "gemini-decision-1", "gemini-decision-2", "gpt-6-luna-decision")
 DECISION_CLOUDFLARE_BASE_URL = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/cloudflare"
 DECISION_CLOUDFLARE_ACCOUNT_ID = r"[0-9a-f]{32}"
-DECISION_CLOUDFLARE_MODELS = ("clef-flash", "clef")
-# Google's own Decisions API: the same question types, with the state sent as text input.
+DECISION_CLOUDFLARE_MODELS = ("clef-flash", "clef", "clef-2", "clef-omni")
+# Google's own Decisions API: the same question types, with the state sent as text input. Decision 2
+# keeps the wire of Decision 1 and changes only its calibration, so a threshold tuned on 1 needs tuning again.
 DECISION_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta"
-DECISION_GEMINI_MODELS = ("gemini-decision-1",)
+DECISION_GEMINI_MODELS = ("gemini-decision-1", "gemini-decision-2")
+# Perplexity serves System One at /decisions and names no model list for it. Its answer echoes the id
+# sent, so only versioned ids are offered: an alias would hide which revision answered.
+DECISION_PERPLEXITY_BASE_URL = "https://api.perplexity.ai/v1"
+DECISION_PERPLEXITY_MODELS = ("pplx-decider-v1.3", "pplx-decider-flash-v1.3")
+# Liquid serves System One under /decisions/v1 and lists its decision models there; the list needs the key.
+DECISION_LIQUID_BASE_URL = "https://api.liquid.ai/decisions/v1"
+# NVIDIA's hosted API serves System One beside its chat models, whose public list proves no key. Its
+# reference types the state as a string, so the state is sent as JSON text.
+DECISION_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
+DECISION_NVIDIA_MODELS = ("nvidia/nemotron-3.5-decision-8b",)
+# OpenRouter serves every vendor's decision models in System One's shape at /decisions and names the
+# dated model that answered. Its model list filters to them, and answers without a key.
+DECISION_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+DECISION_OPENROUTER_MODELS_PATH = "models?output_modalities=decisions"
+# Kinds that take System One at /decisions rather than /systemone.
+DECISION_DECISIONS_PATH_KINDS = frozenset({"perplexity_decision", "openrouter_decision"})
+# Listed kinds whose list answers without a key, so setup proves the key with one small decision.
+DECISION_KEYLESS_LIST_KINDS = frozenset({"openrouter_decision"})
 # OpenAI's own Decisions API: the same question types in ordered arrays, with predicate for yes/no.
 DECISION_OPENAI_BASE_URL = "https://api.openai.com/v1"
 DECISION_OPENAI_MODELS = ("gpt-6-luna",)
@@ -359,6 +378,8 @@ DECISION_FIXED_MODELS = MappingProxyType({
     "opencode_decision": DECISION_OPENCODE_MODELS,
     "cloudflare_decision": DECISION_CLOUDFLARE_MODELS,
     "gemini_decision": DECISION_GEMINI_MODELS,
+    "perplexity_decision": DECISION_PERPLEXITY_MODELS,
+    "nvidia_decision": DECISION_NVIDIA_MODELS,
 })
 DECISION_TIMEOUT_DEFAULT_MS = 5000
 DECISION_TIMEOUT_MIN_MS = 250
@@ -471,9 +492,14 @@ DECISION_PERCENTAGE_EXECUTION_MODELS = MappingProxyType({
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0"): frozenset({"jev-1.13.0"}),
     **DECISION_HOSTED_EXECUTION_MODELS,
 })
-# Fixed JEV revisions reviewed for execution. TypeSafe's model list names only its aliases, so
-# these are offered and accepted at its endpoint even when unlisted; versioned ids are documented.
-DECISION_PINNABLE_MODELS = frozenset({("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0")})
+# Fixed JEV revisions an operator may pin. TypeSafe's model list names only its aliases, so these are
+# offered and accepted at its endpoint even when unlisted; versioned ids are documented. Pinning one
+# grants nothing: a revision acts only where a registry above names it, so 1.14 and 1.16 only observe.
+DECISION_PINNABLE_MODELS = frozenset({
+    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.13.0"),
+    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.14.0"),
+    ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.16.0"),
+})
 # Sequential classify-then-target execution at TypeSafe's own endpoint, where jev-preview and other
 # unqualified revisions must not act. A custom endpoint keeps sequential execution by operator
 # decision; there the classify and target answers must still come from one revision.
@@ -502,6 +528,10 @@ DECISION_EXACT_PERCENTAGE_ENDPOINTS = frozenset({
     ("gemini_decision", DECISION_GEMINI_BASE_URL, "gemini_decisions"),
     ("openai_decision", DECISION_OPENAI_BASE_URL, "openai_decisions"),
     ("azure_decision", DECISION_AZURE_BASE_URL, "systemone"),
+    # 255 choices documented by each vendor (NVIDIA documents 256).
+    ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, "systemone"),
+    ("liquid_decision", DECISION_LIQUID_BASE_URL, "systemone"),
+    ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "systemone"),
 })
 # TypeSafe's direct API rounds probabilities to two decimal places.
 DECISION_PROBABILITY_ROUNDING = MappingProxyType({("typesafe", DECISION_TYPESAFE_BASE_URL, "systemone"): 0.005})
@@ -513,7 +543,8 @@ DECISION_PERCENTAGE_CHOICES = MappingProxyType({
 })
 
 DECISION_PROVIDERS = frozenset({"typesafe", "opencode_decision", "cloudflare_decision", "gemini_decision", "openai_decision",
-                                "local_decision", "azure_decision"})
+                                "local_decision", "azure_decision", "perplexity_decision", "liquid_decision",
+                                "nvidia_decision", "openrouter_decision"})
 _DECISION_TARGET_INTENTS = {
     "light_on": "HassTurnOn", "light_off": "HassTurnOff",
     "light_brightness": "HassLightSet", "state_query": "HassGetState",

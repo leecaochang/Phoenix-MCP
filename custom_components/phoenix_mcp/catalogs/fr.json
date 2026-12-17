@@ -2677,7 +2677,7 @@
       "enableChat": "Traiter directement les commandes du chat",
       "providerSection": "Fournisseur de décisions",
       "providerHint": "Un compte facultatif qui traite les commandes que Home Assistant ne reconnaît pas. Des frais d'API peuvent s'appliquer.",
-      "decisionAccount": "Compte de décisions",
+      "decisionAccount": "Fournisseur de décisions sélectionné :",
       "connectionSettings": "Paramètres de connexion",
       "decisionBudget": "Délai de décision (ms)",
       "timeoutHint": "Définissez combien de temps Phoenix attend une décision.",

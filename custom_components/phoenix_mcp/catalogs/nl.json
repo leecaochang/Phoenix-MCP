@@ -2764,7 +2764,7 @@
       "enableChat": "Chatopdrachten direct afhandelen",
       "providerSection": "Beslissingsprovider",
       "providerHint": "Een optioneel account dat opdrachten afhandelt die Home Assistant niet herkent. Er kunnen API-kosten gelden.",
-      "decisionAccount": "Beslissingsaccount",
+      "decisionAccount": "Geselecteerde beslissingsprovider:",
       "connectionSettings": "Verbindingsinstellingen",
       "decisionBudget": "Beslissingstime-out (ms)",
       "timeoutHint": "Stel in hoe lang Phoenix op een beslissing wacht.",

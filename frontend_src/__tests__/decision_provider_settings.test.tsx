@@ -23,36 +23,50 @@ const types = [
 const settings = { decision_provider_id: null, decision_shadow_enabled: false, decision_timeout_ms: 5000 } as GlobalSettings;
 beforeEach(() => {
   vi.resetAllMocks();
+  localStorage.clear();
   mocks.list.mockResolvedValue({ instances: [], provider_types: types });
   mocks.probe.mockResolvedValue({ ok: true, models: ["jev-latest"] });
   mocks.models.mockResolvedValue({ models: ["jev-latest"] });
 });
 
+/** The list of the account in use, and its choices' values. */
+const inUseList = () => screen.getByLabelText("Selected decision provider:") as HTMLSelectElement;
+const values = (select: HTMLElement) => within(select).getAllByRole("option").map(option => option.getAttribute("value"));
+/** The accounts table's rows, each as the text of its cells. */
+const rowTexts = () => [...document.querySelectorAll<HTMLElement>("tbody tr[data-row]")]
+  .map(row => [...row.querySelectorAll("td:not([aria-hidden])")].map(cell => cell.textContent));
+/** An account's row in the accounts table, by the name in its first cell. */
+const findRow = (name: string) => waitFor(() => {
+  const row = [...document.querySelectorAll<HTMLElement>("tbody tr[data-row]")]
+    .find(candidate => candidate.querySelector("td:not([aria-hidden])")?.textContent === name);
+  if (!row) throw new Error(`No row for ${name}`);
+  return row;
+});
+const openAccount = async (name: string) => fireEvent.click(await findRow(name));
+
 it("offers only local routing and TypeSafe / JEV", async () => {
   render(<DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />);
   await screen.findByText("TypeSafe / JEV");
   // With no account added, No Decision Provider is the only choice, and it is chosen.
-  const none = screen.getByRole("radio", { name: "No decision provider" });
-  expect(none).toBeChecked();
-  expect(screen.getAllByRole("radio")).toHaveLength(1);
-  expect(none.closest("[data-help-text]")).toHaveAttribute("data-help-text", t("routing.noProviderHelp"));
-  expect(screen.queryByRole("checkbox", { name: "Use decision provider" })).toBeNull();
+  expect(values(inUseList())).toEqual([""]);
+  expect(inUseList()).toHaveValue("");
+  expect(within(inUseList()).getByRole("option", { name: "No decision provider" })).toHaveAttribute("data-help", t("routing.noProviderHelp"));
+  expect(screen.queryByRole("grid")).toBeNull();
   const picker = screen.getByLabelText("Provider type");
-  expect(within(picker).getAllByRole("option").map(option => option.getAttribute("value"))).toEqual(["", "typesafe"]);
+  expect(values(picker)).toEqual(["", "typesafe"]);
   expect(mocks.probe).not.toHaveBeenCalled();
 });
 
-it("keeps its choice checked in each copy when the window is open twice", async () => {
+it("gives each copy of the window its own list when the window is open twice", async () => {
   render(<>
     <DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />
     <DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />
   </>);
   await screen.findAllByText("TypeSafe / JEV");
-  // One name across both copies would make them one radio group, with only one of the two checked.
-  const radios = screen.getAllByRole("radio", { name: "No decision provider" });
-  expect(radios).toHaveLength(2);
-  for (const radio of radios) expect(radio).toBeChecked();
-  expect((radios[0] as HTMLInputElement).name).not.toBe((radios[1] as HTMLInputElement).name);
+  const lists = screen.getAllByLabelText("Selected decision provider:");
+  expect(lists).toHaveLength(2);
+  expect(lists[0].id).not.toBe(lists[1].id);
+  for (const list of lists) expect(list).toHaveValue("");
 });
 
 it("saves an hourly request limit and rejects empty or fractional drafts", async () => {
@@ -60,7 +74,7 @@ it("saves an hourly request limit and rejects empty or fractional drafts", async
   const change = vi.fn();
   const props = { settings: { ...settings, decision_provider_id: "decision", decision_provider_default_id: "decision", decision_request_budget: 12 }, onChange: change, saving: false };
   const view = render(<DecisionProviderSettings {...props} />);
-  await screen.findByText("TypeSafe / JEV");
+  await findRow("TypeSafe / JEV");
   fireEvent.click(screen.getByText("Connection Settings"));
   const input = screen.getByLabelText("Decision requests per hour (0 = unlimited)");
   for (const value of ["", "1.5", "-1", "100001"]) {
@@ -82,7 +96,7 @@ it("keeps remote observation opt-in and sends no completion on mount", async () 
   render(<DecisionProviderSettings settings={settings} onChange={change} saving={false} />);
   await screen.findByText("TypeSafe / JEV");
   fireEvent.change(screen.getByLabelText("Provider type"), { target: { value: "typesafe" } });
-  expect(screen.getByRole("radio", { name: "No decision provider" })).toBeChecked();
+  expect(inUseList()).toHaveValue("");
   expect(mocks.create).not.toHaveBeenCalled();
   expect(change).not.toHaveBeenCalled();
 });
@@ -126,17 +140,14 @@ it("puts a chosen account in use, and No Decision Provider clears only the accou
   mocks.list.mockResolvedValue({ instances: two, provider_types: types });
   const base = { ...settings, decision_provider_default_id: "b" };
   const view = render(<DecisionProviderSettings settings={base} onChange={change} saving={false} />);
-  const b = await screen.findByRole("radio", { name: /^TypeSafe\ \/\ JEV\ \(b\)( |$)/ });
-  const none = screen.getByRole("radio", { name: "No decision provider" });
+  await findRow("TypeSafe / JEV (b)");
   // The stored default is not shown as in use.
-  expect(none).toBeChecked();
-  expect(b).not.toBeChecked();
-  fireEvent.click(b);
+  expect(inUseList()).toHaveValue("");
+  fireEvent.change(inUseList(), { target: { value: "b" } });
   expect(change).toHaveBeenLastCalledWith("decision_provider_id", "b");
   view.rerender(<DecisionProviderSettings settings={{ ...base, decision_provider_id: "b" }} onChange={change} saving={false} />);
-  expect(b).toBeChecked();
-  expect(none).not.toBeChecked();
-  fireEvent.click(none);
+  expect(inUseList()).toHaveValue("b");
+  fireEvent.change(inUseList(), { target: { value: "" } });
   // It clears only the account in use: the default is never sent as null.
   expect(change).toHaveBeenLastCalledWith("decision_provider_id", "");
   expect(change).not.toHaveBeenCalledWith("decision_provider_default_id", expect.anything());
@@ -148,9 +159,22 @@ it("keeps a default account stored while any exists, without putting it in use",
   // Nothing stored yet: the first account becomes the default for the server's sake.
   render(<DecisionProviderSettings settings={settings} onChange={change} saving={false} />);
   await waitFor(() => expect(change).toHaveBeenCalledWith("decision_provider_default_id", "a"));
-  expect(screen.getAllByRole("radio")).toHaveLength(3);
-  expect(screen.getByRole("radio", { name: "No decision provider" })).toBeChecked();
+  expect(values(inUseList())).toEqual(["", "a", "b"]);
+  expect(inUseList()).toHaveValue("");
   expect(change).not.toHaveBeenCalledWith("decision_provider_id", expect.anything());
+});
+
+it("lists each account with its model in a table, as AI Providers does", async () => {
+  mocks.list.mockResolvedValue({ instances: [
+    { id: "jev", kind: "typesafe", name: "TypeSafe", model: "jev-latest" },
+    { id: "or", kind: "openrouter_decision", name: "OpenRouter", model: "liquid/d1.3" },
+  ], provider_types: types });
+  render(<DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />);
+  await findRow("OpenRouter");
+  const table = screen.getByRole("grid", { name: "Decision Provider" });
+  expect(within(table).getAllByRole("columnheader").map(header => header.textContent)).toEqual(expect.arrayContaining(["Provider", "Model"]));
+  expect(rowTexts()).toEqual([["TypeSafe", "jev-latest"], ["OpenRouter", "liquid/d1.3"]]);
+  expect(await findRow("TypeSafe")).toHaveAttribute("data-help", "settings.accountRowHelp");
 });
 
 it("discovers compatible models before saving and invalidates them when credentials change", async () => {
@@ -212,21 +236,25 @@ it("does not publish an account selection after unmount", async () => {
   expect(change).not.toHaveBeenCalled();
 });
 
-it("opens an account's options when it is chosen, and asks in place before removing it", async () => {
+it("opens an account's options under its row without putting it in use, and asks in place before removing it", async () => {
   mocks.list.mockResolvedValue({ instances: [{ id: "decision", name: "My decision account", model: "jev-latest" }], provider_types: types });
   mocks.remove.mockResolvedValue({});
   const change = vi.fn();
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_default_id: "decision" }} onChange={change} saving={false} />);
-  const account = await screen.findByRole("radio", { name: /^My\ decision\ account( |$)/ });
-  expect(account).not.toBeChecked();
+  const row = await findRow("My decision account");
   expect(screen.queryByLabelText("API key")).toBeNull();
   // Nothing is open until an account is chosen.
   expect(screen.queryByRole("button", { name: "Remove My decision account" })).toBeNull();
-  fireEvent.click(account);
-  expect(change).toHaveBeenCalledExactlyOnceWith("decision_provider_id", "decision");
+  fireEvent.click(row);
+  // Opening an account's options manages it; only the list above puts an account in use.
+  expect(change).not.toHaveBeenCalled();
+  const options = screen.getByRole("group", { name: "My decision account" });
+  expect(row.nextElementSibling?.contains(options)).toBe(true);
   // The model is not repeated above the actions.
   expect(screen.queryByText(/Default model/)).toBeNull();
-  fireEvent.click(await screen.findByRole("button", { name: "Remove My decision account" }));
+  expect(within(options).getByRole("button", { name: "Change Model" })).toBeTruthy();
+  expect(within(options).getByLabelText("Confidence threshold")).toBeTruthy();
+  fireEvent.click(within(options).getByRole("button", { name: "Remove My decision account" }));
   expect(mocks.remove).not.toHaveBeenCalled();
   const confirm = screen.getByRole("button", { name: "Confirm Remove My decision account" });
   expect(confirm).toHaveClass("btn-danger");
@@ -236,15 +264,14 @@ it("opens an account's options when it is chosen, and asks in place before remov
   await waitFor(() => expect(mocks.remove).toHaveBeenCalledWith("decision"));
 });
 
-it("closes an account's options when it is clicked again or anywhere else", async () => {
+it("closes an account's options when its row is clicked again or anywhere else", async () => {
   mocks.list.mockResolvedValue({ instances: [{ id: "decision", name: "JEV", model: "jev-latest" }], provider_types: types });
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "decision", decision_provider_default_id: "decision" }} onChange={vi.fn()} saving={false} />);
-  const account = await screen.findByRole("radio", { name: /^JEV( |$)/ });
-  fireEvent.click(account);
+  await openAccount("JEV");
   await screen.findByRole("button", { name: "Change Model" });
-  fireEvent.click(account);
+  await openAccount("JEV");
   await waitFor(() => expect(screen.queryByRole("button", { name: "Change Model" })).toBeNull());
-  fireEvent.click(account);
+  await openAccount("JEV");
   await screen.findByRole("button", { name: "Change Model" });
   fireEvent.pointerDown(document.body);
   expect(screen.getByRole("button", { name: "Change Model" })).toBeTruthy();
@@ -256,7 +283,7 @@ it("keeps connection timing optional and rejects invalid values", async () => {
   mocks.list.mockResolvedValue({ instances: [{ id: "decision", name: "TypeSafe / JEV", model: "jev-latest" }], provider_types: types });
   const change = vi.fn();
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "decision", decision_provider_default_id: "decision" }} onChange={change} saving={false} />);
-  await screen.findByText("TypeSafe / JEV");
+  await findRow("TypeSafe / JEV");
   const timeout = screen.getByLabelText("Decision timeout (ms)");
   expect(timeout).not.toBeVisible();
   fireEvent.click(screen.getByText("Connection Settings"));
@@ -275,7 +302,7 @@ it("repairs an existing unavailable model through the fetched picker", async () 
   mocks.list.mockResolvedValue({ instances: [{ id: "decision", name: "JEV", model: "abcdefg" }], provider_types: types });
   mocks.setModel.mockResolvedValue({ instance: { id: "decision", model: "jev-latest" } });
   render(<DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />);
-  fireEvent.click(await screen.findByRole("radio", { name: /^JEV( |$)/ }));
+  await openAccount("JEV");
   fireEvent.click(await screen.findByRole("button", { name: "Change Model" }));
   await screen.findByRole("option", { name: "jev-latest" });
   fireEvent.change(screen.getByLabelText("Model for JEV"), { target: { value: "jev-latest" } });
@@ -289,7 +316,7 @@ it("shows the account's actions, with Refresh Models beside the model and cancel
   mocks.list.mockResolvedValue({ instances: [{ id: "decision", name: "JEV", model: "jev-latest" }], provider_types: types });
   mocks.models.mockResolvedValue({ models: ["jev-latest", "jev-1.13.0"] });
   render(<DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />);
-  fireEvent.click(await screen.findByRole("radio", { name: /^JEV( |$)/ }));
+  await openAccount("JEV");
   await screen.findByRole("button", { name: "Change Model" });
   expect(screen.queryByLabelText("Model for JEV")).toBeNull();
   // A decision model has no options to check.
@@ -320,7 +347,7 @@ it("refreshes the catalog without inference, explaining in Help what that checks
   mocks.list.mockResolvedValue({ instances: [{ id: "decision", name: "JEV", model: "jev-latest" }], provider_types: types });
   mocks.refresh.mockResolvedValue({ models: ["jev-latest", "jev-1.13.0"], declared: false });
   render(<DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />);
-  fireEvent.click(await screen.findByRole("radio", { name: /^JEV( |$)/ }));
+  await openAccount("JEV");
   fireEvent.click(await screen.findByRole("button", { name: "Change Model" }));
   const refresh = await screen.findByRole("button", { name: "Refresh Models" });
   expect(refresh).toHaveAttribute("data-help-text", t("routing.providerOptions"));
@@ -336,7 +363,7 @@ it("preserves the model and draft after a failed save", async () => {
   mocks.models.mockResolvedValue({ models: ["jev-latest", "jev-1.13.0"] });
   mocks.setModel.mockRejectedValue(new Error("Model check failed"));
   render(<DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />);
-  fireEvent.click(await screen.findByRole("radio", { name: /^JEV( |$)/ }));
+  await openAccount("JEV");
   fireEvent.click(await screen.findByRole("button", { name: "Change Model" }));
   await screen.findByRole("option", { name: "jev-1.13.0" });
   fireEvent.change(screen.getByLabelText("Model for JEV"), { target: { value: "jev-1.13.0" } });
@@ -356,17 +383,16 @@ it("opens saved accounts without contacting an offline decision server", async (
   mocks.models.mockRejectedValue(new Error("Connection failed."));
   const change = vi.fn();
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "remote", decision_provider_default_id: "remote" }} onChange={change} saving={false} />);
-  const jev = await screen.findByRole("radio", { name: /^JEV( |$)/ });
-  await screen.findByRole("radio", { name: /^Second\ JEV\ account( |$)/ });
+  const jev = await findRow("JEV");
+  await findRow("Second JEV account");
   expect(mocks.models).not.toHaveBeenCalled();
   expect(mocks.refresh).not.toHaveBeenCalled();
   expect(screen.queryByRole("alert")).toBeNull();
-  expect(jev).toBeChecked();
-  expect(screen.getByRole("radio", { name: "No decision provider" })).not.toBeChecked();
-  // Clicking the account in use opens its options without choosing anything again.
+  expect(inUseList()).toHaveValue("remote");
+  // Opening the account in use shows its options without choosing anything again.
   fireEvent.click(jev);
-  const row = jev.closest(".routing-choice") as HTMLElement;
-  fireEvent.click(within(row).getByRole("button", { name: "Change Model" }));
+  const options = screen.getByRole("group", { name: "JEV" });
+  fireEvent.click(within(options).getByRole("button", { name: "Change Model" }));
   await screen.findByText("Connection failed.");
   expect(mocks.models).toHaveBeenCalledExactlyOnceWith("remote");
   expect(screen.getByLabelText("Model for JEV")).toHaveValue("jev-latest");
@@ -375,7 +401,7 @@ it("opens saved accounts without contacting an offline decision server", async (
   expect(screen.queryByRole("alert")).toBeNull();
   expect(change).not.toHaveBeenCalled();
   mocks.models.mockResolvedValue({ models: ["jev-latest", "new-model"] });
-  fireEvent.click(within(row).getByRole("button", { name: "Change Model" }));
+  fireEvent.click(within(screen.getByRole("group", { name: "JEV" })).getByRole("button", { name: "Change Model" }));
   await screen.findByRole("option", { name: "new-model" });
   expect(screen.queryByRole("alert")).toBeNull();
 });
@@ -385,8 +411,8 @@ it("shows an unsupported saved selection as no decision provider", async () => {
   const change = vi.fn();
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "retired" }} onChange={change} saving={false} />);
   await screen.findByText("TypeSafe / JEV");
-  expect(screen.getByRole("radio", { name: "No decision provider" })).toBeChecked();
-  expect(screen.getAllByRole("radio")).toHaveLength(1);
+  expect(inUseList()).toHaveValue("");
+  expect(values(inUseList())).toEqual([""]);
   expect(change).not.toHaveBeenCalled();
 });
 
@@ -394,38 +420,32 @@ it("does not claim the provider is off after a failed account read", async () =>
   mocks.list.mockRejectedValue(new Error("Offline"));
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "decision" }} onChange={vi.fn()} saving={false} />);
   await screen.findByRole("alert");
-  const none = screen.getByRole("radio", { name: "No decision provider" });
-  expect(none).not.toBeChecked();
-  expect(none).toBeDisabled();
+  expect(inUseList()).toBeDisabled();
 });
 
 it("hides setup after JEV is configured and retains account management", async () => {
   mocks.list.mockResolvedValue({ instances: [{ id: "decision", kind: "typesafe", name: "TypeSafe / JEV", model: "jev-latest" }], provider_types: types });
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "decision", decision_provider_default_id: "decision" }} onChange={vi.fn()} saving={false} />);
   // Each account names the model it answers with.
-  const account = await screen.findByRole("radio", { name: "TypeSafe / JEV jev-latest" });
-  expect(account).toBeChecked();
-  expect(screen.getByRole("radio", { name: "No decision provider" })).not.toBeChecked();
+  await findRow("TypeSafe / JEV");
+  expect(rowTexts()).toEqual([["TypeSafe / JEV", "jev-latest"]]);
+  expect(inUseList()).toHaveValue("decision");
   expect(screen.queryByLabelText("Provider type")).toBeNull();
-  expect(screen.queryByRole("option", { name: "TypeSafe / JEV" })).toBeNull();
-  fireEvent.click(account);
+  await openAccount("TypeSafe / JEV");
   expect(await screen.findByRole("button", { name: "Change Model" })).toBeEnabled();
   expect(screen.getByRole("button", { name: "Remove TypeSafe / JEV" })).toBeEnabled();
 });
 
-it("chooses with the keyboard like any radio group", async () => {
+it("chooses the account in use with the keyboard like any list", async () => {
   mocks.list.mockResolvedValue({ instances: [
     { id: "one", name: "First account", model: "model" },
     { id: "two", name: "Second account", model: "model" },
   ], provider_types: types });
   const onChange = vi.fn();
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_default_id: "one" }} onChange={onChange} saving={false} />);
-  await screen.findByRole("radio", { name: /^First\ account( |$)/ });
-  const none = screen.getByRole("radio", { name: "No decision provider" });
-  const user = userEvent.setup();
-  none.focus();
-  await user.keyboard("{ArrowDown}");
-  // One group: moving to an account chooses it, and the default follows on the server.
+  await findRow("First account");
+  await userEvent.selectOptions(inUseList(), "one");
+  // Choosing an account puts it in use, and the default follows on the server.
   expect(onChange).toHaveBeenCalledExactlyOnceWith("decision_provider_id", "one");
   expect(onChange).not.toHaveBeenCalledWith("decision_provider_default_id", expect.anything());
 });
@@ -435,7 +455,7 @@ it("keeps refresh focused while blocking duplicate provider actions", async () =
   let release!: (value: unknown) => void;
   mocks.refresh.mockReturnValue(new Promise(resolve => { release = resolve; }));
   render(<DecisionProviderSettings settings={settings} onChange={vi.fn()} saving={false} />);
-  fireEvent.click(await screen.findByRole("radio", { name: /^JEV( |$)/ }));
+  await openAccount("JEV");
   fireEvent.click(await screen.findByRole("button", { name: "Change Model" }));
   const button = await screen.findByRole("button", { name: "Refresh Models" });
   await waitFor(() => expect(button).not.toHaveAttribute("aria-disabled", "true"));
@@ -456,7 +476,7 @@ it("keeps refresh focused while blocking duplicate provider actions", async () =
 
 const hosted = [
   ...types,
-  { kind: "cloudflare_decision", label: "Cloudflare / Clef", fields: [
+  { kind: "cloudflare_decision", label: "Cloudflare", fields: [
     { id: "account_id", type: "text", label_key: "settings.agentcliAccountId", required: true, placeholder: "0123456789abcdef0123456789abcdef" },
     { id: "api_key", type: "secret", label_key: "settings.agentcliApiKey", required: true },
   ] },
@@ -465,10 +485,10 @@ const hosted = [
 it("adds a further account beside the one in use and puts the new one in use", async () => {
   mocks.list.mockResolvedValue({ instances: [{ id: "jev", kind: "typesafe", name: "TypeSafe / JEV", model: "jev-latest" }], provider_types: hosted });
   mocks.probe.mockResolvedValue({ ok: true, models: ["clef", "clef-flash"] });
-  mocks.create.mockResolvedValue({ instance: { id: "clef", kind: "cloudflare_decision", name: "Cloudflare / Clef", model: "clef-flash" } });
+  mocks.create.mockResolvedValue({ instance: { id: "clef", kind: "cloudflare_decision", name: "Cloudflare", model: "clef-flash" } });
   const onChange = vi.fn();
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "jev", decision_provider_default_id: "jev" }} onChange={onChange} saving={false} />);
-  await screen.findByRole("radio", { name: "TypeSafe / JEV jev-latest" });
+  await findRow("TypeSafe / JEV");
   // Setup stays folded away behind Add Provider while an account exists.
   expect(screen.queryByLabelText("Provider type")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
@@ -482,10 +502,11 @@ it("adds a further account beside the one in use and puts the new one in use", a
   expect(mocks.probe).toHaveBeenCalledWith("cloudflare_decision", { account_id: "0123456789abcdef0123456789abcdef", api_key: "token" });
   mocks.list.mockResolvedValue({ instances: [
     { id: "jev", kind: "typesafe", name: "TypeSafe / JEV", model: "jev-latest" },
-    { id: "clef", kind: "cloudflare_decision", name: "Cloudflare / Clef", model: "clef" },
+    { id: "clef", kind: "cloudflare_decision", name: "Cloudflare", model: "clef" },
   ], provider_types: hosted });
   fireEvent.click(screen.getByText("Done"));
-  expect(await screen.findByRole("radio", { name: "Cloudflare / Clef clef" })).toBeInTheDocument();
+  await findRow("Cloudflare");
+  expect(rowTexts()).toContainEqual(["Cloudflare", "clef"]);
   expect(onChange).toHaveBeenCalledWith("decision_provider_id", "clef");
   expect(screen.queryByLabelText("Provider type")).toBeNull();
 });
@@ -493,7 +514,7 @@ it("adds a further account beside the one in use and puts the new one in use", a
 it("closes the further-account form without adding one", async () => {
   mocks.list.mockResolvedValue({ instances: [{ id: "jev", kind: "typesafe", name: "TypeSafe / JEV", model: "jev-latest" }], provider_types: hosted });
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "jev", decision_provider_default_id: "jev" }} onChange={vi.fn()} saving={false} />);
-  await screen.findByRole("radio", { name: "TypeSafe / JEV jev-latest" });
+  await findRow("TypeSafe / JEV");
   fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
   expect(screen.getByLabelText("Provider type")).toBeInTheDocument();
   fireEvent.keyDown(screen.getByLabelText("Provider type"), { key: "Escape" });
@@ -506,7 +527,7 @@ it("closes the further-account form without adding one", async () => {
 it("keeps Validate and Cancel in the last field's row, beside its input", async () => {
   mocks.list.mockResolvedValue({ instances: [{ id: "jev", kind: "typesafe", name: "TypeSafe / JEV", model: "jev-latest" }], provider_types: hosted });
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "jev", decision_provider_default_id: "jev" }} onChange={vi.fn()} saving={false} />);
-  await screen.findByRole("radio", { name: "TypeSafe / JEV jev-latest" });
+  await findRow("TypeSafe / JEV");
   expect(screen.getByRole("button", { name: "Add Provider" }).closest(".routing-add-account")).not.toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Add Provider" }));
   fireEvent.change(screen.getByLabelText("Provider type"), { target: { value: "cloudflare_decision" } });
@@ -522,7 +543,7 @@ it("saves an account's own threshold in hundredths from 0.70 to 1.00", async () 
   mocks.list.mockResolvedValue({ instances: [{ id: "jev", kind: "typesafe", name: "TypeSafe / JEV", model: "jev-latest", decision_threshold: 0.9 }], provider_types: types });
   mocks.threshold.mockResolvedValue({ instance: { id: "jev", decision_threshold: 0.8 } });
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "jev", decision_provider_default_id: "jev" }} onChange={vi.fn()} saving={false} />);
-  fireEvent.click(await screen.findByRole("radio", { name: "TypeSafe / JEV jev-latest" }));
+  await openAccount("TypeSafe / JEV");
   const field = await screen.findByLabelText("Confidence threshold");
   expect(field).toHaveValue(0.9);
   for (const value of ["0.65", "1.01", "0.805", ""]) {
@@ -545,17 +566,20 @@ it("names a local server's account Local, in the panel's language, with its mode
     fields: [{ id: "base_url", type: "url", label_key: "settings.agentcliServerUrl", required: true }] }] });
   mocks.models.mockResolvedValue({ models: ["clef-flash:latest", "clef:latest"] });
   render(<DecisionProviderSettings settings={{ ...settings, decision_provider_id: "one" }} onChange={vi.fn()} saving={false} />);
-  const first = await screen.findByRole("radio", { name: `${t("routing.localAccount")} clef-flash` });
-  expect(first).toBeChecked();
+  await findRow(t("routing.localAccount"));
   // A tag that says something, such as a quantization, stays.
-  screen.getByRole("radio", { name: `${t("routing.localAccount")} (10.20.30.41:8080) clef:27b-q8_0` });
-  screen.getByRole("radio", { name: "TypeSafe jev-latest" });
+  expect(rowTexts()).toEqual([
+    [t("routing.localAccount"), "clef-flash"],
+    [`${t("routing.localAccount")} (10.20.30.41:8080)`, "clef:27b-q8_0"],
+    ["TypeSafe", "jev-latest"],
+  ]);
+  expect(inUseList()).toHaveValue("one");
   fireEvent.click(screen.getByRole("button", { name: t("settings.addAccount") }));
   expect(within(await screen.findByLabelText("Provider type")).getByRole("option", { name: t("settings.providerLocalSystemOne") }))
     .toHaveValue("local_decision");
   fireEvent.click(document.body);
   await waitFor(() => expect(screen.queryByLabelText("Provider type")).toBeNull());
-  fireEvent.click(first);
+  await openAccount(t("routing.localAccount"));
   fireEvent.click(await screen.findByRole("button", { name: t("settings.accountChangeModel") }));
   const picker = await screen.findByLabelText(t("routing.accountModel", { name: t("routing.localAccount") }));
   await waitFor(() => expect(within(picker).getAllByRole("option").map(option => option.textContent)).toEqual(["clef-flash", "clef"]));
@@ -570,7 +594,7 @@ it("leaves a default another workspace's copy stored alone, and reads the accoun
   const stored = (id: string) => ({ ...settings, decision_provider_id: id, decision_provider_default_id: id });
   mocks.list.mockResolvedValue({ instances: [two[0]], provider_types: types });
   const view = render(copy(true, { settings: stored("a"), onChange: change, saving: false }));
-  await screen.findByRole("radio", { name: /\(a\)/ });
+  await findRow("TypeSafe / JEV (a)");
   view.rerender(copy(false, { settings: stored("a"), onChange: change, saving: false }));
   // The copy on screen adds an account, which becomes the default.
   mocks.list.mockResolvedValue({ instances: two, provider_types: types });
@@ -578,7 +602,8 @@ it("leaves a default another workspace's copy stored alone, and reads the accoun
   expect(change).not.toHaveBeenCalled();
   expect(mocks.list).toHaveBeenCalledTimes(1);
   view.rerender(copy(true, { settings: stored("b"), onChange: change, saving: false }));
-  expect(await screen.findByRole("radio", { name: /\(b\)/ })).toBeChecked();
+  await findRow("TypeSafe / JEV (b)");
+  expect(inUseList()).toHaveValue("b");
   expect(change).not.toHaveBeenCalled();
 });
 
@@ -586,7 +611,7 @@ it("reads the accounts again before choosing a default when the stored one is no
   const change = vi.fn();
   mocks.list.mockResolvedValueOnce({ instances: two, provider_types: types }).mockResolvedValue({ instances: [two[1]], provider_types: types });
   const view = render(copy(true, { settings: { ...settings, decision_provider_default_id: "a" }, onChange: change, saving: false }));
-  await screen.findByRole("radio", { name: /\(a\)/ });
+  await findRow("TypeSafe / JEV (a)");
   // Account a was removed in another tab, which cleared the default with it.
   view.rerender(copy(true, { settings, onChange: change, saving: false }));
   await waitFor(() => expect(change).toHaveBeenCalled());

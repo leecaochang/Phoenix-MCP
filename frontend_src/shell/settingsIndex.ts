@@ -56,7 +56,7 @@ export const SETTING_INDEX: readonly SettingEntry[] = [
   { id: "providerAdd", labelKey: "settings.addAccount", window: "settingsProviders", aria: ["settings.agentcliProviderType"] },
   { id: "providerChecks", labelKey: "settings.providerChecksLabel", window: "settingsProviders", aria: ["settings.providerChecksLabel"] },
   { id: "providerChecksHours", labelKey: "settings.providerChecksHoursLabel", window: "settingsProviders", aria: ["settings.providerChecksHoursLabel"] },
-  { id: "decisionProvider", labelKey: "routing.providerSection", window: "settingsProviders", selector: 'input[name$="decision-account"]' },
+  { id: "decisionProvider", labelKey: "routing.providerSection", window: "settingsProviders", selector: '[data-setting="routing-decision-provider"]' },
   { id: "decisionTimeout", labelKey: "routing.decisionBudget", window: "settingsProviders", selector: '[data-setting="routing-decision-timeout"]', optional: true },
   { id: "decisionRequestLimit", labelKey: "routing.requestLimit", window: "settingsProviders", selector: '[data-setting="routing-request-limit"]', optional: true },
 

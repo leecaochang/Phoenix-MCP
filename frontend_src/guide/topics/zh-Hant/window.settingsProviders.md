@@ -90,15 +90,15 @@ Phoenix 會依排程重新讀取每個 AI 提供者帳戶的模型清單。這�
 
 它與 **{{label:routing.enableChat}}** 和 **{{label:routing.enableVoice}}** 搭配使用。Phoenix 會先嘗試 Home Assistant 自己的句子比對，決策提供者處理句子比對遺漏的命令。
 
-決策提供者來自 Cloudflare、Google、Microsoft、OpenAI、OpenCode 和 TypeSafe，也可以在您自己的伺服器上執行。[選擇決策提供者](guide:topic.decisionProviders)列出了每個提供者及其所需資訊。
+決策提供者來自 Cloudflare、Google、Liquid、Microsoft、NVIDIA、OpenAI、OpenCode、OpenRouter、Perplexity 和 TypeSafe，也可以在您自己的伺服器上執行。[選擇決策提供者](guide:topic.decisionProviders)列出了每個提供者及其所需資訊。
 
-新增一個帳戶並選擇其模型。同一時間只能使用一個決策提供者。每個帳戶的名稱旁會顯示其模型。一台本機伺服器可以有多個帳戶，每個模型一個。
+為每個要使用的提供者新增一個帳戶。如果執行本機伺服器，請為每個模型各新增一個帳戶。Phoenix 同一時間只使用一個決策提供者。
 
 決策帳戶與同一家公司的任何 AI 提供者帳戶彼此獨立。如果您已經在 AI 提供者中使用該金鑰，也必須在此再次新增。
 
-若要使用決策提供者，請選擇其帳戶。新增帳戶後，Phoenix 會立即使用它。若只想依靠句子比對，請選擇 **{{label:routing.noProvider}}**。
+若要使用決策提供者，請在 **{{label:routing.providerSection}}** 頂部的清單中選擇其帳戶。新增帳戶後，Phoenix 也會立即選擇它。若只想依靠句子比對，請選擇 **{{label:routing.noProvider}}**。
 
-選擇帳戶還會顯示其選項，可變更模型、設定臨界值或移除它。再次選擇則隱藏這些選項。
+表格列出每個帳戶及其模型。選取某個帳戶所在的列，即可變更其模型、設定其臨界值或移除它。再次選取該列則隱藏這些選項。
 
 移除正在使用的帳戶後，Phoenix 就沒有決策提供者。命令會退回句子比對，{{label:settings.aiDecisionsHeading}}會停用。
 

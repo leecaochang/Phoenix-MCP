@@ -20,7 +20,8 @@ from custom_components.phoenix_mcp.routing.routing_tables import (
     DECISION_ROUTE_CHOICES, DECISION_SEQUENTIAL_EXECUTION_MODELS, DECISION_TYPESAFE_BASE_URL,
     DECISION_BATCH_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS,
     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_HOSTED_EXECUTION_MODELS,
-    DECISION_AZURE_BASE_URL, DECISION_AZURE_DEPLOYMENT, DECISION_FIXED_MODELS,
+    DECISION_AZURE_BASE_URL, DECISION_AZURE_DEPLOYMENT, DECISION_FIXED_MODELS, DECISION_LIQUID_BASE_URL,
+    DECISION_NVIDIA_BASE_URL, DECISION_OPENROUTER_BASE_URL, DECISION_PERPLEXITY_BASE_URL,
 )
 from tests.runtime_fixtures import make_admin_request, patch_readers
 
@@ -59,7 +60,8 @@ async def test_opencode_posts_system_one_with_bearer_and_lists_fixed_models(sock
         cfg = llm_accounts.ProviderConfig("opencode_decision", "jev-1.13", str(server.make_url("/v1")), "secret")
         provider = DecisionProvider(cfg, "systemone")
         # No network for the model list: these endpoints list no decision models.
-        assert await provider.list_models(session) == ["gemini-decision-1", "gpt-6-luna-decision", "jev-1.13"]
+        assert await provider.list_models(session) == [
+            "gemini-decision-1", "gemini-decision-2", "gpt-6-luna-decision", "jev-1.13", "jev-1.14"]
         assert seen == []
         result = await provider.classify(session, "Turn on the lamp", 1000)
     assert result["choice"] == "light_on" and result["model"] == "jev-1.13.0"
@@ -655,7 +657,8 @@ async def test_an_integer_past_the_digit_limit_is_a_malformed_answer(socket_enab
             await DecisionProvider(cfg, "systemone").list_models(session)
 
 
-@pytest.mark.parametrize("kind", ["openai_decision", "opencode_decision", "gemini_decision", "cloudflare_decision"])
+@pytest.mark.parametrize("kind", ["openai_decision", "opencode_decision", "gemini_decision", "cloudflare_decision",
+                                  "perplexity_decision", "nvidia_decision"])
 async def test_adding_a_fixed_list_account_asks_one_decision_and_refuses_a_key_that_fails(kind, hass):
     """A fixed model list proves no key, so Add asks one small decision before it stores the account."""
     body = {"kind": kind, "api_key": "a-key", "account_id": ACCOUNT, "model": sorted(DECISION_FIXED_MODELS[kind])[0]}
@@ -677,3 +680,167 @@ async def test_adding_a_fixed_list_account_asks_one_decision_and_refuses_a_key_t
     response, store = await add(accepted)
     assert response.status == 201, response.body
     assert accepted.await_count == 1 and len(store.list_instances()) == 1
+
+
+async def _serve_models(path: str, body: dict, seen: list[dict]):
+    """Add a GET ``path`` answering ``body`` to a recording app, keeping the query string."""
+    async def handler(request: web.Request) -> web.Response:
+        seen.append({"path": request.path, "query": request.query_string, "headers": dict(request.headers)})
+        return web.json_response(body)
+    return path, handler
+
+
+async def test_perplexity_posts_system_one_at_decisions_and_offers_versioned_ids(socket_enabled):
+    """Perplexity takes System One at /decisions; its answer echoes the id sent, so no alias is offered."""
+    app, seen = await _serve("/v1/decisions", lambda _: _answer("pplx-decider-v1.3"))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("perplexity_decision", "pplx-decider-v1.3", str(server.make_url("/v1")), "pk")
+        provider = DecisionProvider(cfg, "systemone")
+        assert await provider.list_models(session) == ["pplx-decider-flash-v1.3", "pplx-decider-v1.3"]
+        result = await provider.classify(session, "Turn on the lamp", 1000)
+    assert result["choice"] == "light_on" and result["model"] == "pplx-decider-v1.3"
+    assert seen[0]["path"] == "/v1/decisions" and seen[0]["headers"]["Authorization"] == "Bearer pk"
+    # Perplexity refuses any top-level field it does not know.
+    assert set(seen[0]["body"]) == {"model", "state", "questions"}
+    assert not any(model.endswith("latest") for model in DECISION_FIXED_MODELS["perplexity_decision"])
+
+
+async def test_liquid_lists_its_models_by_name_with_the_key_and_posts_system_one(socket_enabled):
+    """Liquid's list needs the key, so reading it proves the key and setup asks no decision."""
+    app, seen = await _serve("/decisions/v1/systemone", lambda _: _answer("d1.3"))
+    listed: list[dict] = []
+    app.router.add_get(*await _serve_models("/decisions/v1/models", {"models": [
+        {"name": "d1.3", "release_date": "2026-12-09"}, {"name": "d1.3-ultra"}]}, listed))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("liquid_decision", "d1.3", str(server.make_url("/decisions/v1")), "lk")
+        provider = DecisionProvider(cfg, "systemone")
+        assert await provider.validate(session) == (True, "")
+        assert seen == [] and listed[0]["headers"]["Authorization"] == "Bearer lk"
+        assert await provider.list_models(session) == ["d1.3", "d1.3-ultra"]
+        result = await provider.classify(session, "Turn on the lamp", 1000)
+    assert result["model"] == "d1.3" and seen[0]["path"] == "/decisions/v1/systemone"
+    assert isinstance(seen[0]["body"]["state"], dict)
+
+
+async def test_nvidia_sends_the_state_as_json_text(socket_enabled):
+    """NVIDIA's reference types the state as a string, so a structured state goes as its JSON text."""
+    app, seen = await _serve("/v1/systemone", lambda _: _answer("nvidia/nemotron-3.5-decision-8b"))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("nvidia_decision", "nvidia/nemotron-3.5-decision-8b",
+                                          str(server.make_url("/v1")), "nvapi-k")
+        provider = DecisionProvider(cfg, "systemone")
+        assert await provider.list_models(session) == ["nvidia/nemotron-3.5-decision-8b"]
+        result = await provider.classify(session, "Turn on the lamp", 1000)
+    assert result["choice"] == "light_on"
+    state = seen[0]["body"]["state"]
+    assert isinstance(state, str) and json.loads(state)["utterance"] == "Turn on the lamp"
+    assert seen[0]["headers"]["Authorization"] == "Bearer nvapi-k"
+
+
+async def test_openrouter_lists_decision_models_and_proves_the_key_with_one_decision(socket_enabled):
+    """OpenRouter's filtered list answers without a key, so setup also asks one small decision."""
+    def reply(request):
+        if "check" in request["body"]["questions"]:
+            return {"model": "google/gemini-decision-2-20261215", "answers": {"check": {
+                "type": "choice", "choice": "ready", "confidence": 0.99, "probabilities": {"ready": 0.99, "other": 0.01}}}}
+        return _answer("liquid/d1.3-20261209")
+    seen: list[dict] = []
+
+    async def decisions(request: web.Request) -> web.Response:
+        request["body"] = await request.json()
+        seen.append({"path": request.path, "body": request["body"], "headers": dict(request.headers)})
+        return web.json_response(reply(request))
+    app = web.Application()
+    app.router.add_post("/api/v1/decisions", decisions)
+    listed: list[dict] = []
+    app.router.add_get(*await _serve_models("/api/v1/models", {"data": [
+        {"id": "google/gemini-decision-2"}, {"id": "liquid/d1.3"}, {"id": "nvidia/nemotron-3.5-decision-8b"}]}, listed))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("openrouter_decision", "google/gemini-decision-2",
+                                          str(server.make_url("/api/v1")), "or-k")
+        provider = DecisionProvider(cfg, "systemone")
+        assert await provider.validate(session) == (True, "")
+        assert len(seen) == 1 and set(seen[0]["body"]["questions"]) == {"check"}
+        assert await provider.list_models(session) == [
+            "google/gemini-decision-2", "liquid/d1.3", "nvidia/nemotron-3.5-decision-8b"]
+        assert listed[0]["query"] == "output_modalities=decisions"
+        cfg = llm_accounts.ProviderConfig("openrouter_decision", "liquid/d1.3", str(server.make_url("/api/v1")), "or-k")
+        result = await DecisionProvider(cfg, "systemone").classify(session, "Turn on the lamp", 1000)
+    # OpenRouter names the dated model that answered.
+    assert result["model"] == "liquid/d1.3-20261209"
+    assert seen[-1]["path"] == "/api/v1/decisions" and seen[-1]["headers"]["Authorization"] == "Bearer or-k"
+
+
+async def test_an_openrouter_refusal_is_no_confident_answer(socket_enabled):
+    """OpenRouter's guide says to treat a refused question as unanswered."""
+    body = _answer("google/gemini-decision-2-20261215")
+    body["answers"]["route"] = {"type": "refusal"}
+    app, _ = await _serve("/api/v1/decisions", lambda _: body)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("openrouter_decision", "google/gemini-decision-2",
+                                          str(server.make_url("/api/v1")), "or-k")
+        with pytest.raises(DecisionError, match="^low_probability$"):
+            await DecisionProvider(cfg, "systemone").classify(session, "Turn on the lamp", 1000)
+
+
+NEW_MODELS = [
+    ("gemini_decision", DECISION_GEMINI_BASE_URL, "gemini-decision-2"),
+    ("opencode_decision", DECISION_OPENCODE_BASE_URL, "gemini-decision-2"),
+    ("opencode_decision", DECISION_OPENCODE_BASE_URL, "jev-1.14"),
+    ("cloudflare_decision", DECISION_CLOUDFLARE_BASE_URL.format(account_id=ACCOUNT), "clef-2"),
+    ("cloudflare_decision", DECISION_CLOUDFLARE_BASE_URL.format(account_id=ACCOUNT), "clef-omni"),
+    ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, "pplx-decider-v1.3"),
+    ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, "pplx-decider-flash-v1.3"),
+    ("liquid_decision", DECISION_LIQUID_BASE_URL, "d1.3"),
+    ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "nvidia/nemotron-3.5-decision-8b"),
+    ("openrouter_decision", DECISION_OPENROUTER_BASE_URL, "google/gemini-decision-2"),
+]
+
+
+@pytest.mark.parametrize("kind,base_url,model", NEW_MODELS)
+def test_models_added_without_a_qualification_run_only_observe(kind, base_url, model):
+    """No execution registry names a model that has not run the inert corpora, even answering as itself."""
+    cfg = llm_accounts.ProviderConfig(kind, model, base_url, "k")
+    for registry in (DECISION_SEQUENTIAL_EXECUTION_MODELS, DECISION_BATCH_EXECUTION_MODELS,
+                     DECISION_PERCENTAGE_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS,
+                     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS):
+        assert decision_key(cfg) not in registry
+        assert not revision_admitted(registry, cfg, model)
+    assert not sequential_revision_admitted(cfg, model, model)
+    assert not batch_execution_eligible(cfg, "en")
+
+
+@pytest.mark.parametrize("kind,base_url,exact", [
+    ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, True),
+    ("liquid_decision", DECISION_LIQUID_BASE_URL, True),
+    ("nvidia_decision", DECISION_NVIDIA_BASE_URL, True),
+    # Its upstream models document different limits, so the fallback format applies.
+    ("openrouter_decision", DECISION_OPENROUTER_BASE_URL, False),
+])
+def test_the_255_choice_format_holds_only_where_the_vendor_documents_it(kind, base_url, exact):
+    cfg = llm_accounts.ProviderConfig(kind, "m", base_url, "k")
+    assert DecisionProvider(cfg, "systemone").supports_exact_percentages() is exact
+    assert not DecisionProvider(llm_accounts.ProviderConfig(kind, "m", "https://elsewhere.test/v1", "k"),
+                                "systemone").supports_exact_percentages()
+
+
+async def test_adding_an_openrouter_account_lists_then_asks_one_decision(hass):
+    """Its list answers without a key, so Add asks one small decision before it stores the account."""
+    body = {"kind": "openrouter_decision", "api_key": "or-k", "model": "liquid/d1.3"}
+
+    async def add(answer):
+        store = llm_accounts.AgentCliStore(AsyncMock())
+        view = agent_chat_views.PhoenixAgentCliProvidersView()
+        view.hass = hass
+        with patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)), \
+                patch.object(DecisionProvider, "list_models", AsyncMock(return_value=["liquid/d1.3"])), \
+                patch.object(DecisionProvider, "request_evaluation", answer):
+            response = await view.post(make_admin_request(body=json.dumps(body).encode()))
+        return response, store
+
+    refused = AsyncMock(side_effect=DecisionError("authentication"))
+    response, store = await add(refused)
+    assert response.status == 400 and refused.await_count == 1 and not store.list_instances()
+    accepted = AsyncMock(return_value={"answers": {}})
+    response, store = await add(accepted)
+    assert response.status == 201 and len(store.list_instances()) == 1

@@ -2289,7 +2289,7 @@
       "localAccount": "Paikallinen",
       "commandHelp": "Kokeile Home Assistantin omia komentoja ja päätöstarjoajaa ennen tekoälymalliasi.",
       "connectionSettings": "Yhteysasetukset",
-      "decisionAccount": "Päätöstili",
+      "decisionAccount": "Valittu päätöstarjoaja:",
       "decisionBudget": "Päätöksen aikakatkaisu (ms)",
       "enableChat": "Käsittele chat-komennot suoraan",
       "enableVoice": "Käsittele äänikomennot suoraan",

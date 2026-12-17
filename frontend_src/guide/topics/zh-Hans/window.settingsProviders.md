@@ -90,15 +90,15 @@ Phoenix 会按计划重新读取每个 AI 提供商账户的模型列表。这�
 
 它与 **{{label:routing.enableChat}}** 和 **{{label:routing.enableVoice}}** 配合使用。Phoenix 会先尝试 Home Assistant 自己的句子匹配，决策提供商处理句子匹配遗漏的命令。
 
-决策提供商来自 Cloudflare、Google、Microsoft、OpenAI、OpenCode 和 TypeSafe，也可以在您自己的服务器上运行。[选择决策提供商](guide:topic.decisionProviders)列出了每个提供商及其所需信息。
+决策提供商来自 Cloudflare、Google、Liquid、Microsoft、NVIDIA、OpenAI、OpenCode、OpenRouter、Perplexity 和 TypeSafe，也可以在您自己的服务器上运行。[选择决策提供商](guide:topic.decisionProviders)列出了每个提供商及其所需信息。
 
-添加一个账户并选择其模型。同一时间只能使用一个决策提供商。每个账户的名称旁会显示其模型。一台本地服务器可以有多个账户，每个模型一个。
+为每个要使用的提供商添加一个账户。如果运行本地服务器，请为每个模型各添加一个账户。Phoenix 同一时间只使用一个决策提供商。
 
 决策账户与同一家公司的任何 AI 提供商账户相互独立。如果您已在 AI 提供商账户中使用该密钥，请在此再次添加。
 
-要使用某个决策提供商，请选择其账户。新账户一经添加，Phoenix 就会开始使用它。如果只想依靠句子匹配，请选择 **{{label:routing.noProvider}}**。
+要使用某个决策提供商，请在 **{{label:routing.providerSection}}** 顶部的列表中选择其账户。新账户一经添加，Phoenix 也会选择它。如果只想依靠句子匹配，请选择 **{{label:routing.noProvider}}**。
 
-选择一个账户还会显示更改其模型、设置其阈值或移除它的选项。再次选择则隐藏。
+表格列出每个账户及其模型。选择某个账户所在的行，即可更改其模型、设置其阈值或移除它。再次选择该行则隐藏这些选项。
 
 移除正在使用的账户后，Phoenix 将没有决策提供商。命令会回退到句子匹配，{{label:settings.aiDecisionsHeading}}会禁用。
 

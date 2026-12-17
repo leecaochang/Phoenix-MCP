@@ -54,12 +54,16 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | `qwen` | 对话 | `api_key`、`base_url` |
 | `zai` | 对话 | `api_key`、`endpoint_id`：`standard`、`coding`、`china` |
 | `typesafe`（TypeSafe） | 决策 | `api_key`、`model` |
-| `opencode_decision`（OpenCode） | 决策 | `api_key`、`model`：`jev-1.13`、`gemini-decision-1`、`gpt-6-luna-decision` |
-| `gemini_decision`（Google） | 决策 | `api_key`、`model`：`gemini-decision-1` |
-| `cloudflare_decision`（Cloudflare） | 决策 | `account_id`、`api_key`、`model`：`clef-flash`、`clef` |
+| `opencode_decision`（OpenCode） | 决策 | `api_key`、`model`：`jev-1.13`、`jev-1.14`、`gemini-decision-1`、`gemini-decision-2`、`gpt-6-luna-decision` |
+| `gemini_decision`（Google） | 决策 | `api_key`、`model`：`gemini-decision-1`、`gemini-decision-2` |
+| `cloudflare_decision`（Cloudflare） | 决策 | `account_id`、`api_key`、`model`：`clef-flash`、`clef`、`clef-2`、`clef-omni` |
 | `openai_decision`（OpenAI） | 决策 | `api_key`、`model`：`gpt-6-luna` |
 | `local_decision`（本地） | 决策 | `base_url`、`api_key`（可选）、`model`：服务器列出的决策模型 |
 | `azure_decision`（Microsoft） | 决策 | `base_url`、`api_key`、`model`：Microsoft Decision 模型的部署 |
+| `perplexity_decision`（Perplexity） | 决策 | `api_key`、`model`：`pplx-decider-v1.3`、`pplx-decider-flash-v1.3` |
+| `liquid_decision`（Liquid） | 决策 | `api_key`、`model`：Liquid 列出的决策模型，例如 `d1.3` |
+| `nvidia_decision`（NVIDIA） | 决策 | `api_key`、`model`：`nvidia/nemotron-3.5-decision-8b` |
+| `openrouter_decision`（OpenRouter） | 决策 | `api_key`、`model`：OpenRouter 列出的决策模型，例如 `google/gemini-decision-2` |
 
 ### 设置字段 {#setup-fields}
 
@@ -72,7 +76,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | `base_url` | string | `ollama`、`local_openai`、`local_decision`、`qwen`、`azure` 和 `azure_decision` 必填。其他每种类型都使用固定端点，并忽略此字段。 |
 | `endpoint_id` | string | 仅用于带端点的类型。省略它表示默认值。 |
 | `account_id` | string | `cloudflare` 和 `cloudflare_decision` 必填：32 个字符的 Cloudflare 账户 ID。Phoenix 用它构建端点。 |
-| `model` | string | 对话类型可选；留空表示自动跟随提供商。决策类型必填：最多 200 个字符，且必须在提供商当前列表中，或是 `jev-1.13.0` 这样已审核的固定版本。 |
+| `model` | string | 对话类型可选；留空表示自动跟随提供商。决策类型必填：最多 200 个字符，且必须在提供商当前列表中。对于 `typesafe`，`jev-1.16.0` 这样的固定版本也可以。 |
 
 有些类型对 `base_url` 的处理不同：
 
@@ -114,9 +118,17 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 `POST /api/phoenix-mcp/admin/agentcli/providers` 接受[设置字段](guide:#setup-fields)。
 
-对于对话类型，Phoenix 会运行提供商的凭据检查。决策类型的 `model` 必须在提供商的列表中，或是 `jev-1.13.0` 这样已审核的固定版本。对于 `typesafe` 和 `azure_decision`，读取该列表也会检查密钥。
+对于对话类型，Phoenix 会运行提供商的凭据检查。决策类型的 `model` 必须在提供商的列表中，但 `typesafe` 也接受 `jev-1.16.0` 这样的固定版本。对于 `typesafe`、`azure_decision` 和 `liquid_decision`，Phoenix 在读取该列表时会检查密钥。
 
-对于 `local_decision`，Phoenix 还会向模型提一两个简短的测试问题。对于 `opencode_decision`、`gemini_decision`、`cloudflare_decision` 和 `openai_decision`，它还会发送一个小的决策请求，这会花费少量 Token。
+对于 `local_decision`，Phoenix 还会向模型提一两个简短的测试问题。对于这些类型，Phoenix 会发送一个小的决策请求，这会花费少量 Token：
+
+- `opencode_decision`
+- `gemini_decision`
+- `cloudflare_decision`
+- `openai_decision`
+- `perplexity_decision`
+- `nvidia_decision`
+- `openrouter_decision`
 
 如果通过，Phoenix 会存储账户，并尝试读取其模型列表和声明的能力。
 
@@ -133,7 +145,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | 400 | `invalid_request` | `adminError.providerUrlInvalid`、`adminError.providerUrlScheme`、`adminError.providerRemoteUrlScheme`、`adminError.providerUrlHostRequired`、`adminError.providerUrlCredentialsForbidden`、`adminError.providerUrlFragmentForbidden`、`adminError.providerUrlAddressForbidden`、`adminError.providerUrlResolutionForbidden`、`adminError.providerRemoteUrlAddressForbidden`、`adminError.providerRemoteUrlResolutionForbidden`、`adminError.providerRemoteUrlResolutionFailed`、`adminError.providerAzureEndpointInvalid` | `base_url` 不是可接受的 URL、带有查询或使用了无效端口。 |
 | 400 | `invalid_request` | `adminError.providerKeyRejected`、`adminError.providerHttpStatus`、`adminError.providerNamedHttpStatus`、`adminError.providerUnreachable`、`adminError.providerOllamaUnreachable`、`adminError.providerOllamaCloudUnreachable`、`adminError.providerLocalServerUnreachable`、`adminError.providerMimoKeyRouteMismatch`、`adminError.providerQwenWrongEndpoint`、`adminError.providerFireworksInactive`、`adminError.providerSettingsInvalid`、`adminError.providerConnectionFailed` | 凭据检查失败：提供商拒绝了密钥、返回了 HTTP 错误或无法访问，或设置不适合该提供商。`adminError.providerConnectionFailed` 涵盖其他任何失败，并带有 `detail`。 |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | 决策类型没有 `model`。 |
-| 400 | `invalid_request` | `adminError.providerModelNotListed` | 模型不在提供商的列表中，也不是已审核的固定版本。 |
+| 400 | `invalid_request` | `adminError.providerModelNotListed` | 模型不在提供商的列表中，也不是 TypeSafe 文档列出的固定版本。 |
 | 400 | `invalid_request` | `adminError.decisionProviderRateLimited`、`adminError.decisionProviderTimeout`、`adminError.decisionProviderUnreachable`、`adminError.decisionProviderUnreadable`、`adminError.providerKeyRejected`、`adminError.decisionProviderCheckFailed` | 决策提供商检查失败：速率受限、超时、无法访问、无法读取、密钥被拒绝或其他失败。 |
 | 409 | `already_exists` | `adminError.providerAlreadyConfigured` | 已有相同设置的账户存在。 |
 
@@ -143,7 +155,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `model` | string | 要使用的模型。对话账户接受任何模型 ID。决策账户需要提供商当前列出的模型，或 `jev-1.13.0` 这样已审核的固定版本。 |
+| `model` | string | 要使用的模型。对话账户接受任何模型 ID。决策账户需要提供商当前列出的模型。对于 `typesafe`，`jev-1.16.0` 这样的固定版本也可以。 |
 | `auto` | boolean | `true` 会自动跟随提供商的模型。决策账户拒绝此项。 |
 | `tool_loading` | string | `auto`、`always` 或 `never`：账户的对话轮次如何获得访问密钥的工具。决策账户拒绝此项。 |
 | `decision_threshold` | number | 仅限决策账户：账户执行前回答必须达到的确定程度，0.70 到 1.00，精确到百分位。请单独发送。 |
@@ -164,7 +176,7 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 | 400 | `invalid_request` | `adminError.providerModelOrAuto` | `model` 和 `auto: true` 同时发送。 |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | 两者都没有发送。 |
 | 400 | `invalid_request` | `adminError.decisionModelRequired` | `auto: true` 发给了决策账户，而决策账户需要具体模型。 |
-| 400 | `invalid_request` | `adminError.providerModelNotListed` 以及[添加账户](guide:#add-provider)下的决策提供商错误 | 决策账户的模型既未列出，也不是 `jev-1.13.0` 这样已审核的固定版本，或决策提供商检查失败。 |
+| 400 | `invalid_request` | `adminError.providerModelNotListed` 以及[添加账户](guide:#add-provider)下的决策提供商错误 | 决策账户的模型既未列出，也不是 TypeSafe 文档列出的固定版本。或者决策提供商检查失败。 |
 | 409 | `conflict` | `adminError.providerAccountChanged` | 决策账户在检查期间发生了变化。请重新读取并重试。 |
 | 409 | `already_exists` | `adminError.providerAlreadyConfigured` | 同一服务器上的另一个 `local_decision` 账户已在使用此模型。 |
 | 404 | `not_found` | `adminError.providerAccountNotFound` | 没有账户具有此 ID。 |

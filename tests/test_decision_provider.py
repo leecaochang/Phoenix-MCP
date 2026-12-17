@@ -166,7 +166,7 @@ async def test_decision_accounts_are_secret_free_and_cannot_resolve_for_conversa
     with pytest.raises(ValueError):llm_factory.build_provider(cfg)
     assert 'test-secret' not in json.dumps(store.list_instances())
     assert not any(i['kind']=='typesafe' for i in llm_accounts._provider_catalog())
-    assert {i['kind'] for i in llm_accounts._provider_catalog('decision')}=={'typesafe', 'opencode_decision', 'cloudflare_decision', 'gemini_decision', 'openai_decision', 'local_decision', 'azure_decision'}
+    assert {i['kind'] for i in llm_accounts._provider_catalog('decision')}=={'typesafe', 'opencode_decision', 'cloudflare_decision', 'gemini_decision', 'openai_decision', 'local_decision', 'azure_decision', 'perplexity_decision', 'liquid_decision', 'nvidia_decision', 'openrouter_decision'}
 
 
 @pytest.mark.parametrize('field',['voice_agent_provider_id','ai_task_provider_id'])
@@ -819,7 +819,7 @@ def test_revision_admission_follows_only_the_official_alias(model, base_url, ret
 
 
 async def test_a_reviewed_fixed_revision_is_selectable_where_the_listing_names_only_aliases():
-    """TypeSafe lists only jev-latest and jev-preview; a reviewed fixed revision is accepted anyway."""
+    """TypeSafe lists only jev-latest and jev-preview; a documented fixed revision is accepted anyway."""
     from unittest.mock import AsyncMock, patch
 
     from custom_components.phoenix_mcp import agent_chat_views
@@ -831,13 +831,27 @@ async def test_a_reviewed_fixed_revision_is_selectable_where_the_listing_names_o
                                                api_key="k"), "systemone")
     official, custom = provider(DECISION_TYPESAFE_BASE_URL), provider("https://custom.test/v1")
     listed = ["jev-latest", "jev-preview"]
-    assert official.selectable(listed) == ["jev-1.13.0", "jev-latest", "jev-preview"]
+    assert official.selectable(listed) == ["jev-1.13.0", "jev-1.14.0", "jev-1.16.0", "jev-latest", "jev-preview"]
     assert custom.selectable(listed) == listed
     for candidate, accepted in ((official, True), (custom, False)):
         with patch.object(DecisionProvider, "list_models", AsyncMock(return_value=listed)):
             _, error = await agent_chat_views._checked_decision_models(candidate, None, "jev-1.13.0", "rid")
         assert (error is None) is accepted
-    # An unreviewed revision stays refused even at the official endpoint.
+    # A revision TypeSafe does not document stays refused even at the official endpoint.
     with patch.object(DecisionProvider, "list_models", AsyncMock(return_value=listed)):
-        _, error = await agent_chat_views._checked_decision_models(official, None, "jev-1.14.0", "rid")
+        _, error = await agent_chat_views._checked_decision_models(official, None, "jev-1.15.0", "rid")
     assert error is not None
+
+
+@pytest.mark.parametrize("revision", ["jev-1.14.0", "jev-1.16.0"])
+def test_a_pinnable_revision_without_a_registry_entry_only_observes(revision):
+    """Pinning 1.14 or 1.16 makes it selectable; no execution registry admits it, even as itself."""
+    from custom_components.phoenix_mcp.llm.accounts import ProviderConfig
+    from custom_components.phoenix_mcp.routing.decision_provider import revision_admitted, sequential_revision_admitted
+    from custom_components.phoenix_mcp.routing.routing_tables import (
+        DECISION_BATCH_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS, DECISION_TYPESAFE_BASE_URL,
+    )
+    cfg = ProviderConfig(kind="typesafe", model=revision, base_url=DECISION_TYPESAFE_BASE_URL, api_key="k")
+    for registry in (DECISION_BATCH_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS):
+        assert not revision_admitted(registry, cfg, revision)
+    assert not sequential_revision_admitted(cfg, revision, revision)

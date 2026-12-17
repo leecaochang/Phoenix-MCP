@@ -49,7 +49,7 @@
 - 在日期或時間的實體或輔助項目上設定您說出的日期或時間
 - 依您說出的時長啟動計時器
 
-{{label:settings.providerLocalSystemOne}} 和 Microsoft / Decision 只執行其中幾項操作。請參閱[每個提供者執行哪些操作](guide:topic.decisionProviders#differences)。
+{{label:settings.providerLocalSystemOne}} 和 Microsoft 只執行其中幾項操作。請參閱[每個提供者執行哪些操作](guide:topic.decisionProviders#differences)。[只觀察的模型](guide:topic.decisionProviders#observe)一項也不執行。
 
 清空播放清單或重設計數器會遺失原來的內容。
 

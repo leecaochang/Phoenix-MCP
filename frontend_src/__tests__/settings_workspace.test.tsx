@@ -220,7 +220,7 @@ describe("Find Setting index", () => {
     const { container, registry } = renderSettings({ settings: {
       ...BASE_SETTINGS, decision_provider_id: "d1", decision_provider_default_id: "d1", voice_agent_pipeline_id: "pl1",
     } as GlobalSettings });
-    await screen.findByRole("radio", { name: "JEV jev-latest" });
+    await screen.findByRole("option", { name: "JEV" });
     // Adding an account shows on request.
     const add = await waitFor(() => toolsFor(registry).flatMap((g) => g.tools).find((tool) => tool.id === "addAccount")!);
     act(() => add.onSelect!());
@@ -423,7 +423,7 @@ describe("AI Providers", () => {
     const catalog = providers.getByText("Model Catalog Checks").closest("details")!;
     expect(decision.open).toBe(false);
     expect(catalog.open).toBe(false);
-    expect(within(decision).getByRole("radio", { name: "No decision provider" })).toBeInTheDocument();
+    expect(within(decision).getByRole("option", { name: "No decision provider" })).toBeInTheDocument();
     expect(within(catalog).getByRole("checkbox", { name: "Check providers for new models" })).toBeInTheDocument();
   });
 

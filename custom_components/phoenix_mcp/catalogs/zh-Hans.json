@@ -2677,7 +2677,7 @@
       "enableChat": "直接处理聊天命令",
       "providerSection": "决策提供商",
       "providerHint": "一个可选账户，用于处理 Home Assistant 无法识别的命令。可能产生 API 费用。",
-      "decisionAccount": "决策账户",
+      "decisionAccount": "已选决策提供商：",
       "connectionSettings": "连接设置",
       "decisionBudget": "决策超时（毫秒）",
       "timeoutHint": "设置 Phoenix 等待决策的时长。",

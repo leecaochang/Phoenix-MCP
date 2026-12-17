@@ -38,7 +38,8 @@ from .routing_tables import (
     DECISION_REFERENCE_EXECUTION_MODELS,
     DECISION_LOCAL_PROBE_CHOICES, DECISION_LOCAL_SHOW_MAX_BYTES, DECISION_LOCAL_SHOW_MAX_MODELS, DECISION_TIMEOUT_MAX_MS,
     DECISION_AZURE_API_PATH, DECISION_AZURE_BASE_URL, DECISION_AZURE_CONTEXT_REFUSALS, DECISION_AZURE_DEPLOYMENT,
-    DECISION_AZURE_MODEL_PREFIX,
+    DECISION_AZURE_MODEL_PREFIX, DECISION_DECISIONS_PATH_KINDS, DECISION_KEYLESS_LIST_KINDS,
+    DECISION_OPENROUTER_MODELS_PATH,
 )
 from ..provider_constants import AGENT_CHAT_AZURE_DEPLOYMENTS_PATH, AGENT_CHAT_AZURE_HOST_SUFFIXES
 from .command_operations import numeric_operation
@@ -156,6 +157,8 @@ _DECISION_PROTOCOLS = frozenset({
     ("local_decision", "systemone"),
     ("openai_decision", "openai_decisions"),
     ("azure_decision", "systemone"),
+    ("perplexity_decision", "systemone"), ("liquid_decision", "systemone"),
+    ("nvidia_decision", "systemone"), ("openrouter_decision", "systemone"),
 })
 _CLOUDFLARE_PREFIX, _CLOUDFLARE_SUFFIX = DECISION_CLOUDFLARE_BASE_URL.split("{account_id}")
 # The address setup stores for an Azure resource: its lowercase host and the decision path.
@@ -359,6 +362,11 @@ def normalized_response(kind: str, model: str, body: Any, questions: list[str] |
         return body["result"]
     if kind == "openai_decision" and isinstance(body, dict) and questions is not None:
         return {**body, "answers": _openai_answers(body, questions)}
+    if kind == "openrouter_decision" and isinstance(body, dict) and isinstance(body.get("answers"), dict):
+        # OpenRouter answers a question its upstream model declined with a refusal, which its guide
+        # says to treat as unanswered: no confident answer, as for OpenAI.
+        if any(isinstance(answer, dict) and answer.get("type") == "refusal" for answer in body["answers"].values()):
+            raise DecisionError("low_probability")
     if kind == "gemini_decision" and isinstance(body, dict):
         # Google names no model today, so the configured id stands in. A body that does name one
         # keeps it, and the revision checks admit only a qualified revision, so a model Google
@@ -673,6 +681,9 @@ class DecisionProvider:
         if method == "GET" and path == "models" and self.cfg.kind == "azure_decision":
             # The decision path lists nothing; the resource's deployments are its models.
             url = self.cfg.base_url.removesuffix(DECISION_AZURE_API_PATH) + AGENT_CHAT_AZURE_DEPLOYMENTS_PATH
+        elif method == "GET" and path == "models" and self.cfg.kind == "openrouter_decision":
+            # The whole catalog is chat models; this filter keeps the decision models.
+            url = f"{self.cfg.base_url}/{DECISION_OPENROUTER_MODELS_PATH}"
         wire = payload
         if method == "POST" and payload is not None and path == self.protocol:
             if self.cfg.kind == "cloudflare_decision":
@@ -684,6 +695,10 @@ class DecisionProvider:
             elif self.cfg.kind == "openai_decision":
                 url = f"{self.cfg.base_url}/decisions"
                 wire = openai_request(payload["model"], payload["state"], payload["questions"])
+            elif self.cfg.kind in DECISION_DECISIONS_PATH_KINDS:
+                url = f"{self.cfg.base_url}/decisions"
+            elif self.cfg.kind == "nvidia_decision":
+                wire = {**payload, "state": _gemini_text(payload["state"])}
         started = monotonic()
         parsed = None
         statistics = begin_decision(self.metric_scope) if method == "POST" and payload is not None else None
@@ -802,7 +817,7 @@ class DecisionProvider:
         return kept
 
     def selectable(self, listed: list[str]) -> list[str]:
-        """The listed models plus the fixed revisions reviewed at this endpoint, which the list may omit."""
+        """The listed models plus the fixed revisions this endpoint documents, which the list may omit."""
         pinned = {model for kind, base_url, model in DECISION_PINNABLE_MODELS
                   if (kind, base_url) == (self.cfg.kind, decision_endpoint(self.cfg))}
         return sorted(set(listed) | pinned)
@@ -839,7 +854,7 @@ class DecisionProvider:
                 # The model list proves the address; one question proves the model decides.
                 await self.list_models(session)
                 await self.probe_choice_limit(session)
-            elif self.cfg.kind in DECISION_FIXED_MODELS:
+            elif self.cfg.kind in DECISION_FIXED_MODELS or self.cfg.kind in DECISION_KEYLESS_LIST_KINDS:
                 # No model list proves the key here, so one small decision does.
                 await self.request_evaluation(session, "Phoenix connection check.", {"check": {
                     "type": "choice", "instructions": "Select ready.",

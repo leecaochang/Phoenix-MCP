@@ -96,7 +96,7 @@ export function entryPlace(entry: SettingEntry): string {
 export const settingAnchor = (id: string): string => id.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
 
 /** What counts as a setting's place in its window: its row, field or folded section. */
-const SETTING_ROW = ".toggle-row, .agentcli-settings-field, .conversation-limit, .routing-choices, .agentcli-add, .phx-kill-switch, .phx-window-actions";
+const SETTING_ROW = ".toggle-row, .agentcli-settings-field, .routing-in-use, .conversation-limit, .agentcli-add, .phx-kill-switch, .phx-window-actions";
 
 /**
  * The Guide section for a control in a Settings window: the

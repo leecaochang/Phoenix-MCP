@@ -90,15 +90,15 @@ A decision provider is a small, fast model that carries out simple commands, so 
 
 It works with **{{label:routing.enableChat}}** and **{{label:routing.enableVoice}}**. Phoenix tries Home Assistant's own sentence matching first. The decision provider handles the commands that sentence matching misses.
 
-Decision providers come from Cloudflare, Google, Microsoft, OpenAI, OpenCode, and TypeSafe, or run on your own server. [Decision providers](guide:topic.decisionProviders) lists each one and what it needs.
+Decision providers come from Cloudflare, Google, Liquid, Microsoft, NVIDIA, OpenAI, OpenCode, OpenRouter, Perplexity, and TypeSafe, or run on your own server. [Decision providers](guide:topic.decisionProviders) lists each one and what it needs.
 
-Add an account and select its model, which shows beside the account's name. Phoenix uses only one decision provider at a time, but you can add several accounts for a local server, one for each of its models.
+Add an account for each provider you want to use, or for each model if you run a local server. Phoenix uses one decision provider at a time.
 
 A decision account is separate from any AI provider account from the same company. If you already use that key for an AI provider account, add it here again.
 
-To use a decision provider, select its account. Phoenix uses a new account as soon as you add it. To rely on sentence matching alone, select **{{label:routing.noProvider}}**.
+To use a decision provider, select its account in the list at the top of **{{label:routing.providerSection}}**. Phoenix also selects a new account as soon as you add it. To rely on sentence matching alone, select **{{label:routing.noProvider}}**.
 
-Selecting an account also shows options to change its model, set its threshold, or remove it. Select it again to hide them.
+A table lists each account with its model. Select an account's row to change its model, set its threshold, or remove it. Select the row again to hide these options.
 
 Removing the account in use leaves Phoenix without a decision provider. Commands fall back to sentence matching, and {{label:settings.aiDecisionsHeading}} is disabled.
 

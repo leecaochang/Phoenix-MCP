@@ -54,12 +54,16 @@ Every account has a `kind`. If a kind has endpoints, it also takes an `endpoint_
 | `qwen` | conversation | `api_key`, `base_url` |
 | `zai` | conversation | `api_key`, `endpoint_id`: `standard`, `coding`, `china` |
 | `typesafe` (TypeSafe) | decision | `api_key`, `model` |
-| `opencode_decision` (OpenCode) | decision | `api_key`, `model`: `jev-1.13`, `gemini-decision-1`, `gpt-6-luna-decision` |
-| `gemini_decision` (Google) | decision | `api_key`, `model`: `gemini-decision-1` |
-| `cloudflare_decision` (Cloudflare) | decision | `account_id`, `api_key`, `model`: `clef-flash`, `clef` |
+| `opencode_decision` (OpenCode) | decision | `api_key`, `model`: `jev-1.13`, `jev-1.14`, `gemini-decision-1`, `gemini-decision-2`, `gpt-6-luna-decision` |
+| `gemini_decision` (Google) | decision | `api_key`, `model`: `gemini-decision-1`, `gemini-decision-2` |
+| `cloudflare_decision` (Cloudflare) | decision | `account_id`, `api_key`, `model`: `clef-flash`, `clef`, `clef-2`, `clef-omni` |
 | `openai_decision` (OpenAI) | decision | `api_key`, `model`: `gpt-6-luna` |
 | `local_decision` (Local) | decision | `base_url`, `api_key` (optional), `model`: a decision model the server lists |
 | `azure_decision` (Microsoft) | decision | `base_url`, `api_key`, `model`: a deployment of a Microsoft Decision model |
+| `perplexity_decision` (Perplexity) | decision | `api_key`, `model`: `pplx-decider-v1.3`, `pplx-decider-flash-v1.3` |
+| `liquid_decision` (Liquid) | decision | `api_key`, `model`: a decision model Liquid lists, such as `d1.3` |
+| `nvidia_decision` (NVIDIA) | decision | `api_key`, `model`: `nvidia/nemotron-3.5-decision-8b` |
+| `openrouter_decision` (OpenRouter) | decision | `api_key`, `model`: a decision model OpenRouter lists, such as `google/gemini-decision-2` |
 
 ### Setup fields {#setup-fields}
 
@@ -72,7 +76,7 @@ Adding an account and checking a setup take the same body.
 | `base_url` | string | Required for `ollama`, `local_openai`, `local_decision`, `qwen`, `azure`, and `azure_decision`. Every other kind uses a fixed endpoint and ignores this field. |
 | `endpoint_id` | string | Only for kinds with endpoints. Leave it out for the default. |
 | `account_id` | string | Required for `cloudflare` and `cloudflare_decision`: the 32-character Cloudflare account ID. Phoenix builds the endpoint from it. |
-| `model` | string | Optional for conversation kinds. Leave it empty to follow the provider automatically. Required for decision kinds: at most 200 characters, and either in the provider's current list or a reviewed fixed version such as `jev-1.13.0`. |
+| `model` | string | Optional for conversation kinds. Leave it empty to follow the provider automatically. Required for decision kinds: at most 200 characters, and in the provider's current list. For `typesafe`, a fixed version such as `jev-1.16.0` also works. |
 
 Some kinds treat `base_url` differently:
 
@@ -116,9 +120,17 @@ Each account in `instances` has these fields. The API key is never among them.
 
 `POST /api/phoenix-mcp/admin/agentcli/providers` takes the [setup fields](guide:#setup-fields).
 
-For a conversation kind, Phoenix runs the provider's credential check. A decision kind's `model` must be in the provider's list or be a reviewed fixed version such as `jev-1.13.0`. For `typesafe` and `azure_decision`, reading that list also checks the key.
+For a conversation kind, Phoenix runs the provider's credential check. A decision kind's `model` must be in the provider's list, except that `typesafe` also accepts a fixed version such as `jev-1.16.0`. For `typesafe`, `azure_decision`, and `liquid_decision`, Phoenix checks the key while it reads that list.
 
-For `local_decision`, Phoenix also asks the model one or two short test questions. For `opencode_decision`, `gemini_decision`, `cloudflare_decision`, and `openai_decision`, it also sends one small decision request, which costs a few tokens.
+For `local_decision`, Phoenix also asks the model one or two short test questions. For these kinds, Phoenix sends one small decision request, which costs a few tokens:
+
+- `opencode_decision`
+- `gemini_decision`
+- `cloudflare_decision`
+- `openai_decision`
+- `perplexity_decision`
+- `nvidia_decision`
+- `openrouter_decision`
 
 If the check passes, Phoenix stores the account and tries to read its model list and declared capabilities.
 
@@ -135,7 +147,7 @@ The response is `201` with `{"instance": {...}}`, holding the account fields lis
 | 400 | `invalid_request` | `adminError.providerUrlInvalid`, `adminError.providerUrlScheme`, `adminError.providerRemoteUrlScheme`, `adminError.providerUrlHostRequired`, `adminError.providerUrlCredentialsForbidden`, `adminError.providerUrlFragmentForbidden`, `adminError.providerUrlAddressForbidden`, `adminError.providerUrlResolutionForbidden`, `adminError.providerRemoteUrlAddressForbidden`, `adminError.providerRemoteUrlResolutionForbidden`, `adminError.providerRemoteUrlResolutionFailed`, `adminError.providerAzureEndpointInvalid` | `base_url` isn't an acceptable URL, has a query, or uses an invalid port. |
 | 400 | `invalid_request` | `adminError.providerKeyRejected`, `adminError.providerHttpStatus`, `adminError.providerNamedHttpStatus`, `adminError.providerUnreachable`, `adminError.providerOllamaUnreachable`, `adminError.providerOllamaCloudUnreachable`, `adminError.providerLocalServerUnreachable`, `adminError.providerMimoKeyRouteMismatch`, `adminError.providerQwenWrongEndpoint`, `adminError.providerFireworksInactive`, `adminError.providerSettingsInvalid`, `adminError.providerConnectionFailed` | The credential check failed: the provider rejected the key, answered with an HTTP error, or couldn't be reached, or the setup doesn't fit the provider. `adminError.providerConnectionFailed` covers any other failure and comes with a `detail`. |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | A decision kind has no `model`. |
-| 400 | `invalid_request` | `adminError.providerModelNotListed` | The model isn't in the provider's list and isn't a reviewed fixed version. |
+| 400 | `invalid_request` | `adminError.providerModelNotListed` | The model isn't in the provider's list and isn't a fixed version that TypeSafe documents. |
 | 400 | `invalid_request` | `adminError.decisionProviderRateLimited`, `adminError.decisionProviderTimeout`, `adminError.decisionProviderUnreachable`, `adminError.decisionProviderUnreadable`, `adminError.providerKeyRejected`, `adminError.decisionProviderCheckFailed` | The decision provider check failed: rate limited, timed out, unreachable, unreadable, key rejected, or another failure. |
 | 409 | `already_exists` | `adminError.providerAlreadyConfigured` | An account with this setup already exists. |
 
@@ -145,7 +157,7 @@ The response is `201` with `{"instance": {...}}`, holding the account fields lis
 
 | Field | Type | Notes |
 |---|---|---|
-| `model` | string | The model to use. Conversation accounts accept any model ID. Decision accounts need one the provider lists now, or a reviewed fixed version such as `jev-1.13.0`. |
+| `model` | string | The model to use. Conversation accounts accept any model ID. Decision accounts need a model the provider lists now. For `typesafe`, a fixed version such as `jev-1.16.0` also works. |
 | `auto` | boolean | `true` follows the provider's model automatically. Decision accounts refuse it. |
 | `tool_loading` | string | `auto`, `always`, or `never`: how the account's turns get the access key's tools. Decision accounts refuse it. |
 | `decision_threshold` | number | Decision accounts only: how sure an answer must be before the account acts, from 0.70 to 1.00 in hundredths. Send it alone. |
@@ -166,7 +178,7 @@ The response is `200` with `{"instance": {"id": ..., "model": ..., "model_mode":
 | 400 | `invalid_request` | `adminError.providerModelOrAuto` | Both `model` and `auto: true` were sent. |
 | 400 | `invalid_request` | `adminError.providerModelRequired` | Neither was sent. |
 | 400 | `invalid_request` | `adminError.decisionModelRequired` | `auto: true` went to a decision account, which needs a specific model. |
-| 400 | `invalid_request` | `adminError.providerModelNotListed` and the decision provider errors under [Add an account](guide:#add-provider) | A decision account's model isn't listed and isn't a reviewed fixed version such as `jev-1.13.0`, or the decision provider check failed. |
+| 400 | `invalid_request` | `adminError.providerModelNotListed` and the decision provider errors under [Add an account](guide:#add-provider) | A decision account's model isn't listed and isn't a fixed version that TypeSafe documents. Or the decision provider check failed. |
 | 409 | `conflict` | `adminError.providerAccountChanged` | The decision account changed during the check. Read it again and retry. |
 | 409 | `already_exists` | `adminError.providerAlreadyConfigured` | Another `local_decision` account on the same server already uses this model. |
 | 404 | `not_found` | `adminError.providerAccountNotFound` | No account has this ID. |

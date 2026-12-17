@@ -2289,7 +2289,7 @@
       "localAccount": "Lokal",
       "commandHelp": "Pröva Home Assistants egna kommandon och beslutsleverantören före din AI-modell.",
       "connectionSettings": "Anslutningsinställningar",
-      "decisionAccount": "Beslutskonto",
+      "decisionAccount": "Vald beslutsleverantör:",
       "decisionBudget": "Beslutstimeout (ms)",
       "enableChat": "Hantera chattkommandon direkt",
       "enableVoice": "Hantera röstkommandon direkt",

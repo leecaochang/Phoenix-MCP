@@ -273,7 +273,7 @@ export type AgentCliProviderKind =
   | "minimax" | "mistral" | "openrouter" | "nvidia" | "ollama" | "ollama_cloud"
   | "zai" | "groq" | "together" | "cerebras" | "fireworks" | "qwen" | "opencode" | "mimo" | "tencent" | "infron" | "azure" | "bedrock"
   | "cloudflare" | "local_openai" | "typesafe" | "opencode_decision" | "cloudflare_decision" | "gemini_decision" | "openai_decision" | "local_decision"
-  | "azure_decision";
+  | "azure_decision" | "perplexity_decision" | "liquid_decision" | "nvidia_decision" | "openrouter_decision";
 
 export interface AgentCliProviderChoice {
   value: string;

@@ -941,7 +941,7 @@
 .phx-disclosure-body { padding: 0 0 12px; }
 /* An account's options: what the last action found, hidden while there is none, then the actions.
    AI Providers opens them in a row under the account's own, joined to it by the row's grey
-  ; a decision account opens them under its choice. */
+  , and Decision Provider's table does the same. */
 .phx-provider-account {
   display: flex; flex-direction: column; gap: 8px;
   padding: 10px 12px; border: 1px solid var(--phx-border); border-radius: var(--phx-radius-sm); background: var(--phx-surface);
@@ -3147,16 +3147,12 @@ hui-card, .dash-preview-card-slot { display: block; min-width: 0; }
 .agentcli-add-form { border: 1px dashed var(--phx-border); border-radius: var(--phx-radius-sm); padding: 10px; margin-bottom: 10px; }
 .agentcli-settings-hint { font-size: 12px; color: var(--phx-text-2); }
 
-/* Routing keeps switches and accounts visible; connection timing expands in place. */
-.routing-account-choice { display: inline-flex; max-width: 100%; align-items: center; gap: 10px; min-width: 0; cursor: pointer; color: var(--phx-text); }
-.routing-account-choice input[type="radio"] { accent-color: var(--phx-accent); flex: none; }
-.routing-account-choice > span { min-width: 0; overflow-wrap: anywhere; }
-.routing-account-model { color: var(--phx-text-2); }
+/* Routing keeps the account in use and the accounts visible; connection timing expands in place. */
 .routing-add-account { margin-top: 12px; }
 .routing-provider-section .agentcli-add-row { margin-top: 12px; }
-/* No Decision Provider and the accounts are one radio group; an account's options open under it. */
-.routing-choices { display: flex; flex-direction: column; gap: 8px; }
-.routing-choice > .phx-provider-account { margin: 8px 0 0 24px; }
+/* The list of the account in use, then the accounts' table, whose rows open their options. */
+.routing-accounts { margin-top: 12px; }
+.routing-provider-section > .settings-divider { margin: 12px 0 0; }
 .routing-disclosure { margin-top: 12px; }
 .routing-disclosure > summary { padding: 14px 0; cursor: pointer; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .routing-disclosure > summary:hover { color: var(--phx-accent); }

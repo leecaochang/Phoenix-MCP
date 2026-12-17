@@ -1,5 +1,5 @@
-import { BusyInput, BusySelect } from "./BusyButton";
-import { useEffect, useId, useRef, useState } from "react";
+import { BusySelect } from "./BusyButton";
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react";
 import { api } from "../api";
 import { t, tn } from "../i18n";
 import { helpRow } from "../ui/SettingLabel";
@@ -9,6 +9,7 @@ import { ProviderAddForm } from "./ProviderAddForm";
 import type { AgentCliInstance, AgentCliProviderType, GlobalSettings } from "../types";
 import { NumberField } from "../ui/NumberField";
 import { modelLabel } from "../utils";
+import { ConfigTable, type Column } from "../ui/table/ConfigTable";
 import { useWorkspaceVisible } from "../shell/visibility";
 
 const THRESHOLD_DEFAULT = 0.9;
@@ -31,7 +32,7 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
   const [refreshing, setRefreshing] = useState<string | null>(null);
   const [refreshed, setRefreshed] = useState<Record<string, { models: number; declared: boolean }>>({});
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
-  // The account whose options show under it; none until one is clicked.
+  // The account whose options show under its row; none until one is clicked.
   const [open, setOpen] = useState<string | null>(null);
   // Another account can be added beside the saved ones; only one is ever in use.
   const [adding, setAdding] = useState(false);
@@ -82,9 +83,8 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
     return () => { mounted.current = false; pendingGeneration.current++; };
   }, []);
 
-  // One radio group: No Decision Provider clears only the account in
-  // use and the default stays; choosing an account puts it in use, and the server makes it
-  // the default with it.
+  // The account in use: No Decision Provider clears only the account in use and the default
+  // stays; choosing an account puts it in use, and the server makes it the default with it.
   function use(id: string) {
     selectionVersion.current++;
     onChange("decision_provider_id", id);
@@ -198,12 +198,16 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible, busy, readFor, storedDefault, defaultId, settings.decision_provider_default_id, saving]);
 
-  // A click anywhere but the open account and its options closes them; changing the model,
+  // A click anywhere but the open account's row and its options closes them; changing the model,
   // and a Remove waiting for its answer, cancel the same way. A running action keeps them.
-  // Each waits for the click, so the account below still gets it after the options above fold away.
+  // Each waits for the click, so a row below still gets it after the options above fold away.
   const closeOptions = () => { setOpen(null); setEditing(null); setConfirmRemove(null); setError(""); };
   const openRow = useRef<HTMLDivElement | null>(null);
-  useClickAway(openRow, closeOptions, open !== null && !busy, undefined, "click");
+  const tableRoot = useRef<HTMLDivElement | null>(null);
+  const selectedRow = useMemo<RefObject<HTMLElement | null>>(() => ({
+    get current() { return tableRoot.current?.querySelector<HTMLElement>("tr.is-selected") ?? null; },
+  }), []);
+  useClickAway(openRow, closeOptions, open !== null && !busy, selectedRow, "click");
   const editBox = useRef<HTMLDivElement | null>(null);
   useClickAway(editBox, () => { setEditing(null); setError(""); }, editing !== null && !busy, undefined, "click");
   const askBox = useRef<HTMLSpanElement | null>(null);
@@ -216,7 +220,7 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
   /** An account's options, under it: a line for what an action found, then the actions. */
   const accountOptions = (account: AgentCliInstance) => {
     const unavailable = models[account.id]?.length > 0 && !!account.model && !models[account.id].includes(account.model);
-    return <div className="phx-provider-account" aria-label={accountName(account)} role="group">
+    return <div ref={openRow} className="phx-provider-account" aria-label={accountName(account)} role="group">
       {/* Hidden while there is nothing to say. */}
       <div className="agentcli-settings-hint phx-provider-info" role="status">
         {unavailable && <p>{t("settings.agentcliModelUnavailable", { model: account.model })}</p>}
@@ -273,37 +277,42 @@ export function DecisionProviderSettings({ settings, onChange, saving }: {
     </div>;
   };
 
+  const columns: Column<AgentCliInstance>[] = [
+    { id: "provider", label: t("settings.colProvider"), maxWidth: 260, cell: account => accountName(account),
+      title: account => accountName(account), sortValue: account => accountName(account) },
+    { id: "model", label: t("settings.model"), maxWidth: 320, sortValue: account => account.model ?? "",
+      cell: account => account.model ? modelLabel(account.kind, account.model) : t("settings.agentcliNotSet") },
+  ];
+  /** Choosing an account's row opens its options under it; choosing it again closes them. */
+  const pick = (account: AgentCliInstance) => {
+    const reopen = open !== account.id;
+    closeOptions();
+    if (reopen) { setOpen(account.id); setThresholdDraft((account.decision_threshold ?? THRESHOLD_DEFAULT).toFixed(2)); }
+  };
+
   const hint = t("routing.providerHint", { voice: t("settings.voiceCard"), chat: t("settings.agentcliCard") });
   // What the Decision Provider is shows in Help over the section's empty space.
   return <div className="routing-provider-section" data-help-text={hint}>
     <span className="sr-only" id={`${uid}provider-hint`}>{hint}</span>
-    <div className="routing-choices" role="radiogroup" aria-label={t("routing.decisionAccount")}
-      aria-describedby={`${uid}provider-hint`}>
-      <div className="routing-choice" {...helpRow(t("routing.noProviderHelp"))}>
-        <label className="routing-account-choice">
-          {/* One radio group per window: the same name in two open copies would join them. */}
-          <BusyInput type="radio" name={`${uid}decision-account`} checked={!inUse}
-            busy={saving || busy} disabled={!accountsLoaded}
-            onChange={() => use("")} onClick={() => closeOptions()} />
-          <span>{t("routing.noProvider")}</span>
-        </label>
-      </div>
-      {accounts.map(account => <div className="routing-choice" key={account.id} ref={open === account.id ? openRow : undefined}>
-        {/* Choosing an account opens its options under it; clicking it again closes them. */}
-        <label className="routing-account-choice">
-          <BusyInput type="radio" name={`${uid}decision-account`}
-            checked={inUse && account.id === settings.decision_provider_id} busy={saving || busy} data-help="routing.accountChoiceHelp"
-            onChange={() => use(account.id)}
-            onClick={() => {
-            if (open === account.id) closeOptions();
-            else { closeOptions(); setOpen(account.id); setThresholdDraft((account.decision_threshold ?? THRESHOLD_DEFAULT).toFixed(2)); }
-          }} />
-          {/* Accounts at different providers can answer with different models, so each names its own. */}
-          <span>{accountName(account)}{account.model && <>{" "}<span className="routing-account-model">{modelLabel(account.kind, account.model)}</span></>}</span>
-        </label>
-        {open === account.id && accountOptions(account)}
-      </div>)}
+    {/* The account in use, or none; each account's own options open under its row in the table. */}
+    <div className="agentcli-settings-tool-loading routing-in-use" data-guide="window.settingsProviders#decision-provider" {...helpRow(t("routing.accountChoiceHelp"))}>
+      <label htmlFor={`${uid}in-use`}>{t("routing.decisionAccount")}</label>
+      <BusySelect id={`${uid}in-use`} data-setting="routing-decision-provider" className="input input-auto"
+        aria-describedby={`${uid}provider-hint`} value={inUse ? settings.decision_provider_id ?? "" : ""}
+        busy={saving || busy} disabled={!accountsLoaded} onChange={event => { closeOptions(); use(event.target.value); }}>
+        <option value="" data-help={t("routing.noProviderHelp")}>{t("routing.noProvider")}</option>
+        {accounts.map(account => <option value={account.id} key={account.id}>{accountName(account)}</option>)}
+      </BusySelect>
     </div>
+    <hr className="settings-divider" />
+    {/* Configured accounts, as in AI Providers; choosing one opens its options under its row. */}
+    {hasAccounts && <div ref={tableRoot} className="routing-accounts">
+      <ConfigTable id="settingsDecisionProviders" label={t("routing.providerSection")} columns={columns}
+        rows={accounts} rowKey={account => account.id} selectedKey={open} onSelect={pick}
+        rowLabel={account => [accountName(account), account.model ? modelLabel(account.kind, account.model) : ""]
+          .filter(Boolean).join(t("common.listSeparator"))}
+        rowHelp="settings.accountRowHelp" detail={accountOptions} />
+    </div>}
     {accountsLoaded && hasAccounts && !adding && <div className="phx-window-actions routing-add-account">
       <ActionButton icon="add" label={t("settings.addAccount")} className="btn btn-outline btn-sm" help="settings.addAccountHelp"
         busy={saving || busy} onClick={() => { closeOptions(); setAdding(true); }} />

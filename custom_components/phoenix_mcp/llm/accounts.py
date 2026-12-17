@@ -45,7 +45,8 @@ from ..provider_constants import (
 )
 from ..routing.routing_tables import (
     DECISION_CLOUDFLARE_BASE_URL, DECISION_GEMINI_BASE_URL, DECISION_OPENAI_BASE_URL, DECISION_OPENCODE_BASE_URL,
-    DECISION_TYPESAFE_BASE_URL, DECISION_TYPESAFE_MODEL,
+    DECISION_TYPESAFE_BASE_URL, DECISION_TYPESAFE_MODEL, DECISION_PERPLEXITY_BASE_URL, DECISION_LIQUID_BASE_URL,
+    DECISION_NVIDIA_BASE_URL, DECISION_OPENROUTER_BASE_URL,
     DECISION_LOCAL_PROBE_CHOICES, DECISION_MIN_CHOICE_PROBABILITY,
 )
 from ..routing.decision_types import bounded_threshold
@@ -525,24 +526,24 @@ PROVIDER_DEFINITIONS: dict[str, ProviderDefinition] = {
 
 # Decision accounts share credential storage but cannot enter conversational loops.
 PROVIDER_DEFINITIONS["typesafe"] = ProviderDefinition(
-    kind="typesafe", label="TypeSafe / JEV", adapter="systemone",
+    kind="typesafe", label="TypeSafe", adapter="systemone",
     base_url=DECISION_TYPESAFE_BASE_URL, model=DECISION_TYPESAFE_MODEL,
     fields=(_API_KEY_FIELD,), purpose="decision",
 )
 # Each is its own account, never the conversation account of the same vendor or its key.
 PROVIDER_DEFINITIONS["opencode_decision"] = ProviderDefinition(
-    kind="opencode_decision", label="OpenCode / System One", adapter="systemone",
+    kind="opencode_decision", label="OpenCode", adapter="systemone",
     base_url=DECISION_OPENCODE_BASE_URL, model="jev-1.13",
     fields=(_API_KEY_FIELD,), purpose="decision",
 )
 PROVIDER_DEFINITIONS["cloudflare_decision"] = ProviderDefinition(
-    kind="cloudflare_decision", label="Cloudflare / Clef", adapter="systemone",
+    kind="cloudflare_decision", label="Cloudflare", adapter="systemone",
     base_url=DECISION_CLOUDFLARE_BASE_URL, model="clef-flash",
     fields=(_CLOUDFLARE_ACCOUNT_FIELD, _API_KEY_FIELD),
     purpose="decision",
 )
 PROVIDER_DEFINITIONS["openai_decision"] = ProviderDefinition(
-    kind="openai_decision", label="OpenAI / Decisions", adapter="openai_decisions",
+    kind="openai_decision", label="OpenAI", adapter="openai_decisions",
     base_url=DECISION_OPENAI_BASE_URL, model="gpt-6-luna",
     fields=(_API_KEY_FIELD,), purpose="decision",
 )
@@ -554,12 +555,34 @@ PROVIDER_DEFINITIONS["local_decision"] = ProviderDefinition(
 )
 # Microsoft Decision at the operator's Foundry resource; its models are the resource's Decision deployments.
 PROVIDER_DEFINITIONS["azure_decision"] = ProviderDefinition(
-    kind="azure_decision", label="Microsoft / Decision", adapter="systemone", base_url="",
+    kind="azure_decision", label="Microsoft", adapter="systemone", base_url="",
     fields=(_AZURE_URL_FIELD, _API_KEY_FIELD), purpose="decision",
 )
 PROVIDER_DEFINITIONS["gemini_decision"] = ProviderDefinition(
-    kind="gemini_decision", label="Google / Gemini Decision", adapter="gemini_decisions",
+    kind="gemini_decision", label="Google", adapter="gemini_decisions",
     base_url=DECISION_GEMINI_BASE_URL, model="gemini-decision-1",
+    fields=(_API_KEY_FIELD,), purpose="decision",
+)
+# Perplexity's Decider, Liquid's d1, NVIDIA's Nemotron Decision, and every vendor's decision models
+# through OpenRouter; each a company of its own, its model chosen apart.
+PROVIDER_DEFINITIONS["perplexity_decision"] = ProviderDefinition(
+    kind="perplexity_decision", label="Perplexity", adapter="systemone",
+    base_url=DECISION_PERPLEXITY_BASE_URL, model="pplx-decider-v1.3",
+    fields=(_API_KEY_FIELD,), purpose="decision",
+)
+PROVIDER_DEFINITIONS["liquid_decision"] = ProviderDefinition(
+    kind="liquid_decision", label="Liquid", adapter="systemone",
+    base_url=DECISION_LIQUID_BASE_URL, model="d1.3",
+    fields=(_API_KEY_FIELD,), purpose="decision",
+)
+PROVIDER_DEFINITIONS["nvidia_decision"] = ProviderDefinition(
+    kind="nvidia_decision", label="NVIDIA", adapter="systemone",
+    base_url=DECISION_NVIDIA_BASE_URL, model="nvidia/nemotron-3.5-decision-8b",
+    fields=(_API_KEY_FIELD,), purpose="decision",
+)
+PROVIDER_DEFINITIONS["openrouter_decision"] = ProviderDefinition(
+    kind="openrouter_decision", label="OpenRouter", adapter="systemone",
+    base_url=DECISION_OPENROUTER_BASE_URL, model="google/gemini-decision-2",
     fields=(_API_KEY_FIELD,), purpose="decision",
 )
 

@@ -2677,7 +2677,7 @@
       "enableChat": "Chatbefehle direkt verarbeiten",
       "providerSection": "Entscheidungsanbieter",
       "providerHint": "Ein optionales Konto für Befehle, die Home Assistant nicht erkennt. Es können API-Kosten anfallen.",
-      "decisionAccount": "Entscheidungskonto",
+      "decisionAccount": "Ausgewählter Entscheidungsanbieter:",
       "connectionSettings": "Verbindungseinstellungen",
       "decisionBudget": "Zeitlimit für Entscheidungen (ms)",
       "timeoutHint": "Festlegen, wie lange Phoenix auf eine Entscheidung wartet.",
