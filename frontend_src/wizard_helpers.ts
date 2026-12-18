@@ -215,8 +215,9 @@ export function buildAgentTabs(url: string, accessKey: string, accessKeyName: st
     },
     {
       key: "cursor",
-      label: "Cursor",
-      href: "https://cursor.com/docs/mcp",
+      // Cursor became Grok Build; the key and its mcp.json format stay.
+      label: "Grok Build (formerly Cursor)",
+      href: "https://docs.grok.com/build/agents-window/mcp",
       intro: t("wizard.agentCursorIntro"),
       blocks: [{ code: buildCursorJson(url, accessKey, serverName) }],
     },
@@ -276,7 +277,7 @@ export function buildOAuthTabs(url: string, accessKeyName?: string): AgentTab[] 
       // OpenAI's published client document from 0.148 on; older versions need the key.
       key: "chatgpt",
       label: "ChatGPT",
-      href: "https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt",
+      href: "https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt",
       blocks: [
         { steps: [t("wizard.oauthChatgptStep1"), t("wizard.oauthChatgptStep2"), t("wizard.oauthChatgptStep3"),
           t("wizard.oauthChatgptStep4"), approve] },
@@ -302,7 +303,8 @@ export function buildOAuthTabs(url: string, accessKeyName?: string): AgentTab[] 
 // Per-agent "install the Phoenix MCP skill" guidance. The server's MCP
 // instructions already link every connection to the same guide, so installing it
 // locally is optional. Native skills expose their metadata first and load the
-// guide when activated. Cursor installs it as a user skill in ~/.cursor/skills.
+// guide when activated. Grok Build installs it in ~/.agents/skills, the one folder its app and
+// its terminal both read.
 export function buildSkillInstall(skillUrl: string, agentKey: string): AgentBlock[] {
   const title = t("wizard.skillInstallTitle");
   switch (agentKey) {
@@ -316,7 +318,7 @@ export function buildSkillInstall(skillUrl: string, agentKey: string): AgentBloc
       return [{
         title,
         hint: t("wizard.skillCursorHint"),
-        code: `mkdir -p ~/.cursor/skills/phoenix && curl -fsSL ${shellArg(skillUrl)} -o ~/.cursor/skills/phoenix/SKILL.md`,
+        code: `mkdir -p ~/.agents/skills/phoenix && curl -fsSL ${shellArg(skillUrl)} -o ~/.agents/skills/phoenix/SKILL.md`,
       }];
     case "gemini":
       return [{

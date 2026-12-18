@@ -593,6 +593,8 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
     expect(k3.temperature).toBe(false);
     // The 1M-context variant is the same model family.
     expect(vals(modelCaps("kimi", "kimi-k3[1m]", true))).toEqual(["low", "high", "max"]);
+    // Kimi's documented default for K3 is max.
+    expect(k3.defaultLevel).toBe("max");
     // K2.x has no effort levels, just a thinking toggle.
     const k2 = modelCaps("kimi", "kimi-k2.6", true);
     expect(k2.style).toBe("boolean");

@@ -7,19 +7,20 @@
 
 許多提供者只需要 API 金鑰。其他提供者需要不同的或額外的資訊，例如區域或位址：
 
-- OpenAI、Grok、Kimi、Mistral AI 和 MiniMax：金鑰簽發所在的區域。
+- OpenAI、Kimi 和 MiniMax：金鑰簽發所在的區域。
+- Grok 和 Mistral AI：要使用的端點。區域端點價格較高，也可能不提供所有模型。
 - Xiaomi MiMo：按用量付費，或您的 Token Plan 區域。
 - Tencent Cloud TokenHub：簽發金鑰的網站。金鑰只能在該網站使用。
-- OpenCode：Zen 或 Console 路由。每個金鑰只能在一條路由上新增。
+- OpenCode：Console 或 Zen 路由。每個金鑰只能在一條路由上新增。
 - Z.ai：Standard API、Coding Plan 或 China。同一個金鑰可以為這些選項各新增一次。
 - {{label:settings.providerQwen}}：API 金鑰和您的工作區基礎 URL，後者是一個公開的 HTTPS 位址。
 - Cloudflare Workers AI：您的 Cloudflare 帳戶 ID，以及具有 Workers AI 權限的 API 權杖。Phoenix 只列出標記為可使用工具的模型。免費方案每天只有少量額度，部分模型需要 Workers Paid 方案。
 - Microsoft Azure：資源的端點及其中一個金鑰。也可以填寫 Foundry 中的專案端點。請先在 Foundry 中部署模型：Phoenix 依部署名稱列出您的聊天模型部署。
-- Amazon Bedrock：Bedrock API 金鑰，以及使用該金鑰的 AWS 區域。預設區域是 us-east-1。Phoenix 列出該區域提供的聊天模型。
+- Amazon Bedrock：Bedrock 長期 API 金鑰，以及使用該金鑰的 AWS 區域（預設 us-east-1）。短期金鑰最多只能使用 12 小時。Phoenix 列出該區域中的聊天模型。
 - {{label:settings.providerOllamaLocal}}：您的 Ollama 伺服器位址。Home Assistant 會連線它，因此請使用 Home Assistant 主機可以存取的位址。一般 `http://` 流量不加密；請參閱[哪些資料會離開您的家](guide:topic.security#leaves-home)。
 - {{label:settings.providerLocalOpenAI}}：您的 llama.cpp、vLLM、Bionic 或 LocalAI 伺服器位址，例如 `http://host:8080/v1`。位址沒有路徑時，Phoenix 會加上 `/v1`。只有伺服器需要時才填寫 API 金鑰。
 
-對於 Amazon Bedrock，如果您的 AWS 帳戶尚未啟用某個模型，即使列出了它，呼叫仍可能被拒絕。請在 Bedrock 主控台中啟用該模型，或另選一個模型。
+大多數模型在您第一次使用時由 Bedrock 自動啟用。如果某個模型表示它對您的帳戶無法使用，請另選一個模型。只有 AWS 能授予模型的存取權限。
 
 名稱以區域群組開頭（例如 `us.` 或 `eu.`）的 Bedrock 模型透過跨區域推論設定檔執行。AWS 可能會在該群組的任一區域處理它的請求。以 `global.` 開頭時，可能是任一 AWS 商業區域。
 
@@ -29,7 +30,7 @@
 
 ## 程式設計方案 {#coding-plans}
 
-有些方案只供程式設計工具使用：Z.ai 的 Coding Plan、Xiaomi MiMo 的 Token Plan，以及阿里雲的 Coding Plan 和 Token Plan。它們的條款不允許在 Home Assistant 這類應用程式中使用。如果這樣做，提供者可能會對您的金鑰限速，或封鎖它。
+Z.ai 的 Coding Plan、Xiaomi MiMo 的 Token Plan、Tencent Cloud TokenHub 的 Token Plan，以及阿里雲的 Coding Plan 和 Token Plan 只供程式設計工具使用。它們的條款不允許在 Home Assistant 這類應用程式中使用，如果這樣做，提供者可能會對您的金鑰限速，或封鎖它。
 
 選擇這些方案時 Phoenix 會發出警告。{{label:settings.voiceCard}}、{{label:settings.aiTaskCard}}和 {{label:agentchat.title}} 請使用提供者的按量付費 API。
 
@@ -44,6 +45,8 @@ Groq、Mistral AI 和 Z.ai 每個請求最多接受 128 個工具。Phoenix 對 
 Meta 依用量收費，因此新增金鑰前，請先在 Meta 開發者帳戶中設定付款。Phoenix 不提供 Meta 的 Contributor 模型，這些模型會用您傳送的內容進行訓練。
 
 Groq 的免費方案限制每個模型每分鐘接受的 Token 數，而單一 Phoenix 請求就超過了這個上限。Groq 會拒絕該請求，等待也無濟於事。請使用 Groq 的付費方案或其他提供者。
+
+Cerebras 免費試用對 `gpt-oss-120b` 每分鐘只允許 5 個請求，對 Inkling 2 Small 只允許 15 個。使用工具的回覆每一步都會傳送一個請求，因此可能中途達到上限。請使用 Cerebras 的付費方案或其他模型。
 
 每個 Azure 部署都有自己的每分鐘 Token 上限。先前的請求用完上限時，{{label:agentchat.title}} 最多等待一分鐘。
 

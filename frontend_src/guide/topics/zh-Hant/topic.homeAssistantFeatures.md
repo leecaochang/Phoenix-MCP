@@ -25,7 +25,7 @@ Phoenix 也可以使用您的決策提供者，為自動化和腳本回答 Home 
 
 ## 時間限制 {#time-limits}
 
-{{label:settings.voiceCard}}最多等待 30 秒讓模型開始回答，本機 Ollama 或 OpenAI 相容伺服器除外。之後它最多等待 3 分鐘接收新內容。
+{{label:settings.voiceCard}}最多等待 30 秒讓模型開始回答。本機 Ollama 或 OpenAI 相容伺服器最多有 15 分鐘開始回答，因為它可能需要先載入模型。之後，{{label:settings.voiceCard}}最多等待 3 分鐘接收新內容。
 
 {{label:settings.voiceCard}}的每次回覆最多可用 10 分鐘，在本機伺服器上最多可用一小時。整個回答連同它的所有步驟也受同樣的限制。
 

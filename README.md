@@ -20,7 +20,7 @@ Guardrails can make an entity, device, area, or integration confirm-only, read-o
 - Manage ESPHome, Zigbee, Matter, Z-Wave, and Music Assistant devices.
 - Every operation is logged by default, and logs are presented in an easy-to-follow conversational format.
 - Add your provider's API key and chat with your home inside Home Assistant. No external app needed.
-- Connect your apps with OAuth sign-in or an access key. Phoenix shows the exact setup command for Claude Code, Codex, Cursor, and others.
+- Connect your apps with OAuth sign-in or an access key. Phoenix shows the exact setup command for Claude Code, Codex, Grok Build, and others.
 - A decision provider lets a cloud or local model carry out simple commands, so your main AI model is used less.
 - Plug into Home Assistant's own Voice Agent, data generation, image generation, Assist tool provider, and decision provider features, so they gain Phoenix's full security framework with the model of your choice.
 - Perform a comprehensive Home Assistant health audit with the assistance of your AI model, and Phoenix will guide you to manage repairs yourself or via an agent.

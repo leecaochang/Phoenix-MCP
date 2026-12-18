@@ -169,7 +169,7 @@ Related: [Image providers and models](guide:topic.homeAssistantPictures#image-mo
 
 Gives Home Assistant an entity named Phoenix MCP Decisions, for the Evaluate action. Automations and scripts use it to ask yes-or-no, choice, and rating questions about text or data they pass in. Your decision provider answers, and each answer comes with probabilities.
 
-After each answer, the entity's `answering_model` attribute names the model that gave it, such as `jev-1.13.0`. An automation that compares probabilities with a threshold can check it, since `jev-latest` moves to each new JEV release.
+After each answer, the entity's `answering_model` attribute names the model that gave it, such as `jev-1.14.0`. An automation that compares probabilities with a threshold can check it, since `jev-latest` moves to each new JEV release.
 
 These settings need a decision provider. To add or choose one, go to [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider).
 

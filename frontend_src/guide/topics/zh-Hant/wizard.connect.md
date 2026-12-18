@@ -3,7 +3,7 @@
 ---
 選擇您的應用程式，取得確切的命令或設定，其中已填入此金鑰的機密值。現在就複製：Phoenix 只儲存金鑰的雜湊，無法再次顯示該值。如果遺失，請輪換金鑰以取得新值。
 
-對於 ChatGPT、Claude 或它們的手機應用程式，請選擇 **{{label:wizard.methodOAuth}}**，啟用 **{{label:oauth.switchLabel}}**，然後依照您的應用程式的步驟操作。您不需要複製任何機密內容。
+對於 ChatGPT 或 Claude，請選擇 **{{label:wizard.methodOAuth}}**，啟用 **{{label:oauth.switchLabel}}**，然後依照您的應用程式的步驟操作。您不需要複製任何機密內容。
 
 **{{label:wizard.testConnection}}** 會等待應用程式的第一個請求。**{{label:wizard.connectLater}}** 會現在完成，把測試留到之後。
 

@@ -18,7 +18,7 @@ Bariery ochronne mogą sprawić, że encja, urządzenie, obszar lub integracja b
 - Zarządzaj urządzeniami ESPHome, Zigbee, Matter, Z-Wave i Music Assistant.
 - Każda operacja jest domyślnie rejestrowana, a dzienniki są przedstawiane w łatwym do śledzenia formacie rozmowy.
 - Dodaj klucz API swojego dostawcy i rozmawiaj ze swoim domem w Home Assistant. Nie potrzeba zewnętrznej aplikacji.
-- Połącz swoje aplikacje przez logowanie OAuth lub klucz dostępu. Phoenix pokazuje dokładne polecenie konfiguracji dla Claude Code, Codex, Cursor i innych.
+- Połącz swoje aplikacje przez logowanie OAuth lub klucz dostępu. Phoenix pokazuje dokładne polecenie konfiguracji dla Claude Code, Codex, Grok Build i innych.
 - Dostawca decyzji pozwala modelowi chmurowemu lub lokalnemu wykonywać proste polecenia, więc Twój główny model AI jest używany rzadziej.
 - Zintegruj się z własnymi funkcjami Home Assistant (Agent głosowy, Generowanie danych, Generowanie obrazu, Dostawca narzędzi Asystenta i dostawca decyzji), aby korzystały z pełnych zabezpieczeń Phoenix z wybranym przez Ciebie modelem.
 - Przeprowadź kompleksowy audyt stanu Home Assistant z pomocą swojego modelu AI, a Phoenix poprowadzi Cię przez naprawy, które wykonasz samodzielnie lub za pośrednictwem agenta.

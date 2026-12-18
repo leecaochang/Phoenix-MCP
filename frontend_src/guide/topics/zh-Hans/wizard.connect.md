@@ -3,7 +3,7 @@
 ---
 选择您的应用，获取确切的命令或配置，其中已填入此密钥的机密值。现在就复制：Phoenix 只存储密钥的哈希，无法再次显示该值。如果丢失，请轮换密钥以获取新的值。
 
-对于 ChatGPT、Claude 或它们的手机应用，请选择 **{{label:wizard.methodOAuth}}**，启用 **{{label:oauth.switchLabel}}**，然后按照您的应用的步骤操作。您无需复制任何机密内容。
+对于 ChatGPT 或 Claude，请选择 **{{label:wizard.methodOAuth}}**，启用 **{{label:oauth.switchLabel}}**，然后按照您的应用的步骤操作。您无需复制任何机密内容。
 
 **{{label:wizard.testConnection}}** 会等待应用的第一个请求。**{{label:wizard.connectLater}}** 会现在完成，把测试留到以后。
 

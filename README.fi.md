@@ -18,7 +18,7 @@ Suojakaiteet voivat tehdä entiteetistä, laitteesta, huoneesta tai integraatios
 - Hallitse ESPHome-, Zigbee-, Matter-, Z-Wave- ja Music Assistant -laitteita.
 - Jokainen toiminto kirjataan oletuksena, ja lokit esitetään helposti seurattavassa keskustelumuodossa.
 - Lisää palveluntarjoajasi API-avain ja keskustele kotisi kanssa Home Assistant -järjestelmässä. Ulkoista sovellusta ei tarvita.
-- Yhdistä sovelluksesi OAuth-kirjautumisella tai käyttöavaimella. Phoenix näyttää tarkan asennuskomennon seuraaville sovelluksille: Claude Code, Codex, Cursor ja muut.
+- Yhdistä sovelluksesi OAuth-kirjautumisella tai käyttöavaimella. Phoenix näyttää tarkan asennuskomennon seuraaville sovelluksille: Claude Code, Codex, Grok Build ja muut.
 - Päätöstarjoaja antaa pilvi- tai paikalliselle mallille mahdollisuuden suorittaa yksinkertaisia komentoja, joten pääasiallista tekoälymalliasi käytetään vähemmän.
 - Liity Home Assistant -järjestelmän omiin toimintoihin (Ääniagentti, Tiedonluonti, Kuvanluonti, Assist-työkalujen tarjoaja ja päätöstarjoaja), jotta ne saavat Phoenixin täyden tietoturvakehyksen valitsemallasi mallilla.
 - Tee kattava Home Assistant -järjestelmän kuntotarkastus tekoälymallisi avulla, ja Phoenix opastaa sinua hoitamaan korjaukset itse tai agentin kautta.

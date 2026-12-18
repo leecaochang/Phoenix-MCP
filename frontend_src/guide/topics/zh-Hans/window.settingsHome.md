@@ -169,7 +169,7 @@
 
 为 Home Assistant 提供一个名为 Phoenix MCP Decisions 的实体，用于“评估”动作。自动化和脚本可以用它对传入的文本或数据提出是非题、选择题和评分题。决策提供商负责回答，每个回答都附带概率。
 
-每次回答后，该实体的 `answering_model` 属性会写明给出回答的模型，例如 `jev-1.13.0`。用阈值比较概率的自动化可以检查它，因为 `jev-latest` 会随每个新的 JEV 版本而变化。
+每次回答后，该实体的 `answering_model` 属性会写明给出回答的模型，例如 `jev-1.14.0`。用阈值比较概率的自动化可以检查它，因为 `jev-latest` 会随每个新的 JEV 版本而变化。
 
 这些设置需要决策提供商。要添加或选择决策提供商，请前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
 

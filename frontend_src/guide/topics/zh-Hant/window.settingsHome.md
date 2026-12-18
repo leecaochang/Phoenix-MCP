@@ -169,7 +169,7 @@ OpenAI、Google Gemini、xAI Grok、Meta、MiniMax、Qwen、OpenCode Console 或
 
 為 Home Assistant 提供一個名為 Phoenix MCP Decisions 的實體，用於「評估」操作。自動化和腳本可以用它對傳入的文字或資料提出是非題、選擇題和評分題。決策提供者負責回答，每個回答都附帶機率。
 
-每次回答後，該實體的 `answering_model` 屬性會寫明給出回答的模型，例如 `jev-1.13.0`。用臨界值比較機率的自動化可以檢查它，因為 `jev-latest` 會隨每個新的 JEV 版本而變化。
+每次回答後，該實體的 `answering_model` 屬性會寫明給出回答的模型，例如 `jev-1.14.0`。用臨界值比較機率的自動化可以檢查它，因為 `jev-latest` 會隨每個新的 JEV 版本而變化。
 
 這些設定需要決策提供者。若要新增或選擇決策提供者，請前往 [{{label:workspace.aiProviders}}](guide:window.settingsProviders#decision-provider)。
 

@@ -18,7 +18,7 @@ Skyddsräcken kan göra en entitet, enhet, ett område eller en integration bekr
 - Hantera ESPHome-, Zigbee-, Matter-, Z-Wave- och Music Assistant-enheter.
 - Varje åtgärd loggas som standard, och loggarna visas i ett lättförståeligt konversationsformat.
 - Lägg till din leverantörs API-nyckel och chatta med ditt hem i Home Assistant. Ingen extern app behövs.
-- Anslut dina appar med OAuth-inloggning eller en åtkomstnyckel. Phoenix visar det exakta konfigurationskommandot för Claude Code, Codex, Cursor och andra.
+- Anslut dina appar med OAuth-inloggning eller en åtkomstnyckel. Phoenix visar det exakta konfigurationskommandot för Claude Code, Codex, Grok Build och andra.
 - En beslutsleverantör låter en moln- eller lokal modell utföra enkla kommandon, så att din huvudsakliga AI-modell används mindre.
 - Koppla in dig i de inbyggda funktionerna i Home Assistant (Röstagent, Datagenerering, Bildgenerering, Assist-verktygsleverantör och beslutsleverantör) så att de får Phoenix fullständiga säkerhetsramverk med den modell du väljer.
 - Gör en omfattande hälsokontroll av Home Assistant med hjälp av din AI-modell, så guidar Phoenix dig att hantera reparationerna själv eller via en agent.

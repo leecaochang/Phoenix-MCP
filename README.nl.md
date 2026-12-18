@@ -18,7 +18,7 @@ Vangrails kunnen een entiteit, apparaat, ruimte of integratie alleen met bevesti
 - Beheer ESPHome-, Zigbee-, Matter-, Z-Wave- en Music Assistant-apparaten.
 - Elke bewerking wordt standaard vastgelegd, en de logboeken worden getoond in een gemakkelijk te volgen gespreksformaat.
 - Voeg de API-sleutel van je provider toe en chat met je huis binnen Home Assistant. Geen externe app nodig.
-- Koppel je apps met OAuth-aanmelding of een toegangssleutel. Phoenix toont de exacte installatieopdracht voor Claude Code, Codex, Cursor en andere.
+- Koppel je apps met OAuth-aanmelding of een toegangssleutel. Phoenix toont de exacte installatieopdracht voor Claude Code, Codex, Grok Build en andere.
 - Een beslissingsprovider laat een cloud- of lokaal model eenvoudige opdrachten uitvoeren, zodat je hoofd-AI-model minder wordt gebruikt.
 - Sluit aan op de eigen functies van Home Assistant (Spraakagent, Gegevensgeneratie, Afbeeldingsgeneratie, Assist-toolprovider en beslissingsprovider), zodat ze het volledige beveiligingsraamwerk van Phoenix krijgen met het model van jouw keuze.
 - Voer met hulp van je AI-model een uitgebreide gezondheidscheck van Home Assistant uit, en Phoenix helpt je de reparaties zelf of via een agent te beheren.

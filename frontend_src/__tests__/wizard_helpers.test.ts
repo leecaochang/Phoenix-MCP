@@ -151,7 +151,7 @@ describe("buildAgentTabs", () => {
     expect(codes("chatgpt")).toEqual(["codex mcp add phoenix --url https://ha.example/api/phoenix-mcp"]);
     // VS Code says how many tools it takes in one request.
     expect(tabs.find((t) => t.key === "vscode")!.blocks.some((b) => b.hint === "wizard.oauthVscodeToolsNote" || /128/.test(b.hint ?? ""))).toBe(true);
-    expect(tabs.find((t) => t.key === "chatgpt")!.href).toBe("https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt");
+    expect(tabs.find((t) => t.key === "chatgpt")!.href).toBe("https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt");
     // Clients that can't sign in this way are left to the key.
     expect(tabs.map((t) => t.key)).not.toContain("cursor");
     // Antigravity's sign-in is unconfirmed, so it takes the key.
@@ -187,7 +187,7 @@ describe("buildAgentTabs", () => {
 });
 
 describe("buildCursorJson", () => {
-  it("uses url + headers without a type field (Cursor format)", () => {
+  it("uses url + headers without a type field (Grok Build's mcp.json format)", () => {
     const cfg = JSON.parse(buildCursorJson("http://ha/api/phoenix-mcp", "phx_abc", "phx-voice"));
     const server = cfg.mcpServers["phx-voice"];
     expect(server.url).toBe("http://ha/api/phoenix-mcp");
@@ -305,9 +305,9 @@ describe("buildSkillInstall", () => {
     expect(blocks[0].code).toContain("~/.claude/skills/phoenix/SKILL.md");
     expect(blocks[0].code).toContain(url);
   });
-  it("installs the guide as a native Cursor skill", () => {
+  it("installs the guide where both Grok Build surfaces read skills", () => {
     const command = buildSkillInstall(url, "cursor")[0].code!;
-    expect(command).toBe(`mkdir -p ~/.cursor/skills/phoenix && curl -fsSL ${url} -o ~/.cursor/skills/phoenix/SKILL.md`);
+    expect(command).toBe(`mkdir -p ~/.agents/skills/phoenix && curl -fsSL ${url} -o ~/.agents/skills/phoenix/SKILL.md`);
   });
   it("installs the guide where Antigravity CLI reads global skills", () => {
     // The shared folder the Antigravity CLI, app and IDE all read.

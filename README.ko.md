@@ -18,7 +18,7 @@ Phoenix MCP는 Home Assistant용 다른 MCP 서버와 다르게 작동합니다.
 - ESPHome, Zigbee, Matter, Z-Wave, Music Assistant 기기를 관리합니다.
 - 모든 작업이 기본적으로 기록되며, 로그는 따라가기 쉬운 대화 형식으로 표시됩니다.
 - 제공업체의 API 키를 추가하고 Home Assistant 안에서 집과 대화하세요. 외부 앱은 필요하지 않습니다.
-- OAuth 로그인 또는 액세스 키로 앱을 연결하세요. Phoenix가 Claude Code, Codex, Cursor 등에 맞는 정확한 설정 명령을 보여 줍니다.
+- OAuth 로그인 또는 액세스 키로 앱을 연결하세요. Phoenix가 Claude Code, Codex, Grok Build 등에 맞는 정확한 설정 명령을 보여 줍니다.
 - 결정 제공업체를 사용하면 클라우드 또는 로컬 모델이 간단한 명령을 실행하므로 주 AI 모델을 덜 사용합니다.
 - Home Assistant 자체의 음성 에이전트, 데이터 생성, 이미지 생성, Assist 도구 제공업체, 결정 제공업체 기능과 연동하여 원하는 모델로 Phoenix의 전체 보안 프레임워크를 활용하세요.
 - AI 모델의 도움으로 Home Assistant 상태를 종합적으로 점검하면, Phoenix가 문제를 직접 또는 에이전트를 통해 해결하도록 안내합니다.

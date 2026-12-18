@@ -38,7 +38,7 @@ describe("external client connection instructions", () => {
     expect(screen.getByRole("checkbox", { name: "Allow OAuth sign-in" })).toBeChecked();
     expect(document.body.textContent).not.toContain("phx_example");
     expect(screen.getByRole("tab", { name: "ChatGPT" })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Cursor" })).toBeNull();
+    expect(screen.queryByRole("tab", { name: "Grok Build (formerly Cursor)" })).toBeNull();
     // Commands use the address the server reports for apps.
     expect(screen.queryByRole("tab", { name: "Codex" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Claude Code" })).toBeNull();
@@ -49,7 +49,7 @@ describe("external client connection instructions", () => {
     // Switching method shows the key and its clients.
     fireEvent.click(screen.getByRole("button", { name: "Paste the Access Key" }));
     expect(document.body.textContent).toContain("phx_example");
-    expect(screen.getByRole("tab", { name: "Cursor" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Grok Build (formerly Cursor)" })).toBeInTheDocument();
   });
 
   it("opens on the key method for a key without OAuth", () => {

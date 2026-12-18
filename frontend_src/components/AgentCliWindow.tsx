@@ -522,8 +522,9 @@ function shippedCaps(kind: AgentCliProviderKind, model: string, thinkingOn: bool
       // levels but takes a thinking on/off toggle. Neither accepts temperature;
       // only the legacy moonshot-v1 models do, and they have no thinking control.
       if (m.startsWith("kimi-k3"))
+        // Kimi's own default for K3 is max.
         return { thinking: thinkOpts(["low", "high", "max"]), style: "effort",
-                 defaultLevel: "high", temperature: false };
+                 defaultLevel: "max", temperature: false };
       if (m.startsWith("kimi"))
         return { thinking: thinkOpts(["off", "on"]), style: "boolean",
                  defaultLevel: "on", temperature: false };

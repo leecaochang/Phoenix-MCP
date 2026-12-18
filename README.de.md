@@ -18,7 +18,7 @@ Leitplanken können eine Entität, ein Gerät, einen Bereich oder eine Integrati
 - Verwalte ESPHome-, Zigbee-, Matter-, Z-Wave- und Music-Assistant-Geräte.
 - Jeder Vorgang wird standardmäßig protokolliert, und die Protokolle werden in einem leicht verständlichen Gesprächsformat dargestellt.
 - Füge den API-Schlüssel deines Anbieters hinzu und chatte mit deinem Zuhause direkt in Home Assistant. Keine externe App nötig.
-- Verbinde deine Apps per OAuth-Anmeldung oder mit einem Zugriffsschlüssel. Phoenix zeigt den genauen Einrichtungsbefehl für Claude Code, Codex, Cursor und andere an.
+- Verbinde deine Apps per OAuth-Anmeldung oder mit einem Zugriffsschlüssel. Phoenix zeigt den genauen Einrichtungsbefehl für Claude Code, Codex, Grok Build und andere an.
 - Ein Entscheidungsanbieter lässt ein Cloud- oder lokales Modell einfache Befehle ausführen, sodass dein Haupt-KI-Modell weniger genutzt wird.
 - Binde dich in die eigenen Funktionen von Home Assistant ein (Sprachagent, Datengenerierung, Bildgenerierung, Assist-Tool-Anbieter und Entscheidungsanbieter), damit sie das komplette Sicherheitsframework von Phoenix mit dem Modell deiner Wahl erhalten.
 - Führe mit Unterstützung deines KI-Modells einen umfassenden Gesundheitscheck von Home Assistant durch, und Phoenix führt dich dabei, Reparaturen selbst oder über einen Agenten zu erledigen.

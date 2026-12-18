@@ -1,5 +1,5 @@
 ---
-{"id": "topic.connecting", "title": "連線外部應用程式", "parent": "topic.about", "order": 20, "keywords": ["MCP 用戶端", "連線", "設定", "外部智慧體"], "sectionKeywords": {"methods": ["OAuth", "存取金鑰", "哪種方式", "標頭"], "commands": ["Claude Code", "Gemini CLI", "Antigravity", "Codex", "Cursor", "DeepSeek Harness", "程式碼片段", "命令"], "credentials": ["機密", "洩漏", "保護", "bearer"], "several-keys": ["多個設定", "多個金鑰", "伺服器名稱"], "connection": ["URL", "端點", "Streamable HTTP", "SSE", "協定", "工作階段"], "reconnect": ["工具已變更", "重新整理工具"], "primer": ["指令", "備註", "技能", "SKILL.md"], "oauth": ["OAuth", "ChatGPT", "Claude", "自訂連接器", "手機應用程式", "託管", "登入"], "oauth-approve": ["核准", "拒絕", "登入請求", "同意"], "ha-mcp-server": ["Home Assistant MCP Server", "/api/mcp", "Home Assistant API", "裝置控制"], "problems": ["401", "403", "429", "503", "未授權", "禁止", "疑難排解"], "remote": ["遠端存取", "Nabu Casa", "外出", "VPN", "Tailscale", "反向代理", "https"]}}
+{"id": "topic.connecting", "title": "連線外部應用程式", "parent": "topic.about", "order": 20, "keywords": ["MCP 用戶端", "連線", "設定", "外部智慧體"], "sectionKeywords": {"methods": ["OAuth", "存取金鑰", "哪種方式", "標頭"], "commands": ["Claude Code", "Gemini CLI", "Antigravity", "Codex", "Grok Build", "Cursor", "DeepSeek Harness", "程式碼片段", "命令"], "credentials": ["機密", "洩漏", "保護", "bearer"], "several-keys": ["多個設定", "多個金鑰", "伺服器名稱"], "connection": ["URL", "端點", "Streamable HTTP", "SSE", "協定", "工作階段"], "reconnect": ["工具已變更", "重新整理工具"], "primer": ["指令", "備註", "技能", "SKILL.md"], "oauth": ["OAuth", "ChatGPT", "Claude", "自訂連接器", "手機應用程式", "託管", "登入"], "oauth-approve": ["核准", "拒絕", "登入請求", "同意"], "ha-mcp-server": ["Home Assistant MCP Server", "/api/mcp", "Home Assistant API", "裝置控制"], "problems": ["401", "403", "429", "503", "未授權", "禁止", "疑難排解"], "remote": ["遠端存取", "Nabu Casa", "外出", "VPN", "Tailscale", "反向代理", "https"]}}
 ---
 外部應用程式，例如程式開發助理或桌面聊天應用程式，會使用一個存取金鑰連線到 Phoenix。應用程式自己的模型負責思考，Phoenix 決定它可以做什麼。只接受伺服器位址的應用程式會改為[透過 OAuth 登入](guide:#oauth)，而不傳送金鑰。
 
@@ -8,13 +8,13 @@
 連線說明以一個選擇開始：
 
 - **{{label:wizard.methodKey}}**：應用程式在每個請求中都傳送存取金鑰。適用於程式開發助理和其他允許您設定標頭的應用程式。
-- **{{label:wizard.methodOAuth}}**：應用程式只接受一個位址，並登入到 Phoenix，由您在 Phoenix 中核准。適用於 ChatGPT、Claude 及其手機應用程式。不會複製任何機密內容。
+- **{{label:wizard.methodOAuth}}**：應用程式只接受一個位址，並登入到 Phoenix，由您在 Phoenix 中核准。適用於網頁版 ChatGPT，以及網頁版、桌面版和手機版 Claude。不會複製任何機密內容。
 
 如果金鑰已經允許 OAuth 登入，說明會直接開啟 **{{label:wizard.methodOAuth}}**。每種方式只列出支援它的應用程式。
 
 ## 取得設定命令 {#commands}
 
-Phoenix 會顯示 Claude Code、Gemini CLI、Antigravity CLI、Codex、Cursor 和 DeepSeek Harness 的確切命令或設定，並為其他 MCP 應用程式提供通用版本。Claude Code 位於 Claude 分頁，Codex 位於 ChatGPT 分頁。
+Phoenix 會顯示 Claude Code、Gemini CLI、Antigravity CLI、Codex、Grok Build（前身為 Cursor）和 DeepSeek Harness 的確切命令或設定，並為其他 MCP 應用程式提供通用版本。Claude Code 位於 Claude 分頁，Codex 位於 ChatGPT 分頁。
 
 Codex 會在達到自己的時間限制時結束工具呼叫，因此可能中斷較長的 ESPHome 組建或等待核准。Phoenix 顯示的設定檔會把這項限制提高到 330 秒。如果您使用命令或應用程式設定，請依說明自行加入 `tool_timeout_sec = 330`。
 
@@ -50,13 +50,13 @@ Phoenix 透過 Streamable HTTP 使用 MCP。使用 SSE 傳輸的舊應用程式�
 
 ## 透過 OAuth 登入的應用程式 {#oauth}
 
-ChatGPT、Claude 及其手機應用程式無法傳送存取金鑰。它們只接受伺服器位址，並改為登入。為此，Phoenix 執行自己的登入流程，與 Home Assistant 的登入分開。
+ChatGPT 無法傳送存取金鑰，因此它只用伺服器位址登入。Claude 可以在連接器的請求標頭中傳送金鑰，但登入可以省去複製機密。Phoenix 執行自己的登入流程，與 Home Assistant 的登入分開。
 
 1. 在連線說明中選擇 **{{label:wizard.methodOAuth}}**，或開啟金鑰的[{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in)。啟用 **{{label:oauth.switchLabel}}**。
 2. 選擇您的應用程式的分頁，並依照其中的步驟操作。每個應用程式都使用 Phoenix 顯示的位址。如有用戶端 ID 和機密，請留空。
 3. 應用程式會在您的瀏覽器中開啟 Home Assistant。以管理員身分登入，然後在 Phoenix 中核准該請求。
 
-Claude、ChatGPT 和 VS Code 可以透過這種方式登入，包括 Claude Code 和 Codex CLI 0.148 或更新版本。Antigravity、Cursor、Gemini CLI 和 DeepSeek Harness 不能；請改為給它們金鑰。
+Claude、ChatGPT 和 VS Code 可以透過這種方式登入，包括 Claude Code 和 Codex CLI 0.148 或更新版本。Antigravity、Grok Build、Gemini CLI 和 DeepSeek Harness 不能；請改為給它們金鑰。
 
 VS Code 的 Local 聊天每個請求最多接受 128 個工具。如果您的金鑰提供的工具更多，請在 VS Code 的工具選擇器中停用部分 Phoenix 工具。
 

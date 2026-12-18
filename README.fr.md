@@ -18,7 +18,7 @@ Les garde-fous peuvent exiger une confirmation pour une entité, un appareil, un
 - Gérez les appareils ESPHome, Zigbee, Matter, Z-Wave et Music Assistant.
 - Chaque opération est consignée par défaut, et les journaux sont présentés dans un format conversationnel facile à suivre.
 - Ajoutez la clé API de votre fournisseur et discutez avec votre maison dans Home Assistant. Aucune application externe n’est nécessaire.
-- Connectez vos applications avec une connexion OAuth ou une clé d’accès. Phoenix affiche la commande de configuration exacte pour Claude Code, Codex, Cursor et d’autres.
+- Connectez vos applications avec une connexion OAuth ou une clé d’accès. Phoenix affiche la commande de configuration exacte pour Claude Code, Codex, Grok Build et d’autres.
 - Un fournisseur de décisions permet à un modèle cloud ou local d’exécuter des commandes simples, ce qui sollicite moins votre modèle d’IA principal.
 - Intégrez-vous aux fonctions propres à Home Assistant (Agent vocal, Génération de données, Génération d’images, Fournisseur d’outils Assist et fournisseur de décisions) pour qu’elles bénéficient de tout le cadre de sécurité de Phoenix avec le modèle de votre choix.
 - Effectuez un audit de santé complet de Home Assistant avec l’aide de votre modèle d’IA, et Phoenix vous guidera pour gérer les réparations vous-même ou via un agent.

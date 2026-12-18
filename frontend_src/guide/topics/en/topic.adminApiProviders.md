@@ -206,7 +206,9 @@ Related: [Settings and System Endpoints](guide:topic.adminApiSettings#settings)
 
 `GET /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/models` asks the provider for its models once. The response is `{"models": [...]}`.
 
-With `?purpose=image`, it lists the account's image generation models instead. For `minimax`, it returns Phoenix's own list of MiniMax image models. For `chatgpt`, it returns the GPT Image models plus the chat models OpenAI documents for its Responses image tool.
+With `?purpose=image`, it lists the account's image generation models instead. For `chatgpt`, it returns the GPT Image models plus the chat models OpenAI documents for its Responses image tool.
+
+For `minimax`, it returns Phoenix's own list of MiniMax image models. For `qwen`, it does the same if Qwen's list has no image models. For `opencode`, it returns the Console's image models on the routes Phoenix supports.
 
 Only `chatgpt`, `gemini`, `grok`, `meta`, `minimax`, `opencode`, `openrouter`, and `qwen` accounts can list image models. Any other kind returns an empty list. So does an account on an endpoint with no image API, or a request that fails.
 

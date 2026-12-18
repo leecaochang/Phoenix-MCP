@@ -25,7 +25,7 @@ Related: [Decisions](guide:window.settingsHome#ai-decisions)
 
 ## Time limits {#time-limits}
 
-The {{label:settings.voiceCard}} waits up to 30 seconds for the model to start answering, except on a local Ollama or OpenAI-compatible server. After that, it waits up to 3 minutes for anything new.
+The {{label:settings.voiceCard}} waits up to 30 seconds for the model to start answering. A local Ollama or OpenAI-compatible server gets up to 15 minutes to start answering, because it might need to load the model first. After that, the {{label:settings.voiceCard}} waits up to 3 minutes for anything new.
 
 Each {{label:settings.voiceCard}} reply can take up to 10 minutes, or up to an hour on a local server. The whole answer, with all its steps, has the same limit.
 

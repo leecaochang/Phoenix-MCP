@@ -18,7 +18,7 @@ Phoenix MCP 与其他适用于 Home Assistant 的 MCP 服务器不同。它不�
 - 管理 ESPHome、Zigbee、Matter、Z-Wave 和 Music Assistant 设备。
 - 默认记录每一次操作，日志以易于理解的对话形式呈现。
 - 添加您的提供商的 API 密钥，即可在 Home Assistant 内与您的家聊天，无需外部应用。
-- 通过 OAuth 登录或访问密钥连接您的应用。Phoenix 会显示适用于 Claude Code、Codex、Cursor 等的确切设置命令。
+- 通过 OAuth 登录或访问密钥连接您的应用。Phoenix 会显示适用于 Claude Code、Codex、Grok Build 等的确切设置命令。
 - 决策提供商让云端或本地模型执行简单的命令，从而减少对主 AI 模型的使用。
 - 接入 Home Assistant 自带的语音智能体、数据生成、图像生成、语音助手工具提供商和决策提供商功能，让它们借助您所选的模型获得 Phoenix 完整的安全框架。
 - 借助您的 AI 模型对 Home Assistant 进行全面的健康检查，Phoenix 会引导您自己或通过智能体完成修复。

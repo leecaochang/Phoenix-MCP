@@ -18,7 +18,7 @@ I guardrail possono rendere un'entità, un dispositivo, un'area o un'integrazion
 - Gestisci i dispositivi ESPHome, Zigbee, Matter, Z-Wave e Music Assistant.
 - Ogni operazione viene registrata per impostazione predefinita, e i registri sono presentati in un formato conversazionale facile da seguire.
 - Aggiungi la chiave API del tuo provider e chatta con la tua casa all'interno di Home Assistant. Non serve nessuna app esterna.
-- Collega le tue app con l'accesso OAuth o con una chiave di accesso. Phoenix mostra il comando di configurazione esatto per Claude Code, Codex, Cursor e altri.
+- Collega le tue app con l'accesso OAuth o con una chiave di accesso. Phoenix mostra il comando di configurazione esatto per Claude Code, Codex, Grok Build e altri.
 - Un provider di decisioni permette a un modello cloud o locale di eseguire comandi semplici, così il tuo modello di IA principale viene usato meno.
 - Integrati con le funzioni proprie di Home Assistant (Agente vocale, Generazione dei dati, Generazione immagine, Provider di strumenti Assist e provider di decisioni), così ottengono l'intero framework di sicurezza di Phoenix con il modello che preferisci.
 - Esegui un controllo di salute completo di Home Assistant con l'aiuto del tuo modello di IA, e Phoenix ti guiderà a gestire le riparazioni da solo o tramite un agente.

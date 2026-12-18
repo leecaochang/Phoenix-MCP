@@ -1,5 +1,5 @@
 ---
-{"id": "topic.connecting", "title": "Connecting External Apps", "parent": "topic.about", "order": 20, "keywords": ["MCP client", "connect", "setup", "external agent", "remote"], "sectionKeywords": {"methods": ["OAuth", "access key", "which method", "header"], "commands": ["Claude Code", "Gemini CLI", "Antigravity", "Codex", "Cursor", "DeepSeek Harness", "snippet", "command"], "credentials": ["secret", "leak", "protect", "bearer"], "several-keys": ["profiles", "more than one key", "server name"], "connection": ["URL", "endpoint", "Streamable HTTP", "SSE", "protocol", "session"], "reconnect": ["tools changed", "refresh tools"], "primer": ["instructions", "notes", "skill", "SKILL.md"], "oauth": ["OAuth", "ChatGPT", "Claude", "custom connector", "phone app", "hosted", "sign in"], "oauth-approve": ["approve", "deny", "sign-in request", "consent"], "ha-mcp-server": ["Home Assistant MCP Server", "/api/mcp", "Home Assistant API", "Device control"], "problems": ["401", "403", "429", "503", "unauthorized", "forbidden", "troubleshooting"], "remote": ["remote access", "Nabu Casa", "outside the home", "away from home", "VPN", "Tailscale", "reverse proxy", "https"]}, "covers": ["frontend_src/components/ConnectInstructions.tsx", "frontend_src/wizard_helpers.ts", "custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/helpers.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/assist_api.py", "frontend_src/components/OAuthRequestDialog.tsx", "custom_components/phoenix_mcp/net_guard.py"]}
+{"id": "topic.connecting", "title": "Connecting External Apps", "parent": "topic.about", "order": 20, "keywords": ["MCP client", "connect", "setup", "external agent", "remote"], "sectionKeywords": {"methods": ["OAuth", "access key", "which method", "header"], "commands": ["Claude Code", "Gemini CLI", "Antigravity", "Codex", "Grok Build", "Cursor", "DeepSeek Harness", "snippet", "command"], "credentials": ["secret", "leak", "protect", "bearer"], "several-keys": ["profiles", "more than one key", "server name"], "connection": ["URL", "endpoint", "Streamable HTTP", "SSE", "protocol", "session"], "reconnect": ["tools changed", "refresh tools"], "primer": ["instructions", "notes", "skill", "SKILL.md"], "oauth": ["OAuth", "ChatGPT", "Claude", "custom connector", "phone app", "hosted", "sign in"], "oauth-approve": ["approve", "deny", "sign-in request", "consent"], "ha-mcp-server": ["Home Assistant MCP Server", "/api/mcp", "Home Assistant API", "Device control"], "problems": ["401", "403", "429", "503", "unauthorized", "forbidden", "troubleshooting"], "remote": ["remote access", "Nabu Casa", "outside the home", "away from home", "VPN", "Tailscale", "reverse proxy", "https"]}, "covers": ["frontend_src/components/ConnectInstructions.tsx", "frontend_src/wizard_helpers.ts", "custom_components/phoenix_mcp/mcp_transport.py", "custom_components/phoenix_mcp/helpers.py", "custom_components/phoenix_mcp/skill_view.py", "custom_components/phoenix_mcp/assist_api.py", "frontend_src/components/OAuthRequestDialog.tsx", "custom_components/phoenix_mcp/net_guard.py"]}
 ---
 An external app, such as a coding assistant or a desktop chat app, connects to Phoenix with one access key. The app's own model does the thinking. Phoenix decides what it can do. Apps that take only a server address [sign in with OAuth](guide:#oauth) instead of sending the key.
 
@@ -8,13 +8,13 @@ An external app, such as a coding assistant or a desktop chat app, connects to P
 The connect instructions start with a choice:
 
 - **{{label:wizard.methodKey}}**: the app sends the access key with every request. Use it for coding assistants and other apps that let you set a header.
-- **{{label:wizard.methodOAuth}}**: the app needs only the address, and you approve its sign-in in Phoenix. Use it for ChatGPT, Claude, and their phone apps. You don't copy any secret.
+- **{{label:wizard.methodOAuth}}**: the app needs only the address, and you approve its sign-in in Phoenix. Use it for ChatGPT on the web, and for Claude on the web, desktop, and phone. You don't copy any secret.
 
 If the key already allows OAuth sign-in, the instructions open on **{{label:wizard.methodOAuth}}**. Each method lists only the apps that support it.
 
 ## Getting the setup commands {#commands}
 
-Phoenix shows the exact command or configuration for Claude Code, Gemini CLI, Antigravity CLI, Codex, Cursor, and DeepSeek Harness. A general one covers any other MCP app. Claude Code is on the Claude tab, and Codex on the ChatGPT tab.
+Phoenix shows the exact command or configuration for Claude Code, Gemini CLI, Antigravity CLI, Codex, Grok Build (formerly Cursor), and DeepSeek Harness. A general one covers any other MCP app. Claude Code is on the Claude tab, and Codex on the ChatGPT tab.
 
 Codex ends a tool call at its own time limit, which can cut off a long ESPHome build or a wait for approval. The configuration file Phoenix shows raises that limit to 330 seconds. If you use the command or the app settings, add `tool_timeout_sec = 330` yourself, as the instructions say.
 
@@ -50,13 +50,13 @@ Phoenix speaks MCP over Streamable HTTP. Older app settings that use the SSE tra
 
 ## Apps that sign in with OAuth {#oauth}
 
-ChatGPT, Claude, and their phone apps can't send an access key. They take only a server address and sign in instead. Phoenix runs its own sign-in for this, separate from Home Assistant's.
+ChatGPT can't send an access key, so it signs in with only a server address. Claude can send the key in a connector's request header, but signing in saves you copying a secret. Phoenix runs its own sign-in, separate from Home Assistant's.
 
 1. In the connect instructions, select **{{label:wizard.methodOAuth}}**, or open the key's [{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in). Enable **{{label:oauth.switchLabel}}**.
 2. Select your app's tab and follow its steps. The steps for every app use the address Phoenix shows. Leave any client ID and secret empty.
 3. The app opens Home Assistant in your browser. Sign in as an administrator, then approve the request in Phoenix.
 
-Claude, ChatGPT, and VS Code can sign in this way, including Claude Code and the Codex CLI 0.148 or later. Antigravity, Cursor, Gemini CLI, and DeepSeek Harness can't. Give them the key instead.
+Claude, ChatGPT, and VS Code can sign in this way, including Claude Code and the Codex CLI 0.148 or later. Antigravity, Grok Build, Gemini CLI, and DeepSeek Harness can't. Give them the key instead.
 
 VS Code's Local chat takes at most 128 tools in one request. If your key offers more, turn off some Phoenix tools in VS Code's tools picker.
 

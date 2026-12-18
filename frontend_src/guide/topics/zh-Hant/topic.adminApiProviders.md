@@ -206,7 +206,9 @@ POST   /api/phoenix-mcp/admin/agentcli/probe
 
 `GET /api/phoenix-mcp/admin/agentcli/providers/{instance_id}/models` 向提供者請求一次其模型。回應為 `{"models": [...]}`。
 
-加上 `?purpose=image` 時，它改為列出該帳戶的影像生成模型。對於 `minimax`，它傳回 Phoenix 自己的 MiniMax 影像模型清單。對於 `chatgpt`，它傳回 GPT Image 模型，以及 OpenAI 文件註明支援其 Responses 影像工具的聊天模型。
+加上 `?purpose=image` 時，它改為列出該帳戶的影像生成模型。對於 `chatgpt`，它傳回 GPT Image 模型，以及 OpenAI 文件註明支援其 Responses 影像工具的聊天模型。
+
+對於 `minimax`，它傳回 Phoenix 自己的 MiniMax 影像模型清單。對於 `qwen`，如果 Qwen 的清單中沒有影像模型，也是如此。對於 `opencode`，它傳回 Console 在 Phoenix 支援的路由上的影像模型。
 
 
 只有 `chatgpt`、`gemini`、`grok`、`meta`、`minimax`、`opencode`、`openrouter` 和 `qwen` 帳戶可以列出影像模型。其他任何類型都傳回空清單。位於沒有影像 API 的端點上的帳戶，以及失敗的請求，也會傳回空清單。

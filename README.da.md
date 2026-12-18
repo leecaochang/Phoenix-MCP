@@ -18,7 +18,7 @@ Rækværker kan gøre en entitet, enhed, et område eller en integration bekræf
 - Administrér ESPHome-, Zigbee-, Matter-, Z-Wave- og Music Assistant-enheder.
 - Hver handling logges som standard, og loggene vises i et letforståeligt samtaleformat.
 - Tilføj din udbyders API-nøgle, og chat med dit hjem i Home Assistant. Ingen ekstern app nødvendig.
-- Forbind dine apps med OAuth-login eller en adgangsnøgle. Phoenix viser den præcise opsætningskommando til Claude Code, Codex, Cursor og andre.
+- Forbind dine apps med OAuth-login eller en adgangsnøgle. Phoenix viser den præcise opsætningskommando til Claude Code, Codex, Grok Build og andre.
 - En beslutningsudbyder lader en sky- eller lokal model udføre simple kommandoer, så din primære AI-model bruges mindre.
 - Tilslut dig de indbyggede funktioner i Home Assistant (Stemmeagent, Datagenerering, Billedgenerering, Assist-værktøjsudbyder og beslutningsudbyder), så de får Phoenix' fulde sikkerhedsramme med den model, du vælger.
 - Gennemfør et omfattende sundhedstjek af Home Assistant med hjælp fra din AI-model, og Phoenix guider dig til at håndtere reparationerne selv eller via en agent.

@@ -1,5 +1,5 @@
 ---
-{"id": "topic.connecting", "title": "连接外部应用", "parent": "topic.about", "order": 20, "keywords": ["MCP 客户端", "连接", "设置", "外部智能体"], "sectionKeywords": {"methods": ["OAuth", "访问密钥", "哪种方式", "标头"], "commands": ["Claude Code", "Gemini CLI", "Antigravity", "Codex", "Cursor", "DeepSeek Harness", "代码片段", "命令"], "credentials": ["机密", "泄露", "保护", "Bearer"], "several-keys": ["多个配置", "多个密钥", "服务器名称"], "connection": ["URL", "端点", "Streamable HTTP", "SSE", "协议", "会话"], "reconnect": ["工具已更改", "刷新工具"], "primer": ["指令", "备注", "技能", "SKILL.md"], "oauth": ["OAuth", "ChatGPT", "Claude", "自定义连接器", "手机应用", "托管", "登录"], "oauth-approve": ["批准", "拒绝", "登录请求", "同意"], "ha-mcp-server": ["Home Assistant MCP Server", "/api/mcp", "Home Assistant API", "设备控制"], "problems": ["401", "403", "429", "503", "未授权", "禁止", "排查"], "remote": ["远程访问", "Nabu Casa", "外出", "VPN", "Tailscale", "反向代理", "https"]}}
+{"id": "topic.connecting", "title": "连接外部应用", "parent": "topic.about", "order": 20, "keywords": ["MCP 客户端", "连接", "设置", "外部智能体"], "sectionKeywords": {"methods": ["OAuth", "访问密钥", "哪种方式", "标头"], "commands": ["Claude Code", "Gemini CLI", "Antigravity", "Codex", "Grok Build", "Cursor", "DeepSeek Harness", "代码片段", "命令"], "credentials": ["机密", "泄露", "保护", "Bearer"], "several-keys": ["多个配置", "多个密钥", "服务器名称"], "connection": ["URL", "端点", "Streamable HTTP", "SSE", "协议", "会话"], "reconnect": ["工具已更改", "刷新工具"], "primer": ["指令", "备注", "技能", "SKILL.md"], "oauth": ["OAuth", "ChatGPT", "Claude", "自定义连接器", "手机应用", "托管", "登录"], "oauth-approve": ["批准", "拒绝", "登录请求", "同意"], "ha-mcp-server": ["Home Assistant MCP Server", "/api/mcp", "Home Assistant API", "设备控制"], "problems": ["401", "403", "429", "503", "未授权", "禁止", "排查"], "remote": ["远程访问", "Nabu Casa", "外出", "VPN", "Tailscale", "反向代理", "https"]}}
 ---
 外部应用，例如编码助手或桌面聊天应用，使用一个访问密钥连接到 Phoenix。应用自己的模型负责思考，Phoenix 决定它可以做什么。只接受服务器地址的应用会改为[通过 OAuth 登录](guide:#oauth)，而不发送密钥。
 
@@ -8,13 +8,13 @@
 连接说明以一个选择开始：
 
 - **{{label:wizard.methodKey}}**：应用在每个请求中都发送访问密钥。适用于编码助手和其他允许您设置标头的应用。
-- **{{label:wizard.methodOAuth}}**：应用只接受一个地址，并登录到 Phoenix，由您在 Phoenix 中批准。适用于 ChatGPT、Claude 及其手机应用。不会复制任何机密内容。
+- **{{label:wizard.methodOAuth}}**：应用只接受一个地址，并登录到 Phoenix，由您在 Phoenix 中批准。适用于网页版 ChatGPT，以及网页版、桌面版和手机版 Claude。不会复制任何机密内容。
 
 如果密钥已经允许 OAuth 登录，说明会直接打开 **{{label:wizard.methodOAuth}}**。每种方式只列出支持它的应用。
 
 ## 获取设置命令 {#commands}
 
-Phoenix 会显示 Claude Code、Gemini CLI、Antigravity CLI、Codex、Cursor 和 DeepSeek Harness 的确切命令或配置，并为其他 MCP 应用提供一个通用版本。Claude Code 位于 Claude 选项卡，Codex 位于 ChatGPT 选项卡。
+Phoenix 会显示 Claude Code、Gemini CLI、Antigravity CLI、Codex、Grok Build（原 Cursor）和 DeepSeek Harness 的确切命令或配置，并为其他 MCP 应用提供一个通用版本。Claude Code 位于 Claude 选项卡，Codex 位于 ChatGPT 选项卡。
 
 Codex 会在达到自己的时间限制时结束工具调用，这可能会中断较长的 ESPHome 构建或审批等待。Phoenix 显示的配置文件会把该限制提高到 330 秒。如果您使用命令或应用设置，请按照说明自行添加 `tool_timeout_sec = 330`。
 
@@ -50,13 +50,13 @@ Phoenix 通过 Streamable HTTP 使用 MCP。使用 SSE 传输的旧应用设置�
 
 ## 通过 OAuth 登录的应用 {#oauth}
 
-ChatGPT、Claude 及其手机应用无法发送访问密钥。它们只接受服务器地址，并改为登录。为此，Phoenix 运行自己的登录流程，与 Home Assistant 的登录分开。
+ChatGPT 无法发送访问密钥，因此它只用服务器地址登录。Claude 可以在连接器的请求标头中发送密钥，但登录可以省去复制机密。Phoenix 运行自己的登录流程，与 Home Assistant 的登录分开。
 
 1. 在连接说明中选择 **{{label:wizard.methodOAuth}}**，或打开密钥的[{{label:workspace.keySettings}}](guide:window.keySettings#oauth-sign-in)。启用 **{{label:oauth.switchLabel}}**。
 2. 选择您的应用的选项卡，并按其中的步骤进行。每个应用都使用 Phoenix 显示的地址。如有客户端 ID 和机密，请留空。
 3. 应用会在您的浏览器中打开 Home Assistant。以管理员身份登录，然后在 Phoenix 中批准该请求。
 
-Claude、ChatGPT 和 VS Code 可以通过这种方式登录，包括 Claude Code 和 Codex CLI 0.148 或更高版本。Antigravity、Cursor、Gemini CLI 和 DeepSeek Harness 不能；请改为给它们密钥。
+Claude、ChatGPT 和 VS Code 可以通过这种方式登录，包括 Claude Code 和 Codex CLI 0.148 或更高版本。Antigravity、Grok Build、Gemini CLI 和 DeepSeek Harness 不能；请改为给它们密钥。
 
 VS Code 的 Local 聊天每个请求最多接受 128 个工具。如果您的密钥提供的工具更多，请在 VS Code 的工具选择器中禁用部分 Phoenix 工具。
 
