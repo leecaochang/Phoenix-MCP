@@ -861,12 +861,16 @@ def _raise_stream_error(error: Any, kind: str = "") -> NoReturn:
         raise _ProviderResponseError(named, retryable=False)
     if codes & _PAYMENT_CODES:
         raise _ProviderResponseError("quota", retryable=False)
+    # An account out of credit can answer inside a started stream too (OpenAI's response.failed):
+    # it reads as the HTTP refusal does, not as a content block.
+    if isinstance(error, dict) and _billing_refusal(kind, 0, sorted(codes), str(error.get("message") or "")):
+        raise _ProviderResponseError("quota", retryable=False)
     if codes & _CONTEXT_LIMIT_CODES:
         raise _ProviderResponseError("provider_context_limit", retryable=False)
     if codes & _REQUEST_REJECTED_CODES:
         raise _ProviderResponseError("provider_rejected", retryable=False)
     if isinstance(error, dict) and str(error.get("code") or error.get("type")) in {
-        *_NON_RETRYABLE_ERROR_CODES, *_DEFAULT_BILLING_CODES, "content_filter", "content_policy_violation",
+        *_NON_RETRYABLE_ERROR_CODES, "content_filter", "content_policy_violation",
     }:
         raise _ProviderResponseError("provider_blocked", retryable=False)
     if isinstance(error, dict) and _transient_stream_error(error):

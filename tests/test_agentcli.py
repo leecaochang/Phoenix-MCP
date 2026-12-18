@@ -7177,6 +7177,11 @@ async def test_responses_replay_uses_the_corrected_arguments_of_an_unparseable_c
                                               "error": {"code": "image_too_large", "message": "x"}}},
      "provider_rejected", False, None),
     ({"type": "error", "code": "context_length_exceeded", "message": "x"}, "provider_context_limit", False, None),
+    # An account out of credit inside a started stream says so, as the HTTP refusal does.
+    ({"type": "response.failed", "response": {"status": "failed",
+                                              "error": {"code": "insufficient_quota", "message": "x"}}},
+     "quota", False, None),
+    ({"type": "error", "code": "credit_balance_exhausted", "message": "Credit balance exhausted"}, "quota", False, None),
 ])
 async def test_responses_terminal_events(event, code, retryable, stop):
     stream = _responses_sse({"type": "response.output_text.delta", "output_index": 0, "delta": "part"}, event)
