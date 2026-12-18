@@ -202,3 +202,26 @@ def test_automatic_mode_starts_with_amazons_own_models():
 
 def test_effort_is_probed_on_the_standard_field():
     assert llm_probes._effort_probe_body("bedrock", "high") == {"reasoning_effort": "high"}
+
+
+def test_an_application_profile_is_never_a_models_name():
+    """An account's own profile has a random id the chat API refuses; only AWS's own profiles name a model."""
+    application = {**_profile("abc123def456", "amazon.ergo"), "type": "APPLICATION"}
+    system = {**_profile("us.amazon.ergo", "amazon.ergo"), "type": "SYSTEM_DEFINED"}
+    names, _created = _bedrock_models([_model("amazon.ergo", modes=("INFERENCE_PROFILE",))], [application, system])
+    assert names == ["us.amazon.ergo"]
+    assert "type=SYSTEM_DEFINED" in _PROFILES and "typeEquals" not in _PROFILES
+
+
+@pytest.mark.asyncio
+async def test_a_list_whose_rows_lost_the_chat_field_keeps_the_stored_model_and_says_so(caplog):
+    session = _Session({
+        _MODELS: _Response(200, {"modelSummaries": [{"modelId": "amazon.ergo", "outputModalities": ["TEXT"],
+                                                     "modelLifecycle": {"status": "ACTIVE"}}]}),
+        _PROFILES: _Response(200, {"inferenceProfileSummaries": []}),
+    })
+    provider = OpenAICompatProvider(ProviderConfig(
+        kind="bedrock", model="us.amazon.ergo-1.0", base_url=AGENT_CHAT_BEDROCK_BASE_URL.format(region=_REGION),
+        api_key="test-secret", endpoint_id=_REGION))
+    assert await provider.list_models(session) == ["us.amazon.ergo-1.0"]
+    assert "none named the OpenAI chat API" in caplog.text

@@ -144,7 +144,7 @@ AGENT_CHAT_BEDROCK_CONTROL_URL = "https://bedrock.{region}.amazonaws.com"
 # The model list reads two control-plane collections: what each model supports, and the cross-Region
 # profiles that models without on-demand access are called through.
 AGENT_CHAT_BEDROCK_MODELS_PATH = "/foundation-models?byOutputModality=TEXT"
-AGENT_CHAT_BEDROCK_PROFILES_PATH = "/inference-profiles?maxResults=1000&typeEquals=SYSTEM_DEFINED"
+AGENT_CHAT_BEDROCK_PROFILES_PATH = "/inference-profiles?maxResults=1000&type=SYSTEM_DEFINED"
 AGENT_CHAT_FIREWORKS_BASE_URL = "https://api.fireworks.ai/inference/v1"
 AGENT_CHAT_MIMO_BASE_URL = "https://api.xiaomimimo.com/v1"
 AGENT_CHAT_TENCENT_SINGAPORE_BASE_URL = "https://tokenhub-intl.tencentcloudmaas.com/v1"

@@ -4996,6 +4996,21 @@ class TestCapabilityProbe:
         return caps, calls, prov, answered
 
     @pytest.mark.asyncio
+    async def test_a_control_call_that_gets_no_answer_is_asked_once_more(self, hass):
+        """A cold model can outlast one call's wait; the next call finds it loaded."""
+        silent = [None]
+
+        def answer(extra):
+            if not extra:
+                return silent.pop() if silent else 200
+            return 400
+        caps, calls, prov, answered = await self._probe(hass, "bedrock", answer)
+        assert answered is True and prov.sent[:2] == [{}, {}]
+        # A provider that never answers is asked twice, not again and again.
+        caps, calls, prov, answered = await self._probe(hass, "bedrock", lambda extra: None)
+        assert answered is False and calls == 2 and prov.sent == [{}, {}]
+
+    @pytest.mark.asyncio
     async def test_finds_the_levels_a_validated_field_accepts(self, hass):
         from custom_components.phoenix_mcp.provider_constants import AGENT_CHAT_PROBE_SENTINEL
         accepted = {"low", "high", "max"}

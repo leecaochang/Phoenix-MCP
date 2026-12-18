@@ -208,6 +208,9 @@ def _bedrock_models(models: Any, profiles: Any) -> tuple[list[str], dict[str, fl
     for row in profiles if isinstance(profiles, list) else []:
         if not isinstance(row, dict) or row.get("status") != "ACTIVE" or not isinstance(row.get("inferenceProfileId"), str):
             continue
+        if row.get("type", "SYSTEM_DEFINED") != "SYSTEM_DEFINED":
+            # An application profile is the account's own alias, which the chat API does not accept.
+            continue
         for member in row.get("models") or []:
             arn = member.get("modelArn") if isinstance(member, dict) else None
             if isinstance(arn, str) and "foundation-model/" in arn:
@@ -586,7 +589,12 @@ class OpenAICompatProvider:
                 token = following
         except (ClientError, asyncio.TimeoutError, ValueError):
             return self._model_fallback()
-        models, self.model_created = _bedrock_models(body.get("modelSummaries") if isinstance(body, dict) else None, profiles)
+        summaries = body.get("modelSummaries") if isinstance(body, dict) else None
+        models, self.model_created = _bedrock_models(summaries, profiles)
+        if not models and isinstance(summaries, list) and summaries:
+            # The chat filter reads two values AWS does not document; losing them empties the list.
+            _LOGGER.warning("Amazon Bedrock listed %d models but none named the OpenAI chat API; "
+                            "keeping the account's own model", len(summaries))
         return models or self._model_fallback()
 
     @property

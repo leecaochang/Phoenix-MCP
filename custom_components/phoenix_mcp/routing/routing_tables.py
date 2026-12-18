@@ -387,6 +387,8 @@ DECISION_FIXED_MODELS = MappingProxyType({
 DECISION_TIMEOUT_DEFAULT_MS = 5000
 DECISION_TIMEOUT_MIN_MS = 250
 DECISION_TIMEOUT_MAX_MS = 30000
+# A local server loads a model on its first request: a 9B to 27B model can take minutes from disk.
+DECISION_LOCAL_PROBE_TIMEOUT_MS = 180000
 DECISION_MAX_RESPONSE_BYTES = 65536
 # A model list grows with the vendor's catalog (OpenRouter's decision list neared 64 KiB at 58 rows),
 # so lists get their own bound rather than the one a decision answer needs.

@@ -187,7 +187,13 @@ async def async_probe_capabilities(
     provider = build_provider(cfg)
     caps: dict = {}
     calls = 1
-    if await provider.probe_option(session, {}) != 200:
+    status = await provider.probe_option(session, {})
+    if status is None:
+        # A cold model, or a cross-Region one, can take longer than one call's wait to answer first.
+        # Loading it is not refused, so the control is asked once more.
+        status = await provider.probe_option(session, {})
+        calls += 1
+    if status != 200:
         return caps, calls, False
 
     fragment = _effort_probe_body(cfg.kind, AGENT_CHAT_PROBE_SENTINEL)

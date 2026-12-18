@@ -943,9 +943,10 @@ class PhoenixAgentCliModelsView(PhoenixView):
             models = await provider.list_models(session)
             if isinstance(provider, DecisionProvider):
                 models = provider.selectable(models)
-        except DecisionError:
-            return _err("invalid_request", "Could not connect to the decision provider.", 400, rid,
-                        key="providerConnectionFailedNoDetail")
+        except DecisionError as error:
+            # The server may have answered and refused, or still be loading a model: say which.
+            reason = decision_error_reason(str(error))
+            return _err("invalid_request", str(reason), 400, rid, key=reason.key, params=reason.params or None)
         return _ok({"models": models}, request_id=rid)
 
 
@@ -1045,9 +1046,9 @@ class PhoenixAgentCliRefreshView(PhoenixView):
         try:
             models = await provider.list_models(session)
             capabilities = await provider.list_model_capabilities(session, models)
-        except DecisionError:
-            return _err("invalid_request", "Could not connect to the decision provider.", 400, rid,
-                        key="providerConnectionFailedNoDetail")
+        except DecisionError as error:
+            reason = decision_error_reason(str(error))
+            return _err("invalid_request", str(reason), 400, rid, key=reason.key, params=reason.params or None)
         checked_at = utcnow().isoformat()
         if not await store.set_capabilities(instance_id, capabilities, checked_at):
             return _err(

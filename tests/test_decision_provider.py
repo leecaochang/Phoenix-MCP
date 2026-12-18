@@ -411,7 +411,10 @@ async def test_offline_decision_catalog_is_a_handled_error_without_account_chang
         response = await getattr(view_class, method).__wrapped__(view, _Request(phoenix_mcp_rid='test'), account)
     assert response.status == 400
     body = json.loads(response.text)
-    assert body['message_key'].endswith('providerConnectionFailedNoDetail')
+    # The reason is named: a server still loading a model is not one Phoenix could not reach.
+    expected = {'unavailable': 'decisionProviderUnreachable', 'timeout': 'decisionProviderTimeout',
+                'authentication': 'providerKeyRejected'}[reason]
+    assert body['message_key'].endswith(expected)
     assert 'test-secret' not in response.text
     assert store.get(account) == before
 

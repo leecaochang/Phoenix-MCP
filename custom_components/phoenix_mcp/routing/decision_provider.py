@@ -38,7 +38,7 @@ from .routing_tables import (
     DECISION_CONTEXT_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_LOCAL_FOLLOWUP_FAMILIES,
     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_BATCH_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS,
     DECISION_FULL_MODELS, DECISION_FIRST_MESSAGE_MODELS, DECISION_MODEL_ADMISSION_ENDPOINTS,
-    DECISION_LOCAL_PROBE_CHOICES, DECISION_LOCAL_SHOW_MAX_BYTES, DECISION_LOCAL_SHOW_MAX_MODELS, DECISION_TIMEOUT_MAX_MS,
+    DECISION_LOCAL_PROBE_CHOICES, DECISION_LOCAL_PROBE_TIMEOUT_MS, DECISION_LOCAL_SHOW_MAX_BYTES, DECISION_LOCAL_SHOW_MAX_MODELS,
     DECISION_AZURE_API_PATH, DECISION_AZURE_BASE_URL, DECISION_AZURE_CONTEXT_REFUSALS, DECISION_AZURE_DEPLOYMENT,
     DECISION_AZURE_MODEL_PREFIX, DECISION_DECISIONS_PATH_KINDS, DECISION_KEYLESS_LIST_KINDS,
     DECISION_OPENROUTER_MODELS_PATH, DECISION_OPENROUTER_KEY_PATH, DECISION_NVIDIA_SYSTEMONE_ENDPOINT,
@@ -899,14 +899,14 @@ class DecisionProvider:
         """The most choices the configured model accepts in one question, by asking it.
 
         One question of the largest format Phoenix sends; a refusal is retried at the fallback
-        format. The answer's own content is not judged, only that a decision came back. Waits the
-        longest decision timeout, as the first request may load the model.
+        format. The answer's own content is not judged, only that a decision came back. Waits long
+        enough for a local server to load the model, as the first request may.
         """
         for size in (DECISION_LOCAL_PROBE_CHOICES, DECISION_MAX_TARGETS + 1):
             criteria: dict[str, str | None] = {f"c{index}": None for index in range(size - 1)}
             criteria["none"] = "None of the choices."
             try:
-                body = await self._request(session, "POST", self.protocol, DECISION_TIMEOUT_MAX_MS, {
+                body = await self._request(session, "POST", self.protocol, DECISION_LOCAL_PROBE_TIMEOUT_MS, {
                     "model": self.cfg.model, "state": {"check": "Phoenix capacity check."},
                     "questions": {"check": {"type": "choice", "instructions": "Select none.", "criteria": criteria}},
                 }, operation="probe", input_facts={"choice_count": size})
