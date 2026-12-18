@@ -1301,6 +1301,7 @@
       "providerFireworksInactive": "Fireworks によると、このアカウントは API 推論に対して有効になっていません。アカウントの状態を確認し、課金または無料トライアルのクレジットが有効になっていることを確認してください。",
       "providerQwenWrongEndpoint": "Qwen が HTTP 404 を返しました。Phoenix は OpenAI 互換の Chat Completions エンドポイントを使用します。Anthropic 互換の /apps/anthropic URL ではなく、その Base URL を入力してください。",
       "decisionProviderRateLimited": "判断プロバイダーがリクエストを制限しています。しばらくしてから再試行してください。",
+      "decisionProviderOutOfCredit": "判断プロバイダーのアカウントのクレジットが不足しているか、支出上限に達しています。",
       "decisionProviderTimeout": "判断プロバイダーが時間内に応答しませんでした。",
       "decisionProviderUnreachable": "判断プロバイダーに接続できなかったか、サーバーエラーが発生しました。後でもう一度お試しください。",
       "decisionProviderUnreadable": "判断プロバイダーが Phoenix で読み取れない応答を返しました。",

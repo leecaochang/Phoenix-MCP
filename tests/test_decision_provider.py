@@ -19,7 +19,7 @@ from custom_components.phoenix_mcp.const import DOMAIN
 from custom_components.phoenix_mcp.routing.routing_tables import DECISION_ACT_NOW_CHOICES, DECISION_ROUTE_CHOICES
 from custom_components.phoenix_mcp.data import PhoenixData
 from custom_components.phoenix_mcp.routing.decision_types import DecisionError
-from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider, parse_choice
+from custom_components.phoenix_mcp.routing.decision_provider import DecisionProvider, decision_error_reason, parse_choice
 from custom_components.phoenix_mcp.routing.decision_shadow import DecisionShadow, async_preview_decision
 
 
@@ -119,6 +119,25 @@ async def test_http_failures_never_follow_redirects_retry_or_echo_bodies(status,
         with pytest.raises(DecisionError,match='^'+reason+'$'):
             await DecisionProvider(cfg,'systemone').classify(session,'command',1000)
     assert count==1
+
+
+@pytest.mark.parametrize('status,body,reason', [
+    (402, '{"error":{"message":"Insufficient credits"}}', 'quota'),
+    (429, '{"error":{"message":"You have no credits remaining.","type":"insufficient_quota","code":"insufficient_quota"}}', 'quota'),
+    (429, '{"success":false,"errors":[{"code":3036,"message":"You have used up your daily free allocation"}]}', 'quota'),
+    (429, '{"error":{"code":429,"message":"Your prepayment credits are depleted.","status":"RESOURCE_EXHAUSTED"}}', 'quota'),
+    (429, '{"error":{"message":"Rate limit reached for requests","type":"requests","code":"rate_limit_exceeded"}}', 'rate_limited'),
+    (429, 'not json', 'rate_limited'),
+], ids=['402', 'openai_quota', 'cloudflare_daily', 'google_prepayment', 'plain_rate_limit', 'unreadable'])
+async def test_an_account_out_of_credit_is_named_not_called_a_rate_limit(status, body, reason, socket_enabled):
+    async def handler(request):
+        return web.Response(status=status, text=body)
+    app=web.Application(); app.router.add_post('/systemone',handler)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg=llm_accounts.ProviderConfig('typesafe','m',str(server.make_url('')).rstrip('/'))
+        with pytest.raises(DecisionError,match='^'+reason+'$'):
+            await DecisionProvider(cfg,'systemone').classify(session,'command',1000)
+    assert decision_error_reason('quota').key == 'decisionProviderOutOfCredit'
 
 
 @pytest.mark.parametrize('body,reason', [

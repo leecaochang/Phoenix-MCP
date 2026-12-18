@@ -16,7 +16,7 @@ from custom_components.phoenix_mcp.routing.decision_provider import (
 from custom_components.phoenix_mcp.routing.decision_batch import batch_execution_eligible
 from custom_components.phoenix_mcp.routing.decision_types import DecisionError
 from custom_components.phoenix_mcp.routing.routing_tables import (
-    DECISION_CLOUDFLARE_BASE_URL, DECISION_GEMINI_BASE_URL, DECISION_OPENCODE_BASE_URL,
+    DECISION_CLOUDFLARE_BASE_URL, DECISION_GEMINI_BASE_URL, DECISION_MAX_RESPONSE_BYTES, DECISION_OPENCODE_BASE_URL,
     DECISION_ROUTE_CHOICES, DECISION_SEQUENTIAL_EXECUTION_MODELS, DECISION_TYPESAFE_BASE_URL,
     DECISION_BATCH_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS,
     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_HOSTED_EXECUTION_MODELS,
@@ -786,6 +786,25 @@ async def test_openrouter_lists_decision_models_and_proves_the_key_at_its_key_en
     # OpenRouter names the dated model that answered.
     assert result["model"] == "liquid/d1.3-20261209"
     assert seen[-1]["path"] == "/api/v1/decisions" and seen[-1]["headers"]["Authorization"] == "Bearer or-k"
+
+
+async def test_a_model_list_larger_than_a_decision_answer_is_read(socket_enabled):
+    """OpenRouter's decision list outgrew the decision answer's bound; a list has its own, larger one."""
+    rows = [{"id": f"vendor/decision-model-{index}", "description": "x" * 1500} for index in range(80)]
+    rows.append({"id": "google/gemini-decision-2", "description": "Google's decision model."})
+    assert len(json.dumps({"data": rows})) > DECISION_MAX_RESPONSE_BYTES
+    app = web.Application()
+    app.router.add_get(*await _serve_models("/api/v1/models", {"data": rows}, []))
+    app.router.add_post("/api/v1/decisions", lambda _: web.Response(text="x" * (DECISION_MAX_RESPONSE_BYTES + 1)))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("openrouter_decision", "google/gemini-decision-2",
+                                          str(server.make_url("/api/v1")), "or-k")
+        provider = DecisionProvider(cfg, "systemone")
+        assert "google/gemini-decision-2" in await provider.list_models(session)
+        assert await provider.target_choice_limit(session, 1000) >= 2
+        # A decision answer keeps the smaller bound.
+        with pytest.raises(DecisionError, match="^response_too_large$"):
+            await provider.classify(session, "Turn on the lamp", 1000)
 
 
 async def test_an_openrouter_refusal_is_no_confident_answer(socket_enabled):

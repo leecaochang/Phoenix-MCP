@@ -410,6 +410,7 @@
       "providerFireworksInactive": "Fireworks ilmoittaa, että tämä tili ei ole aktiivinen API-päättelyä varten. Tarkista tilin tila ja varmista, että laskutus tai ilmaisen kokeilujakson saldo on aktivoitu.",
       "providerQwenWrongEndpoint": "Qwen palautti HTTP-tilakoodin 404. Phoenix käyttää OpenAI-yhteensopivaa Chat Completions -päätepistettä; anna sen perus-URL, ei Anthropic-yhteensopivaa URL-osoitetta /apps/anthropic.",
       "decisionProviderRateLimited": "Päätöstarjoaja rajoittaa pyyntöjä. Yritä myöhemmin uudelleen.",
+      "decisionProviderOutOfCredit": "Päätöstarjoajan tililtä on loppunut saldo tai sen kulutusraja on täynnä.",
       "decisionProviderTimeout": "Päätöstarjoaja ei vastannut ajoissa.",
       "decisionProviderUnreachable": "Päätöstarjoajaan ei saatu yhteyttä tai siinä tapahtui palvelinvirhe. Yritä myöhemmin uudelleen.",
       "decisionProviderUnreadable": "Päätöstarjoaja palautti vastauksen, jota Phoenix ei pystynyt lukemaan.",

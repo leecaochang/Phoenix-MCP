@@ -741,6 +741,25 @@ async def test_an_error_inside_the_delta_is_classified_like_a_top_level_one(erro
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize(("kind", "error", "expected"), [
+    # TokenHub's billing codes and daily token cap, in the delta and at the top level.
+    ("tencent", {"code": "403004", "message": "x"}, ("quota", False)),
+    ("tencent", {"code": 429004, "message": "x"}, ("plan_limit", False)),
+    ("zai", {"code": "1113", "message": "Insufficient balance or no resource package."}, ("quota", False)),
+    ("openrouter", {"code": 402, "message": "x", "metadata": {"error_type": "openrouter_credits"}}, ("quota", False)),
+    ("cloudflare", {"code": 5035, "message": "x"}, ("quota", False)),
+    # DashScope's insufficient_quota is a rate limit there, so it never reads as billing.
+    ("qwen", {"code": "insufficient_quota", "message": "x"}, ("provider_blocked", False)),
+    ("chatgpt", {"code": "insufficient_quota", "message": "x"}, ("quota", False)),
+])
+async def test_an_in_stream_error_is_classified_by_its_own_provider(kind, error, expected):
+    events = await _events(_provider(kind), _frame({"content": "hi", "error": error}))
+    assert _failure(events) == expected
+    events = await _events(_provider(kind), "data: " + json.dumps({"error": error}))
+    assert _failure(events) == expected
+
+
+@pytest.mark.asyncio
 async def test_repetition_truncation_counts_as_the_length_limit():
     events = await _events(_provider("mimo"), _frame({"content": "hello!!!"}, finish="repetition_truncation"))
     assert events[-1]["type"] == EV_DONE and events[-1]["stop_reason"] == "max_tokens"

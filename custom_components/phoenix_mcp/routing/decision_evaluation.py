@@ -59,6 +59,7 @@ _REFUSALS = {
     "budget_unavailable": "The decision request limit could not be read.",
     "provider_context_limit": "The evaluation is too large for the decision provider.",
     "http_error": "The decision provider refused the request.",
+    "quota": "The decision provider account is out of credit or has reached its spending limit.",
     "evaluation_too_large": "The evaluation is too large for the decision provider.",
     "evaluation_too_deep": "The evaluation is nested too deeply for the decision provider.",
     "evaluation_unsupported": "The evaluation holds a value the decision provider cannot read.",

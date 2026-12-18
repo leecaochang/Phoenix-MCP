@@ -1484,6 +1484,7 @@
       "providerFireworksInactive": "Fireworks zgłasza, że to konto nie jest aktywne dla wnioskowania przez API. Sprawdź stan konta i upewnij się, że rozliczenia lub kredyty bezpłatnego okresu próbnego są aktywne.",
       "providerQwenWrongEndpoint": "Qwen zwrócił kod HTTP 404. Phoenix używa punktu końcowego Chat Completions zgodnego z OpenAI; wpisz ten bazowy adres URL, a nie adres /apps/anthropic zgodny z Anthropic.",
       "decisionProviderRateLimited": "Dostawca decyzji ogranicza liczbę żądań. Spróbuj ponownie później.",
+      "decisionProviderOutOfCredit": "Konto dostawcy decyzji wyczerpało środki lub osiągnęło limit wydatków.",
       "decisionProviderTimeout": "Dostawca decyzji nie odpowiedział na czas.",
       "decisionProviderUnreachable": "Nie można połączyć się z dostawcą decyzji lub wystąpił u niego błąd serwera. Spróbuj ponownie później.",
       "decisionProviderUnreadable": "Dostawca decyzji zwrócił odpowiedź, której Phoenix nie mógł odczytać.",

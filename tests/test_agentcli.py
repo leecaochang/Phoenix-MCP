@@ -4909,6 +4909,16 @@ class TestDeclaredCapabilities:
         assert caps == {}
 
     @pytest.mark.asyncio
+    async def test_kimi_marks_its_announced_retirements_with_their_replacement(self, hass):
+        from unittest.mock import MagicMock
+        cfg = llm_accounts.ProviderConfig(kind="kimi", model="kimi-k2.7-code", base_url="https://k", api_key="k")
+        caps = await llm_provider_openai.OpenAICompatProvider(cfg).list_model_capabilities(
+            MagicMock(), ["kimi-k3", "kimi-k3.1-pro"])
+        # Kept after the listing drops the ids, so a stored one still moves to its replacement.
+        assert caps["kimi-k2.7-code"] == {"deprecated": True, "replacement": "kimi-k3.1-pro"}
+        assert caps["kimi-k2.6"]["replacement"] == "kimi-k3.1-pro" and "kimi-k3.1-pro" not in caps
+
+    @pytest.mark.asyncio
     async def test_claude_declares_nothing(self, hass):
         from unittest.mock import MagicMock
         cfg = llm_accounts.ProviderConfig(kind="claude", model="claude-opus-4-8",
@@ -5552,6 +5562,18 @@ async def test_claude_mid_stream_errors_are_classified_by_type(error_type, code,
     body = _sse(f'data: {{"type":"error","error":{{"type":"{error_type}","message":"x"}}}}')
     events = await _collect(provider.stream_turn(_FakeSession(_FakeResp(200, body)), system_prompt="s", messages=[], tools=[], options={}))
     assert (events[-1]["code"], events[-1]["retryable"]) == (code, retryable)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error_code", ["enforced_spend_limit_reached", "contract_spend_limit_reached"])
+async def test_claude_mid_stream_spend_cap_is_out_of_credit_not_a_rate_limit(error_code):
+    # Anthropic names the cause in details.error_code; the type alone says rate limit.
+    provider = ClaudeProvider(ProviderConfig("claude", "m", "http://h", "k"))
+    body = _sse('data: ' + json.dumps({"type": "error", "error": {
+        "type": "rate_limit_error", "message": "You have reached your API usage limits.",
+        "details": {"error_code": error_code}}}))
+    events = await _collect(provider.stream_turn(_FakeSession(_FakeResp(200, body)), system_prompt="s", messages=[], tools=[], options={}))
+    assert (events[-1]["code"], events[-1]["retryable"]) == ("quota", False)
 
 
 @pytest.mark.parametrize("code", ["server_shutting_down", "service_overloaded", "backend_unavailable"])
@@ -7182,6 +7204,9 @@ async def test_responses_replay_uses_the_corrected_arguments_of_an_unparseable_c
                                               "error": {"code": "insufficient_quota", "message": "x"}}},
      "quota", False, None),
     ({"type": "error", "code": "credit_balance_exhausted", "message": "Credit balance exhausted"}, "quota", False, None),
+    # OpenAI's documented in-stream form: a rate-limit code whose type names the empty balance.
+    ({"type": "response.failed", "response": {"status": "failed", "error": {
+        "code": "rate_limit_exceeded", "type": "insufficient_quota", "message": "x"}}}, "quota", False, None),
 ])
 async def test_responses_terminal_events(event, code, retryable, stop):
     stream = _responses_sse({"type": "response.output_text.delta", "output_index": 0, "delta": "part"}, event)

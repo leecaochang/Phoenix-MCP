@@ -176,3 +176,26 @@ def test_automatic_mode_avoids_previews_speed_tiers_and_domain_models_where_ids_
         "muse-spark-1.3", "muse-ember-1.0", "muse-wonder-1.0"]
     # Large 4 is what Mistral names to replace Medium.
     assert best_model("mistral", ["mistral-medium-latest", "mistral-large-latest", "mistral-small-latest"]) == "mistral-large-latest"
+
+
+def test_openai_automatic_mode_takes_sol_not_the_newest_flagship():
+    """Astra costs four times Sol; a specialized configuration never becomes the automatic model."""
+    models = ["gpt-6.3-astra", "gpt-6.3-astra-healthcare", "gpt-6.2-sol-healthcare", "gpt-6.2-astra-law",
+              "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna", "gpt-5.4"]
+    created = {model: float(index) for index, model in enumerate(reversed(models))}
+    assert best_model("chatgpt", models, created) == "gpt-6.2-sol"
+    without_sol = [m for m in models if "sol" not in m]
+    assert best_model("chatgpt", without_sol, created) == "gpt-6.1-terra"
+    ranked = rank_models("chatgpt", models, created)
+    assert ranked.index("gpt-6.3-astra") < ranked.index("gpt-6.3-astra-healthcare")
+
+
+def test_minimax_keeps_its_own_model_before_one_it_resells():
+    models = ["DeepSeek-Flash", "MiniMax-M4", "MiniMax-M4-Highspeed", "MiniMax-M3"]
+    assert best_model("minimax", models, {"DeepSeek-Flash": 9.0, "MiniMax-M4": 5.0}) == "MiniMax-M4"
+
+
+def test_a_retiring_kimi_model_moves_to_its_named_replacement():
+    assert effective_model("kimi", "kimi-k2.7-code", ["kimi-k3", "kimi-k3.1-pro"],
+                           ["kimi-k2.7-code", "kimi-k3", "kimi-k3.1-pro"], None, None,
+                           {"kimi-k2.7-code": "kimi-k3.1-pro"}) == ("kimi-k3.1-pro", "kimi-k2.7-code")

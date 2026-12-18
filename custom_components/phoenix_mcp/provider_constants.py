@@ -296,6 +296,14 @@ GEMINI_ROUTED_MODELS: Mapping[str, tuple[str, str | None]] = MappingProxyType({
     "gemini-2.5-pro": ("gemini-3.8-flash", "2026-12-01"),
     "gemini-4-argon": ("gemini-4-carbon", "2026-12-15"),
 })
+# Kimi ids Moonshot has closed to new accounts and announced for retirement, each with the model that
+# replaces it. The catalogue marks them deprecated, so automatic mode leaves them, and a stored id moves
+# to its replacement once Moonshot stops listing it. Remove an entry once no listing carries the id.
+KIMI_RETIRING_MODELS: Mapping[str, str] = MappingProxyType({
+    "kimi-k2.6": "kimi-k3.1-pro",
+    "kimi-k2.7-code": "kimi-k3.1-pro",
+    "kimi-k2.7-code-highspeed": "kimi-k3.1-pro",
+})
 # Phoenix's own client-local function that declares deferred tools; never an MCP tool.
 AGENT_CHAT_LOAD_TOOLS_NAME = "load_tools"
 # Tool-level loading: Phoenix's own loops declare a small core plus load_tools and list the

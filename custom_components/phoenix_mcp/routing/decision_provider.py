@@ -17,7 +17,8 @@ from .decision_budget import DecisionBudgetError
 from .decision_targets import catalog_state, factor_summary_choices, resolve_summary_choices
 from .routing_statistics import begin_decision, end_decision
 from .routing_tables import (
-    DECISION_MAX_RESPONSE_BYTES, DECISION_MAX_ERROR_BYTES, DECISION_TYPESAFE_HTTP_ERRORS,
+    DECISION_BILLING_CODES, DECISION_BILLING_PHRASES, DECISION_MAX_LIST_RESPONSE_BYTES, DECISION_MAX_RESPONSE_BYTES,
+    DECISION_MAX_ERROR_BYTES, DECISION_TYPESAFE_HTTP_ERRORS,
     DECISION_MAX_TARGETS, DECISION_SEQUENTIAL_CHOICE_GROUPS, DECISION_ROUTE_CHOICES,
     DECISION_ENTITY_CHOICES, DECISION_TIMEOUT_DEFAULT_MS, DECISION_BRIGHTNESS_CHOICES,
     DECISION_CONTEXT_CHECKS, DECISION_EXECUTION_CATEGORIES, DECISION_EXACT_PERCENTAGE_ENDPOINTS,
@@ -65,6 +66,33 @@ _REFUSAL_WARNING_SECONDS = 900.0
 _refusal_warned: dict[tuple[str, int, str], float] = {}
 
 
+def _billing_refusal(status: int, text: str) -> bool:
+    """Whether a refusal says the account is out of credit or past its spending cap.
+
+    Reads the code, type and sentence of OpenAI-style, Cloudflare-style and TypeSafe-style error bodies.
+    """
+    if status == 402:
+        return True
+    if status not in (400, 403, 429):
+        return False
+    try:
+        body = json.loads(text, object_pairs_hook=_object)
+    except (ValueError, RecursionError, DecisionError):
+        return False
+    if not isinstance(body, dict):
+        return False
+    error = body.get("error")
+    errors = body.get("errors")
+    detail = body.get("detail")
+    parts = [error if isinstance(error, dict) else {"message": error},
+             errors[0] if isinstance(errors, list) and errors and isinstance(errors[0], dict) else {},
+             detail if isinstance(detail, dict) else {"message": detail}, body]
+    codes = {str(part.get(field)).strip().lower() for part in parts for field in ("code", "type", "error_type")
+             if isinstance(part.get(field), (str, int)) and not isinstance(part.get(field), bool)}
+    message = " ".join(str(part.get("message")) for part in parts if isinstance(part.get("message"), str)).lower()
+    return bool(codes & DECISION_BILLING_CODES) or any(phrase in message for phrase in DECISION_BILLING_PHRASES)
+
+
 def _log_refusal(kind: str, status: int, reason: str, detail: str) -> None:
     """Log a provider's refusal at WARNING once per window for its kind, status and reason."""
     now = monotonic()
@@ -104,6 +132,8 @@ async def _evaluate_guarded(
 _DECISION_ERROR_REASONS = {
     "authentication": ("API key rejected.", "providerKeyRejected"),
     "rate_limited": ("The decision provider is limiting requests. Try again later.", "decisionProviderRateLimited"),
+    "quota": ("The decision provider account is out of credit or has reached its spending limit.",
+              "decisionProviderOutOfCredit"),
     "timeout": ("The decision provider did not answer in time.", "decisionProviderTimeout"),
     "unavailable": ("The decision provider could not be reached or had a server error. Try again later.", "decisionProviderUnreachable"),
     "malformed": ("The decision provider returned a response Phoenix could not read.", "decisionProviderUnreadable"),
@@ -620,6 +650,8 @@ class DecisionProvider:
 
     def _http_error_class(self, status: int, text: str) -> str:
         """Recognize bounded error codes in a refusal's status and body."""
+        if _billing_refusal(status, text):
+            return "quota"
         if status in (401, 403):
             return "authentication"
         if status == 429:
@@ -750,9 +782,10 @@ class DecisionProvider:
                     if response.status != 200:
                         raise DecisionError(await self._http_error_reason(response, receipt))
                     raw = bytearray()
+                    bound = DECISION_MAX_LIST_RESPONSE_BYTES if method == "GET" else DECISION_MAX_RESPONSE_BYTES
                     async for chunk in response.content.iter_chunked(8192):
                         raw.extend(chunk)
-                        if len(raw) > DECISION_MAX_RESPONSE_BYTES:
+                        if len(raw) > bound:
                             raise DecisionError("response_too_large")
                     parsed = normalized_response(
                         self.cfg.kind, self.cfg.model, json.loads(raw, object_pairs_hook=_object),

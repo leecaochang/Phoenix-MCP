@@ -206,6 +206,7 @@
       "providerFireworksInactive": "Fireworks 回報此帳戶未啟用 API 推論。請檢查帳戶狀態，並確認已啟用計費或免費試用額度。",
       "providerQwenWrongEndpoint": "Qwen 傳回了 HTTP 404。Phoenix 使用相容 OpenAI 的 Chat Completions 端點；請輸入該 Base URL，而不是相容 Anthropic 的 /apps/anthropic URL。",
       "decisionProviderRateLimited": "決策提供者正在限制請求。請稍後再試。",
+      "decisionProviderOutOfCredit": "決策提供者帳戶餘額不足或已達到支出上限。",
       "decisionProviderTimeout": "決策提供者未及時回應。",
       "decisionProviderUnreachable": "無法連線到決策提供者，或其伺服器發生錯誤。請稍後重試。",
       "decisionProviderUnreadable": "決策提供者傳回了 Phoenix 無法讀取的回應。",

@@ -15,7 +15,7 @@ from .base import (
     _CHAT_TIMEOUT, _IMAGE_PROBE_TIMEOUT, _PROBE_TIMEOUT, _read_json, _error_body, _http_failure, _http_failure_code, _norm, _parse_provider_error,
     _provider_object, _ProviderResponseError, _rate_limit_headers, _refused_option, _REFUSAL_STATUSES,
     _RETRY_AFTER_HEADER_FIELDS, _RETRYABLE_STATUSES, _silent_stream_error, _sse_lines,
-    _raise_stream_error, _transient_stream_error, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
+    _raise_account_stream_error, _raise_stream_error, _transient_stream_error, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
 )
 from .provider_openai import OpenAICompatProvider
 
@@ -247,7 +247,7 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
         async for line in _sse_lines(resp):
             if not line.startswith("data:"):
                 if line.lstrip().startswith(("{", "[")):
-                    _provider_object(line)
+                    _provider_object(line, self.kind)
                     raise _ProviderResponseError()
                 continue
             payload = line[5:].strip()
@@ -255,7 +255,7 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
                 continue
             if payload == "[DONE]":
                 return
-            event = _provider_object(payload)
+            event = _provider_object(payload, self.kind)
             etype = event.get("type")
             if etype == "response.output_text.delta":
                 if not isinstance(event.get("delta"), str):
@@ -308,7 +308,10 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
                 given = event.get("response")
                 failed: dict = given if isinstance(given, dict) else {}
                 error = failed.get("error") if etype == "response.failed" else event
+                # Out of credit arrives as rate_limit_exceeded with insufficient_quota as its type, so the
+                # account check runs before the transient one.
+                _raise_account_stream_error(error, self.kind)
                 if isinstance(error, dict) and _transient_stream_error(error):
                     raise _ProviderResponseError("provider_transient")
                 # A residency mismatch or a bad image is not a content block; read it as the request's fault.
-                _raise_stream_error(error)
+                _raise_stream_error(error, self.kind)

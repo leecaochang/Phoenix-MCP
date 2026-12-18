@@ -410,6 +410,7 @@
       "providerFireworksInactive": "Fireworks rapporterer, at denne konto ikke er aktiv til API-inferens. Kontrollér kontostatussen, og bekræft, at fakturering eller kreditter fra den gratis prøveperiode er aktiveret.",
       "providerQwenWrongEndpoint": "Qwen returnerede HTTP 404. Phoenix bruger det OpenAI-kompatible Chat Completions-slutpunkt; angiv dets basiswebadresse, ikke den Anthropic-kompatible webadresse /apps/anthropic.",
       "decisionProviderRateLimited": "Beslutningsudbyderen begrænser anmodninger. Prøv igen senere.",
+      "decisionProviderOutOfCredit": "Beslutningsudbyderens konto er løbet tør for kredit eller har nået sin forbrugsgrænse.",
       "decisionProviderTimeout": "Beslutningsudbyderen svarede ikke i tide.",
       "decisionProviderUnreachable": "Beslutningsudbyderen kunne ikke nås eller havde en serverfejl. Prøv igen senere.",
       "decisionProviderUnreadable": "Beslutningsudbyderen returnerede et svar, som Phoenix ikke kunne læse.",

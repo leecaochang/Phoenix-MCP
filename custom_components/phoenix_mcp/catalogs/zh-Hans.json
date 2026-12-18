@@ -516,6 +516,7 @@
       "providerFireworksInactive": "Fireworks 报告此账户未启用 API 推理。请检查账户状态，并确认已激活计费或免费试用额度。",
       "providerQwenWrongEndpoint": "Qwen 返回了 HTTP 404。Phoenix 使用兼容 OpenAI 的 Chat Completions 端点；请输入该 Base URL，而不是兼容 Anthropic 的 /apps/anthropic URL。",
       "decisionProviderRateLimited": "决策提供商正在限制请求。请稍后重试。",
+      "decisionProviderOutOfCredit": "决策提供商账户余额不足或已达到支出上限。",
       "decisionProviderTimeout": "决策提供商未及时响应。",
       "decisionProviderUnreachable": "无法连接到决策提供商，或其服务器出错。请稍后重试。",
       "decisionProviderUnreadable": "决策提供商返回了 Phoenix 无法读取的响应。",

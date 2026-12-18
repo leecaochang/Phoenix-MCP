@@ -287,6 +287,7 @@
       "providerFireworksInactive": "Fireworks сообщает, что эта учётная запись не активна для инференса через API. Проверьте состояние учётной записи и убедитесь, что оплата или кредиты бесплатного пробного периода активированы.",
       "providerQwenWrongEndpoint": "Qwen вернул код HTTP 404. Phoenix использует OpenAI-совместимую конечную точку Chat Completions; введите этот базовый URL, а не Anthropic-совместимый URL /apps/anthropic.",
       "decisionProviderRateLimited": "Провайдер решений ограничивает запросы. Повторите попытку позже.",
+      "decisionProviderOutOfCredit": "На учётной записи провайдера решений закончились средства или достигнут лимит расходов.",
       "decisionProviderTimeout": "Провайдер решений не ответил вовремя.",
       "decisionProviderUnreachable": "Не удалось связаться с провайдером решений, или на его сервере произошла ошибка. Повторите попытку позже.",
       "decisionProviderUnreadable": "Провайдер решений вернул ответ, который Phoenix не смог прочитать.",

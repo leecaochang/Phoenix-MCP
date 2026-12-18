@@ -388,8 +388,22 @@ DECISION_TIMEOUT_DEFAULT_MS = 5000
 DECISION_TIMEOUT_MIN_MS = 250
 DECISION_TIMEOUT_MAX_MS = 30000
 DECISION_MAX_RESPONSE_BYTES = 65536
+# A model list grows with the vendor's catalog (OpenRouter's decision list neared 64 KiB at 58 rows),
+# so lists get their own bound rather than the one a decision answer needs.
+DECISION_MAX_LIST_RESPONSE_BYTES = 1048576
 DECISION_MAX_ERROR_BYTES = 4096
 DECISION_TYPESAFE_HTTP_ERRORS = MappingProxyType({"max_tokens_exceeded": "provider_context_limit"})
+# An account out of credit or past its spending cap, which no retry clears. A 402 always is; these
+# codes and sentences say so on another status: OpenAI's and Liquid's insufficient_quota (429),
+# Cloudflare's free daily allocation (3036, 4006) and Google's depleted prepayment or spending cap.
+DECISION_BILLING_CODES = frozenset({
+    "insufficient_quota", "billing_hard_limit_reached", "billing_not_active", "credit_balance_exhausted",
+    "payment_required", "3036", "4006",
+})
+DECISION_BILLING_PHRASES = (
+    "prepayment credits are depleted", "exceeded its monthly spending cap", "daily free allocation",
+    "no credits remaining", "insufficient credits",
+)
 # TypeSafe moves this alias to each new JEV revision. An account configured with
 # it accepts whichever revision answers, by operator decision, wherever the
 # registries below admit the alias; a pinned revision must answer as itself.
@@ -793,7 +807,7 @@ DECISION_HYBRID_REASONS = frozenset({
     "target_declined", "target_unverified", "ambiguous_target", "brightness_declined", "no_target", "targets_changed",
     "unsupported_category", "too_many_targets", "target_metadata_too_large", "unsupported_language",
     "invalid_input", "authority_changed", "not_enabled", "not_configured", "local_match", "numeric_unverified",
-    "local_unavailable", "busy", "cancelled", "authentication", "rate_limited", "http_error",
+    "local_unavailable", "busy", "cancelled", "authentication", "rate_limited", "quota", "http_error",
     "response_too_large", "provider_context_limit", "malformed", "timeout", "unavailable",
     "request_budget_exhausted", "budget_unavailable",
     "context_unverified", "context_unavailable", "context_changed", "low_probability", "invalid_context",
@@ -851,7 +865,7 @@ TOOL_ROUTING_REASONS = frozenset({
     "off", "limit", "last_round", "no_account", "unsupported_language", "context_unavailable",
     "catalog_unavailable", "catalog_changed", "context_changed", "authority_changed", "cancelled",
     "busy", "timeout", "unavailable", "malformed", "request_budget_exhausted", "budget_unavailable",
-    "provider_context_limit", "authentication", "rate_limited", "http_error", "response_too_large",
+    "provider_context_limit", "authentication", "rate_limited", "quota", "http_error", "response_too_large",
     "model_unverified", "too_many_targets", "category_mismatch",
 })
 

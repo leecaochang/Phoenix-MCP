@@ -290,7 +290,8 @@ _DEFAULT_BILLING_CODES = frozenset({
     "credit_limit", "exceeded_current_quota_error",
 })
 _PROVIDER_BILLING: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
-    "claude": (frozenset({"enforced_spend_limit_reached"}),
+    # The usage tier's monthly cap and an invoiced organization's contract cap, both sent as 429.
+    "claude": (frozenset({"enforced_spend_limit_reached", "contract_spend_limit_reached"}),
                ("credit balance is too low", "reached your specified api usage limits")),
     "minimax": (frozenset(), ("(1008)",)),
     "gemini": (frozenset(), ("prepayment credits are depleted", "exceeded its monthly spending cap")),
@@ -846,25 +847,45 @@ def _provider_object(payload: str, kind: str = "") -> dict:
 
 
 def _stream_error_codes(error: dict) -> set[str]:
-    """The code, type and OpenRouter error_type of an in-stream error object, lowercased."""
+    """The code, type, Anthropic's details.error_code and OpenRouter's error_type of an in-stream error, lowercased."""
     given = error.get("metadata")
     metadata: dict = given if isinstance(given, dict) else {}
-    return {str(value).strip().lower() for value in (error.get("code"), error.get("type"), metadata.get("error_type"))
+    given = error.get("details")
+    details: dict = given if isinstance(given, dict) else {}
+    return {str(value).strip().lower()
+            for value in (error.get("code"), error.get("type"), details.get("error_code"), metadata.get("error_type"))
             if isinstance(value, (str, int)) and not isinstance(value, bool)}
 
 
-def _raise_stream_error(error: Any, kind: str = "") -> NoReturn:
-    """Raise the failure an error object inside a 200 stream names; never returns."""
-    codes = _stream_error_codes(error) if isinstance(error, dict) else set()
-    named = _minimax_class(str(error.get("message") or "")) if kind == "minimax" and isinstance(error, dict) else None
+def _raise_account_stream_error(error: Any, kind: str) -> None:
+    """Raise when an in-stream error names the account's credit or plan window, as the HTTP refusal would.
+
+    ``kind`` selects the provider's own billing and plan codes. Returns when the error names neither.
+    """
+    if not isinstance(error, dict):
+        return
+    codes = _stream_error_codes(error)
+    message = str(error.get("message") or "")
+    named = _minimax_class(message) if kind == "minimax" else None
     if named:
         raise _ProviderResponseError(named, retryable=False)
-    if codes & _PAYMENT_CODES:
+    if codes & _PAYMENT_CODES or _billing_refusal(kind, 0, sorted(codes), message):
         raise _ProviderResponseError("quota", retryable=False)
+    # A daily or plan window no short retry clears (TokenHub's 429004, Z.ai's windows).
+    if _PROVIDER_NON_RETRYABLE.get(kind, frozenset()) & codes or any(
+            phrase in message.lower() for phrase in _PROVIDER_NON_RETRYABLE_PHRASES.get(kind, ())):
+        raise _ProviderResponseError("plan_limit", retryable=False)
+
+
+def _raise_stream_error(error: Any, kind: str = "") -> NoReturn:
+    """Raise the failure an error object inside a 200 stream names; never returns.
+
+    ``kind`` is the account's provider kind; without it only the codes every provider shares apply.
+    """
+    codes = _stream_error_codes(error) if isinstance(error, dict) else set()
     # An account out of credit can answer inside a started stream too (OpenAI's response.failed):
     # it reads as the HTTP refusal does, not as a content block.
-    if isinstance(error, dict) and _billing_refusal(kind, 0, sorted(codes), str(error.get("message") or "")):
-        raise _ProviderResponseError("quota", retryable=False)
+    _raise_account_stream_error(error, kind)
     if codes & _CONTEXT_LIMIT_CODES:
         raise _ProviderResponseError("provider_context_limit", retryable=False)
     if codes & _REQUEST_REJECTED_CODES:

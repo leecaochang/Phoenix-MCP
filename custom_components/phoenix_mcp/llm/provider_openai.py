@@ -37,7 +37,7 @@ from ..provider_constants import (
     AGENT_CHAT_LOCAL_NATIVE_SERVER, AGENT_CHAT_LOCAL_REASONING_WIRE, AGENT_CHAT_LOCAL_SERVER_OWNERS,
     AGENT_CHAT_LOCAL_PROPS_PATH, AGENT_CHAT_LOCAL_THINKING_OFF_METHODS,
     AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_BEDROCK_PROFILES_PATH, AGENT_CHAT_AZURE_API_PATH, AGENT_CHAT_AZURE_DEPLOYMENTS_PATH,
-    AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS, AGENT_CHAT_LOCAL_SERVER_KINDS, GEMINI_ROUTED_MODELS,
+    AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS, AGENT_CHAT_LOCAL_SERVER_KINDS, GEMINI_ROUTED_MODELS, KIMI_RETIRING_MODELS,
 )
 
 
@@ -997,6 +997,10 @@ class OpenAICompatProvider:
                 return {model: {"thinking": True} for model in models}
             if self.definition.model_filter == "gemini":
                 return _gemini_routed_capabilities(models, time.strftime("%Y-%m-%d", time.gmtime()))
+            if self.kind == "kimi":
+                # Kept after the listing drops an id, so a stored one still finds its replacement.
+                return {model: {"deprecated": True, "replacement": replacement}
+                        for model, replacement in KIMI_RETIRING_MODELS.items()}
             if self.kind == "chatgpt":
                 async with session.get(
                     f"{self.cfg.base_url}/models", headers=self._headers(),
@@ -1275,12 +1279,12 @@ class OpenAICompatProvider:
     async def _parse(self, resp: Any, show_thinking: bool) -> AsyncIterator[dict]:
         stream = _ChatStream(self.definition.tool_stream == "gemini", self.kind)
         async for line in _sse_lines(resp, AGENT_CHAT_LOCAL_FIRST_DATA_SECONDS if self._local else None):
-            payload = _sse_payload(line)
+            payload = _sse_payload(line, self.kind)
             if not payload:
                 continue
             if payload == "[DONE]":
                 break
-            for event in self._chunk_events(_provider_object(payload), stream, show_thinking):
+            for event in self._chunk_events(_provider_object(payload, self.kind), stream, show_thinking):
                 yield event
         _settle_finish(stream)
         # Flush any held-back tail from the think splitter.
@@ -1304,7 +1308,7 @@ class OpenAICompatProvider:
             usage = _raised_usage(usage, stream)
         if usage is not None:
             yield usage
-        picked = _chunk_choice(chunk)
+        picked = _chunk_choice(chunk, self.kind)
         if picked is None:
             return
         choice, delta = picked
@@ -1431,11 +1435,11 @@ class _ChatStream:
         self.think = _ThinkSplitter()
 
 
-def _sse_payload(line: str) -> str:
+def _sse_payload(line: str, kind: str = "") -> str:
     """The payload of one SSE line, empty when it has none; bare JSON outside the framing is refused."""
     if not line.startswith("data:"):
         if line.lstrip().startswith(("{", "[")):
-            _provider_object(line)
+            _provider_object(line, kind)
             raise _ProviderResponseError()
         return ""
     return line[5:].strip()
@@ -1482,12 +1486,12 @@ def _raised_usage(usage: dict, stream: _ChatStream) -> dict | None:
     return {**usage, "input_tokens": high[0], "output_tokens": high[1]}
 
 
-def _chunk_choice(chunk: dict) -> tuple[dict, dict] | None:
+def _chunk_choice(chunk: dict, kind: str = "") -> tuple[dict, dict] | None:
     """The first choice of a chunk and its delta, None when it has no choices; refuses a bad shape or a block."""
     choices = chunk.get("choices")
     if choices is None and chunk.get("type") == "error":
         # A terminal error frame in the Responses shape, which Meta can send in a Chat Completions stream.
-        _raise_stream_error(chunk)
+        _raise_stream_error(chunk, kind)
     if not isinstance(choices, list):
         raise _ProviderResponseError()
     if not choices:
@@ -1502,7 +1506,7 @@ def _chunk_choice(chunk: dict) -> tuple[dict, dict] | None:
         raise _ProviderResponseError("provider_blocked", retryable=False)
     if delta.get("error"):
         # TokenHub documents its in-stream error inside the delta as well as at the top level.
-        _raise_stream_error(delta["error"])
+        _raise_stream_error(delta["error"], kind)
     return choice, delta
 
 

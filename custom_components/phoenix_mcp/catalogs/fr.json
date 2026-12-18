@@ -2142,6 +2142,7 @@
       "providerFireworksInactive": "Fireworks indique que ce compte n'est pas actif pour l'inférence via l'API. Vérifiez l'état du compte et confirmez que la facturation ou les crédits d'essai gratuit sont activés.",
       "providerQwenWrongEndpoint": "Qwen a renvoyé le code HTTP 404. Phoenix utilise le point de terminaison Chat Completions compatible OpenAI ; saisissez cette URL de base, et non l'URL /apps/anthropic compatible Anthropic.",
       "decisionProviderRateLimited": "Le fournisseur de décisions limite les requêtes. Réessayez plus tard.",
+      "decisionProviderOutOfCredit": "Le compte du fournisseur de décisions n'a plus de crédit ou a atteint sa limite de dépenses.",
       "decisionProviderTimeout": "Le fournisseur de décisions n'a pas répondu à temps.",
       "decisionProviderUnreachable": "Le fournisseur de décisions est injoignable ou a rencontré une erreur de serveur. Réessayez plus tard.",
       "decisionProviderUnreadable": "Le fournisseur de décisions a renvoyé une réponse que Phoenix n'a pas pu lire.",

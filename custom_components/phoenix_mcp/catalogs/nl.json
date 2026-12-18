@@ -1458,6 +1458,7 @@
       "providerFireworksInactive": "Fireworks meldt dat dit account niet actief is voor API-inferentie. Controleer de accountstatus en bevestig dat facturering of tegoed van de gratis proefperiode is geactiveerd.",
       "providerQwenWrongEndpoint": "Qwen gaf HTTP 404 terug. Phoenix gebruikt het OpenAI-compatibele Chat Completions-eindpunt; voer die basis-URL in, niet de Anthropic-compatibele URL /apps/anthropic.",
       "decisionProviderRateLimited": "De beslissingsprovider beperkt verzoeken. Probeer het later opnieuw.",
+      "decisionProviderOutOfCredit": "Het account van de beslissingsprovider heeft geen tegoed meer of heeft de bestedingslimiet bereikt.",
       "decisionProviderTimeout": "De beslissingsprovider antwoordde niet op tijd.",
       "decisionProviderUnreachable": "De beslissingsprovider was niet bereikbaar of had een serverfout. Probeer het later opnieuw.",
       "decisionProviderUnreadable": "De beslissingsprovider gaf een antwoord terug dat Phoenix niet kon lezen.",

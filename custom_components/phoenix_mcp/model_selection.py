@@ -24,6 +24,10 @@ from .provider_constants import AGENT_CHAT_LOCAL_SERVER_KINDS
 # still ranks correctly without a Phoenix update.
 TIER_PREFERENCES: dict[str, tuple[str, ...]] = {
     "claude": ("opus", "sonnet", "fable", "haiku"),
+    # Sol is what OpenAI names its everyday model for agents, at a quarter of Astra's price; Terra and
+    # Luna cost less again. A specialized configuration (-healthcare, -law) matches no tier.
+    "chatgpt": (r"-sol(?:-\d{4}-\d{2}-\d{2})?$", r"-terra(?:-\d{4}-\d{2}-\d{2})?$",
+                r"-luna(?:-\d{4}-\d{2}-\d{2})?$", r"-astra(?:-\d{4}-\d{2}-\d{2})?$"),
     "deepseek": (r"flash", r"pro"),
     # Google names Gemini 4 Hydrogen its default model and the upgrade from Flash.
     "gemini": (r"hydrogen", r"flash(?![-_]?lite)", r"pro", r"lite"),
@@ -40,6 +44,8 @@ TIER_PREFERENCES: dict[str, tuple[str, ...]] = {
     "zai": (r"^glm-[\d.]+$", r"-air(?:$|-)", r"-flash$", r"-flashx"),
     # Wonder is a preview at the highest price; Ember is Spark's lower-priced sibling.
     "meta": ("spark", "ember", "wonder"),
+    # MiniMax's own models before the other vendors' models it also serves.
+    "minimax": (r"^minimax-m",),
     # Groq's production line; everything else it lists is preview or enterprise-priced.
     "groq": (r"gpt-oss-120b", r"gpt-oss-20b"),
     # NVIDIA gives every row one creation time, so families with NIM tool calling lead.
