@@ -902,14 +902,25 @@ def test_routes_the_corpus_did_not_qualify_only_observe(kind, base_url, model):
     ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, True),
     ("liquid_decision", DECISION_LIQUID_BASE_URL, True),
     ("nvidia_decision", DECISION_NVIDIA_BASE_URL, True),
-    # Its upstream models document different limits, so the fallback format applies.
-    ("openrouter_decision", DECISION_OPENROUTER_BASE_URL, False),
+    # Every model it serves that may act documents 255, and joint requests already send that many.
+    ("openrouter_decision", DECISION_OPENROUTER_BASE_URL, True),
 ])
 def test_the_255_choice_format_holds_only_where_the_vendor_documents_it(kind, base_url, exact):
     cfg = llm_accounts.ProviderConfig(kind, "m", base_url, "k")
     assert DecisionProvider(cfg, "systemone").supports_exact_percentages() is exact
     assert not DecisionProvider(llm_accounts.ProviderConfig(kind, "m", "https://elsewhere.test/v1", "k"),
                                 "systemone").supports_exact_percentages()
+
+
+@pytest.mark.asyncio
+async def test_an_openrouter_target_step_reads_no_model_list():
+    """The choice limit is the documented 255, so no device step downloads the whole catalog first."""
+    class _NoRequests:
+        def request(self, *args, **kwargs):
+            raise AssertionError("no request may be sent")
+        get = post = request
+    cfg = llm_accounts.ProviderConfig("openrouter_decision", "google/gemini-decision-2", DECISION_OPENROUTER_BASE_URL, "or-k")
+    assert await DecisionProvider(cfg, "systemone").target_choice_limit(_NoRequests(), 1000) == 255
 
 
 @pytest.mark.parametrize("kind,model", [("nvidia_decision", "nvidia/nemotron-3.5-decision-8b")])

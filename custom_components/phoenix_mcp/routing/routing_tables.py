@@ -560,10 +560,14 @@ DECISION_EXACT_PERCENTAGE_ENDPOINTS = frozenset({
     ("gemini_decision", DECISION_GEMINI_BASE_URL, "gemini_decisions"),
     ("openai_decision", DECISION_OPENAI_BASE_URL, "openai_decisions"),
     ("azure_decision", DECISION_AZURE_BASE_URL, "systemone"),
-    # 255 choices documented by each vendor (NVIDIA documents 256).
+    # 255 choices documented by Perplexity and Liquid; NVIDIA's hosted API names no maximum, and the
+    # models it serves document 255 (Perplexity's Decider) and 256 (Nemotron's checkpoint).
     ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, "systemone"),
     ("liquid_decision", DECISION_LIQUID_BASE_URL, "systemone"),
     ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "systemone"),
+    # OpenRouter names no limit of its own; every model it serves that may act documents 255, and joint
+    # requests already send that many. A model that may not act only observes, so a refusal moves nothing.
+    ("openrouter_decision", DECISION_OPENROUTER_BASE_URL, "systemone"),
 })
 # TypeSafe's direct API rounds probabilities to two decimal places.
 DECISION_PROBABILITY_ROUNDING = MappingProxyType({("typesafe", DECISION_TYPESAFE_BASE_URL, "systemone"): 0.005})
