@@ -59,8 +59,8 @@ Phoenix 只在提供商支持的地方使用每个选项。
 
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `thinking` | boolean | 启用模型的推理。Claude 和 MiniMax 默认为 `true`。其他类型使用提供商自己的默认值。如果 Claude 模型声明了关闭设置，`false` 会发送该设置，并把 `effort` 限制为最高 `high`。MiniMax-M4、MiniMax-M4-Highspeed 和 MiniMax-M3.1-Flash 始终思考。对它们来说，`false` 只会从请求中去掉 `effort`。 |
-| `effort` | string | `none`、`minimal`、`low`、`medium`、`high`、`xhigh` 或 `max`，视模型而定。Claude 接受 `low` 到 `max`，默认为 `high`；对于 Claude，任何其他值（包括空字符串）都不发送 effort。其他类型使用提供商自己的默认值。在 MiniMax 上，只有 MiniMax-M4、MiniMax-M4-Highspeed 和 MiniMax-M3.1-Flash 接受 `low` 到 `max`。 |
+| `thinking` | boolean | 启用模型的推理。Claude 和 MiniMax 默认为 `true`。其他类型使用提供商自己的默认值。如果 Claude 模型声明了关闭设置，`false` 会发送该设置，并把 `effort` 限制为最高 `high`。MiniMax-M4、MiniMax-M4-Highspeed 和 MiniMax-M3.1-Flash 始终思考。对它们来说，`false` 只会从请求中去掉 `effort`。对于 MiniMax 上的 DeepSeek-Flash，`false` 会关闭思考。 |
+| `effort` | string | `none`、`minimal`、`low`、`medium`、`high`、`xhigh` 或 `max`，视模型而定。Claude 接受 `low` 到 `max`，默认为 `high`；对于 Claude，任何其他值（包括空字符串）都不发送 effort。其他类型使用提供商自己的默认值。在 MiniMax 上，只有 MiniMax-M4、MiniMax-M4-Highspeed、MiniMax-M3.1-Flash 和 DeepSeek-Flash 接受 `low` 到 `max`。 |
 | `show_thinking` | boolean | 是否显示模型的推理。 |
 | `temperature` | number | 提供商的采样温度。 |
 | `max_tokens` | integer | 模型最多可以写入的 Token 数。仅限 Claude 和 MiniMax。Claude 默认 32000，MiniMax 默认 131072。 |

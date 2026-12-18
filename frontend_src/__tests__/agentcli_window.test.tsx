@@ -647,6 +647,12 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
     expect(m3.style).toBe("boolean");
     expect(vals(m3)).toEqual(["off", "on"]);
     expect(modelCaps("minimax", "MiniMax-M2.7", true).thinking).toEqual([]);
+    // DeepSeek-Flash, which MiniMax also serves: Off and an effort, starting at high.
+    const deepseek = modelCaps("minimax", "DeepSeek-Flash", true);
+    expect(vals(deepseek)).toEqual(["off", "low", "medium", "high", "xhigh", "max"]);
+    expect(deepseek.defaultLevel).toBe("high");
+    // A model the table does not know keeps its own default: no guessed control.
+    expect(modelCaps("minimax", "MiniMax-Internal-Model", true).thinking).toEqual([]);
     for (const caps of [flash, m3]) expect(caps.temperature).toBe(false);
   });
 

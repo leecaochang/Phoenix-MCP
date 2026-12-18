@@ -1288,6 +1288,17 @@ def test_claude_model_without_effort_gets_none():
     body = {"model": "MiniMax-M3"}
     llm_base._apply_claude_options(body, {"thinking": False, "effort": "high"}, "minimax", thinking_off="disabled")
     assert "thinking" not in body and "output_config" not in body
+    # DeepSeek-Flash, which MiniMax also serves, thinks unless told otherwise: Off says so.
+    body = {"model": "DeepSeek-Flash"}
+    llm_base._apply_claude_options(body, {"thinking": False, "effort": "high"}, "minimax")
+    assert body["thinking"] == {"type": "disabled"} and "output_config" not in body
+    body = {"model": "DeepSeek-Flash"}
+    llm_base._apply_claude_options(body, {"thinking": True, "effort": "xhigh"}, "minimax")
+    assert body["thinking"] == {"type": "adaptive"} and body["output_config"] == {"effort": "xhigh"}
+    # Voice sends no options: the model's own default, thinking on.
+    body = {"model": "DeepSeek-Flash"}
+    llm_base._apply_claude_options(body, {}, "minimax")
+    assert body["thinking"] == {"type": "adaptive"} and "output_config" not in body
 
 
 def test_refused_option_skips_ignored_keys():
@@ -7513,7 +7524,8 @@ async def test_deepseek_honours_a_level_sent_without_the_switch(options, thinkin
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(("model", "sent_effort"),
-                         [("MiniMax-M3.1-Flash", "low"), ("MiniMax-M4", "low"), ("MiniMax-M3", None)])
+                         [("MiniMax-M3.1-Flash", "low"), ("MiniMax-M4", "low"), ("MiniMax-M3", None),
+                          ("DeepSeek-Flash", "low"), ("MiniMax-Internal-Model", None)])
 async def test_minimax_effort_only_on_m31_flash_and_m4(model, sent_effort):
     done = _claude_sse({"type": "message_start", "message": {"usage": {"input_tokens": 1}}},
                        {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 1}},

@@ -545,12 +545,18 @@ function shippedCaps(kind: AgentCliProviderKind, model: string, thinkingOn: bool
       // MiniMax via its Anthropic-compatible API (no custom temperature). M3.1
       // Flash and M4 take an effort (default max, no "none"; M4 always thinks);
       // M3 has an on/off adaptive toggle; M2 models always reason, so they get
-      // no control.
+      // no control. DeepSeek-Flash, which MiniMax also serves, thinks by default,
+      // turns off with thinking disabled, and takes an effort (default high).
       if (/^minimax-m(?:3\.1|4)/.test(m))
         return { thinking: thinkOpts(["low", "medium", "high", "xhigh", "max"]), style: "effort",
                  defaultLevel: "max", temperature: false };
-      if (/^minimax-m2/.test(m)) return { thinking: [], style: "effort", defaultLevel: "high", temperature: false };
-      return { thinking: thinkOpts(["off", "on"]), style: "boolean", defaultLevel: "on", temperature: false };
+      if (/^deepseek-flash/.test(m))
+        return { thinking: thinkOpts(["off", "low", "medium", "high", "xhigh", "max"]), style: "effort",
+                 defaultLevel: "high", temperature: false };
+      if (/^minimax-m3/.test(m))
+        return { thinking: thinkOpts(["off", "on"]), style: "boolean", defaultLevel: "on", temperature: false };
+      // A model this table does not know keeps its own default rather than a guessed control.
+      return { thinking: [], style: "effort", defaultLevel: "high", temperature: false };
     case "mistral":
       // Mistral's reasoning models: Small 4 and Medium 3.5 take none/high,
       // Large 4 takes low/medium/high and always reasons, and the hosted GLM 5.3

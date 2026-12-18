@@ -59,8 +59,8 @@ Phoenix uses each option only where the provider supports it.
 
 | Field | Type | Notes |
 |---|---|---|
-| `thinking` | boolean | Enables the model's reasoning. Default `true` for Claude and MiniMax. Other kinds use the provider's own default. If a Claude model declares an off setting, `false` sends it and limits `effort` to `high`. MiniMax-M4, MiniMax-M4-Highspeed, and MiniMax-M3.1-Flash always think. For them, `false` only removes `effort` from the request. |
-| `effort` | string | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`, depending on the model. Claude takes `low` to `max` and defaults to `high`. For Claude, Phoenix sends no effort for any other value, including an empty string. Other kinds use the provider's own default. On MiniMax, only MiniMax-M4, MiniMax-M4-Highspeed, and MiniMax-M3.1-Flash accept `low` to `max`. |
+| `thinking` | boolean | Enables the model's reasoning. Default `true` for Claude and MiniMax. Other kinds use the provider's own default. If a Claude model declares an off setting, `false` sends it and limits `effort` to `high`. MiniMax-M4, MiniMax-M4-Highspeed, and MiniMax-M3.1-Flash always think. For them, `false` only removes `effort` from the request. For DeepSeek-Flash on MiniMax, `false` turns thinking off. |
+| `effort` | string | `none`, `minimal`, `low`, `medium`, `high`, `xhigh`, or `max`, depending on the model. Claude takes `low` to `max` and defaults to `high`. For Claude, Phoenix sends no effort for any other value, including an empty string. Other kinds use the provider's own default. On MiniMax, only MiniMax-M4, MiniMax-M4-Highspeed, MiniMax-M3.1-Flash, and DeepSeek-Flash accept `low` to `max`. |
 | `show_thinking` | boolean | Whether to show the model's reasoning. |
 | `temperature` | number | The provider's sampling temperature. |
 | `max_tokens` | integer | The most tokens the model can write. Claude and MiniMax only. Default 32,000 for Claude and 131,072 for MiniMax. |

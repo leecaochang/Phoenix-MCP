@@ -1242,13 +1242,16 @@ def _apply_claude_options(
     Claude takes adaptive thinking with a display mode plus an output_config effort. With thinking
     off it takes the model's declared off type (`between_tools` or `disabled`, at effort high or
     below and with no other field), or no thinking object where none was declared. A model declared
-    without effort gets none. MiniMax takes `{type: adaptive}`, and `output_config.effort` only on
-    MiniMax-M3.1-Flash and M4.
+    without effort gets none. MiniMax takes `{type: adaptive}`, `output_config.effort` only on
+    MiniMax-M3.1-Flash, M4 and DeepSeek-Flash, and `{type: disabled}` for DeepSeek-Flash with thinking off.
     """
     body["max_tokens"] = int(options.get("max_tokens") or (
         AGENT_CHAT_MINIMAX_MAX_TOKENS if kind == "minimax" else AGENT_CHAT_DEFAULT_MAX_TOKENS))
     thinking = options.get("thinking", True)
     off_type = thinking_off if kind == "claude" and thinking_off in _CLAUDE_THINKING_OFF_TYPES else None
+    if kind == "minimax" and _MINIMAX_SWITCHED_THINKING_RE.match(str(body.get("model") or "")):
+        # Thinks unless told otherwise, so leaving the field out would not stop it.
+        off_type = "disabled"
     if not thinking and off_type:
         body["thinking"] = {"type": off_type}
     if thinking:
@@ -1269,11 +1272,16 @@ def _apply_claude_options(
                 effort = "high"
             body["output_config"] = {"effort": effort}
     elif (kind == "minimax" and thinking and options.get("effort") in AGENT_CHAT_EFFORT_LEVELS
-          and re.match(r"minimax-m(?:3\.1|4)", str(body.get("model") or ""), re.I)):
-        # Only MiniMax-M3.1-Flash and M4 take an effort (default max); the panel offers
-        # the control for those models alone, and Voice sends none.
+          and _MINIMAX_EFFORT_MODEL_RE.match(str(body.get("model") or ""))):
+        # MiniMax-M3.1-Flash and M4 take an effort (default max), and DeepSeek-Flash (default high);
+        # the panel offers the control for those models alone, and Voice sends none.
         body["output_config"] = {"effort": options["effort"]}
 
+
+# MiniMax models that take output_config.effort. DeepSeek-Flash, which MiniMax also serves, is the
+# one that thinks by default and turns off only with thinking disabled.
+_MINIMAX_EFFORT_MODEL_RE = re.compile(r"minimax-m(?:3\.1|4)|deepseek-flash", re.I)
+_MINIMAX_SWITCHED_THINKING_RE = re.compile(r"deepseek-flash", re.I)
 
 # Thinking types that turn Claude's thinking off, as the Models API names them.
 _CLAUDE_THINKING_OFF_TYPES = frozenset({"between_tools", "disabled"})
