@@ -447,11 +447,14 @@ function probedEffortDefault(kind: AgentCliProviderKind, m: string): string {
     if (/kimi-k3|glm/.test(m)) return "max";
   }
   if (kind === "fireworks") {
+    // Fireworks writes a version's dot as "p" in its ids (glm-5p2, qwen3p8).
     if (/deepseek-v4/.test(m)) return "low";
-    if (/glm-5\.2/.test(m)) return "max";
-    if (/qwen3\.8/.test(m)) return "xhigh";
+    if (/glm-5[.p]2/.test(m)) return "max";
+    if (/qwen3[.p]8/.test(m)) return "xhigh";
   }
   if (kind === "groq" && /muse-spark/.test(m)) return "xhigh";
+  // Groq answers Qwen 3.8 without reasoning unless asked.
+  if (kind === "groq" && /qwen3\.8/.test(m)) return "none";
   return "high";
 }
 

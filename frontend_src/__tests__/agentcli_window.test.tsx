@@ -610,6 +610,12 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
     expect(vals(caps)).toEqual(["minimal", "low", "medium", "high", "xhigh"]);
     expect(caps.temperature).toBe(false);
   });
+  it("an aggregator model starts at the default its catalog declares", () => {
+    // OpenRouter's default_effort, recorded as thinking_default.
+    const caps = modelCaps("openrouter" as never, "openai/gpt-6.3-astra", false,
+      { effort_levels: ["low", "medium", "high", "xhigh", "max"], thinking_default: "medium" });
+    expect(caps.defaultLevel).toBe("medium");
+  });
   it("probe-only providers start at the model's documented default, not always high", () => {
     const levels = ["low", "medium", "high", "xhigh"];
     const start = (kind: string, model: string) =>
@@ -617,8 +623,14 @@ describe("agentCLI model capabilities (real per-provider levels)", () => {
     expect(start("groq", "openai/gpt-oss-120b")).toBe("medium");
     expect(start("cerebras", "gpt-oss-120b")).toBe("medium");
     expect(start("together", "openai/gpt-oss-20b")).toBe("medium");
-    expect(start("fireworks", "accounts/fireworks/models/qwen3p8")).toBe("high");
+    // Fireworks ids write a version's dot as "p".
+    expect(start("fireworks", "accounts/fireworks/models/qwen3p8")).toBe("xhigh");
     expect(start("fireworks", "qwen3.8-max")).toBe("xhigh");
+    expect(modelCaps("fireworks" as never, "accounts/fireworks/models/glm-5p2", false,
+      { effort_levels: [...levels, "max"] }).defaultLevel).toBe("max");
+    // Groq answers Qwen 3.8 without reasoning by default.
+    expect(modelCaps("groq" as never, "qwen/qwen3.8-27b", false,
+      { effort_levels: ["none", ...levels] }).defaultLevel).toBe("none");
     expect(modelCaps("cerebras" as never, "zai-glm-5.3-flash", false, { effort_levels: [...levels, "max"] }).defaultLevel)
       .toBe("max");
     expect(start("groq", "unknown-model")).toBe("high");

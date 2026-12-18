@@ -51,7 +51,10 @@ _IMAGE_PROBE_TIMEOUT = ClientTimeout(total=90, connect=5, sock_connect=5)
 # Qwen's preserve_thinking models take it the same way, as do those models on Azure;
 # others use the field for display only.
 _REPLAY_REASONING_KINDS = frozenset({"deepseek", "zai", "mimo", "tencent", "kimi", "qwen", "fireworks", "opencode", "infron",
-                                     "azure", "together"})
+                                     "azure", "together", "cerebras"})
+# Kinds that take replayed reasoning under another name than reasoning_content, which history keeps:
+# Cerebras documents `reasoning` on an assistant message.
+_REPLAY_REASONING_FIELDS: dict[str, str] = {"cerebras": "reasoning"}
 # Upper bound on catalogue pages followed, so a misbehaving provider cannot loop forever.
 _MODEL_LIST_MAX_PAGES = 10
 # Stream lines read between turns given to the event loop (see _sse_lines).
@@ -1456,6 +1459,11 @@ def _refused_option(status: int, message: str, sent: dict, ignore: tuple[str, ..
         # The refusal names the level sent ("Thinking level MINIMAL is not supported"): only that
         # level goes, never the model's whole thinking control.
         return f"{REFUSED_LEVEL_PREFIX}{level}"
+    if (isinstance(level, str) and "reasoning_effort" not in ignore and re.fullmatch(r"[a-z]{2,16}", level)
+            and re.search(r"reasoning[._]effort", low) and re.search(rf"[\"'`]{level}[\"'`]", low)):
+        # The refusal names the effort parameter and quotes the level sent (OpenAI's "Unsupported
+        # value: 'reasoning.effort' does not support 'none' with this model."): only that level goes.
+        return f"{REFUSED_LEVEL_PREFIX}{level}"
     for key in AGENT_CHAT_LEARNABLE_OPTIONS:
         if key == "tools" or key in ignore:
             continue
@@ -1496,6 +1504,9 @@ def _openrouter_capabilities(data: list[dict]) -> dict[str, dict]:
                       and not (level == "none" and reasoning.get("mandatory") is True)]
             if levels:
                 row["effort_levels"] = levels
+                # The level OpenRouter pre-selects when reasoning is on, which the panel starts at.
+                if reasoning.get("default_effort") in levels:
+                    row["thinking_default"] = reasoning["default_effort"]
         if isinstance(modalities, list):
             row["vision"] = any(
                 isinstance(item, str) and item.lower() in {"image", "image_url"}

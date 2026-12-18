@@ -84,6 +84,9 @@ class _FakeSession:
         self.calls: list[tuple[str, dict]] = []
 
     def post(self, url, headers=None, json=None, timeout=None, allow_redirects=None):
+        if url.endswith("/api/show"):
+            # A local Ollama's model details: no serving context named, so /api/ps decides.
+            return _FakeResp(200, json_data={})
         self.calls.append(("POST", {"url": url, "json": json, "allow_redirects": allow_redirects}))
         return self._resp
 
@@ -5788,6 +5791,24 @@ async def test_tencent_replays_reasoning_without_inventing_provider_specific_fla
 
 
 @pytest.mark.asyncio
+async def test_cerebras_keeps_its_reasoning_and_sends_it_back_as_reasoning():
+    """Cerebras documents an assistant message's earlier reasoning under `reasoning`."""
+    provider = llm_factory.build_provider(ProviderConfig(
+        "cerebras", "inkling-2-small", llm_accounts._default_base_url("cerebras"), "key"))
+    frame = {"choices": [{"delta": {"reasoning": "reason", "content": "answer"}, "finish_reason": "stop"}]}
+    session = _FakeSession(_FakeResp(body=_sse("data: " + json.dumps(frame), "data: [DONE]")))
+    history = [{"role": "user", "content": "q"},
+               {"role": "assistant", "content": "a", "reasoning_content": "earlier"},
+               {"role": "user", "content": "q2"}]
+    events = await _collect(provider.stream_turn(session, system_prompt="s", messages=history, tools=[], options={}))
+    sent = session.calls[-1][1]["json"]["messages"]
+    assert sent[2] == {"role": "assistant", "content": "a", "reasoning": "earlier"}
+    assert history[1]["reasoning_content"] == "earlier"
+    done = next(event for event in events if event["type"] == llm_base.EV_DONE)
+    assert done["assistant_msg"]["reasoning_content"] == "reason"
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("mode", ["local_shadow", "hybrid", "auto"])
 @pytest.mark.parametrize("chat_mode", ["off", "local", "hybrid", "auto"])
 async def test_decision_account_admin_catalog_isolated_and_delete_clears_binding(hass, access_key_store, mode, chat_mode):
@@ -7235,12 +7256,23 @@ async def test_responses_http_errors_keep_the_shared_classification():
 
 
 @pytest.mark.asyncio
-async def test_responses_effort_refusal_is_learned_as_thinking():
+async def test_responses_refusal_of_one_effort_level_is_learned_as_that_level():
+    """OpenAI quotes the refused level; only it goes, the model keeps its other levels."""
     refused = _FakeResp(400, text_data=json.dumps({"error": {
         "message": "Unsupported value: 'reasoning.effort' does not support 'none' with this model.",
         "type": "invalid_request_error", "param": "reasoning.effort"}}))
     events = await _collect(_responses_provider().stream_turn(_SeqSession(refused), system_prompt="s",
                                                               messages=[], tools=[], options={"effort": "none"}))
+    assert events[0]["refused"] == f"{llm_base.REFUSED_LEVEL_PREFIX}none"
+
+
+@pytest.mark.asyncio
+async def test_responses_effort_refusal_naming_no_level_is_learned_as_thinking():
+    refused = _FakeResp(400, text_data=json.dumps({"error": {
+        "message": "Unsupported parameter: 'reasoning.effort' is not supported with this model.",
+        "type": "invalid_request_error", "param": "reasoning.effort"}}))
+    events = await _collect(_responses_provider().stream_turn(_SeqSession(refused), system_prompt="s",
+                                                              messages=[], tools=[], options={"effort": "high"}))
     assert events[0]["refused"] == "reasoning_effort"
 
 
@@ -7251,10 +7283,12 @@ async def test_responses_effort_refusal_is_learned_as_thinking():
 class _OllamaSession:
     """Answers /api/ps from a queue of loaded-context values and POSTs with one response."""
 
-    def __init__(self, contexts: list[int | None], response: _FakeResp, model: str = "qwen3.8:27b") -> None:
+    def __init__(self, contexts: list[int | None], response: _FakeResp, model: str = "qwen3.8:27b",
+                 serving: int | None = None) -> None:
         self.contexts = list(contexts)
         self.response = response
         self.model = model
+        self.serving = serving
         self.posts: list[dict] = []
         self.ps_calls = 0
 
@@ -7266,6 +7300,8 @@ class _OllamaSession:
         return _FakeResp(200, json_data={"models": rows})
 
     def post(self, url, headers=None, json=None, timeout=None, allow_redirects=None):
+        if url.endswith("/api/show"):
+            return _FakeResp(200, json_data={} if self.serving is None else {"serving_context_length": self.serving})
         self.posts.append(json)
         return self.response
 
@@ -7294,6 +7330,21 @@ def test_prompt_estimate_and_context_problem():
     # A tenth of the context is kept for the reply: a prompt that fits but leaves no room is refused.
     assert llm_provider_openai._ollama_context_problem(29_000, 32_768) is None
     assert llm_provider_openai._ollama_context_problem(30_000, 32_768)["code"] == "ollama_context_too_small"
+
+
+@pytest.mark.asyncio
+async def test_the_serving_context_decides_over_a_smaller_one_another_client_loaded():
+    """Home Assistant's Ollama agent loads a model at 8,192; Phoenix's request reloads it at the serving context."""
+    session = _OllamaSession([8_192], _FakeResp(200, _OLLAMA_TOOL_REPLY), serving=65_536)
+    events = await _collect(_local_ollama().stream_turn(session, system_prompt="s", messages=_BIG_PROMPT,
+                                                        tools=[], options={}))
+    assert len(session.posts) == 1 and not any(e.get("code") == "ollama_context_too_small" for e in events)
+    # A serving context too small for the prompt is refused before anything is sent.
+    session = _OllamaSession([], _FakeResp(200, _OLLAMA_TOOL_REPLY), serving=16_384)
+    events = await _collect(_local_ollama().stream_turn(session, system_prompt="s", messages=_BIG_PROMPT,
+                                                        tools=[], options={}))
+    assert session.posts == [] and events[-1]["code"] == "ollama_context_too_small"
+    assert events[-1]["message_params"]["context"] == 16_384
 
 
 @pytest.mark.asyncio
@@ -7350,6 +7401,18 @@ def test_openrouter_catalog_supplies_each_models_levels():
     assert caps["a/optional"]["effort_levels"] == ["none", "low", "high", "max"]
     assert caps["b/mandatory"]["effort_levels"] == ["low", "medium"]
     assert "effort_levels" not in caps["c/plain"]
+
+
+def test_openrouter_catalog_default_effort_is_the_starting_level():
+    caps = llm_base._openrouter_capabilities([
+        {"id": "a/m", "supported_parameters": ["tools", "reasoning"],
+         "reasoning": {"supported_efforts": ["low", "medium", "high"], "default_effort": "medium"}},
+        # A default outside the levels Phoenix records is not taken.
+        {"id": "b/m", "supported_parameters": ["tools", "reasoning"],
+         "reasoning": {"supported_efforts": ["low", "high"], "default_effort": "ultra"}},
+    ])
+    assert caps["a/m"]["thinking_default"] == "medium"
+    assert "thinking_default" not in caps["b/m"]
 
 
 @pytest.mark.asyncio

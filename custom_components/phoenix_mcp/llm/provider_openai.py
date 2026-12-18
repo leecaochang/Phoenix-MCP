@@ -23,7 +23,7 @@ from .base import (
     _infron_capabilities, _norm_stop, _ollama_capabilities, _openrouter_capabilities, _parse_provider_error,
     _ParseBudget, _PROBE_TIMEOUT, _provider_object, _provider_tool, _ProviderResponseError, _raise_stream_error,
     _rate_limit_headers, _read_json, _REFUSAL_STATUSES, _refused_option,
-    _REPLAY_REASONING_KINDS, _RETRY_AFTER_HEADER_FIELDS, _retry_transient, _RETRYABLE_STATUSES,
+    _REPLAY_REASONING_FIELDS, _REPLAY_REASONING_KINDS, _RETRY_AFTER_HEADER_FIELDS, _retry_transient, _RETRYABLE_STATUSES,
     _silent_stream_error, _sse_lines, _ThinkSplitter, _tool_call_problem,
     _total_provider_response, _usage_int, _valid_tool_call, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
     EV_TEXT, EV_THINKING, EV_TOOL, EV_USAGE,
@@ -290,6 +290,15 @@ def _filter_openrouter_models(data: list[dict]) -> list[str]:
             and _text_only(m)]
     tool_ids = sorted(m["id"] for m in live if "tools" in (m.get("supported_parameters") or []))
     return tool_ids or sorted(m["id"] for m in data if m.get("id"))
+
+
+def _renamed_reasoning(message: Any, field: str) -> Any:
+    """An assistant message with its replayed reasoning under ``field``; any other message unchanged."""
+    if not isinstance(message, dict) or message.get("role") != "assistant" or "reasoning_content" not in message:
+        return message
+    renamed = {key: value for key, value in message.items() if key != "reasoning_content"}
+    renamed[field] = message["reasoning_content"]
+    return renamed
 
 
 def _reasoned(reply: Any) -> bool:
@@ -1024,6 +1033,8 @@ class OpenAICompatProvider:
                         message="This model is not qualified for OpenCode Chat Completions.", retryable=False)
             return
         full_messages = [{"role": "system", "content": system_prompt}, *messages]
+        if (field := _REPLAY_REASONING_FIELDS.get(self.kind)) is not None:
+            full_messages = [_renamed_reasoning(message, field) for message in full_messages]
         body: dict = {
             "model": self.cfg.model,
             "messages": full_messages,
@@ -1201,7 +1212,7 @@ class OpenAICompatProvider:
         # A local Ollama server silently drops the start of a prompt longer than the
         # context it loaded the model with: the system prompt and tool rules first.
         prompt_tokens = (_estimated_prompt_tokens(body) if self._is_ollama_local else 0)
-        loaded = await self._loaded_context(session) if prompt_tokens else None
+        loaded = await self._prompt_context(session) if prompt_tokens else None
         if (problem := _ollama_context_problem(prompt_tokens, loaded)) is not None:
             yield problem
             return
@@ -1254,6 +1265,25 @@ class OpenAICompatProvider:
     def _local(self) -> bool:
         """Whether a server the operator runs answers: it may start its reply late."""
         return self.kind in AGENT_CHAT_LOCAL_SERVER_KINDS
+
+    async def _prompt_context(self, session: ClientSession) -> int | None:
+        """The context a local Ollama server will run Phoenix's request with, or None when unknown.
+
+        Its OpenAI-compatible endpoint cannot set one, so the model runs at the server's serving
+        context (`serving_context_length` from /api/show, undocumented), whatever context another
+        client loaded it with. Without that field, the loaded context from /api/ps stands in.
+        """
+        try:
+            async with session.post(f"{self.cfg.base_url}/api/show", headers=self._headers(),
+                                    json={"model": self.cfg.model}, timeout=_PROBE_TIMEOUT,
+                                    allow_redirects=False) as resp:
+                data = await _read_json(resp) if resp.status == 200 else None
+        except (ClientError, asyncio.TimeoutError, ValueError):
+            data = None
+        serving = data.get("serving_context_length") if isinstance(data, dict) else None
+        if type(serving) is int and serving > 0:
+            return serving
+        return await self._loaded_context(session)
 
     async def _loaded_context(self, session: ClientSession) -> int | None:
         """The context length a local Ollama server loaded this model with, or None.
