@@ -170,6 +170,8 @@ class ProviderConfig:
     # True when the server reported this model as running elsewhere (an Ollama cloud model
     # listed under a plain name), so it never counts as running in the home.
     remote: bool = False
+    # The model an Azure deployment runs, as the resource listed it; the deployment's name is free text.
+    deployment_model: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1118,6 +1120,7 @@ class AgentCliStore:
             decision_choice_limit=_choice_limit(model_caps) if purpose == "decision" else None,
             decision_keep_alive=purpose == "decision" and model_caps.get("keep_alive") is True,
             remote=model in (_catalog_of(cfg).get("remote") or []),
+            deployment_model=model_caps.get("deployment_model") if isinstance(model_caps.get("deployment_model"), str) else None,
         )
 
 
@@ -1138,7 +1141,11 @@ def decision_threshold_source(cfg: dict) -> str:
     """Where an account's bar comes from: `set` by the operator, `tested` for a measured model, else `untested`."""
     if bounded_threshold(cfg.get("decision_threshold")) == cfg.get("decision_threshold"):
         return "set"
-    return "tested" if model_threshold(cfg.get("model")) is not None else "untested"
+    model = str(cfg.get("model") or "")
+    # OpenRouter's free and floating (`~`) routes only observe, whatever bar their model has.
+    if model.endswith(":free") or model.startswith("~"):
+        return "untested"
+    return "tested" if model_threshold(model) is not None else "untested"
 
 
 def _tool_loading(cfg: dict) -> str:

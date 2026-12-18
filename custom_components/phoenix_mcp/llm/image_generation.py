@@ -26,7 +26,7 @@ from ..provider_constants import (
 )
 from ..redaction import _scrub_log_text
 from .accounts import ProviderConfig
-from .base import _MODEL_LIST_MAX_PAGES, _error_body, _parse_provider_error, _read_json
+from .base import _MODEL_LIST_MAX_PAGES, _error_body, _is_expired, _parse_provider_error, _read_json
 
 # OpenAI chat models documented to run the Responses API image tool
 # (https://developers.openai.com/api/docs/guides/tools-image-generation, "Supported models"):
@@ -34,11 +34,20 @@ from .base import _MODEL_LIST_MAX_PAGES, _error_body, _parse_provider_error, _re
 _OPENAI_IMAGE_TOOL_MODEL_RE = re.compile(
     r"^(?:chat-latest|gpt-5\.(?:[2-9]|\d{2,})|gpt-6(?:\.\d+)?)(?:-(?:pro|mini|cyber|luna|sol|terra|astra))?$")
 
-# MiniMax's two image models (the second is faster and not on every plan), and Qwen's two that answer in
-# base64 (its 2.1 models answer with URLs).
+# MiniMax's two image models (the second is faster and not on every plan), and Qwen's four, all of
+# which answer in base64. Qwen's 3.0 models take one to three source pictures, its 2.1 models up to ten.
 _MINIMAX_IMAGE_MODELS = ("MiniMax-H3-Image", "MiniMax-H3-Image-Highspeed")
-_QWEN_IMAGE_MODELS = ("qwen-image-3.0", "qwen-image-3.0-pro")
-_QWEN_IMAGE_MODEL_RE = re.compile(r"^qwen-image-3\.0(?:-pro)?$")
+_QWEN_IMAGE_MODELS = ("qwen-image-2.1-pro", "qwen-image-2.1-turbo", "qwen-image-3.0", "qwen-image-3.0-pro")
+_QWEN_IMAGE_MODEL_RE = re.compile(r"^qwen-image-(?:3\.0(?:-pro)?|2\.1-(?:pro|turbo))$")
+_QWEN_3_IMAGE_MODEL_RE = re.compile(r"^qwen-image-3\.0(?:-|$)")
+_QWEN_3_MAX_SOURCE_PICTURES = 3
+
+# OpenAI processes and stores its GPT Image 2.6 models in the United States only, so a Europe
+# account does not offer them (https://developers.openai.com/api/docs/guides/data-residency).
+_OPENAI_US_ONLY_IMAGE_PREFIX = "gpt-image-2.6"
+# Google shut its preview image models down, and OpenRouter keeps them on its image list with no
+# date; only the expiration_date on their rows in its general model list says so.
+_OPENROUTER_GEMINI_PREVIEW_RE = re.compile(r"^google/gemini-.+-preview$")
 
 _TIMEOUT = ClientTimeout(total=IMAGE_GENERATION_TIMEOUT_SECONDS, connect=10, sock_connect=10)
 _LIST_TIMEOUT = ClientTimeout(total=30, connect=10, sock_connect=10)
@@ -166,18 +175,79 @@ def _first(rows: Any) -> dict:
     raise ImageGenerationError("The provider returned no picture.")
 
 
+def _check_source_count(images: list[dict[str, str]], limit: int | None) -> None:
+    """Refuse more source pictures than the model takes; None is no known limit."""
+    if limit is None or len(images) <= limit:
+        return
+    if limit == 0:
+        raise ImageGenerationError("This model can't take source pictures.")
+    raise ImageGenerationError(f"This model takes at most {limit} source picture{'s' if limit != 1 else ''}.")
+
+
+def _reference_range(row: dict) -> tuple[int, int | None]:
+    """The fewest and most source pictures an OpenRouter image row takes; None is no stated maximum.
+
+    A row states the range in ``supported_parameters.input_references``; a row without it that
+    lists no image input takes none.
+    """
+    params = row.get("supported_parameters")
+    refs = params.get("input_references") if isinstance(params, dict) else None
+    if refs is None:
+        architecture = row.get("architecture")
+        inputs = architecture.get("input_modalities") if isinstance(architecture, dict) else None
+        return 0, (0 if isinstance(params, dict) and isinstance(inputs, list) and "image" not in inputs else None)
+    if not isinstance(refs, dict):
+        return 0, None
+    low, high = refs.get("min"), refs.get("max")
+    low = low if isinstance(low, int) and not isinstance(low, bool) and low > 0 else 0
+    high = high if isinstance(high, int) and not isinstance(high, bool) and high >= 0 else None
+    return low, high
+
+
+async def _openrouter_source_limit(session: ClientSession, base: str, cfg: ProviderConfig) -> int | None:
+    """The most source pictures OpenRouter lists for the account's model; None when its list can't say."""
+    try:
+        reply = await _get(session, f"{base}/images/models", cfg)
+    except (ClientError, asyncio.TimeoutError, ValueError):
+        return None
+    for row in (reply.get("data") if isinstance(reply, dict) else None) or []:
+        if isinstance(row, dict) and row.get("id") == cfg.model:
+            return _reference_range(row)[1]
+    return None
+
+
+async def _openrouter_retired_previews(session: ClientSession, base: str, cfg: ProviderConfig,
+                                       models: list[str]) -> set[str]:
+    """Gemini preview image ids whose row in OpenRouter's model list names an expiration, passed or not.
+
+    Empty when the list holds none or can't be read: a model is dropped only on that evidence.
+    """
+    previews = {model for model in models if _OPENROUTER_GEMINI_PREVIEW_RE.match(model)}
+    if not previews:
+        return set()
+    try:
+        reply = await _get(session, f"{base}/models", cfg)
+    except (ClientError, asyncio.TimeoutError, ValueError):
+        return set()
+    return {row["id"] for row in (reply.get("data") if isinstance(reply, dict) else None) or []
+            if isinstance(row, dict) and row.get("id") in previews and row.get("expiration_date")}
+
+
 async def async_generate_image(
     session: ClientSession, cfg: ProviderConfig, prompt: str, images: list[dict[str, str]],
 ) -> GeneratedImage:
     """Make one picture from ``prompt`` and any source ``images`` (base64 data and MIME type).
 
-    Raises ImageGenerationError when the account kind has no image API Phoenix uses, when it
-    takes no source pictures and some are given, or when the provider makes no usable picture.
+    Raises ImageGenerationError when the account kind has no image API Phoenix uses, when it or
+    the model takes no source pictures or fewer than are given, or when the provider makes no
+    usable picture.
     """
     if not image_generation_supported(cfg.kind, cfg.endpoint_id):
         raise ImageGenerationError("This provider account can't make pictures in Phoenix.")
     if images and not image_attachments_supported(cfg.kind):
         raise ImageGenerationError("This provider account can't take source pictures.")
+    if cfg.kind == "qwen" and _QWEN_3_IMAGE_MODEL_RE.match(cfg.model):
+        _check_source_count(images, _QWEN_3_MAX_SOURCE_PICTURES)
     base = cfg.base_url.rstrip("/")
     wire = cfg.kind
     if cfg.kind == "opencode":
@@ -204,6 +274,8 @@ async def async_generate_image(
                 return _picture(inline["data"])
         raise _gemini_no_picture(cfg, reply, candidate)
     if wire == "openrouter":
+        if images and cfg.kind == "openrouter":
+            _check_source_count(images, await _openrouter_source_limit(session, base, cfg))
         body: dict[str, Any] = {"model": cfg.model, "prompt": prompt, "n": 1, "response_format": "b64_json"}
         if images:
             body["input_references"] = [{"type": "image_url", "image_url": {"url": _data_uri(image)}}
@@ -307,12 +379,14 @@ async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -
     """The models this account offers for image generation; empty when it lists none.
 
     OpenAI lists every model, so only its GPT Image models and the chat models documented to run
-    the image tool stay. Gemini's list carries no output type, so its image models are the
-    generateContent models named ``image``.
+    the image tool stay, those with an announced shutdown last. Gemini's list carries no output
+    type, so its image models are the generateContent models named ``image``. A row past its
+    shutdown or expiration date is left out.
     """
     if not image_generation_supported(cfg.kind, cfg.endpoint_id):
         return []
     base = cfg.base_url.rstrip("/")
+    retiring: set[str] = set()
     try:
         if cfg.kind == "gemini":
             models: list[str] = []
@@ -341,11 +415,19 @@ async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -
             root = base.removesuffix("/openai/v1") + "/v1" if cfg.kind == "opencode" else base
             reply = await _get(session, f"{root}/{path}", cfg)
             rows = [row for row in (reply.get(key) if isinstance(reply, dict) else None) or []
-                    if isinstance(row, dict) and isinstance(row.get("id"), str)]
+                    if isinstance(row, dict) and isinstance(row.get("id"), str) and not _is_expired(row)]
             models = [row["id"] for row in rows]
             if cfg.kind == "chatgpt":
                 models = [model for model in models
                           if "image" in model.lower() or openai_image_tool_model(model)]
+                if cfg.endpoint_id == "eu":
+                    models = [model for model in models if not model.lower().startswith(_OPENAI_US_ONLY_IMAGE_PREFIX)]
+                retiring = {row["id"] for row in rows if row.get("shutdown_date")}
+            elif cfg.kind == "openrouter":
+                # A model that needs a source picture can't draw from words alone.
+                models = [row["id"] for row in rows if _reference_range(row)[0] == 0]
+                retired = await _openrouter_retired_previews(session, base, cfg, models)
+                models = [model for model in models if model not in retired]
             elif cfg.kind == "meta":
                 # Meta's contributor models are not the production ones.
                 models = [model for model in models if "image" in model.lower() and "contributor" not in model.lower()]
@@ -358,7 +440,7 @@ async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -
     except (ClientError, asyncio.TimeoutError, ValueError):
         return []
     usable = (m for m in models if len(m) <= AGENT_CHAT_MAX_MODEL_ID_LENGTH and m.isprintable())
-    return sorted(dict.fromkeys(usable))[:AGENT_CHAT_MAX_CATALOG_MODELS]
+    return sorted(dict.fromkeys(usable), key=lambda model: (model in retiring, model))[:AGENT_CHAT_MAX_CATALOG_MODELS]
 
 
 async def _get(session: ClientSession, url: str, cfg: ProviderConfig) -> Any:

@@ -97,7 +97,7 @@ export function buildGeminiCommand(url: string, accessKey: string, serverName: s
 
 // Antigravity CLI reads ~/.gemini/config/mcp_config.json (serverUrl + headers).
 // Its 180 s per-call default would cut off Phoenix's longest holds (a Zigbee
-// network map of up to 300 s), so the entry raises it.
+// network map or an ESPHome build wait, up to 230 s), so the entry raises it.
 export function buildAntigravityJson(url: string, accessKey: string, serverName: string): string {
   return JSON.stringify({
     mcpServers: {
@@ -121,7 +121,7 @@ export function buildCodexCommand(url: string, serverName: string, envVar: strin
 }
 export function buildCodexConfig(url: string, serverName: string, envVar: string): string {
   // Codex ends a tool call at its tool timeout whatever progress arrives; 330 s outlasts
-  // the longest hold Phoenix makes (a Zigbee network map of up to 300 s).
+  // the longest hold Phoenix makes (a Zigbee network map or an ESPHome build wait, up to 230 s).
   return `[mcp_servers.${serverName}]\nurl = ${JSON.stringify(url)}\nbearer_token_env_var = ${JSON.stringify(envVar)}\ntool_timeout_sec = 330`;
 }
 

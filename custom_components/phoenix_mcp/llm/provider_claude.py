@@ -264,8 +264,8 @@ class ClaudeProvider:
         self, session: ClientSession, *, system_prompt: str, messages: list[dict],
         tools: list[dict], options: dict,
     ) -> AsyncIterator[dict]:
-        # Prompt caching is Anthropic-specific; MiniMax's compatible API is not
-        # verified to accept cache_control, so it gets the plain uncached body.
+        # MiniMax documents cache_control too, but caches a repeated prompt passively without
+        # markers (seen live), so it gets the plain body and only Claude gets the markers.
         system, messages = (
             _cache_marked(system_prompt, messages) if self.kind == "claude"
             else (system_prompt, messages)

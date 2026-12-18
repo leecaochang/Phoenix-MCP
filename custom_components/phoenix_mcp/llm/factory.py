@@ -18,6 +18,7 @@ def build_provider(cfg: ProviderConfig) -> ClaudeProvider | OpenAICompatProvider
         return ClaudeProvider(cfg)
     if definition.adapter == "openai_responses":
         return OpenAIResponsesProvider(cfg)
-    if cfg.kind == "azure" and AZURE_RESPONSES_DEPLOYMENT_RE.match(cfg.model or ""):
+    # Routed by the model the deployment runs, as listed; the name decides only before a list was read.
+    if cfg.kind == "azure" and AZURE_RESPONSES_DEPLOYMENT_RE.match(cfg.deployment_model or cfg.model or ""):
         return OpenAIResponsesProvider(cfg)
     return OpenAICompatProvider(cfg)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from types import MappingProxyType
 from typing import Any, cast
 
 from homeassistant.core import HomeAssistant
@@ -59,6 +60,33 @@ def tool_catalog_counts() -> dict[str, int]:
 
 # Keys of a tool definition that say what it needs; no client ever receives them.
 GATING_FIELDS = frozenset({"cap", "caps", "caps_any", "caps_when", "requires"})
+
+# Tools that fill one result with rows up to TOOL_RESULT_MAX_BYTES and name or page the
+# rest. Their text is at most that many characters, since the budget counts it escaped.
+LARGE_RESULT_TOOLS = frozenset({
+    "get_automation_traces", "get_calendar_events", "get_history", "get_logbook", "get_notifications",
+    "get_relationships", "get_statistics", "get_todo_items", "get_yaml_config", "list_automations",
+    "list_devices", "list_files", "list_helpers", "list_integrations", "list_scenes", "list_scripts",
+    "search_entities", "search_statistics",
+})
+# Claude Code moves a result over 50,000 characters into a file unless the tool declares a
+# larger size. This covers the budget above with room for the stale-list notices appended to
+# it; a full result that also carries changed operator notes, once, may still be filed.
+LARGE_RESULT_MAX_CHARS = 65_536
+_LARGE_RESULT_META = MappingProxyType({"anthropic/maxResultSizeChars": LARGE_RESULT_MAX_CHARS})
+
+
+def client_tool_definition(tool_def: dict) -> dict:
+    """A tool definition as an MCP client receives it: gating keys removed, result size declared.
+
+    The size hint concerns only how a client shows a result, so Phoenix's own surfaces,
+    which keep every result inline, are not sent it.
+    """
+    out = {k: v for k, v in tool_def.items() if k not in GATING_FIELDS}
+    if tool_def["name"] in LARGE_RESULT_TOOLS:
+        out["_meta"] = {**(tool_def.get("_meta") or {}), **_LARGE_RESULT_META}
+    return out
+
 
 # Tools that perform writes/actions. They are announced in tools/list only when
 # the access key has write scope (any GREEN grant or pass_through). Cap-tied tools

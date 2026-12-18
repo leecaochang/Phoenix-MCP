@@ -25,7 +25,11 @@ Home Assistant 会把每张图片保存在其媒体的 **AI generated images** �
 
 ## 图像提供商和模型 {#image-models}
 
-{{label:settings.providerAccount}}列表不包含位于没有图像 API 的端点上的账户。它们是 xAI 的{{label:settings.agentcliRegionUs}}端点、OpenCode 的 Zen 路由、MiniMax 的{{label:settings.agentcliRegionChina}}端点，以及 OpenAI 除{{label:settings.agentcliRegionUs}}和{{label:settings.agentcliRegionEu}}以外的区域端点。
+{{label:settings.providerAccount}}列表不包含位于没有图像 API 的端点上的账户。它们是 xAI 的{{label:settings.agentcliRegionUs}}端点、OpenCode 的 Zen 路由，以及 MiniMax 的{{label:settings.agentcliRegionChina}}端点。
+
+该列表也不包含 OpenAI 除{{label:settings.agentcliRegionUs}}和{{label:settings.agentcliRegionEu}}以外的区域端点，因为 OpenAI 在这些端点只向获批的项目提供图像。在{{label:settings.agentcliRegionEu}}端点上，模型列表不包含 GPT Image 2.6 模型，因为 OpenAI 只在美国运行它们。
+
+模型列表不包含需要源图片的模型，也不包含提供商已停用的模型。如果您附加的源图片超过模型能接受的数量，Phoenix 会在调用提供商之前停止任务。
 
 对于 OpenAI 账户，模型列表中还有 gpt-6.1-terra 等聊天模型。聊天模型会阅读您的指令和源图片并改写提示词，然后由 OpenAI 的图像工具据此绘制图片。您需要同时为聊天模型的 Token 和图片付费。
 

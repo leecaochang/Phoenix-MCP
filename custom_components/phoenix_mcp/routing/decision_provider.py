@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Coroutine, Iterable, Mapping
+from datetime import UTC
 import json
 import logging
 import math
@@ -11,6 +12,7 @@ from time import monotonic
 from typing import TYPE_CHECKING, Any, Callable, TypeVar
 
 from aiohttp import ClientError, ClientResponse, ClientSession, ClientTimeout
+from homeassistant.util.dt import utcnow
 
 from .command_summary import summary_wire
 from .decision_budget import DecisionBudgetError
@@ -42,6 +44,8 @@ from .routing_tables import (
     DECISION_AZURE_API_PATH, DECISION_AZURE_BASE_URL, DECISION_AZURE_CONTEXT_REFUSALS, DECISION_AZURE_DEPLOYMENT,
     DECISION_AZURE_MODEL_PREFIX, DECISION_DECISIONS_PATH_KINDS, DECISION_KEYLESS_LIST_KINDS,
     DECISION_OPENROUTER_MODELS_PATH, DECISION_OPENROUTER_KEY_PATH, DECISION_NVIDIA_SYSTEMONE_ENDPOINT,
+    DECISION_LIQUID_CONTEXT_MARKERS, DECISION_LIQUID_DEPRECATED_MODELS, DECISION_MODEL_VENDOR_PATHS,
+    DECISION_VENDOR_PATH_KINDS,
 )
 from ..provider_constants import AGENT_CHAT_AZURE_DEPLOYMENTS_PATH, AGENT_CHAT_AZURE_HOST_SUFFIXES
 from .command_operations import numeric_operation
@@ -51,6 +55,7 @@ from ..entity_commands import value_choices
 from ..helpers import log_internal_failure
 from ..catalog_text import LocalizedReason
 from ..provider_error_text import provider_error_detail
+from ..time_text import parse_date, parse_datetime
 from .decision_types import DecisionError, confident_choice, decision_model_name
 
 if TYPE_CHECKING:
@@ -177,6 +182,23 @@ def _object(pairs: list[tuple[str, Any]]) -> dict:
     return result
 
 
+def _expired(item: Any) -> bool:
+    """Whether a list row's `expiration_date` is today or earlier in UTC; a row without a readable one is kept.
+
+    OpenRouter removes a model on that date, so an account saved on it would fail soon after.
+    """
+    value = item.get("expiration_date") if isinstance(item, dict) else None
+    if not isinstance(value, str) or not value:
+        return False
+    day = parse_date(value)
+    if day is None:
+        moment = parse_datetime(value)
+        if moment is None:
+            return False
+        day = moment.date() if moment.tzinfo is None else moment.astimezone(UTC).date()
+    return day <= utcnow().date()
+
+
 def _probability(value: Any) -> bool:
     return type(value) in (int, float) and math.isfinite(value) and 0 <= value <= 1
 
@@ -255,6 +277,50 @@ def gemini_request(model: str, state: Any, questions: Mapping[str, Any]) -> dict
                                     for key in ("true", "false") if key in criteria}
         converted[name] = question
     return {"model": model, "input": "state = " + _gemini_text(state), "questions": converted}
+
+
+# Google's rules for a question name and for a choice's option key.
+_GEMINI_QUESTION_NAME = re.compile(r"[A-Za-z0-9_-]{1,64}")
+_GEMINI_OPTION_MAX_CHARS = 128
+_GEMINI_OPTION_MAX_BYTES = 512
+
+
+def gemini_wire_names(names: Iterable[str]) -> dict[str, str]:
+    """The names Google is sent for questions, by caller name; empty when every name meets its rule.
+
+    One name outside it renames every question to q0, q1 and so on in order, so no new name meets an old one.
+    """
+    ordered = list(names)
+    if all(_GEMINI_QUESTION_NAME.fullmatch(name) for name in ordered):
+        return {}
+    return {name: f"q{index}" for index, name in enumerate(ordered)}
+
+
+def gemini_options_fit(questions: Mapping[str, Any]) -> bool:
+    """Whether every choice's option keys stay within Google's character and byte limits."""
+    return all(len(key) <= _GEMINI_OPTION_MAX_CHARS
+               and len(key.encode(errors="surrogatepass")) <= _GEMINI_OPTION_MAX_BYTES
+               for spec in questions.values() if isinstance(spec, Mapping) and spec.get("type") == "choice"
+               and isinstance(spec.get("criteria"), Mapping) for key in spec["criteria"])
+
+
+def nvidia_request(payload: Mapping[str, Any]) -> dict:
+    """A System One request as NVIDIA's reference types it: the state, instructions and criteria as text.
+
+    A choice sent without a description (grouped pages, large catalogs) gets an empty one, never null.
+    """
+    questions: dict[str, Any] = {}
+    for name, spec in payload["questions"].items():
+        question = dict(spec)
+        if "instructions" in question:
+            question["instructions"] = _gemini_text(question["instructions"])
+        criteria = spec.get("criteria")
+        if isinstance(criteria, Mapping):
+            question["criteria"] = {key: _gemini_text(text) for key, text in criteria.items()}
+        elif isinstance(criteria, list):
+            question["criteria"] = [_gemini_text(text) for text in criteria]
+        questions[name] = question
+    return {**payload, "state": _gemini_text(payload["state"]), "questions": questions}
 
 
 _OPENAI_QUESTION_TYPES = {"noul": "predicate", "choice": "choice", "score": "score"}
@@ -396,7 +462,10 @@ def normalized_response(kind: str, model: str, body: Any, questions: list[str] |
     if kind == "openrouter_decision" and isinstance(body, dict) and isinstance(body.get("answers"), dict):
         # OpenRouter answers a question its upstream model declined with a refusal, which its guide
         # says to treat as unanswered: no confident answer, as for OpenAI.
-        if any(isinstance(answer, dict) and answer.get("type") == "refusal" for answer in body["answers"].values()):
+        # A choice or score answer may also omit its probabilities: no distribution is no confident answer.
+        if any(isinstance(answer, dict) and (answer.get("type") == "refusal" or (
+                answer.get("type") in ("choice", "score") and answer.get("probabilities") is None))
+               for answer in body["answers"].values()):
             raise DecisionError("low_probability")
     if kind == "gemini_decision" and isinstance(body, dict):
         # Google names no model today, so the configured id stands in. A body that does name one
@@ -406,6 +475,14 @@ def normalized_response(kind: str, model: str, body: Any, questions: list[str] |
             raise DecisionError("malformed")
         usage = body.get("usage")
         normalized = {**body, "model": body.get("model") or model}
+        names = gemini_wire_names(questions or ())
+        if names:
+            # Renamed questions are answered under the names sent, and each one exactly once.
+            answers = body.get("answers")
+            if not isinstance(answers, dict) or set(answers) != set(names.values()):
+                raise DecisionValidationError("answer_shape")
+            original = {wire: name for name, wire in names.items()}
+            normalized["answers"] = {original[wire]: answer for wire, answer in answers.items()}
         if isinstance(usage, dict):
             normalized["usage"] = {"input_tokens": usage.get("total_input_tokens"),
                                    "output_tokens": usage.get("total_output_tokens")}
@@ -427,15 +504,35 @@ def _local_followup(registry: Mapping, cfg: Any) -> bool:
                 DECISION_FOLLOWUP_EXECUTION_MODELS)))
 
 
+def _vendor_path_admitted(kind: str, model: str) -> bool:
+    """Whether a configured id's vendor path may serve its admitted name at this kind.
+
+    Where ids carry the vendor's path the path must be one that serves the name; elsewhere there is none.
+    """
+    path = model.rpartition("/")[0]
+    if kind not in DECISION_VENDOR_PATH_KINDS:
+        return not path
+    return path in DECISION_MODEL_VENDOR_PATHS.get(decision_model_name(model) or "", frozenset())
+
+
+def _returned_vendor_admitted(kind: str, returned: str) -> bool:
+    """Whether an answering id names no vendor path, or one that serves its name where ids carry one."""
+    path = returned.rpartition("/")[0]
+    if not path or kind not in DECISION_VENDOR_PATH_KINDS:
+        return True
+    return path in DECISION_MODEL_VENDOR_PATHS.get(decision_model_name(returned) or "", frozenset())
+
+
 def _model_level(registry: Mapping[tuple[str, str, str], frozenset[str]], cfg: Any) -> bool:
     """Whether model-level admission lets this hosted account act under this registry.
 
     The account must be at its kind's official endpoint with a model of DECISION_FULL_MODELS (every
-    registry) or DECISION_FIRST_MESSAGE_MODELS (sequential only); never a free variant or an alias.
+    registry) or DECISION_FIRST_MESSAGE_MODELS (sequential only), under a vendor path that serves it where
+    ids carry one; never a free variant or an alias.
     """
     model = cfg.model if isinstance(cfg.model, str) else ""
     if (DECISION_MODEL_ADMISSION_ENDPOINTS.get(cfg.kind) != decision_endpoint(cfg)
-            or model.endswith(":free") or model.startswith("~")):
+            or model.endswith(":free") or model.startswith("~") or not _vendor_path_admitted(cfg.kind, model)):
         return False
     name = decision_model_name(model)
     if name in DECISION_FIRST_MESSAGE_MODELS:
@@ -462,7 +559,8 @@ def revision_admitted(registry: Mapping[tuple[str, str, str], frozenset[str]], c
         return isinstance(returned, str) and returned == cfg.model
     if _model_level(registry, cfg) and decision_key(cfg) not in registry:
         # The answer must come from the same model, however the route names it.
-        return isinstance(returned, str) and decision_model_name(returned) == decision_model_name(cfg.model)
+        return (isinstance(returned, str) and decision_model_name(returned) == decision_model_name(cfg.model)
+                and _returned_vendor_admitted(cfg.kind, returned))
     key = decision_key(cfg)
     if key not in registry or not isinstance(returned, str):
         return False
@@ -664,8 +762,9 @@ class DecisionProvider:
         # OpenCode serves JEV and relays TypeSafe's error body; OpenAI uses its usual error object;
         # Google answers an invalid or unusable key with 400 rather than 401; a local server names
         # a prompt longer than the context it runs the model with; Azure refuses one with a 422
-        # sentence naming the limit.
-        if (status, self.cfg.kind) not in ((422, "azure_decision"), (413, "local_decision")) and (status != 400 or self.cfg.kind not in (
+        # sentence naming the limit, and Liquid with one naming its token or byte limit.
+        read = ((422, "azure_decision"), (413, "local_decision"), (422, "liquid_decision"))
+        if (status, self.cfg.kind) not in read and (status != 400 or self.cfg.kind not in (
                 "typesafe", "opencode_decision", "openai_decision", "gemini_decision", "local_decision")):
             return "http_error"
         try:
@@ -686,6 +785,14 @@ class DecisionProvider:
             if self.cfg.kind == "azure_decision":
                 detail = body.get("detail") if isinstance(body, dict) else None
                 too_long = isinstance(detail, str) and any(marker in detail for marker in DECISION_AZURE_CONTEXT_REFUSALS)
+                return "provider_context_limit" if too_long else "http_error"
+            if self.cfg.kind == "liquid_decision":
+                # Its 422 also covers malformed questions; only one naming the token or byte limit is a
+                # request too large for the model.
+                error = body.get("error") if isinstance(body, dict) else None
+                named = " ".join(value for value in (error.get("param"), error.get("message"))
+                                 if isinstance(value, str)).lower() if isinstance(error, dict) else ""
+                too_long = any(marker in named for marker in DECISION_LIQUID_CONTEXT_MARKERS)
                 return "provider_context_limit" if too_long else "http_error"
             if self.cfg.kind == "openai_decision":
                 error = body.get("error") if isinstance(body, dict) else None
@@ -712,7 +819,12 @@ class DecisionProvider:
 
     async def request_evaluation(self, session: ClientSession, state: Any, questions: Mapping[str, Any],
                                  timeout_ms: int) -> dict:
-        """Ask caller-written questions; the names and state reach neither metrics nor spans."""
+        """Ask caller-written questions; the names and state reach neither metrics nor spans.
+
+        Google refuses an option key past its limits, so such a request is refused before it is sent.
+        """
+        if self.cfg.kind == "gemini_decision" and not gemini_options_fit(questions):
+            raise DecisionError("evaluation_too_large")
         return await self._request(session, "POST", self.protocol, timeout_ms,
                                    {"model": self.cfg.model, "state": state, "questions": dict(questions)},
                                    operation="evaluate",
@@ -750,14 +862,16 @@ class DecisionProvider:
                 url = f"{self.cfg.base_url}/{self.cfg.model}"
             elif self.cfg.kind == "gemini_decision":
                 url = f"{self.cfg.base_url}/decisions"
-                wire = gemini_request(payload["model"], payload["state"], payload["questions"])
+                names = gemini_wire_names(payload["questions"])
+                wire = gemini_request(payload["model"], payload["state"], {
+                    names.get(name, name): spec for name, spec in payload["questions"].items()})
             elif self.cfg.kind == "openai_decision":
                 url = f"{self.cfg.base_url}/decisions"
                 wire = openai_request(payload["model"], payload["state"], payload["questions"])
             elif self.cfg.kind in DECISION_DECISIONS_PATH_KINDS:
                 url = f"{self.cfg.base_url}/decisions"
             elif self.cfg.kind == "nvidia_decision":
-                wire = {**payload, "state": _gemini_text(payload["state"])}
+                wire = nvidia_request(payload)
             elif self.cfg.kind == "local_decision" and (self.cfg.decision_keep_alive or self.ollama):
                 # Only Ollama is known to read it; another local server is sent nothing it may refuse.
                 wire = {**payload, "keep_alive": DECISION_LOCAL_KEEP_ALIVE}
@@ -831,12 +945,16 @@ class DecisionProvider:
             entries = [item for item in entries if isinstance(item, dict)
                        and isinstance(item.get("supported_endpoints"), list)
                        and DECISION_NVIDIA_SYSTEMONE_ENDPOINT in item["supported_endpoints"]]
+        if self.cfg.kind == "openrouter_decision":
+            entries = [item for item in entries if not _expired(item)]
         models = []
         for item in entries:
             name = self._listed_id(item)
             if not isinstance(name, str) or not name or len(name) > 200:
                 raise DecisionError("malformed")
             models.append(name)
+        if self.cfg.kind == "liquid_decision":
+            models = [model for model in models if model not in DECISION_LIQUID_DEPRECATED_MODELS]
         if self.cfg.kind == "local_decision":
             models = await self._ollama_decision_models(session, models)
         return sorted(set(models))

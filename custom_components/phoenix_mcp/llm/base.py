@@ -24,7 +24,7 @@ from ..provider_error_text import (
 from ..data import PhoenixData
 from .accounts import PROVIDER_DEFINITIONS
 from ..provider_constants import (
-    AGENT_CHAT_CAPABILITY_CONCURRENCY, AGENT_CHAT_DEFAULT_EFFORT, AGENT_CHAT_DEFAULT_MAX_TOKENS, AGENT_CHAT_MINIMAX_MAX_TOKENS,
+    AGENT_CHAT_CAPABILITY_CONCURRENCY, AGENT_CHAT_DEFAULT_EFFORT, AGENT_CHAT_CLAUDE_HIGH_EFFORT_MAX_TOKENS, AGENT_CHAT_DEFAULT_MAX_TOKENS, AGENT_CHAT_MINIMAX_MAX_TOKENS,
     AGENT_CHAT_EFFORT_LEVEL_ORDER, AGENT_CHAT_EFFORT_LEVELS, AGENT_CHAT_LEARNABLE_OPTIONS, REFUSED_LEVEL_PREFIX,
     AGENT_CHAT_LOAD_TOOLS_NAME, AGENT_CHAT_MAX_CATALOG_MODELS, AGENT_CHAT_MAX_JSON_BYTES,
     AGENT_CHAT_MAX_MODEL_ID_LENGTH, AGENT_CHAT_MAX_SSE_BUFFER_BYTES, AGENT_CHAT_MAX_STREAM_BYTES,
@@ -49,9 +49,9 @@ _IMAGE_PROBE_TIMEOUT = ClientTimeout(total=90, connect=5, sock_connect=5)
 # Providers that require (or reward) the assistant's reasoning_content being sent
 # back verbatim with its tool calls on the next round. Kimi's thinking models and
 # Qwen's preserve_thinking models take it the same way, as do those models on Azure;
-# others use the field for display only.
+# The same vendors' models on Bedrock take it too; others use the field for display only.
 _REPLAY_REASONING_KINDS = frozenset({"deepseek", "zai", "mimo", "tencent", "kimi", "qwen", "fireworks", "opencode", "infron",
-                                     "azure", "together", "cerebras"})
+                                     "azure", "together", "cerebras", "bedrock"})
 # Kinds that take replayed reasoning under another name than reasoning_content, which history keeps:
 # Cerebras documents `reasoning` on an assistant message.
 _REPLAY_REASONING_FIELDS: dict[str, str] = {"cerebras": "reasoning"}
@@ -463,6 +463,9 @@ def _http_failure(
     elif status == 400 and _CONTEXT_LIMIT_CODES & set(codes):
         # The operator is told to shorten the conversation rather than that it was refused.
         code, retryable = "provider_context_limit", False
+    elif kind in ("claude", "minimax") and status == 400 and "prompt is too long" in _envelope_message(envelope).lower():
+        # Anthropic's envelope names only invalid_request_error for a prompt over the context window.
+        code, retryable = "provider_context_limit", False
     elif kind == "meta" and status == 400 and "context length is only" in _envelope_message(envelope).lower():
         # Meta names no code for a prompt over the model's context, only this sentence.
         code, retryable = "provider_context_limit", False
@@ -584,8 +587,9 @@ def _rate_limit_headers(headers: Any, fields: tuple[tuple[str, str], ...]) -> di
 
 
 # Statuses that name a temporary condition on every provider: a request timeout,
-# a rate limit, server and gateway failures, and Anthropic's overload.
-_RETRYABLE_STATUSES = frozenset({408, 429, 500, 502, 503, 504, 529})
+# a rate limit, server and gateway failures (Cloudflare's 520, 522 and 524 in front of an
+# origin, as Infron documents), and Anthropic's overload.
+_RETRYABLE_STATUSES = frozenset({408, 429, 500, 502, 503, 504, 520, 522, 524, 529})
 # Account and request problems retrying cannot change, besides billing (see
 # _billing_refusal), so surface them immediately instead of spending the
 # connect-retry window (see _stream_turn_resilient) hammering them.
@@ -842,7 +846,7 @@ def _total_provider_response(parse: Callable) -> Callable:
 # HTTP classes that name a temporary condition when a provider reports an error
 # inside an already-started stream. TokenHub uses six-digit codes whose first
 # three digits are the status (429006, 502001); OpenRouter sends the bare status.
-_TRANSIENT_STREAM_STATUSES = frozenset({"408", "429", "500", "502", "503", "504", "529"})
+_TRANSIENT_STREAM_STATUSES = frozenset({"408", "429", "500", "502", "503", "504", "520", "522", "524", "529"})
 _TRANSIENT_STREAM_CODES = frozenset({
     "overloaded_error", "rate_limit_error", "server_error", "internal_server_error", "rate_limit_exceeded",
     # Anthropic's internal error and timeout, which its errors page says to retry.
@@ -874,7 +878,16 @@ def _transient_stream_error(error: dict) -> bool:
 # Z.ai's 1261 "Prompt too long", TokenHub's 400003 (input over the model's context) and
 # llama.cpp's type for a prompt over the context the server loaded.
 _CONTEXT_LIMIT_CODES = frozenset({"context_length_exceeded", "max_tokens_exceeded", "token_limit_exceeded",
+                                  "string_too_long", "payload_too_large",
                                   "1261", "400003", "exceed_context_size_error"})
+# OpenRouter's typed in-stream categories for a request refused as sent, not for its content.
+# invalid_prompt is left out: OpenAI uses the same code for a prompt its policy flagged.
+_STREAM_REJECTED_TYPES = frozenset({
+    "invalid_request", "not_found", "precondition_failed", "unprocessable",
+    "unsupported_image_format", "image_not_found", "image_download_failed",
+})
+# OpenRouter's typed in-stream categories for a key the upstream refused.
+_STREAM_AUTH_TYPES = frozenset({"authentication", "permission_denied"})
 # A credit problem reported inside a stream (OpenRouter's 402 and its typed category).
 _PAYMENT_CODES = frozenset({"402", "payment_required"})
 # OpenAI refusals of the request as sent, not of its content: a residency mismatch and image errors.
@@ -943,8 +956,10 @@ def _raise_stream_error(error: Any, kind: str = "") -> NoReturn:
     _raise_account_stream_error(error, kind)
     if codes & _CONTEXT_LIMIT_CODES:
         raise _ProviderResponseError("provider_context_limit", retryable=False)
-    if codes & _REQUEST_REJECTED_CODES:
+    if codes & _REQUEST_REJECTED_CODES or (kind == "openrouter" and codes & _STREAM_REJECTED_TYPES):
         raise _ProviderResponseError("provider_rejected", retryable=False)
+    if kind == "openrouter" and codes & _STREAM_AUTH_TYPES:
+        raise _ProviderResponseError("auth", retryable=False)
     if isinstance(error, dict) and str(error.get("code") or error.get("type")) in {
         *_NON_RETRYABLE_ERROR_CODES, "content_filter", "content_policy_violation",
     }:
@@ -1271,6 +1286,8 @@ def _apply_claude_options(
                 # Both off types are refused above high.
                 effort = "high"
             body["output_config"] = {"effort": effort}
+            if effort in ("xhigh", "max") and not options.get("max_tokens"):
+                body["max_tokens"] = AGENT_CHAT_CLAUDE_HIGH_EFFORT_MAX_TOKENS
     elif (kind == "minimax" and thinking and options.get("effort") in AGENT_CHAT_EFFORT_LEVELS
           and _MINIMAX_EFFORT_MODEL_RE.match(str(body.get("model") or ""))):
         # MiniMax-M3.1-Flash and M4 take an effort (default max), and DeepSeek-Flash (default high);
@@ -1636,6 +1653,10 @@ async def _ollama_capabilities(
             default = thinking.get("default")
             if isinstance(default, str) and default in levels:
                 row["thinking_default"] = default
+            elif default is False and False in values:
+                # The model does not think unless asked, so the panel starts it Off. A `true` default
+                # names no level, so the panel keeps its usual start.
+                row["thinking_default"] = "off"
         return name, row
 
     pairs = await asyncio.gather(*(_one(m) for m in models))

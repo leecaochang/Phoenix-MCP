@@ -57,8 +57,9 @@ ESPHOME_BUILDER_JOB_OUTPUT_MAX_CHARS = 16_384
 # the build has actually finished.
 ESPHOME_BUILDER_JOB_PROGRESS_MAX_CHARS = 4_096
 # wait_for_esphome_job holds the request open so a build has something in flight
-# to report progress on. This is the longest hold in the whole surface (the next
-# is the 180s inline confirm), chosen to fit a real build in one call; the SSE
+# to report progress on. It is the longest hold in the whole surface, shared with
+# the Zigbee network map (ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS; the next is the 180s
+# inline confirm), chosen to fit a real build in one call; the SSE
 # keepalive is what keeps an intermediary from dropping it. It stays under 240 s,
 # where Claude's connectors end a tool call (claude.ai and Desktop), and so under the 300 s
 # where Codex (a wall clock that progress does not extend), Claude Code (an idle

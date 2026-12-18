@@ -17,6 +17,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from custom_components.phoenix_mcp.const import ORIENTATION_GUIDANCE
 from custom_components.phoenix_mcp.skill_view import PHOENIX_SKILL_MARKDOWN
 from custom_components.phoenix_mcp.tool_common import _tool_pending
 
@@ -112,6 +113,20 @@ class TestSurfacesAgree:
 
     def test_the_skill_guide_says_keep_going(self):
         assert "Do not stop after one, and do not wait after each one" in PHOENIX_SKILL_MARKDOWN
+
+    def test_the_first_512_characters_hold_the_lead_rules(self, primer):
+        """A client may read only the first 512 characters of the primer when it decides how to use the server.
+
+        Those must hold the gateway sentence, the orientation rule and the approval rule up to the plural wait.
+        """
+        lead = primer[:512]
+        assert lead.startswith("Phoenix MCP is a scoped Home Assistant gateway. This access key sees only "
+                               "operator-granted entities/tools; some actions are gated.")
+        assert ORIENTATION_GUIDANCE in lead
+        for phrase in ('Status "pending_approval" is normal', "the action has not run", "Do not retry",
+                       "do not stop after one", "queue alongside it for one operator action",
+                       "call wait_for_approval ONCE with approval_ids"):
+            assert phrase in lead, phrase
 
     def test_every_surface_still_forbids_a_retry(self, primer):
         assert "Do not retry" in _message()

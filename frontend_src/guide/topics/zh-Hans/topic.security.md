@@ -99,6 +99,10 @@ Phoenix 在 Home Assistant 内运行，但您的 AI 模型不一定如此。Phoe
 
 有些提供商会保留收到的内容。提供商也可能用这些内容改进其产品，并可能有人工审核。请查看您的提供商的条款。
 
+聚合服务（例如 OpenRouter 或 Infron）会把每个请求转给运行该模型的公司。其中一些公司会保留请求或用其训练模型。也请查看聚合服务的隐私设置。
+
+在决策提供商中，Liquid 和 Cloudflare 默认不保留任何内容，TypeSafe 只为企业客户提供零数据保留。NVIDIA 按试用条款运行其决策服务。
+
 要让一切都留在家中，请使用 Ollama 或其他本地服务器上的本地模型，并保持{{label:health.sectionOutside}}关闭。决策方面，请使用{{label:settings.providerLocalSystemOne}}，或不使用决策提供商。使用云端提供商时，只给密钥您愿意分享的摄像头、日志和 YAML 访问权限。
 
 登录 ollama.com 的 Ollama 服务器还能运行云端模型，它们的名称以 `cloud` 结尾。这些模型的请求会离开您的家。Phoenix 不会自行把本地账户切换到云端模型，但会使用您选择的云端模型。在服务器上设置 `OLLAMA_NO_CLOUD=1` 可关闭它们。

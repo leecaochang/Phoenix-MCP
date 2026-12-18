@@ -12,7 +12,7 @@
 - Liquid：Liquid 的 d1 模型，例如 d1.3，使用 Liquid API 密钥。
 - {{label:settings.providerLocalSystemOne}}：您自己服务器上的决策模型，例如 Ollama 或 llama.cpp。Ollama 请把 `num_ctx` 调到 `16384`。对于 `d3` 模型，还要调高 `num_batch`。
 - Microsoft：Azure AI Foundry 中的 Microsoft-Decision-1，使用资源的终结点和密钥。
-- NVIDIA：Nemotron 3.5 Decision 或 Perplexity Decider 1.3，使用 NVIDIA API 密钥。
+- NVIDIA：Nemotron 3.5 Decision 或 Perplexity Decider 1.3，使用 NVIDIA API 密钥。NVIDIA 的决策服务是试用预览版。
 - OpenAI：OpenAI 的 gpt-6-luna 决策模型，使用 OpenAI API 密钥。
 - OpenCode：JEV、Gemini Decision 或 GPT Luna Decision，使用 OpenCode Console API 密钥。
 - OpenRouter：多家公司的决策模型，例如 Gemini Decision 2 或 Liquid d1.3，使用 OpenRouter API 密钥。

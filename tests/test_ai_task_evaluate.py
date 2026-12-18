@@ -237,6 +237,19 @@ async def test_too_many_criteria_are_refused(home, questions):
     assert "too large" in await home.refused(questions)
 
 
+async def test_an_option_key_google_cannot_take_is_refused_on_a_google_account(home):
+    """Google takes option keys of at most 128 characters; Home Assistant bounds none."""
+    google = await home.store.add("gemini_decision", {"api_key": "google-secret", "model": "gemini-decision-2"})
+    await home.data.store.async_patch_settings(decision_provider_id=google)
+    long_key = {"pick": {"type": "choice", "instructions": "Pick.", "criteria": {"o" * 129: "Long.", "b": "Short."}}}
+    assert "too large" in await home.refused(long_key)
+
+
+async def test_an_option_key_past_googles_limit_still_reaches_another_provider(home):
+    await home.ask({"pick": {"type": "choice", "instructions": "Pick.", "criteria": {"o" * 129: "Long.", "b": "Short."}}})
+    assert len(home.wire.posts) == 1
+
+
 async def test_an_oversized_state_is_refused(home):
     assert "too large" in await home.refused(state="x" * DECISION_EVALUATE_MAX_BYTES)
 

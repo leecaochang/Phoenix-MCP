@@ -348,9 +348,15 @@ DECISION_PERPLEXITY_BASE_URL = "https://api.perplexity.ai/v1"
 DECISION_PERPLEXITY_MODELS = ("pplx-decider-v1.3", "pplx-decider-flash-v1.3")
 # Liquid serves System One under /decisions/v1 and lists its decision models there; the list needs the key.
 DECISION_LIQUID_BASE_URL = "https://api.liquid.ai/decisions/v1"
+# Models Liquid has deprecated, which its list may still name; none is offered.
+DECISION_LIQUID_DEPRECATED_MODELS = frozenset({"d1", "d1.1", "d1-ultra"})
+# Liquid refuses a question past its input tokens or text bytes with a 422 among its other validation
+# failures; one whose `param` or message holds any of these names the limit.
+DECISION_LIQUID_CONTEXT_MARKERS = ("token", "byte", "context length", "too long", "too large")
 # NVIDIA's hosted API serves System One beside its chat models, for its own decision models and other
 # vendors' (Perplexity's Decider). Its public list marks each with the endpoints it serves and proves no
-# key. Its reference types the state as a string, so the state is sent as JSON text.
+# key. Its reference types the state, instructions and every choice description as strings, so the state
+# is sent as JSON text and a choice without a description as an empty one, never null.
 DECISION_NVIDIA_BASE_URL = "https://integrate.api.nvidia.com/v1"
 DECISION_NVIDIA_SYSTEMONE_ENDPOINT = "/v1/systemone"
 # OpenRouter serves every vendor's decision models in System One's shape at /decisions and names the
@@ -477,6 +483,20 @@ DECISION_FULL_MODELS = frozenset({
 })
 DECISION_FIRST_MESSAGE_MODELS = frozenset({
     "jev-1.16", "jev-1.16.0", "jev-1.14", "jev-1.14.0", "d1.3", "clef-2", "microsoft-decision-1",
+})
+# Hosts whose model ids carry the vendor's path. There a model admitted by name acts only under a vendor
+# path that serves it, since any vendor may publish a model whose last segment matches an admitted name;
+# at every other kind's endpoint the vendor is the host, and an admitted model's id carries no path.
+DECISION_VENDOR_PATH_KINDS = frozenset({"openrouter_decision", "nvidia_decision"})
+DECISION_MODEL_VENDOR_PATHS = MappingProxyType({
+    "pplx-decider-v1.3": frozenset({"perplexity", "perplexity-ai"}),
+    **dict.fromkeys(("gemini-decision-1", "gemini-decision-2"), frozenset({"google"})),
+    **dict.fromkeys(("jev-1.13", "jev-1.13.0", "jev-1.14", "jev-1.14.0", "jev-1.16", "jev-1.16.0"),
+                    frozenset({"typesafe"})),
+    **dict.fromkeys(("gpt-6-luna", "gpt-6-luna-decision", "gpt-6-luna-decisions"), frozenset({"openai"})),
+    **dict.fromkeys(("clef", "clef-flash", "clef-2"), frozenset({"cloudflare"})),
+    "d1.3": frozenset({"liquid"}),
+    "microsoft-decision-1": frozenset({"microsoft"}),
 })
 # Local System One servers whose model family passed the 18-case inert follow-up corpus with no wrong
 # answer at the default bar (clef did; clef-flash admitted a command after "translate the next sentence").

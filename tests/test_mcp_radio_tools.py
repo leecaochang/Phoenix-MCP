@@ -36,7 +36,8 @@ import voluptuous as vol
 import custom_components.phoenix_mcp.radio as radio
 from custom_components.phoenix_mcp.tool_common import ReportedFailure, UncertainOutcome
 import custom_components.phoenix_mcp.tools.radio as radio_tools
-from custom_components.phoenix_mcp.const import DOMAIN
+from custom_components.phoenix_mcp.const import DOMAIN, ZIGBEE_TOPOLOGY_LATE_SECONDS, ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
+from custom_components.phoenix_mcp.esphome_constants import ESPHOME_BUILDER_JOB_WAIT_SECONDS
 from tests.runtime_fixtures import load_radio, settings_store
 
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -840,6 +841,66 @@ class TestScanZigbeeTopology:
             }
         ]
         assert all("ieee" not in json.dumps(item).lower() for item in projected["nodes"])
+
+    def test_the_map_wait_ends_before_hosted_claude_ends_the_call(self):
+        """The scan holds the tool call, and Claude's connectors end one at 240 s.
+
+        The wait matches the ESPHome build wait, so the timeout answer arrives first.
+        """
+        assert ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS <= ESPHOME_BUILDER_JOB_WAIT_SECONDS < 240
+        assert radio.ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS == ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
+        # A large mesh's map that Zigbee2MQTT finishes well after the wait is still caught.
+        assert ZIGBEE_TOPOLOGY_LATE_SECONDS >= 2 * ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS
+
+    async def test_a_z2m_timeout_names_the_wait_and_that_the_scan_goes_on(
+        self, hass, radio_env, unanswered_networkmap
+    ):
+        """Zigbee2MQTT keeps scanning after the wait, so the answer says so and asks for no retry."""
+        access_key = _light_access_key(cap_diagnostics="allow", cap_radio_write="allow")
+        result = await _call_tool(
+            "scan_radio_network", {"network": "zigbee", "backend": "z2m"}, access_key, hass, _data()
+        )
+        assert result[1] == "invalid_request"
+        text = _text(result)
+        assert f"exceeded {round(radio_tools.ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS)} seconds" in text
+        assert "Do not retry immediately" in text
+        assert "Zigbee2MQTT may still be finishing" in text
+        await asyncio.sleep(0.25)
+
+    async def test_a_zha_timeout_says_the_scan_was_stopped(self, hass, radio_env, monkeypatch):
+        """ZHA's scan is cancelled with the wait, so the answer must not promise a map still coming."""
+        load_radio(hass, "zha")
+        stopped = asyncio.Event()
+        router = SimpleNamespace(ieee=ZHA_BULB_IEEE, node_desc=SimpleNamespace(is_router=True))
+        coordinator = SimpleNamespace(ieee="00:12:4b:00:2e:1e:03:c7", node_desc=SimpleNamespace(is_router=False))
+
+        class _SlowTopology:
+            neighbors: dict = {}
+
+            async def scan(self, *, devices):
+                try:
+                    await asyncio.sleep(10)
+                except asyncio.CancelledError:
+                    stopped.set()
+                    raise
+
+        app = SimpleNamespace(
+            _device=coordinator,
+            devices={coordinator.ieee: coordinator, router.ieee: router},
+            topology=_SlowTopology(),
+        )
+        monkeypatch.setattr(radio, "_get_zha_gateway", lambda _hass: SimpleNamespace(application_controller=app))
+        monkeypatch.setattr(radio, "ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS", 0.05)
+        access_key = _light_access_key(cap_diagnostics="allow", cap_radio_write="allow")
+        result = await _call_tool(
+            "scan_radio_network", {"network": "zigbee", "backend": "zha"}, access_key, hass, _data()
+        )
+        assert result[1] == "invalid_request"
+        text = _text(result)
+        assert f"exceeded {round(radio_tools.ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS)} seconds" in text
+        assert "the scan was stopped" in text
+        assert "Zigbee2MQTT" not in text
+        assert stopped.is_set()
 
 
 class TestGetRadioDevice:

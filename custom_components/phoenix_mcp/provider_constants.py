@@ -135,9 +135,9 @@ AGENT_CHAT_AZURE_DEPLOYMENTS_PATH = "/openai/deployments?api-version=2023-03-15-
 # also reads the control-plane host of the same Region, which lists the models, and only Regions
 # named here are ever contacted, so the key never goes to another host.
 AGENT_CHAT_BEDROCK_REGIONS = (
-    "us-east-1", "us-east-2", "us-west-2", "ca-central-1", "sa-east-1", "eu-west-1", "eu-west-2",
-    "eu-west-3", "eu-central-1", "eu-north-1", "ap-south-1", "ap-northeast-1", "ap-northeast-2",
-    "ap-southeast-1", "ap-southeast-2",
+    "us-east-1", "us-east-2", "us-west-1", "us-west-2", "ca-central-1", "sa-east-1", "eu-west-1", "eu-west-2",
+    "eu-west-3", "eu-central-1", "eu-central-2", "eu-north-1", "eu-south-1", "eu-south-2", "ap-south-1",
+    "ap-south-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3", "ap-southeast-1", "ap-southeast-2",
 )
 AGENT_CHAT_BEDROCK_BASE_URL = "https://bedrock-runtime.{region}.amazonaws.com/openai/v1"
 AGENT_CHAT_BEDROCK_CONTROL_URL = "https://bedrock.{region}.amazonaws.com"
@@ -192,6 +192,9 @@ AGENT_CHAT_GROK_US_BASE_URL = "https://us.api.x.ai/v1"
 # sits well above a normal answer. Every current Claude model accepts it; a model
 # that refuses it is retried once at the provider's default.
 AGENT_CHAT_DEFAULT_MAX_TOKENS = 32000
+# Anthropic asks for a large output cap at effort xhigh and max, starting at 64k tokens, since
+# thinking and the reply share it. Streaming makes an unused allowance free.
+AGENT_CHAT_CLAUDE_HIGH_EFFORT_MAX_TOKENS = 64000
 # MiniMax recommends this output cap, which its models accept; thinking shares it.
 AGENT_CHAT_MINIMAX_MAX_TOKENS = 131072
 # Explicit output cap sent to DeepSeek only while thinking is OFF, where its
@@ -401,9 +404,9 @@ AGENT_CHAT_ATTACHMENT_MAX_EDGE_PX = 8000
 IMAGE_GENERATION_KINDS = frozenset({"chatgpt", "gemini", "grok", "openrouter", "meta", "opencode", "minimax", "qwen"})
 IMAGE_GENERATION_ATTACHMENT_KINDS = IMAGE_GENERATION_KINDS
 # Endpoint choices that have the image API: (endpoint ids, the id an account stored without one
-# counts as). A kind absent here has it everywhere. xAI's United States host and OpenAI's other
-# regional hosts serve no Images API, OpenCode's Zen route no longer documents one, and MiniMax
-# documents it on its global host only.
+# counts as). A kind absent here has it everywhere. xAI's United States host serves no Images API,
+# OpenAI's other regional hosts serve images only to a project OpenAI has approved for them, OpenCode's
+# Zen route no longer documents one, and MiniMax documents it on its global host only.
 IMAGE_GENERATION_ENDPOINTS: Mapping[str, tuple[frozenset[str], str]] = MappingProxyType({
     "chatgpt": (frozenset({"global", "us", "eu"}), "global"),
     "grok": (frozenset({"global"}), "global"),

@@ -882,3 +882,69 @@ async def test_broadcast_is_announced_by_its_capability_without_write_scope(mode
     assert _announced(name, access_key) is announced
     assert (name in tools["usable"]) is announced
     assert (name in tools["unavailable"]) is not announced
+
+
+_RESULT_SIZE_META = {"anthropic/maxResultSizeChars": tool_catalog.LARGE_RESULT_MAX_CHARS}
+
+
+async def _wire_tools(hass, access_key) -> list[dict]:
+    """The tools/list result an MCP client receives for this key."""
+    from tests.runtime_fixtures import make_mcp_data as _make_data, prepare_mcp_hass
+
+    data = _make_data(access_key)
+    res, _m, _r, _o = await tool_dispatch._dispatch_mcp(
+        "tools/list", 1, {}, access_key, await prepare_mcp_hass(hass, data), data, "127.0.0.1",
+        base_url="http://homeassistant.local",
+    )
+    _cancel_sensor_flush(data)
+    return res["result"]["tools"]
+
+
+def test_large_result_tools_are_reads_of_this_catalog_and_their_size_covers_the_budget():
+    """The declared size must hold a full page and its stale-list notices, within what a client accepts."""
+    defs = {d["name"]: d for d in _all_defs()}
+    assert tool_catalog.LARGE_RESULT_TOOLS <= set(defs)
+    for name in tool_catalog.LARGE_RESULT_TOOLS:
+        assert defs[name]["annotations"]["readOnlyHint"] is True, name
+    notices = len(tool_dispatch._STALE_TOOLS_ADVISORY) + len(tool_dispatch._STALE_CATALOG_ADVISORY)
+    assert const.TOOL_RESULT_MAX_BYTES + notices <= tool_catalog.LARGE_RESULT_MAX_CHARS <= 500_000
+
+
+async def test_tools_list_declares_the_result_size_only_on_large_result_tools(hass):
+    """A large page stays inline in a client that files results over its default size; no other tool changes."""
+    from tests.runtime_fixtures import make_mcp_access_key as _make_access_key
+
+    access_key, _ = _make_access_key()
+    access_key.announce_all_tools = True
+    tools = await _wire_tools(hass, access_key)
+    by_name = {tool["name"]: tool for tool in tools}
+    assert tool_catalog.LARGE_RESULT_TOOLS <= set(by_name)
+    for tool in tools:
+        if tool["name"] in tool_catalog.LARGE_RESULT_TOOLS:
+            assert tool["_meta"] == _RESULT_SIZE_META, tool["name"]
+        else:
+            assert "_meta" not in tool, tool["name"]
+    # The shared definitions are copied, never stamped.
+    assert not any("_meta" in d for d in _all_defs())
+
+
+async def test_the_result_size_survives_gating_and_matches_the_internal_catalog(hass):
+    """A gated key's announced large tools keep the hint; otherwise tools/list equals Phoenix's own tool list.
+
+    Phoenix's own surfaces keep every result inline, so they get the same definitions without the hint.
+    """
+    from tests.runtime_fixtures import make_mcp_data as _make_data, make_mcp_access_key as _make_access_key
+
+    access_key, _ = _make_access_key(cap_config_read="allow", cap_log_read="allow")
+    access_key.cap_search = "allow"
+    wire = {tool["name"]: tool for tool in await _wire_tools(hass, access_key)}
+    large = tool_catalog.LARGE_RESULT_TOOLS & set(wire)
+    assert "search_entities" in large and large != tool_catalog.LARGE_RESULT_TOOLS
+    assert all(wire[name]["_meta"] == _RESULT_SIZE_META for name in large)
+
+    data = _make_data(access_key)
+    data.hass = hass
+    internal = {tool["name"]: tool for tool in tool_catalog.build_agent_tool_list(access_key, data, "voice")}
+    assert set(internal) == set(wire)
+    assert not any("_meta" in tool for tool in internal.values())
+    assert {name: {k: v for k, v in tool.items() if k != "_meta"} for name, tool in wire.items()} == internal

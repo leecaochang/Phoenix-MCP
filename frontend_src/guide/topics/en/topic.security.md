@@ -99,6 +99,10 @@ Phoenix runs inside Home Assistant, but your AI model might not. Whatever Phoeni
 
 Some providers keep what they receive. A provider might also use it to improve its products, and people might review it. Check your provider's terms.
 
+An aggregator, such as OpenRouter or Infron, passes each request to the company that runs the model. Some of those companies keep requests or train on them. Check the aggregator's privacy settings too.
+
+Among decision providers, Liquid and Cloudflare keep nothing by default, and TypeSafe has zero data retention for enterprise customers only. NVIDIA runs its decision service under trial terms.
+
 To keep everything at home, use a local model on Ollama or another local server, and leave {{label:health.sectionOutside}} off. For decisions, use {{label:settings.providerLocalSystemOne}}, or don't use a decision provider. With a cloud provider, give a key only the camera, log, and YAML access you're happy to share.
 
 An Ollama server signed in to ollama.com can also run cloud models, whose names end in `cloud`. Requests to those models leave your home. Phoenix never switches a local account to one by itself, but it uses one if you select it. To turn them off, set `OLLAMA_NO_CLOUD=1` on the server.

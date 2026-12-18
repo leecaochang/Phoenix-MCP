@@ -626,8 +626,8 @@ async def _await_inline_confirm(
     current = get_approval(data.store, approval_id)
     if current is not None and current.status != STATUS_PENDING:
         future.set_result(True)
-    # This is the longest hold in the whole surface. On an SSE-framed request the
-    # keepalive ticks carry the reason, so the client shows "waiting for the
+    # A long hold (only a Zigbee network map or an ESPHome build wait is longer). On an
+    # SSE-framed request the keepalive ticks carry the reason, so the client shows "waiting for the
     # operator" instead of an unexplained silence.
     _set_progress_status(
         f"Waiting for operator approval: {approval.tool_name}", total=float(wait),

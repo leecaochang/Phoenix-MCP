@@ -3296,3 +3296,32 @@ describe("the access key selection", () => {
     expect(getDurable().accessKeyId).toBe(ACCESS_KEYS[0].id);
   });
 });
+
+describe("Agent Chat starting thinking state", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    __resetAgentCliState();
+  });
+
+  function ollama(thinkingDefault?: string): AgentCliInstance[] {
+    return [{ id: "i-ollama", kind: "ollama", name: "Ollama", model: "gemma4:31b",
+              capabilities: { "gemma4:31b": { thinking: true, thinking_off: "none",
+                                              ...(thinkingDefault ? { thinking_default: thinkingDefault } : {}) } } }];
+  }
+
+  it("starts a model Ollama declares as not thinking by default with thinking Off", async () => {
+    getAgentCliModels.mockResolvedValue({ models: ["gemma4:31b"] });
+    render(<AgentCliWindow accessKeys={ACCESS_KEYS} instances={ollama("off")} memoryChars={960000}
+                           initialAccessKeyId="t1" onClose={() => {}} />);
+    await waitFor(() => expect((screen.getByLabelText("Thinking (if supported)") as HTMLSelectElement).value)
+      .toBe("off"));
+  });
+
+  it("leaves thinking on for a model that declares no such default", async () => {
+    getAgentCliModels.mockResolvedValue({ models: ["gemma4:31b"] });
+    render(<AgentCliWindow accessKeys={ACCESS_KEYS} instances={ollama()} memoryChars={960000}
+                           initialAccessKeyId="t1" onClose={() => {}} />);
+    await waitFor(() => expect((screen.getByLabelText("Thinking (if supported)") as HTMLSelectElement).value)
+      .toBe("on"));
+  });
+});

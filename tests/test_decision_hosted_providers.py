@@ -1,5 +1,7 @@
 """Wire contracts and qualification boundaries of the hosted decision providers beside TypeSafe."""
+from datetime import datetime, UTC
 import json
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -9,9 +11,10 @@ from aiohttp.test_utils import TestServer
 from custom_components.phoenix_mcp import agent_chat_views
 from custom_components.phoenix_mcp.llm import accounts as llm_accounts
 from custom_components.phoenix_mcp.llm.base import ProbeConfigError
+from custom_components.phoenix_mcp.routing import decision_provider as decision_provider_module
 from custom_components.phoenix_mcp.routing.decision_provider import (
-    DecisionProvider, decision_endpoint, decision_key, gemini_request, revision_admitted,
-    sequential_revision_admitted,
+    DecisionProvider, decision_endpoint, decision_key, gemini_request, gemini_wire_names, nvidia_request,
+    revision_admitted, sequential_revision_admitted,
 )
 from custom_components.phoenix_mcp.routing.decision_batch import batch_execution_eligible
 from custom_components.phoenix_mcp.routing.decision_types import DecisionError
@@ -22,6 +25,8 @@ from custom_components.phoenix_mcp.routing.routing_tables import (
     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_HOSTED_EXECUTION_MODELS,
     DECISION_AZURE_BASE_URL, DECISION_AZURE_DEPLOYMENT, DECISION_FIXED_MODELS, DECISION_LIQUID_BASE_URL,
     DECISION_NVIDIA_BASE_URL, DECISION_OPENROUTER_BASE_URL, DECISION_PERPLEXITY_BASE_URL,
+    DECISION_FIRST_MESSAGE_MODELS, DECISION_FULL_MODELS, DECISION_LIQUID_DEPRECATED_MODELS, DECISION_MAX_TARGETS,
+    DECISION_MODEL_VENDOR_PATHS,
 )
 from tests.runtime_fixtures import make_admin_request, patch_readers
 
@@ -837,6 +842,10 @@ FULLY_ADMITTED = [
     # Earlier models keep their own scope on new routes.
     ("openrouter_decision", OPENROUTER, "google/gemini-decision-1", "google/gemini-decision-1-20261111"),
     ("openrouter_decision", OPENROUTER, "cloudflare/clef-flash", "cloudflare/clef-flash-20261020"),
+    # Perplexity's Decider under the vendor path each host gives it; an answer may name no path at all.
+    ("openrouter_decision", OPENROUTER, "perplexity/pplx-decider-v1.3", "perplexity/pplx-decider-v1.3"),
+    ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "perplexity-ai/pplx-decider-v1.3", "perplexity-ai/pplx-decider-v1.3"),
+    ("openrouter_decision", OPENROUTER, "google/gemini-decision-2", "gemini-decision-2"),
 ]
 FIRST_MESSAGES_ONLY = [
     ("typesafe", DECISION_TYPESAFE_BASE_URL, "jev-1.16.0", "jev-1.16.0"),
@@ -860,6 +869,17 @@ OBSERVE_ONLY = [
     ("openrouter_decision", OPENROUTER, "perplexity/pplx-decider-v1.3:free"),
     ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "nvidia/nemotron-3.5-decision-8b"),
     ("liquid_decision", DECISION_LIQUID_BASE_URL, "d1.3-ultra"),
+    # An admitted name under a vendor path that does not serve it, or under none where ids carry one.
+    ("openrouter_decision", OPENROUTER, "upstart/gemini-decision-2"),
+    ("openrouter_decision", OPENROUTER, "gemini-decision-2"),
+    ("openrouter_decision", OPENROUTER, "perplexity/jev-1.16"),
+    ("openrouter_decision", OPENROUTER, "google/extra/gemini-decision-2"),
+    ("openrouter_decision", OPENROUTER, "Google/gemini-decision-2"),
+    ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "nvidia/pplx-decider-v1.3"),
+    ("nvidia_decision", DECISION_NVIDIA_BASE_URL, "pplx-decider-v1.3"),
+    # A path where the vendor is the host is no id that vendor serves.
+    ("typesafe", DECISION_TYPESAFE_BASE_URL, "upstart/jev-1.16.0"),
+    ("perplexity_decision", DECISION_PERPLEXITY_BASE_URL, "perplexity/pplx-decider-v1.3"),
 ]
 
 
@@ -1017,3 +1037,291 @@ async def test_the_account_list_and_resolved_config_carry_the_models_bar():
     await store.set_decision_threshold(account, None)
     row = next(item for item in store.list_instances() if item["id"] == account)
     assert (row["decision_threshold"], row["decision_threshold_source"]) == (0.85, "tested")
+
+
+def test_every_admitted_name_names_the_vendor_paths_that_serve_it():
+    """A name admitted without a vendor path would only observe on the hosts whose ids carry one."""
+    assert set(DECISION_MODEL_VENDOR_PATHS) == DECISION_FULL_MODELS | DECISION_FIRST_MESSAGE_MODELS
+
+
+@pytest.mark.parametrize("model,answers", [
+    ("google/gemini-decision-2", "upstart/gemini-decision-2-20261215"),
+    ("google/gemini-decision-2", "google/extra/gemini-decision-2"),
+    ("typesafe/jev-1.16", "perplexity/jev-1.16-20261216"),
+])
+def test_an_answer_from_another_vendor_under_an_admitted_name_never_acts(model, answers):
+    """The configured slug may be served, but the answer names a vendor path that does not serve the model."""
+    cfg = llm_accounts.ProviderConfig("openrouter_decision", model, DECISION_OPENROUTER_BASE_URL, "k")
+    for name, registry in ALL_REGISTRIES.items():
+        assert not revision_admitted(registry, cfg, answers), name
+    assert not sequential_revision_admitted(cfg, answers, answers)
+
+
+async def test_liquid_offers_no_deprecated_model(socket_enabled):
+    """Liquid's list may still name its deprecated models; only current ones and aliases are offered."""
+    app = web.Application()
+    app.router.add_get(*await _serve_models("/decisions/v1/models", {"models": [
+        {"name": "d1"}, {"name": "d1.1"}, {"name": "d1-ultra"}, {"name": "d1.3"}, {"name": "d1.3-ultra"},
+        {"name": "d1:latest"}]}, []))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("liquid_decision", "d1.3", str(server.make_url("/decisions/v1")), "lk")
+        provider = DecisionProvider(cfg, "systemone")
+        assert await provider.list_models(session) == ["d1.3", "d1.3-ultra", "d1:latest"]
+        assert provider.selectable(await provider.list_models(session)) == ["d1.3", "d1.3-ultra", "d1:latest"]
+    assert DECISION_LIQUID_DEPRECATED_MODELS == {"d1", "d1.1", "d1-ultra"}
+
+
+@pytest.mark.parametrize("status,body,expected", [
+    (422, {"error": {"message": "Question 'route' has 70000 input tokens; the limit is 65536.",
+                     "type": "invalid_request_error", "param": "questions.route", "code": None}},
+     "provider_context_limit"),
+    (422, {"error": {"message": "Invalid request.", "type": "invalid_request_error",
+                     "param": "questions.route.max_tokens", "code": None}}, "provider_context_limit"),
+    (422, {"error": {"message": "Question text exceeds 250000 bytes.", "type": "invalid_request_error",
+                     "param": None, "code": None}}, "provider_context_limit"),
+    # Its other validation failures, a missing model and a body that is not its envelope stay failures.
+    (422, {"error": {"message": "Unsupported question type 'box'.", "type": "invalid_request_error",
+                     "param": "questions.route.type", "code": None}}, "http_error"),
+    (422, {"error": "Question has too many input tokens."}, "http_error"),
+    (422, {"detail": "token limit"}, "http_error"),
+    (404, {"error": {"message": "The model `d1` does not exist.", "type": "not_found_error",
+                     "param": "model", "code": None}}, "http_error"),
+    (404, {"error": {"message": "Request exceeds the token limit.", "param": None}}, "http_error"),
+])
+async def test_liquid_limit_refusal_reads_as_a_context_limit(status, body, expected, socket_enabled):
+    async def handler(request):
+        return web.json_response(body, status=status)
+    app = web.Application()
+    app.router.add_post("/decisions/v1/systemone", handler)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("liquid_decision", "d1.3", str(server.make_url("/decisions/v1")), "lk")
+        with pytest.raises(DecisionError, match="^" + expected + "$"):
+            await DecisionProvider(cfg, "systemone").classify(session, "Turn on the lamp", 1000)
+
+
+async def test_a_liquid_limit_refusal_that_is_not_json_stays_a_failure(socket_enabled):
+    async def handler(request):
+        return web.Response(text="token limit", status=422)
+    app = web.Application()
+    app.router.add_post("/decisions/v1/systemone", handler)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("liquid_decision", "d1.3", str(server.make_url("/decisions/v1")), "lk")
+        with pytest.raises(DecisionError, match="^http_error$"):
+            await DecisionProvider(cfg, "systemone").classify(session, "Turn on the lamp", 1000)
+
+
+def test_nvidia_request_sends_every_description_and_instruction_as_text():
+    body = nvidia_request({"model": "m", "state": {"utterance": "x"}, "questions": {
+        "target": {"type": "choice", "instructions": "Pick.", "criteria": {"t0": None, "none": "No match."}},
+        "level": {"type": "score", "instructions": None, "criteria": ["low", None]},
+        "yes": {"type": "noul", "instructions": "Is it?"},
+    }})
+    assert body["state"] == '{"utterance":"x"}'
+    assert body["questions"]["target"]["criteria"] == {"t0": "", "none": "No match."}
+    assert body["questions"]["level"] == {"type": "score", "instructions": "", "criteria": ["low", ""]}
+    assert body["questions"]["yes"] == {"type": "noul", "instructions": "Is it?"}
+
+
+def _none_answers(request_body: dict) -> dict:
+    """Decline every question of a request, with its full distribution, as one model would."""
+    answers = {}
+    for name, spec in request_body["questions"].items():
+        keys = list(spec["criteria"])
+        selected = "none" if "none" in keys else keys[0]
+        answers[name] = {"type": "choice", "choice": selected, "confidence": 1,
+                         "probabilities": {key: float(key == selected) for key in keys}}
+    return {"model": "perplexity-ai/pplx-decider-v1.3", "answers": answers}
+
+
+@pytest.mark.parametrize("kind,path,base", [
+    ("nvidia_decision", "/v1/systemone", "/v1"),
+    ("typesafe", "/v1/systemone", "/v1"),
+])
+async def test_a_large_catalog_reaches_nvidia_with_no_null_description(kind, path, base, socket_enabled):
+    """Choices beyond the descriptor limit carry no description; NVIDIA's schema takes only text for one.
+
+    Every other System One endpoint keeps the shorter null form.
+    """
+    seen: list[dict] = []
+
+    async def handler(request: web.Request) -> web.Response:
+        seen.append(await request.json())
+        return web.json_response(_none_answers(seen[-1]))
+    app = web.Application()
+    app.router.add_post(path, handler)
+    # A local address is no official endpoint, so the device step reads its capacity from the list.
+    app.router.add_get(*await _serve_models(base + "/models", {"data": [
+        {"id": "perplexity-ai/pplx-decider-v1.3", "x_max_choice_options": 255}]}, []))
+    targets = {f"t{index}": {"name": f"Lamp {index}", "eligible_categories": ["light_on"]}
+               for index in range(DECISION_MAX_TARGETS + 5)}
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig(kind, "perplexity-ai/pplx-decider-v1.3", str(server.make_url(base)), "k")
+        answer = await DecisionProvider(cfg, "systemone").select_target(session, "Turn on the lamp", "light_on",
+                                                                        targets, 1000)
+    assert answer["choice"] == "none"
+    descriptions = [text for spec in seen[0]["questions"].values() for text in spec["criteria"].values()]
+    assert len(descriptions) == DECISION_MAX_TARGETS + 6
+    if kind == "nvidia_decision":
+        assert all(isinstance(text, str) for text in descriptions) and descriptions.count("") == DECISION_MAX_TARGETS + 5
+    else:
+        assert descriptions.count(None) == DECISION_MAX_TARGETS + 5
+
+
+@pytest.mark.parametrize("answer", [
+    {"type": "choice", "choice": "light_on", "confidence": 0.95},
+    {"type": "choice", "choice": "light_on", "confidence": 0.95, "probabilities": None},
+    {"type": "score", "score": 1, "confidence": 0.9},
+])
+async def test_an_openrouter_answer_without_probabilities_is_no_confident_answer(answer, socket_enabled):
+    """OpenRouter's choice and score answers may omit their distribution, which leaves nothing to judge."""
+    body = _answer("google/gemini-decision-2-20261215")
+    body["answers"]["route"] = answer
+    app, _ = await _serve("/api/v1/decisions", lambda _: body)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("openrouter_decision", "google/gemini-decision-2",
+                                          str(server.make_url("/api/v1")), "or-k")
+        with pytest.raises(DecisionError, match="^low_probability$"):
+            await DecisionProvider(cfg, "systemone").classify(session, "Turn on the lamp", 1000)
+
+
+async def test_another_provider_without_probabilities_is_still_an_unreadable_answer(socket_enabled):
+    body = _answer("liquid/d1.3")
+    del body["answers"]["route"]["probabilities"]
+    app, _ = await _serve("/decisions/v1/systemone", lambda _: body)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("liquid_decision", "d1.3", str(server.make_url("/decisions/v1")), "lk")
+        with pytest.raises(DecisionError, match="^malformed$"):
+            await DecisionProvider(cfg, "systemone").classify(session, "Turn on the lamp", 1000)
+
+
+async def test_openrouter_offers_no_model_past_its_expiration_date(socket_enabled):
+    """OpenRouter removes a model on its expiration date, so a row due by today is not offered."""
+    app = web.Application()
+    app.router.add_get(*await _serve_models("/api/v1/models", {"data": [
+        {"id": "perplexity/pplx-decider-flash-v1.2", "expiration_date": "2026-12-28"},
+        {"id": "nace-ai/drex-max", "expiration_date": "2026-12-19"},
+        {"id": "vendor/gone", "expiration_date": "2026-12-18"},
+        {"id": "vendor/late", "expiration_date": "2026-12-19T00:30:00+02:00"},
+        {"id": "vendor/next", "expiration_date": "2026-12-19T00:30:00-02:00"},
+        {"id": "google/gemini-decision-2", "expiration_date": None},
+        {"id": "liquid/d1.3"},
+        {"id": "vendor/unreadable", "expiration_date": "soon"},
+        {"id": "vendor/odd", "expiration_date": 20261201},
+    ]}, []))
+    now = datetime(2026, 12, 18, 23, 0, tzinfo=UTC)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("openrouter_decision", "google/gemini-decision-2",
+                                          str(server.make_url("/api/v1")), "or-k")
+        with patch.object(decision_provider_module, "utcnow", return_value=now):
+            listed = await DecisionProvider(cfg, "systemone").list_models(session)
+    assert listed == ["google/gemini-decision-2", "liquid/d1.3", "nace-ai/drex-max",
+                      "perplexity/pplx-decider-flash-v1.2", "vendor/next", "vendor/odd", "vendor/unreadable"]
+
+
+async def test_an_expiration_date_on_another_provider_is_not_read(socket_enabled):
+    app = web.Application()
+    app.router.add_get(*await _serve_models("/decisions/v1/models", {"models": [
+        {"name": "d1.3", "expiration_date": "2000-01-01"}]}, []))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("liquid_decision", "d1.3", str(server.make_url("/decisions/v1")), "lk")
+        assert await DecisionProvider(cfg, "systemone").list_models(session) == ["d1.3"]
+
+
+@pytest.mark.parametrize("names,renamed", [
+    (["route", "target_2", "t0", "act-now", "a" * 64], {}),
+    (["Is it raining?", "delivered"], {"Is it raining?": "q0", "delivered": "q1"}),
+    (["delivered", "q0", "regnet_es"], {}),
+    (["q1", "q0", "Paket da?"], {"q1": "q0", "q0": "q1", "Paket da?": "q2"}),
+    (["a" * 65], {"a" * 65: "q0"}),
+    (["\u5305\u88f9"], {"\u5305\u88f9": "q0"}),
+    (["route\n"], {"route\n": "q0"}),
+])
+def test_google_is_sent_question_names_only_in_its_own_form(names, renamed):
+    assert gemini_wire_names(names) == renamed
+
+
+def _gemini_answer(request_body: dict) -> dict:
+    """Answer each question by the name sent, as Google does, with no model named."""
+    answers = {}
+    for name, spec in request_body["questions"].items():
+        if spec["type"] == "noul":
+            answers[name] = {"type": "noul", "noul": 0.8}
+        else:
+            keys = list(spec["criteria"])
+            answers[name] = {"type": "choice", "choice": keys[0], "confidence": 1,
+                             "probabilities": {key: float(key == keys[0]) for key in keys}}
+    return {"answers": answers}
+
+
+async def test_google_answers_a_renamed_question_under_its_callers_name(socket_enabled):
+    """Home Assistant takes any question name; Google takes letters, digits, `_` and `-` up to 64."""
+    app, seen = await _serve("/v1beta/decisions", lambda request: _gemini_answer(seen[-1]["body"]))
+    questions = {"Is it raining?": {"type": "noul", "instructions": "Is it raining?"},
+                 "Welche T\u00fcr?": {"type": "choice", "instructions": "Which door?",
+                                     "criteria": {"front": "The front door.", "back": "The back door."}}}
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("gemini_decision", "gemini-decision-2", str(server.make_url("/v1beta")), "k")
+        body = await DecisionProvider(cfg, "gemini_decisions").request_evaluation(session, {"rain": True}, questions, 1000)
+    assert set(seen[0]["body"]["questions"]) == {"q0", "q1"}
+    assert seen[0]["body"]["questions"]["q1"]["criteria"] == {"front": "The front door.", "back": "The back door."}
+    assert set(body["answers"]) == set(questions) and body["answers"]["Is it raining?"]["noul"] == 0.8
+
+
+async def test_google_names_in_its_own_form_reach_it_unchanged(socket_enabled):
+    app, seen = await _serve("/v1beta/decisions", lambda request: _gemini_answer(seen[-1]["body"]))
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("gemini_decision", "gemini-decision-2", str(server.make_url("/v1beta")), "k")
+        body = await DecisionProvider(cfg, "gemini_decisions").request_evaluation(
+            session, "s", {"q1": {"type": "noul", "instructions": "Yes?"}}, 1000)
+    assert set(seen[0]["body"]["questions"]) == {"q1"} and set(body["answers"]) == {"q1"}
+
+
+@pytest.mark.parametrize("answered", [
+    {"q0": {"type": "noul", "noul": 0.8}},
+    {"q0": {"type": "noul", "noul": 0.8}, "q1": {"type": "noul", "noul": 0.8}, "q2": {"type": "noul", "noul": 0.8}},
+    {"Is it raining?": {"type": "noul", "noul": 0.8}, "q1": {"type": "noul", "noul": 0.8}},
+    {"q0": {"type": "noul", "noul": 0.8}, "Is it raining?": {"type": "noul", "noul": 0.8}},
+])
+async def test_a_renamed_question_must_be_answered_under_each_name_sent(answered, socket_enabled):
+    app, _ = await _serve("/v1beta/decisions", lambda _: {"answers": answered})
+    questions = {"Is it raining?": {"type": "noul", "instructions": "Rain?"},
+                 "Is it windy?": {"type": "noul", "instructions": "Wind?"}}
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("gemini_decision", "gemini-decision-2", str(server.make_url("/v1beta")), "k")
+        with pytest.raises(DecisionError, match="^malformed$"):
+            await DecisionProvider(cfg, "gemini_decisions").request_evaluation(session, "s", questions, 1000)
+
+
+@pytest.mark.parametrize("key", ["o" * 129, "\U0001f600" * 129, "\u5305" * 128 + "x"])
+async def test_an_option_key_past_googles_limits_is_refused_before_the_request_is_spent(key):
+    """Google takes option keys of 1 to 128 characters and up to 512 bytes; nothing is reserved or sent."""
+    class _NoRequests:
+        def request(self, *args, **kwargs):
+            raise AssertionError("no request may be sent")
+        get = post = request
+    reserved: list[int] = []
+
+    async def reserve(limit: int) -> None:
+        reserved.append(limit)
+    cfg = llm_accounts.ProviderConfig("gemini_decision", "gemini-decision-2", DECISION_GEMINI_BASE_URL, "k")
+    provider = DecisionProvider(cfg, "gemini_decisions", request_budget=SimpleNamespace(reserve=reserve), request_limit=5)
+    questions = {"pick": {"type": "choice", "instructions": "Pick.", "criteria": {key: "Long.", "short": "Short."}}}
+    with pytest.raises(DecisionError, match="^evaluation_too_large$"):
+        await provider.request_evaluation(_NoRequests(), "s", questions, 1000)
+    assert reserved == []
+
+
+@pytest.mark.parametrize("kind,base", [("gemini_decision", "/v1beta"), ("typesafe", "/v1")])
+async def test_an_option_key_at_googles_limits_is_sent(kind, base, socket_enabled):
+    """128 characters of up to four bytes each fit Google; every other provider keeps its own limits."""
+    key = "\u5305" * 128
+    path = base + ("/decisions" if kind == "gemini_decision" else "/systemone")
+    app, seen = await _serve(path, lambda request: {**_gemini_answer(seen[-1]["body"]), "model": "m"})
+    questions = {"pick": {"type": "choice", "instructions": "Pick.", "criteria": {key: "Long.", "short": "Short."}}}
+    if kind == "typesafe":
+        questions["pick"]["criteria"]["o" * 300] = "Longer."
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig(kind, "gemini-decision-2", str(server.make_url(base)), "k")
+        protocol = "gemini_decisions" if kind == "gemini_decision" else "systemone"
+        body = await DecisionProvider(cfg, protocol).request_evaluation(session, "s", questions, 1000)
+    assert body["answers"]["pick"]["choice"] == key and len(seen) == 1

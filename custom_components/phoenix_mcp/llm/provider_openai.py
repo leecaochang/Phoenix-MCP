@@ -431,8 +431,9 @@ _OPENCODE_OTHER_ENDPOINT_RE = re.compile(
 # Mistral AI's model families, whose replies OpenCode forwards in Mistral's content shape.
 _MISTRAL_FAMILY_RE = re.compile(r"^(?:mistral|magistral|ministral|devstral|codestral)-", re.I)
 _LOGGER = logging.getLogger(__name__)
-# Kinds whose reasoning models reject max_tokens (Azure documents the same for its deployments).
-_COMPLETION_TOKEN_KINDS = frozenset({"mimo", "chatgpt", "meta", "azure"})
+# Kinds whose reasoning models reject max_tokens (Azure documents the same for its deployments),
+# and Qwen and Kimi, which mark it deprecated in favour of max_completion_tokens.
+_COMPLETION_TOKEN_KINDS = frozenset({"mimo", "chatgpt", "meta", "azure", "qwen", "kimi"})
 # Kinds whose headless closing round keeps its tools and sends tool_choice "none".
 _KEEP_TOOLS_ON_FINAL_ROUND_KINDS = frozenset({"openrouter", "infron", "azure"})
 # OpenAI's newer models refuse a request whose output allowance runs out, where older ones cut the
@@ -800,6 +801,10 @@ class OpenAICompatProvider:
                 return _filter_cloudflare_models(data if isinstance(data, list) else []) or self._model_fallback()
             if self.definition.models_shape == "azure":
                 models, self.model_created = _azure_deployments(data, await self._azure_catalog(session))
+                # A deployment's name is free text; the model it runs decides its API (Responses or Chat).
+                self._azure_models = {row["id"]: row["model"] for row in (data if isinstance(data, list) else [])
+                                      if isinstance(row, dict) and row.get("id") in models
+                                      and isinstance(row.get("model"), str) and row["model"]}
                 return models or self._model_fallback()
             if self.definition.model_filter == "opencode":
                 # Both routes list embedding, speech, video and image models beside the chat ones,
@@ -1044,6 +1049,11 @@ class OpenAICompatProvider:
                     await self.list_models(session)
                 listed: dict = getattr(self, "_opencode_rows", None) or {}
                 return {model: found for model in models if (found := _opencode_capabilities(listed.get(model)))}
+            if self.definition.models_shape == "azure":
+                if getattr(self, "_azure_models", None) is None:
+                    await self.list_models(session)
+                deployed: dict = getattr(self, "_azure_models", None) or {}
+                return {name: {"deployment_model": deployed[name]} for name in models if name in deployed}
             if self.kind == "kimi":
                 # Kept after the listing drops an id, so a stored one still finds its replacement.
                 return {model: {"deprecated": True, "replacement": replacement}
@@ -1246,6 +1256,8 @@ class OpenAICompatProvider:
                 body["top_p"] = 1
         if self.kind == "nvidia":
             body["max_tokens"] = AGENT_CHAT_NVIDIA_MAX_TOKENS
+            # NVIDIA reports usage only when asked; a model whose schema refuses the field drops it.
+            body["stream_options"] = {"include_usage": True}
         show_thinking = bool(options.get("show_thinking"))
         # A local Ollama server silently drops the start of a prompt longer than the
         # context it loaded the model with: the system prompt and tool rules first.
@@ -1255,17 +1267,23 @@ class OpenAICompatProvider:
             yield problem
             return
         try:
-            for attempt in range(2):
+            for _attempt in range(3):
                 async with session.post(self._chat_url(), headers=self._headers(), json=body,
                                         timeout=_LOCAL_CHAT_TIMEOUT if self._local else _CHAT_TIMEOUT,
                                         allow_redirects=False) as resp:
                     if resp.status != 200:
                         text = await _error_body(resp)
                         msg = _parse_provider_error(text)[0]
-                        if (attempt == 0 and self.kind == "nvidia" and resp.status in _REFUSAL_STATUSES
-                                and "max_tokens" in msg.lower()):
+                        if (self.kind == "nvidia" and resp.status in _REFUSAL_STATUSES
+                                and "max_tokens" in msg.lower() and "max_tokens" in body):
                             # This model's range is below Phoenix's cap: use its own default.
                             body.pop("max_tokens", None)
+                            continue
+                        if (self.kind == "nvidia" and resp.status in _REFUSAL_STATUSES
+                                and ("stream_options" in msg.lower() or "include_usage" in msg.lower())
+                                and "stream_options" in body):
+                            # This model's schema takes no usage request: the turn goes on without usage.
+                            body.pop("stream_options", None)
                             continue
                         # Ollama commonly 500s on an unknown/hallucinated tool name.
                         code = _http_failure_code(resp.status, "ollama_backend" if self._is_ollama else "upstream")

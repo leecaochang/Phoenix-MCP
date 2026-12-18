@@ -2264,10 +2264,16 @@ async def _execute_scan_zigbee(
             f"zigbee:{resolved.backend}",
         )
     except TimeoutError:
+        # Zigbee2MQTT keeps scanning after the wait ends; ZHA's scan is stopped with it.
+        still_running = (
+            "Zigbee2MQTT may still be finishing the network scan."
+            if resolved.backend == radio_backend.BACKEND_Z2M
+            else "the scan was stopped, and the mesh may answer slowly for a while."
+        )
         return (
             _tool_error(
-                f"The topology scan exceeded {round(ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS)} seconds. Do not retry immediately; "
-                "Zigbee2MQTT may still be finishing the network scan."
+                f"The topology scan exceeded {round(ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS)} seconds. "
+                f"Do not retry immediately; {still_running}"
             ),
             "invalid_request",
             f"zigbee:{resolved.backend}",

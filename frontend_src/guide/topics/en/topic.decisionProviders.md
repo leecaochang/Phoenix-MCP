@@ -12,7 +12,7 @@ Choose from these decision providers:
 - Liquid: Liquid's d1 models, such as d1.3, with a Liquid API key.
 - {{label:settings.providerLocalSystemOne}}: a decision model on your server, such as Ollama or llama.cpp. For Ollama, raise `num_ctx` to `16384`. For the `d3` model, raise `num_batch` too.
 - Microsoft: Microsoft-Decision-1 in Azure AI Foundry, with your resource's endpoint and key.
-- NVIDIA: Nemotron 3.5 Decision or Perplexity Decider 1.3, with an NVIDIA API key.
+- NVIDIA: Nemotron 3.5 Decision or Perplexity Decider 1.3, with an NVIDIA API key. NVIDIA's decision service is a trial preview.
 - OpenAI: OpenAI's gpt-6-luna decision model, with an OpenAI API key.
 - OpenCode: JEV, Gemini Decision, or GPT Luna Decision, with an OpenCode Console API key.
 - OpenRouter: decision models from many companies, such as Gemini Decision 2 or Liquid d1.3, with an OpenRouter API key.

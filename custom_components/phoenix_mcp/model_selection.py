@@ -72,9 +72,9 @@ _PRERELEASE_RE = re.compile(r"(?:^|[-_:/.])(?:preview|exp|experimental|beta|alph
 # Speed variants of one model ("highspeed", "ultraspeed"). Same model, same
 # generation, so the plain id wins a tie.
 _VARIANT_RE = re.compile(r"(?:^|[-_:/.])(?:highspeed|ultraspeed)(?:$|[-_:/.])")
-# A dated snapshot ("-2026-06-08", "-20251001", "-0902") of a model that usually
+# A dated snapshot ("-2026-06-08", "-20251001", "-202606", "-0902") of a model that usually
 # also exists undated; the undated id is the provider's current pointer.
-_SNAPSHOT_RE = re.compile(r"(?:-\d{4}-\d{2}-\d{2}|-\d{8}|-\d{4})$")
+_SNAPSHOT_RE = re.compile(r"(?:-\d{4}-\d{2}-\d{2}|-\d{8}|-\d{6}|-\d{4})$")
 # A provider-maintained alias that follows its newest model. Preferring it lets
 # the PROVIDER move the target without Phoenix noticing anything.
 _LATEST_RE = re.compile(r"(?:^|[-_:/.])latest$")

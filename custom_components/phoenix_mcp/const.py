@@ -941,11 +941,12 @@ ZIGBEE2MQTT_MQTT_BACKLOG_MIN = 50
 # Allowance between the requested join window and the end Zigbee2MQTT reports.
 ZIGBEE_PERMIT_END_TOLERANCE_SECONDS = 10
 # A topology request actively queries each router. Zigbee2MQTT documents ten seconds to two
-# minutes, but a real 72-device mesh with 15 routers took longer, so the wait is five minutes.
-# MCP's SSE keepalives keep the client connection alive while this approval-gated operation
-# runs; the ordinary 30-second radio timeout would turn healthy meshes into false failures.
-# Health keeps listening for a map that finishes later still (health/mesh.py).
-ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS = 300.0
+# minutes, but a real 72-device mesh with 15 routers took longer, so the ordinary 30-second
+# radio timeout would turn healthy meshes into false failures. The tool call holds while it
+# waits, so the wait matches the ESPHome build wait (ESPHOME_BUILDER_JOB_WAIT_SECONDS): under
+# the 240 s at which Claude's connectors end a tool call. A Zigbee2MQTT map that finishes
+# later is still caught (ZIGBEE_TOPOLOGY_LATE_SECONDS) and Health keeps it (health/mesh.py).
+ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS = 230.0
 # After a scan stops waiting, how long the map Zigbee2MQTT still finishes is caught and kept.
 ZIGBEE_TOPOLOGY_LATE_SECONDS = 600.0
 # A Matter map refresh asks every node for its Thread neighbours again; sleepy devices answer
@@ -1953,9 +1954,10 @@ HEALTH_GRANT_EXECUTION_MARGIN_SECONDS = 120
 RELOAD_INTEGRATION_WAIT_SECONDS = 300
 # Fixes that run longer need their own run time on top: a mesh scan may wait its whole timeout.
 HEALTH_EXECUTION_MARGINS = MappingProxyType({
-    # One tool maps either network, so it gets the longer of their timeouts.
-    "scan_radio_network": max(ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS)
-    + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
+    # One tool maps either network, so it gets the longer of their timeouts. Both fit within a
+    # reload's wait, and a map asks for the same time left as a reload, so one figure covers both.
+    "scan_radio_network": max(ZIGBEE_TOPOLOGY_SCAN_TIMEOUT_SECONDS, MATTER_TOPOLOGY_SCAN_TIMEOUT_SECONDS,
+                              RELOAD_INTEGRATION_WAIT_SECONDS) + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "enable_zigbee_availability": ZIGBEE2MQTT_RESTART_WAIT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "rebuild_zwave_routes": ZWAVE_ROUTES_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,
     "remove_zwave_failed_node": ZWAVE_ROUTES_TIMEOUT_SECONDS + HEALTH_GRANT_EXECUTION_MARGIN_SECONDS,

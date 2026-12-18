@@ -53,8 +53,7 @@ from .request_authority import (
     dispatch_request_id, intent_preferences, requested_device,
 )
 from .tool_catalog import (
-    GATING_FIELDS,
-    _EXECUTOR_REGISTRY, _tool_any_caps, _TOOL_CATALOG_FINGERPRINT, _TOOL_DEFS_BY_NAME,
+    _EXECUTOR_REGISTRY, client_tool_definition, _tool_any_caps, _TOOL_CATALOG_FINGERPRINT, _TOOL_DEFS_BY_NAME,
     _TOOL_HANDLERS, _tool_is_announced, _scopes_for_tool, executor_tracked, run_companion_turn as run_request, run_security_fix,
 )
 from .tool_common import (
@@ -643,16 +642,14 @@ def _build_instructions(access_key: AccessKeyRecord, data: PhoenixData, base_url
                 "Do not automatically retry an unknown action outcome.")
     caps = effective_caps(access_key)
     confirm_gated = sorted(c for c, m in caps.items() if m == CAP_CONFIRM)
+    # The gateway sentence, the orientation rule and the approval rule lead: a client
+    # may read only the first 512 characters when it decides how to use the server
+    # (Codex guarantees no more), so everything after them is detail.
     lines = [
         "Phoenix MCP is a scoped Home Assistant gateway. This access key sees only operator-granted "
         "entities/tools; some actions are gated.",
         "",
-        f"- {ORIENTATION_GUIDANCE} It shows which tools run directly, need approval or are "
-        "unavailable. Discover scoped entities with search_entities, or get_overview for the home as a whole.",
-        "- Entity/history timestamps may be returned in UTC. If you do not already know Home "
-        "Assistant's local offset, call llm__GetDateTime for local presentation. "
-        "Present the local date and time directly. Do not mention UTC, offsets, or conversion "
-        "unless asked.",
+        f"- {ORIENTATION_GUIDANCE}",
         # Must agree with tool_common._tool_pending, which the agent reads at the
         # moment it matters; a primer that says something else is a second story
         # about the same event. Both say: continue, then collect the outcomes
@@ -662,6 +659,12 @@ def _build_instructions(access_key: AccessKeyRecord, data: PhoenixData, base_url
         "operator action. For outcomes, call wait_for_approval ONCE with approval_ids listing "
         "all of them, or get_approval_status "
         "for a one-shot check. Otherwise report what awaits approval.",
+        "- get_capability_summary shows which tools run directly, need approval or are "
+        "unavailable. Discover scoped entities with search_entities, or get_overview for the home as a whole.",
+        "- Entity/history timestamps may be returned in UTC. If you do not already know Home "
+        "Assistant's local offset, call llm__GetDateTime for local presentation. "
+        "Present the local date and time directly. Do not mention UTC, offsets, or conversion "
+        "unless asked.",
         "- Preview risky/bulk service calls with dry_run_service; use whatif for triggered automations.",
         "- A tool absent from the list is unavailable: ask the operator to grant its capability; "
         "do not attempt it.",
@@ -719,7 +722,7 @@ def _announced_tools(access_key: AccessKeyRecord, hass: HomeAssistant, data: Pho
     announce_all = getattr(access_key, "announce_all_tools", False)
     has_write = access_key_has_write_scope(access_key)
     return [
-        {k: v for k, v in tool_def.items() if k not in GATING_FIELDS}
+        client_tool_definition(tool_def)
         for tool_def in list(_ENTITY_TOOL_DEFS) + list(_NATIVE_TOOL_DEFS) + list(_SYSTEM_TOOL_DEFS)
         if household_tool_access(tool_def["name"])
         and (announce_all or _tool_is_announced(tool_def, access_key, has_write, hass))

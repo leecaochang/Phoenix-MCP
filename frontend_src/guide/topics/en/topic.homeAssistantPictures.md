@@ -25,7 +25,11 @@ Home Assistant keeps every picture in its media, under **AI generated images**, 
 
 ## Image providers and models {#image-models}
 
-The {{label:settings.providerAccount}} list leaves out accounts on endpoints with no image API. Those are xAI's {{label:settings.agentcliRegionUs}} endpoint, OpenCode's Zen route, MiniMax's {{label:settings.agentcliRegionChina}} endpoint, and OpenAI's regional endpoints other than {{label:settings.agentcliRegionUs}} and {{label:settings.agentcliRegionEu}}.
+The {{label:settings.providerAccount}} list leaves out accounts on endpoints with no image API. Those are xAI's {{label:settings.agentcliRegionUs}} endpoint, OpenCode's Zen route, and MiniMax's {{label:settings.agentcliRegionChina}} endpoint.
+
+The list also leaves out OpenAI's regional endpoints other than {{label:settings.agentcliRegionUs}} and {{label:settings.agentcliRegionEu}}, because OpenAI serves images there only to approved projects. On the {{label:settings.agentcliRegionEu}} endpoint, the model list leaves out the GPT Image 2.6 models, because OpenAI runs them only in the United States.
+
+The model list leaves out models that need a source picture and models their provider has retired. If you attach more source pictures than a model takes, Phoenix stops the task before it calls the provider.
 
 For an OpenAI account, the model list also has chat models such as gpt-6.1-terra. A chat model reads your instructions and source pictures and rewrites the prompt. OpenAI's image tool then draws the picture from it. You pay for the chat model's tokens as well as the picture.
 

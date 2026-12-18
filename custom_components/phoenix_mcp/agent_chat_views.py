@@ -246,8 +246,9 @@ class PhoenixAgentCliChatView(PhoenixView):
             # the providers that publish nothing and validate nothing, which
             # neither of the other two mechanisms can reach.
             refused = payload.get("refused") if name == "error" else None
-            if name == "error" and payload.get("status") == 404:
-                # "Model not found" is how a provider says a model was retired.
+            if name == "error" and payload.get("status") in (404, 410):
+                # "Model not found" is how a provider says a model was retired; OpenCode and
+                # Cloudflare answer 410 for a deprecated one.
                 # Re-read the catalogue so the next turn resolves to its successor.
                 self.hass.async_create_task(async_refresh_catalog(self.hass, instance_id))
             if refused and cfg.model:

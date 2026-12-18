@@ -387,13 +387,14 @@ async def test_openai_usage_chunk_with_empty_choices_reports_usage():
 @pytest.mark.parametrize(("kind", "expects_flag"), [
     ("chatgpt", True), ("deepseek", True), ("openrouter", True), ("kimi", True),
     ("groq", True), ("ollama", True), ("ollama_cloud", True),
-    ("gemini", True), ("grok", True), ("mistral", False), ("nvidia", False), ("meta", True),
+    ("gemini", True), ("grok", True), ("mistral", False), ("nvidia", True), ("meta", True),
     ("zai", False), ("tencent", True),
     ("together", False), ("cerebras", False), ("fireworks", False), ("qwen", True),
 ])
 async def test_stream_options_include_usage_only_for_curated_kinds(kind, expects_flag):
     # OpenAI and Ollama omit streaming usage unless asked; DeepSeek, OpenRouter, Kimi,
-    # Groq, Qwen, xAI, Meta, TokenHub and Gemini's compatibility layer document accepting the flag. Everyone else must NOT get it (an unrecognized
+    # Groq, Qwen, xAI, Meta, TokenHub and Gemini's compatibility layer document accepting the flag. NVIDIA gets
+    # it with a drop on refusal. Everyone else must NOT get it (an unrecognized
     # stream_options could reject the whole request there).
     body = _sse("data: [DONE]")
     cfg = ProviderConfig(kind=kind, model="m", base_url="https://h", api_key="k")
@@ -7459,8 +7460,11 @@ async def test_ollama_show_supplies_thinking_levels():
     # gpt-oss: levels, no false, so no off switch.
     ({"values": ["low", "medium", "high"], "default": "medium"},
      {"effort_levels": ["low", "medium", "high"], "thinking_off": "", "thinking_default": "medium"}),
-    # A boolean model: no levels, an off switch, a default that is not a level.
-    ({"values": [False, True], "default": False}, {"thinking_off": "none"}),
+    # A boolean model that does not think unless asked: it starts Off.
+    ({"values": [False, True], "default": False}, {"thinking_off": "none", "thinking_default": "off"}),
+    # A model whose default is to think names no level, so none is recorded.
+    ({"values": [False, True, "low", "max"], "default": True},
+     {"effort_levels": ["low", "max"], "thinking_off": "none"}),
     # An unknown default is not recorded.
     ({"values": [False, "low"], "default": "turbo"}, {"effort_levels": ["low"], "thinking_off": "none"}),
     # No thinking metadata at all: nothing declared.

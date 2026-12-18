@@ -1136,6 +1136,22 @@ export function AgentCliWindow({
     [instances, instanceId, model]);
   const caps = useMemo(() => modelCaps(kind, model, options.thinking, declaredCaps),
                        [kind, model, options.thinking, declaredCaps]);
+  // A model its provider declares does not think unless asked (Ollama's `default: false`) starts
+  // with thinking Off. Moving to another model gives back the switch as it was before.
+  const thinkingBeforeOff = useRef<boolean | null>(null);
+  const startsOff = declaredCaps?.thinking_default === "off";
+  useEffect(() => {
+    if (startsOff && thinkingBeforeOff.current === null) {
+      thinkingBeforeOff.current = options.thinking;
+      setOptions((o) => (o.thinking ? { ...o, thinking: false } : o));
+    } else if (!startsOff && thinkingBeforeOff.current !== null) {
+      const before = thinkingBeforeOff.current;
+      thinkingBeforeOff.current = null;
+      setOptions((o) => ({ ...o, thinking: before }));
+    }
+    // Only a change of model or of its declaration moves the switch; the operator's own choice stays.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, model, startsOff]);
 
 
   // A model these providers never checked has no thinking list, so picking one checks it, with

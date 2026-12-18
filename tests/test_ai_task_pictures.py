@@ -395,9 +395,11 @@ async def test_xai_asks_for_base64_and_names_one_or_several_sources(sources, fie
 
 @pytest.mark.asyncio
 async def test_openrouter_uses_its_image_api_with_input_references():
-    session = _Session((200, {"data": [{"b64_json": _PNG_B64, "media_type": "image/png"}]}))
+    listing = {"data": [{"id": "img-1", "supported_parameters": {"input_references": {"min": 0, "max": 3}}}]}
+    session = _Session((200, listing), (200, {"data": [{"b64_json": _PNG_B64, "media_type": "image/png"}]}))
     await async_generate_image(session, _cfg("openrouter", "https://openrouter.ai/api/v1"), "a cat", [_SOURCE])
-    call = session.calls[0]
+    assert session.calls[0]["url"] == "https://openrouter.ai/api/v1/images/models"
+    call = session.calls[1]
     assert call["url"] == "https://openrouter.ai/api/v1/images"
     assert call["body"]["input_references"] == [
         {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{_SOURCE['data']}"}}]
@@ -998,7 +1000,135 @@ async def test_image_models_of_the_added_kinds():
     listed = _Session((200, {"data": [{"id": "qwen3.8-max"}, {"id": "qwen-image-3.0-pro"}, {"id": "qwen-image-2.1"}]}))
     assert await async_list_image_models(listed, _acct("qwen", base)) == ["qwen-image-3.0-pro"]
     unlisted = _Session((200, {"data": [{"id": "qwen3.8-max"}]}))
-    assert await async_list_image_models(unlisted, _acct("qwen", base)) == ["qwen-image-3.0", "qwen-image-3.0-pro"]
+    assert await async_list_image_models(unlisted, _acct("qwen", base)) == [
+        "qwen-image-2.1-pro", "qwen-image-2.1-turbo", "qwen-image-3.0", "qwen-image-3.0-pro"]
+
+
+@pytest.mark.asyncio
+async def test_qwen_lists_and_draws_with_its_base64_models_2_1_included():
+    base = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+    listed = _Session((200, {"data": [{"id": m} for m in (
+        "qwen-image-2.1", "qwen-image-2.1-pro", "qwen-image-2.1-turbo", "qwen-image-3.0", "qwen-image-2.0-plus")]}))
+    assert await async_list_image_models(listed, _acct("qwen", base)) == [
+        "qwen-image-2.1-pro", "qwen-image-2.1-turbo", "qwen-image-3.0"]
+    session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
+    # The 2.1 models take up to ten source pictures, so four reach the provider.
+    await async_generate_image(session, _acct("qwen", base, "qwen-image-2.1-turbo"), "a map", [_SOURCE] * 4)
+    assert session.calls[0]["body"]["response_format"] == "b64_json"
+    assert len(session.calls[0]["body"]["image"]) == 4
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("model", ["qwen-image-3.0", "qwen-image-3.0-pro"])
+async def test_qwen_3_refuses_a_fourth_source_picture_before_any_request(model):
+    base = "https://dashscope-intl.aliyuncs.com/compatible-mode/v1"
+    session = _Session()
+    with pytest.raises(ImageGenerationError, match="at most 3 source pictures"):
+        await async_generate_image(session, _acct("qwen", base, model), "a map", [_SOURCE] * 4)
+    assert session.calls == []
+    session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
+    await async_generate_image(session, _acct("qwen", base, model), "a map", [_SOURCE] * 3)
+    assert len(session.calls[0]["body"]["image"]) == 3
+
+
+_OPENROUTER = "https://openrouter.ai/api/v1"
+
+
+def _openrouter_row(model, refs=None, inputs=("text", "image")):
+    params = {"n": {"type": "range", "min": 1, "max": 4}}
+    if refs is not None:
+        params["input_references"] = {"type": "range", "min": refs[0], "max": refs[1]}
+    return {"id": model, "architecture": {"input_modalities": list(inputs), "output_modalities": ["image"]},
+            "supported_parameters": params}
+
+
+@pytest.mark.asyncio
+async def test_openrouter_lists_no_model_that_needs_a_source_picture():
+    rows = [_openrouter_row("recraft/remove-background", (1, 1), ("image",)),
+            _openrouter_row("krea/k3-edit", (1, 8)),
+            _openrouter_row("recraft/recraft-v2", None, ("text",)),
+            _openrouter_row("qwen/qwen-image-3", (0, 3)),
+            {"id": "vendor/unstated"}]
+    session = _Session((200, {"data": rows}))
+    assert await async_list_image_models(session, _cfg("openrouter", _OPENROUTER)) == [
+        "qwen/qwen-image-3", "recraft/recraft-v2", "vendor/unstated"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("row", "sources", "message"), [
+    (_openrouter_row("img-1", (0, 1)), 2, "at most 1 source picture."),
+    (_openrouter_row("img-1", (0, 3)), 4, "at most 3 source pictures."),
+    (_openrouter_row("img-1", None, ("text",)), 1, "This model can't take source pictures."),
+])
+async def test_openrouter_refuses_more_source_pictures_than_its_list_states(row, sources, message):
+    session = _Session((200, {"data": [_openrouter_row("other", (0, 0)), row]}))
+    with pytest.raises(ImageGenerationError, match=message):
+        await async_generate_image(session, _cfg("openrouter", _OPENROUTER), "a cat", [_SOURCE] * sources)
+    # Only the list was read; no billed request went out.
+    assert [call["method"] for call in session.calls] == ["GET"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("listing", [
+    (200, {"data": [_openrouter_row("img-1", (0, 4))]}),
+    (200, {"data": [_openrouter_row("img-1")]}),
+    (200, {"data": [_openrouter_row("another-model", (0, 0))]}),
+    (500, {}),
+])
+async def test_openrouter_sends_source_pictures_its_list_allows_or_does_not_limit(listing):
+    session = _Session(listing, (200, {"data": [{"b64_json": _PNG_B64}]}))
+    await async_generate_image(session, _cfg("openrouter", _OPENROUTER), "a cat", [_SOURCE] * 4)
+    assert len(session.calls[1]["body"]["input_references"]) == 4
+
+
+@pytest.mark.asyncio
+async def test_openrouter_reads_no_list_for_a_picture_from_words_alone():
+    session = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
+    await async_generate_image(session, _cfg("openrouter", _OPENROUTER), "a cat", [])
+    assert [call["method"] for call in session.calls] == ["POST"]
+
+
+@pytest.mark.asyncio
+async def test_an_eu_openai_account_lists_no_us_only_image_model():
+    rows = {"data": [{"id": m} for m in (
+        "gpt-image-2.6-sunburst", "gpt-image-2.6-flare", "gpt-image-2.5-sunburst", "gpt-image-2", "gpt-6.1-terra")]}
+    eu = _acct("chatgpt", "https://eu.api.openai.com/v1", "m", "eu")
+    assert await async_list_image_models(_Session((200, rows)), eu) == [
+        "gpt-6.1-terra", "gpt-image-2", "gpt-image-2.5-sunburst"]
+    for endpoint in (None, "global", "us"):
+        listed = await async_list_image_models(_Session((200, rows)), _acct("chatgpt", "https://x/v1", "m", endpoint))
+        assert "gpt-image-2.6-sunburst" in listed and "gpt-image-2.6-flare" in listed
+
+
+@pytest.mark.asyncio
+async def test_image_lists_leave_out_retired_rows_and_rank_announced_shutdowns_last():
+    rows = {"data": [{"id": "gpt-image-2", "shutdown_date": "2099-02-10"},
+                     {"id": "gpt-image-1", "shutdown_date": "2020-01-01"},
+                     {"id": "gpt-image-2.5-sunburst", "shutdown_date": None},
+                     {"id": "gpt-image-2.6-flare"}]}
+    assert await async_list_image_models(_Session((200, rows)), _cfg("chatgpt")) == [
+        "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2"]
+    grok = {"models": [{"id": "grok-imagine-image", "expiration_date": "2020-01-01"}, {"id": "grok-imagine-image-2.0"}]}
+    assert await async_list_image_models(_Session((200, grok)), _cfg("grok")) == ["grok-imagine-image-2.0"]
+
+
+@pytest.mark.asyncio
+async def test_openrouter_drops_a_gemini_preview_its_model_list_says_expires():
+    """The image list carries no dates; the general model list's expiration_date is the evidence."""
+    images = {"data": [_openrouter_row(m, (0, 14)) for m in (
+        "google/gemini-3-pro-image-preview", "google/gemini-3.1-flash-image-preview",
+        "google/gemini-4-flash-image-preview", "google/gemini-2.5-flash-image", "google/gemini-3-pro-image")]}
+    general = {"data": [{"id": "google/gemini-3-pro-image-preview", "expiration_date": "2099-12-28"},
+                        {"id": "google/gemini-3.1-flash-image-preview", "expiration_date": "2020-01-01"},
+                        {"id": "google/gemini-4-flash-image-preview", "expiration_date": None},
+                        {"id": "google/gemini-2.5-flash-image", "expiration_date": "2099-03-15"}]}
+    session = _Session((200, images), (200, general))
+    assert await async_list_image_models(session, _cfg("openrouter", _OPENROUTER)) == [
+        "google/gemini-2.5-flash-image", "google/gemini-3-pro-image", "google/gemini-4-flash-image-preview"]
+    assert session.calls[1]["url"] == f"{_OPENROUTER}/models"
+    # Without the general list there is no evidence, so the previews stay.
+    session = _Session((200, images), (500, {}))
+    assert len(await async_list_image_models(session, _cfg("openrouter", _OPENROUTER))) == 5
 
 
 @pytest.mark.asyncio
