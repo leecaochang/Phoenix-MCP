@@ -32,11 +32,12 @@ from ..provider_constants import (
     AGENT_CHAT_MAX_TOOLS_PER_REQUEST, AGENT_CHAT_META_BASE_URL, AGENT_CHAT_MIMO_BASE_URL,
     AGENT_CHAT_MIMO_TOKEN_PLAN_AMS_BASE_URL, AGENT_CHAT_MIMO_TOKEN_PLAN_BASE_URL,
     AGENT_CHAT_MIMO_TOKEN_PLAN_SGP_BASE_URL, AGENT_CHAT_MINIMAX_BASE_URL,
-    AGENT_CHAT_MINIMAX_CHINA_BASE_URL, AGENT_CHAT_MISTRAL_BASE_URL, AGENT_CHAT_MISTRAL_EU_BASE_URL,
+    AGENT_CHAT_MINIMAX_CHINA_BASE_URL, AGENT_CHAT_MINIMAX_US_BASE_URL, AGENT_CHAT_MISTRAL_BASE_URL, AGENT_CHAT_MISTRAL_EU_BASE_URL,
     AGENT_CHAT_MISTRAL_US_BASE_URL, AGENT_CHAT_NVIDIA_BASE_URL, AGENT_CHAT_OLLAMA_CLOUD_BASE_URL,
     AGENT_CHAT_OPENAI_BASE_URL, AGENT_CHAT_OPENAI_EU_BASE_URL, AGENT_CHAT_OPENAI_REGION_PREFIXES,
     AGENT_CHAT_OPENAI_US_BASE_URL, AGENT_CHAT_OPENCODE_BASE_URL, AGENT_CHAT_OPENCODE_CONSOLE_BASE_URL,
-    AGENT_CHAT_OPENCODE_CONSOLE_MODELS_URL, AGENT_CHAT_OPENROUTER_BASE_URL,
+    AGENT_CHAT_OPENCODE_CONSOLE_MODELS_URL, AGENT_CHAT_OPENROUTER_BASE_URL, AGENT_CHAT_OPENROUTER_EU_BASE_URL,
+    AGENT_CHAT_OPENROUTER_US_BASE_URL,
     AGENT_CHAT_SECRETS_STORAGE_KEY, AGENT_CHAT_SECRETS_STORAGE_VERSION,
     AGENT_CHAT_TENCENT_GUANGZHOU_BASE_URL, AGENT_CHAT_TENCENT_SINGAPORE_BASE_URL,
     AGENT_CHAT_TENCENT_US_BASE_URL, AGENT_CHAT_TOGETHER_BASE_URL, AGENT_CHAT_TOOL_LOADING_DEFAULT,
@@ -353,6 +354,12 @@ _OPENAI_ENDPOINTS = (
 _MINIMAX_ENDPOINTS = (
     ProviderChoice(*_GLOBAL, AGENT_CHAT_MINIMAX_BASE_URL),
     ProviderChoice("china", "China", "settings.agentcliRegionChina", AGENT_CHAT_MINIMAX_CHINA_BASE_URL),
+    ProviderChoice("us", "United States", "settings.agentcliRegionUs", AGENT_CHAT_MINIMAX_US_BASE_URL),
+)
+_OPENROUTER_ENDPOINTS = (
+    ProviderChoice(*_GLOBAL, AGENT_CHAT_OPENROUTER_BASE_URL),
+    ProviderChoice("eu", "Europe", "settings.agentcliRegionEu", AGENT_CHAT_OPENROUTER_EU_BASE_URL),
+    ProviderChoice("us", "United States", "settings.agentcliRegionUs", AGENT_CHAT_OPENROUTER_US_BASE_URL),
 )
 _GROK_ENDPOINTS = (
     ProviderChoice(*_GLOBAL, AGENT_CHAT_GROK_BASE_URL),
@@ -488,7 +495,8 @@ PROVIDER_DEFINITIONS: dict[str, ProviderDefinition] = {
         # OpenRouter forwards the tools array to the routed provider, and OpenAI's
         # models behind it refuse more than 128.
         _definition("openrouter", "OpenRouter", AGENT_CHAT_OPENROUTER_BASE_URL, include_usage=True, reasoning="probed_effort",
-                    model_filter="openrouter", max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST),
+                    model_filter="openrouter", max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST,
+                    fields=(_region_field(_OPENROUTER_ENDPOINTS), _API_KEY_FIELD), endpoints=_OPENROUTER_ENDPOINTS),
         # Infron forwards the tools array the same way, to the same vendors.
         _definition("infron", "Infron", AGENT_CHAT_INFRON_BASE_URL, include_usage=True, reasoning="probed_effort",
                     model_filter="infron", max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST,

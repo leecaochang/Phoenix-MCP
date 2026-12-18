@@ -25,7 +25,7 @@ Home Assistant keeps every picture in its media, under **AI generated images**, 
 
 ## Image providers and models {#image-models}
 
-The {{label:settings.providerAccount}} list leaves out accounts on endpoints with no image API. Those are xAI's {{label:settings.agentcliRegionUs}} endpoint, OpenCode's Zen route, and MiniMax's {{label:settings.agentcliRegionChina}} endpoint.
+The {{label:settings.providerAccount}} list leaves out accounts on endpoints with no image API. Those are xAI's {{label:settings.agentcliRegionUs}} endpoint, OpenCode's Zen route, and MiniMax's {{label:settings.agentcliRegionChina}} and {{label:settings.agentcliRegionUs}} endpoints.
 
 The list also leaves out OpenAI's regional endpoints other than {{label:settings.agentcliRegionUs}} and {{label:settings.agentcliRegionEu}}, because OpenAI serves images there only to approved projects. On the {{label:settings.agentcliRegionEu}} endpoint, the model list leaves out the GPT Image 2.6 models, because OpenAI runs them only in the United States.
 

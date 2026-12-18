@@ -98,6 +98,10 @@ AGENT_CHAT_META_BASE_URL = "https://api.meta.ai/v1"
 # region-friendly way to reach Meta's Llama and hundreds of other models). Base
 # includes /api/v1; no default model (the live tool-capable list drives the dropdown).
 AGENT_CHAT_OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+# OpenRouter's in-region hosts, for Business and Enterprise plans: a request is processed in that
+# region and does not leave it, and a model not served there fails rather than falling back.
+AGENT_CHAT_OPENROUTER_EU_BASE_URL = "https://eu.openrouter.ai/api/v1"
+AGENT_CHAT_OPENROUTER_US_BASE_URL = "https://us.openrouter.ai/api/v1"
 # Infron (infron.ai) serves its API from onerouter.pro. Its model list answers without
 # a key, so only the balance endpoint, on a second host, can prove one.
 AGENT_CHAT_INFRON_BASE_URL = "https://llm.onerouter.pro/v1"
@@ -186,6 +190,9 @@ AGENT_CHAT_OPENAI_EU_BASE_URL = "https://eu.api.openai.com/v1"
 # models only, and Canada, Singapore, Korea and the UK store in-region.
 AGENT_CHAT_OPENAI_REGION_PREFIXES = ("ae", "au", "ca", "jp", "in", "sg", "kr", "gb")
 AGENT_CHAT_MINIMAX_CHINA_BASE_URL = "https://api.minimaxi.com/anthropic"
+# MiniMax's United States host serves MiniMax-M4 and M4-Highspeed in the US, for pay-as-you-go
+# keys only (a plan key is refused there), and has no image API.
+AGENT_CHAT_MINIMAX_US_BASE_URL = "https://api-us.minimax.io/anthropic"
 AGENT_CHAT_GROK_US_BASE_URL = "https://us.api.x.ai/v1"
 # Output cap for Anthropic-format requests. Thinking counts toward it, and a
 # large tool call (a whole-dashboard write) cut off mid-JSON cannot run, so it

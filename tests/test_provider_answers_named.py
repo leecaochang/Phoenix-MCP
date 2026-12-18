@@ -252,3 +252,33 @@ async def test_a_stored_deployment_model_reaches_the_account_config():
 def test_a_free_or_floating_openrouter_route_is_not_called_tested(model):
     assert llm_accounts.decision_threshold_source({"model": model}) == "untested"
     assert llm_accounts.decision_threshold_source({"model": "perplexity/pplx-decider-v1.3"}) == "tested"
+
+
+def test_openrouter_offers_its_in_region_hosts():
+    definition = llm_accounts.PROVIDER_DEFINITIONS["openrouter"]
+    hosts = {choice.value: choice.base_url for choice in definition.endpoints}
+    assert hosts == {"global": "https://openrouter.ai/api/v1", "eu": "https://eu.openrouter.ai/api/v1",
+                     "us": "https://us.openrouter.ai/api/v1"}
+    assert [field.id for field in definition.fields] == ["endpoint_id", "api_key"]
+
+
+def test_minimax_offers_its_united_states_host_without_images():
+    hosts = {choice.value: choice.base_url for choice in llm_accounts.PROVIDER_DEFINITIONS["minimax"].endpoints}
+    assert hosts["us"] == "https://api-us.minimax.io/anthropic"
+    assert hosts["global"] == "https://api.minimax.io/anthropic"
+    allowed, _default = provider_constants.IMAGE_GENERATION_ENDPOINTS["minimax"]
+    assert "us" not in allowed
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("endpoint", "base_url"), [
+    (None, "https://openrouter.ai/api/v1"),
+    ("eu", "https://eu.openrouter.ai/api/v1"),
+    ("us", "https://us.openrouter.ai/api/v1"),
+])
+async def test_an_openrouter_account_reaches_the_host_its_region_names(endpoint, base_url):
+    from unittest.mock import AsyncMock
+    store = llm_accounts.AgentCliStore(AsyncMock())
+    instance_id = await store.add("openrouter", {"api_key": "k", **({"endpoint_id": endpoint} if endpoint else {})})
+    cfg = store.resolve(instance_id)
+    assert cfg is not None and cfg.base_url == base_url

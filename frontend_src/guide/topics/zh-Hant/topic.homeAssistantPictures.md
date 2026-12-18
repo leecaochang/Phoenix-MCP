@@ -25,7 +25,7 @@ Home Assistant 會把每張圖片儲存在其媒體的 **AI generated images** �
 
 ## 影像提供者和模型 {#image-models}
 
-{{label:settings.providerAccount}}清單不包含位於沒有影像 API 的端點上的帳戶。它們是 xAI 的{{label:settings.agentcliRegionUs}}端點、OpenCode 的 Zen 路由，以及 MiniMax 的{{label:settings.agentcliRegionChina}}端點。
+{{label:settings.providerAccount}}清單不包含位於沒有影像 API 的端點上的帳戶。它們是 xAI 的{{label:settings.agentcliRegionUs}}端點、OpenCode 的 Zen 路由，以及 MiniMax 的{{label:settings.agentcliRegionChina}}和{{label:settings.agentcliRegionUs}}端點。
 
 該清單也不包含 OpenAI 除{{label:settings.agentcliRegionUs}}和{{label:settings.agentcliRegionEu}}以外的區域端點，因為 OpenAI 在這些端點只向獲准的專案提供影像。在{{label:settings.agentcliRegionEu}}端點上，模型清單不包含 GPT Image 2.6 模型，因為 OpenAI 只在美國執行它們。
 

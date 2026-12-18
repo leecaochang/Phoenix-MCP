@@ -7,7 +7,8 @@
 
 許多提供者只需要 API 金鑰。其他提供者需要不同的或額外的資訊，例如區域或位址：
 
-- OpenAI、Kimi 和 MiniMax：金鑰簽發所在的區域。
+- OpenAI、Kimi 和 MiniMax：金鑰簽發所在的區域。MiniMax 的{{label:settings.agentcliRegionUs}}區域只接受按用量付費金鑰，並且只提供 MiniMax-M4 和 MiniMax-M4-Highspeed。
+- OpenRouter：區域。{{label:settings.agentcliRegionEu}}和{{label:settings.agentcliRegionUs}}區域需要 Business 或 Enterprise 方案，每個請求都留在該區域內。該區域不提供的模型會失敗。
 - Grok 和 Mistral AI：要使用的端點。區域端點價格較高，也可能不提供所有模型。
 - Xiaomi MiMo：按用量付費，或您的 Token Plan 區域。
 - Tencent Cloud TokenHub：簽發金鑰的網站。金鑰只能在該網站使用。

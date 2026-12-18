@@ -7,7 +7,8 @@ Before you [add a provider account](guide:window.settingsProviders#provider-add)
 
 Many providers need only an API key. Others need different or extra details, such as a region or an address:
 
-- OpenAI, Kimi, and MiniMax: the region your key was issued for.
+- OpenAI, Kimi, and MiniMax: the region your key was issued for. MiniMax's {{label:settings.agentcliRegionUs}} region takes only pay-as-you-go keys and offers only MiniMax-M4 and MiniMax-M4-Highspeed.
+- OpenRouter: the region. The {{label:settings.agentcliRegionEu}} and {{label:settings.agentcliRegionUs}} regions need a Business or Enterprise plan and keep each request in that region. A model that isn't offered there fails.
 - Grok and Mistral AI: the endpoint to use. A regional endpoint costs more and might not offer every model.
 - Xiaomi MiMo: pay as you go, or your Token Plan region.
 - Tencent Cloud TokenHub: the site that issued your key. A key works only on that site.
