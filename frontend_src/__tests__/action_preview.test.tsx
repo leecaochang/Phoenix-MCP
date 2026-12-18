@@ -320,7 +320,21 @@ describe("other change kinds", () => {
     }, "call_service")} />);
     expect(container.querySelector(".action-preview")).toBeNull();
     expect(screen.getByText("domain")).toBeTruthy();
-    expect(screen.getByText("approval_reason")).toBeTruthy();
+    // Why it came to a person reads as a sentence, never as a raw row.
+    expect(screen.queryByText("approval_reason")).toBeNull();
+    expect(screen.getByText("Because.")).toBeTruthy();
+  });
+
+  it("says in the reader's language why a service call waits for a web address outside the home", () => {
+    render(<ApprovalChange record={record({
+      kind: "service_preview", preview: {
+        domain: "media_player", service: "play_media", approval_reason: "English.",
+        approval_reason_key: "reviewText.webAddress.outside", approval_reason_params: { hosts: ["a.example.org", "b.example.org"] },
+      },
+    }, "call_service")} />);
+    expect(screen.getByText(/a\.example\.org, b\.example\.org/)).toBeTruthy();
+    expect(screen.queryByText("English.")).toBeNull();
+    expect(screen.queryByText("approval_reason_params")).toBeNull();
   });
 });
 

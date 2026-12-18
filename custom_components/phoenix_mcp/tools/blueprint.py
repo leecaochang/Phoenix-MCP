@@ -31,6 +31,7 @@ from ..const import (
 from ..data import PhoenixData
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap, reviewed_actions
+from ..web_addresses import home_hosts
 from ..helpers import log_fail_open
 from ..helpers import content_hash
 from ..redaction import redact_secrets_in_text
@@ -404,13 +405,13 @@ def _blueprint_gate_cap(access_key: AccessKeyRecord, domain: Any) -> str:
     return "cap_blueprint_write"
 
 
-def _added_blueprint_actions(content: str, current: str | None) -> list[str]:
+def _added_blueprint_actions(content: str, current: str | None, home: frozenset[str] = frozenset()) -> list[str]:
     """What this source adds that needs a person's review: every config built on it runs it."""
     def actions(source: str | None) -> frozenset[str]:
         if source is None:
             return frozenset()
         try:
-            return reviewed_actions(_parse_blueprint_yaml(source))
+            return reviewed_actions(_parse_blueprint_yaml(source), home)
         except (HomeAssistantError, YamlParseError, RecursionError):
             return frozenset()
     return sorted(actions(content) - actions(current))
@@ -525,7 +526,7 @@ async def _tool_create_blueprint(
     pre = await _blueprint_recovery_precheck(hass, target, args["domain"], rel, args["content"], "create_blueprint")
     if pre is not None:
         return pre
-    actions = await hass.async_add_executor_job(_added_blueprint_actions, args["content"], None)
+    actions = await hass.async_add_executor_job(_added_blueprint_actions, args["content"], None, home_hosts(hass))
     blocked = await _gate(
         _blueprint_gate_cap(access_key, args.get("domain")), access_key, hass, data,
         tool_name="create_blueprint", args=args, request_id=request_id,
@@ -562,7 +563,7 @@ async def _tool_edit_blueprint(
     pre = await _blueprint_recovery_precheck(hass, target, args["domain"], rel, args["content"], "edit_blueprint")
     if pre is not None:
         return pre
-    actions = await hass.async_add_executor_job(_added_blueprint_actions, args["content"], current)
+    actions = await hass.async_add_executor_job(_added_blueprint_actions, args["content"], current, home_hosts(hass))
     args = _bind_reviewed(args, current)
     blocked = await _gate(
         _blueprint_gate_cap(access_key, args.get("domain")), access_key, hass, data,

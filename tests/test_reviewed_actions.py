@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
+from homeassistant.core import HomeAssistant
 from homeassistant.util.dt import utcnow
 import pytest
 
@@ -95,29 +96,29 @@ def test_nothing_callable_finds_nothing(config):
     assert reviewed_actions(config) == frozenset()
 
 
-async def _added(current, config, entry_id="a"):
+async def _added(hass: HomeAssistant, current, config, entry_id="a"):
     with patch.object(authoring, "_read_config_entry", AsyncMock(return_value=current)):
-        return await authoring._added_reviewed_actions(None, "automation", entry_id, config)
+        return await authoring._added_reviewed_actions(hass, "automation", entry_id, config)
 
 
-async def test_a_new_entry_counts_everything():
-    assert await _added(None, {"actions": [_action("hassio.host_shutdown")]}, None) == ["hassio.host_shutdown"]
+async def test_a_new_entry_counts_everything(hass: HomeAssistant):
+    assert await _added(hass, None, {"actions": [_action("hassio.host_shutdown")]}, None) == ["hassio.host_shutdown"]
 
 
-async def test_an_edit_keeping_a_call_adds_nothing():
+async def test_an_edit_keeping_a_call_adds_nothing(hass: HomeAssistant):
     current = {"alias": "RF", "actions": [_action("pyscript.rf_transmit_code")]}
-    assert await _added(current, {**current, "alias": "Renamed"}) == []
+    assert await _added(hass, current, {**current, "alias": "Renamed"}) == []
 
 
-async def test_an_edit_adding_another_call_of_the_same_domain_counts_it():
+async def test_an_edit_adding_another_call_of_the_same_domain_counts_it(hass: HomeAssistant):
     current = {"actions": [_action("pyscript.rf_transmit_code")]}
     config = {"actions": [_action("pyscript.rf_transmit_code"), _action("pyscript.other")]}
-    assert await _added(current, config) == ["pyscript.other"]
+    assert await _added(hass, current, config) == ["pyscript.other"]
 
 
-async def test_an_unreadable_entry_counts_as_calling_nothing():
+async def test_an_unreadable_entry_counts_as_calling_nothing(hass: HomeAssistant):
     with patch.object(authoring, "_read_config_entry", AsyncMock(side_effect=OSError)):
-        actions = await authoring._added_reviewed_actions(None, "automation", "a", {"actions": [_action("hassio.x")]})
+        actions = await authoring._added_reviewed_actions(hass, "automation", "a", {"actions": [_action("hassio.x")]})
     assert actions == ["hassio.x"]
 
 

@@ -70,6 +70,7 @@ from ..rules_gate import RuleVerdict, entity_rule, evaluate_service_call, judge_
 from ..helpers import parse_time_param as _parse_time_param
 from ..tool_input import sanitize_service_data as _sanitize_service_data, str_arg, str_list_arg
 from ..capability import effective_cap
+from ..web_addresses import home_hosts, outside_hosts
 from ..redaction import (
     entity_hint_for_agent, redact_diagnostics as _redact_diagnostics, redact_inaccessible_entity_ids_in_text,
 )
@@ -3543,6 +3544,8 @@ async def _tool_dry_run_service(
     # Sanitised exactly as the real call sanitises it, so the preview predicts
     # the call that would actually run rather than the one the caller wrote.
     service_data = _sanitize_service_data(args.get("service_data"))
+    # A web address outside the home sends the call to a person whatever the mode, as call_service does.
+    outside = outside_hosts(service_data, home_hosts(hass))
     service_key = f"{domain}/{service}"
 
     if service_key in DUAL_GATE_SERVICES:
@@ -3606,7 +3609,7 @@ async def _tool_dry_run_service(
                 if predicted_action == "allowed" and (device_verdict.blocked or not device_verdict.allowed
                                                       and not device_verdict.confirm):
                     predicted_action = "denied"
-                elif predicted_action == "allowed" and device_verdict.confirm:
+                elif predicted_action == "allowed" and (device_verdict.confirm or outside):
                     predicted_action = "pending_approval"
             allowed = predicted_action == "allowed"
             signature = _esphome_action_signature(esphome_entry, service)
@@ -3672,7 +3675,7 @@ async def _tool_dry_run_service(
     # enforcing path's own, not a copy, so the preview cannot drift from the call
     # it predicts.
     predicted: str
-    reviewed = f"{domain}/{service}" == UPDATE_INSTALL_SERVICE
+    reviewed = f"{domain}/{service}" == UPDATE_INSTALL_SERVICE or bool(outside)
     if unbound or speech_refusal or reach.refusal:
         predicted = "denied"
     elif required_cap is not None and (reviewed or effective_cap(access_key, required_cap) != CAP_ALLOW):
@@ -3696,7 +3699,7 @@ async def _tool_dry_run_service(
         if predicted == "allowed":
             if reach.every_target and verdict.blocked:
                 predicted = "denied"
-            elif verdict.confirm:
+            elif verdict.confirm or (outside and verdict.allowed):
                 predicted = "pending_approval"
             elif not verdict.allowed:
                 predicted = "denied"
@@ -3711,6 +3714,8 @@ async def _tool_dry_run_service(
         "physical_gate": physical_gate,
         "predicted_outcome": predicted,
     }
+    if outside:
+        body["outside_web_addresses"] = outside
     if unbound:
         body["unbound_targets"] = list(unbound)
         body["unbound_reason"] = unbound_target_error(domain, service, unbound)

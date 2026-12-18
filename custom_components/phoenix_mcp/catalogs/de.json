@@ -4987,7 +4987,8 @@
       "zwave.interview": "Dadurch wird das Gerät von Anfang an erneut interviewt. Ein batteriebetriebenes Gerät antwortet, wenn es das nächste Mal aufwacht.",
       "zwave.removeFailed": "Dadurch wird das ausgefallene Gerät aus dem Z-Wave-Netzwerk entfernt. Es muss erneut gekoppelt werden, um zurückzukommen.",
       "zwave.routes": "Dadurch werden die Routen des Geräts neu aufgebaut. Das Gerät und seine Nachbarn sind währenddessen stärker ausgelastet.",
-      "zwave.scan": "Dadurch wird der Z-Wave-Funk ausgeschaltet, während die Nachbarn jedes Geräts gelesen werden. Bis das abgeschlossen ist, ist kein Z-Wave-Gerät erreichbar, und ein in dieser Zeit gesendeter Befehl geht verloren."
+      "zwave.scan": "Dadurch wird der Z-Wave-Funk ausgeschaltet, während die Nachbarn jedes Geräts gelesen werden. Bis das abgeschlossen ist, ist kein Z-Wave-Gerät erreichbar, und ein in dieser Zeit gesendeter Befehl geht verloren.",
+      "webAddress.outside": "Diese Aktion enthält eine Webadresse außerhalb des Heimnetzes: {hosts}. Alles in der Adresse verlässt das Zuhause, sobald sie abgerufen wird. Prüfe sie also, bevor du genehmigst."
     }
   },
   "notification": {

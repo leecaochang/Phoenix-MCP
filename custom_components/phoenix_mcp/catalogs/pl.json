@@ -5188,7 +5188,8 @@
       "zwave.interview": "Spowoduje to ponowne odpytanie urządzenia od początku. Urządzenie na baterie odpowie, gdy się następnym razem wybudzi.",
       "zwave.removeFailed": "Spowoduje to usunięcie nieaktywnego urządzenia z sieci Z-Wave. Aby wróciło, trzeba je ponownie sparować.",
       "zwave.routes": "Spowoduje to odbudowę tras urządzenia. W tym czasie urządzenie i jego sąsiedzi są bardziej obciążeni.",
-      "zwave.scan": "Spowoduje to wyłączenie radia Z-Wave na czas odczytu sąsiadów każdego urządzenia. Do zakończenia odczytu żadne urządzenie Z-Wave nie będzie osiągalne, więc wysłane w tym czasie polecenie przepadnie."
+      "zwave.scan": "Spowoduje to wyłączenie radia Z-Wave na czas odczytu sąsiadów każdego urządzenia. Do zakończenia odczytu żadne urządzenie Z-Wave nie będzie osiągalne, więc wysłane w tym czasie polecenie przepadnie.",
+      "webAddress.outside": "Ta akcja zawiera adres internetowy spoza sieci domowej: {hosts}. Wszystko, co jest w adresie, opuszcza dom przy jego pobraniu, więc sprawdź go przed zatwierdzeniem."
     }
   }
 }

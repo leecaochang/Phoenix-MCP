@@ -4987,7 +4987,8 @@
       "zwave.interview": "Questo interroga di nuovo il dispositivo dall'inizio. Un dispositivo a batteria risponde al prossimo risveglio.",
       "zwave.removeFailed": "Questo rimuove il dispositivo guasto dalla rete Z-Wave. Per tornare dovrà essere abbinato di nuovo.",
       "zwave.routes": "Questo ricostruisce i percorsi del dispositivo. Il dispositivo e i suoi vicini sono più occupati nel frattempo.",
-      "zwave.scan": "Questo spegne la radio Z-Wave mentre vengono letti i vicini di ogni dispositivo. Nessun dispositivo Z-Wave è raggiungibile finché la lettura non termina, quindi un comando inviato nel frattempo va perso."
+      "zwave.scan": "Questo spegne la radio Z-Wave mentre vengono letti i vicini di ogni dispositivo. Nessun dispositivo Z-Wave è raggiungibile finché la lettura non termina, quindi un comando inviato nel frattempo va perso.",
+      "webAddress.outside": "Questa azione contiene un indirizzo web fuori dalla rete di casa: {hosts}. Tutto ciò che c'è nell'indirizzo esce di casa quando viene aperto, quindi controllalo prima di approvare."
     }
   },
   "notification": {

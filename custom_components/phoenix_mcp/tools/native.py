@@ -43,6 +43,7 @@ from ..request_authority import AuthorityChangedError, check_request_authority, 
 from ..helpers import log_fail_open
 from ..helpers import validation_error_message as _validation_error_message
 from ..tool_input import str_arg
+from .. import web_addresses
 from .camera import media_read_refusal
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
@@ -319,6 +320,7 @@ async def _rule_gate_native(
     approval_args: dict[str, Any] | None = None,
     require_all: bool = False,
     service_data_by_entity: dict[str, dict[str, Any]] | None = None,
+    outside_hosts: list[str] | None = None,
 ) -> _RuleGate:
     """Run the guardrails over an already-flattened list for a native tool.
 
@@ -352,6 +354,7 @@ async def _rule_gate_native(
         confirm_approved=_approved_exec_ctx.get(),
         require_all=require_all,
         service_data_by_entity=service_data_by_entity,
+        outside_hosts=outside_hosts,
         **gate_kwargs,
     )
     if outcome.blocked:
@@ -379,11 +382,13 @@ async def _tool_intent_action(
     hass: HomeAssistant,
     access_key: AccessKeyRecord,
     args: dict | None = None,
+    *,
+    outside_hosts: list[str] | None = None,
 ) -> tuple[dict, str, str]:
     """Execute a service call on pre-resolved, permission-filtered entity list.
 
     The choke point for native Hass* tools that map onto one service call. The guardrails run here via
-    _rule_gate_native on the flattened list.
+    _rule_gate_native on the flattened list; ``outside_hosts`` sends the call to a person.
     """
     entities = [entity_id for entity_id in entities if not group_member_denied(entity_id, access_key, hass)]
     if not entities:
@@ -394,7 +399,7 @@ async def _tool_intent_action(
         return _tool_error(TARGETS_CHANGED), "denied", tool_name
     gate = await _rule_gate_native(
         tool_name, service_domain, service_name, service_data, entities, hass, access_key,
-        require_all=exact)
+        require_all=exact, outside_hosts=outside_hosts)
     if exact and args is not None and not _native_targets_current(tool_name, args, access_key, hass):
         return _tool_error(TARGETS_CHANGED), "denied", tool_name
     if gate.response is not None:
@@ -1624,7 +1629,11 @@ async def _tool_hass_media_search_and_play(
     runtime: Any = hass.data.get(DOMAIN) or SimpleNamespace(generated_images={})
     if media := media_read_refusal("media_player", service_data, access_key, hass, runtime):
         return _tool_refused_before_write(media[0]), media[1], "HassMediaSearchAndPlay"
-    return await _tool_intent_action("HassMediaSearchAndPlay", "media_player", "play_media", service_data, entities, hass, access_key, args=args)
+    # A web address as the query is played or looked up as it is, so a person reviews it as
+    # call_service's would be; what a player's own search returns is Home Assistant's, not the agent's.
+    return await _tool_intent_action(
+        "HassMediaSearchAndPlay", "media_player", "play_media", service_data, entities, hass, access_key, args=args,
+        outside_hosts=web_addresses.outside_hosts(search_query, web_addresses.home_hosts(hass)))
 
 
 def _can_search_media(hass: HomeAssistant, entity_id: str) -> bool:

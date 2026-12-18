@@ -185,7 +185,7 @@ async def test_a_play_goes_on_only_when_a_player_started(hass, starts, ending):
     hass.services.async_register("media_player", "play_media", play)
     request = asyncio.create_task(_call(hass, "call_service", {
         "domain": "media_player", "service": "play_media", "entity_id": entity_id,
-        "service_data": {"media_content_id": "https://radio.example/live", "media_content_type": "music"},
+        "service_data": {"media_content_id": "http://192.168.1.20/live", "media_content_type": "music"},
     }, limit=_LIMIT if ending == "timeout" else 5))
     await called.wait()
     if ending == "caller":

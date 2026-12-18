@@ -52,7 +52,7 @@
 - 仪表盘、卡片和能源仪表盘：**{{label:common.diff}}** 或 **{{label:common.preview}}**。**{{label:common.preview}}** 会以您的权限运行卡片，但您无法点击卡片。请求会以您上次选择的视图打开，首次为 **{{label:common.preview}}**。
 - 更改一张卡片，即使它嵌在其他卡片深处：**{{label:common.preview}}** 会绘制整张外层卡片，并提供 **{{label:common.before}}** 和 **{{label:common.after}}**。
 - 更改多张卡片：在一排按钮中选择要查看的卡片。如果预览遗漏了任何更改，会有说明提示，**{{label:common.diff}}** 会显示这些更改。
-- 对设备的操作：操作、其目标，以及护栏允许、暂缓或拒绝的内容。
+- 对设备的操作：操作、其目标，以及护栏允许、暂缓或拒绝的内容。如果操作包含[家庭网络之外的网址](guide:topic.approvalOnAllow#web-addresses)，{{label:workspace.review}}会在操作详情上方列出该网站。
 - 删除、重命名、辅助元素、集成等系统操作：请求为何需要您的审批，以及将发生什么。还会列出使用该项目的内容和提及它的 Phoenix 设置。展开 **{{label:approvals.previewAllDetails}}** 查看全部。
 - 对多个实体做同一项注册表更改：每个实体的更改前后，以及暂缓它的任何护栏的判断。批准时，Phoenix 会再次检查每个实体，跳过不再通过的实体。
 - 删除待办事项：每个事项及其状态，并提示删除后无法找回。

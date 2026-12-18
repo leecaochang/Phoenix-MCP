@@ -4993,7 +4993,8 @@
       "zwave.interview": "Dette interviewer enheden igen fra begyndelsen. En batterienhed svarer, næste gang den vågner.",
       "zwave.removeFailed": "Dette fjerner den defekte enhed fra Z-Wave-netværket. Den skal parres igen for at komme tilbage.",
       "zwave.routes": "Dette genopbygger enhedens ruter. Enheden og dens naboer er mere belastede, mens det kører.",
-      "zwave.scan": "Dette slår Z-Wave-radioen fra, mens alle enheders naboer læses. Ingen Z-Wave-enhed kan nås, før det er færdigt, så en kommando, der sendes imens, går tabt."
+      "zwave.scan": "Dette slår Z-Wave-radioen fra, mens alle enheders naboer læses. Ingen Z-Wave-enhed kan nås, før det er færdigt, så en kommando, der sendes imens, går tabt.",
+      "webAddress.outside": "Handlingen indeholder en webadresse uden for hjemmenetværket: {hosts}. Alt i adressen forlader hjemmet, når den hentes, så tjek den, før du godkender."
     }
   },
   "voice": {

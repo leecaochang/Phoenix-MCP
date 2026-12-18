@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.approvalOnAllow", "title": "What Always Needs Approval", "parent": "window.capabilities", "order": 1, "keywords": ["approval", "review", "Allow", "always confirm", "held"], "sectionKeywords": { "automations": ["blueprint", "templated action", "host", "camera snapshot", "script"], "dashboards": ["custom card", "template", "Lovelace", "picture", "data link"], "updates": ["release notes", "update", "install"], "notify": ["legacy notify", "notification"], "integrations": ["subentry", "repair"], "yaml": ["shell_command", "command_line", "rest_command", "panel_custom", "home location", "core settings", "Pro"], "esphome": ["external_components", "device file", "library", "remote package", "includes", "Pro"] } }
+{ "id": "topic.approvalOnAllow", "title": "What Always Needs Approval", "parent": "window.capabilities", "order": 1, "keywords": ["approval", "review", "Allow", "always confirm", "held"], "sectionKeywords": { "automations": ["blueprint", "templated action", "host", "camera snapshot", "script"], "dashboards": ["custom card", "template", "Lovelace", "picture", "data link"], "updates": ["release notes", "update", "install"], "notify": ["legacy notify", "notification"], "integrations": ["subentry", "repair"], "yaml": ["shell_command", "command_line", "rest_command", "panel_custom", "home location", "core settings", "Pro"], "esphome": ["external_components", "device file", "library", "remote package", "includes", "Pro"], "web-addresses": ["URL", "stream", "play_media", "media ID", "link", "radio"] }, "covers": ["custom_components/phoenix_mcp/web_addresses.py"] }
 ---
 A capability set to {{label:caps.modeAllow}} lets the agent use its tools without asking. The changes on this page still wait in [{{label:shell.tabApprovals}}](guide:workspace.approvals) until you decide, even on {{label:caps.modeAllow}}.
 
@@ -25,6 +25,24 @@ A change to an automation or script also needs your approval if it adds any of t
 When an agent saves a blueprint, Phoenix doesn't look for these or apply [guardrails](guide:window.guardrails#which-rule). It does both when the agent saves an automation or script made from that blueprint.
 
 Related: [{{label:caps.cap_automation_write.label}}](guide:window.capabilities#automation-write), [{{label:caps.cap_script_write.label}}](guide:window.capabilities#script-write), [{{label:caps.cap_blueprint_write.label}}](guide:window.capabilities#blueprint-write)
+
+## Web addresses outside your home {#web-addresses}
+
+Any action with a web address outside your home network waits for your approval, even on {{label:caps.modeAllow}} or with pass-through. Whatever fetches the address, such as a speaker, a voice assistant, an integration, or a browser, also gets anything written in it. For example, these need approval:
+
+- Playing a stream from a website on a speaker
+- Sending a message or calendar event with a link or picture from a website
+- Asking to play media by web address instead of by name
+
+A web address is inside your home when it names one of these:
+
+- An IP address on your home network
+- A host name without a dot, or one that ends in `.local`, `.home.arpa`, or `.internal`
+- Home Assistant's own internal or external address
+
+Playing a Music Assistant item or something from a media source, such as Home Assistant's radio browser, doesn't need approval, because those IDs aren't web addresses.
+
+The same goes for an automation, script, scene, or blueprint that an agent saves with such an address added. A template in a place that takes an address, such as a stream's media ID, needs approval too. An address that was already there before the change doesn't count. The approval request names each website outside your home.
 
 ## Dashboards {#dashboards}
 
@@ -59,7 +77,7 @@ With [{{label:caps.cap_integration_reconfigure.label}}](guide:window.capabilitie
 
 ## YAML files {{pro}} {#yaml}
 
-With [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write), a change that adds an item from either [list for automations](guide:#automations) needs your approval, even on {{label:caps.modeAllow}}. So does a change that adds or edits any of these:
+With [{{label:caps.cap_yaml_write.label}}](guide:window.capabilities#yaml-write), a change needs your approval, even on {{label:caps.modeAllow}}, if it adds an item from either [list for automations](guide:#automations) or a [web address outside your home](guide:#web-addresses). So does a change that adds or edits any of these:
 
 - A `shell_command`, `command_line`, `rest_command`, `python_script`, `pyscript`, `hassio`, or `panel_custom` entry, which runs code or sends requests
 - The home's name, location, time zone, country, currency, language, or units, or its internal or external address

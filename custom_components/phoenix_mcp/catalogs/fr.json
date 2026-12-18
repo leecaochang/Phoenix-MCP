@@ -4987,7 +4987,8 @@
       "zwave.interview": "L'appareil est de nouveau interrogé depuis le début. Un appareil sur batterie répond à son prochain réveil.",
       "zwave.removeFailed": "L'appareil défaillant est supprimé du réseau Z-Wave. Il doit être appairé de nouveau pour revenir.",
       "zwave.routes": "Les routes de l'appareil sont reconstruites. L'appareil et ses voisins sont plus chargés pendant ce temps.",
-      "zwave.scan": "La radio Z-Wave est éteinte pendant la lecture des voisins de chaque appareil. Aucun appareil Z-Wave n'est joignable avant la fin ; une commande envoyée entre-temps est donc perdue."
+      "zwave.scan": "La radio Z-Wave est éteinte pendant la lecture des voisins de chaque appareil. Aucun appareil Z-Wave n'est joignable avant la fin ; une commande envoyée entre-temps est donc perdue.",
+      "webAddress.outside": "Cette action contient une adresse web hors du réseau domestique : {hosts}. Tout ce que contient l'adresse quitte la maison quand elle est récupérée, alors vérifiez-la avant d'approuver."
     }
   },
   "notification": {

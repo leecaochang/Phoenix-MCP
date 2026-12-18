@@ -18,9 +18,9 @@ from custom_components.phoenix_mcp.tools.service import _execute_call_service
 SPEAKER = "media_player.kitchen_speaker"
 SATELLITE = "assist_satellite.hall"
 ANNOUNCEMENTS = [
-    ("music_assistant", "play_announcement", SPEAKER, {"url": "http://example.test/a.mp3"}),
+    ("music_assistant", "play_announcement", SPEAKER, {"url": "http://192.168.1.20/a.mp3"}),
     ("assist_satellite", "announce", SATELLITE, {"message": "Dinner"}),
-    ("media_player", "play_media", SPEAKER, {"media_content_id": "http://example.test/a.mp3",
+    ("media_player", "play_media", SPEAKER, {"media_content_id": "http://192.168.1.20/a.mp3",
                                              "media_content_type": "music", "announce": True}),
 ]
 

@@ -69,7 +69,8 @@
 - 发送消息的通知动作需要 {{label:caps.cap_notify.label}}。集成自带的、通过通知实体发送消息的动作也需要。
 - 旧版通知动作只能通过 `send_notification` 运行。除手机的通知动作外，每个旧版通知动作都需要您的审批。
 - 播报需要 {{label:caps.cap_broadcast.label}}：`assist_satellite.announce`、`start_conversation`、`ask_question`、`music_assistant.play_announcement`、带 `announce` 的 `media_player.play_media` 和 `tts.speak`。
-- `tts.speak` 还需要对其指定的每个音箱有{{label:perms.levelWrite}}权限。普通播放只需要{{label:perms.levelWrite}}权限。
+- `tts.speak` 还需要对其指定的每个音箱有{{label:perms.levelWrite}}权限。
+- 播报以外的播放只需要{{label:perms.levelWrite}}权限。播放[家庭网络之外的网址](guide:topic.approvalOnAllow#web-addresses)始终会等待您的审批。
 - 动作数据中以 `media-source://camera/<entity_id>` 或 `media-source://image/<entity_id>` 指定的摄像头或图像，需要 {{label:caps.cap_camera_read.label}} 和对它的{{label:perms.levelRead}}权限，与任何图像读取相同。
 - 保存摄像头图片或剪辑的动作（例如 `camera.snapshot` 或 `blink.save_video`）需要 {{label:caps.cap_camera_read.label}}，与任何图像读取相同。
 - Phoenix 会拒绝要把文件保存到 `www` 的动作，因为任何能访问 Home Assistant 的人都能打开那里的文件。它也会拒绝要替换已有文件的动作。

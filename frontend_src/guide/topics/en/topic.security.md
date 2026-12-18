@@ -47,6 +47,8 @@ A device name or a state can contain text written by anyone, such as "ignore you
 
 A model might still follow such text. Keep changes you care about on **{{label:caps.modeConfirm}}**, so you see each one before it runs.
 
+Such text might also tell the model to send your home's data to a website. For example, it might put the data in the address of a stream it plays on a speaker. Any action with a web address outside your home waits for your approval, whatever the capability's mode. See [Web addresses outside your home](guide:topic.approvalOnAllow#web-addresses).
+
 Related: [{{label:caps.modeConfirm}}](guide:window.capabilities#modes)
 
 ## Request limits {#request-limits}

@@ -17,7 +17,7 @@ import pytest
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.phoenix_mcp import (
-    approvals, audit, conversation_log as history, esphome_yaml, redaction, voice_agent,
+    approvals, audit, conversation_log as history, esphome_yaml, redaction, voice_agent, web_addresses,
 )
 from custom_components.phoenix_mcp.access_key_store import AccessKeyStore
 from custom_components.phoenix_mcp.admin.approvals import PhoenixAdminApprovalsView
@@ -114,9 +114,16 @@ SHAPES = {
     "reference zeros": lambda n: "&#" + "0" * n + "x",
     "long reference": lambda n: "&#x" + "1" * n,
     "repeated references": lambda n: "&#000" * (n // 5),
+    "slashes": lambda n: "/" * n,
+    "scheme then colon without slashes": lambda n: "a" * n + ":x",
+    "repeated web schemes": lambda n: "http:" * (n // 5),
+    "repeated authorities": lambda n: "a://b" * (n // 5),
+    "long authority": lambda n: "http://" + "a" * n,
+    "bracket authority": lambda n: "http://[" + "1:" * (n // 2),
 }
 
 SCANNERS = {
+    "outside web addresses": lambda text: web_addresses.outside_hosts({"text": text}),
     "redact_secrets_in_text": redaction.redact_secrets_in_text,
     "_scrub_log_text": redaction._scrub_log_text,
     "mask_addresses": redaction.mask_addresses,

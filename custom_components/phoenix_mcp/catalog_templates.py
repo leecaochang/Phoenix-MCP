@@ -521,6 +521,7 @@ APPROVAL_SUMMARY_UI: Mapping[str, str] = MappingProxyType({
 REVIEW_TEMPLATES: Mapping[str, str] = MappingProxyType({
     "capability.confirm": "This access key's {capability} capability is set to Confirm.",
     "guardrail.confirm": "A guardrail requires approval for this action.",
+    "webAddress.outside": "This action contains a web address outside the home network: {hosts}. Anything in the address leaves the home when it is fetched, so check it before you approve.",
     "guardrail.confirm.entity": "A guardrail requires approval for this change to {entity}.",
     "guardrail.confirm.entities": "A guardrail requires approval for this change to {entities}.",
     "guardrail.allowed": "The guardrails allow this change.",

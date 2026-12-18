@@ -4993,7 +4993,8 @@
       "zwave.interview": "Tämä haastattelee laitteen uudelleen alusta alkaen. Akkukäyttöinen laite vastaa, kun se seuraavan kerran herää.",
       "zwave.removeFailed": "Tämä poistaa vikaantuneen laitteen Z-Wave-verkosta. Se on pariliitettävä uudelleen, jotta se palaa.",
       "zwave.routes": "Tämä rakentaa laitteen reitit uudelleen. Laite ja sen naapurit ovat kuormitetumpia sillä aikaa.",
-      "zwave.scan": "Tämä sammuttaa Z-Wave-radion siksi aikaa, kun jokaisen laitteen naapurit luetaan. Mitään Z-Wave-laitetta ei tavoiteta, ennen kuin luku on valmis, joten sillä välin lähetetty komento katoaa."
+      "zwave.scan": "Tämä sammuttaa Z-Wave-radion siksi aikaa, kun jokaisen laitteen naapurit luetaan. Mitään Z-Wave-laitetta ei tavoiteta, ennen kuin luku on valmis, joten sillä välin lähetetty komento katoaa.",
+      "webAddress.outside": "Toiminto sisältää kotiverkon ulkopuolisen verkko-osoitteen: {hosts}. Kaikki osoitteessa oleva lähtee kodista, kun osoite haetaan, joten tarkista se ennen hyväksymistä."
     }
   },
   "voice": {

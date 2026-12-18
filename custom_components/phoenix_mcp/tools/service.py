@@ -38,7 +38,9 @@ from ..web_links import web_link
 from ..catalog_text import diff_summary_fields as _summary
 from ..capability import effective_cap
 from ..household_authority import household_service_kwargs
-from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, report_refused_entities, stored_body
+from ..rules_gate import (
+    async_apply_rules_to_call, fire_rule_blocked_event, report_refused_entities, stored_body, web_address_review,
+)
 from ..policy_engine import (
     call_needs_physical_gate, esphome_entry_entities, esphome_entry_refusal, filter_service_response, group_member_ids,
     music_assistant_readable_entries, Permission, required_service_cap, resolve, resolve_read,
@@ -62,6 +64,7 @@ from ..tool_common import (
     _failure_text, _service_failure, redaction_sentinel_path,
 )
 from ..redaction import redact_diagnostics, redact_secrets_in_text
+from ..web_addresses import home_hosts, outside_hosts
 from ..ws_dispatch import WsDispatchError, async_ws_command
 from ..request_authority import AuthorityChangedError, _approved_exec_ctx
 from ..tool_contracts import normalize_tool_args, service_name_error
@@ -204,8 +207,10 @@ async def _tool_call_service(
         if bind_targets and not (targets or esphome_device is not None):
             _report_refused_targets(args, access_key, hass)
             return _tool_error(_no_target_refusal(args, access_key, hass)), "denied", "call_service"
-        # An update replaces running code, so a person reviews it whatever the mode.
-        review = service_key == UPDATE_INSTALL_SERVICE
+        # An update replaces running code, and a web address outside the home can carry home data
+        # out, so a person reviews either whatever the mode.
+        hosts = outside_hosts(args.get("service_data"), home_hosts(hass))
+        review = service_key == UPDATE_INSTALL_SERVICE or bool(hosts)
         # An approval that cannot verify its targets at execution could never run.
         bound = reach.entities
         if bind_targets and (review or effective_cap(access_key, required_cap) == CAP_CONFIRM):
@@ -220,8 +225,8 @@ async def _tool_call_service(
             required_cap, access_key, hass, data,
             tool_name="call_service", args=args, request_id=request_id,
             client_ip=client_ip,
-            diff=(lambda: _build_diff_with_update_messages(args, access_key, hass, reach.entities)) if review
-            else (lambda: _build_diff_call_service(args, access_key, hass)),
+            diff=(lambda: _build_diff_with_update_messages(args, access_key, hass, reach.entities, hosts))
+            if service_key == UPDATE_INSTALL_SERVICE else (lambda: _build_diff_call_service(args, access_key, hass, hosts)),
             target_entities=bound if bind_targets else None, review=review,
         )
         if blocked is not None:
@@ -625,7 +630,8 @@ async def _execute_call_service(
     if local_plan or reach.every_target or body_only:
         # The approval runs this call; what it reaches beyond its targets is not dispatched to.
         local_constraints["approval_args"] = args
-    if reach.every_target or body_only:
+    # A web address outside the home waits for a person even on Allow (the gate judges the data).
+    if reach.every_target or body_only or outside_hosts(service_data, home_hosts(hass)):
         local_constraints["approval_diff"] = lambda: _build_diff_call_service(args, access_key, hass)
     if approve_as is not None:
         local_constraints.update(approval_tool_name=approve_as[0], approval_args=approve_as[1])
@@ -922,16 +928,21 @@ async def update_messages(hass: HomeAssistant, entity_ids: list[str]) -> list[di
 
 
 async def _build_diff_with_update_messages(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant,
-                                           entity_ids: list[str]) -> dict:
+                                           entity_ids: list[str], hosts: list[str] | None = None) -> dict:
     """The call_service diff, with each update's release notes and what its integration asks first."""
-    diff = _build_diff_call_service(args, access_key, hass)
+    diff = _build_diff_call_service(args, access_key, hass, hosts)
     if reviews := await update_reviews(hass, entity_ids):
         diff["preview"]["update_notes"] = reviews
     return diff
 
 
-def _build_diff_call_service(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
-    """Diff for call_service. Resolves entity targets read-only and lists service params."""
+def _build_diff_call_service(
+    args: dict, access_key: AccessKeyRecord, hass: HomeAssistant, hosts: list[str] | None = None,
+) -> dict:
+    """Diff for call_service. Resolves entity targets read-only and lists service params.
+
+    ``hosts`` names the web addresses outside the home that sent the call to a person.
+    """
     domain = args.get("domain", "")
     service = args.get("service", "")
     # Sanitised like the executor's, so the approver reviews the call that will
@@ -962,6 +973,8 @@ def _build_diff_call_service(args: dict, access_key: AccessKeyRecord, hass: Home
         access_key=access_key, hass=hass,
     )
     preview.update(todo_removal_review(hass, domain, service, service_data, resolved))
+    if hosts:
+        preview.update(web_address_review(hosts))
     reach = call_reach(domain, service, service_data, resolved, access_key, hass)
     if domain == _ESPHOME_DOMAIN and (device := resolve_esphome_user_service(hass, service)) is not None:
         # A device action reaches everything on its device, which the approval binds.

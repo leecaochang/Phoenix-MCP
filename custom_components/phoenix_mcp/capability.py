@@ -12,6 +12,7 @@ from .const import (
 )
 from .edition import ALL_CAPABILITY_NAMES, ALL_CONFIRM_ONLY_CAPS, EDITION_CAPABILITY_NAMES
 from .request_authority import household_authority
+from .web_addresses import outside_hosts, templated_address_fields
 
 if TYPE_CHECKING:
     from .access_key_store import AccessKeyRecord
@@ -24,6 +25,8 @@ if TYPE_CHECKING:
 
 _ACTION_NAME_KEYS = frozenset({"action", "service", "service_template"})
 _ACTION_ARGUMENT_KEYS = frozenset({"data", "data_template", "target", "variables", "metadata"})
+# Text for people, never fetched or read at run time, which a blueprint fills with web addresses.
+_DESCRIPTIVE_KEYS = frozenset({"description", "source_url"})
 
 
 def is_announcement(domain: str, service: str, service_data: object) -> bool:
@@ -60,11 +63,13 @@ def service_capabilities(domain: str, service: str, service_data: object, target
     return tuple(needed)
 
 
-def reviewed_actions(config: object) -> frozenset[str]:
-    """Return what a saved config calls that needs a person's review.
+def reviewed_actions(config: object, home: frozenset[str] = frozenset()) -> frozenset[str]:
+    """Return what a saved config calls or fetches that needs a person's review.
 
     A listed service, a templated action name, or a blueprint, since Phoenix cannot tell what
-    the last two will run. `data` and the like are arguments to a call, not calls.
+    the last two will run. `data` and the like are arguments to a call, not calls. A web address
+    outside the home (``home`` names Home Assistant's own hosts) or a template in a field that
+    holds one carries home data out when the config runs.
     """
     found: set[str] = set()
 
@@ -86,6 +91,8 @@ def reviewed_actions(config: object) -> frozenset[str]:
                     visit(value)
 
     visit(config)
+    found.update(f"web address {host}" for host in outside_hosts(config, home, skip_keys=_DESCRIPTIVE_KEYS))
+    found.update(f"templated {field}" for field in templated_address_fields(config))
     return frozenset(found)
 
 

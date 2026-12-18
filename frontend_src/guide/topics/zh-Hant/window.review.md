@@ -52,7 +52,7 @@
 - 儀表板、卡片和能源儀表板：**{{label:common.diff}}** 或 **{{label:common.preview}}**。**{{label:common.preview}}** 會以您的權限執行卡片，但您無法點選卡片。請求會以您上次選擇的檢視開啟，首次為 **{{label:common.preview}}**。
 - 變更一張卡片，即使它在其他卡片的深處：**{{label:common.preview}}** 會繪製整張外層卡片，並提供 **{{label:common.before}}** 和 **{{label:common.after}}**。
 - 變更多張卡片：在一排按鈕中選擇要查看的卡片。如果預覽遺漏了任何變更，會有說明提示，**{{label:common.diff}}** 會顯示這些變更。
-- 對裝置的操作：操作、其目標，以及護欄允許、暫緩或拒絕的內容。
+- 對裝置的操作：操作、其目標，以及護欄允許、暫緩或拒絕的內容。如果操作包含[家用網路之外的網址](guide:topic.approvalOnAllow#web-addresses)，{{label:workspace.review}}會在操作詳細資料上方列出該網站。
 - 刪除、重新命名、輔助項目、整合等系統操作：需要核准的原因，以及會發生什麼。{{label:workspace.review}}還會列出哪些東西使用該項目，以及提及它的 Phoenix 設定。展開 **{{label:approvals.previewAllDetails}}** 查看全部。
 - 對多個實體做同一項登錄檔變更：每個實體的變更前後，以及暫緩它的任何護欄的判斷。核准時，Phoenix 會再次檢查每個實體，跳過不再通過的實體。
 - 刪除待辦事項：每個事項及其狀態，並提示刪除後無法復原。

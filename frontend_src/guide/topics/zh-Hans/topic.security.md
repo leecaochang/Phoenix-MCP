@@ -47,6 +47,8 @@ Phoenix 主要按名称查找机密，因此使用普通名称的机密会被放
 
 模型仍可能照做这类文本。请把您在意的更改保持在 **{{label:caps.modeConfirm}}**，这样每个更改运行前您都能看到。
 
+这类文本还可能让模型把您家的数据发送到某个网站。例如，它可能把数据放进在音箱上播放的流的地址中。任何带有家庭网络之外网址的操作都会等待您的审批，无论能力设为哪种模式。请参见[家庭网络之外的网址](guide:topic.approvalOnAllow#web-addresses)。
+
 相关：[{{label:caps.modeConfirm}}](guide:window.capabilities#modes)
 
 ## 请求限制 {#request-limits}

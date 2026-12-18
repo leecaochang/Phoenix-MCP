@@ -66,7 +66,8 @@
 - 操作傳回的資料需要{{label:caps.cap_service_response.label}}。沒有它，大多數操作仍會執行，但不傳回資料。只傳回資料的操作（例如 `weather.get_forecasts`）會被拒絕。
 - 傳送訊息的通知操作需要{{label:caps.cap_notify.label}}。整合自帶的、透過通知實體傳送訊息的操作也需要。舊版通知操作只能透過 `send_notification` 執行。除手機的以外，每個舊版通知操作都需要您核准。
 - 公告播放需要{{label:caps.cap_broadcast.label}}：`assist_satellite.announce`、`start_conversation`、`ask_question`、`music_assistant.play_announcement`、帶 `announce` 的 `media_player.play_media` 和 `tts.speak`。
-- `tts.speak` 還需要對其指定的每個喇叭有{{label:perms.levelWrite}}權限。一般播放只需要{{label:perms.levelWrite}}權限。
+- `tts.speak` 還需要對其指定的每個喇叭有{{label:perms.levelWrite}}權限。
+- 公告播放以外的播放只需要{{label:perms.levelWrite}}權限。播放[家用網路之外的網址](guide:topic.approvalOnAllow#web-addresses)一律會等待您的核准。
 - 操作資料中以 `media-source://camera/<entity_id>` 或 `media-source://image/<entity_id>` 指定的攝影機或影像，需要 {{label:caps.cap_camera_read.label}} 和對它的{{label:perms.levelRead}}權限，與任何影像讀取相同。
 - 儲存攝影機圖片或短片的操作（例如 `camera.snapshot` 或 `blink.save_video`）需要 {{label:caps.cap_camera_read.label}}，與任何影像讀取相同。
 - Phoenix 會拒絕把檔案儲存到 `www` 的操作，因為任何能存取 Home Assistant 的人都能開啟那裡的檔案。它也會拒絕取代現有檔案的操作。

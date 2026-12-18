@@ -49,6 +49,7 @@ from ..tool_input import dict_arg, str_arg, str_list_arg
 from ..catalog_text import diff_summary_fields as _summary, review_fields, review_text
 from ..conversation_log import offer_operator_copy, operator_copy_wanted
 from ..capability import effective_cap, reviewed_actions, strictest_capability
+from ..web_addresses import home_hosts
 from ..rules_gate import authored_guardrails, item_guardrail, report_refused_entities
 from ..stored_steps import stored_item_entity
 from ..log_read import _strict_phoenix_log_text
@@ -286,15 +287,16 @@ async def _added_reviewed_actions(
     What an entry already calls gives no new reach, so a small edit of it stays unreviewed. An
     entry that cannot be read counts as calling nothing; a passed current skips the read.
     """
+    home = home_hosts(hass)
     if current is not _ENTRY_NOT_CAPTURED:
-        return sorted(reviewed_actions(config) - reviewed_actions(current))
+        return sorted(reviewed_actions(config, home) - reviewed_actions(current, home))
     current = None
     if entry_id:
         try:
             current = await _read_config_entry(hass, domain, entry_id)
         except Exception:  # noqa: BLE001 - an unreadable entry only costs a review
             _LOGGER.debug("Could not read %s %s", domain, entry_id, exc_info=True)
-    return sorted(reviewed_actions(config) - reviewed_actions(current))
+    return sorted(reviewed_actions(config, home) - reviewed_actions(current, home))
 
 
 async def _authored_guardrails(
@@ -2175,10 +2177,13 @@ async def _tool_create_scene(
     refused = await _editor_file_refusal(hass, "scene", "", "create_scene", create=True)
     if refused is not None:
         return refused
+    # A media player's state in a scene plays its media ID when the scene is turned on.
+    actions = await _added_reviewed_actions(hass, "scene", None, args.get("config"), current=None)
     blocked = await _gate(
         gate_cap, access_key, hass, data,
-        tool_name="create_scene", args=args, request_id=request_id,
-        client_ip=client_ip, diff=lambda: _build_diff_create_scene(args, access_key, hass),
+        tool_name="create_scene", args=args, request_id=request_id, review=bool(actions),
+        client_ip=client_ip,
+        diff=_noting_reviewed_actions(lambda: _build_diff_create_scene(args, access_key, hass), actions),
     )
     if blocked is not None:
         return blocked
@@ -2231,10 +2236,12 @@ async def _tool_edit_scene(
     refusal, own_held = _own_guardrail(hass, access_key, "scene", scene_id)
     if refusal:
         return _tool_error(refusal), "denied", "edit_scene"
+    actions = await _added_reviewed_actions(hass, "scene", scene_id, args.get("config"), current=current)
     blocked = await _gate(
         gate_cap, access_key, hass, data,
-        tool_name="edit_scene", args=args, request_id=request_id, review=bool(own_held),
-        client_ip=client_ip, diff=lambda: _build_diff_edit_scene(args, access_key, hass, reviewed=current),
+        tool_name="edit_scene", args=args, request_id=request_id, review=bool(own_held or actions),
+        client_ip=client_ip,
+        diff=_noting_reviewed_actions(lambda: _build_diff_edit_scene(args, access_key, hass, reviewed=current), actions),
     )
     if blocked is not None:
         return blocked

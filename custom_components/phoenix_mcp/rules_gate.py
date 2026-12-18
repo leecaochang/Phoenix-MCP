@@ -24,7 +24,7 @@ from .approval_targets import bind_targets, bound_preview, targets_bound
 from .approvals import (
     async_create_pending_approval, create_approval_notification, fire_approval_requested_event,
 )
-from .catalog_text import diff_summary_fields, review_text
+from .catalog_text import diff_summary_fields, review_fields, review_text
 from .const import (
     APPROVAL_TARGETS_KEY, DOMAIN, RULE_ALLOW, RULE_APPROVED_EXECUTOR, RULE_CONFIRM, RULE_CONFIRM_CAP,
     RULE_HIDE, RULE_READ_ONLY, RULE_STRICTNESS, SCRIPT_ENTITY_SERVICES,
@@ -38,6 +38,7 @@ from .redaction import redact_inaccessible_entity_ids_in_text
 from .request_authority import check_request_authority, dispatch_progress
 from .rules import EffectiveRule, GlobalRules, rules_of
 from .service_targets import todo_removal_review
+from . import web_addresses
 from .stored_steps import (
     StepReach, async_config_reach, async_items_reach, runs_steps, script_entity, starts_steps,
 )
@@ -426,6 +427,11 @@ def build_rules_service_diff(
     }
 
 
+def web_address_review(hosts: Iterable[str]) -> dict[str, object]:
+    """The preview fields telling a reviewer which outside hosts sent a call to them."""
+    return review_fields(approval_reason=review_text("webAddress.outside", hosts=list(hosts)))
+
+
 @dataclass
 class GateOutcome:
     """Result of applying the rules to one write."""
@@ -455,6 +461,7 @@ async def async_apply_rules_to_call(
     require_all: bool = False,
     service_data_by_entity: dict[str, dict[str, Any]] | None = None,
     body: StoredBody | None = None,
+    outside_hosts: Iterable[str] | None = None,
 ) -> GateOutcome:
     """Apply the rules to an already-flattened, Phoenix-permitted entity list.
 
@@ -462,7 +469,8 @@ async def async_apply_rules_to_call(
     caller that has read them passes ``body``. allow: proceed with ``outcome.entities``, a subset of
     the input. deny: nothing may run. pending: an approval was created. ``require_all`` makes it
     all-or-nothing, and ``approval_diff`` may be a zero-argument builder, read only when an approval
-    is created.
+    is created. A call whose data holds a web address outside the home waits for a person whatever the
+    guardrails say; a caller whose data is partly Home Assistant's own names the agent's ``outside_hosts``.
     """
     if body is None:
         body = await stored_body(hass, domain, service, entities)
@@ -470,6 +478,11 @@ async def async_apply_rules_to_call(
     judge_stored_body(hass, access_key, verdict, body, confirm_approved=confirm_approved)
     if require_all and verdict.blocked:
         return GateOutcome(decision="deny", blocked=verdict.blocked)
+    if outside_hosts is None:
+        outside_hosts = web_addresses.outside_hosts(service_data, web_addresses.home_hosts(hass))
+    hosts = [] if confirm_approved else sorted(outside_hosts)
+    if hosts:
+        verdict.confirm, verdict.allowed = [*verdict.confirm, *verdict.allowed], []
     if verdict.confirm:
         rules_diff = build_rules_service_diff(
             domain, service, service_data, verdict, service_data_by_entity=service_data_by_entity,
@@ -482,6 +495,8 @@ async def async_apply_rules_to_call(
         else:
             diff = dict(supplied)
             diff["preview"] = {**(diff.get("preview") or {}), "rules": rules_diff["preview"]["rules"]}
+        if hosts:
+            diff = {**diff, "preview": {**(diff.get("preview") or {}), **web_address_review(hosts)}}
         targets = verdict.confirm + verdict.allowed
         # The approval also binds what the started steps reach, as the executor judges both.
         started = {target: reach for target, reach in body.by_target.items() if target in targets}

@@ -25,7 +25,8 @@ from ..catalog_text import diff_summary_fields
 from ..redaction import redact_diagnostics, redact_inaccessible_entity_ids_in_text
 from ..household_authority import household_service_kwargs
 from ..rules import rules_of
-from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, report_refused_entities
+from ..rules_gate import async_apply_rules_to_call, fire_rule_blocked_event, report_refused_entities, web_address_review
+from ..web_addresses import home_hosts, outside_hosts
 from ..policy_engine import Permission, resolve
 from ..request_authority import check_request_authority, mark_dispatch_started, write_boundary
 from ..tool_common import (
@@ -97,13 +98,20 @@ def _message_error(kind: str, message: Any, title: Any) -> str | None:
     return None
 
 
+def _outside(args: dict, hass: HomeAssistant) -> list[str]:
+    """The hosts outside the home that the notification's text names: a client may fetch them."""
+    return outside_hosts([args.get("title"), args.get("message")], home_hosts(hass))
+
+
 def _build_diff_send_notification(args: dict, access_key: AccessKeyRecord, hass: HomeAssistant) -> dict:
     target = str(args.get("target") or "")
+    hosts = _outside(args, hass)
     return {
         "kind": "system_action",
         **diff_summary_fields("send_notification", target=target),
         "target": {"type": "notification", "id": target, "label": target},
-        "preview": {"title": args.get("title"), "message": args.get("message")},
+        "preview": {**(web_address_review(hosts) if hosts else {}),
+                    "title": args.get("title"), "message": args.get("message")},
     }
 
 
@@ -124,7 +132,8 @@ async def _tool_send_notification(
     blocked = await _gate(
         "cap_notify", access_key, hass, data, tool_name=tool, args=args, request_id=request_id,
         client_ip=client_ip, diff=lambda: _build_diff_send_notification(args, access_key, hass),
-        review=kind == "service" and (not name.startswith("mobile_app_") or _domain_rule(hass) == RULE_CONFIRM),
+        review=(kind == "service" and (not name.startswith("mobile_app_") or _domain_rule(hass) == RULE_CONFIRM))
+        or bool(_outside(args, hass)),
     )
     if blocked is not None:
         return blocked

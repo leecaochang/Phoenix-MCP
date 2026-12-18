@@ -5074,7 +5074,8 @@
       "zwave.interview": "Hiermee wordt het apparaat opnieuw vanaf het begin geïnterviewd. Een apparaat op batterijen antwoordt wanneer het weer wakker wordt.",
       "zwave.removeFailed": "Hiermee wordt het defecte apparaat uit het Z-Wave-netwerk verwijderd. Het moet opnieuw worden gekoppeld om terug te komen.",
       "zwave.routes": "Hiermee worden de routes van het apparaat opnieuw opgebouwd. Het apparaat en zijn buren zijn ondertussen drukker.",
-      "zwave.scan": "Hiermee wordt de Z-Wave-radio uitgeschakeld terwijl de buren van elk apparaat worden gelezen. Tot dat klaar is, is geen enkel Z-Wave-apparaat bereikbaar, dus een opdracht die ondertussen wordt verstuurd, gaat verloren."
+      "zwave.scan": "Hiermee wordt de Z-Wave-radio uitgeschakeld terwijl de buren van elk apparaat worden gelezen. Tot dat klaar is, is geen enkel Z-Wave-apparaat bereikbaar, dus een opdracht die ondertussen wordt verstuurd, gaat verloren.",
+      "webAddress.outside": "Deze actie bevat een webadres buiten het thuisnetwerk: {hosts}. Alles in het adres verlaat het huis zodra het wordt opgehaald, dus controleer het voordat je goedkeurt."
     }
   }
 }

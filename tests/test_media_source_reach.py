@@ -488,7 +488,7 @@ async def test_the_preview_predicts_a_recording_refusal(hass, recorder):
 async def test_a_recording_source_name_only_mentioned_in_text_passes(hass, recorder):
     data, _ = _environment(hass)
     key = _key({PLAYER: "GREEN"}, cap_camera_read="deny")
-    call = _play("http://example.invalid/clip.mp4")
+    call = _play("http://192.168.1.20/clip.mp4")
     call["service"]["data"]["caption"] = f"see {RECORDING} later"
     assert (await _call_tool("call_service", call, key, hass, data))[1] == "allowed"
 

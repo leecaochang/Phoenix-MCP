@@ -10,7 +10,7 @@ import type { ApprovalRecord } from "../types";
 import { BeforeAfter, RemovedPane } from "./DiffView";
 import { collectPreviewViews, DashboardPreview, rememberPreviewMode, SegmentedToggle, storedPreviewMode, useHuiCardReady, wrapCardPreviewConfig } from "./DashboardPreview";
 import { ActionPreview, RulesFold } from "./ActionPreview";
-import { DetailFacts } from "./DetailParts";
+import { DetailFacts, DetailSection } from "./DetailParts";
 import { approvalListTitle, diffSummary } from "../utils/approval_text";
 import { ENERGY_SOURCE_LABEL_KEYS } from "../utils/approval_summary";
 import { labelPrefix, t, tn } from "../i18n";
@@ -271,9 +271,17 @@ function ServicePreview({ preview }: { preview: Record<string, unknown> }) {
   const todoRemoval = isTodoRemoval(preview);
   // An update's release notes and what its integration asks a person to do first.
   const updateNotes = Array.isArray(preview.update_notes) ? preview.update_notes as UpdateNotes[] : [];
-  const hidden = todoRemoval ? ["rules", "mesa", "todo_items", "warning", "update_notes"] : ["rules", "mesa", "update_notes"];
+  const hidden = todoRemoval ? ["rules", "mesa", "todo_items", "warning", "update_notes", "approval_reason"]
+    : ["rules", "mesa", "update_notes", "approval_reason"];
+  // Why this call came to a person when its capability alone would not have sent it, such as a web address outside the home.
+  const reason = storedText(preview, "approval_reason");
   return (
     <div className="phx-service-preview">
+      {reason && (
+        <DetailSection icon="hint" label={t("approvals.previewWhyHeading")} className="action-preview-section">
+          <p className="action-preview-text">{reason}</p>
+        </DetailSection>
+      )}
       <DetailFacts facts={Object.entries(preview).filter(([k]) => !hidden.includes(k) && !isSentenceSibling(k))
         .map(([k, v]) => ({ key: k, label: k, value: k === "warning" && storedText(preview, k) || <code>{renderPreviewValue(v)}</code> }))} />
       {todoRemoval && <TodoRemovalBlock items={Array.isArray(preview.todo_items) ? preview.todo_items as TodoReviewItem[] : []} />}

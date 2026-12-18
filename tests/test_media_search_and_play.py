@@ -109,7 +109,7 @@ async def test_a_failed_search_plays_nothing(hass, player):
     assert player.plays == []
 
 
-@pytest.mark.parametrize(("features", "query"), [(PLAIN, "Rumours"), (SEARCHABLE, "http://example.test/a.mp3")])
+@pytest.mark.parametrize(("features", "query"), [(PLAIN, "Rumours"), (SEARCHABLE, "http://192.168.1.20/a.mp3")])
 async def test_a_player_without_search_or_a_url_plays_directly(hass, player, features, query):
     player.add("kitchen", features)
     content, outcome, _ = await _call_tool(
@@ -363,7 +363,7 @@ async def test_a_stream_that_never_starts_is_reported_and_remembered(hass, playe
         await asyncio.sleep(30)
 
     hass.services.async_register("media_player", "play_media", hang)
-    arguments = {"name": "Kitchen", "search_query": "https://radio.example/live"}
+    arguments = {"name": "Kitchen", "search_query": "http://192.168.1.20/live"}
     with patch("custom_components.phoenix_mcp.tools.native.PROXY_TIMEOUT_SECONDS", 0.05):
         first = await _call_tool(TOOL, arguments, _access_key(), hass, MagicMock())
         second = await _call_tool(TOOL, arguments, _access_key(), hass, MagicMock())

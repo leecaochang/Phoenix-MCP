@@ -140,7 +140,7 @@ async def test_a_lapsed_authority_is_never_reported_as_a_failure(hass, target):
 
 @pytest.mark.parametrize(("content_id", "hinted"), [
     ("106 Family News Radio", True),
-    ("http://example.test/stream.mp3", False),
+    ("http://192.168.1.20/stream.mp3", False),
     ("media-source://radio_browser/0b0b0b0b", False),
 ])
 async def test_a_name_given_to_play_media_points_to_the_search_tool(hass, content_id, hinted):
