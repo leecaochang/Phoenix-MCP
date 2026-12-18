@@ -888,7 +888,9 @@
         "provider_account_changed": "La cuenta del proveedor de IA se eliminó o cambió, así que el agente se detuvo. No se le envió nada más.",
         "provider_slow": "El proveedor no respondió en {seconds} s.",
         "result_withheld": "Un resultado de {length} bytes no cabía en el contexto de la solicitud y no se entregó al modelo.",
-        "request_over_minute_limit": "Esta solicitud supera el límite de tokens por minuto de esta cuenta de Groq, así que esperar no servirá. El nivel gratuito de Groq es demasiado pequeño para Phoenix: usa un nivel de pago de Groq u otro proveedor. Los detalles indican las cifras de Groq. Phoenix no volverá a intentar esta solicitud."
+        "request_over_minute_limit": "Esta solicitud supera el límite de tokens por minuto de esta cuenta de Groq, así que esperar no servirá. El nivel gratuito de Groq es demasiado pequeño para Phoenix: usa un nivel de pago de Groq u otro proveedor. Los detalles indican las cifras de Groq. Phoenix no volverá a intentar esta solicitud.",
+        "plan_required": "Este modelo requiere un plan de pago con el proveedor. Elige otro modelo o mejora el plan. Phoenix no volverá a intentar esta solicitud.",
+        "deployment_over_minute_limit": "Esta solicitud necesita unos {needed} tokens, más que el límite de esta implementación de Azure de {limit} tokens por minuto, así que esperar no servirá. Aumenta la cuota de tokens por minuto de la implementación o usa otra implementación. Phoenix no volverá a intentar esta solicitud."
       },
       "options": "Opciones",
       "popIn": "Volver a incrustar en Home Assistant",

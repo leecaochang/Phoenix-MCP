@@ -1147,7 +1147,9 @@
         "provider_account_changed": "Het account van de AI-provider is verwijderd of gewijzigd, dus de agent is gestopt. Er is niets meer naartoe gestuurd.",
         "provider_slow": "De provider heeft niet binnen {seconds} s geantwoord.",
         "result_withheld": "Een resultaat van {length} bytes paste niet in de context van het verzoek en is niet aan het model doorgegeven.",
-        "request_over_minute_limit": "Dit verzoek is groter dan de tokenlimiet per minuut van dit Groq-account, dus wachten helpt niet. De gratis laag van Groq is te klein voor Phoenix: gebruik een betaalde Groq-laag of een andere provider. De details geven de cijfers van Groq. Phoenix probeert dit verzoek niet opnieuw."
+        "request_over_minute_limit": "Dit verzoek is groter dan de tokenlimiet per minuut van dit Groq-account, dus wachten helpt niet. De gratis laag van Groq is te klein voor Phoenix: gebruik een betaalde Groq-laag of een andere provider. De details geven de cijfers van Groq. Phoenix probeert dit verzoek niet opnieuw.",
+        "plan_required": "Dit model vereist een betaald abonnement bij de provider. Kies een ander model of upgrade het abonnement. Phoenix probeert dit verzoek niet opnieuw.",
+        "deployment_over_minute_limit": "Dit verzoek heeft ongeveer {needed} tokens nodig, meer dan de limiet van deze Azure-implementatie van {limit} tokens per minuut, dus wachten helpt niet. Verhoog het quotum voor tokens per minuut van de implementatie of gebruik een andere implementatie. Phoenix probeert dit verzoek niet opnieuw."
       },
       "options": "Opties",
       "popIn": "Terug in Home Assistant",

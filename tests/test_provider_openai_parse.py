@@ -747,7 +747,7 @@ async def test_an_error_inside_the_delta_is_classified_like_a_top_level_one(erro
     ("tencent", {"code": 429004, "message": "x"}, ("plan_limit", False)),
     ("zai", {"code": "1113", "message": "Insufficient balance or no resource package."}, ("quota", False)),
     ("openrouter", {"code": 402, "message": "x", "metadata": {"error_type": "openrouter_credits"}}, ("quota", False)),
-    ("cloudflare", {"code": 5035, "message": "x"}, ("quota", False)),
+    ("cloudflare", {"code": 5035, "message": "x"}, ("plan_required", False)),
     # DashScope's insufficient_quota is a rate limit there, so it never reads as billing.
     ("qwen", {"code": "insufficient_quota", "message": "x"}, ("provider_blocked", False)),
     ("chatgpt", {"code": "insufficient_quota", "message": "x"}, ("quota", False)),

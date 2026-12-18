@@ -75,6 +75,17 @@ def _headers(cfg: ProviderConfig) -> dict[str, str]:
     return {"content-type": "application/json", "Authorization": f"Bearer {cfg.api_key or ''}"}
 
 
+# OpenCode Console serves each vendor's image models on that vendor's route under one Bearer key:
+# id prefix, the wire Phoenix speaks there, and the route's path in place of /openai/v1.
+_OPENCODE_IMAGE_ROUTES = (
+    ("gpt-image", "opencode", "/openai/v1"),
+    ("muse-image", "opencode", "/openai/v1"),
+    ("grok-imagine", "grok", "/xai/v1"),
+    ("gemini-nano-banana", "gemini", "/google/v1beta"),
+    ("seedream", "openrouter", "/openrouter/api/v1"),
+)
+
+
 def _gemini_root(cfg: ProviderConfig) -> str:
     """Gemini's native API root; the account stores its OpenAI-compatible address."""
     base = cfg.base_url.rstrip("/")
@@ -168,21 +179,31 @@ async def async_generate_image(
     if images and not image_attachments_supported(cfg.kind):
         raise ImageGenerationError("This provider account can't take source pictures.")
     base = cfg.base_url.rstrip("/")
-    if cfg.kind == "gemini":
+    wire = cfg.kind
+    if cfg.kind == "opencode":
+        route = next((route for route in _OPENCODE_IMAGE_ROUTES if cfg.model.startswith(route[0])), None)
+        if route is None:
+            raise ImageGenerationError("Phoenix can't make pictures with this OpenCode model.")
+        wire, base = route[1], base.removesuffix("/openai/v1") + route[2]
+    if wire == "gemini":
         parts: list[dict] = [{"text": prompt}]
         parts += [{"inline_data": {"mime_type": image["mime_type"], "data": image["data"]}} for image in images]
-        reply = await _post(session, f"{_gemini_root(cfg)}/models/{cfg.model}:generateContent", cfg, {
+        root = _gemini_root(cfg) if cfg.kind == "gemini" else base
+        reply = await _post(session, f"{root}/models/{cfg.model}:generateContent", cfg, {
             "contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
         })
         candidates = reply.get("candidates") if isinstance(reply, dict) else None
         candidate = candidates[0] if isinstance(candidates, list) and candidates and isinstance(candidates[0], dict) else None
         content = candidate.get("content") if candidate else None
         for part in (content.get("parts") if isinstance(content, dict) else None) or []:
-            inline = (part.get("inlineData") or part.get("inline_data")) if isinstance(part, dict) else None
+            if not isinstance(part, dict) or part.get("thought") is True:
+                # A thinking model's draft pictures are marked as thoughts; the answer comes after them.
+                continue
+            inline = part.get("inlineData") or part.get("inline_data")
             if isinstance(inline, dict) and inline.get("data"):
                 return _picture(inline["data"])
         raise _gemini_no_picture(cfg, reply, candidate)
-    if cfg.kind == "openrouter":
+    if wire == "openrouter":
         body: dict[str, Any] = {"model": cfg.model, "prompt": prompt, "n": 1, "response_format": "b64_json"}
         if images:
             body["input_references"] = [{"type": "image_url", "image_url": {"url": _data_uri(image)}}
@@ -193,14 +214,7 @@ async def async_generate_image(
     if cfg.kind == "chatgpt" and openai_image_tool_model(cfg.model):
         return await _openai_image_tool(session, cfg, prompt, images)
     body = {"model": cfg.model, "prompt": prompt, "n": 1}
-    wire = cfg.kind
-    if cfg.kind == "opencode":
-        # Console serves each vendor's image models on that vendor's route under one key.
-        if cfg.model.startswith("grok-imagine"):
-            wire, base = "grok", base.replace("/openai/", "/xai/")
-        elif not cfg.model.startswith("gpt-image"):
-            raise ImageGenerationError("Phoenix can't make pictures with this OpenCode model.")
-    elif cfg.kind == "minimax":
+    if cfg.kind == "minimax":
         # The account stores the Anthropic-format address; the images API lives under /v1 on the same host.
         base = base.removesuffix("/anthropic") + "/v1"
     if wire in ("grok", "minimax", "qwen"):
@@ -336,10 +350,9 @@ async def async_list_image_models(session: ClientSession, cfg: ProviderConfig) -
                 # Meta's contributor models are not the production ones.
                 models = [model for model in models if "image" in model.lower() and "contributor" not in model.lower()]
             elif cfg.kind == "opencode":
-                # Console lists every model; its image rows carry the type, and these two vendors'
-                # routes are the ones Phoenix speaks.
+                # Console lists every model; its image rows carry the type, on the routes Phoenix speaks.
                 models = [row["id"] for row in rows if row.get("type") == "image"
-                          and row["id"].startswith(("gpt-image", "grok-imagine"))]
+                          and row["id"].startswith(tuple(route[0] for route in _OPENCODE_IMAGE_ROUTES))]
             elif cfg.kind == "qwen":
                 models = [model for model in models if _QWEN_IMAGE_MODEL_RE.match(model)] or list(_QWEN_IMAGE_MODELS)
     except (ClientError, asyncio.TimeoutError, ValueError):

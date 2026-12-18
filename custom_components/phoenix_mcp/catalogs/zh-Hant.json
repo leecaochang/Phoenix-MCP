@@ -372,7 +372,9 @@
         "provider_account_changed": "AI 提供者帳戶已被刪除或變更，因此智慧體已停止。沒有再向它傳送任何內容。",
         "provider_slow": "提供者在 {seconds} 秒內沒有回覆。",
         "result_withheld": "{length} 位元組的結果超出了請求的上下文容量，未提供給模型。",
-        "request_over_minute_limit": "此請求超出了這個 Groq 帳戶每分鐘的 Token 上限，等待也無濟於事。Groq 的免費方案對 Phoenix 來說太小：請使用 Groq 的付費方案或其他提供者。詳細資訊中有 Groq 提供的數值。Phoenix 不會重試此請求。"
+        "request_over_minute_limit": "此請求超出了這個 Groq 帳戶每分鐘的 Token 上限，等待也無濟於事。Groq 的免費方案對 Phoenix 來說太小：請使用 Groq 的付費方案或其他提供者。詳細資訊中有 Groq 提供的數值。Phoenix 不會重試此請求。",
+        "plan_required": "此模型需要提供者的付費方案。請選擇其他模型，或升級方案。Phoenix 不會重試此請求。",
+        "deployment_over_minute_limit": "此請求約需 {needed} 個 Token，超過了該 Azure 部署每分鐘 {limit} 個 Token 的上限，等待也無濟於事。請提高該部署每分鐘的 Token 配額，或使用其他部署。Phoenix 不會重試此請求。"
       },
       "options": "選項",
       "popIn": "移回 Home Assistant",

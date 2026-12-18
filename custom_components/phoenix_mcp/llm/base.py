@@ -307,9 +307,8 @@ _PROVIDER_BILLING: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
     "openrouter": (frozenset({"openrouter_credits", "openrouter_key_limit"}), ("key limit exceeded",)),
     "ollama_cloud": (frozenset(), ("requires a subscription",)),
     # Workers AI: the free plan's daily allowance, reset at midnight UTC (3036 on /ai/run, 4006 on the
-    # OpenAI-compatible endpoint), and a model that needs Workers Paid (5035). Both answer 429 or 403,
-    # and no retry clears either.
-    "cloudflare": (frozenset({"3036", "4006", "5035"}), ("daily free allocation", "not available on the workers free plan")),
+    # OpenAI-compatible endpoint), answered 429; no retry clears it.
+    "cloudflare": (frozenset({"3036", "4006"}), ("daily free allocation",)),
     # Infron's free-tier balance refusal is an HTTP 429 with only a generic type, so the sentence names it.
     "infron": (frozenset({"insufficient_user_quota"}), ("current credits have been used up", "free model requires")),
     # 1314: the enterprise package expired (sent as HTTP 429).
@@ -322,6 +321,20 @@ _QWEN_BILLING = (frozenset({"arrearage", "allocationquota.freetieronly", "prepai
                             "postpaidbilloverdue", "budgetlimitexceeded"}), ("free allocated quota exceeded",))
 # OpenRouter's one temporary 402: requests already in flight hold the budget.
 _OPENROUTER_IN_FLIGHT = "openrouter_in_flight_budget"
+# A model the account's plan does not include, which no credit or retry changes: Workers AI's
+# 5035 (HTTP 403) for a model that needs Workers Paid.
+_PROVIDER_PLAN_REQUIRED: dict[str, tuple[frozenset[str], tuple[str, ...]]] = {
+    "cloudflare": (frozenset({"5035"}), ("not available on the workers free plan", "requires a workers paid plan")),
+}
+
+
+def _plan_required(kind: str, codes: Any, message: str) -> bool:
+    """Whether a refusal says the model needs a paid plan the account lacks."""
+    known, phrases = _PROVIDER_PLAN_REQUIRED.get(kind, (frozenset(), ()))
+    lowered = message.lower()
+    return bool(known & set(codes)) or any(phrase in lowered for phrase in phrases)
+
+
 # Quota windows and plan limits a provider sends as HTTP 429 that no short retry
 # clears (Z.ai window, weekly/monthly, fair-use and spend-cap limits; TokenHub's
 # daily token cap). The provider's own sentence, which names the reset, is kept.
@@ -439,6 +452,8 @@ def _http_failure(
         code, retryable = _minimax_class(_envelope_message(envelope)) or code, False
     elif kind == "gemini" and status == 400 and _GEMINI_BAD_KEY.search(text.lower()):
         code, retryable = "auth", False
+    elif _plan_required(kind, codes, _envelope_message(envelope)):
+        code, retryable = "plan_required", False
     elif _billing_refusal(kind, status, codes, _envelope_message(envelope)):
         code, retryable = "quota", False
     elif kind == "openrouter" and _OPENROUTER_IN_FLIGHT in codes:
@@ -512,6 +527,40 @@ _MISTRAL_RATE_LIMIT_HEADER_FIELDS: tuple[tuple[str, str], ...] = (
 _RETRY_AFTER_HEADER_FIELDS: tuple[tuple[str, str], ...] = (
     ("retry-after", "retry_after_seconds"),
 )
+
+
+# Azure counts each request's tokens against the deployment's tokens-per-minute limit, named on every answer.
+_AZURE_TOKEN_LIMIT_HEADER = "x-ratelimit-limit-tokens"
+
+
+def _azure_minute_limit(kind: str, status: int, headers: Any, needed: int) -> int | None:
+    """An Azure deployment's per-minute token limit when one request needs more than it, else None.
+
+    Such a 429 never clears, however long Phoenix waits.
+    """
+    if kind != "azure" or status != 429 or needed <= 0:
+        return None
+    limit = _rate_limit_headers(headers, ((_AZURE_TOKEN_LIMIT_HEADER, "limit"),)).get("limit")
+    return limit if limit is not None and 0 < limit < needed else None
+
+
+# A full minute would not fit the one-minute retry bound once the retry margin is added.
+_MISTRAL_MINUTE_WINDOW_WAIT_SECONDS = 57
+
+
+def _mistral_window_wait(rate_limit: dict[str, int]) -> dict[str, int]:
+    """Mistral's 429 with the wait its headers imply; it names no reset time.
+
+    A spent request window reopens a minute (or a second) after its first request, which came before
+    the refused one, so the named-wait retry resends just inside Agent Chat's one-minute bound.
+    """
+    if "retry_after_seconds" in rate_limit:
+        return rate_limit
+    if rate_limit.get("requests_minute_remaining") == 0 and rate_limit.get("requests_minute_limit", 0) > 0:
+        return {**rate_limit, "retry_after_seconds": _MISTRAL_MINUTE_WINDOW_WAIT_SECONDS}
+    if rate_limit.get("requests_second_remaining") == 0 and rate_limit.get("requests_second_limit", 0) > 0:
+        return {**rate_limit, "retry_after_seconds": 1}
+    return rate_limit
 
 
 def _rate_limit_headers(headers: Any, fields: tuple[tuple[str, str], ...]) -> dict[str, int]:
@@ -768,6 +817,7 @@ def _provider_failure(code: str, *, retryable: bool = True) -> dict:
         "quota": "The provider account is out of credit or has reached its spending limit. Phoenix won't retry this request.",
         "provider_rejected": "The provider refused this request. Phoenix won't retry it.",
         "plan_limit": "The provider's plan usage limit has been reached. Phoenix won't retry this request.",
+        "plan_required": "This model needs a paid plan with the provider. Choose another model, or upgrade the plan. Phoenix won't retry this request.",
         "auth": "The provider rejected the key. Phoenix won't retry this request.",
     }
     return _norm(EV_ERROR, status=200, code=code, message=messages[code],
@@ -872,6 +922,8 @@ def _raise_account_stream_error(error: Any, kind: str) -> None:
     named = _minimax_class(message) if kind == "minimax" else None
     if named:
         raise _ProviderResponseError(named, retryable=False)
+    if _plan_required(kind, codes, message):
+        raise _ProviderResponseError("plan_required", retryable=False)
     if codes & _PAYMENT_CODES or _billing_refusal(kind, 0, sorted(codes), message):
         raise _ProviderResponseError("quota", retryable=False)
     # A daily or plan window no short retry clears (TokenHub's 429004, Z.ai's windows).

@@ -7812,7 +7812,8 @@ async def test_cloudflare_chat_posts_to_the_openai_compatible_address():
 @pytest.mark.parametrize("status,code,expected,retryable", [
     (429, 3036, "quota", False),
     (429, 4006, "quota", False),
-    (403, 5035, "quota", False),
+    # A model that needs Workers Paid: the plan, not the credit, is what is missing.
+    (403, 5035, "plan_required", False),
     (429, 3040, "rate_limit", True),
 ])
 def test_cloudflare_error_envelope_is_read_and_account_limits_are_not_retried(status, code, expected, retryable):

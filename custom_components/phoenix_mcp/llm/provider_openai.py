@@ -23,7 +23,7 @@ from .base import (
     _infron_capabilities, _norm_stop, _ollama_capabilities, _openrouter_capabilities, _parse_provider_error,
     _ParseBudget, _PROBE_TIMEOUT, _provider_object, _provider_tool, _ProviderResponseError, _raise_stream_error,
     _rate_limit_headers, _read_json, _REFUSAL_STATUSES, _refused_option,
-    _REPLAY_REASONING_FIELDS, _REPLAY_REASONING_KINDS, _RETRY_AFTER_HEADER_FIELDS, _retry_transient, _RETRYABLE_STATUSES,
+    _REPLAY_REASONING_FIELDS, _REPLAY_REASONING_KINDS, _RETRY_AFTER_HEADER_FIELDS, _azure_minute_limit, _mistral_window_wait, _retry_transient, _RETRYABLE_STATUSES,
     _silent_stream_error, _sse_lines, _ThinkSplitter, _tool_call_problem,
     _total_provider_response, _usage_int, _valid_tool_call, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
     EV_TEXT, EV_THINKING, EV_TOOL, EV_USAGE,
@@ -456,6 +456,27 @@ def _filter_opencode_models(models: list[str], *, verified_only: bool = False) -
     )
 
 
+def _opencode_capabilities(row: Any) -> dict:
+    """What an OpenCode catalog row declares: tool use, reasoning levels and the default level."""
+    caps = row.get("capabilities") if isinstance(row, dict) else None
+    if not isinstance(caps, dict):
+        return {}
+    out: dict[str, Any] = {}
+    tools = caps.get("tools")
+    if isinstance(tools, dict) and isinstance(tools.get("supported"), bool):
+        out["tools"] = tools["supported"]
+    reasoning = caps.get("reasoning")
+    efforts = reasoning.get("effort") if isinstance(reasoning, dict) else None
+    if isinstance(reasoning, dict) and isinstance(efforts, list):
+        levels = [level for level in AGENT_CHAT_EFFORT_LEVEL_ORDER if level in efforts]
+        if levels:
+            out["effort_levels"] = levels
+            default = reasoning.get("default")
+            if isinstance(default, dict) and default.get("type") == "effort" and default.get("value") in levels:
+                out["thinking_default"] = default["value"]
+    return out
+
+
 def _filter_meta_models(models: list[str]) -> list[str]:
     """Keep Meta's chat models: the Muse Wonder, Spark and Ember text lines, without the data-sharing tier.
     """
@@ -773,8 +794,12 @@ class OpenAICompatProvider:
                 models, self.model_created = _azure_deployments(data, await self._azure_catalog(session))
                 return models or self._model_fallback()
             if self.definition.model_filter == "opencode":
+                # Both routes list embedding, speech, video and image models beside the chat ones,
+                # and type each row.
                 data = [row for row in (data if isinstance(data, list) else []) if isinstance(row, dict)
-                        and isinstance(row.get("id"), str) and row["id"]]
+                        and isinstance(row.get("id"), str) and row["id"]
+                        and (not isinstance(row.get("type"), str) or row["type"] == "chat")]
+                self._opencode_rows = {row["id"]: row for row in data}
             data = [row for row in data if not _is_expired(row)]
             self.model_created = _created_map(data)
             if self.definition.model_filter == "openrouter":
@@ -1006,6 +1031,11 @@ class OpenAICompatProvider:
                 return {model: {"thinking": True} for model in models}
             if self.definition.model_filter == "gemini":
                 return _gemini_routed_capabilities(models, time.strftime("%Y-%m-%d", time.gmtime()))
+            if self.definition.model_filter == "opencode":
+                if getattr(self, "_opencode_rows", None) is None:
+                    await self.list_models(session)
+                listed: dict = getattr(self, "_opencode_rows", None) or {}
+                return {model: found for model in models if (found := _opencode_capabilities(listed.get(model)))}
             if self.kind == "kimi":
                 # Kept after the listing drops an id, so a stored one still finds its replacement.
                 return {model: {"deprecated": True, "replacement": replacement}
@@ -1237,9 +1267,19 @@ class OpenAICompatProvider:
                             _MISTRAL_RATE_LIMIT_HEADER_FIELDS if self.definition.model_filter == "mistral"
                             else _RETRY_AFTER_HEADER_FIELDS,
                         ) if resp.status in (429, 503, 529) else {}
+                        extra: dict[str, Any] = {}
+                        if self.definition.model_filter == "mistral" and resp.status == 429:
+                            rate_limit = _mistral_window_wait(rate_limit)
+                            if rate_limit.get("requests_minute_limit") == 0:
+                                # No requests at all on this plan: waiting changes nothing.
+                                retryable = False
+                        if (limit := _azure_minute_limit(self.kind, resp.status, resp.headers,
+                                                         _estimated_prompt_tokens(body))) is not None:
+                            code, retryable = "deployment_over_minute_limit", False
+                            extra["message_params"] = {"limit": limit, "needed": _estimated_prompt_tokens(body)}
                         yield _http_failure(self.kind, resp.status, text, code=code, retryable=retryable,
                                             api_key=self.cfg.api_key, refused=_refused_option(resp.status, msg, body),
-                                            **({"rate_limit": rate_limit} if rate_limit else {}))
+                                            **({"rate_limit": rate_limit} if rate_limit else {}), **extra)
                         return
                     checked = not prompt_tokens or loaded is not None
                     async for ev in self._parse(resp, show_thinking):

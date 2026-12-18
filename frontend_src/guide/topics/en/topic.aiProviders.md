@@ -45,4 +45,6 @@ Meta charges for what you use, so set up billing in your Meta developer account 
 
 On Groq's free tier, each model allows fewer tokens per minute than one Phoenix request uses. Groq refuses the request, and waiting doesn't help. Use a paid Groq tier or another provider.
 
-Each Azure deployment has its own limit on tokens per minute. When earlier requests use up that limit, {{label:agentchat.title}} waits up to a minute. If the limit is low, such as 20,000 tokens, a single Phoenix request can exceed it, and waiting doesn't help. Raise the deployment's limit in Foundry, or choose a deployment with a higher limit.
+Each Azure deployment has its own limit on tokens per minute. When earlier requests use up that limit, {{label:agentchat.title}} waits up to a minute.
+
+If a single Phoenix request exceeds a low limit, such as 20,000 tokens per minute, waiting doesn't help. Phoenix stops straight away and shows the deployment's limit. Raise the deployment's limit in Foundry, or choose a deployment with a higher limit.

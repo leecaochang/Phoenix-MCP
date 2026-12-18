@@ -678,7 +678,9 @@
         "provider_account_changed": "AI 제공업체 계정이 삭제되거나 변경되어 에이전트가 중지되었습니다. 더 이상 아무것도 보내지 않았습니다.",
         "provider_slow": "제공업체가 {seconds}초 안에 응답하지 않았습니다.",
         "result_withheld": "{length}바이트 결과가 요청 컨텍스트에 맞지 않아 모델에 전달되지 않았습니다.",
-        "request_over_minute_limit": "이 요청은 이 Groq 계정의 분당 토큰 한도보다 커서 기다려도 해결되지 않습니다. Groq의 무료 등급은 Phoenix에 너무 작습니다. Groq 유료 등급이나 다른 제공업체를 사용하세요. 세부 정보에 Groq의 수치가 있습니다. Phoenix는 이 요청을 다시 시도하지 않습니다."
+        "request_over_minute_limit": "이 요청은 이 Groq 계정의 분당 토큰 한도보다 커서 기다려도 해결되지 않습니다. Groq의 무료 등급은 Phoenix에 너무 작습니다. Groq 유료 등급이나 다른 제공업체를 사용하세요. 세부 정보에 Groq의 수치가 있습니다. Phoenix는 이 요청을 다시 시도하지 않습니다.",
+        "plan_required": "이 모델은 제공업체의 유료 요금제가 필요합니다. 다른 모델을 선택하거나 요금제를 업그레이드하세요. Phoenix는 이 요청을 다시 시도하지 않습니다.",
+        "deployment_over_minute_limit": "이 요청에는 약 {needed}개의 토큰이 필요하며, 이는 이 Azure 배포의 분당 {limit}개 토큰 한도보다 많으므로 기다려도 해결되지 않습니다. 배포의 분당 토큰 할당량을 늘리거나 다른 배포를 사용하세요. Phoenix는 이 요청을 다시 시도하지 않습니다."
       },
       "options": "옵션",
       "popIn": "Home Assistant로 돌아가기",

@@ -15,9 +15,9 @@ from .base import (
     _CHAT_TIMEOUT, _IMAGE_PROBE_TIMEOUT, _PROBE_TIMEOUT, _read_json, _error_body, _http_failure, _http_failure_code, _norm, _parse_provider_error,
     _provider_object, _ProviderResponseError, _rate_limit_headers, _refused_option, _REFUSAL_STATUSES,
     _RETRY_AFTER_HEADER_FIELDS, _RETRYABLE_STATUSES, _silent_stream_error, _sse_lines,
-    _raise_account_stream_error, _raise_stream_error, _transient_stream_error, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
+    _azure_minute_limit, _raise_account_stream_error, _raise_stream_error, _transient_stream_error, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
 )
-from .provider_openai import OpenAICompatProvider
+from .provider_openai import OpenAICompatProvider, _estimated_prompt_tokens
 
 
 # OpenAI model families that reason by default and refuse a sampling temperature
@@ -223,11 +223,17 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
                     msg = _parse_provider_error(text)[0]
                     rate_limit = (_rate_limit_headers(resp.headers, _RETRY_AFTER_HEADER_FIELDS)
                                   if resp.status in (429, 503, 529) else {})
-                    yield _http_failure(self.kind, resp.status, text, code=_http_failure_code(resp.status),
-                                        retryable=resp.status in _RETRYABLE_STATUSES, api_key=self.cfg.api_key,
+                    code, retryable = _http_failure_code(resp.status), resp.status in _RETRYABLE_STATUSES
+                    needed = _estimated_prompt_tokens({"messages": body.get("input"), "tools": body.get("tools")})
+                    extra: dict[str, Any] = {}
+                    if (limit := _azure_minute_limit(self.kind, resp.status, resp.headers, needed)) is not None:
+                        code, retryable = "deployment_over_minute_limit", False
+                        extra["message_params"] = {"limit": limit, "needed": needed}
+                    yield _http_failure(self.kind, resp.status, text, code=code,
+                                        retryable=retryable, api_key=self.cfg.api_key,
                                         refused=_refused_option(resp.status, msg.replace("reasoning.effort",
                                                                                          "reasoning_effort"), sent),
-                                        **({"rate_limit": rate_limit} if rate_limit else {}))
+                                        **({"rate_limit": rate_limit} if rate_limit else {}), **extra)
                     return
                 items: dict[int, dict] = {}
                 async for ev in self._parse(_TranslatedStream(self._chunks(resp, items)), show_thinking):

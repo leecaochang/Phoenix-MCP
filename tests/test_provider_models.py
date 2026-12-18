@@ -416,6 +416,28 @@ def test_opencode_console_requires_per_model_endpoint_evidence():
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("base_url", ["https://opencode.ai/zen/v1", provider_constants.AGENT_CHAT_OPENCODE_CONSOLE_BASE_URL])
+async def test_opencode_lists_only_its_chat_rows_and_reads_their_declared_reasoning(base_url):
+    """Both routes list embedding, speech, video and image models too; each row names its type."""
+    rows = [
+        {"id": "kimi-k3.1-pro", "type": "chat", "capabilities": {
+            "tools": {"supported": True},
+            "reasoning": {"supported": True, "effort": ["low", "high", "max"],
+                          "default": {"type": "effort", "value": "max"}}}},
+        {"id": "amazon-ergo-1.0", "type": "chat", "capabilities": {"tools": {"supported": True}}},
+        {"id": "bge-m3", "type": "embedding"}, {"id": "kokoro-82m", "type": "speech"},
+        {"id": "seedance-2.5", "type": "video"}, {"id": "seedream-5.5", "type": "image"},
+    ]
+    session = _Session(_Resp(json_data={"data": rows}))
+    provider = OpenAICompatProvider(ProviderConfig("opencode", "kimi-k3.1-pro", base_url, "k"))
+    models = await provider.list_models(session)
+    assert models == ["amazon-ergo-1.0", "kimi-k3.1-pro"]
+    caps = await provider.list_model_capabilities(session, models)
+    assert caps["kimi-k3.1-pro"] == {"tools": True, "effort_levels": ["low", "high", "max"], "thinking_default": "max"}
+    assert caps["amazon-ergo-1.0"] == {"tools": True}
+
+
+@pytest.mark.asyncio
 async def test_opencode_setup_routes_are_explicit_and_credentials_keep_their_identity(hass):
     from custom_components.phoenix_mcp.provider_constants import (
         AGENT_CHAT_OPENCODE_BASE_URL, AGENT_CHAT_OPENCODE_CONSOLE_BASE_URL,
@@ -759,3 +781,39 @@ async def test_claude_models_announced_for_retirement_are_deprecated():
     assert caps["claude-opus-4-5"] == {"vision": True, "deprecated": True}
     assert caps["claude-new"] == {"vision": True}
     assert caps["claude-bare"] == {"deprecated": True}
+
+
+@pytest.mark.asyncio
+async def test_an_azure_request_over_the_deployments_minute_limit_is_not_retried():
+    """Azure names the deployment's tokens per minute; a request needing more never passes by waiting."""
+    def refusal(limit: str) -> _Resp:
+        resp = _Resp(429, json_data={"error": {"code": "RateLimitReached", "message": "exceeded token rate limit"}})
+        resp.headers = {"x-ratelimit-limit-tokens": limit, "retry-after": "50"}
+        return resp
+    cfg = ProviderConfig("azure", "mistral-large-4-latest", "https://r.services.ai.azure.com/openai/v1", "k")
+    big = [{"role": "user", "content": "x" * 100_000}]   # about 21,700 estimated tokens
+    events = await _collect(OpenAICompatProvider(cfg).stream_turn(
+        _Session(refusal("8000")), system_prompt="s", messages=big, tools=[], options={}))
+    assert (events[0]["code"], events[0]["retryable"]) == ("deployment_over_minute_limit", False)
+    assert events[0]["message_params"]["limit"] == 8000 and events[0]["message_params"]["needed"] > 8000
+    # A limit the request fits is an ordinary burst, waited out as before.
+    events = await _collect(OpenAICompatProvider(cfg).stream_turn(
+        _Session(refusal("200000")), system_prompt="s", messages=big, tools=[], options={}))
+    assert (events[0]["code"], events[0]["retryable"]) == ("rate_limit", True)
+    assert events[0]["rate_limit"]["retry_after_seconds"] == 50
+
+
+@pytest.mark.asyncio
+async def test_a_spent_mistral_request_window_names_a_wait_and_a_zero_limit_is_final():
+    """Mistral sends its window counts but no Retry-After; a spent minute reopens within the minute."""
+    def refusal(limit: str) -> _Resp:
+        resp = _Resp(429, json_data={"message": "Rate limit exceeded", "code": "1300"})
+        resp.headers = {"x-ratelimit-limit-req-minute": limit, "x-ratelimit-remaining-req-minute": "0"}
+        return resp
+    cfg = ProviderConfig("mistral", "ministral-3b-2512", "https://api.mistral.ai/v1", "k")
+    events = await _collect(OpenAICompatProvider(cfg).stream_turn(
+        _Session(refusal("2")), system_prompt="s", messages=[], tools=[], options={}))
+    assert events[0]["retryable"] is True and events[0]["rate_limit"]["retry_after_seconds"] == 57
+    events = await _collect(OpenAICompatProvider(cfg).stream_turn(
+        _Session(refusal("0")), system_prompt="s", messages=[], tools=[], options={}))
+    assert events[0]["retryable"] is False and "retry_after_seconds" not in events[0]["rate_limit"]

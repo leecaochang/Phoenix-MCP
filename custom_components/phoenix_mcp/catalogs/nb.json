@@ -576,7 +576,9 @@
         "provider_account_changed": "AI-leverandørkontoen ble slettet eller endret, så agenten stoppet. Ingenting mer ble sendt til den.",
         "provider_slow": "Leverandøren svarte ikke innen {seconds} s.",
         "result_withheld": "Et resultat på {length} byte fikk ikke plass i forespørselens kontekst og ble ikke sendt til modellen.",
-        "request_over_minute_limit": "Denne forespørselen er større enn tokengrensen per minutt for denne Groq-kontoen, så det hjelper ikke å vente. Groqs gratisnivå er for lite for Phoenix: bruk et betalt Groq-nivå eller en annen leverandør. Detaljene gir Groqs tall. Phoenix prøver ikke denne forespørselen på nytt."
+        "request_over_minute_limit": "Denne forespørselen er større enn tokengrensen per minutt for denne Groq-kontoen, så det hjelper ikke å vente. Groqs gratisnivå er for lite for Phoenix: bruk et betalt Groq-nivå eller en annen leverandør. Detaljene gir Groqs tall. Phoenix prøver ikke denne forespørselen på nytt.",
+        "plan_required": "Denne modellen krever en betalt plan hos leverandøren. Velg en annen modell, eller oppgrader planen. Phoenix prøver ikke denne forespørselen på nytt.",
+        "deployment_over_minute_limit": "Denne forespørselen trenger omtrent {needed} tokener, mer enn denne Azure-distribusjonens grense på {limit} tokener per minutt, så det hjelper ikke å vente. Øk distribusjonens kvote for tokener per minutt, eller bruk en annen distribusjon. Phoenix prøver ikke denne forespørselen på nytt."
       },
       "options": "Alternativer",
       "popIn": "Åpne i Home Assistant igjen",

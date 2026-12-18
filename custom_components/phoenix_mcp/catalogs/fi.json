@@ -576,7 +576,9 @@
         "provider_account_changed": "Tekoälypalveluntarjoajan tili poistettiin tai sitä muutettiin, joten agentti pysähtyi. Sille ei lähetetty enää mitään.",
         "provider_slow": "Palveluntarjoaja ei vastannut {seconds} sekunnin kuluessa.",
         "result_withheld": "{length} tavun tulos ei mahtunut pyynnön kontekstiin, eikä sitä annettu mallille.",
-        "request_over_minute_limit": "Tämä pyyntö on suurempi kuin tämän Groq-tilin minuuttikohtainen tokenraja, joten odottaminen ei auta. Groqin ilmainen taso on liian pieni Phoenixille: käytä Groqin maksullista tasoa tai toista palveluntarjoajaa. Tiedoissa on Groqin luvut. Phoenix ei yritä tätä pyyntöä uudelleen."
+        "request_over_minute_limit": "Tämä pyyntö on suurempi kuin tämän Groq-tilin minuuttikohtainen tokenraja, joten odottaminen ei auta. Groqin ilmainen taso on liian pieni Phoenixille: käytä Groqin maksullista tasoa tai toista palveluntarjoajaa. Tiedoissa on Groqin luvut. Phoenix ei yritä tätä pyyntöä uudelleen.",
+        "plan_required": "Tämä malli edellyttää maksullista palvelupakettia palveluntarjoajalta. Valitse toinen malli tai päivitä paketti. Phoenix ei yritä tätä pyyntöä uudelleen.",
+        "deployment_over_minute_limit": "Tämä pyyntö tarvitsee noin {needed} tokenia, enemmän kuin tämän Azure-käyttöönoton raja {limit} tokenia minuutissa, joten odottaminen ei auta. Nosta käyttöönoton tokenikiintiötä minuutissa tai käytä toista käyttöönottoa. Phoenix ei yritä tätä pyyntöä uudelleen."
       },
       "options": "Asetukset",
       "popIn": "Palauta takaisin Home Assistantiin",

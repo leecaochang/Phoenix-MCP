@@ -163,6 +163,7 @@ AGENT_CHAT_OPENCODE_CHAT_MODELS = frozenset({
     "qwen3.8-max", "deepseek-v4.1-flash", "deepseek-v4-pro",
     "minimax-m3", "minimax-m2.7", "glm-5.3-flash",
     "glm-5.3", "kimi-k2.6", "kimi-k3", "kimi-k3.1-pro", "mistral-large-4",
+    "qwen3.8-omni-flash", "deepseek-v4.1-flash-fast", "deepseek-v4.1-flash-ultra-fast", "amazon-ergo-1.0",
     # The table lists Messages, but live Chat Completions tool rounds also pass.
     "qwen3.5-plus",
 })

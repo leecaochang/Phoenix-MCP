@@ -2114,6 +2114,8 @@
         "quota": "The provider account is out of credit or has reached its spending limit. Phoenix won't retry this request.",
         "rate_limit": "The provider is temporarily unavailable.",
         "request_over_minute_limit": "This request is larger than this Groq account's per-minute token limit, so waiting won't help. Groq's free tier is too small for Phoenix: use a paid Groq tier or another provider. The details give Groq's numbers. Phoenix won't retry this request.",
+        "plan_required": "This model needs a paid plan with the provider. Choose another model, or upgrade the plan. Phoenix won't retry this request.",
+        "deployment_over_minute_limit": "This request needs about {needed} tokens, more than this Azure deployment's limit of {limit} tokens per minute, so waiting won't help. Raise the deployment's tokens-per-minute quota, or use another deployment. Phoenix won't retry this request.",
         "request_too_large": "This message is too large to send. Shorten it, remove images, or start a new conversation with /clear.",
         "too_many_tools": "This access key announces {count} tools, but {provider} accepts at most {limit} in one request. Narrow the access key's capabilities or choose another provider.",
         "tool_call_cut": "The connection to the model ended in the middle of a tool call, so the action was not run. Nothing was applied and the request itself was not at fault. Send it again.",

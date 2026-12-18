@@ -891,6 +891,29 @@ async def test_opencode_console_routes_each_vendors_image_model(model, url):
 
 
 @pytest.mark.asyncio
+async def test_opencode_console_draws_google_and_openrouter_models_on_their_routes_with_bearer():
+    google = _Session((200, {"candidates": [{"content": {"parts": [
+        {"inlineData": {"mimeType": "image/png", "data": "ZHJhZnQ="}, "thought": True},
+        {"inlineData": {"mimeType": "image/png", "data": _PNG_B64}}]}}]}))
+    cfg = _acct("opencode", "https://opencode.ai/inference/openai/v1", "gemini-nano-banana-3", "console")
+    picture = await async_generate_image(google, cfg, "a fox", [])
+    assert google.calls[0]["url"] == ("https://opencode.ai/inference/google/v1beta/models/"
+                                      "gemini-nano-banana-3:generateContent")
+    assert google.calls[0]["headers"]["Authorization"].startswith("Bearer ")
+    # The thought part is a draft; the picture after it is the answer.
+    assert picture.data == base64.b64decode(_PNG_B64)
+    seedream = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
+    cfg = _acct("opencode", "https://opencode.ai/inference/openai/v1", "seedream-5.5", "console")
+    await async_generate_image(seedream, cfg, "a fox", [_SOURCE])
+    assert seedream.calls[0]["url"] == "https://opencode.ai/inference/openrouter/api/v1/images"
+    assert seedream.calls[0]["body"]["response_format"] == "b64_json" and seedream.calls[0]["body"]["input_references"]
+    muse = _Session((200, {"data": [{"b64_json": _PNG_B64}]}))
+    cfg = _acct("opencode", "https://opencode.ai/inference/openai/v1", "muse-image-2.0", "console")
+    await async_generate_image(muse, cfg, "a fox", [])
+    assert muse.calls[0]["url"] == "https://opencode.ai/inference/openai/v1/images/generations"
+
+
+@pytest.mark.asyncio
 async def test_opencode_refuses_the_zen_route_and_models_it_cannot_route():
     session = _Session()
     zen = _acct("opencode", "https://opencode.ai/zen/v1", "gpt-image-2.5-sunburst", "zen")
@@ -899,9 +922,9 @@ async def test_opencode_refuses_the_zen_route_and_models_it_cannot_route():
     legacy = _acct("opencode", "https://opencode.ai/inference/openai/v1", "gpt-image-2.5-sunburst", None)
     with pytest.raises(ImageGenerationError, match="can't make pictures"):
         await async_generate_image(session, legacy, "x", [])
-    google = _acct("opencode", "https://opencode.ai/inference/openai/v1", "gemini-nano-banana-2.1", "console")
+    unknown = _acct("opencode", "https://opencode.ai/inference/openai/v1", "flux-3-image", "console")
     with pytest.raises(ImageGenerationError, match="OpenCode model"):
-        await async_generate_image(session, google, "x", [])
+        await async_generate_image(session, unknown, "x", [])
     assert session.calls == []
 
 
@@ -963,7 +986,8 @@ async def test_image_models_of_the_added_kinds():
                                        {"id": "gemini-nano-banana-2.1", "type": "image"},
                                        {"id": "grok-imagine-image-2.0", "type": "image"}]}))
     cfg = _acct("opencode", "https://opencode.ai/inference/openai/v1", "m", "console")
-    assert await async_list_image_models(console, cfg) == ["gpt-image-2.5-sunburst", "grok-imagine-image-2.0"]
+    assert await async_list_image_models(console, cfg) == [
+        "gemini-nano-banana-2.1", "gpt-image-2.5-sunburst", "grok-imagine-image-2.0"]
     assert console.calls[0]["url"] == "https://opencode.ai/inference/v1/models"
     assert await async_list_image_models(_Session(), _acct("opencode", "https://opencode.ai/zen/v1", "m", "zen")) == []
 

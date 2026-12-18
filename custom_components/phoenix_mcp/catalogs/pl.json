@@ -1163,7 +1163,9 @@
         "provider_account_changed": "Konto dostawcy AI zostało usunięte lub zmienione, więc agent się zatrzymał. Nic więcej do niego nie wysłano.",
         "provider_slow": "Dostawca nie odpowiedział w ciągu {seconds} s.",
         "result_withheld": "Wynik o rozmiarze {length} B nie zmieścił się w kontekście żądania i nie został przekazany modelowi.",
-        "request_over_minute_limit": "To żądanie przekracza minutowy limit tokenów tego konta Groq, więc czekanie nie pomoże. Darmowy plan Groq jest za mały dla Phoenix: użyj płatnego planu Groq lub innego dostawcy. Szczegóły podają liczby Groq. Phoenix nie ponowi tego żądania."
+        "request_over_minute_limit": "To żądanie przekracza minutowy limit tokenów tego konta Groq, więc czekanie nie pomoże. Darmowy plan Groq jest za mały dla Phoenix: użyj płatnego planu Groq lub innego dostawcy. Szczegóły podają liczby Groq. Phoenix nie ponowi tego żądania.",
+        "plan_required": "Ten model wymaga płatnego planu u dostawcy. Wybierz inny model lub zmień plan na wyższy. Phoenix nie ponowi tego żądania.",
+        "deployment_over_minute_limit": "To żądanie wymaga około {needed} tokenów, więcej niż limit tego wdrożenia Azure wynoszący {limit} tokenów na minutę, więc czekanie nie pomoże. Zwiększ limit tokenów na minutę wdrożenia lub użyj innego wdrożenia. Phoenix nie ponowi tego żądania."
       },
       "options": "Opcje",
       "popIn": "Wróć do Home Assistant",

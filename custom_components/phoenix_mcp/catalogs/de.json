@@ -289,7 +289,9 @@
         "provider_account_changed": "Das KI-Anbieterkonto wurde gelöscht oder geändert, daher hat der Agent angehalten. Es wurde nichts mehr daran gesendet.",
         "provider_slow": "Der Anbieter hat innerhalb von {seconds} s nicht geantwortet.",
         "result_withheld": "Ein Ergebnis mit {length} Byte passte nicht in den Kontext der Anfrage und wurde dem Modell nicht übergeben.",
-        "request_over_minute_limit": "Diese Anfrage ist größer als das Token-Limit pro Minute dieses Groq-Kontos, daher hilft Warten nicht. Die kostenlose Stufe von Groq ist für Phoenix zu klein: Verwende eine kostenpflichtige Groq-Stufe oder einen anderen Anbieter. Die Details nennen die Zahlen von Groq. Phoenix wiederholt diese Anfrage nicht."
+        "request_over_minute_limit": "Diese Anfrage ist größer als das Token-Limit pro Minute dieses Groq-Kontos, daher hilft Warten nicht. Die kostenlose Stufe von Groq ist für Phoenix zu klein: Verwende eine kostenpflichtige Groq-Stufe oder einen anderen Anbieter. Die Details nennen die Zahlen von Groq. Phoenix wiederholt diese Anfrage nicht.",
+        "plan_required": "Dieses Modell erfordert einen kostenpflichtigen Plan beim Anbieter. Wähle ein anderes Modell oder führe ein Upgrade des Plans durch. Phoenix wiederholt diese Anfrage nicht.",
+        "deployment_over_minute_limit": "Diese Anfrage braucht etwa {needed} Token, mehr als das Limit dieser Azure-Bereitstellung von {limit} Token pro Minute, daher hilft Warten nicht. Erhöhe das Token-Kontingent pro Minute der Bereitstellung oder verwende eine andere Bereitstellung. Phoenix wiederholt diese Anfrage nicht."
       },
       "options": "Optionen",
       "popIn": "Zurück in Home Assistant einblenden",
