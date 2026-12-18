@@ -124,7 +124,7 @@ Phoenix 會依排程重新讀取每個 AI 提供者帳戶的模型清單。這�
 
 ### {{label:routing.decisionBudget}} {#decision-timeout}
 
-Phoenix 等待決策提供者的時間，從 250 到 30,000 毫秒（預設 5,000）。如果提示逾時，請求會照常交給您的主 AI 模型。
+Phoenix 等待決策提供者的時間，從 250 到 30,000 毫秒（預設 5,000）。如果提示逾時，請求會照常交給您的主 AI 模型。本機伺服器如果要先載入模型，所需時間可能超過預設值，請求就會逾時。
 
 ### {{label:routing.requestLimit}} {#decision-request-limit}
 

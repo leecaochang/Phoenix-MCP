@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.decisionProviders", "title": "Choosing a Decision Provider", "parent": "window.settingsProviders", "order": 13, "keywords": ["decision model", "fast path", "simple commands"], "sectionKeywords": { "providers": ["TypeSafe", "JEV", "jev-preview", "jev-1.16.0", "OpenCode", "System One", "Gemini Decision", "Gemini Decision 2", "GPT Luna Decision", "Cloudflare", "Workers AI", "Clef", "Clef Flash", "Clef 2", "Clef Omni", "account ID", "OpenAI Decisions", "gpt-6-luna", "Microsoft-Decision-1", "Perplexity", "Decider", "pplx-decider", "Liquid", "d1.3", "NVIDIA", "Nemotron", "OpenRouter", "Local / System One", "Ollama", "llama.cpp", "OLLAMA_KEEP_ALIVE", "num_ctx", "num_batch"], "observe": ["observe", "not tested", "newer model", "calibration"], "differences": ["follow-up", "conversation", "number", "brightness", "light", "state"] } }
+{ "id": "topic.decisionProviders", "title": "Choosing a Decision Provider", "parent": "window.settingsProviders", "order": 13, "keywords": ["decision model", "fast path", "simple commands"], "sectionKeywords": { "providers": ["TypeSafe", "JEV", "jev-preview", "jev-1.16.0", "OpenCode", "System One", "Gemini Decision", "Gemini Decision 2", "GPT Luna Decision", "Cloudflare", "Workers AI", "Clef", "Clef Flash", "Clef 2", "Clef Omni", "account ID", "OpenAI Decisions", "gpt-6-luna", "Microsoft-Decision-1", "Perplexity", "Decider", "pplx-decider", "Liquid", "d1.3", "NVIDIA", "Nemotron", "OpenRouter", "Local / System One", "Ollama", "llama.cpp", "num_ctx", "num_batch"], "observe": ["observe", "not tested", "newer model", "calibration"], "differences": ["follow-up", "conversation", "number", "brightness", "light", "state"] } }
 ---
 A decision provider carries out simple commands so your main AI model doesn't have to. Add its account and select it in [{{label:routing.providerSection}}](guide:window.settingsProviders#decision-provider).
 
@@ -10,7 +10,7 @@ Choose from these decision providers:
 - Cloudflare: Clef, Clef Flash, Clef 2, or Clef Omni on Workers AI, with your Cloudflare account ID and an API token.
 - Google: Gemini Decision 1 or 2, with a Gemini API key.
 - Liquid: Liquid's d1 models, such as d1.3, with a Liquid API key.
-- {{label:settings.providerLocalSystemOne}}: a decision model on your server, such as Ollama or llama.cpp. For Ollama, set `OLLAMA_KEEP_ALIVE` to keep the model loaded, and raise `num_ctx` to `16384`. For the `d3` model, raise `num_batch` too.
+- {{label:settings.providerLocalSystemOne}}: a decision model on your server, such as Ollama or llama.cpp. For Ollama, raise `num_ctx` to `16384`. For the `d3` model, raise `num_batch` too.
 - Microsoft: Microsoft-Decision-1 in Azure AI Foundry, with your resource's endpoint and key.
 - NVIDIA: Nemotron 3.5 Decision or Perplexity Decider 1.3, with an NVIDIA API key.
 - OpenAI: OpenAI's gpt-6-luna decision model, with an OpenAI API key.

@@ -38,7 +38,7 @@ from .routing_tables import (
     DECISION_CONTEXT_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS, DECISION_LOCAL_FOLLOWUP_FAMILIES,
     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_BATCH_EXECUTION_MODELS, DECISION_PERCENTAGE_EXECUTION_MODELS,
     DECISION_FULL_MODELS, DECISION_FIRST_MESSAGE_MODELS, DECISION_MODEL_ADMISSION_ENDPOINTS,
-    DECISION_LOCAL_PROBE_CHOICES, DECISION_LOCAL_PROBE_TIMEOUT_MS, DECISION_LOCAL_SHOW_MAX_BYTES, DECISION_LOCAL_SHOW_MAX_MODELS,
+    DECISION_LOCAL_KEEP_ALIVE, DECISION_LOCAL_PROBE_CHOICES, DECISION_LOCAL_PROBE_TIMEOUT_MS, DECISION_LOCAL_SHOW_MAX_BYTES, DECISION_LOCAL_SHOW_MAX_MODELS,
     DECISION_AZURE_API_PATH, DECISION_AZURE_BASE_URL, DECISION_AZURE_CONTEXT_REFUSALS, DECISION_AZURE_DEPLOYMENT,
     DECISION_AZURE_MODEL_PREFIX, DECISION_DECISIONS_PATH_KINDS, DECISION_KEYLESS_LIST_KINDS,
     DECISION_OPENROUTER_MODELS_PATH, DECISION_OPENROUTER_KEY_PATH, DECISION_NVIDIA_SYSTEMONE_ENDPOINT,
@@ -550,6 +550,8 @@ class DecisionProvider:
         self.cfg = cfg
         self.protocol = protocol
         self.metrics = metrics
+        # Whether a local server answered Ollama's /api/show; None until asked.
+        self.ollama: bool | None = None
         self.metric_scope = metric_scope
         self.request_budget = request_budget
         self.request_limit = request_limit
@@ -663,7 +665,7 @@ class DecisionProvider:
         # Google answers an invalid or unusable key with 400 rather than 401; a local server names
         # a prompt longer than the context it runs the model with; Azure refuses one with a 422
         # sentence naming the limit.
-        if (status, self.cfg.kind) != (422, "azure_decision") and (status != 400 or self.cfg.kind not in (
+        if (status, self.cfg.kind) not in ((422, "azure_decision"), (413, "local_decision")) and (status != 400 or self.cfg.kind not in (
                 "typesafe", "opencode_decision", "openai_decision", "gemini_decision", "local_decision")):
             return "http_error"
         try:
@@ -675,8 +677,10 @@ class DecisionProvider:
                 return "authentication" if "API_KEY_INVALID" in reasons else "http_error"
             if self.cfg.kind == "local_decision":
                 error = body.get("error") if isinstance(body, dict) else None
-                # Ollama answers with a sentence, llama.cpp's server with a typed object.
-                too_long = (isinstance(error, str) and "context length" in error.lower()) or (
+                # Ollama answers with a sentence, llama.cpp's server with a typed object; Ollama's 413
+                # names its cap on a request's text and schema.
+                too_long = (isinstance(error, str) and any(
+                    marker in error.lower() for marker in ("context length", "must not exceed"))) or (
                     isinstance(error, dict) and error.get("type") == "exceed_context_size_error")
                 return "provider_context_limit" if too_long else "http_error"
             if self.cfg.kind == "azure_decision":
@@ -754,6 +758,9 @@ class DecisionProvider:
                 url = f"{self.cfg.base_url}/decisions"
             elif self.cfg.kind == "nvidia_decision":
                 wire = {**payload, "state": _gemini_text(payload["state"])}
+            elif self.cfg.kind == "local_decision" and (self.cfg.decision_keep_alive or self.ollama):
+                # Only Ollama is known to read it; another local server is sent nothing it may refuse.
+                wire = {**payload, "keep_alive": DECISION_LOCAL_KEEP_ALIVE}
         started = monotonic()
         parsed = None
         statistics = begin_decision(self.metric_scope) if method == "POST" and payload is not None else None
@@ -867,6 +874,7 @@ class DecisionProvider:
         """
         root = self.cfg.base_url.removesuffix("/v1")
         headers = {"Authorization": f"Bearer {self.cfg.api_key}"} if self.cfg.api_key else {}
+        self.ollama = False
         kept = []
         for model in models[:DECISION_LOCAL_SHOW_MAX_MODELS]:
             try:
@@ -885,6 +893,7 @@ class DecisionProvider:
                 return models
             if not isinstance(capabilities, list):
                 return models
+            self.ollama = True
             if "decision" in capabilities:
                 kept.append(model)
         return kept
@@ -947,8 +956,11 @@ class DecisionProvider:
         """A local server's choice limit for the configured model; nothing for hosted providers."""
         if self.cfg.kind != "local_decision" or not self.cfg.model or self.cfg.model not in models:
             return {}
+        if self.ollama is None:
+            # A newly chosen model is recorded without a model list, which is where Ollama shows itself.
+            await self._ollama_decision_models(session, [self.cfg.model])
         limit = getattr(self, "probed_choice_limit", None) or await self.probe_choice_limit(session)
-        return {self.cfg.model: {"choice_limit": limit}}
+        return {self.cfg.model: {"choice_limit": limit, "keep_alive": bool(self.ollama)}}
 
     async def target_choice_limit(self, session: ClientSession, timeout_ms: int) -> int:
         """Use advertised format capacity, never as evidence of model accuracy."""

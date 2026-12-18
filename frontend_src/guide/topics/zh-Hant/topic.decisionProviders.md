@@ -1,5 +1,5 @@
 ---
-{ "id": "topic.decisionProviders", "title": "選擇決策提供者", "parent": "window.settingsProviders", "order": 13, "keywords": ["決策模型", "快速路徑", "簡單命令"], "sectionKeywords": { "providers": ["TypeSafe", "JEV", "jev-preview", "OpenCode", "System One", "Gemini Decision", "GPT Luna Decision", "Cloudflare", "Workers AI", "Clef", "Clef Flash", "帳戶 ID", "谷歌", "OpenAI Decisions", "gpt-6-luna", "Microsoft-Decision-1", "Gemini Decision 2", "Clef 2", "Clef Omni", "jev-1.16.0", "Perplexity", "Decider", "pplx-decider", "Liquid", "d1.3", "NVIDIA", "Nemotron", "OpenRouter", "Local / System One", "本機 / System One", "Ollama", "llama.cpp", "OLLAMA_KEEP_ALIVE", "num_ctx", "num_batch"], "observe": ["觀察", "未測試", "新模型", "校準"], "differences": ["後續訊息", "對話", "數值", "亮度", "燈", "狀態"] } }
+{ "id": "topic.decisionProviders", "title": "選擇決策提供者", "parent": "window.settingsProviders", "order": 13, "keywords": ["決策模型", "快速路徑", "簡單命令"], "sectionKeywords": { "providers": ["TypeSafe", "JEV", "jev-preview", "OpenCode", "System One", "Gemini Decision", "GPT Luna Decision", "Cloudflare", "Workers AI", "Clef", "Clef Flash", "帳戶 ID", "谷歌", "OpenAI Decisions", "gpt-6-luna", "Microsoft-Decision-1", "Gemini Decision 2", "Clef 2", "Clef Omni", "jev-1.16.0", "Perplexity", "Decider", "pplx-decider", "Liquid", "d1.3", "NVIDIA", "Nemotron", "OpenRouter", "Local / System One", "本機 / System One", "Ollama", "llama.cpp", "num_ctx", "num_batch"], "observe": ["觀察", "未測試", "新模型", "校準"], "differences": ["後續訊息", "對話", "數值", "亮度", "燈", "狀態"] } }
 ---
 決策提供者負責執行簡單命令，這樣您的主 AI 模型就不必處理。請新增它的帳戶，並在[{{label:routing.providerSection}}](guide:window.settingsProviders#decision-provider)中選擇它。
 
@@ -10,7 +10,7 @@
 - Cloudflare：Workers AI 上的 Clef、Clef Flash、Clef 2 或 Clef Omni，使用您的 Cloudflare 帳戶 ID 和 API 權杖。
 - Google：Gemini Decision 1 或 2，使用 Gemini API 金鑰。
 - Liquid：Liquid 的 d1 模型，例如 d1.3，使用 Liquid API 金鑰。
-- {{label:settings.providerLocalSystemOne}}：您自己伺服器上的決策模型，例如 Ollama 或 llama.cpp。Ollama 請設定 `OLLAMA_KEEP_ALIVE` 保持模型載入，並把 `num_ctx` 調到 `16384`。`d3` 模型還要調高 `num_batch`。
+- {{label:settings.providerLocalSystemOne}}：您自己伺服器上的決策模型，例如 Ollama 或 llama.cpp。Ollama 請把 `num_ctx` 調到 `16384`。`d3` 模型還要調高 `num_batch`。
 - Microsoft：Azure AI Foundry 中的 Microsoft-Decision-1，使用資源的端點和金鑰。
 - NVIDIA：Nemotron 3.5 Decision 或 Perplexity Decider 1.3，使用 NVIDIA API 金鑰。
 - OpenAI：OpenAI 的 gpt-6-luna 決策模型，使用 OpenAI API 金鑰。

@@ -64,7 +64,7 @@ _MODEL_SEEN_LIMIT = 1000
 # found only by Check Options, as its server declares nothing about it. A probed image result is left
 # out on purpose: an answered miss records False, and a refresh is how it gets checked again.
 _PROBED_CAPABILITIES = ("effort_levels", "temperature", "replacement", "thinking", "effort", "thinking_off",
-                        "choice_limit")
+                        "choice_limit", "keep_alive")
 
 
 # Bounds on a stored capability row's own keys and text values; model ids use the catalogue's.
@@ -164,6 +164,9 @@ class ProviderConfig:
     # The most choices one question may carry, as a local decision server was found to accept;
     # None when not learned, and then the server's model list or the fallback format decides.
     decision_choice_limit: int | None = None
+    # True when a local decision server was found to be Ollama, which keeps a model loaded
+    # as long as a request asks.
+    decision_keep_alive: bool = False
     # True when the server reported this model as running elsewhere (an Ollama cloud model
     # listed under a plain name), so it never counts as running in the home.
     remote: bool = False
@@ -1113,6 +1116,7 @@ class AgentCliStore:
             decision_routing_revision=str(cfg.get("decision_routing_revision") or "") if purpose == "decision" else "",
             decision_threshold=decision_threshold(cfg) if purpose == "decision" else DECISION_MIN_CHOICE_PROBABILITY,
             decision_choice_limit=_choice_limit(model_caps) if purpose == "decision" else None,
+            decision_keep_alive=purpose == "decision" and model_caps.get("keep_alive") is True,
             remote=model in (_catalog_of(cfg).get("remote") or []),
         )
 

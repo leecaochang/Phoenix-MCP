@@ -23,7 +23,7 @@ from custom_components.phoenix_mcp.routing.decision_provider import (
 from custom_components.phoenix_mcp.routing.decision_types import DecisionError
 from custom_components.phoenix_mcp.routing.routing_tables import (
     DECISION_BATCH_EXECUTION_MODELS, DECISION_CONTEXT_EXECUTION_MODELS, DECISION_FOLLOWUP_EXECUTION_MODELS,
-    DECISION_LOCAL_PROBE_CHOICES, DECISION_MAX_TARGETS, DECISION_PERCENTAGE_EXECUTION_MODELS,
+    DECISION_LOCAL_KEEP_ALIVE, DECISION_LOCAL_PROBE_CHOICES, DECISION_MAX_TARGETS, DECISION_PERCENTAGE_EXECUTION_MODELS,
     DECISION_REFERENCE_EXECUTION_MODELS, DECISION_SEQUENTIAL_EXECUTION_MODELS,
 )
 from tests.runtime_fixtures import patch_readers
@@ -264,6 +264,41 @@ async def test_changing_the_model_learns_its_limit(hass):
     assert cfg.model == "clef:latest" and cfg.decision_choice_limit == DECISION_MAX_TARGETS + 1
 
 
+
+async def test_an_ollama_account_asks_every_decision_to_keep_its_model_loaded(hass):
+    """Ollama unloads an idle model after five minutes, and reloading outlasts the decision budget."""
+    stub = _Server()
+    store = llm_accounts.AgentCliStore(AsyncMock())
+    async with TestServer(stub.app()) as server, ClientSession() as session:
+        instance_id = json.loads((await _create(hass, server, session, store)).body)["instance"]["id"]
+        cfg = store.resolve(instance_id, purpose="decision")
+        assert cfg.decision_keep_alive is True
+        await DecisionProvider(cfg, "systemone").classify(session, "turn on the kitchen light", 5000)
+    assert len(stub.decisions) == 2
+    assert all(item["keep_alive"] == DECISION_LOCAL_KEEP_ALIVE for item in stub.decisions)
+
+
+async def test_another_local_server_is_sent_no_keep_alive(hass):
+    stub = _Server(models=["clef-flash:latest"], show=False)
+    store = llm_accounts.AgentCliStore(AsyncMock())
+    async with TestServer(stub.app()) as server, ClientSession() as session:
+        instance_id = json.loads((await _create(hass, server, session, store)).body)["instance"]["id"]
+        cfg = store.resolve(instance_id, purpose="decision")
+        assert cfg.decision_keep_alive is False
+        await DecisionProvider(cfg, "systemone").classify(session, "turn on the kitchen light", 5000)
+    assert len(stub.decisions) == 2
+    assert all("keep_alive" not in item for item in stub.decisions)
+
+
+async def test_a_newly_chosen_model_learns_that_the_server_is_ollama():
+    """Choosing a model records its limit without a model list, so the probe asks /api/show itself."""
+    stub = _Server()
+    async with TestServer(stub.app()) as server, ClientSession() as session:
+        capabilities = await DecisionProvider(_cfg(server), "systemone").list_model_capabilities(
+            session, ["clef-flash:latest"])
+    assert capabilities == {"clef-flash:latest": {"choice_limit": DECISION_LOCAL_PROBE_CHOICES, "keep_alive": True}}
+    assert stub.decisions[0]["keep_alive"] == DECISION_LOCAL_KEEP_ALIVE
+
 async def test_two_local_accounts_are_told_apart_by_address():
     store = llm_accounts.AgentCliStore(AsyncMock())
     await store.add("local_decision", {"base_url": "http://10.20.30.40:11434/v1", "model": "clef"})
@@ -434,6 +469,22 @@ def test_a_local_server_gets_no_exact_percentages_or_rounding():
 async def test_a_local_context_refusal_is_named_as_one(body, expected):
     async def handler(request):
         return web.json_response(body, status=400)
+    app = web.Application()
+    app.router.add_post("/v1/systemone", handler)
+    async with TestServer(app) as server, ClientSession() as session:
+        cfg = llm_accounts.ProviderConfig("local_decision", "d3:9b", str(server.make_url("/v1")))
+        with pytest.raises(DecisionError, match="^" + expected + "$"):
+            await DecisionProvider(cfg, "systemone").classify(session, "command", 1000)
+
+
+@pytest.mark.parametrize("body,expected", [
+    # Ollama's cap on one request's text and schema.
+    ({"error": "text and schema must not exceed 64 KiB"}, "provider_context_limit"),
+    ({"error": "request entity too large"}, "http_error"),
+])
+async def test_a_local_request_over_the_servers_size_cap_is_named_as_too_large(body, expected):
+    async def handler(request):
+        return web.json_response(body, status=413)
     app = web.Application()
     app.router.add_post("/v1/systemone", handler)
     async with TestServer(app) as server, ClientSession() as session:
