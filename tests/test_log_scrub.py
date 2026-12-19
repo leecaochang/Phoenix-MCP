@@ -357,3 +357,15 @@ def test_a_pair_keeps_secret_references_and_its_neighbours():
         "[('password', '!secret wifi'), ('host', 'example')]"
     assert _scrub_log_text("headers=[('Accept', 'json'), ('cookie', 'sid=1; a=2')]") == \
         "headers=[('Accept', 'json'), ('cookie', '<redacted>')]"
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    # Home Assistant's storage corruption repair names the moved file with a timestamp.
+    ("renamed to /config/.storage/core.entity_registry.corrupt.2026-12-15T06:56:50.894599+00:00 to allow",
+     "renamed to <redacted-path> to allow"),
+    # A colon after a name is a line number, not part of the path.
+    ('File "/usr/src/homeassistant/core.py:123"', 'File "<redacted-path>:123"'),
+    ("at /config/packages/garden.yaml:12: bad indent", "at <redacted-path>:12: bad indent"),
+])
+def test_a_path_is_redacted_whole_and_its_line_number_stays(text, expected):
+    assert redact_diagnostics(text) == expected

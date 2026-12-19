@@ -375,8 +375,11 @@ _PRIVATE_IPV6_RE = re.compile(
 _BARE_URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.IGNORECASE)
 
 # Absolute filesystem paths: unix /a/b... (>=2 segments, so a lone "/" or a URL path
-# already handled above is not matched) and Windows drive paths C:\a\b\... .
-_UNIX_PATH_RE = re.compile(r"(?<![\w/])/(?:[\w.\-]+/)+[\w.\-]+")
+# already handled above is not matched) and Windows drive paths C:\a\b\... . A segment may hold
+# a timestamp (core.entity_registry.corrupt.2026-12-15T06:56:50.894599+00:00): a colon only between
+# digits, so a line number after file.py:123 stays outside.
+_PATH_SEGMENT = r"(?:[\w.\-+]|(?<=\d):(?=\d))+"
+_UNIX_PATH_RE = re.compile(rf"(?<![\w/])/(?:{_PATH_SEGMENT}/)+{_PATH_SEGMENT}")
 
 _WIN_PATH_RE = re.compile(r"\b[A-Za-z]:\\(?:[\w.\-]+\\?){2,}")
 
