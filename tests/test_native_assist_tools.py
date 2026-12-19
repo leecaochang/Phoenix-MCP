@@ -53,10 +53,13 @@ NOT_FORWARDED: dict[str, str] = {
     "humidifier__HassHumidifierMode": "call_service on the humidifier domain, under the key's gates",
     "lawn_mower__HassLawnMowerStartMowing": "call_service on the lawn_mower domain, under the key's gates",
     "lawn_mower__HassLawnMowerDock": "call_service on the lawn_mower domain, under the key's gates",
+    # A near-duplicate of call_service: agents find the device and its fan_modes with search_entities and
+    # describe_entity, and spoken fan commands go through command routing's climate_fan route.
+    "climate__HassClimateSetFanMode": "call_service climate.set_fan_mode under the key's gates; climate_fan in command routing",
 }
 
 # Device control tools of NOT_FORWARDED that a supported release before the listed one lacks.
-ADDED_IN: dict[str, tuple[int, int]] = {}
+ADDED_IN: dict[str, tuple[int, int]] = {"climate__HassClimateSetFanMode": (2027, 1)}
 
 # Families whose names come from the home's own configuration, one tool per item.
 NOT_FORWARDED_FAMILIES: dict[str, str] = {

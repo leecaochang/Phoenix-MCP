@@ -20,6 +20,8 @@ might have. That covers every intent Phoenix mirrors.
 
 from __future__ import annotations
 
+from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
+
 import ast
 import importlib
 from pathlib import Path
@@ -73,7 +75,13 @@ NOT_PUBLISHED: dict[str, str] = {
     "HassPauseTimer": "needs voice-device timer context",
     "HassUnpauseTimer": "needs voice-device timer context",
     "HassTimerStatus": "needs voice-device timer context",
+    # Agents find the climate device and its fan_modes with search_entities and describe_entity and set it
+    # with call_service; spoken fan commands go through command routing's climate_fan route.
+    "HassClimateSetFanMode": "call_service climate.set_fan_mode, and climate_fan in command routing",
 }
+
+# Intents of NOT_PUBLISHED that a supported release before the listed one lacks.
+INTENT_ADDED_IN: dict[str, tuple[int, int]] = {"HassClimateSetFanMode": (2027, 1)}
 
 # HA 2026.10 replaces this intent's LLM declaration with separate search and
 # play tools. Phoenix retains its scoped combined adapter for existing clients.
@@ -284,7 +292,9 @@ async def test_the_triage_list_has_no_stale_entries(ha_intents):
     assert all(reason.strip() for reason in NOT_PUBLISHED.values()), (
         "every NOT_PUBLISHED entry needs a reason"
     )
-    gone = sorted(name for name in NOT_PUBLISHED if name not in ha_intents)
+    installed = (MAJOR_VERSION, MINOR_VERSION)
+    gone = sorted(name for name in NOT_PUBLISHED
+                  if name not in ha_intents and installed >= INTENT_ADDED_IN.get(name, (0, 0)))
     assert not gone, f"NOT_PUBLISHED names intents installed HA no longer registers: {gone}"
     now_published = sorted(name for name in NOT_PUBLISHED if name in ours)
     assert not now_published, f"NOT_PUBLISHED names tools Phoenix MCP now publishes: {now_published}"

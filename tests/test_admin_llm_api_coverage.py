@@ -74,6 +74,9 @@ COVERED: dict[str, tuple[str, ...]] = {
     "repairs__get_issues": ("get_repairs",),
     "repairs__start_fix_flow": ("fix_repair",),
     "repairs__configure_fix_flow": ("fix_repair",),
+    # One entity with its device, the entries behind them (state and failure reason) and their repairs:
+    # the same facts as these four reads, each scoped to the key.
+    "config__get_entity_details": ("describe_entity", "get_device", "list_integrations", "get_repairs"),
 }
 
 # Admin tools with no Phoenix counterpart, and why.
@@ -120,6 +123,9 @@ SINCE_2026_12 = frozenset({
     "config__update_core_config", "config__start_flow", "config__configure_flow", "config__get_flows_in_progress",
     "hassio__get_apps",
 })
+
+# Admin tools Core added in 2027.1.
+SINCE_2027_1 = frozenset({"config__get_entity_details"})
 
 
 def _phoenix_tools() -> set[str]:
@@ -169,6 +175,8 @@ async def test_the_map_has_no_stale_entries(admin_tools):
     gone = set(COVERED) | set(ABSENT)
     if (MAJOR_VERSION, MINOR_VERSION) < (2026, 12):
         gone -= SINCE_2026_12
+    if (MAJOR_VERSION, MINOR_VERSION) < (2027, 1):
+        gone -= SINCE_2027_1
     gone = sorted(gone - admin_tools)
     assert not gone, f"the map names tools the admin LLM API no longer offers: {gone}"
     ours = _phoenix_tools()
