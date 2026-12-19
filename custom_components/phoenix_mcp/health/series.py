@@ -2,7 +2,7 @@
 
 Three kinds besides a battery's daily levels (``admin/health.py``):
 
-- ``reading``: a stuck or impossible sensor's values over ``READING_DAYS``, as recorded, or as hourly
+- ``reading``: a stuck or impossible sensor's values, or the free space of a disk filling, over ``READING_DAYS``, as recorded, or as hourly
   mean, minimum and maximum when there are more than ``MAX_POINTS``. An impossible reading carries the
   physical range of its device class in the sensor's own unit.
 - ``availability``: when a device's entity was offline over ``AVAILABILITY_DAYS``, for drop-outs and an
@@ -35,7 +35,7 @@ READING_DAYS = 14
 AVAILABILITY_DAYS = 14
 RATE_DAYS = 7
 MAX_POINTS = 400
-READING_PROBLEMS = frozenset({"reading_stuck", "reading_impossible"})
+READING_PROBLEMS = frozenset({"reading_stuck", "reading_impossible", "disk_filling"})
 AVAILABILITY_PROBLEMS = frozenset({"device_drop_outs", "device_offline"})
 RATE_PROBLEMS = frozenset({"entity_chatty", "entity_heavy"})
 _HOUR = timedelta(hours=1)

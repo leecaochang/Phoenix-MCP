@@ -31,6 +31,7 @@ from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
 from ..locales import canonical_language
 from .language import LANGUAGE_NAMES
+from .formats import TEXT, reply_format
 from .model import recorded_review, review_calls, review_turn, stop_on_failure
 from .triage import _json_object, _reason
 
@@ -157,6 +158,7 @@ async def translate_scan(hass: HomeAssistant, data: Any, key: HealthGrantKey, in
             client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
             routing_language=language, response_only=True, closing_note=False,
             turn_seconds=_headless_call_seconds(provider),
+            response_format=reply_format("health_translation", {row_id: TEXT for row_id in ids}),
         )))
         done += 1
         if on_part is not None:

@@ -40,6 +40,7 @@ from ..redaction import mask_addresses_in, redact_secrets_in_text
 from ..routing.decision_provider import DecisionProvider, _evaluate_guarded
 from ..routing.decision_types import confident_choice
 from .findings import SEVERITIES, SEVERITY_ORDER, model_params
+from .formats import TEXT, closed, listed, one_of, reply_format
 from .language import write_in
 from .model import HealthModelError, decision_guard, recorded_review, review_calls, review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
@@ -105,10 +106,11 @@ TRIAGE_SYSTEM = (
     "- step, for a row with a battery step (replace_battery, charge_battery, charge_or_replace_battery): "
     "charge_battery or replace_battery when you know which the device needs, such as charge_battery for a headset "
     "or phone; leave it out when you don't know.\n"
-    "- replacements, for a broken reference row with candidates: an object from each missing entity id to the "
-    "candidate that does the same job now, judged by the names, devices and kinds in candidates (a renamed or "
-    "re-paired device's matching entity, never its power, voltage or child lock unless the missing one was that), "
-    "or null when none does. Pick only from that row's candidates; leave out a missing entity you cannot judge.\n"
+    "- replacements, for a broken reference row with candidates: a list of {\"missing\": a missing entity id, "
+    "\"use\": the candidate that does the same job now}, judged by the names, devices and kinds in candidates (a "
+    "renamed or re-paired device's matching entity, never its power, voltage or child lock unless the missing one "
+    "was that), with use null when none does. Pick only from that row's candidates; leave out a missing entity you "
+    "cannot judge. Give [] for any other row.\n"
     "A row with a count stands for that many findings of one kind; its examples show a few of them. Its "
     "verdict, severity and reason apply to every one, so call it expected only when all of them would be.\n"
     "Also name causes several findings share, such as devices in one area that dropped off at the same minute "
@@ -138,6 +140,15 @@ TRIAGE_SYSTEM = (
     "\"severity\": \"high\", \"reason\": \"...\"}], \"causes\": [{\"ids\": [\"f2\", \"f3\"], \"cause\": \"...\"}]}. "
     "Give a verdict for every finding."
 )
+# The review's reply shape, where the provider has a JSON mode: what TRIAGE_SYSTEM asks for.
+REVIEW_FORMAT = reply_format("health_review", {
+    "verdicts": listed(closed({
+        "id": TEXT, "verdict": one_of(VERDICTS), "severity": one_of(SEVERITIES, nullable=True), "reason": TEXT,
+        "step": one_of(BATTERY_ANSWERS, nullable=True),
+        "replacements": listed(closed({"missing": TEXT, "use": {"type": ["string", "null"]}})),
+    })),
+    "causes": listed(closed({"ids": listed(TEXT), "cause": TEXT})),
+})
 DECISION_CHOICES = {
     "expected": "Normal for this home; needs no action.",
     "real": "Needs the administrator's attention.",
@@ -466,6 +477,17 @@ def _reason(value: Any, limit: int = MODEL_TEXT_CEILING) -> str:
     return kept
 
 
+def _replacement_pairs(value: Any) -> list[tuple[Any, Any]]:
+    """(missing, chosen) pairs from a verdict's replacements: the list the prompt asks for, or the
+    object from missing id to choice an earlier prompt asked for and a model may still write."""
+    if isinstance(value, dict):
+        return list(value.items())
+    if isinstance(value, list):
+        return [(item["missing"], item.get("use")) for item in value
+                if isinstance(item, dict) and isinstance(item.get("missing"), str)]
+    return []
+
+
 def parse_triage(text: str, ids: dict[str, list[str]]) -> tuple[dict[str, dict[str, Any]], list[dict[str, Any]]] | None:
     """Verdicts by ref and shared causes from the model's answer; None when it is not the JSON asked for.
 
@@ -484,9 +506,9 @@ def parse_triage(text: str, ids: dict[str, list[str]]) -> tuple[dict[str, dict[s
             verdict["step"] = item["step"]
         # Only for one finding: a folded row's examples do not share their missing entities. Checked against
         # the candidates offered when the verdict is written (apply_triage).
-        if len(ids[item["id"]]) == 1 and isinstance(item.get("replacements"), dict):
+        if len(ids[item["id"]]) == 1 and (pairs := _replacement_pairs(item.get("replacements"))):
             picks = {str(missing)[:255]: choice if isinstance(choice, str) else None
-                     for missing, choice in list(item["replacements"].items())[:_CANDIDATES_SHOWN]
+                     for missing, choice in pairs[:_CANDIDATES_SHOWN]
                      if choice is None or isinstance(choice, str)}
             if picks:
                 verdict["replacements"] = picks
@@ -581,7 +603,7 @@ async def triage_with_model(hass: HomeAssistant, data: Any, key: HealthGrantKey,
             system=system, seed=seed,
             client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
             routing_language=hass.config.language, response_only=True, closing_note=False,
-            turn_seconds=_headless_call_seconds(provider),
+            turn_seconds=_headless_call_seconds(provider), response_format=REVIEW_FORMAT,
         )))
         if on_call is not None:
             on_call(len(batches))

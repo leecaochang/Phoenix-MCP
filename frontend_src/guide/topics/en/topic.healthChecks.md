@@ -281,6 +281,8 @@ If automatic backups have somewhere to go, select **{{label:health.backUpNow}}**
 
 If every backup stays on the Home Assistant server, a separate {{label:health.severityLow}} finding suggests storing them elsewhere. Phoenix can't see backups made outside Home Assistant, such as NAS or virtual machine snapshots.
 
+Home Assistant writes every backup to its own disk first, even when the backup goes somewhere else afterward. If the newest backup is larger than the free disk space, the next one fails and you get a {{label:health.severityHigh}} finding.
+
 If scheduled automatic backups leave out your history or all of your apps, you get a {{label:health.severityLow}} finding for each. Phoenix doesn't report history kept in a database outside Home Assistant, such as MariaDB, because Home Assistant can't back it up.
 
 ## {{label:health.sectionSystem}} {#host}
@@ -302,6 +304,10 @@ On Home Assistant OS with an eMMC or NVMe system disk, Phoenix also checks how m
 
 Other disks that System Monitor watches, such as `/media` or `/share`, are checked too. At 90% full or more, the finding ranks {{label:health.severityMedium}}, and at 95% it ranks {{label:health.severityHigh}}.
 
+Phoenix reports low space on the disk that holds your configuration. A finding ranks {{label:health.severityMedium}} below 10% or 5 GB free and {{label:health.severityHigh}} below 5% or 2 GB free. It also says how large the database is and how much space the backups on that disk take.
+
+If System Monitor's free space sensor for that disk is on, Phoenix also checks the sensor's last 30 days. If the disk would fill up within 60 days at that rate, you get a finding that says when, and it ranks {{label:health.severityMedium}} if that's within 14 days.
+
 If a UPS set up through NUT or APC UPS Daemon runs on battery or asks for a new battery, Phoenix reports it.
 
 If System Monitor counts a process's open files, Phoenix reports a count that grows through the week.
@@ -321,6 +327,10 @@ Related: [Finding Charts](guide:topic.healthCharts#battery)
 Phoenix reports a device when all of its entities have been unavailable for longer than [{{label:health.setOfflineGrace}}](guide:window.settingsHealth#thresholds). A device with a battery gets four times as long, because it reports less often.
 
 If a hub is offline, its finding also lists the offline devices that connect through it. If every device of an integration is offline, you get one finding for the integration.
+
+An offline device's finding lists what uses it: automations that are on, scripts, scenes, groups, dashboards, integrations, YAML files, and Assist. If nothing uses the device, the finding ranks one level lower. A safety device, such as a smoke alarm or a lock, keeps its rank.
+
+If Phoenix can't read every place that could use the device, the finding says it can't tell and keeps its rank.
 
 Some entities don't belong to a device, such as a REST or command line sensor. Phoenix reports one of these after it has been unavailable for a week. Phoenix skips helpers, because a helper is usually unavailable whenever the entity it reads from is unavailable.
 

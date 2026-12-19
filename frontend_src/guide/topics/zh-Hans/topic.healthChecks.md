@@ -281,6 +281,8 @@ Phoenix 会读取 Home Assistant 的备份设置和备份列表，包括网络�
 
 如果所有备份都留在 Home Assistant 服务器上，另一个“{{label:health.severityLow}}”级发现会建议将它们存放在其他位置。Phoenix 看不到在 Home Assistant 之外生成的备份，例如 NAS 或虚拟机快照。
 
+Home Assistant 会先把每个备份写入自己的磁盘，即使之后会把它复制到别处。如果最新的备份比可用磁盘空间还大，下一次备份就会失败，您会看到一个“{{label:health.severityHigh}}”级发现。
+
 如果自动备份按计划运行，但不包含您的历史记录或任何应用，每种情况都会有一项“{{label:health.severityLow}}”级发现。如果历史记录保存在 Home Assistant 之外的数据库中（例如 MariaDB），Phoenix 不会报告，因为 Home Assistant 无法备份它。
 
 ## {{label:health.sectionSystem}} {#host}
@@ -302,6 +304,10 @@ Phoenix 对每个条件分别统计一周中的小时数。某个条件累计达
 
 System Monitor 监视的其他磁盘（例如 `/media` 或 `/share`）也会检查。使用率达到 90% 或更高时，该发现的级别为{{label:health.severityMedium}}；达到 95% 时为{{label:health.severityHigh}}。
 
+Phoenix 会报告存放配置的磁盘空间不足。可用空间低于 10% 或 5 GB 时，发现的级别为{{label:health.severityMedium}}；低于 5% 或 2 GB 时为{{label:health.severityHigh}}。该发现会说明数据库有多大，以及这块磁盘上的备份占用了多少空间。
+
+如果 System Monitor 中这块磁盘的可用空间传感器已打开，Phoenix 还会检查该传感器最近 30 天的数据。如果按这个速度磁盘会在 60 天内写满，您会看到一个说明何时写满的发现。如果在 14 天内写满，级别为{{label:health.severityMedium}}。
+
 如果通过 NUT 或 APC UPS Daemon 设置的 UPS 正在使用电池供电，或要求更换电池，Phoenix 会报告。
 
 如果 System Monitor 统计某个进程打开的文件数，Phoenix 会报告在一周内持续增长的数量。
@@ -321,6 +327,10 @@ Phoenix 不会把家用储能电池报告为电量低，因为它每天都会放
 当设备的所有实体不可用的时间超过[{{label:health.setOfflineGrace}}](guide:window.settingsHealth#thresholds)时，Phoenix 会报告该设备。带电池的设备报告得较少，因此时限是四倍。
 
 如果集线器离线，它的发现还会列出通过它连接的离线设备。如果某个集成的所有设备都离线，您会看到该集成的一个发现。
+
+离线设备的发现会列出用到它的地方：已开启的自动化、脚本、场景、群组、仪表盘、集成、YAML 文件和 Assist。如果没有任何地方用到这个设备，该发现的级别会降低一级。保障安全的设备（例如烟雾报警器或门锁）会保留原来的级别。
+
+如果 Phoenix 无法读取所有可能用到该设备的地方，发现会说明无法判断，并保留原来的级别。
 
 有些实体不属于任何设备，例如 REST 或命令行传感器。Phoenix 会在这类实体不可用达一周后报告它。它会跳过辅助元素，因为辅助元素读取的实体不可用时，它自己通常也不可用。
 

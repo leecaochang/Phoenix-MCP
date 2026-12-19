@@ -8,6 +8,7 @@
 - {{label:health.sectionSignin}}：登录失败及其地址、从不因多次登录失败而封禁地址的设置，以及未使用多重身份验证的管理员。它还报告超过三位管理员，以及来自新公网地址的登录。
 - {{label:health.sectionAccess}}：90 天未使用或曾从家庭网络外使用的长期访问令牌。它还报告新用户、新管理员、最近 30 天新增的集成，以及频繁重启。
 - {{label:health.sectionExposure}}：通过受信任网络登录、超出代理所需的受信任代理范围，以及对互联网开放的 Webhook 触发器。它还报告使用未加密 HTTP 的外部地址，以及未发现外部在线监控的情况。
+- 语音助手，归在{{label:health.sectionExposure}}下报告：助手可以访问的门锁、警报面板、门、车库门、大门、摄像头和警笛。
 - {{label:health.sectionSecrets}}：包含用户名和密码的网址，以及写在 YAML 文件中的密码、密钥和令牌（包括已注释掉的行）。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 自身密钥和 OAuth 登录，以及没有到期日期的直通模式密钥。它还会报告针对已不存在的实体、设备或区域的护栏。
 - {{label:health.sectionApps}}：关闭了保护模式或 AppArmor 的应用，以及能管理 Supervisor 和其他应用的应用。它还报告在家庭网络上开放、但不使用 Home Assistant 登录的应用端口。
@@ -39,6 +40,10 @@ Home Assistant 2026.12 及更高版本会记录长期访问令牌的每次使用
 “{{label:health.sectionCoreChanges}}”还会报告从其他网站加载代码的仪表盘资源、在 `configuration.yaml` 中设置的额外前端模块和自定义面板。这些代码能做查看该页面的人能做的任何事。
 
 如果地址没有指定固定版本，或使用普通 HTTP，即使家里没有人改动，代码也可能发生变化。这样的发现级别为{{label:health.severityMedium}}；地址通过 HTTPS 指定了固定版本的，级别为{{label:health.severityLow}}。发现中显示的地址不含任何用户名、密码或查询字符串。
+
+语音助手的发现会列出能访问该实体的每个助手：Assist、通过 Home Assistant Cloud 的 Alexa 或 Google Assistant，或 HomeKit 桥接。只有在您的 Home Assistant Cloud 订阅有效且该助手已开启时，Alexa 和 Google Assistant 才算在内。
+
+如果您希望某个助手能访问该实体，请选择 **{{label:health.ignore}}**。如果您选择 **{{label:health.ignoreUntilChanged}}**，当另一个助手能访问它时，这个发现会再次出现。
 
 Phoenix 只在您的集成和配置文件中查找在线监控。如果您使用的监控服务在两处都没有出现，请在有关在线监控的发现上选择 **{{label:health.ignore}}**。
 

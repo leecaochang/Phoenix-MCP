@@ -17,6 +17,8 @@ Makes Phoenix a Home Assistant conversation agent: an entity named Phoenix MCP. 
 
 If you disable the agent or clear the access key, account, or model, Phoenix removes the entity. You lose any changes you made to it in Home Assistant.
 
+If Phoenix asks which device you meant, or your AI model's reply ends with a question, a voice satellite keeps listening, so you answer without the wake word. If a request waits for approval, the satellite doesn't keep listening.
+
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
 Adds the agent to Home Assistant. Off by default. Disabling it also removes the voice assistant Phoenix created, unless it's Home Assistant's only one. To keep the agent and remove only the assistant, disable **{{label:settings.voiceAssistSetup}}** instead.

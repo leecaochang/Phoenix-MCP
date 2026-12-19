@@ -14,6 +14,7 @@ import itertools
 import json
 import logging
 import re
+from collections.abc import Mapping
 from typing import Any, AsyncGenerator, AsyncIterator, Awaitable, Callable
 
 from aiohttp import ClientSession, web
@@ -1936,6 +1937,8 @@ class _HeadlessRun:
     account_current: Callable[[], bool] | None = None
     # The loop time by which the whole turn ends, or None for a surface with its own deadline.
     deadline: float | None = None
+    # The JSON shape a tool-free reply must take ({"name", "schema"}), where the provider has a JSON mode.
+    response_format: Mapping[str, Any] | None = None
     final_text: str = ""
     review_urls: list[str] = dataclasses.field(default_factory=list)
     # Bound the TOTAL provider output retained across the turn, matching
@@ -2133,8 +2136,9 @@ async def _read_headless_round(
         run.provider, run.session, system_prompt=round_system,
         messages=_with_final_note(run.messages) if final_note else run.messages,
         added_note=_FINAL_ROUND_SYSTEM.strip() if final_note else None,
-        tools=tools, options={"tool_choice": "none"} if final_note else {}, cancel=run.cancel,
-        dispatch_started=run.dispatch_started,
+        tools=tools, options={**({"tool_choice": "none"} if final_note else {}),
+                              **({"response_format": run.response_format} if run.response_format and not tools else {})},
+        cancel=run.cancel, dispatch_started=run.dispatch_started,
         write_started=run.write_started, first_reply_seconds=run.first_reply_seconds,
         call_seconds=_round_call_seconds(run),
     ):
@@ -2508,6 +2512,7 @@ async def _run_headless_turn(
     turn_seconds: float | None = None,
     closing_note: bool = True,
     seed_images: list[dict[str, str]] | None = None,
+    response_format: Mapping[str, Any] | None = None,
 ) -> _HeadlessTurnResult:
     """Run one headless model and tool turn to completion, for Voice and AI Task.
     Emits no events and never waits on a confirm gate: a pending approval comes back as a
@@ -2517,7 +2522,9 @@ async def _run_headless_turn(
     watches. ``turn_seconds`` bounds the whole turn; past it the turn ends as provider_slow.
     ``closing_note`` False leaves out the final round's note about device commands, for a
     tool-free text call such as the Health summary. ``seed_images`` (base64 data and MIME type)
-    go with the seed in its first message. Surface policy stays in the wrappers.
+    go with the seed in its first message. ``response_format`` ({"name", "schema"}) asks a round
+    with no tools for JSON of that shape, where the provider has a JSON mode; a provider that
+    refuses it gets the plain request. Surface policy stays in the wrappers.
     """
 
     await data.agent_recovery.reconcile(data.store, access_key.id)
@@ -2551,6 +2558,7 @@ async def _run_headless_turn(
         access_key_id=access_key.id, cancel=asyncio.Event(), still_bound=still_bound,
         account_current=account_current,
         deadline=None if turn_seconds is None else asyncio.get_running_loop().time() + turn_seconds,
+        response_format=response_format,
     )
 
     for iteration in itertools.count():

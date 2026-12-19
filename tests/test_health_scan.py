@@ -508,7 +508,7 @@ async def test_what_automatic_backups_leave_out(hass, monkeypatch, changes, supe
     config.data.last_completed_automatic_backup = config.data.last_attempted_automatic_backup = now
 
     async def newest(_hass):
-        return {"date": now.isoformat(), "name": "Automatic backup", "agents": ["cloud.cloud"]}, []
+        return {"date": now.isoformat(), "name": "Automatic backup", "agents": ["cloud.cloud"]}, [], 0
 
     monkeypatch.setattr(sections, "_newest_backup", newest)
     monkeypatch.setattr(sections, "_database_is_a_file", lambda _hass: True)
@@ -1338,3 +1338,71 @@ async def test_a_home_assistant_cloud_mirror_is_offline_only_while_cloud_is_sign
     offline = {item["name"] for item in found.get("device_offline", [])}
     offline |= {name for item in found.get("integration_devices_offline", []) for name in item["affects"]}
     assert offline == ({"Home Assistant Link", "Weather Service"} if signed_in else {"Weather Service"})
+
+
+async def _disk_findings(hass: HomeAssistant, monkeypatch, *, free_gib: float, forecast=None, info=None, database=None):
+    """The System section's disk and backup room findings with this much free space of 100 GiB."""
+    from types import SimpleNamespace
+
+    from custom_components.phoenix_mcp.health import host, sections
+    from custom_components.phoenix_mcp.health.context import ScanContext
+    from custom_components.phoenix_mcp.health.store import HealthSettings
+
+    gib = 1024**3
+    monkeypatch.setattr(sections.os, "statvfs", lambda _path: SimpleNamespace(
+        f_bavail=int(free_gib * gib), f_frsize=1, f_blocks=100 * gib))
+
+    async def forecast_of(_ctx, _free):
+        return forecast
+
+    async def megabytes(_ctx):
+        return database
+
+    async def fake_ws(_hass, command, _payload):
+        assert command == "backup/info"
+        return info
+
+    monkeypatch.setattr(host, "disk_forecast", forecast_of)
+    monkeypatch.setattr(sections, "_database_megabytes", megabytes)
+    monkeypatch.setattr(sections, "async_ws_command", fake_ws)
+    if info is not None:
+        hass.config.components.add("backup")
+    ctx = ScanContext(hass, MagicMock(), MagicMock(), HealthSettings(), {}, frozenset(), utcnow())
+    return {f.problem: f for f in await sections.system(ctx) if f.problem in ("disk_low", "disk_filling", "backup_no_room")}
+
+
+async def test_a_low_disk_says_what_takes_the_space_and_when_it_fills(hass, monkeypatch):
+    now = utcnow()
+    info = {"backups": [_backup("Old", now - timedelta(days=3), {"hassio.local": {"protected": True, "size": 1024**3}}),
+                        _backup("New", now - timedelta(days=1), {"hassio.local": {"protected": True, "size": 1024**3},
+                                                                 "cloud.cloud": {"protected": True, "size": 1024**3}}),
+                        _backup("Elsewhere", now - timedelta(days=2), {"cloud.cloud": {"protected": True, "size": 1024**3}})],
+            "agent_errors": {}}
+    found = await _disk_findings(hass, monkeypatch, free_gib=3, forecast=("sensor.system_monitor_disk_free", 6.4),
+                                 info=info, database=812.4)
+    low = found["disk_low"]
+    assert low.severity == "high"
+    assert low.evidence == {"database_megabytes": 812, "local_backups_megabytes": 2048, "full_in_days": 6}
+    assert "disk_filling" not in found and "backup_no_room" not in found
+
+
+async def test_a_disk_filling_within_two_months_is_its_own_finding(hass, monkeypatch):
+    sensor = "sensor.system_monitor_disk_free"
+    soon = (await _disk_findings(hass, monkeypatch, free_gib=40, forecast=(sensor, 10.2)))["disk_filling"]
+    assert (soon.severity, soon.params, soon.manual) == ("medium", {"days": 10}, "free_space")
+    assert soon.evidence == {"entity_id": sensor, "free_gb": 40.0}
+    assert (await _disk_findings(hass, monkeypatch, free_gib=40, forecast=(sensor, 45)))["disk_filling"].severity == "low"
+    assert await _disk_findings(hass, monkeypatch, free_gib=40, forecast=(sensor, 90)) == {}
+    assert await _disk_findings(hass, monkeypatch, free_gib=40) == {}
+
+
+async def test_no_room_for_a_backup_as_large_as_the_newest(hass, monkeypatch):
+    now = utcnow()
+    info = {"backups": [_backup("Automatic backup", now - timedelta(hours=5),
+                                {"cloud.cloud": {"protected": True, "size": 12 * 1024**3}})], "agent_errors": {}}
+    room = (await _disk_findings(hass, monkeypatch, free_gib=11, info=info))["backup_no_room"]
+    assert (room.severity, room.params) == ("high", {"backup_megabytes": 12288, "free_megabytes": 11264})
+    assert room.evidence == {"backup_name": "Automatic backup"}
+    assert "backup_no_room" not in await _disk_findings(hass, monkeypatch, free_gib=13, info=info)
+    # An unanswered backup list is no evidence either way.
+    assert await _disk_findings(hass, monkeypatch, free_gib=11) == {}

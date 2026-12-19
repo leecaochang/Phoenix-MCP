@@ -22,6 +22,7 @@ from ..const import HEALTH_CLIENT_IP
 from ..llm.accounts import _get_secret_store
 from ..llm.factory import build_provider
 from .findings import SEVERITY_ORDER, duration_words
+from .formats import TEXT, closed, listed, reply_format
 from .model import recorded_review, review_turn, stop_on_failure
 from .store import SECURITY_SECTIONS
 from .language import write_in
@@ -55,6 +56,9 @@ SUMMARY_SYSTEM = (
     "can be: keep the words at least and never state its number as exact. A finding's why is a reviewer's "
     "judgement of it; probably_fine counts findings judged normal for this home, which need no action."
 )
+# The summary's reply shape, where the provider has a JSON mode: what SUMMARY_SYSTEM asks for.
+SUMMARY_FORMAT = reply_format("health_summary", {
+    group: listed(closed({"text": TEXT, "ids": listed(TEXT)})) for group in SUMMARY_GROUPS})
 
 
 def _age(hours: Any) -> str | None:
@@ -165,6 +169,7 @@ async def summarize(hass: HomeAssistant, data: Any, key: HealthGrantKey, instanc
         system=SUMMARY_SYSTEM + write_in(scan) + UNTRUSTED_TOOL_DATA, seed=seed, client_ip=HEALTH_CLIENT_IP,
         max_iterations=1, routing_surface="chat", routing_language=hass.config.language,
         response_only=True, closing_note=False, turn_seconds=_headless_call_seconds(provider),
+        response_format=SUMMARY_FORMAT,
     )))
     stop_on_failure(turn)
     text = (turn.text or "").strip()

@@ -8,6 +8,7 @@
 - {{label:health.sectionSignin}}：登入失敗及其位址，以及從不因多次登入失敗而封鎖位址的設定。它還回報未使用多重身分驗證的管理員、超過三位管理員，以及來自新公用位址的登入。
 - {{label:health.sectionAccess}}：90 天未使用或從家庭網路外使用的永久有效存取權杖。它還回報新使用者、新管理員、最近 30 天新增的整合，以及頻繁的重新啟動。
 - {{label:health.sectionExposure}}：透過受信任網路登入、範圍過寬的信任代理伺服器，以及對網際網路開放的 Webhook 觸發。它還回報使用未加密 HTTP 的外部位址，以及未發現外部運作時間監控的情況。
+- 語音助理，歸在{{label:health.sectionExposure}}下回報：助理可以存取的門鎖、警報面板、門、車庫門、大門、攝影機和警報器。
 - {{label:health.sectionSecrets}}：包含使用者名稱和密碼的網址，以及寫在 YAML 檔案中的密碼、金鑰和權杖（包括已註解掉的行）。
 - {{label:health.sectionPhoenix}}：90 天未使用的 Phoenix 金鑰和 OAuth 登入，以及沒有到期日期的直通模式金鑰。它還會回報針對已不存在的實體、裝置或分區的護欄。
 - {{label:health.sectionApps}}：關閉了保護模式或 AppArmor 的應用程式，以及能管理 Supervisor 和其他應用程式的應用程式。它還回報在家庭網路上開放、但不使用 Home Assistant 登入的應用程式連接埠。
@@ -39,6 +40,10 @@ Home Assistant 2026.12 及更新版本會記錄永久有效存取權杖的每次
 {{label:health.sectionCoreChanges}}還會回報從其他網站載入程式碼的儀表板資源、在 `configuration.yaml` 中設定的額外前端模組和自訂面板。這些程式碼能做檢視該頁面的人能做的任何事。
 
 如果位址沒有指定固定版本，或使用一般 HTTP，即使家裡沒有人更動，程式碼也可能改變。這樣的發現等級為{{label:health.severityMedium}}；位址透過 HTTPS 指定了固定版本的，等級為{{label:health.severityLow}}。發現中顯示的位址不含任何使用者名稱、密碼或查詢字串。
+
+語音助理的發現會列出能存取該實體的每個助理：Assist、透過 Home Assistant Cloud 的 Alexa 或 Google Assistant，或 HomeKit 橋接器。只有在您的 Home Assistant Cloud 訂閱有效且該助理已開啟時，Alexa 和 Google Assistant 才算在內。
+
+如果您希望某個助理能存取該實體，請選擇 **{{label:health.ignore}}**。如果您選擇 **{{label:health.ignoreUntilChanged}}**，當另一個助理能存取它時，這個發現會再次出現。
 
 Phoenix 只在您的整合和設定檔中尋找運作時間監控。如果您使用的監控服務在兩處都沒有出現，請在有關運作時間監控的發現上選擇 **{{label:health.ignore}}**。
 

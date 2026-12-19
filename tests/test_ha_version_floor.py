@@ -181,6 +181,8 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "STATE_ON": "0.0.0",
         "STATE_UNKNOWN": "0.0.0",
         "UnitOfDensity": "2026.7.0",
+        # The Health disk forecast's unit; long before the floor, verified present in 2026.11.0.
+        "UnitOfInformation": "2026.11.0",
         "UnitOfPressure": "0.0.0",
         "UnitOfRatio": "2026.7.0",
         "UnitOfTemperature": "0.0.0",
@@ -199,6 +201,8 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     "homeassistant.auth.permissions.const": {"POLICY_CONTROL": "2024.5.0", "POLICY_READ": "2024.5.0"},
     "homeassistant.util.unit_conversion": {
         "BaseUnitConverter": "0.0.0",
+        # Its unit class names the disk forecast's statistics unit; verified present in 2026.11.0.
+        "InformationConverter": "2026.11.0",
         "MassVolumeConcentrationConverter": "2025.6.0",
         "PressureConverter": "0.0.0",
         "TemperatureConverter": "0.0.0",
@@ -237,6 +241,8 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "Unauthorized": "0.0.0",
     },
     "homeassistant.components.homeassistant.scene": {"PLATFORM_SCHEMA": "0.0.0"},
+    # The exposed-entities store the voice exposure check reads; verified present in 2026.11.0.
+    "homeassistant.components.homeassistant.const": {"DATA_EXPOSED_ENTITIES": "2026.11.0"},
     "homeassistant.helpers.hassio": {
         # The Security Checkup's apps section; verified present in 2026.7.0.
         "is_hassio": "2026.7.0",
@@ -349,6 +355,8 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
     "homeassistant.helpers.entityfilter": {
         # Core's include/exclude filter, the one the Recorder applies; much older than any floor.
         "INCLUDE_EXCLUDE_BASE_FILTER_SCHEMA": "0.0.0",
+        # HomeKit's entity filter, which the Security Checkup reads; verified present in 2026.11.0.
+        "FILTER_SCHEMA": "2026.11.0",
         "convert_include_exclude_filter": "0.0.0",
     },
     "homeassistant.util": {

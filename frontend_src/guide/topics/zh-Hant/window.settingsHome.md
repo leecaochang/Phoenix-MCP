@@ -17,6 +17,8 @@
 
 如果您停用智慧體，或清除存取金鑰、帳戶或模型，Phoenix 會移除實體。您在 Home Assistant 中對它所做的任何變更都會遺失。
 
+如果 Phoenix 詢問您指的是哪個裝置，或 AI 模型的回覆以問題結尾，語音衛星會繼續聆聽，您不需喚醒詞即可回答。如果請求正在等待核准，語音衛星不會繼續聆聽。
+
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
 將智慧體加入 Home Assistant。預設為關閉。停用它還會移除 Phoenix 建立的語音助理，除非它是 Home Assistant 唯一的助理。若要保留智慧體而只移除助理，請改為停用 **{{label:settings.voiceAssistSetup}}**。

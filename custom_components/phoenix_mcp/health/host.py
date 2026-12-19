@@ -25,6 +25,11 @@ Thresholds, and why:
   processor counts as busy.
 - Other disks: System Monitor's use of each mount other than the configuration disk (``disk_low``
   judges that one), Medium from ``OTHER_DISK_PERCENT``, High from ``OTHER_DISK_FULL_PERCENT``.
+- Disk filling: a straight line through the daily mean of System Monitor's free space on the
+  configuration disk over ``FORECAST_DAYS``, from ``FORECAST_MIN_POINTS`` days of history. The disk
+  is full when the line reaches zero at today's rate; ``FILLING_DAYS`` or sooner is Low and
+  ``FILLING_SOON_DAYS`` or sooner Medium. The sensor is the one whose free space matches the
+  configuration folder's now, so a mount of another disk is never taken for it.
 - UPS: NUT's ``ups.status`` flags and apcupsd's status words: on battery Medium, low battery High,
   a battery to replace Medium.
 - Open files: System Monitor's file count for a watched process, rising by ``FILES_RISE`` times from
@@ -41,6 +46,9 @@ from datetime import datetime, timedelta, timezone
 import logging
 import os
 from typing import Any
+
+from homeassistant.const import UnitOfInformation
+from homeassistant.util.unit_conversion import InformationConverter
 
 from ..component_guard import supervisor_client
 from ..time_text import parse_datetime
@@ -66,6 +74,12 @@ STALL_PERCENT = 10.0
 CPU_PRESSURE_PERCENT = 50.0
 OTHER_DISK_PERCENT = 90.0
 OTHER_DISK_FULL_PERCENT = 95.0
+FORECAST_DAYS = 30
+FORECAST_MIN_POINTS = 7
+FILLING_DAYS = 60
+FILLING_SOON_DAYS = 14
+# How close System Monitor's free space must be to the configuration folder's to be that disk, in GiB and share.
+_SAME_DISK_GIB, _SAME_DISK_SHARE = 0.5, 0.02
 FILES_RISE = 1.5
 FILES_MIN = 500
 HEAVIEST_SHOWN = 3
@@ -246,6 +260,73 @@ def _other_disks(ctx: ScanContext) -> list[Finding]:
                                 "entity", entity_id, state.name, params={"used_percent": round(used)},
                                 manual="free_space"))
     return findings
+
+
+def _config_disk_sensor(ctx: ScanContext, free_gib: float) -> str | None:
+    """System Monitor's free space sensor for the configuration folder's disk: the enabled one, readable by
+    the grant, whose reading now is closest to the folder's own free space and within a small margin."""
+    best: tuple[float, str] | None = None
+    for entry in ctx.entities.entities.values():
+        unique_id = entry.unique_id
+        if (entry.platform != "systemmonitor" or entry.domain != "sensor" or entry.disabled_by is not None
+                or not isinstance(unique_id, str) or not (unique_id == "disk_free" or unique_id.startswith("disk_free_"))
+                or ctx.excluded_entity(entry.entity_id)):
+            continue
+        state = ctx.shown_state(entry.entity_id)
+        try:
+            reading = float(state.state) if state is not None else None
+        except ValueError:
+            reading = None
+        if reading is None or state is None or state.attributes.get("unit_of_measurement") != UnitOfInformation.GIBIBYTES:
+            continue
+        gap = abs(reading - free_gib)
+        if gap <= max(_SAME_DISK_GIB, _SAME_DISK_SHARE * free_gib) and (best is None or gap < best[0]):
+            best = (gap, entry.entity_id)
+    return best[1] if best is not None else None
+
+
+def days_to_full(daily_free: list[tuple[float, float]], free_gib: float) -> float | None:
+    """Days until the disk is full at the rate a least-squares line through (day, free GiB) points shows,
+    counted from ``free_gib`` now; None when there are too few days or the disk is not filling."""
+    if len(daily_free) < FORECAST_MIN_POINTS:
+        return None
+    count = len(daily_free)
+    mean_x = sum(x for x, _ in daily_free) / count
+    mean_y = sum(y for _, y in daily_free) / count
+    spread = sum((x - mean_x) ** 2 for x, _ in daily_free)
+    if spread == 0:
+        return None
+    slope = sum((x - mean_x) * (y - mean_y) for x, y in daily_free) / spread
+    if slope >= 0:
+        return None
+    return max(free_gib, 0.0) / -slope
+
+
+async def disk_forecast(ctx: ScanContext, free_bytes: float) -> tuple[str, float] | None:
+    """The configuration disk's free space sensor and the days until it is full, or None without one,
+    without enough history, or while the disk is not filling."""
+    hass = ctx.hass
+    free_gib = free_bytes / 1024**3
+    sensor = _config_disk_sensor(ctx, free_gib)
+    if sensor is None or "recorder" not in hass.config.components:
+        return None
+    # Local: optional component, imported only when this path runs.
+    from homeassistant.components.recorder import get_instance
+    from homeassistant.components.recorder import statistics as recorder_stats
+
+    start = ctx.now - timedelta(days=FORECAST_DAYS)
+
+    def read() -> list[dict[str, Any]]:
+        rows = recorder_stats.statistics_during_period(
+            hass, start, ctx.now, {sensor}, "day", {InformationConverter.UNIT_CLASS: UnitOfInformation.GIBIBYTES}, {"mean"})
+        return [dict(row) for row in rows.get(sensor, [])]
+
+    rows = await get_instance(hass).async_add_executor_job(read)
+    ctx.cover(SYSTEM).checked += 1
+    points = [((float(row["start"]) - start.timestamp()) / 86400, float(row["mean"])) for row in rows
+              if isinstance(row.get("mean"), (int, float)) and isinstance(row.get("start"), (int, float))]
+    days = days_to_full(points, free_gib)
+    return (sensor, days) if days is not None else None
 
 
 def _open_files(rows_by_process: dict[str, list[dict[str, Any]]]) -> list[Finding]:

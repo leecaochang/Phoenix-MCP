@@ -198,6 +198,9 @@ const PROBLEM_KEYS: Record<string, string> = {
   entity_chatty: "health.problemEntityChatty",
   entity_heavy: "health.problemEntityHeavy",
   disk_low: "health.problemDiskLow",
+  disk_filling: "health.problemDiskFilling",
+  backup_no_room: "health.problemBackupNoRoom",
+  exposure_voice_sensitive: "health.problemExposureVoiceSensitive",
   memory_low: "health.problemMemoryLow",
   memory_low_now: "health.problemMemoryLowNow",
   cpu_busy: "health.problemCpuBusy",
@@ -340,6 +343,7 @@ const PROBLEM_GROUP_KEYS: Record<string, string> = {
   entity_chatty: "health.problemEntityChattyGroup",
   entity_heavy: "health.problemEntityHeavyGroup",
   disk_low: "health.problemDiskLowGroup",
+  exposure_voice_sensitive: "health.problemExposureVoiceSensitiveGroup",
   database_large: "health.problemDatabaseLargeGroup",
   theme_missing: "health.problemThemeMissingGroup",
   backup_old: "health.problemBackupOldGroup",
@@ -481,6 +485,9 @@ const BACKGROUND_KEYS: Record<string, string> = {
   template_limited_call: "health.whyTemplateLimitedCall",
   device_no_entities: "health.whyDeviceNoEntities",
   disk_low: "health.whyDiskLow",
+  disk_filling: "health.whyDiskFilling",
+  backup_no_room: "health.whyBackupNoRoom",
+  exposure_voice_sensitive: "health.whyExposureVoiceSensitive",
   under_voltage: "health.whyUnderVoltage",
   backup_on_server: "health.whyBackupOnServer",
   backup_no_database: "health.whyBackupNoDatabase",
@@ -547,6 +554,7 @@ const MANUAL_KEYS: Record<string, string> = {
   remove_in_ha: "health.manualRemoveInHa",
   reinstall_integration: "health.manualReinstallIntegration",
   free_space: "health.manualFreeSpace",
+  review_voice_exposure: "health.manualReviewVoiceExposure",
   reduce_memory: "health.manualReduceMemory",
   reduce_cpu: "health.manualReduceCpu",
   cool_host: "health.manualCoolHost",
@@ -721,7 +729,7 @@ function counted(key: string, value: number, params: Record<string, string> = {}
 
 /** The parameter a problem's plural text counts by, where it is not "count". */
 /** Problems that once said "{days} days" and now say how long in words. */
-const DAY_DURATIONS = new Set(["update_pending", "firmware_pending", "battery_empty_soon"]);
+const DAY_DURATIONS = new Set(["update_pending", "firmware_pending", "battery_empty_soon", "disk_filling"]);
 
 const PLURAL_PARAMS: Record<string, string> = { log_errors: "errors", log_warnings: "warnings", exposure_www_unused: "file_count",
   exposure_www_not_shown: "file_count" };
@@ -2013,6 +2021,13 @@ const EVIDENCE_KEYS: Record<string, string> = {
   urls: "health.evidenceUrls",
   trackers: "health.evidenceTrackers",
   backup_name: "health.evidenceBackupName",
+  assistants: "health.evidenceAssistants",
+  database_megabytes: "health.evidenceDatabaseMegabytes",
+  local_backups_megabytes: "health.evidenceLocalBackupsMegabytes",
+  full_in_days: "health.evidenceFullInDays",
+  free_gb: "health.evidenceFreeGb",
+  used_by: "health.evidenceUsedBy",
+  safety: "health.evidenceSafety",
   backup_locations: "health.evidenceBackupLocations",
   backup_destinations: "health.evidenceBackupDestinations",
   unreadable_locations: "health.evidenceUnreadableLocations",
@@ -2150,6 +2165,29 @@ function placeText(value: unknown): string {
 /** More items than this, and a plain list becomes a scrolling grid. */
 const LONG_LIST = 8;
 /** Evidence lists drawn their own way, never as a plain list. */
+/** What refers to an offline device, by kind: a count, or for Assist and YAML files whether any does. */
+const USED_BY_KEYS: Record<string, string> = {
+  automations: "health.usedByAutomations",
+  scripts: "health.usedByScripts",
+  scenes: "health.usedByScenes",
+  groups: "health.usedByGroups",
+  dashboards: "health.usedByDashboards",
+  integrations: "health.usedByIntegrations",
+  assist: "health.usedByAssist",
+  yaml: "health.usedByYaml",
+};
+
+/** An offline device's users: each kind with its count, nothing, or "can't tell" when a source was unreadable. */
+function usedByText(value: unknown) {
+  if (value === "unknown") return t("health.usedByUnknown");
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const rows = Object.entries(value as Record<string, unknown>).filter(([key]) => USED_BY_KEYS[key]);
+  if (!rows.length) return t("health.usedByNothing");
+  return <ul>{rows.map(([key, count]) => (
+    <li key={key}>{typeof count === "number" ? t("common.labelValue", { label: t(USED_BY_KEYS[key]), value: localeNumber(count) }) : t(USED_BY_KEYS[key])}</li>
+  ))}</ul>;
+}
+
 const SHAPED_LISTS = new Set(["drivers", "spells", "lines", "unusual", "locations", "powers", "samples", "frames"]);
 
 /** A plain list too long to show whole: it scrolls in a grid that takes the room the window has left. */
@@ -2232,6 +2270,7 @@ function evidenceValue(key: string, value: unknown, finding?: HealthFinding) {
     })}</ul>;
   }
   if (key === "location" && value && typeof value === "object") return placeText(value) || null;
+  if (key === "used_by") return usedByText(value);
   if (key === "exposure" && typeof value === "string") return EXPOSURE_KEYS[value] ? t(EXPOSURE_KEYS[value]) : null;
   if (key === "unusual" && Array.isArray(value)) {
     const reasons = value.filter((item): item is string => typeof item === "string" && !!UNUSUAL_KEYS[item]);
@@ -2701,7 +2740,8 @@ function ignoreTool(h: HealthState, finding: HealthFinding): Tool {
 
 /** The problems whose history has a chart: a battery's level, a sensor's readings, a device's offline
  * spells, and an entity's state rows per hour. A battery-low switch is only on or off. */
-const HISTORY_PROBLEMS = new Set(["reading_stuck", "reading_impossible", "device_drop_outs", "device_offline", "entity_chatty"]);
+const HISTORY_PROBLEMS = new Set(["reading_stuck", "reading_impossible", "device_drop_outs", "device_offline", "entity_chatty",
+  "disk_filling"]);
 
 function hasChart(finding: HealthFinding): boolean {
   if (finding.agent_hidden) return false;

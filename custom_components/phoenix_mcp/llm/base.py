@@ -10,6 +10,7 @@ import functools
 import json
 import logging
 import re
+from collections.abc import Mapping
 from typing import Any, AsyncIterator, Awaitable, Callable, NoReturn
 
 from aiohttp import ClientError, ClientSession, ClientTimeout, SocketTimeoutError
@@ -1501,6 +1502,43 @@ _IMAGE_REFUSAL = re.compile(
 # A refusal of the request as sent: 400, or 422 where a provider validates the
 # body separately (NVIDIA, Mistral, DeepSeek, xAI, Fireworks, Cerebras).
 _REFUSAL_STATUSES = frozenset({400, 422})
+
+
+# What a refusal of a reply format names: the field as each adapter sends it, or the schema in it.
+_FORMAT_REFUSAL = re.compile(
+    r"response_format|json_schema|json_object|output_config|text\.format|structured output|\bschemas?\b|\bformat\b")
+
+
+def reply_format_body(json_mode: str | None, adapter: str, options: dict) -> dict[str, Any]:
+    """The request fields asking for a JSON reply of ``options["response_format"]`` ({"name", "schema"}) in
+    the provider's documented JSON mode, or {} when there is no format or the provider has no such mode."""
+    wanted = options.get("response_format")
+    if not json_mode or not isinstance(wanted, Mapping):
+        return {}
+    if json_mode == "object":
+        return {"response_format": {"type": "json_object"}}
+    name, schema = str(wanted.get("name") or "reply"), wanted.get("schema")
+    if adapter == "anthropic":
+        return {"output_config": {"format": {"type": "json_schema", "schema": schema}}}
+    if adapter == "openai_responses":
+        return {"text": {"format": {"type": "json_schema", "name": name, "schema": schema, "strict": True}}}
+    return {"response_format": {"type": "json_schema", "json_schema": {"name": name, "schema": schema, "strict": True}}}
+
+
+def reply_format_refused(status: int, message: str, sent: bool) -> bool:
+    """Whether a provider refused the request for the reply format it carried: sent again without it."""
+    return sent and status in _REFUSAL_STATUSES and bool(_FORMAT_REFUSAL.search((message or "").lower()))
+
+
+def drop_reply_format(body: dict) -> None:
+    """Take the reply format out of a request built by ``reply_format_body``, keeping any effort beside it."""
+    body.pop("response_format", None)
+    body.pop("text", None)
+    config = body.get("output_config")
+    if isinstance(config, dict):
+        config.pop("format", None)
+        if not config:
+            body.pop("output_config")
 
 
 def _refused_option(status: int, message: str, sent: dict, ignore: tuple[str, ...] = ()) -> str | None:

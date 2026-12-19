@@ -249,3 +249,56 @@ async def test_voice_choice_belongs_to_the_user_who_asked(hass, ambiguous_home, 
     assert service_calls == [sent_call('light', 'turn_on', {'entity_id': [h.ids[0]]})]
     call_context, = contexts
     assert call_context.user_id == hass_admin_user.id
+
+
+async def _process(hass, data, text, conversation_id='listen'):
+    agent = voice_agent.PhoenixConversationAgent(hass, data)
+    return await agent.async_process(SimpleNamespace(text=text, language='en', conversation_id=conversation_id,
+                                                     satellite_id='sat-1', device_id=None, context=Context()))
+
+
+async def test_a_target_question_keeps_the_satellite_listening_and_the_answer_ends_it(hass, ambiguous_home, service_calls):
+    """The flag is structural: the question keeps listening whatever its punctuation, the action ends it."""
+    h = ambiguous_home
+    store = MagicMock()
+    store.resolve.return_value = SimpleNamespace(model='m')
+    with (patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)),
+          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=MagicMock()),
+          patch.object(voice_agent, 'clarification_prompt', return_value='Say one: 1 or 2.'),
+          patch.object(service_tools, 'unsupported_secondary_targets', AsyncMock(return_value=[]))):
+        question = await _process(hass, h.data, 'turn on the desk lamp')
+        assert question.response.speech['plain']['speech'] == 'Say one: 1 or 2.'
+        assert question.continue_conversation is True
+        done = await _process(hass, h.data, '1')
+    assert done.continue_conversation is False
+    assert service_calls == [sent_call('light', 'turn_on', {'entity_id': [h.ids[0]]})]
+
+
+@pytest.mark.parametrize(('reply', 'listens'), [
+    ('Which room do you mean?', True),
+    ('Ποιο δωμάτιο εννοείς;', True),
+    ('你指的是哪个房间？', True),
+    ('The kitchen light is on.', False),
+    ('It needs approval. I queued it.', False),
+    ('', False),
+])
+async def test_a_model_reply_follows_core_question_rule(hass, ambiguous_home, reply, listens):
+    """Home Assistant's own LLM agents keep listening on these endings; Phoenix's model replies match them."""
+    h = ambiguous_home
+    store = MagicMock()
+    store.resolve.return_value = SimpleNamespace(model='m')
+    with (patch_readers("custom_components.phoenix_mcp.llm.accounts._get_secret_store", AsyncMock(return_value=store)),
+          patch_readers("custom_components.phoenix_mcp.llm.factory.build_provider", return_value=MagicMock()),
+          patch("custom_components.phoenix_mcp.voice_agent.async_run_voice_turn", AsyncMock(return_value=reply))):
+        result = await _process(hass, h.data, 'what is the weather like')
+    assert result.continue_conversation is listens
+
+
+async def test_a_fixed_sentence_ending_in_a_question_mark_does_not_keep_listening(hass, ambiguous_home):
+    """Only the model's own text is read for a question; Phoenix's fixed sentences are not questions to answer."""
+    h = ambiguous_home
+    await h.data.store.async_patch_settings(voice_agent_enabled=False)
+    with patch.object(voice_agent, 'voice_text', return_value='Voice is off?'):
+        result = await _process(hass, h.data, 'hello')
+    assert result.response.speech['plain']['speech'] == 'Voice is off?'
+    assert result.continue_conversation is False

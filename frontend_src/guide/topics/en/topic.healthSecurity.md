@@ -7,7 +7,8 @@ With the [Security Checkup](guide:window.settingsHealth#security) on, each scan 
 
 - {{label:health.sectionSignin}}: failed sign-ins and their addresses, settings that never ban an address for repeated failures, administrators without multi-factor authentication, more than three administrators, and sign-ins from new public addresses.
 - {{label:health.sectionAccess}}: long-lived access tokens unused for 90 days or used from outside your home network. New users, new administrators, integrations added in the last 30 days, and frequent restarts show up here too.
-- {{label:health.sectionExposure}}: sign-in through trusted networks, a trusted proxy range wider than needed, and webhook triggers open to the internet. It also reports plain HTTP on the outside address, and no sign of an outside uptime monitor.
+- {{label:health.sectionExposure}}: sign-in through trusted networks, a trusted proxy range wider than needed, and webhook triggers open to the internet. It also reports plain HTTP on the outside address and no sign of an outside uptime monitor.
+- Voice assistants, reported under {{label:health.sectionExposure}}: locks, alarm panels, doors, garage doors, gates, cameras, and sirens that an assistant can reach.
 - {{label:health.sectionSecrets}}: web addresses that contain a user name and password, and passwords, keys, and tokens written into YAML files, including commented-out lines.
 - {{label:health.sectionPhoenix}}: Phoenix's own keys and OAuth sign-ins unused for 90 days, and pass-through keys with no expiry date. It also reports guardrails on an entity, device, or area that no longer exists.
 - {{label:health.sectionApps}}: apps with protection mode or AppArmor off, and apps that can manage the Supervisor and other apps. The scan also reports app ports that are open on your home network and don't use Home Assistant's sign-in.
@@ -39,6 +40,10 @@ Home Assistant 2026.12 and later record each use of a long-lived access token. O
 {{label:health.sectionCoreChanges}} also reports dashboard resources, extra frontend modules set in `configuration.yaml`, and custom panels that load code from another site. That code can do anything the person viewing the page can do.
 
 If the address doesn't name a fixed version, or uses plain HTTP, the code can change without anyone at home touching it. That finding ranks {{label:health.severityMedium}}, and one whose address names a fixed version over HTTPS ranks {{label:health.severityLow}}. The finding shows the address without any user name, password, or query string.
+
+A voice assistant finding names each assistant that reaches the entity: Assist, Alexa or Google Assistant through Home Assistant Cloud, or a HomeKit bridge. Alexa and Google Assistant count only while your Home Assistant Cloud subscription is active and that assistant is turned on.
+
+If you want an assistant to reach the entity, select **{{label:health.ignore}}**. If you ignore it **{{label:health.ignoreUntilChanged}}**, the finding comes back when a different assistant can reach it.
 
 Phoenix looks for an uptime monitor only among your integrations and configuration files. If you use a monitoring service that appears in neither, select **{{label:health.ignore}}** on the finding about an uptime monitor.
 

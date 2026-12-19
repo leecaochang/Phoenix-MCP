@@ -41,6 +41,7 @@ from ..tools.discovery import _domain_entries
 from .context import ScanContext
 from .fights import FIGHT_DAYS, Fight, read_fights
 from .findings import Finding
+from .formats import TEXT, closed, listed, one_of, reply_format
 from .language import write_in
 from .model import recorded_review, review_turn, stop_on_failure
 from .triage import SEVERITIES, _json_object, _reason, _scrub
@@ -97,6 +98,10 @@ CONTROL_SYSTEM = (
     "\"by\": [\"names of the automations, scenes or scripts involved, exactly as given\"], \"severity\": \"medium\", \"reason\": "
     "\"one short sentence, at most 25 words\"}]}. Answer {\"problems\": []} when nothing is wrong."
 )
+# The control review's reply shape, where the provider has a JSON mode: what CONTROL_SYSTEM asks for.
+CONTROL_FORMAT = reply_format("health_control", {"problems": listed(closed({
+    "id": TEXT, "kind": one_of([*PROBLEMS, _MEANT]), "by": listed(TEXT), "severity": one_of(SEVERITIES), "reason": TEXT,
+}))})
 
 
 def _as_list(value: Any) -> list[Any]:
@@ -485,7 +490,7 @@ async def judge_control(hass: HomeAssistant, data: Any, key: HealthGrantKey, ins
         system=CONTROL_SYSTEM + write_in(scan) + UNTRUSTED_TOOL_DATA, seed=seed,
         client_ip=HEALTH_CLIENT_IP, max_iterations=1, routing_surface="chat",
         routing_language=hass.config.language, response_only=True, closing_note=False,
-        turn_seconds=_headless_call_seconds(provider),
+        turn_seconds=_headless_call_seconds(provider), response_format=CONTROL_FORMAT,
     )))
     stop_on_failure(turn)
     findings = parse_control(turn.text or "", ids)

@@ -17,6 +17,8 @@
 
 如果您禁用智能体，或清除访问密钥、账户或模型，Phoenix 会移除实体。您在 Home Assistant 中对它所做的任何更改都会丢失。
 
+如果 Phoenix 询问您指的是哪个设备，或 AI 模型的回复以问题结尾，语音卫星会继续聆听，您无需唤醒词即可回答。如果请求正在等待批准，语音卫星不会继续聆听。
+
 ### {{label:settings.voiceEnableLabel}} {#voice-enable}
 
 将智能体添加到 Home Assistant。默认关闭。禁用它还会移除 Phoenix 创建的语音助手，除非它是 Home Assistant 唯一的助手。若要保留智能体而只移除助手，请改为禁用 **{{label:settings.voiceAssistSetup}}**。

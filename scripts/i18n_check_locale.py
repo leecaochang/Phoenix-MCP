@@ -195,6 +195,7 @@ ALLOW_IDENTICAL = frozenset({
     "panel.health.askItem",           # "{name} ({ref})": placeholders and brackets only
     "panel.perms.colId",              # "ID"
     "panel.health.exportColId",       # "ID"
+    "panel.health.usedByAssist",      # "Assist", Home Assistant's name for its voice assistant in every language
     "panel.accessKeys.namePlaceholder",   # "my_access_key", a literal example value
     "panel.changes.typeEsphomeYaml",  # "ESPHome YAML": a product name plus a format name
     "panel.accessKeys.tabOAuth",      # "OAuth", a protocol name used as a tab label
@@ -242,6 +243,9 @@ ALLOW_IDENTICAL = frozenset({
 # Chinese value such as "Token" pass silently.
 ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
     "da": frozenset({
+        "panel.health.evidenceDatabaseMegabytes",  # "Database (MB)", the same word in this language
+        "panel.health.usedByDashboards",  # "Dashboards", as this language names them
+        "panel.health.usedByScripts",  # "Scripts", as this language names them
         "panel.health.kindApp",  # "App", the Kind filter's name in this language
         "panel.health.kindBlueprint",  # "Blueprint", the Kind filter's name in this language
         "panel.health.kindDashboard",  # "Dashboard", the Kind filter's name in this language
@@ -321,6 +325,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "de": frozenset({
+        "panel.health.usedByDashboards",  # "Dashboards", as this language names them
         "panel.health.kindApp",  # "App", the Kind filter's name in this language
         "panel.health.kindAutomation",  # "Automation", the Kind filter's name in this language
         "panel.health.kindBlueprint",  # "Blueprint", the Kind filter's name in this language
@@ -421,6 +426,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "fr": frozenset({
+        "panel.health.usedByScripts",  # "Scripts", as this language names them
         "panel.health.kindAction",  # "Action", the Kind filter's name in this language
         "panel.health.kindBlueprint",  # "Blueprint", the Kind filter's name in this language
         "panel.health.kindScript",  # "Script", the Kind filter's name in this language
@@ -470,6 +476,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.expiryMinutes",               # "Minutes"
     }),
     "es": frozenset({
+        "panel.health.usedByScripts",  # "Scripts", as this language names them
         "panel.health.kindScript",  # "Script", the Kind filter's name in this language
         "panel.conversations.prompt",  # "Prompt", the same word in this language
         "panel.health.readingOk",  # "OK", a problem sensor's clear state as Home Assistant writes it here
@@ -509,6 +516,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.wizard.stepPersona",
     }),
     "it": frozenset({
+        "panel.health.evidenceDatabaseMegabytes",  # "Database (MB)", the same word in this language
         "panel.health.kindApp",  # "App", the Kind filter's name in this language
         "panel.health.kindScript",  # "Script", the Kind filter's name in this language
         "panel.conversations.prompt",  # "Prompt", the same word in this language
@@ -589,6 +597,7 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.shell.agentChat",  # "Agent Chat", a Phoenix product name
     }),
     "nb": frozenset({
+        "panel.health.evidenceDatabaseMegabytes",  # "Database (MB)", the same word in this language
         "panel.health.kindApp",  # "App", the Kind filter's name in this language
         "panel.health.kindBlueprint",  # "Blueprint", the Kind filter's name in this language
         "panel.health.kindScene",  # "Scene", the Kind filter's name in this language
@@ -643,6 +652,9 @@ ALLOW_IDENTICAL_BY_LANGUAGE: dict[str, frozenset[str]] = {
         "panel.conversations.source.agentcli",  # "Agent Chat", a Phoenix product name
     }),
     "nl": frozenset({
+        "panel.health.evidenceDatabaseMegabytes",  # "Database (MB)", the same word in this language
+        "panel.health.usedByDashboards",  # "Dashboards", as this language names them
+        "panel.health.usedByScripts",  # "Scripts", as this language names them
         "panel.health.kindApp",  # "App", the Kind filter's name in this language
         "panel.health.kindDashboard",  # "Dashboard", the Kind filter's name in this language
         "panel.health.kindHelper",  # "Helper", the Kind filter's name in this language

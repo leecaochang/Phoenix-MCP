@@ -45,6 +45,7 @@ COUPLING_POINTS = {
 COUPLING_COMMENTS = {
     "health/custom_code.py": "test_health_custom_code.py::test_views_served_without_sign_in_or_open_to_other_sites",
     "health/sections.py": "test_health_sections_still_match_core",
+    "health/security.py": "test_health_security.py::test_cloud_keeps_the_preferences_the_voice_check_reads",
     "health/setting_references.py": "test_health_setting_references.py::test_a_legacy_notify_group_naming_a_gone_action",
     "health/template_checks.py": "test_health_templates.py::test_the_limited_list_comes_from_core",
     "radio.py": "test_zigpy_coordinator_field",

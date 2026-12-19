@@ -11,6 +11,7 @@ and model are GlobalSettings.voice_agent_*.
 """
 from __future__ import annotations
 
+from contextvars import ContextVar
 from copy import deepcopy
 
 import logging
@@ -115,6 +116,33 @@ from .routing.routing_statistics import tracked_turn, local_result
 
 from .conversation_log import recorded_turn, record_identity
 from .component_guard import require_component
+
+
+# How a turn's spoken reply invites an answer, filled while one voice turn runs: "target" when
+# Phoenix asked which entity was meant, "model" when the reply is the model's own text.
+_reply_kind: ContextVar[list[str] | None] = ContextVar("phoenix_voice_reply_kind", default=None)
+
+
+def _note_reply(kind: str) -> None:
+    holder = _reply_kind.get()
+    if holder is not None:
+        holder.append(kind)
+
+
+def _keeps_listening(kinds: list[str], speech: str) -> bool:
+    """Whether the satellite should listen again without the wake word.
+
+    Phoenix's own target question always does. A model reply follows Home Assistant's rule for
+    every LLM agent (``ChatLog.continue_conversation``: the reply ends in a question mark), read
+    from Core so the punctuation it accepts stays Core's. A pending approval does not: nobody
+    answers it by voice.
+    """
+    if "target" in kinds:
+        return True
+    if "model" not in kinds or not speech:
+        return False
+    log = _conversation.ChatLog(None, "", content=[_conversation.AssistantContent(agent_id="", content=speech)])  # type: ignore[arg-type]
+    return bool(log.continue_conversation)
 
 
 # The log keeps what the speaker heard, in the conversation's language.
@@ -225,6 +253,7 @@ async def _async_voice_answer(
             data.command_routing.clarifications.remember(conversation, binding, pending)
             question = LocalCommandReply(clarification_prompt(language, pending), asks_target=True)
             local_result(question, 'local')
+            _note_reply("target")
             return question.text
         data.command_routing.observe(observation)
         # Preserve the ordinary voice loop, including its zero inline wait.
@@ -276,12 +305,14 @@ async def _async_voice_answer(
         return bool(current.voice_agent_enabled and current.voice_agent_access_key_id == key_id)
 
     try:
-        return await async_run_voice_turn(
+        answer = await async_run_voice_turn(
             hass, data, access_key, provider, session, _base_url(hass), user_text,
             include_review_hint=include_review_hint,
             max_iterations=data.store.get_settings().agentcli_max_iterations,
             language=language, still_bound=still_bound, account_current=account_current,
         )
+        _note_reply("model")
+        return answer
     except Exception:  # a provider/loop failure must not raise
         _LOGGER.exception("Phoenix MCP voice agent turn failed")
         return voice_text(language, "error")
@@ -316,20 +347,27 @@ if _CONVERSATION_AVAILABLE:
             # plain-speech value for both its visible Assist reply and TTS input.
             satellite_id = getattr(user_input, "satellite_id", None)
             conversation_id = user_input.conversation_id or uuid4().hex
-            text = await async_voice_answer(
-                self.hass, self._data, user_input.text,
-                include_review_hint=satellite_id is None,
-                language=user_input.language,
-                satellite_id=satellite_id,
-                device_id=getattr(user_input, 'device_id', None),
-                conversation_id=conversation_id,
-                context=getattr(user_input, "context", None),
-            )
+            kinds: list[str] = []
+            token = _reply_kind.set(kinds)
+            try:
+                text = await async_voice_answer(
+                    self.hass, self._data, user_input.text,
+                    include_review_hint=satellite_id is None,
+                    language=user_input.language,
+                    satellite_id=satellite_id,
+                    device_id=getattr(user_input, 'device_id', None),
+                    conversation_id=conversation_id,
+                    context=getattr(user_input, "context", None),
+                )
+            finally:
+                _reply_kind.reset(token)
+            speech = _speakable(text, user_input.language)
             response = intent.IntentResponse(language=user_input.language)
-            response.async_set_speech(_speakable(text, user_input.language))
+            response.async_set_speech(speech)
             return _conversation.ConversationResult(
                 response=response,
                 conversation_id=conversation_id,
+                continue_conversation=_keeps_listening(kinds, speech),
             )
 
 else:  # pragma: no cover - conversation absent only in broken envs

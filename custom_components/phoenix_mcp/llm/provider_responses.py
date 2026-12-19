@@ -16,6 +16,7 @@ from .base import (
     _provider_object, _ProviderResponseError, _rate_limit_headers, _refused_option, _REFUSAL_STATUSES,
     _RETRY_AFTER_HEADER_FIELDS, _RETRYABLE_STATUSES, _silent_stream_error, _sse_lines,
     _azure_minute_limit, _raise_account_stream_error, _raise_stream_error, _transient_stream_error, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
+    drop_reply_format, reply_format_body, reply_format_refused,
 )
 from .provider_openai import OpenAICompatProvider, _estimated_prompt_tokens
 
@@ -213,35 +214,44 @@ class OpenAIResponsesProvider(OpenAICompatProvider):
                 body["temperature"] = float(temp)
             except (TypeError, ValueError):
                 pass
+        if not body["tools"]:
+            body |= reply_format_body(self.definition.json_mode, "openai_responses", options)
         # The fields a refusal can name, under the keys refusal learning knows.
         sent = {**body, **({"reasoning_effort": effort} if effort else {})}
         try:
-            async with session.post(f"{self.cfg.base_url}/responses", headers=self._headers(), json=body,
-                                    timeout=_CHAT_TIMEOUT, allow_redirects=False) as resp:
-                if resp.status != 200:
-                    text = await _error_body(resp)
-                    msg = _parse_provider_error(text)[0]
-                    rate_limit = (_rate_limit_headers(resp.headers, _RETRY_AFTER_HEADER_FIELDS)
-                                  if resp.status in (429, 503, 529) else {})
-                    code, retryable = _http_failure_code(resp.status), resp.status in _RETRYABLE_STATUSES
-                    needed = _estimated_prompt_tokens({"messages": body.get("input"), "tools": body.get("tools")})
-                    extra: dict[str, Any] = {}
-                    if (limit := _azure_minute_limit(self.kind, resp.status, resp.headers, needed)) is not None:
-                        code, retryable = "deployment_over_minute_limit", False
-                        extra["message_params"] = {"limit": limit, "needed": needed}
-                    yield _http_failure(self.kind, resp.status, text, code=code,
-                                        retryable=retryable, api_key=self.cfg.api_key,
-                                        refused=_refused_option(resp.status, msg.replace("reasoning.effort",
-                                                                                         "reasoning_effort"), sent),
-                                        **({"rate_limit": rate_limit} if rate_limit else {}), **extra)
+            for _attempt in range(2):
+                async with session.post(f"{self.cfg.base_url}/responses", headers=self._headers(), json=body,
+                                        timeout=_CHAT_TIMEOUT, allow_redirects=False) as resp:
+                    if resp.status != 200:
+                        text = await _error_body(resp)
+                        msg = _parse_provider_error(text)[0]
+                        if reply_format_refused(resp.status, msg, "text" in body):
+                            # A model without structured outputs answers the plain request.
+                            drop_reply_format(body)
+                            sent.pop("text", None)
+                            continue
+                        rate_limit = (_rate_limit_headers(resp.headers, _RETRY_AFTER_HEADER_FIELDS)
+                                      if resp.status in (429, 503, 529) else {})
+                        code, retryable = _http_failure_code(resp.status), resp.status in _RETRYABLE_STATUSES
+                        needed = _estimated_prompt_tokens({"messages": body.get("input"), "tools": body.get("tools")})
+                        extra: dict[str, Any] = {}
+                        if (limit := _azure_minute_limit(self.kind, resp.status, resp.headers, needed)) is not None:
+                            code, retryable = "deployment_over_minute_limit", False
+                            extra["message_params"] = {"limit": limit, "needed": needed}
+                        yield _http_failure(self.kind, resp.status, text, code=code,
+                                            retryable=retryable, api_key=self.cfg.api_key,
+                                            refused=_refused_option(resp.status, msg.replace("reasoning.effort",
+                                                                                             "reasoning_effort"), sent),
+                                            **({"rate_limit": rate_limit} if rate_limit else {}), **extra)
+                        return
+                    items: dict[int, dict] = {}
+                    async for ev in self._parse(_TranslatedStream(self._chunks(resp, items)), show_thinking):
+                        if ev.get("type") in (EV_DONE, EV_INVALID_TOOLS) and isinstance(ev.get("assistant_msg"), dict):
+                            replay = [items[index] for index in sorted(items)]
+                            if ev["assistant_msg"].get("tool_calls") and replay:
+                                ev = {**ev, "assistant_msg": {**ev["assistant_msg"], "response_items": replay}}
+                        yield ev
                     return
-                items: dict[int, dict] = {}
-                async for ev in self._parse(_TranslatedStream(self._chunks(resp, items)), show_thinking):
-                    if ev.get("type") in (EV_DONE, EV_INVALID_TOOLS) and isinstance(ev.get("assistant_msg"), dict):
-                        replay = [items[index] for index in sorted(items)]
-                        if ev["assistant_msg"].get("tool_calls") and replay:
-                            ev = {**ev, "assistant_msg": {**ev["assistant_msg"], "response_items": replay}}
-                    yield ev
         except SocketTimeoutError:
             yield _silent_stream_error()
         except (ClientError, asyncio.TimeoutError):

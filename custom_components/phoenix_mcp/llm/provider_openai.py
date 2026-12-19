@@ -23,6 +23,7 @@ from .base import (
     _infron_capabilities, _norm_stop, _ollama_capabilities, _openrouter_capabilities, _parse_provider_error,
     _ParseBudget, _PROBE_TIMEOUT, _provider_object, _provider_tool, _ProviderResponseError, _raise_stream_error,
     _rate_limit_headers, _read_json, _REFUSAL_STATUSES, _refused_option,
+    drop_reply_format, reply_format_body, reply_format_refused,
     _REPLAY_REASONING_FIELDS, _REPLAY_REASONING_KINDS, _RETRY_AFTER_HEADER_FIELDS, _azure_minute_limit, _mistral_window_wait, _retry_transient, _RETRYABLE_STATUSES,
     _silent_stream_error, _sse_lines, _ThinkSplitter, _tool_call_problem,
     _total_provider_response, _usage_int, _valid_tool_call, EV_DONE, EV_ERROR, EV_INVALID_TOOLS,
@@ -1096,6 +1097,8 @@ class OpenAICompatProvider:
                 body["tool_choice"] = "none"
         if self.definition.include_usage:
             body["stream_options"] = {"include_usage": True}
+        if not tools:
+            body |= reply_format_body(self.definition.json_mode, "openai", options)
         thinking = options.get("thinking")
         effort = options.get("effort")
         # Map the panel's thinking selection to each backend's real API knob:
@@ -1274,6 +1277,10 @@ class OpenAICompatProvider:
                     if resp.status != 200:
                         text = await _error_body(resp)
                         msg = _parse_provider_error(text)[0]
+                        if reply_format_refused(resp.status, msg, "response_format" in body):
+                            # A model or server without this JSON mode answers the plain request.
+                            drop_reply_format(body)
+                            continue
                         if (self.kind == "nvidia" and resp.status in _REFUSAL_STATUSES
                                 and "max_tokens" in msg.lower() and "max_tokens" in body):
                             # This model's range is below Phoenix's cap: use its own default.

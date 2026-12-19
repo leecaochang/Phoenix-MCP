@@ -1,6 +1,6 @@
 """The history behind a finding's chart, read from the real Recorder.
 
-A stuck or impossible sensor gives its readings as recorded, carried to now, with the physical range
+A stuck or impossible sensor, and the free space of a disk filling, gives its readings as recorded, carried to now, with the physical range
 of its device class in its own unit for an impossible one; many readings fold into hourly mean,
 minimum and maximum. Drop-outs and an offline device give each offline spell, one still going left
 open. A chatty entity gives its state rows per hour, counted by the database. Other findings have no
@@ -46,6 +46,7 @@ def _finding(problem: str, object_id: str, section: str = "silent", kind: str = 
     (_finding("device_offline", "dev1", section="devices", kind="device", entities=["light.a", "light.b"]), "availability", "light.a"),
     (_finding("entity_chatty", "sensor.power", section="database"), "rate", "sensor.power"),
     (_finding("battery_low", "sensor.b", section="batteries"), "battery", "sensor.b"),
+    (_finding("disk_filling", "disk", section="system", kind="system", entity_id="sensor.disk_free"), "reading", "sensor.disk_free"),
     (_finding("device_offline", "dev1", section="devices", kind="device"), "availability", None),
     (_finding("repair_open", "x.y", section="repairs", kind="repair"), None, None),
 ])

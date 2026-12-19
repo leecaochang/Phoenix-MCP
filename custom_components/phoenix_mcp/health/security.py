@@ -6,7 +6,7 @@ user's sessions are used from. Access reads long-lived access tokens, users and 
 added since the last checkup or within the Recorder's window, integrations added lately and recent
 restarts. Exposure reads how Home Assistant can be reached: trusted networks, proxy ranges, webhook
 triggers open to the internet, an outside address without encryption, and whether anything outside
-watches that it is up. Secrets reads the YAML files for credentials written in place of a !secret.
+watches that it is up, and locks, alarms, doors, cameras and sirens a voice assistant can reach. Secrets reads the YAML files for credentials written in place of a !secret.
 Phoenix reads its own access keys and OAuth sign-ins. Every read uses Home Assistant's
 supported interfaces; nothing replaces its code.
 
@@ -25,10 +25,13 @@ from typing import Any
 from urllib.parse import unquote, urlsplit
 
 from homeassistant.components.frontend import DATA_THEMES
+from homeassistant.components.homeassistant.const import DATA_EXPOSED_ENTITIES
 from homeassistant.components.lovelace.const import LOVELACE_DATA, ConfigNotFound
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.entityfilter import FILTER_SCHEMA
 
 from ..const import RULE_HIDE
 from ..helpers import log_fail_open
@@ -73,6 +76,11 @@ HOST_BOOT_WINDOW = timedelta(minutes=15)
 PHOENIX_IDLE_DAYS = 90
 # A trusted proxy range wider than this (IPv4, IPv6 prefix length) trusts much of the network.
 PROXY_WIDE_PREFIX = (16, 48)
+# What a voice assistant reaching it could open, disarm, watch or sound: whole domains, and covers by device class.
+VOICE_SENSITIVE_DOMAINS = frozenset({"lock", "alarm_control_panel", "camera", "siren"})
+VOICE_SENSITIVE_COVERS = frozenset({"door", "garage", "gate"})
+# Core's exposure settings by assistant, and the name a finding shows; HomeKit keeps its own filter.
+_VOICE_ASSISTANTS = (("conversation", "Assist"), ("cloud.alexa", "Alexa"), ("cloud.google_assistant", "Google Assistant"))
 # Integrations that watch from outside whether Home Assistant is up.
 MONITOR_DOMAINS = frozenset({"uptimerobot", "uptime_kuma", "healthchecks", "healthchecksio"})
 _NAMES_SHOWN = 20
@@ -868,10 +876,96 @@ async def _www_files(ctx: ScanContext) -> list[Finding]:
     return findings
 
 
+def _cloud_assistants(hass: HomeAssistant) -> set[str]:
+    """The Home Assistant Cloud assistants turned on: Alexa and Google Assistant reach nothing while
+    Cloud is signed out or the assistant is off, whatever their exposure settings say."""
+    if "cloud" not in hass.config.components:
+        return set()
+    try:
+        # Local: optional component, imported only when it is loaded.
+        from homeassistant.components.cloud import async_active_subscription
+        from homeassistant.components.cloud.const import DATA_CLOUD
+    except ImportError:
+        return set()
+    if not async_active_subscription(hass):
+        return set()
+    # HA-COUPLING POINT: Cloud's preferences have no public reader; the panel's switches set these two.
+    prefs = hass.data[DATA_CLOUD].client.prefs
+    return {key for key, on in (("cloud.alexa", prefs.alexa_enabled), ("cloud.google_assistant", prefs.google_enabled)) if on}
+
+
+def _homekit_filters(ctx: ScanContext) -> list[Any] | None:
+    """Each running HomeKit bridge or accessory's entity filter; None when one cannot be read."""
+    filters = []
+    for entry in ctx.hass.config_entries.async_entries("homekit"):
+        if entry.state is not ConfigEntryState.LOADED:
+            continue
+        try:
+            filters.append(FILTER_SCHEMA(entry.options.get("filter", {})))
+        except Exception as exc:  # Core accepted the options; the other assistants are still checked
+            log_fail_open(_LOGGER, "the Security Checkup could not read a HomeKit filter", exc)
+            return None
+    return filters
+
+
+def _homekit_includes(ctx: ScanContext, filters: list[Any], entity_id: str) -> bool:
+    """Whether a HomeKit filter takes the entity in. As ``HomeKit.async_configure_accessories`` does, an
+    entity category or hidden entity counts only when the filter names it."""
+    entry = ctx.entry(entity_id)
+    quiet = entry is not None and (entry.entity_category is not None or entry.hidden_by is not None)
+    return any(item.get_filter()(entity_id) and (not quiet or item.explicitly_included(entity_id)) for item in filters)
+
+
+def _voice_sensitive(state: Any) -> bool:
+    return state.domain in VOICE_SENSITIVE_DOMAINS or (
+        state.domain == "cover" and state.attributes.get("device_class") in VOICE_SENSITIVE_COVERS)
+
+
+def _voice_exposure(ctx: ScanContext) -> list[Finding]:
+    """Locks, alarm panels, doors, garage doors, gates, cameras and sirens each voice assistant can reach.
+
+    One finding an entity, naming the assistants, as a hint: an owner who means it ignores it. An entity a
+    guardrail hides is the administrator's alone. Read-only: the getter stores no default, as Core's
+    ``async_should_expose`` would.
+    """
+    hass = ctx.hass
+    exposed = hass.data.get(DATA_EXPOSED_ENTITIES)
+    cloud = _cloud_assistants(hass)
+    assistants = [(key, name) for key, name in _VOICE_ASSISTANTS
+                  if key in cloud or (key == "conversation" and "conversation" in hass.config.components)]
+    if exposed is None and assistants:
+        ctx.could_not_check(EXPOSURE)
+        assistants = []
+    homekit = _homekit_filters(ctx)
+    if homekit is None:
+        ctx.could_not_check(EXPOSURE)
+        homekit = []
+    if not assistants and not homekit:
+        return []
+    candidates = [(state, False) for state in ctx.states() if _voice_sensitive(state)]
+    candidates += [(state, True) for state in ctx.prohibited_states() if _voice_sensitive(state)]
+    findings: list[Finding] = []
+    for state, hidden in candidates:
+        entity_id = state.entity_id
+        ctx.cover(EXPOSURE).checked += 1
+        reach = [name for key, name in assistants if exposed is not None and exposed.async_get_should_expose(key, entity_id)]
+        if homekit and _homekit_includes(ctx, homekit, entity_id):
+            reach.append("HomeKit")
+        if reach:
+            findings.append(Finding(
+                EXPOSURE, "exposure_voice_sensitive", "low", "entity", entity_id,
+                str(state.attributes.get("friendly_name") or entity_id), area=ctx.area_name(entity_id),
+                # The assistants are the problem: one more wakes an ignore that waits for a change.
+                params={"assistants": reach}, evidence={"assistants": reach}, manual="review_voice_exposure",
+                agent_hidden=hidden))
+    return findings
+
+
 async def exposure(ctx: ScanContext) -> list[Finding]:
     """Trusted networks, wide proxy ranges, webhooks open to the internet, an unencrypted outside
-    address, files anyone can download from the www folder, and no outside uptime monitor."""
-    findings = _trusted_networks(ctx) + await _open_webhooks(ctx)
+    address, files anyone can download from the www folder, no outside uptime monitor, and sensitive
+    entities a voice assistant can reach."""
+    findings = _trusted_networks(ctx) + await _open_webhooks(ctx) + _voice_exposure(ctx)
     for finding in (await _wide_proxies(ctx), _plain_http(ctx), await _no_monitor(ctx)):
         if finding is not None:
             findings.append(finding)

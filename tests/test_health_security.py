@@ -21,6 +21,7 @@ from unittest.mock import AsyncMock, patch
 
 from homeassistant.auth import AuthManager
 from homeassistant.auth.const import GROUP_ID_ADMIN, GROUP_ID_USER
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.setup import async_setup_component
@@ -982,3 +983,130 @@ async def test_a_key_phoenixs_own_agent_used_lately_is_not_unused(hass, tmp_path
                       resource="light.kitchen", outcome="allowed", client_ip="agentchat", settings=GlobalSettings())
     assert await security.phoenix(_scan_ctx(hass, data)) == []
     assert not security_fix.revocable_key(data, chat, utcnow())
+
+
+# Sensitive entities a voice assistant reaches ---------------------------------------------------------
+
+async def _voice_home(hass: HomeAssistant):
+    """A lock and a garage door exposed to Assist, a lock nobody set, a blind, a lamp, and a camera and a siren
+    Assist does not get."""
+    from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+
+    assert await async_setup_component(hass, "homeassistant", {})
+    assert await async_setup_component(hass, "conversation", {})
+    registry = er.async_get(hass)
+    ids = {}
+    for domain, key, attributes in (("lock", "front", {}), ("lock", "back", {}), ("cover", "garage", {"device_class": "garage"}),
+                                    ("cover", "blind", {"device_class": "blind"}), ("light", "lamp", {}),
+                                    ("camera", "porch", {}), ("siren", "alarm", {})):
+        entry = registry.async_get_or_create(domain, "test", key)
+        hass.states.async_set(entry.entity_id, "off", {"friendly_name": key.title(), **attributes})
+        ids[key] = entry.entity_id
+    for key, shown in (("front", True), ("garage", True), ("blind", True), ("lamp", True), ("porch", False), ("alarm", False)):
+        async_expose_entity(hass, "conversation", ids[key], shown)
+    return ids
+
+
+@pytest.fixture
+def homekit(hass: HomeAssistant):
+    """Add a HomeKit bridge entry in a state; it is set back to not loaded so teardown never unloads it,
+    since HomeKit's library is not in the test stack."""
+    entries = []
+
+    def add(options: dict, state: ConfigEntryState = ConfigEntryState.LOADED):
+        entry = MockConfigEntry(domain="homekit", options=options, state=state)
+        entry.add_to_hass(hass)
+        entries.append(entry)
+
+    yield add
+    for entry in entries:
+        entry.mock_state(hass, ConfigEntryState.NOT_LOADED)
+
+
+def _voice_ctx(hass: HomeAssistant, hidden: frozenset[str] = frozenset()):
+    ctx = _scan_ctx(hass)
+    ctx.states = lambda domain=None: (s for s in hass.states.async_all(domain) if s.entity_id not in hidden)
+    ctx.prohibited_states = lambda: (hass.states.get(entity_id) for entity_id in sorted(hidden))
+    ctx.entry = er.async_get(hass).async_get
+    ctx.area_name = lambda entity_id: None
+    return ctx
+
+
+def _reach(findings) -> dict[str, list[str]]:
+    return {f.object_id: f.evidence["assistants"] for f in findings if f.problem == "exposure_voice_sensitive"}
+
+
+async def test_sensitive_entities_assist_reaches_are_a_low_hint_each(hass: HomeAssistant):
+    ids = await _voice_home(hass)
+    findings = security._voice_exposure(_voice_ctx(hass))
+    assert _reach(findings) == {ids["front"]: ["Assist"], ids["garage"]: ["Assist"]}
+    lock = next(f for f in findings if f.object_id == ids["front"])
+    assert (lock.severity, lock.object_kind, lock.manual, lock.agent_hidden) == ("low", "entity", "review_voice_exposure", False)
+    assert ids["back"] not in _reach(findings)
+
+
+async def test_a_new_assistant_changes_the_finding(hass: HomeAssistant, homekit):
+    """The assistants are the problem's identity: an ignore that waits for a change wakes for another one."""
+    ids = await _voice_home(hass)
+    before = next(f for f in security._voice_exposure(_voice_ctx(hass)) if f.object_id == ids["front"]).seal()
+    homekit({"filter": {"include_entities": [ids["front"]]}})
+    after = next(f for f in security._voice_exposure(_voice_ctx(hass)) if f.object_id == ids["front"]).seal()
+    assert after.evidence["assistants"] == ["Assist", "HomeKit"]
+    assert before.ref == after.ref and before.fingerprint != after.fingerprint
+
+
+async def test_homekit_follows_its_own_filter_and_skips_quiet_entities_it_does_not_name(hass: HomeAssistant, homekit):
+    ids = await _voice_home(hass)
+    registry = er.async_get(hass)
+    registry.async_update_entity(ids["alarm"], hidden_by=er.RegistryEntryHider.USER)
+    homekit({"filter": {"include_domains": ["camera", "siren"]}})
+    # A bridge that is not running reaches nothing.
+    homekit({"filter": {"include_domains": ["lock"]}}, ConfigEntryState.NOT_LOADED)
+    reach = _reach(security._voice_exposure(_voice_ctx(hass)))
+    assert reach[ids["porch"]] == ["HomeKit"] and ids["alarm"] not in reach
+    assert reach[ids["front"]] == ["Assist"]
+    homekit({"filter": {"include_entities": [ids["alarm"]]}})
+    assert _reach(security._voice_exposure(_voice_ctx(hass)))[ids["alarm"]] == ["HomeKit"]
+
+
+async def test_a_hidden_entity_is_the_administrators_alone(hass: HomeAssistant):
+    ids = await _voice_home(hass)
+    findings = security._voice_exposure(_voice_ctx(hass, hidden=frozenset({ids["front"]})))
+    lock = next(f for f in findings if f.object_id == ids["front"])
+    assert lock.agent_hidden is True
+    assert next(f for f in findings if f.object_id == ids["garage"]).agent_hidden is False
+
+
+async def test_cloud_assistants_count_only_when_signed_in_and_turned_on(hass: HomeAssistant):
+    """Alexa and Google Assistant settings mean nothing until Cloud is subscribed and the assistant is on."""
+    from homeassistant.components.cloud.const import DATA_CLOUD
+    from homeassistant.components.cloud.prefs import CloudPreferences
+    from homeassistant.components.homeassistant.exposed_entities import async_expose_entity
+
+    ids = await _voice_home(hass)
+    async_expose_entity(hass, "cloud.alexa", ids["front"], True)
+    async_expose_entity(hass, "cloud.google_assistant", ids["front"], True)
+    assert _reach(security._voice_exposure(_voice_ctx(hass)))[ids["front"]] == ["Assist"]
+    prefs = CloudPreferences(hass)
+    await prefs.async_initialize()
+    await prefs.async_update(alexa_enabled=True, google_enabled=False)
+    # Core cannot: sign in to Home Assistant Cloud offline, so its client stands in around real preferences.
+    hass.data[DATA_CLOUD] = SimpleNamespace(is_logged_in=True, subscription_expired=False, client=SimpleNamespace(prefs=prefs))
+    hass.config.components.add("cloud")
+    assert _reach(security._voice_exposure(_voice_ctx(hass)))[ids["front"]] == ["Assist", "Alexa"]
+    hass.data[DATA_CLOUD].subscription_expired = True
+    assert _reach(security._voice_exposure(_voice_ctx(hass)))[ids["front"]] == ["Assist"]
+
+
+def test_cloud_keeps_the_preferences_the_voice_check_reads():
+    """Canary: Cloud's client holds its preferences, and they answer whether Alexa and Google Assistant are on."""
+    from homeassistant.components.cloud.client import CloudClient
+    from homeassistant.components.cloud.prefs import CloudPreferences
+
+    assert isinstance(CloudPreferences.alexa_enabled, property) and isinstance(CloudPreferences.google_enabled, property)
+    assert isinstance(CloudClient.prefs, property)
+
+
+async def test_without_assist_or_homekit_there_is_nothing_to_check(hass: HomeAssistant):
+    ctx = _voice_ctx(hass)
+    assert security._voice_exposure(ctx) == [] and ctx.cover("exposure").checked == 0

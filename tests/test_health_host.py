@@ -281,3 +281,43 @@ async def test_the_machine_s_boot_time_comes_from_the_supervisor_else_system_mon
     hass.states.async_set(entity_id, "2026-11-28T06:00:00+00:00")
     with patch.object(host, "supervisor_client", return_value=None):
         assert (await host.host_boot(_ctx(hass))).isoformat() == "2026-11-28T06:00:00+00:00"
+
+
+def test_days_to_full_follows_the_fill_rate_and_needs_a_week():
+    falling = [(day, 30.0 - 0.5 * day) for day in range(10)]
+    assert host.days_to_full(falling, 10.0) == pytest.approx(20.0)
+    assert host.days_to_full(falling[:6], 10.0) is None
+    assert host.days_to_full([(day, 30.0 + 0.1 * day) for day in range(10)], 10.0) is None
+    assert host.days_to_full([(day, 30.0) for day in range(10)], 10.0) is None
+
+
+def _disk_sensor(hass: HomeAssistant, unique_id: str, free: float) -> str:
+    entity_id = er.async_get(hass).async_get_or_create("sensor", "systemmonitor", unique_id).entity_id
+    hass.states.async_set(entity_id, str(free), {"unit_of_measurement": "GiB"})
+    return entity_id
+
+
+async def test_the_configuration_disk_fills_at_the_rate_its_free_space_falls(recorder_mock, hass):
+    """The sensor whose reading matches the configuration folder's free space is that disk; another mount
+    filling faster is not it, and a hidden sensor gives no forecast."""
+    from homeassistant.components.recorder.models import StatisticMeanType
+    from homeassistant.components.recorder.statistics import async_import_statistics
+
+    config = _disk_sensor(hass, "disk_free_config", 10.2)
+    media = _disk_sensor(hass, "disk_free_media", 400.0)
+    hour = utcnow().replace(minute=0, second=0, microsecond=0)
+    for entity_id, start, per_day in ((config, 30.0, 1.0), (media, 800.0, 20.0)):
+        async_import_statistics(hass, {
+            "mean_type": StatisticMeanType.ARITHMETIC, "has_sum": False, "name": None, "source": "recorder",
+            "statistic_id": entity_id, "unit_class": "information", "unit_of_measurement": "GiB",
+        }, [{"start": hour - timedelta(hours=ago), "mean": start - per_day * (20 - ago / 24),
+             "min": 0.0, "max": 0.0} for ago in range(20 * 24, 0, -1)])
+    await async_wait_recording_done(hass)
+    ctx = _ctx(hass)
+    ctx.shown_state = hass.states.get
+    sensor, days = await host.disk_forecast(ctx, 10 * 1024**3)
+    assert sensor == config and days == pytest.approx(10.0, rel=0.1)
+    # Nothing matches a disk this size, so nothing is forecast.
+    assert await host.disk_forecast(ctx, 200 * 1024**3) is None
+    ctx.shown_state = lambda entity_id: None
+    assert await host.disk_forecast(ctx, 10 * 1024**3) is None

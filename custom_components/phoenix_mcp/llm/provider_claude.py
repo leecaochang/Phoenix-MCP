@@ -10,8 +10,9 @@ from aiohttp import ClientError, ClientSession, SocketTimeoutError
 
 from ..conversation_log import record_rejected_tool
 from ..catalog_text import LocalizedReason
-from .accounts import ProviderConfig
+from .accounts import PROVIDER_DEFINITIONS, ProviderConfig
 from .base import (
+    drop_reply_format, reply_format_body, reply_format_refused,
     _apply_claude_options, _ArgumentText, _bounded_catalog, _cache_marked, _CHAT_TIMEOUT, _CLAUDE_NO_ADAPTIVE,
     _CLAUDE_TRANSIENT_ERRORS, _created_map, _error_body, _http_failure, _http_failure_code,
     _IMAGE_PROBE_TIMEOUT, _invalid_tool_calls, _is_expired, _json_error_hint,
@@ -284,6 +285,10 @@ class ClaudeProvider:
             body["tool_choice"] = {"type": "none"}
         if (self.cfg.base_url, self.cfg.model) in _CLAUDE_NO_ADAPTIVE:
             _use_enabled_thinking(body)
+        # Merged into any effort already in output_config, after the thinking fallback that may drop it.
+        reply_format = reply_format_body(PROVIDER_DEFINITIONS[self.kind].json_mode, "anthropic", options)
+        if reply_format:
+            body.setdefault("output_config", {}).update(reply_format["output_config"])
         try:
             for attempt in range(3):
                 async with session.post(
@@ -300,6 +305,10 @@ class ClaudeProvider:
                             # thinking budget, not adaptive thinking.
                             _CLAUDE_NO_ADAPTIVE.add((self.cfg.base_url, self.cfg.model))
                             _use_enabled_thinking(body)
+                            continue
+                        if reply_format_refused(resp.status, msg, "format" in (body.get("output_config") or {})):
+                            # A model without JSON outputs answers the plain request; the parser reads its JSON.
+                            drop_reply_format(body)
                             continue
                         if (attempt < 2 and resp.status == 400 and "max_tokens" in msg.lower()
                                 and body["max_tokens"] > _LEGACY_MAX_TOKENS):

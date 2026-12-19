@@ -246,6 +246,10 @@ class ProviderDefinition:
     tool_stream: str = "openai"
     # What proves an API key, for a provider whose model list answers without one.
     key_check_url: str | None = None
+    # The JSON mode the provider documents for a reply without tools: "schema" takes a JSON schema
+    # (Anthropic's output_config, the Responses text format, chat completions' json_schema), "object"
+    # only promises a JSON object (json_object). None: the request carries no format.
+    json_mode: str | None = None
 
     def public(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -427,32 +431,34 @@ def _definition(
     reasoning: str = "effort", model_filter: str = "chat",
     models_shape: str = "data", validation_error: str | None = None,
     ollama: str | None = None, max_tools: int | None = None, tool_stream: str = "openai",
-    key_check_url: str | None = None,
+    key_check_url: str | None = None, json_mode: str | None = None,
 ) -> ProviderDefinition:
     return ProviderDefinition(
         kind, label, adapter, base_url, model,
         label_key or _PROVIDER_LABEL_KEYS[kind], fields, endpoints,
         include_usage, reasoning, model_filter, models_shape, validation_error,
-        ollama, max_tools=max_tools, tool_stream=tool_stream, key_check_url=key_check_url,
+        ollama, max_tools=max_tools, tool_stream=tool_stream, key_check_url=key_check_url, json_mode=json_mode,
     )
 
 
 PROVIDER_DEFINITIONS: dict[str, ProviderDefinition] = {
     item.kind: item for item in (
-        _definition("claude", "Anthropic", AGENT_CHAT_CLAUDE_BASE_URL, adapter="anthropic"),
-        _definition("deepseek", "DeepSeek", AGENT_CHAT_DEEPSEEK_BASE_URL, include_usage=True, reasoning="deepseek"),
+        _definition("claude", "Anthropic", AGENT_CHAT_CLAUDE_BASE_URL, adapter="anthropic", json_mode="schema"),
+        _definition("deepseek", "DeepSeek", AGENT_CHAT_DEEPSEEK_BASE_URL, include_usage=True, reasoning="deepseek",
+                    json_mode="object"),
         _definition(
             "chatgpt", "OpenAI", AGENT_CHAT_OPENAI_BASE_URL, adapter="openai_responses", include_usage=True,
-            model_filter="openai",
+            model_filter="openai", json_mode="schema",
             # No tool cap: OpenAI documents none for the Responses API.
             fields=(_region_field(_OPENAI_ENDPOINTS), _API_KEY_FIELD), endpoints=_OPENAI_ENDPOINTS,
         ),
         # Gemini's compatibility layer reports streaming usage only when asked, as OpenAI's does.
         _definition("gemini", "Gemini", AGENT_CHAT_GEMINI_BASE_URL, include_usage=True, reasoning="gemini",
-                    model_filter="gemini", tool_stream="gemini", max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST),
+                    model_filter="gemini", tool_stream="gemini", max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST,
+                    json_mode="schema"),
         _definition(
             "grok", "Grok", AGENT_CHAT_GROK_BASE_URL, include_usage=True,
-            fields=(_region_field(_GROK_ENDPOINTS), _API_KEY_FIELD), endpoints=_GROK_ENDPOINTS,
+            fields=(_region_field(_GROK_ENDPOINTS), _API_KEY_FIELD), endpoints=_GROK_ENDPOINTS, json_mode="schema",
         ),
         _definition("groq", "Groq", AGENT_CHAT_GROQ_BASE_URL, include_usage=True,
                     max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST),
@@ -467,7 +473,7 @@ PROVIDER_DEFINITIONS: dict[str, ProviderDefinition] = {
         _definition(
             "mistral", "Mistral AI", AGENT_CHAT_MISTRAL_BASE_URL, reasoning="mistral", model_filter="mistral",
             fields=(_region_field(_MISTRAL_ENDPOINTS), _API_KEY_FIELD), endpoints=_MISTRAL_ENDPOINTS,
-            max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST,
+            max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST, json_mode="schema",
         ),
         _definition("nvidia", "NVIDIA NIM", AGENT_CHAT_NVIDIA_BASE_URL, reasoning="probed_effort", model_filter="nvidia"),
         _definition(
@@ -485,17 +491,21 @@ PROVIDER_DEFINITIONS: dict[str, ProviderDefinition] = {
                                   choices=_OPENCODE_ENDPOINTS), _API_KEY_FIELD),
             endpoints=_OPENCODE_ENDPOINTS, reasoning="probed_effort", model_filter="opencode",
         ),
-        _definition("ollama_cloud", "Ollama (cloud)", AGENT_CHAT_OLLAMA_CLOUD_BASE_URL, include_usage=True, reasoning="ollama", ollama="cloud"),
-        _definition("ollama", "Ollama (local)", "", fields=(_OLLAMA_URL_FIELD,), include_usage=True, reasoning="ollama", ollama="local"),
+        _definition("ollama_cloud", "Ollama (cloud)", AGENT_CHAT_OLLAMA_CLOUD_BASE_URL, include_usage=True, reasoning="ollama",
+                    ollama="cloud", json_mode="schema"),
+        _definition("ollama", "Ollama (local)", "", fields=(_OLLAMA_URL_FIELD,), include_usage=True, reasoning="ollama",
+                    ollama="local", json_mode="schema"),
         # A server the operator runs. It declares no capabilities, so tools, images and
-        # reasoning levels are learned from probes and refusals; the OpenAI cap is kept.
+        # reasoning levels are learned from probes and refusals; the OpenAI cap is kept. No JSON mode:
+        # llama.cpp held to a schema lets a thinking model reason until its token limit and answer
+        # nothing (measured with Qwen3.5-9B), while Ollama's own server answers in shape.
         _definition("local_openai", "OpenAI-Compatible", "",
                     fields=(_LOCAL_OPENAI_URL_FIELD, _OPTIONAL_API_KEY_FIELD), include_usage=True,
                     reasoning="probed_effort", model_filter="local", max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST),
         # OpenRouter forwards the tools array to the routed provider, and OpenAI's
         # models behind it refuse more than 128.
         _definition("openrouter", "OpenRouter", AGENT_CHAT_OPENROUTER_BASE_URL, include_usage=True, reasoning="probed_effort",
-                    model_filter="openrouter", max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST,
+                    model_filter="openrouter", max_tools=AGENT_CHAT_MAX_TOOLS_PER_REQUEST, json_mode="schema",
                     fields=(_region_field(_OPENROUTER_ENDPOINTS), _API_KEY_FIELD), endpoints=_OPENROUTER_ENDPOINTS),
         # Infron forwards the tools array the same way, to the same vendors.
         _definition("infron", "Infron", AGENT_CHAT_INFRON_BASE_URL, include_usage=True, reasoning="probed_effort",

@@ -64,6 +64,7 @@ from .findings import SEVERITY_ORDER, Finding
 from . import outside as outside_lookups
 from ..repair_text import async_exception_strings, async_issue_strings, exception_text, issue_text, repair_actions
 from . import apps as app_checks, core_changes as core_change_checks, frontend_code, host as host_checks, notices as notice_checks, security
+from .dependents import weigh_offline
 from .mesh import mesh as find_mesh_problems
 from . import theme
 from .unused import unused as find_unused
@@ -484,6 +485,8 @@ async def devices(ctx: ScanContext) -> list[Finding]:
             evidence={"entities": [item.entity_id for item in down[:10]]},
             manual="device_visit", affects=children, affects_ids=behind,
         ))
+    # What breaks with each offline device decides how much its outage weighs.
+    await weigh_offline(ctx, findings)
     findings += await _dead_entities(ctx)
     return findings + await _left_over(ctx, restored) + await _left_in_registry(ctx, restored, found)
 
@@ -1999,11 +2002,24 @@ async def system(ctx: ScanContext) -> list[Finding]:
         severity = "medium"
     else:
         severity = None
+    size = await _database_megabytes(ctx)
+    backups = await _newest_backup(hass)
+    forecast = await host_checks.disk_forecast(ctx, free)
     if severity:
+        # What takes the space, so the advice can be concrete, and when it fills at today's rate.
+        taken: dict[str, Any] = {} if size is None else {"database_megabytes": round(size)}
+        if backups is not None and backups[2]:
+            taken["local_backups_megabytes"] = round(backups[2] / 1024**2)
+        if forecast is not None:
+            taken["full_in_days"] = round(forecast[1])
         findings.append(Finding("system", "disk_low", severity, "system", "disk", "Disk",
                                 params={"free_gb": round(free_gb, 1), "free_percent": round(free_pct, 1)},
-                                manual="free_space"))
-    if (size := await _database_megabytes(ctx)) is not None:
+                                evidence=taken, manual="free_space"))
+    elif forecast is not None and forecast[1] <= host_checks.FILLING_DAYS:
+        findings.append(Finding("system", "disk_filling", "medium" if forecast[1] <= host_checks.FILLING_SOON_DAYS else "low",
+                                "system", "disk", "Disk", params={"days": round(forecast[1])},
+                                evidence={"entity_id": forecast[0], "free_gb": round(free_gb, 1)}, manual="free_space"))
+    if size is not None:
         limit = 1000 + 2.5 * len(hass.states.async_entity_ids())
         if size > limit:
             findings.append(Finding(
@@ -2018,8 +2034,16 @@ async def system(ctx: ScanContext) -> list[Finding]:
                 findings.append(Finding("system", "under_voltage", "high", "entity", entry.entity_id,
                                         state.name, manual="device_visit",
                                         agent_hidden=ctx.shown_state(entry.entity_id) is None))
-    if (backups := await _newest_backup(hass)) is not None:
-        newest, unreadable = backups
+    if backups is not None:
+        newest, unreadable, _local = backups
+        # A backup is written on this disk first, wherever it goes after: one as large as the newest
+        # that does not fit fails.
+        needed = (newest or {}).get("size")
+        if isinstance(needed, (int, float)) and not isinstance(needed, bool) and needed > free:
+            findings.append(Finding(
+                "system", "backup_no_room", "high", "system", "backup", "Backups",
+                params={"backup_megabytes": round(needed / 1024**2), "free_megabytes": round(free / 1024**2)},
+                evidence={"backup_name": newest.get("name")} if newest else {}, manual="free_space"))
         completed, attempted, destinations, schedule = _automatic_backup_record(hass)
         listed = parse_datetime(str(newest.get("date") or "")) if newest else None
         # A location that is offline (a NAS during a power cut) hides its backups from the list, but
@@ -2153,13 +2177,14 @@ def _holds_home_assistant(backup: Any) -> bool:
     return included is not False
 
 
-async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, list[str]] | None:
+async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, list[str], int] | None:
     """Home Assistant's newest backup that holds Home Assistant itself, automatic or not, from every
     backup location. A backup of apps alone, such as the one an app update makes, restores no home.
 
-    Returns the backup's summary (or None when there is none) and the locations that could not be
-    read, or None when the backup integration is not loaded or does not answer in time. Backups
-    made outside Home Assistant are invisible here, which the finding's text says.
+    Returns the backup's summary (or None when there is none), the locations that could not be read
+    and the bytes every backup kept on this server takes, or None when the backup integration is not
+    loaded or does not answer in time. Backups made outside Home Assistant are invisible here, which
+    the finding's text says.
     """
     if "backup" not in hass.config.components:
         return None
@@ -2174,7 +2199,10 @@ async def _newest_backup(hass: HomeAssistant) -> tuple[dict[str, Any] | None, li
              if (when := parse_datetime(str(summary.get("date") or ""))) is not None]
     errors = info.get("agent_errors") if isinstance(info, dict) else None
     unreadable = sorted(map(str, errors)) if isinstance(errors, dict) else []
-    return (max(dated, key=lambda pair: pair[0])[1] if dated else None), unreadable
+    local = sum(int(size) for summary in map(_backup_to_summary, raw if isinstance(raw, list) else [])
+                if set(summary["agents"]) & _ON_SERVER_BACKUP_LOCATIONS
+                and isinstance(size := summary.get("size"), (int, float)) and not isinstance(size, bool))
+    return (max(dated, key=lambda pair: pair[0])[1] if dated else None), unreadable, local
 
 
 def _recorder_retention(hass: HomeAssistant) -> dict[str, Any]:
