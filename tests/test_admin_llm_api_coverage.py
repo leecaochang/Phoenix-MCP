@@ -75,7 +75,7 @@ COVERED: dict[str, tuple[str, ...]] = {
     "repairs__start_fix_flow": ("fix_repair",),
     "repairs__configure_fix_flow": ("fix_repair",),
     # One entity with its device, the entries behind them (state and failure reason) and their repairs:
-    # the same facts as these four reads, each scoped to the key.
+    # describe_entity's diagnosis gives them for a broken entity in one read, the others in full.
     "config__get_entity_details": ("describe_entity", "get_device", "list_integrations", "get_repairs"),
 }
 

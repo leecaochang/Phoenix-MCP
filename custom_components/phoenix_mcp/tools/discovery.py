@@ -33,8 +33,10 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import floor_registry as fr
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers import label_registry as lr
+from homeassistant.helpers.entity import entity_sources
 from homeassistant.helpers.service import async_get_all_descriptions
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.config_entries import SOURCE_REAUTH
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.util.dt import as_utc, utcnow
 
@@ -2938,7 +2940,105 @@ async def _tool_describe_entity(
         body["rule"] = mode
         body["rule_note"] = _RULE_NOTES[mode]
 
+    if (diagnosis := await _entity_diagnosis(entity_id, state, entry, access_key, hass)) is not None:
+        body["diagnosis"] = diagnosis
+
     return _tool_success(json.dumps(body, default=str)), "allowed", entity_id
+
+
+# The states that mean an entity is not working, as Home Assistant writes them.
+_BROKEN_STATES = frozenset({"unavailable", "unknown"})
+
+
+def _broken(state: Any, entry: er.RegistryEntry | None) -> bool:
+    """Whether an entity looks broken: no state, unavailable or unknown, disabled, or only restored."""
+    return (state is None or state.state in _BROKEN_STATES or state.attributes.get("restored") is True
+            or (entry is not None and entry.disabled_by is not None))
+
+
+async def _entity_diagnosis(
+    entity_id: str, state: Any, entry: er.RegistryEntry | None, access_key: AccessKeyRecord, hass: HomeAssistant,
+) -> dict[str, Any] | None:
+    """Why a broken entity may not work, in the one read an agent already makes; None for one that works.
+
+    The facts list_integrations, get_device and get_repairs give, each only with the capability that tool
+    needs and only for an entry or device this key may read: the integration entry's state, setup failure
+    reason and pending sign-in, how the device's other readable entities stand, and that entry's open
+    repairs. ``notes`` says plainly what the state itself shows.
+    """
+    if not _broken(state, entry):
+        return None
+    notes: list[str] = []
+    if state is not None and state.attributes.get("restored") is True:
+        notes.append("Home Assistant restored this state: its integration does not provide the entity right now.")
+    if state is None:
+        notes.append("It has no state because it is disabled." if entry is not None and entry.disabled_by is not None
+                     else "It has no state: its integration has not added it.")
+    diagnosis: dict[str, Any] = {}
+    entry_id = entry.config_entry_id if entry is not None else None
+    if entry_id is None and (source := entity_sources(hass).get(entity_id)) is not None:
+        entry_id = source.get("config_entry")
+    reads_entries = any(effective_cap(access_key, cap) != CAP_DENY
+                        for cap in ("cap_integration_write", "cap_integration_reconfigure", "cap_diagnostics"))
+    if entry_id is not None and reads_entries:
+        config_entry = hass.config_entries.async_get_entry(entry_id)
+        if config_entry is None:
+            notes.append("The integration entry that provided it no longer exists.")
+        elif resolve_config_entry_registry_access(entry_id, access_key, hass) in (Permission.READ, Permission.WRITE):
+            reason = getattr(config_entry, "reason", None)
+            integration: dict[str, Any] = {
+                "domain": config_entry.domain, "title": _redact_diagnostics(config_entry.title),
+                "state": getattr(config_entry.state, "value", str(config_entry.state)),
+                "setup_failure_reason": _redact_diagnostics(str(reason)) if reason else None,
+            }
+            if any((flow.get("context") or {}).get("source") == SOURCE_REAUTH
+                   and (flow.get("context") or {}).get("entry_id") == entry_id
+                   for flow in hass.config_entries.flow.async_progress_by_handler(config_entry.domain)):
+                integration["reauth_needed"] = True
+            diagnosis["integration"] = integration
+            if effective_cap(access_key, "cap_diagnostics") != CAP_DENY:
+                diagnosis["repairs"] = await _entry_repairs(entry_id, access_key, hass)
+    device_id = entry.device_id if entry is not None else None
+    if (device_id is not None and effective_cap(access_key, "cap_registry_read") != CAP_DENY
+            and resolve_device_registry_access(device_id, access_key, hass) in (Permission.READ, Permission.WRITE)
+            and (device := dr.async_get(hass).async_get(device_id)) is not None):
+        registry = er.async_get(hass)
+        counts = {"available": 0, "unavailable": 0, "disabled": 0}
+        for other in _accessible_device_entity_ids(device_id, access_key, hass):
+            if other == entity_id:
+                continue
+            other_entry, other_state = registry.async_get(other), hass.states.get(other)
+            if other_entry is not None and other_entry.disabled_by is not None:
+                counts["disabled"] += 1
+            elif other_state is None or other_state.state == "unavailable":
+                counts["unavailable"] += 1
+            else:
+                counts["available"] += 1
+        diagnosis["device"] = {"device_id": device_id, "name": device.name_by_user or device.name,
+                               "disabled_by": _registry_value(device.disabled_by), "other_entities": counts}
+    if notes:
+        diagnosis["notes"] = notes
+    return diagnosis or None
+
+
+async def _entry_repairs(entry_id: str, access_key: AccessKeyRecord, hass: HomeAssistant) -> list[dict[str, Any]]:
+    """The open repairs Home Assistant files under one integration entry, with the titles get_repairs shows."""
+    registry = ir.async_get(hass)
+    issues = [issue for issue in registry.issues.values()
+              if issue.active and not registry.async_is_hidden(issue) and issue.dismissed_version is None
+              and issue.config_entry_id == entry_id][:_MAX_REPAIR_ISSUES]
+    strings = await async_issue_strings(hass, "en", (issue.domain for issue in issues))
+    rows = []
+    for issue in issues:
+        placeholders = filter_service_response(
+            _redact_diagnostics(issue.translation_placeholders or {}), access_key, hass)
+        placeholders = {key: _safe_repair_text(value, access_key, hass) for key, value in placeholders.items()}
+        title, _description = issue_text(strings, issue.domain, issue.translation_key, placeholders)
+        rows.append({**({"title": _safe_repair_text(title, access_key, hass)} if title is not None else {}),
+                     "repair_ref": _repair_ref(access_key, issue.domain, issue.issue_id),
+                     "severity": str(issue.severity) if issue.severity is not None else None,
+                     "is_fixable": issue.is_fixable})
+    return rows
 
 
 async def _entity_definition(

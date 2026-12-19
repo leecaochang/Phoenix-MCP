@@ -221,21 +221,21 @@ def test_catalog_payload_metrics_cover_representative_profiles_and_provider_wire
     assert metrics == {
         "read_only": {
             "tool_count": 57,
-            "canonical_bytes": 73680,
-            "claude_bytes": 68035,
-            "openai_bytes": 69688,
+            "canonical_bytes": 74193,
+            "claude_bytes": 68548,
+            "openai_bytes": 70201,
         },
         "write_capable": {
             "tool_count": 103,
-            "canonical_bytes": 145390,
-            "claude_bytes": 134420,
-            "openai_bytes": 137407,
+            "canonical_bytes": 145903,
+            "claude_bytes": 134933,
+            "openai_bytes": 137920,
         },
         **({} if edition_tools else {"announce_all": {
             "tool_count": 178,
-            "canonical_bytes": 235649,
-            "claude_bytes": 217017,
-            "openai_bytes": 222179,
+            "canonical_bytes": 236162,
+            "claude_bytes": 217530,
+            "openai_bytes": 222692,
         }}),
     }
     if not edition_tools:

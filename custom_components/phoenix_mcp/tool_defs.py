@@ -3084,7 +3084,13 @@ _SYSTEM_TOOL_DEFS: list[dict] = [
             "and its entry_id, not from YAML), storage_helper (list_helpers), yaml (get_yaml_config, or "
             "get_automation, get_script or get_scene), or integration. "
             "If configuration branches could not be read, 'referenced_by_not_searched' explains why the "
-            "reverse-reference list is incomplete. 'not found' if not accessible."
+            "reverse-reference list is incomplete. "
+            "For an entity that is unavailable, unknown, disabled, without a state or only restored, diagnosis "
+            "says why it may not work: integration (its entry's state, setup_failure_reason and reauth_needed, "
+            "with cap_integration_write, cap_integration_reconfigure or cap_diagnostics), repairs (that entry's "
+            "open issues with their repair_ref, with cap_diagnostics), device (how the device's other readable "
+            "entities stand, with cap_registry_read) and notes. Read it before calling list_integrations, "
+            "get_repairs or get_device. 'not found' if not accessible."
         ),
         "cap": "cap_search",
         "inputSchema": {
