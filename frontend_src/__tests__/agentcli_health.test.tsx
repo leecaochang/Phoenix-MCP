@@ -618,6 +618,55 @@ describe("Agent Chat Health mode", () => {
     expect(screen.getByRole("log")).toHaveTextContent("cancelled the 2 fixes it was waiting on");
   });
 
+  describe("when cancelling the waiting fixes fails", () => {
+    const queueTwo = async () => {
+      agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {
+        onEvent("assistant_delta", { text: "Queued two fixes." });
+        onEvent("approval_required", { approval_id: "appr_1", tool_name: "set_entity", plan_id: "plan_1" });
+        onEvent("approval_required", { approval_id: "appr_2", tool_name: "delete_entity", plan_id: "plan_1" });
+        onEvent("messages", { messages: [{ role: "user", content: "q" }, { role: "assistant", content: "Queued two fixes." }] });
+        onEvent("done", { stop_reason: "end_turn" });
+      });
+      getApproval.mockRejectedValue(new Error("gone"));
+      renderChat();
+      await waitFor(() => expect(getAgentCliModels).toHaveBeenCalled());
+      act(() => followUp("Look at finding f1.", "i-claude"));
+      await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("Queued two fixes."));
+    };
+
+    it("says on Leave that none was cancelled when every request failed", async () => {
+      cancelApproval.mockRejectedValue(new Error("offline"));
+      await queueTwo();
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("couldn't cancel 2 of the fixes it was waiting on. Review them in Approvals."));
+      expect(screen.getByRole("log")).not.toHaveTextContent("cancelled the 2 fixes");
+    });
+
+    it("counts on Leave only the fix that may still wait when one request failed", async () => {
+      cancelApproval.mockImplementation(async (id: string) => {
+        if (id === "appr_2") throw new Error("offline");
+      });
+      await queueTwo();
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("couldn't cancel 1 fix it was waiting on. Review it in Approvals."));
+    });
+
+    it("treats a fix the server no longer holds as cancelled", async () => {
+      cancelApproval.mockRejectedValue(Object.assign(new Error("Approval not found."), { status: 404 }));
+      await queueTwo();
+      fireEvent.click(screen.getByRole("button", { name: "Leave" }));
+      await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("cancelled the 2 fixes it was waiting on"));
+    });
+
+    it("says on a new Follow Up that the earlier fixes could not be cancelled", async () => {
+      cancelApproval.mockRejectedValue(new Error("offline"));
+      await queueTwo();
+      act(() => followUp("Look at finding f2.", "i-claude"));
+      await waitFor(() => expect(screen.getByRole("log")).toHaveTextContent("couldn't cancel 2 of the fixes the earlier conversation was waiting on. Review them in Approvals."));
+      expect(screen.getByRole("log")).not.toHaveTextContent("cancelled the 2 fixes");
+    });
+  });
+
   it("cancels the fixes the earlier conversation still waits on when a new Follow Up replaces it", async () => {
     cancelApproval.mockResolvedValue(undefined);
     agentCliChat.mockImplementationOnce(async (_body, onEvent: (n: string, p: unknown) => void) => {

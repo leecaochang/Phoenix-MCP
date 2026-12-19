@@ -136,3 +136,52 @@ def test_long_notes_keep_their_start_and_a_breaking_section_listed_late():
     plain = "x" * (update_review.NOTES_LIMIT + 10)
     assert update_review.notes_excerpt(plain) == plain[:update_review.NOTES_LIMIT]
     assert update_review.notes_excerpt("short") == "short"
+
+
+@pytest.mark.parametrize("separator", ["\n", " ", "</p><p>"])
+def test_a_breaking_change_late_in_one_long_paragraph_is_kept(separator):
+    limit = update_review.NOTES_LIMIT
+    notes = ("Routine work. " * limit)[:limit + 100] + separator + "Breaking change: The old switch is removed."
+    excerpt = update_review.notes_excerpt(notes)
+    assert len(excerpt) <= limit
+    assert excerpt.startswith("Routine work.")
+    assert "Breaking change: The old switch is removed." in excerpt
+
+
+def test_a_breaking_word_across_the_cut_is_kept_whole():
+    head = update_review.NOTES_LIMIT // 2
+    notes = "a" * (head - 4) + " incompatible with the old option." + "b" * update_review.NOTES_LIMIT
+    excerpt = update_review.notes_excerpt(notes)
+    assert "incompatible with the old option." in excerpt and len(excerpt) <= update_review.NOTES_LIMIT
+
+
+async def test_the_model_reads_the_breaking_change_from_one_long_paragraph(hass: HomeAssistant, monkeypatch):
+    """What the provider receives, read from a real update entity, holds the late breaking change."""
+    notes = ("Routine work. " * 200) + "Breaking change: The old switch is removed."
+    _home(hass, {"update.addon": _Notes(notes)})
+    asked: list[dict] = []
+
+    class Provider:
+        def __init__(self, *_args, **_kwargs) -> None:
+            pass
+
+        async def request_evaluation(self, _session, facts, _question, _timeout):
+            asked.append(facts)
+            return {}
+
+        @staticmethod
+        def _parse_choice(_body, _choices, _name):
+            return {"choice": "breaking"}
+
+    async def recorded(_data, _key, _cfg, _step, _payload, ask, _summary):
+        return await ask()
+
+    monkeypatch.setattr(update_review, "_get_secret_store", AsyncMock(return_value=SimpleNamespace(
+        resolve=lambda *_a, **_k: SimpleNamespace(kind="test"))))
+    monkeypatch.setattr(update_review, "PROVIDER_DEFINITIONS", {"test": SimpleNamespace(adapter=None)})
+    monkeypatch.setattr(update_review, "DecisionProvider", Provider)
+    monkeypatch.setattr(update_review, "confident_choice", lambda _answer: True)
+    monkeypatch.setattr(update_review, "recorded_review", recorded)
+    await update_review.review_updates(hass, _data(account="acct"), [_update("update.addon")])
+    assert len(asked) == 1 and len(asked[0]["notes"]) <= update_review.NOTES_LIMIT
+    assert "Breaking change: The old switch is removed." in asked[0]["notes"]

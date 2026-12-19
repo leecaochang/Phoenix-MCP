@@ -400,7 +400,15 @@
       "modifyReject": "Ändern / Ablehnen",
       "modifyHelp": "Deine Nachricht als Änderung senden. Die wartende Anfrage wird nicht ausgeführt.",
       "modify": "Ändern",
-      "requestingModification": "Änderung wird angefordert…"
+      "requestingModification": "Änderung wird angefordert…",
+      "healthLeftCancelFailed": {
+        "one": "Dieser Chat hat den Gesundheitscheck verlassen, konnte aber {count} Korrektur nicht abbrechen, auf die er noch wartete. Prüfe sie unter Genehmigungen. Dein Gesundheitszugriff läuft weiter.",
+        "other": "Dieser Chat hat den Gesundheitscheck verlassen, konnte aber {count} der Korrekturen nicht abbrechen, auf die er noch wartete. Prüfe sie unter Genehmigungen. Dein Gesundheitszugriff läuft weiter."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Diese Nachverfolgung hat ein neues Gespräch begonnen, konnte aber {count} Korrektur nicht abbrechen, auf die das vorherige Gespräch noch wartete. Prüfe sie unter Genehmigungen.",
+        "other": "Diese Nachverfolgung hat ein neues Gespräch begonnen, konnte aber {count} der Korrekturen nicht abbrechen, auf die das vorherige Gespräch noch wartete. Prüfe sie unter Genehmigungen."
+      }
     },
     "caps": {
       "cap_config_read": {

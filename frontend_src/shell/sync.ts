@@ -12,7 +12,7 @@
  * Nothing is written over a record from a newer build or above the size limit.
  */
 
-import { MAX_RECORD_BYTES, SHELL_SCHEMA, parseRecord, type Env, type ShellRecord, type WorkspaceId } from "./storage";
+import { SHELL_SCHEMA, parseRecord, recordTooLarge, type Env, type ShellRecord, type WorkspaceId } from "./storage";
 
 /** A part of the record that changes independently. */
 export type Section = "toolbar" | "help" | "guide" | "lastWorkspace" | "myWindows" | `ws:${WorkspaceId}` | `my:${WorkspaceId}`
@@ -198,7 +198,12 @@ export class RemoteRecord {
     this.changed.clear();
     this.firstChange = 0;
     const merged = mergeRecords(this.latest, local, sections, this.writer);
-    if (JSON.stringify(merged).length > MAX_RECORD_BYTES) return;
+    if (recordTooLarge(JSON.stringify(merged))) {
+      // Kept for the write after the next change, which may make the record small enough. Dropping
+      // them would let that write bring back Home Assistant's older copy of these sections.
+      for (const s of sections) this.changed.add(s);
+      return;
+    }
     let written = false;
     this.writing = (async () => {
       try {

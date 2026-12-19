@@ -171,4 +171,33 @@ describe("writing to Home Assistant", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(writes).toHaveLength(0);
   });
+
+  it("keeps the sections of a skipped oversized write for the write after the record shrinks", async () => {
+    const local = record({ lastWorkspace: "logs", workspaces: { logs: { ...layout("x"), dock: { blob: "x".repeat(300 * 1024) } } as unknown as WorkspaceLayout } });
+    const { remote, writes } = make(record({ rev: 1, lastWorkspace: "health", workspaces: { logs: layout("old") } }), local);
+    await remote.start(() => {});
+    remote.schedule(["ws:logs", "lastWorkspace"], true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(writes).toHaveLength(0);
+    expect(remote.hasPending()).toBe(true);
+    // No retry of its own: the next change writes both sections.
+    await vi.advanceTimersByTimeAsync(SYNC_MAX_DELAY_MS);
+    expect(writes).toHaveLength(0);
+    local.workspaces = { logs: layout("small") };
+    remote.schedule(["ws:logs"], true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(writes).toHaveLength(1);
+    expect((writes[0] as ShellRecord).lastWorkspace).toBe("logs");
+    expect((writes[0] as ShellRecord).workspaces.logs).toEqual(layout("small"));
+  });
+
+  it("counts the size limit in UTF-8 bytes", async () => {
+    // Under the limit in UTF-16 units, over it in bytes.
+    const wide = record({ workspaces: { logs: { ...layout("x"), dock: { blob: "\u754c".repeat(100_000) } } as unknown as WorkspaceLayout } });
+    const { remote, writes } = make(null, wide);
+    await remote.start(() => {});
+    remote.schedule(["ws:logs"], true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(writes).toHaveLength(0);
+  });
 });

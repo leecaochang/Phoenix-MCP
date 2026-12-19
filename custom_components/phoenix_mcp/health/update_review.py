@@ -28,13 +28,19 @@ _LOGGER = logging.getLogger(__name__)
 NOTES_LIMIT = 1500
 # The review when an update's notes say nothing: Core has none, the OS only its reboot notice.
 NOT_READ = "not_read"
-# Kept scores carry this prefix; older ones, made before empty notes were told apart, are dropped.
-CACHE_PREFIX = "notes2|"
+# Kept scores carry this prefix; older ones, made before empty notes were told apart or before a
+# breaking section in one long paragraph was kept, are dropped.
+CACHE_PREFIX = "notes3|"
 _ALERT = re.compile(r"<ha-alert\b[^>]*>.*?</ha-alert>", re.IGNORECASE | re.DOTALL)
 _TAG = re.compile(r"<[^>]+>")
 # Words release notes head a section of changes that break something with.
 _BREAKING = re.compile(r"breaking|incompatible", re.IGNORECASE)
 _GAP = "\n[...]\n"
+# Characters kept before a breaking match whose line starts too far back to fit.
+_LEAD = 120
+# The longest breaking word, so a match that straddles the cut is still found.
+_LONGEST_WORD = len("incompatible")
+_WORD_EDGE = re.compile(r"[\s>]")
 MAX_REVIEWS = 20
 REVIEW_CHOICES = {
     "routine": "Bug fixes, maintenance or small improvements; nothing existing changes.",
@@ -64,17 +70,26 @@ async def _release_notes(hass: HomeAssistant, entity_id: str, attributes: dict[s
 def notes_excerpt(notes: str) -> str:
     """At most NOTES_LIMIT characters of release notes for the model.
 
-    Long notes keep their start and, when a line past it speaks of breaking or incompatible
-    changes, the notes from that line on, so a breaking change listed late is still read.
+    Long notes keep their start and, when text past it speaks of breaking or incompatible changes,
+    the notes from there on, so a breaking change listed late is still read. They resume at the
+    start of the match's line when the match leaves most of the room for what follows it, and
+    otherwise just before the match, as in one long paragraph or HTML without line breaks.
     """
     if len(notes) <= NOTES_LIMIT:
         return notes
     head = NOTES_LIMIT // 2
-    found = _BREAKING.search(notes, head)
-    if found is None:
+    found = _BREAKING.search(notes, head - _LONGEST_WORD + 1)
+    if found is None or found.start() < head:
+        # None, or one straddling the cut: the plain start already holds it and what follows it.
         return notes[:NOTES_LIMIT]
-    start = max(notes.rfind("\n", 0, found.start()) + 1, head)
-    return notes[:head] + _GAP + notes[start:start + NOTES_LIMIT - head - len(_GAP)]
+    room = NOTES_LIMIT - head - len(_GAP)
+    start = notes.rfind("\n", 0, found.start()) + 1
+    if found.start() - start > room // 4:
+        lead = max(found.start() - _LEAD, head)
+        edge = _WORD_EDGE.search(notes, lead, found.start())
+        start = edge.end() if edge else lead
+    start = max(start, head)
+    return notes[:head] + _GAP + notes[start:start + room]
 
 
 def notes_readable(notes: str) -> bool:

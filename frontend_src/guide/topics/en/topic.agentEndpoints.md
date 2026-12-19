@@ -134,7 +134,7 @@ Under the legacy revision, `initialize` returns an `Mcp-Session-Id` header. Send
 - When none is idle, the request answers `429` with JSON-RPC error `-32000` and `Retry-After`.
 - An unknown `Mcp-Session-Id` answers `404` with `-32000`. A missing one answers `400`.
 
-When the key's own sessions are all busy, `Retry-After` is 5 seconds. Otherwise it's the time until the stalest session expires, at least 5 seconds.
+When the key's own sessions are all busy, `Retry-After` is 5 seconds. Otherwise it's the time until the first session expires, at least 5 seconds.
 
 ### Ending a session {#end-session}
 

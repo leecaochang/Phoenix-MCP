@@ -262,7 +262,7 @@ Related: [{{label:accessKeys.rotate}}](guide:window.accessKeys#rotate)
 
 ### Connection check {#key-connection}
 
-`GET /access-keys/{id}/connection` answers with `last_used_at` and `request_count`. Every request an agent sends with a valid key raises `request_count`. To see whether an app has connected, poll this endpoint.
+`GET /access-keys/{id}/connection` answers with `last_used_at` and `request_count`. Every request with the key raises `request_count`, whether an app or a Phoenix feature sends it. To check whether a new app has connected, compare `request_count` before and after you connect it.
 
 ### OAuth sign-in {#oauth}
 

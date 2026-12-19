@@ -262,7 +262,7 @@ PATCH 拒絕不在此表中的任何欄位，且 `expires_at` 根本無法變更
 
 ### 連線檢查 {#key-connection}
 
-`GET /access-keys/{id}/connection` 傳回 `last_used_at` 和 `request_count`。智慧體用有效金鑰傳送的每個請求都會增加 `request_count`，因此輪詢此端點可查看應用程式是否已連線。
+`GET /access-keys/{id}/connection` 傳回 `last_used_at` 和 `request_count`。用該金鑰發出的每個請求都會增加 `request_count`，無論請求來自應用程式還是 Phoenix 功能。要檢查新應用程式是否已連線，請比較連線該應用程式前後的 `request_count`。
 
 ### OAuth 登入 {#oauth}
 

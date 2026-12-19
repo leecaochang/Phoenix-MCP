@@ -477,7 +477,15 @@
       "modifyReject": "Modifica / Rifiuta",
       "modifyHelp": "Invia il messaggio come modifica. La richiesta in attesa non verrà eseguita.",
       "modify": "Modifica",
-      "requestingModification": "Richiesta di modifica…"
+      "requestingModification": "Richiesta di modifica…",
+      "healthLeftCancelFailed": {
+        "one": "Questa chat ha lasciato il controllo di salute, ma non ha potuto annullare {count} correzione che attendeva. Controllala in Approvazioni. Il tuo accesso salute resta attivo.",
+        "other": "Questa chat ha lasciato il controllo di salute, ma non ha potuto annullare {count} delle correzioni che attendeva. Controllale in Approvazioni. Il tuo accesso salute resta attivo."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Questo approfondimento ha avviato una nuova conversazione, ma non ha potuto annullare {count} correzione che la conversazione precedente attendeva. Controllala in Approvazioni.",
+        "other": "Questo approfondimento ha avviato una nuova conversazione, ma non ha potuto annullare {count} delle correzioni che la conversazione precedente attendeva. Controllale in Approvazioni."
+      }
     },
     "audit": {
       "accessPassThrough": "Pass-through",

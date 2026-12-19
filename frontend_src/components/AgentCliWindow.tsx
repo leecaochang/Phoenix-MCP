@@ -1450,36 +1450,52 @@ export function AgentCliWindow({
     healthRef.current = next;
     setHealth(next);
   }, [clearHistory, sameHealth, setHealth]);
-  const leaveHealth = useCallback((message: string) => {
+  const leaveHealth = useCallback((message?: string) => {
     if (!healthRef.current) return;
     healthRevision.current += 1;
     healthRef.current = null;
     setHealth(null);
     setHealthUnchecked(false);
     clearHistory();
+    if (message === undefined) return;
     notice(message);
     announce(message);
   }, [announce, clearHistory, notice, setHealth, setHealthUnchecked]);
-  // The fixes this conversation queued that still wait for a decision.
-  const waitingFixes = useCallback(() => [...new Set([...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]
-    .flatMap((e) => (e.kind === "approval" && e.status === "pending" && !e.checking && !e.ready ? [e.approvalId] : [])))], []);
-  // Cancelling one already decided elsewhere changes nothing, so every one is tried.
-  const cancelFixes = useCallback((ids: string[]) => {
-    for (const id of ids) void api.cancelApproval(id).catch(() => undefined);
-  }, []);
-  // Leaving drops the conversation that queued the fixes still waiting, so no agent would hear how
-  // they were decided. They are cancelled, as ending Health access cancels them; the access keeps running.
-  const leaveHealthByChoice = useCallback(() => {
-    const waiting = waitingFixes();
-    leaveHealth(waiting.length ? tn("agentchat.healthLeftCancelled", waiting.length) : t("agentchat.healthLeft"));
-    cancelFixes(waiting);
-  }, [cancelFixes, leaveHealth, waitingFixes]);
   // An answer that arrives after the window closed must not write the stored conversation.
   const mounted = useRef(true);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
+  // The fixes this conversation queued that still wait for a decision.
+  const waitingFixes = useCallback(() => [...new Set([...liveRef.current, ...turnsRef.current.flatMap((turn) => turn.entries)]
+    .flatMap((e) => (e.kind === "approval" && e.status === "pending" && !e.checking && !e.ready ? [e.approvalId] : [])))], []);
+  // Cancelling one already decided elsewhere changes nothing, so every one is tried. Resolves to how many
+  // may still wait: one the server refused, or never answered about, stays in Approvals. One the server
+  // no longer holds waits for nothing.
+  const cancelFixes = useCallback(async (ids: string[]): Promise<number> => {
+    const results = await Promise.allSettled(ids.map((id) => api.cancelApproval(id)));
+    return results.filter((r) => r.status === "rejected" && (r.reason as { status?: unknown } | null)?.status !== 404).length;
+  }, []);
+  // Leaving drops the conversation that queued the fixes still waiting, so no agent would hear how
+  // they were decided. They are cancelled, as ending Health access cancels them; the access keeps running.
+  // The chat says they were cancelled only once the server has answered.
+  const leaveHealthByChoice = useCallback(() => {
+    const waiting = waitingFixes();
+    if (!waiting.length) {
+      leaveHealth(t("agentchat.healthLeft"));
+      return;
+    }
+    leaveHealth();
+    void cancelFixes(waiting).then((failed) => {
+      if (!mounted.current) return;
+      const message = failed
+        ? tn("agentchat.healthLeftCancelFailed", failed)
+        : tn("agentchat.healthLeftCancelled", waiting.length);
+      notice(message);
+      announce(message);
+    });
+  }, [announce, cancelFixes, leaveHealth, notice, waitingFixes]);
   // Ask the server about the Health conversation on screen. It ends only when the server says the access
   // is not this one; a failed read leaves the conversation as it is, still unable to send.
   const healthCheck = useRef<{ revision: number; result: Promise<HealthCheck> } | null>(null);
@@ -2167,9 +2183,14 @@ export function AgentCliWindow({
     setHealthUnchecked(false);
     clearHistory();
     if (earlier.length) {
+      // The new turn waits for the server's answer, so the notice says what really happened.
+      const failed = await cancelFixes(earlier);
+      if (!mounted.current) return;
+      const message = failed
+        ? tn("agentchat.healthFollowUpCancelFailed", failed)
+        : tn("agentchat.healthFollowUpCancelled", earlier.length);
       // Kept as a turn of its own, so the new turn's start does not clear it; it carries no messages.
-      setTurns([{ entries: [{ kind: "notice", message: tn("agentchat.healthFollowUpCancelled", earlier.length) }], messages: [] }]);
-      cancelFixes(earlier);
+      setTurns([{ entries: [{ kind: "notice", message }], messages: [] }]);
     }
     if (detail.fix) {
       await showReadyFix(found.grantId, String(detail.text), detail.fix);

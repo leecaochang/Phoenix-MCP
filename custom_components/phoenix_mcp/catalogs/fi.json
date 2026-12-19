@@ -687,7 +687,15 @@
       "modifyReject": "Muokkaa / Hylkää",
       "modifyHelp": "Lähetä viestisi muutospyyntönä. Odottavaa pyyntöä ei suoriteta.",
       "modify": "Muokkaa",
-      "requestingModification": "Pyydetään muutosta…"
+      "requestingModification": "Pyydetään muutosta…",
+      "healthLeftCancelFailed": {
+        "one": "Tämä keskustelu poistui kuntotarkastuksesta, mutta ei voinut perua {count} ratkaisua, jota se odotti. Tarkista se kohdassa Hyväksynnät. Kuntotarkastuksen käyttöoikeutesi on edelleen voimassa.",
+        "other": "Tämä keskustelu poistui kuntotarkastuksesta, mutta ei voinut perua {count} ratkaisua, joita se odotti. Tarkista ne kohdassa Hyväksynnät. Kuntotarkastuksen käyttöoikeutesi on edelleen voimassa."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Toiminto Selvitä aloitti uuden keskustelun, mutta ei voinut perua {count} ratkaisua, jota aiempi keskustelu odotti. Tarkista se kohdassa Hyväksynnät.",
+        "other": "Toiminto Selvitä aloitti uuden keskustelun, mutta ei voinut perua {count} ratkaisua, joita aiempi keskustelu odotti. Tarkista ne kohdassa Hyväksynnät."
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "Mitä muutetaan",

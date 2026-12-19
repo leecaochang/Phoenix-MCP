@@ -11,7 +11,7 @@ In Health mode, the connection line shows {{label:agentchat.healthCheckup}} with
 
 ## Leaving Health mode {#leaving}
 
-If you select **{{label:agentchat.healthLeave}}**, or a new **{{label:health.toolAsk}}** replaces the conversation, Phoenix cancels the agent's fixes that still wait for your decision. Leaving doesn't end your Health access.
+If you select **{{label:agentchat.healthLeave}}**, or a new **{{label:health.toolAsk}}** replaces the conversation, Phoenix cancels the agent's fixes that still wait for your decision. If Phoenix can't cancel one, the chat says so, and the fix keeps waiting in {{label:shell.tabApprovals}}. Leaving doesn't end your Health access.
 
 Until you leave or your Health access ends, the chat stays in Health mode and keeps its conversation, even if you reload the page. When the access ends or is replaced, the chat returns to normal and starts a new conversation.
 

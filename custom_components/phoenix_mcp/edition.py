@@ -11,10 +11,9 @@ from __future__ import annotations
 import re
 
 from collections.abc import Awaitable, Callable, Iterable, Mapping
-from types import MappingProxyType
 
 from .const import (
-    CAP_CONFIRM, CAPABILITY_NAMES, CAPABILITY_TIERS, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, HEALTH_FINDING_TOOL,
+    CAP_CONFIRM, CAPABILITY_NAMES, CONFIRM_AVAILABLE_CAPS, CONFIRM_ONLY_CAPS, HEALTH_FINDING_TOOL,
     HEALTH_SECURITY_FIX_CAP, HEALTH_SECURITY_FIX_TOOL, PERSONA_CUSTOM, PERSONA_HOME_COMPANION, PERSONA_NAMES,
     VERSIONED_RESOURCE_TYPES,
 )
@@ -127,8 +126,6 @@ EDITION_NAME: str = EDITION.name
 EDITION_CAPABILITY_NAMES: tuple[str, ...] = tuple(c.name for c in EDITION.capabilities)
 # Every capability this build knows: core first, in CAPABILITY_NAMES order, then the edition's.
 ALL_CAPABILITY_NAMES: tuple[str, ...] = (*CAPABILITY_NAMES, *EDITION_CAPABILITY_NAMES)
-ALL_CAPABILITY_TIERS = MappingProxyType(
-    {**CAPABILITY_TIERS, **{c.name: c.tier for c in EDITION.capabilities}})
 ALL_CONFIRM_AVAILABLE_CAPS: frozenset[str] = CONFIRM_AVAILABLE_CAPS | frozenset(EDITION_CAPABILITY_NAMES)
 ALL_CONFIRM_ONLY_CAPS: frozenset[str] = CONFIRM_ONLY_CAPS | frozenset(
     c.name for c in EDITION.capabilities if c.confirm_only)

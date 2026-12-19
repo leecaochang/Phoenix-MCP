@@ -23,8 +23,16 @@ export function workspaceEnabled(id: WorkspaceId, settings: { health_enabled?: b
 }
 
 export const SHELL_SCHEMA = 1;
-/** Upper bound for one record; a larger arrangement is not saved. */
+/** Upper bound for one record, in UTF-8 bytes; a larger arrangement is not saved. */
 export const MAX_RECORD_BYTES = 256 * 1024;
+
+const encoder = new TextEncoder();
+/** Whether serialized record text exceeds the limit, counted in UTF-8 bytes rather than UTF-16 units. */
+export function recordTooLarge(text: string): boolean {
+  // Each UTF-16 unit takes at most three UTF-8 bytes, so most records need no encoding.
+  if (text.length * 3 <= MAX_RECORD_BYTES) return false;
+  return text.length > MAX_RECORD_BYTES || encoder.encode(text).length > MAX_RECORD_BYTES;
+}
 
 export type ToolbarDock = "top" | "bottom" | "left" | "right" | "floating";
 export interface ToolbarState {
@@ -264,7 +272,7 @@ export function writeRecord(userId: string | null, env: Env, record: ShellRecord
     }
   } catch { /* unreadable: overwrite it */ }
   const text = JSON.stringify({ ...record, schema: SHELL_SCHEMA, savedAt: Date.now() });
-  if (text.length > MAX_RECORD_BYTES) return false;
+  if (recordTooLarge(text)) return false;
   try {
     localStorage.setItem(key, text);
     return true;

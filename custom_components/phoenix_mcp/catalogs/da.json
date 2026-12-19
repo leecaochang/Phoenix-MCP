@@ -687,7 +687,15 @@
       "modifyReject": "Ændr / Afvis",
       "modifyHelp": "Send din besked som en ændring. Den ventende anmodning køres ikke.",
       "modify": "Ændr",
-      "requestingModification": "Anmoder om ændring…"
+      "requestingModification": "Anmoder om ændring…",
+      "healthLeftCancelFailed": {
+        "one": "Denne chat har forladt sundhedstjekket, men kunne ikke annullere {count} rettelse, den ventede på. Gennemgå den under Godkendelser. Din sundhedsadgang kører videre.",
+        "other": "Denne chat har forladt sundhedstjekket, men kunne ikke annullere {count} af de rettelser, den ventede på. Gennemgå dem under Godkendelser. Din sundhedsadgang kører videre."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Denne opfølgning har startet en ny samtale, men kunne ikke annullere {count} rettelse, som den tidligere samtale ventede på. Gennemgå den under Godkendelser.",
+        "other": "Denne opfølgning har startet en ny samtale, men kunne ikke annullere {count} af de rettelser, som den tidligere samtale ventede på. Gennemgå dem under Godkendelser."
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "Hvad der skal ændres",

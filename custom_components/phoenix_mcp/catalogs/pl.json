@@ -1284,7 +1284,19 @@
       "modifyReject": "Zmień / Odrzuć",
       "modifyHelp": "Wyślij wiadomość jako prośbę o zmianę. Oczekujące żądanie nie zostanie wykonane.",
       "modify": "Zmień",
-      "requestingModification": "Wysyłanie prośby o zmianę…"
+      "requestingModification": "Wysyłanie prośby o zmianę…",
+      "healthLeftCancelFailed": {
+        "one": "Ten czat opuścił przegląd stanu, ale nie mógł anulować {count} poprawki, na którą czekał. Sprawdź ją w Zatwierdzeniach. Twój dostęp do przeglądu stanu nadal działa.",
+        "few": "Ten czat opuścił przegląd stanu, ale nie mógł anulować {count} z poprawek, na które czekał. Sprawdź je w Zatwierdzeniach. Twój dostęp do przeglądu stanu nadal działa.",
+        "many": "Ten czat opuścił przegląd stanu, ale nie mógł anulować {count} z poprawek, na które czekał. Sprawdź je w Zatwierdzeniach. Twój dostęp do przeglądu stanu nadal działa.",
+        "other": "Ten czat opuścił przegląd stanu, ale nie mógł anulować {count} z poprawek, na które czekał. Sprawdź je w Zatwierdzeniach. Twój dostęp do przeglądu stanu nadal działa."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę, ale nie mogło anulować {count} poprawki, na którą czekała wcześniejsza rozmowa. Sprawdź ją w Zatwierdzeniach.",
+        "few": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę, ale nie mogło anulować {count} z poprawek, na które czekała wcześniejsza rozmowa. Sprawdź je w Zatwierdzeniach.",
+        "many": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę, ale nie mogło anulować {count} z poprawek, na które czekała wcześniejsza rozmowa. Sprawdź je w Zatwierdzeniach.",
+        "other": "Polecenie Zbadaj dokładniej rozpoczęło nową rozmowę, ale nie mogło anulować {count} z poprawek, na które czekała wcześniejsza rozmowa. Sprawdź je w Zatwierdzeniach."
+      }
     },
     "adminError": {
       "activeAccessKeyRequired": "Wybrany klucz dostępu jest unieważniony lub wygasł. Wybierz inny klucz dostępu.",

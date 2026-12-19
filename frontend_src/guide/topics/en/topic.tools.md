@@ -328,7 +328,7 @@ If Phoenix still can't tell a file's device, as with a shared package or a delet
 
 Changing device files needs Phoenix MCP Pro, {{label:caps.cap_esphome_write.label}}, and {{label:caps.cap_esphome_yaml.label}}. The changes go through the Device Builder. `set_esphome_yaml` replaces a device file and puts back the values that `get_esphome_yaml` showed as `<redacted>`. `delete_esphome_yaml` archives a file. To undo that, unarchive the file in the Device Builder.
 
-`rename_esphome_device` renames a device and installs firmware with the new name, so it also needs {{label:caps.cap_esphome_flash.label}} and {{label:perms.levelWrite}} on everything the device can operate.
+`rename_esphome_device` renames a device and installs firmware with the new name, so it also needs {{label:caps.cap_esphome_flash.label}} and {{label:perms.levelWrite}} on everything the device can operate. If the old and new names give the same file name, only the file changes. The device keeps its old name until you install firmware from the file.
 
 {{label:caps.cap_esphome_write.label}} also covers what the Device Builder's own editor does. `add_esphome_component` adds a component, and `set_esphome_automation` and `delete_esphome_automation` change automations. `restore_esphome_version` puts back an earlier version from the Device Builder's history. None of these installs firmware, so the device keeps its current firmware until you install a build.
 

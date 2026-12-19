@@ -835,8 +835,8 @@ def _open_legacy_session(data: PhoenixData, access_key: AccessKeyRecord) -> str 
 def _legacy_session_retry_after(data: PhoenixData, access_key: AccessKeyRecord) -> int:
     """Return the seconds until a refused initialize can find room.
 
-    Short when the key's own sessions are busy; else until the stalest other session idles
-    out.
+    Short when the key's own sessions are busy; else until the first session expires, which
+    can be a newer one that never finished initializing rather than the longest idle one.
     """
     if any(state.get("access_key_id") == access_key.id for state in data.mcp_sessions.values()):
         return MCP_LEGACY_SESSION_BUSY_RETRY_SECONDS

@@ -789,7 +789,15 @@
       "modifyReject": "수정 / 거부",
       "modifyHelp": "메시지를 수정 요청으로 보냅니다. 대기 중인 요청은 실행되지 않습니다.",
       "modify": "수정",
-      "requestingModification": "수정 요청 중…"
+      "requestingModification": "수정 요청 중…",
+      "healthLeftCancelFailed": {
+        "one": "이 채팅이 상태 점검에서 나왔지만 기다리던 수정 {count}개를 취소하지 못했습니다. 승인에서 확인하세요. 상태 점검 접근은 계속 유지됩니다.",
+        "other": "이 채팅이 상태 점검에서 나왔지만 기다리던 수정 중 {count}개를 취소하지 못했습니다. 승인에서 확인하세요. 상태 점검 접근은 계속 유지됩니다."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "이 후속 조치로 새 대화가 시작되었지만 이전 대화가 기다리던 수정 {count}개를 취소하지 못했습니다. 승인에서 확인하세요.",
+        "other": "이 후속 조치로 새 대화가 시작되었지만 이전 대화가 기다리던 수정 중 {count}개를 취소하지 못했습니다. 승인에서 확인하세요."
+      }
     },
     "diff": {
       "blueprint.create": "{domain} 블루프린트 '{rel}' 생성",

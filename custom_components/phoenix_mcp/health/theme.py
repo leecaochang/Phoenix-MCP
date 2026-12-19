@@ -19,7 +19,6 @@ from .context import ScanContext
 from .findings import Finding
 from .fixes import security_fix
 
-THEME_MODES = ("light", "dark")
 _STORED_KEY = {"light": DATA_DEFAULT_THEME, "dark": DATA_DEFAULT_DARK_THEME}
 
 

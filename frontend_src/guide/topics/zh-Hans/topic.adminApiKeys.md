@@ -262,7 +262,7 @@ PATCH 拒绝不在此表中的任何字段，且 `expires_at` 根本无法更改
 
 ### 连接检查 {#key-connection}
 
-`GET /access-keys/{id}/connection` 返回 `last_used_at` 和 `request_count`。智能体用有效密钥发送的每个请求都会增加 `request_count`，因此轮询此端点可查看应用是否已连接。
+`GET /access-keys/{id}/connection` 返回 `last_used_at` 和 `request_count`。用该密钥发出的每个请求都会增加 `request_count`，无论请求来自应用还是 Phoenix 功能。要检查新应用是否已连接，请比较连接该应用前后的 `request_count`。
 
 ### OAuth 登录 {#oauth}
 

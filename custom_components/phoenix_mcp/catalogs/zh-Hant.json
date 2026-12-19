@@ -483,7 +483,15 @@
       "modifyReject": "修改 / 拒絕",
       "modifyHelp": "將您的訊息作為修改要求傳送。等待中的請求不會執行。",
       "modify": "修改",
-      "requestingModification": "正在要求修改…"
+      "requestingModification": "正在要求修改…",
+      "healthLeftCancelFailed": {
+        "one": "此聊天已退出健康檢查，但無法取消它在等待的 {count} 項修復。請在核准中查看。您的健康存取仍在繼續。",
+        "other": "此聊天已退出健康檢查，但無法取消它在等待的修復中的 {count} 項。請在核准中查看。您的健康存取仍在繼續。"
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "此次跟進開始了新對話，但無法取消先前對話在等待的 {count} 項修復。請在核准中查看。",
+        "other": "此次跟進開始了新對話，但無法取消先前對話在等待的修復中的 {count} 項。請在核准中查看。"
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "要修改的內容",
@@ -5367,7 +5375,7 @@
       "create_esphome_device": "使用 Device Builder 的新裝置精靈建立新的 ESPHome 裝置檔案，以 `name` 命名。指定 `board_id` 時，檔案以該開發板的範本為起點。不指定時，精靈會寫入最精簡的 ESP32 設定。\n\n精靈會產生一個智慧體永遠看不到的新 API 加密金鑰。它會從 ESPHome 的 `secrets.yaml` 取得 Wi-Fi 設定。\n\nPhoenix 會拒絕已有裝置檔案使用的名稱。它也會拒絕已採用裝置使用的名稱，除非金鑰對該裝置有寫入權限。\n\n不會在任何裝置上安裝內容。新硬體的第一次安裝，請在 Device Builder 中透過 USB 進行。",
       "delete_esphome_automation": "從 ESPHome 裝置檔案中移除一個自動化，位置是 `get_esphome_automations` 列出它的 `location`。\n\n如果該位置沒有自動化，或檔案在請求等待您核准期間有變更，Phoenix 會拒絕移除。\n\n裝置會繼續執行目前的韌體，直到安裝新的編譯結果。此工具需要 Device Builder 1.25.0 或更新版本。",
       "delete_esphome_yaml": "把一個 ESPHome 裝置檔案移到 Device Builder 的封存區，可用 **Unarchive** 取回。Device Builder 會捨棄該檔案的編譯檔案。\n\n裝置會繼續執行目前的韌體，並保留其 Home Assistant 實體。\n\n檔案有韌體工作正在執行時，Phoenix 會拒絕呼叫。",
-      "rename_esphome_device": "在四個地方重新命名 ESPHome 裝置：設定檔、ESPHome 名稱、裝置上的韌體，以及可選的易記名稱。Device Builder 會編譯新韌體並安裝到裝置上，因此此工具的風險與 `install_esphome_firmware` 相同。\n\n實體、實體 ID、分區和歷史都會保留，因為 Home Assistant 以裝置的 MAC 位址識別 ESPHome 實體。裝置自己的操作會改名：`esphome.<old_name>_<action>` 變成 `esphome.<new_name>_<action>`。請更新執行這些操作的自動化。重新載入裝置的 ESPHome 條目或重新啟動 Home Assistant 後，新名稱才會生效。\n\n裝置必須可以連線。如果編譯或安裝失敗，Device Builder 會移除新檔案，不會重新命名任何內容。\n\n此工具會傳回工作 ID，`wait_for_esphome_job` 會追蹤該工作。",
+      "rename_esphome_device": "在四個地方重新命名 ESPHome 裝置：設定檔、ESPHome 名稱、裝置上的韌體，以及可選的易記名稱。Device Builder 會編譯新韌體並安裝到裝置上，因此此工具的風險與 `install_esphome_firmware` 相同。\n\n實體、實體 ID、分區和歷史都會保留，因為 Home Assistant 以裝置的 MAC 位址識別 ESPHome 實體。裝置自己的操作會改名：`esphome.<old_name>_<action>` 變成 `esphome.<new_name>_<action>`。請更新執行這些操作的自動化。重新載入裝置的 ESPHome 條目或重新啟動 Home Assistant 後，新名稱才會生效。\n\n裝置必須可以連線。如果編譯或安裝失敗，Device Builder 會移除新檔案，不會重新命名任何內容。\n\n此工具會傳回工作 ID，`wait_for_esphome_job` 會追蹤該工作。如果新舊名稱得到相同的檔案名稱，Device Builder 只會變更檔案。它不會編譯或安裝任何內容，也不會傳回工作 ID。在您從該檔案安裝韌體之前，裝置會保留舊名稱。",
       "restore_esphome_version": "放回提交 ID 為 `sha` 的版本，也就是 `get_esphome_history` 為該檔案列出的版本。\n\n如果檔案已不存在，還原會重新建立它。這需要對檔案所屬的裝置有寫入權限。如果 Phoenix 無法判斷是哪個裝置，就需要對每個已採用的 ESPHome 裝置有寫入權限。\n\nPhoenix 會在還原前一刻比較檔案，若有變更就拒絕。在檢查和還原之間做出的變更會被覆寫，但仍保留在 Device Builder 的歷史中。\n\n裝置會繼續執行目前的韌體，直到安裝新的編譯結果。",
       "set_core_config": "變更 Home Assistant 的核心設定：住家名稱、位置、海拔、住家區域半徑、時區、國家、貨幣、語言和單位系統。智慧體只提供要變更的欄位。每次變更都要等管理員在{{label:workspace.review}}中核准。\n\n智慧體永遠看不到已儲存的座標，它不需讀取就能設定新座標。\n\nPhoenix 會拒絕不會變更任何內容的呼叫。如果 `configuration.yaml` 在 `homeassistant:` 下設定了這些值，它會拒絕每次呼叫。此工具無法變更 Home Assistant 的內部和外部 URL。\n\n變更後，時間觸發、太陽和區域自動化、顯示的單位，以及自動化中的數值比較都會依新值運作。Phoenix 不保留較早的版本，因此{{label:shell.tabChanges}}無法還原它。",
       "set_esphome_automation": "在 ESPHome 裝置檔案中新增或取代一個自動化，由 Device Builder 寫出其 YAML。它可以是腳本、間隔、元件的觸發或操作、`on_boot` 這類裝置觸發、燈光效果，或 API 操作。\n\n`location` 指定自動化的位置。如果該處還沒有自動化，Phoenix 會新增一個。`automation` 包含觸發及其操作，由 `get_esphome_automations` 描述的建構元件組成。\n\n如果檔案在請求等待您核准期間有變更，Phoenix 會拒絕變更。它也會拒絕直接寫入的憑證，因此請把憑證放在 ESPHome 的 `secrets.yaml` 中。\n\n裝置會繼續執行目前的韌體，直到安裝新的編譯結果。此工具需要 Device Builder 1.25.0 或更新版本。",

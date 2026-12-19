@@ -1258,7 +1258,15 @@
       "modifyReject": "Wijzigen / Afwijzen",
       "modifyHelp": "Verstuur je bericht als wijziging. Het wachtende verzoek wordt niet uitgevoerd.",
       "modify": "Wijzigen",
-      "requestingModification": "Wijziging wordt gevraagd…"
+      "requestingModification": "Wijziging wordt gevraagd…",
+      "healthLeftCancelFailed": {
+        "one": "Deze chat heeft de gezondheidscheck verlaten, maar kon {count} oplossing waarop hij wachtte niet annuleren. Bekijk die bij Goedkeuringen. Je gezondheidstoegang loopt door.",
+        "other": "Deze chat heeft de gezondheidscheck verlaten, maar kon {count} van de oplossingen waarop hij wachtte niet annuleren. Bekijk ze bij Goedkeuringen. Je gezondheidstoegang loopt door."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Deze opvolging heeft een nieuw gesprek gestart, maar kon {count} oplossing waarop het eerdere gesprek wachtte niet annuleren. Bekijk die bij Goedkeuringen.",
+        "other": "Deze opvolging heeft een nieuw gesprek gestart, maar kon {count} van de oplossingen waarop het eerdere gesprek wachtte niet annuleren. Bekijk ze bij Goedkeuringen."
+      }
     },
     "adminError": {
       "activeAccessKeyRequired": "De gekozen toegangssleutel is ingetrokken of verlopen. Kies een andere toegangssleutel.",

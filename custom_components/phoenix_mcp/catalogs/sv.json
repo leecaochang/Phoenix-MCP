@@ -687,7 +687,15 @@
       "modifyReject": "Ändra / Avvisa",
       "modifyHelp": "Skicka ditt meddelande som en ändring. Den väntande begäran körs inte.",
       "modify": "Ändra",
-      "requestingModification": "Begär ändring…"
+      "requestingModification": "Begär ändring…",
+      "healthLeftCancelFailed": {
+        "one": "Den här chatten lämnade hälsokontrollen men kunde inte avbryta {count} korrigering den väntade på. Granska den under Godkännanden. Din hälsoåtkomst fortsätter.",
+        "other": "Den här chatten lämnade hälsokontrollen men kunde inte avbryta {count} av de korrigeringar den väntade på. Granska dem under Godkännanden. Din hälsoåtkomst fortsätter."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Den här uppföljningen startade en ny konversation men kunde inte avbryta {count} korrigering som den tidigare konversationen väntade på. Granska den under Godkännanden.",
+        "other": "Den här uppföljningen startade en ny konversation men kunde inte avbryta {count} av de korrigeringar som den tidigare konversationen väntade på. Granska dem under Godkännanden."
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "Vad som ska ändras",

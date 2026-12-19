@@ -1699,7 +1699,15 @@
       "modifyReject": "Modifier / Rejeter",
       "modifyHelp": "Envoyer votre message comme modification. La demande en attente ne sera pas exécutée.",
       "modify": "Modifier",
-      "requestingModification": "Demande de modification…"
+      "requestingModification": "Demande de modification…",
+      "healthLeftCancelFailed": {
+        "one": "Ce chat a quitté le bilan de santé, mais n'a pas pu annuler {count} correctif qu'il attendait. Vérifiez-le dans Approbations. Votre accès santé reste actif.",
+        "other": "Ce chat a quitté le bilan de santé, mais n'a pas pu annuler {count} des correctifs qu'il attendait. Vérifiez-les dans Approbations. Votre accès santé reste actif."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Ce suivi a démarré une nouvelle conversation, mais n'a pas pu annuler {count} correctif qu'attendait la conversation précédente. Vérifiez-le dans Approbations.",
+        "other": "Ce suivi a démarré une nouvelle conversation, mais n'a pas pu annuler {count} des correctifs qu'attendait la conversation précédente. Vérifiez-les dans Approbations."
+      }
     },
     "diff": {
       "blueprint.create": "Créer le blueprint {domain} « {rel} »",

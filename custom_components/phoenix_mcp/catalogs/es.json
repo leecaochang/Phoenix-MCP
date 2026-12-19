@@ -999,7 +999,15 @@
       "modifyReject": "Modificar / Rechazar",
       "modifyHelp": "Envía tu mensaje como modificación. La solicitud en espera no se ejecutará.",
       "modify": "Modificar",
-      "requestingModification": "Solicitando modificación…"
+      "requestingModification": "Solicitando modificación…",
+      "healthLeftCancelFailed": {
+        "one": "Este chat salió de la revisión de salud, pero no pudo cancelar {count} corrección que esperaba. Revísala en Aprobaciones. Tu acceso de salud sigue activo.",
+        "other": "Este chat salió de la revisión de salud, pero no pudo cancelar {count} de las correcciones que esperaba. Revísalas en Aprobaciones. Tu acceso de salud sigue activo."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Este seguimiento inició una conversación nueva, pero no pudo cancelar {count} corrección que esperaba la conversación anterior. Revísala en Aprobaciones.",
+        "other": "Este seguimiento inició una conversación nueva, pero no pudo cancelar {count} de las correcciones que esperaba la conversación anterior. Revísalas en Aprobaciones."
+      }
     },
     "diff": {
       "blueprint.create": "Crear plano de {domain} «{rel}»",

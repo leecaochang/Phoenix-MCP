@@ -331,7 +331,7 @@ Phoenix 依檔名、檔案宣告的裝置名稱，以及任何 `use_address` 或
 
 變更裝置檔案需要 Phoenix MCP Pro、{{label:caps.cap_esphome_write.label}}和{{label:caps.cap_esphome_yaml.label}}。這些變更透過 Device Builder 進行。`set_esphome_yaml` 取代裝置檔案，並放回 `get_esphome_yaml` 顯示為 `<redacted>` 的值。`delete_esphome_yaml` 封存檔案。要復原封存，請在 Device Builder 中取消封存該檔案。
 
-`rename_esphome_device` 重新命名裝置並安裝使用新名稱的韌體，因此它還需要{{label:caps.cap_esphome_flash.label}}，以及對裝置能操作的一切的{{label:perms.levelWrite}}權限。
+`rename_esphome_device` 重新命名裝置並安裝使用新名稱的韌體，因此它還需要{{label:caps.cap_esphome_flash.label}}，以及對裝置能操作的一切的{{label:perms.levelWrite}}權限。如果新舊名稱得到相同的檔案名稱，則只會變更檔案。在您從該檔案安裝韌體之前，裝置會保留舊名稱。
 
 {{label:caps.cap_esphome_write.label}} 也涵蓋 Device Builder 本身編輯器能做的事。`add_esphome_component` 新增元件，`set_esphome_automation` 和 `delete_esphome_automation` 變更自動化。`restore_esphome_version` 從 Device Builder 的歷史中放回較早的版本。這些工具都不會安裝韌體：在您安裝新的組建之前，裝置會繼續執行目前的韌體。
 

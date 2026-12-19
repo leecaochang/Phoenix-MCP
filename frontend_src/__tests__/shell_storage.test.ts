@@ -67,4 +67,12 @@ describe("workspace state in the browser", () => {
     expect(writeRecord("u1", "desktop", huge)).toBe(false);
     expect(localStorage.getItem(storageKey("u1", "desktop"))).toBeNull();
   });
+
+  it("counts the size limit in UTF-8 bytes, not UTF-16 units", () => {
+    // Three bytes each: under the limit by length, over it once encoded.
+    const wide = record({ workspaces: { logs: { dock: { pad: "\u754c".repeat(100_000) } as never, folds: { folded: [], collapsed: {} }, closed: {} } } });
+    expect(writeRecord("u1", "desktop", wide)).toBe(false);
+    const narrow = record({ workspaces: { logs: { dock: { pad: "x".repeat(100_000) } as never, folds: { folded: [], collapsed: {} }, closed: {} } } });
+    expect(writeRecord("u1", "desktop", narrow)).toBe(true);
+  });
 });

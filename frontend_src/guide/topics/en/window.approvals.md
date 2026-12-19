@@ -25,7 +25,7 @@ Approves several pending requests in one step. Show check boxes with **{{label:a
 
 Phoenix approves them one at a time, newest first. At the first one that doesn't succeed, it stops, and the rest stay pending and selected. A batch holds at most 50 requests, so selecting all picks the first 50. Select **{{label:approvals.cancelSelection}}** to leave without approving.
 
-You can't select expired requests or requests that need a value you enter. Approve those in [{{label:workspace.review}}](guide:window.review#approve).
+You can't select expired requests or requests that need a value you enter. Approve a request that needs a value in [{{label:workspace.review}}](guide:window.review#approve).
 
 Use it only for requests you already know well. Each one still runs exactly as {{label:workspace.review}} shows it.
 

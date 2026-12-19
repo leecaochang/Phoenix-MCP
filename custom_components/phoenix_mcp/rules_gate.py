@@ -53,8 +53,6 @@ _BOUND_EXECUTORS = frozenset({RULE_APPROVED_EXECUTOR, "HassSetVolumeRelative", "
 
 _LOGGER = logging.getLogger(__name__)
 
-DENIED_MESSAGE = "The owner's guardrails do not allow this. No action was dispatched."
-
 
 def _rules(hass: HomeAssistant) -> GlobalRules:
     return rules_of(hass) or GlobalRules()

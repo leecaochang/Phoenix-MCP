@@ -687,7 +687,15 @@
       "modifyReject": "Endre / Avvis",
       "modifyHelp": "Send meldingen din som en endring. Den ventende forespørselen kjøres ikke.",
       "modify": "Endre",
-      "requestingModification": "Ber om endring…"
+      "requestingModification": "Ber om endring…",
+      "healthLeftCancelFailed": {
+        "one": "Denne chatten forlot helsesjekken, men kunne ikke avbryte {count} retting den ventet på. Se gjennom den under Godkjenninger. Helsetilgangen din fortsetter.",
+        "other": "Denne chatten forlot helsesjekken, men kunne ikke avbryte {count} av rettingene den ventet på. Se gjennom dem under Godkjenninger. Helsetilgangen din fortsetter."
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "Denne oppfølgingen startet en ny samtale, men kunne ikke avbryte {count} retting den forrige samtalen ventet på. Se gjennom den under Godkjenninger.",
+        "other": "Denne oppfølgingen startet en ny samtale, men kunne ikke avbryte {count} av rettingene den forrige samtalen ventet på. Se gjennom dem under Godkjenninger."
+      }
     },
     "approvalSummary": {
       "action.optionalReason": "Hva som skal endres",

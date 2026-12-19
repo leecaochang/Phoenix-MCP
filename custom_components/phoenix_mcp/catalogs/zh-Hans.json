@@ -2067,7 +2067,15 @@
       "modifyReject": "修改 / 拒绝",
       "modifyHelp": "将您的消息作为修改要求发送。等待中的请求不会执行。",
       "modify": "修改",
-      "requestingModification": "正在要求修改…"
+      "requestingModification": "正在要求修改…",
+      "healthLeftCancelFailed": {
+        "one": "此聊天已退出健康检查，但无法取消它在等待的 {count} 项修复。请在审批中查看。您的健康访问仍在继续。",
+        "other": "此聊天已退出健康检查，但无法取消它在等待的修复中的 {count} 项。请在审批中查看。您的健康访问仍在继续。"
+      },
+      "healthFollowUpCancelFailed": {
+        "one": "此次跟进开始了新对话，但无法取消先前对话在等待的 {count} 项修复。请在审批中查看。",
+        "other": "此次跟进开始了新对话，但无法取消先前对话在等待的修复中的 {count} 项。请在审批中查看。"
+      }
     },
     "wizard": {
       "accessSub": "选择 <code>light</code> 旁边的三角形，打开灯光分组。其中列出您的灯光设备；选择设备旁边的三角形，即可查看它的实体。也可以在筛选框中输入灯的名称。然后在一个您可以亲自验证的灯上选择 <strong>W</strong>，让智能体可以读取并控制它。更多权限可以之后再添加。",
@@ -5364,7 +5372,7 @@
       "delete_esphome_automation": "从 ESPHome 设备文件中移除一个自动化，位置是 `get_esphome_automations` 列出它的 `location`。\n\n如果该位置没有自动化，或请求等待您的审批期间文件有变化，Phoenix 会拒绝移除。\n\n在安装新编译的固件之前，设备会继续运行当前固件。此工具需要 Device Builder 1.25.0 或更高版本。",
       "delete_esphome_yaml": "把一个 ESPHome 设备文件移到 Device Builder 的归档中，用 **Unarchive** 可以把它恢复。Device Builder 会丢弃该文件的编译文件。\n\n设备会继续运行当前固件，并保留其 Home Assistant 实体。\n\n该文件有固件任务正在运行时，Phoenix 会拒绝调用。",
       "patch_yaml_config": "更改 YAML 配置文件中的一个键或列表条目，其余内容保持原样，包括注释和顺序。不指定 `file` 时编辑 `configuration.yaml`。每次修补都会出现在{{label:shell.tabChanges}}中，您通常可以在那里还原之前的版本。\n\n`address` 指定更改的位置：\n\n- `key`：用点分隔的映射键路径，例如 `recorder.purge_keep_days`。\n- `path`：由映射键和从 0 开始计数的列表位置组成的列表。顶层是列表的文件请用 `path`。紧接最后一个条目之后的位置会添加新条目。\n\n`change` 指定在那里做什么：\n\n- `set`：替换该值，或添加缺失的键。\n- `append`：向现有列表添加一个值。\n- `remove`：删除该值。\n\n`set_yaml_config` 的限制和审批要求在此同样适用。地址的父级必须已经存在。用花括号或方括号写在一行中的值（例如 `{a: 1}`）不能只更改其中一部分。如果文件在智能体读取后有变化，Phoenix 会拒绝修补。",
-      "rename_esphome_device": "在四处重命名 ESPHome 设备：配置文件、ESPHome 名称、设备上的固件，以及可选的友好名称。Device Builder 会编译新固件并安装到设备上，因此此工具与 `install_esphome_firmware` 风险相同。\n\n实体、实体 ID、区域和历史记录都会保留，因为 Home Assistant 按设备的 MAC 地址识别 ESPHome 实体。设备自身的动作会改名：`esphome.<old_name>_<action>` 变为 `esphome.<new_name>_<action>`。请更新运行这些动作的自动化。重新加载设备的 ESPHome 条目或重启 Home Assistant 后，新名称才会生效。\n\n设备必须可以访问。如果编译或安装失败，Device Builder 会移除新文件，不会重命名任何内容。\n\n此工具返回任务 ID，`wait_for_esphome_job` 会跟踪该任务。",
+      "rename_esphome_device": "在四处重命名 ESPHome 设备：配置文件、ESPHome 名称、设备上的固件，以及可选的友好名称。Device Builder 会编译新固件并安装到设备上，因此此工具与 `install_esphome_firmware` 风险相同。\n\n实体、实体 ID、区域和历史记录都会保留，因为 Home Assistant 按设备的 MAC 地址识别 ESPHome 实体。设备自身的动作会改名：`esphome.<old_name>_<action>` 变为 `esphome.<new_name>_<action>`。请更新运行这些动作的自动化。重新加载设备的 ESPHome 条目或重启 Home Assistant 后，新名称才会生效。\n\n设备必须可以访问。如果编译或安装失败，Device Builder 会移除新文件，不会重命名任何内容。\n\n此工具返回任务 ID，`wait_for_esphome_job` 会跟踪该任务。如果新旧名称得到相同的文件名，Device Builder 只更改文件。它不会编译或安装任何内容，也不会返回任务 ID。在您从该文件安装固件之前，设备会保留旧名称。",
       "restore_esphome_version": "还原提交 ID 为 `sha` 的版本，即 `get_esphome_history` 为该文件列出的版本。\n\n如果文件已不存在，还原会重新创建它。这需要对文件所属的设备有写入权限。如果 Phoenix 无法判断是哪个设备，就需要对每个已接管的 ESPHome 设备有写入权限。\n\nPhoenix 会在还原前一刻比较文件，如果文件有变化就会拒绝。在检查和还原之间所做的更改会被覆盖，但它仍保留在 Device Builder 的历史记录中。\n\n在安装新编译的固件之前，设备会继续运行当前固件。",
       "set_core_config": "更改 Home Assistant 的核心设置：家的名称、位置、海拔、家地点半径、时区、国家、货币、语言和单位制。智能体只给出要更改的字段。每项更改都要等管理员在{{label:workspace.review}}中批准。\n\n智能体永远看不到已存储的坐标，无需读取即可设置新坐标。\n\nPhoenix 会拒绝不会更改任何内容的调用。如果 `configuration.yaml` 在 `homeassistant:` 下设置了这些值，它会拒绝每个调用。Home Assistant 的内部和外部网址无法用此工具更改。\n\n更改后，时间触发器、太阳和地点自动化、显示的单位以及自动化中的数值比较都会使用新值。Phoenix 不保留之前的版本，因此{{label:shell.tabChanges}}无法还原它。",
       "set_esphome_automation": "在 ESPHome 设备文件中添加或替换一个自动化，由 Device Builder 写入其 YAML。它可以是脚本、间隔、组件的触发器或动作、`on_boot` 这类设备触发器、灯光效果或 API 动作。\n\n`location` 指定自动化的位置。如果那里还没有自动化，Phoenix 会添加一个新的。`automation` 包含触发器及其动作，由 `get_esphome_automations` 描述的构建块组成。\n\n如果请求等待您的审批期间文件有变化，Phoenix 会拒绝更改。它也会拒绝直接写入的凭据，因此请把凭据放在 ESPHome 的 `secrets.yaml` 中。\n\n在安装新编译的固件之前，设备会继续运行当前固件。此工具需要 Device Builder 1.25.0 或更高版本。",

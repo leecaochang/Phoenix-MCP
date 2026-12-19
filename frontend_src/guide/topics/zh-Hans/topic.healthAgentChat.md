@@ -11,7 +11,7 @@
 
 ## 离开健康模式 {#leaving}
 
-您选择 **{{label:agentchat.healthLeave}}**，或新的 **{{label:health.toolAsk}}** 取代当前对话时，Phoenix 会取消智能体仍在等待您决定的修复。离开不会结束您的健康访问。
+您选择 **{{label:agentchat.healthLeave}}**，或新的 **{{label:health.toolAsk}}** 取代当前对话时，Phoenix 会取消智能体仍在等待您决定的修复。如果 Phoenix 无法取消某项修复，聊天会告诉您，该修复会继续在{{label:shell.tabApprovals}}中等待。离开不会结束您的健康访问。
 
 在您离开或健康访问结束之前，重新加载页面后聊天会保持健康模式和原来的对话。健康访问结束或被替换后，聊天会返回普通模式并开始新的对话。
 

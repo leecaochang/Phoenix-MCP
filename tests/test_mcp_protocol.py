@@ -1004,6 +1004,16 @@ async def test_a_quota_full_of_other_keys_waits_for_the_stalest_session():
     assert abs(mcp_transport._legacy_session_retry_after(data, access_key) - 600) <= 2
 
 
+async def test_a_newer_session_that_never_initialized_sets_the_wait_when_it_expires_first():
+    access_key, _, data, _ = _strict_env()
+    now = mcp_transport.time.monotonic()
+    for i in range(mcp_transport._MCP_LEGACY_SESSION_LIMIT):
+        data.mcp_sessions[str(i)] = {'access_key_id': str(i), 'initialized': True, 'last_seen': now - 3000}
+    # Seen 10 seconds ago, but never initialized: it closes 50 seconds from now, before the idle ones.
+    data.mcp_sessions['0'].update(initialized=False, last_seen=now - 10)
+    assert abs(mcp_transport._legacy_session_retry_after(data, access_key) - 50) <= 2
+
+
 async def test_legacy_batch_and_single_reject_same_modern_only_method():
     access_key, raw, data, hass = _strict_env()
     session = mcp_transport._open_legacy_session(data, access_key)
