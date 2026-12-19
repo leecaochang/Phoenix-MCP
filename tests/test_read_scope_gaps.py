@@ -98,6 +98,33 @@ async def test_a_chain_outside_every_entity_domain_or_readable_stays(hass, text)
     assert redact_entity_ids_outside(text, frozenset({"light.hall"}), hass, chain_domains=entity_domains(hass)) == text
 
 
+@pytest.mark.parametrize("text", [
+    "Storage corruption detected for core.entity_registry",
+    "core.device_registry and core.config_entries could not be parsed",
+])
+async def test_a_bare_name_no_entity_can_have_stays(hass, text):
+    """A storage key such as core.entity_registry has a domain no entity can have: no entity platform,
+    no domain of this home's entities, no loaded integration. Hiding it only blinds the reader."""
+    _home(hass)
+    assert redact_inaccessible_entity_ids_in_text(text, _key(), hass) == text
+    assert redact_entity_ids_outside(text, frozenset({"light.hall"}), hass, chain_domains=entity_domains(hass)) == text
+
+
+@pytest.mark.parametrize("entity_id", [
+    HIDDEN_LOCK,             # a hidden entity
+    "lock.no_such_lock",     # missing, in a domain this home has
+    "valve.no_such_valve",   # missing, in an entity platform this home has none of
+    "input_boolean.guest",   # missing, in a loaded integration that is no platform
+])
+async def test_a_missing_bare_id_still_reads_like_a_hidden_one(hass, entity_id):
+    _home(hass)
+    hass.config.components.add("input_boolean")
+    text = f"note {entity_id} end"
+    assert redact_inaccessible_entity_ids_in_text(text, _key(), hass) == "note <redacted-entity> end"
+    assert redact_entity_ids_outside(text, frozenset({"light.hall"}), hass,
+                                     chain_domains=entity_domains(hass)) == "note <redacted-entity> end"
+
+
 async def test_a_chain_in_a_domain_with_entities_is_judged_like_an_entity(hass):
     _home(hass)
     hass.states.async_set("event.doorbell", "unknown")

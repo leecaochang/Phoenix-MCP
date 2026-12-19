@@ -11,6 +11,7 @@ import pkgutil
 import re
 from typing import Any, TYPE_CHECKING
 
+from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, async_get_hass_or_none
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.network import get_url
@@ -735,6 +736,16 @@ def visible_entity_ids(access_key: AccessKeyRecord, hass: HomeAssistant) -> froz
                      if resolve(eid, access_key, hass) in (Permission.READ, Permission.WRITE))
 
 
+_ENTITY_PLATFORMS = frozenset(platform.value for platform in Platform)
+
+
+def _may_hold_entities(hass: HomeAssistant, domain: str, domains: Callable[[], Collection[str]]) -> bool:
+    """Whether an entity could have this domain: an entity platform, a domain of this home's entities, or a
+    loaded integration (automation, input_boolean and the like are integrations, not platforms)."""
+    return (domain.isdecimal() or domain in _ENTITY_PLATFORMS or domain in domains()
+            or domain in hass.config.components)
+
+
 def _redact_entity_ids(
     text: str, hass: HomeAssistant, is_visible: Callable[[str], bool], sentinel: str,
     domains: Collection[str] | None = None,
@@ -758,6 +769,10 @@ def _redact_entity_ids(
         if _ID_PART_RE.fullmatch(entity_id.replace(".", "_", 1)) is None:
             return text_id
         if entity_id != text_id and entity_id.split(".", 1)[0] not in _domains():
+            return text_id
+        # No entity can have a domain that is no entity platform, no domain of this home's entities and
+        # no loaded integration, so core.entity_registry stays; every other ID reads hidden or missing alike.
+        if not _may_hold_entities(hass, entity_id.split(".", 1)[0], _domains):
             return text_id
         # Decimal literals are not entity references. Keep actual or registered
         # numeric-looking IDs under the normal scope check, including disabled ones.
