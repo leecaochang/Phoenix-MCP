@@ -25,7 +25,7 @@ from homeassistant.core import CoreState, HomeAssistant, State
 from homeassistant.helpers.entity import entity_sources
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import issue_registry as ir, system_state
 from homeassistant.helpers.hassio import is_hassio
 from homeassistant.loader import IntegrationNotFound, async_get_integration, async_get_loaded_integration
 from homeassistant.setup import async_get_domain_setup_times, async_get_setup_timings
@@ -1124,10 +1124,13 @@ async def updates(ctx: ScanContext) -> list[Finding]:
 
 # Repairs ------------------------------------------------------------------------------------
 
-# Repairs that say Home Assistant or its host waits for a restart: the Supervisor's reboot request
-# and a store's restart after an install or update (Core's names, read where Core raises them).
+# The Supervisor's reboot request as a repair, which Core raises up to 2026.12. The host's waiting
+# reboot is read from Core's system state instead (``_waiting_reboot``); the repair only dates it.
 _REBOOT_REPAIR = ("hassio", "issue_system_reboot_required")
+# Repairs that say Home Assistant waits for a restart: a store's restart after an install or update.
 _RESTART_REPAIR_DOMAINS = frozenset({"marketplace", "hacs"})
+# Where the Health store remembers when the host first waited for a reboot.
+_REBOOT_SEEN = "host_reboot"
 
 
 _CLAIMED = "claimed_repairs"
@@ -1140,9 +1143,30 @@ def _claim_repair(ctx: ScanContext, domain: str, issue_id: str) -> None:
 
 
 def _waits_for_restart(issue: Any) -> bool:
-    if (issue.domain, issue.translation_key) == _REBOOT_REPAIR:
-        return True
     return issue.domain in _RESTART_REPAIR_DOMAINS and str(issue.translation_key) == "restart_required"
+
+
+def _waiting_reboot(ctx: ScanContext, issues: list[Any]) -> Finding | None:
+    """The host waiting for a reboot the Supervisor asked for, from Core's system state.
+
+    Core mirrors the Supervisor's request into ``host_reboot_required`` from 2026.11 and stops raising
+    a repair for it in 2027.1. The repair, while there is one, dates the wait; otherwise the Health
+    store does, from the first scan that saw it. One an administrator put off in Home Assistant is
+    left alone, like a dismissed repair. News today, a problem once a day has gone by.
+    """
+    store = ctx.data.health_store
+    state = system_state.async_get(ctx.hass)
+    if not state.host_reboot_required:
+        store.first_seen.pop(_REBOOT_SEEN, None)
+        return None
+    ctx.cover("repairs").checked += 1
+    if state.host_reboot_dismissed:
+        return None
+    dated = [issue.created for issue in issues if (issue.domain, issue.translation_key) == _REBOOT_REPAIR and issue.created]
+    since = min(dated) if dated else parse_datetime(store.first_seen.setdefault(_REBOOT_SEEN, ctx.now.isoformat())) or ctx.now
+    waited = ctx.now - since
+    return Finding("repairs", "host_reboot_waiting", "medium" if waited > _DAY else "low", "system", "host_reboot",
+                   "Home Assistant", params={"hours": _hours(waited)}, since=since.isoformat(), manual="reboot_host")
 
 
 async def repairs(ctx: ScanContext) -> list[Finding]:
@@ -1155,8 +1179,13 @@ async def repairs(ctx: ScanContext) -> list[Finding]:
     strings = await async_issue_strings(ctx.hass, "en", (issue.domain for issue in registry.issues.values()))
     # Store removals and alerts are the Security Checkup's notices while that section runs; else they stay here.
     notices_run = ctx.settings.security_enabled and ctx.settings.sections.get("notices", True)
+    if (reboot := _waiting_reboot(ctx, list(registry.issues.values()))) is not None:
+        findings.append(reboot)
     for issue in registry.issues.values():
         if not issue.active or issue.dismissed_version is not None or hidden(issue):
+            continue
+        # The host's waiting reboot is its own finding, read from Core's system state.
+        if (issue.domain, issue.translation_key) == _REBOOT_REPAIR:
             continue
         if issue.domain in HEALTH_SECOND_HAND_DOMAINS or (issue.domain, issue.issue_id) in ctx.shared.get(_CLAIMED, ()):
             continue
@@ -1345,7 +1374,11 @@ async def automations(ctx: ScanContext) -> list[Finding]:
     week = ctx.now - timedelta(days=7)
     for row in overview.get("items", []):
         errors = row.get("errors") or []
-        recent = [error for error in errors if (parse_datetime(str(error.get("start") or "")) or ctx.now) >= week]
+        # Only errors since the last run that finished cleanly: one it got over is no failure now.
+        last_ok = parse_datetime(str(row.get("last_ok") or ""))
+        recent = [error for error in errors
+                  if (started := parse_datetime(str(error.get("start") or "")) or ctx.now) >= week
+                  and (last_ok is None or started > last_ok)]
         if recent:
             failing[row["entity_id"]] = {"count": len(recent), "last": recent[0]}
     idle_days = ctx.settings.automation_idle_days

@@ -4882,7 +4882,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "Archivos YAML",
       "usedByUnknown": "No se puede saber: no se pudo leer una fuente",
-      "usedByNothing": "Nada en Home Assistant"
+      "usedByNothing": "Nada en Home Assistant",
+      "problemHostRebootWaiting": "El host lleva {duration} esperando un reinicio",
+      "whyHostRebootWaiting": "El Supervisor pidió un reinicio. El cambio que espera no se aplica hasta que el host se reinicie.",
+      "manualRebootHost": "Reinicia el host: en Ajustes > Sistema, selecciona el botón de encendido y luego Opciones avanzadas > Reiniciar sistema."
     },
     "rules": {
       "levelArea": "Área",

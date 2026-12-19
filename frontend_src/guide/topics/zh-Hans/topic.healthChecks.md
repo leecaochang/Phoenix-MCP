@@ -25,7 +25,7 @@
 
 Phoenix 会列出 Home Assistant 在**设置**中显示的修复项，措辞与之相同。它会略去其他健康检查集成提出的修复项，并自行检查这些问题。如果另一项发现已经涵盖某个修复项（例如自动备份失败），Phoenix 不会再列出该修复项。
 
-要求重启 Home Assistant 或重新启动主机的修复项列为“{{label:health.severityLow}}”。一天后列为“{{label:health.severityMedium}}”。
+要求重启 Home Assistant 的修复项列为“{{label:health.severityLow}}”，等待重启的主机也是如此。一天后两者都列为“{{label:health.severityMedium}}”。如果您在 Home Assistant 中推迟了主机重启，Phoenix 不会报告它。
 
 在 [Phoenix MCP Pro](guide:topic.pro) 中，其中三项带有修复，修复会等待您的审批：
 
@@ -228,6 +228,8 @@ Home Assistant 只有在条件满足时才会把自动化标记为已触发。�
 如果某个自动化从未运行过，无论它的触发器是什么，Phoenix 都会在它创建超过 30 天后报告它。把 **{{label:health.setAutomationIdle}}** 设为 0 也不会停止这项报告。
 
 如果 Home Assistant 不知道某个自动化是何时创建的，Phoenix 仍会报告它，但发现不写它存在了多久。
+
+Phoenix 会报告过去一周内以错误结束的自动化或脚本。只有之后没有正常完成的运行时，Phoenix 才会计入该错误。已经恢复的自动化或脚本不会被报告。
 
 如果自动化失败是因为它运行的脚本失败，发现会指出该脚本，并链接到脚本自己的发现。请修复脚本，而不是自动化。在其中任一发现上选择 **{{label:health.toolAsk}}**，健康检查智能体都可以为该脚本提出修复。
 

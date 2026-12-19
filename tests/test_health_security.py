@@ -832,6 +832,28 @@ def test_a_template_built_link_keeps_its_whole_folder_in_use():
     # A link that builds the folder itself, or a file straight in www, could be any file.
     assert security._built_folders({"/local/{{ folder }}/a.png"}) is None
     assert security._built_folders({"/local/{{ name }}"}) is None
+    # A back-quoted start, as a custom card's code writes one, builds its folder too.
+    assert security._built_folders({"`/local/icons/` + name"}) == {"icons"}
+    # A version or anchor joined onto a whole link builds nothing: that link names its file, and taking
+    # it for a file straight in www would stop the whole check.
+    assert security._built_folders({"'/local/doorbell.png' ~ '?v=' ~ version", '`/local/a.png` + "?v="',
+                                    "\"/local/x.png\" + '#top'"}) == set()
+
+
+async def test_a_versioned_link_keeps_the_unused_file_check_running(hass: HomeAssistant, tmp_path):
+    """A dashboard picture with a cache-busting version names its file, and every other folder is still judged."""
+    from homeassistant.components.lovelace.const import LOVELACE_DATA
+    from homeassistant.setup import async_setup_component
+
+    assert await async_setup_component(hass, "lovelace", {})
+    await hass.data[LOVELACE_DATA].dashboards[None].async_save({"views": [{"cards": [
+        {"type": "markdown", "content": "<img src=\"{{ '/local/doorbell.png' ~ '?v=' ~ states('sensor.v') }}\">"}]}]})
+    hass.config.config_dir = str(tmp_path)
+    for name in ("doorbell.png", "audio/chime.mp3"):
+        (tmp_path / "www" / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / "www" / name).write_text("x")
+    [unused] = [f for f in await security._www_files(_ctx(hass)) if f.problem == "exposure_www_unused"]
+    assert unused.object_id == "www:audio" and unused.evidence == {"files": ["/local/audio/chime.mp3"]}
 
 
 async def test_unused_www_files_come_from_what_dashboards_and_states_link_to(hass: HomeAssistant, tmp_path):

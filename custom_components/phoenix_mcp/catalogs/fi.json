@@ -4888,7 +4888,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML-tiedostot",
       "usedByUnknown": "Ei voi tietää: lähdettä ei voitu lukea",
-      "usedByNothing": "Ei mitään Home Assistantissa"
+      "usedByNothing": "Ei mitään Home Assistantissa",
+      "problemHostRebootWaiting": "Isäntä on odottanut uudelleenkäynnistystä {duration}",
+      "whyHostRebootWaiting": "Supervisor pyysi uudelleenkäynnistystä. Muutos, jota se odottaa, tulee voimaan vasta kun isäntä käynnistyy uudelleen.",
+      "manualRebootHost": "Käynnistä isäntä uudelleen: valitse kohdassa Asetukset > Järjestelmä virtapainike ja sitten Lisäasetukset > Käynnistä järjestelmä uudelleen."
     },
     "rules": {
       "levelArea": "Huone",

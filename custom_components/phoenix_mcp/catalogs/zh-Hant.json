@@ -4888,7 +4888,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML 檔案",
       "usedByUnknown": "無法判斷：有來源無法讀取",
-      "usedByNothing": "Home Assistant 中沒有"
+      "usedByNothing": "Home Assistant 中沒有",
+      "problemHostRebootWaiting": "主機已等待重新開機 {duration}",
+      "whyHostRebootWaiting": "Supervisor 要求重新開機。它等待的變更要到主機重新開機後才會生效。",
+      "manualRebootHost": "重新開機主機：在 設定 > 系統 中選擇電源按鈕，然後選擇 進階選項 > 重新啟動系統。"
     },
     "rules": {
       "levelArea": "分區",

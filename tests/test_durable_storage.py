@@ -43,9 +43,13 @@ async def test_critical_storage_raises_when_real_ha_writer_fails(hass, failure, 
     """Patch only HA's final writer, preserving the swallowing handler under test."""
     store = DurableStore(hass, 1, "critical-test", atomic_writes=True)
     with patch.object(WRITER, WRITE, side_effect=failure):
-        # Positive reproduction: ordinary HA storage logs this fault and returns.
+        # Positive reproduction: ordinary HA storage logs this fault and returns up to 2026.12, and from
+        # 2027.1 raises it to the caller; either way nothing is written.
         ordinary = Store(hass, 1, "ordinary-control")
-        await ordinary.async_save({"claim": "not-written"})
+        try:
+            await ordinary.async_save({"claim": "not-written"})
+        except (WriteError, SerializationError):
+            pass
         assert not Path(ordinary.path).exists()
         if owner == "configuration":
             recovery = ConfigurationRecovery(store)

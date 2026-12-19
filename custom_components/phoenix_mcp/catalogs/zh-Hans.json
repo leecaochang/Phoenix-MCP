@@ -4882,7 +4882,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML 文件",
       "usedByUnknown": "无法判断：有来源无法读取",
-      "usedByNothing": "Home Assistant 中没有"
+      "usedByNothing": "Home Assistant 中没有",
+      "problemHostRebootWaiting": "主机已等待重启 {duration}",
+      "whyHostRebootWaiting": "Supervisor 请求重启。它等待的更改要到主机重启后才会生效。",
+      "manualRebootHost": "重启主机：在 设置 > 系统 中选择电源按钮，然后选择 高级选项 > 重启系统。"
     },
     "rules": {
       "levelArea": "区域",

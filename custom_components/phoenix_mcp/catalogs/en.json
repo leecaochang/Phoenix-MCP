@@ -4901,7 +4901,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML files",
       "usedByUnknown": "Can't tell: a source couldn't be read",
-      "usedByNothing": "Nothing in Home Assistant"
+      "usedByNothing": "Nothing in Home Assistant",
+      "problemHostRebootWaiting": "The host has waited {duration} for a reboot",
+      "whyHostRebootWaiting": "The Supervisor asked for a reboot. The change it waits for doesn't take effect until the host restarts.",
+      "manualRebootHost": "Reboot the host: in Settings > System, select the power button, then Advanced options > Reboot system."
     },
     "rules": {
       "levelArea": "Area",

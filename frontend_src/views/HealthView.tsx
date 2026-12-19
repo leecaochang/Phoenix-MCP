@@ -182,6 +182,7 @@ const PROBLEM_KEYS: Record<string, string> = {
   update_pending: "health.problemUpdatePending",
   firmware_pending: "health.problemFirmwarePending",
   repair_open: "health.problemRepairOpen",
+  host_reboot_waiting: "health.problemHostRebootWaiting",
   statistic_entity_not_recorded: "health.problemStatisticNotRecorded",
   statistic_entity_no_longer_recorded: "health.problemStatisticNoLongerRecorded",
   statistic_no_state: "health.problemStatisticNoState",
@@ -486,6 +487,7 @@ const BACKGROUND_KEYS: Record<string, string> = {
   device_no_entities: "health.whyDeviceNoEntities",
   disk_low: "health.whyDiskLow",
   disk_filling: "health.whyDiskFilling",
+  host_reboot_waiting: "health.whyHostRebootWaiting",
   backup_no_room: "health.whyBackupNoRoom",
   exposure_voice_sensitive: "health.whyExposureVoiceSensitive",
   under_voltage: "health.whyUnderVoltage",
@@ -555,6 +557,7 @@ const MANUAL_KEYS: Record<string, string> = {
   reinstall_integration: "health.manualReinstallIntegration",
   free_space: "health.manualFreeSpace",
   review_voice_exposure: "health.manualReviewVoiceExposure",
+  reboot_host: "health.manualRebootHost",
   reduce_memory: "health.manualReduceMemory",
   reduce_cpu: "health.manualReduceCpu",
   cool_host: "health.manualCoolHost",
@@ -1850,7 +1853,7 @@ function webLink(value: unknown, schemes: string[] = ["https:"]): string | null 
 }
 
 /** System findings about the machine Home Assistant runs on. */
-const HOST_OBJECTS = new Set(["memory", "processor", "temperature", "disk_wear", "disk_io"]);
+const HOST_OBJECTS = new Set(["memory", "processor", "temperature", "disk_wear", "disk_io", "host_reboot"]);
 
 /** Where Home Assistant shows this finding's object, by the kind of object it is. */
 function haPath(finding: HealthFinding): string | null {

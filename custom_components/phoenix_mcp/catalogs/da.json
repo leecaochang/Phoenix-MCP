@@ -4888,7 +4888,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML-filer",
       "usedByUnknown": "Kan ikke afgøres: en kilde kunne ikke læses",
-      "usedByNothing": "Intet i Home Assistant"
+      "usedByNothing": "Intet i Home Assistant",
+      "problemHostRebootWaiting": "Værten har ventet {duration} på en genstart",
+      "whyHostRebootWaiting": "Supervisor har bedt om en genstart. Den ændring, den venter på, træder først i kraft, når værten genstarter.",
+      "manualRebootHost": "Genstart værten: Vælg tænd/sluk-knappen under Indstillinger > System, og derefter Avancerede indstillinger > Genstart system."
     },
     "rules": {
       "levelArea": "Område",

@@ -4882,7 +4882,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML ファイル",
       "usedByUnknown": "判断できません: 読み取れないソースがあります",
-      "usedByNothing": "Home Assistant 内にはありません"
+      "usedByNothing": "Home Assistant 内にはありません",
+      "problemHostRebootWaiting": "ホストは {duration}再起動を待っています",
+      "whyHostRebootWaiting": "Supervisor が再起動を求めています。待っている変更は、ホストが再起動するまで反映されません。",
+      "manualRebootHost": "ホストを再起動してください: 設定 > システム で電源ボタンを選び、詳細オプション > システムを再起動 を選択します。"
     },
     "rules": {
       "levelArea": "エリア",

@@ -10,13 +10,13 @@ from unittest.mock import MagicMock
 from homeassistant.const import __version__ as HA_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers import issue_registry as ir, system_state
 from homeassistant.util.dt import utcnow
 import pytest
 
 from custom_components.phoenix_mcp.health import host, sections
 from custom_components.phoenix_mcp.health.context import Coverage, ScanContext
-from custom_components.phoenix_mcp.health.store import HealthSettings
+from custom_components.phoenix_mcp.health.store import HealthSettings, HealthStore
 
 
 def test_the_kernel_s_five_minute_share_is_read(tmp_path):
@@ -62,6 +62,12 @@ async def test_core_months_behind_raise_its_update(hass: HomeAssistant, installe
 
 
 async def test_without_an_update_entity_core_is_aged_by_the_calendar(hass: HomeAssistant):
+    from custom_components.phoenix_mcp.health import outside
+
+    if outside.series(HA_VERSION) is None:
+        # A dev or beta build is ahead of every release, so the calendar never ages it.
+        assert await sections.updates(_scan_ctx(hass, utcnow().replace(year=utcnow().year + 1))) == []
+        return
     year, month = (int(part) for part in HA_VERSION.split(".")[:2])
     index = year * 12 + month - 1 + 4
     later = utcnow().replace(year=index // 12, month=index % 12 + 1, day=10)
@@ -72,20 +78,47 @@ async def test_without_an_update_entity_core_is_aged_by_the_calendar(hass: HomeA
     assert await sections.updates(_scan_ctx(hass, early)) == []
 
 
-async def test_a_reboot_left_waiting_is_medium_after_a_day(hass: HomeAssistant):
-    ir.async_create_issue(hass, "hassio", "reboot_required_x", is_fixable=False, severity=ir.IssueSeverity.WARNING,
-                          translation_key="issue_system_reboot_required")
+def _repairs_ctx(hass: HomeAssistant, store: HealthStore):
     covers: dict[str, Coverage] = {}
 
     def ctx(now):
         return SimpleNamespace(hass=hass, now=now, key=MagicMock(), settings=HealthSettings(),
+                               data=SimpleNamespace(health_store=store),
                                cover=lambda name: covers.setdefault(name, Coverage()),
                                excluded_integration=lambda domain: False, hidden_integration=lambda _domain: False,
                                hidden_entry=lambda _entry: False, shared={})
+    return ctx
 
+
+async def test_a_reboot_left_waiting_is_read_from_cores_system_state(hass: HomeAssistant):
+    """Core 2027.1 raises no repair for it: the system state flag is the source, dated by the first scan
+    that saw it, Low today and Medium once a day has gone by."""
+    store = HealthStore()
+    ctx = _repairs_ctx(hass, store)
+    assert await sections.repairs(ctx(utcnow())) == []
+    system_state.async_set_host_reboot_required(hass, True)
     [today] = await sections.repairs(ctx(utcnow()))
+    assert (today.problem, today.severity, today.object_id, today.manual) == (
+        "host_reboot_waiting", "low", "host_reboot", "reboot_host")
     [later] = await sections.repairs(ctx(utcnow() + timedelta(days=2)))
-    assert (today.severity, later.severity) == ("low", "medium")
+    assert later.severity == "medium" and later.since == today.since
+    # Put off in Home Assistant, it is left alone, like a dismissed repair.
+    system_state.async_dismiss(hass)
+    assert await sections.repairs(ctx(utcnow() + timedelta(days=2))) == []
+    # Done: the next request starts a new wait.
+    system_state.async_set_host_reboot_required(hass, False)
+    assert await sections.repairs(ctx(utcnow())) == [] and "host_reboot" not in store.first_seen
+
+
+async def test_up_to_2026_12_the_repair_dates_the_reboot_and_is_not_reported_twice(hass: HomeAssistant):
+    store = HealthStore()
+    ir.async_create_issue(hass, "hassio", "reboot_required_x", is_fixable=False, severity=ir.IssueSeverity.WARNING,
+                          translation_key="issue_system_reboot_required")
+    system_state.async_set_host_reboot_required(hass, True)
+    created = ir.async_get(hass).async_get_issue("hassio", "reboot_required_x").created
+    [finding] = await sections.repairs(_repairs_ctx(hass, store)(utcnow() + timedelta(days=2)))
+    assert (finding.problem, finding.severity, finding.since) == ("host_reboot_waiting", "medium", created.isoformat())
+    assert "host_reboot" not in store.first_seen
 
 
 def test_a_backup_fix_binds_only_the_plain_call():

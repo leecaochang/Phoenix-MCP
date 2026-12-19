@@ -21,6 +21,7 @@ from pytest_homeassistant.components.recorder.common import async_wait_recording
 from custom_components.phoenix_mcp.tool_dispatch import _call_tool
 from custom_components.phoenix_mcp.access_key_store import PermissionNode, PermissionTree, AccessKeyRecord
 from tests.recorder_rows import instant, page_rows
+from tests.runtime_fixtures import run_buckets, trace_buckets
 
 
 
@@ -137,6 +138,12 @@ class _FakeTrace:
         self.not_triggered = not_triggered
         self._error = error
 
+    @property
+    def timestamp_start(self):
+        # Home Assistant 2027.1 orders the runs of all its buckets by this.
+        from datetime import datetime
+        return datetime.fromisoformat(self._start)
+
     def as_short_dict(self):
         short = {
             "run_id": self.run_id, "state": "stopped", "script_execution": "error" if self._error else "finished",
@@ -153,19 +160,8 @@ class _FakeTrace:
 
 
 def _trace_buckets(runs=None, not_triggered=None):
-    """A real TraceBuckets, the shape HA 2026.7+ stores per automation.
-
-    Built from the installed HA rather than hand-rolled, so the fixture cannot
-    drift from the shape HA really stores.
-    """
-    from homeassistant.components.trace.models import TraceBuckets
-    from homeassistant.util.limited_size_dict import LimitedSizeDict
-
-    run_bucket = LimitedSizeDict(size_limit=10)
-    run_bucket.update({t.run_id: t for t in (runs or [])})
-    nt_bucket = LimitedSizeDict(size_limit=10)
-    nt_bucket.update({t.run_id: t for t in (not_triggered or [])})
-    return TraceBuckets(runs=run_bucket, not_triggered=nt_bucket)
+    """A real TraceBuckets in the installed Home Assistant's shape (``runtime_fixtures.trace_buckets``)."""
+    return trace_buckets(runs, not_triggered)
 
 
 @pytest.fixture
@@ -412,11 +408,12 @@ class TestTraceScopeAndScripts:
 
         await self._setup(hass)
         await hass.services.async_call("script", "porch_lights", blocking=True)
-        runs = hass.data[DATA_TRACE]["script.porch_lights"].runs
+        buckets = hass.data[DATA_TRACE]["script.porch_lights"]
+        runs = next(held for held in run_buckets(buckets) if held)
         before_id, live = next(iter(runs.items()))
         runs[before_id] = RestoredTrace(json.loads(json.dumps(live.as_dict(), cls=JSONEncoder)))
         await hass.services.async_call("script", "porch_lights", blocking=True)
-        after_id = next(run_id for run_id in runs if run_id != before_id)
+        after_id = next(run_id for held in run_buckets(buckets) for run_id in held if run_id != before_id)
 
         content, outcome, _ = await _call("get_automation_traces", {"automation_id": "script.porch_lights"}, self._key(), hass)
         assert outcome == "allowed"

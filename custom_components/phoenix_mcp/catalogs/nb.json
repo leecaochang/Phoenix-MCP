@@ -4888,7 +4888,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML-filer",
       "usedByUnknown": "Kan ikke avgjøre: en kilde kunne ikke leses",
-      "usedByNothing": "Ingenting i Home Assistant"
+      "usedByNothing": "Ingenting i Home Assistant",
+      "problemHostRebootWaiting": "Verten har ventet {duration} på en omstart",
+      "whyHostRebootWaiting": "Supervisor har bedt om en omstart. Endringen den venter på, trer først i kraft når verten starter på nytt.",
+      "manualRebootHost": "Start verten på nytt: velg av/på-knappen under Innstillinger > System, og deretter Avanserte alternativer > Start systemet på nytt."
     },
     "rules": {
       "levelArea": "Område",

@@ -5087,7 +5087,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "Pliki YAML",
       "usedByUnknown": "Nie wiadomo: nie udało się odczytać źródła",
-      "usedByNothing": "Nic w Home Assistant"
+      "usedByNothing": "Nic w Home Assistant",
+      "problemHostRebootWaiting": "Host czeka na ponowne uruchomienie od {duration}",
+      "whyHostRebootWaiting": "Supervisor poprosił o ponowne uruchomienie. Zmiana, na którą czeka, zacznie działać dopiero po ponownym uruchomieniu hosta.",
+      "manualRebootHost": "Uruchom host ponownie: w Ustawienia > System wybierz przycisk zasilania, a następnie Opcje zaawansowane > Uruchom ponownie system."
     },
     "rules": {
       "levelArea": "Obszar",

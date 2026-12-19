@@ -218,7 +218,8 @@ async def test_one_click_pipeline_reads_cores_store_and_resolver(hass: HomeAssis
 
 
 async def test_automation_traces_keep_runs_and_not_triggered_apart(hass: HomeAssistant):
-    """Trace reads take hass.data[DATA_TRACE][key] as a TraceBuckets with `runs` and `not_triggered`."""
+    """Trace reads take hass.data[DATA_TRACE][key] as a TraceBuckets: `runs` and `not_triggered` up to
+    2026.12, a bucket per way a run ended from 2027.1, which `all_traces` and `get` read in either."""
     from homeassistant.components.trace.const import DATA_TRACE
     from homeassistant.components.trace.models import TraceBuckets
 
@@ -229,7 +230,11 @@ async def test_automation_traces_keep_runs_and_not_triggered_apart(hass: HomeAss
     await hass.async_block_till_done()
     buckets = hass.data[DATA_TRACE]["automation.canary"]
     assert isinstance(buckets, TraceBuckets)
-    assert len(buckets.runs) == 1 and isinstance(buckets.not_triggered, dict)
+    [trace] = list(buckets.all_traces())
+    if hasattr(buckets, "buckets"):  # 2027.1: Phoenix looks a run up with the buckets' own get
+        assert buckets.get(trace.run_id) is trace and "not_triggered" in buckets.buckets
+    else:
+        assert len(buckets.runs) == 1 and isinstance(buckets.not_triggered, dict)
 
 
 async def test_a_tag_gets_the_entity_id_phoenix_predicts(hass: HomeAssistant, hass_admin_user):

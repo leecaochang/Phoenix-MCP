@@ -5087,7 +5087,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "Файлы YAML",
       "usedByUnknown": "Не удалось определить: источник не прочитан",
-      "usedByNothing": "Ничего в Home Assistant"
+      "usedByNothing": "Ничего в Home Assistant",
+      "problemHostRebootWaiting": "Хост ждёт перезагрузки уже {duration}",
+      "whyHostRebootWaiting": "Supervisor запросил перезагрузку. Изменение, которого он ждёт, вступит в силу только после перезапуска хоста.",
+      "manualRebootHost": "Перезагрузите хост: в разделе Настройки > Система нажмите кнопку питания, затем Дополнительные параметры > Перезагрузить систему."
     },
     "rules": {
       "levelArea": "Пространство",

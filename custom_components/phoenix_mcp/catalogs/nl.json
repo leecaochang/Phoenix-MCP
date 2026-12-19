@@ -4969,7 +4969,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML-bestanden",
       "usedByUnknown": "Niet te zeggen: een bron kon niet worden gelezen",
-      "usedByNothing": "Niets in Home Assistant"
+      "usedByNothing": "Niets in Home Assistant",
+      "problemHostRebootWaiting": "De host wacht al {duration} op een herstart",
+      "whyHostRebootWaiting": "De Supervisor heeft om een herstart gevraagd. De wijziging waarop hij wacht, werkt pas als de host opnieuw is opgestart.",
+      "manualRebootHost": "Start de host opnieuw op: selecteer in Instellingen > Systeem de aan/uit-knop en daarna Geavanceerde opties > Systeem herstarten."
     },
     "rules": {
       "levelArea": "Ruimte",

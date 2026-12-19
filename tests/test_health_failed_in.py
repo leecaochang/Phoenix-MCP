@@ -16,6 +16,8 @@ from homeassistant.helpers.json import JSONEncoder
 from homeassistant.setup import async_setup_component
 from homeassistant.util.dt import utcnow
 
+from tests.runtime_fixtures import run_buckets
+
 from custom_components.phoenix_mcp.audit import AuditLog
 from custom_components.phoenix_mcp.const import DOMAIN, HEALTH_FINDING_TOOL, RULE_HIDE
 from custom_components.phoenix_mcp.data import PhoenixData
@@ -88,9 +90,10 @@ async def test_runs_restored_after_a_restart_are_followed(hass, health, key):
     from homeassistant.components.trace.models import RestoredTrace
 
     await _run(hass)
-    for bucket in hass.data[DATA_TRACE].values():
-        for run_id, trace in list(bucket.runs.items()):
-            bucket.runs[run_id] = RestoredTrace(json.loads(json.dumps(trace.as_dict(), cls=JSONEncoder)))
+    for buckets in hass.data[DATA_TRACE].values():
+        for held in run_buckets(buckets):
+            for run_id, trace in list(held.items()):
+                held[run_id] = RestoredTrace(json.loads(json.dumps(trace.as_dict(), cls=JSONEncoder)))
     assert (await _findings(hass, health, key))[OUTER]["evidence"]["failed_in"] == INNER
 
 
@@ -145,3 +148,33 @@ async def test_a_script_hidden_after_the_scan_leaves_the_answer(hass, health, ke
     assert INNER not in json.dumps(body) and "related" not in body
     _result, outcome, _ = await _call_tool(HEALTH_FINDING_TOOL, {"ref": found[INNER]["ref"]}, key, hass, health)
     assert outcome == "not_found"
+
+
+async def test_only_errors_since_the_last_clean_run_count(hass, health, key):
+    """An automation that failed and then finished cleanly got over it: Home Assistant 2027.1 keeps the last
+    errors apart from the good runs, so an old error would otherwise read as failing for a week."""
+    broken = {"now": True}
+
+    async def flaky(_call: ServiceCall) -> None:
+        if broken["now"]:
+            raise HomeAssistantError("device did not answer")
+
+    hass.services.async_register("test", "flaky", flaky)
+    assert await async_setup_component(hass, "automation", {"automation": [{
+        "id": "porch", "alias": "Porch", "triggers": [{"trigger": "event", "event_type": "go"}],
+        "actions": [{"action": "test.flaky"}]}]})
+    await hass.async_block_till_done()
+
+    async def fire() -> None:
+        hass.bus.async_fire("go")
+        await hass.async_block_till_done()
+
+    await fire()
+    assert (await _findings(hass, health, key))["automation.porch"]["params"]["count"] == 1
+    broken["now"] = False
+    await fire()
+    assert "automation.porch" not in await _findings(hass, health, key)
+    broken["now"] = True
+    await fire()
+    await fire()
+    assert (await _findings(hass, health, key))["automation.porch"]["params"]["count"] == 2

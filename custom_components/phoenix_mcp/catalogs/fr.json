@@ -4882,7 +4882,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "Fichiers YAML",
       "usedByUnknown": "Impossible à dire : une source n'a pas pu être lue",
-      "usedByNothing": "Rien dans Home Assistant"
+      "usedByNothing": "Rien dans Home Assistant",
+      "problemHostRebootWaiting": "L'hôte attend un redémarrage depuis {duration}",
+      "whyHostRebootWaiting": "Le Supervisor a demandé un redémarrage. La modification qu'il attend ne prend effet qu'au redémarrage de l'hôte.",
+      "manualRebootHost": "Redémarrez l'hôte : dans Paramètres > Système, sélectionnez le bouton d'alimentation, puis Options avancées > Redémarrer le système."
     },
     "rules": {
       "levelArea": "Pièce",

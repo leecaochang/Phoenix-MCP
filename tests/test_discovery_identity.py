@@ -129,8 +129,9 @@ async def test_many_reference_holders_do_not_rescan_the_registry(hass, monkeypat
 
 
 async def test_an_idless_automation_with_legacy_service_steps_is_one_consumer(hass):
-    """HA renames a step's `service` to `action` inside the raw config it keeps; the file keeps
-    the old key. Matched anyway, the graph's hit folds into the scanned row instead of a second."""
+    """HA up to 2026.12 renames a step's `service` to `action` inside the raw config it keeps, while the
+    file keeps the old key (2027.1 keeps it as written). Matched either way, the graph's hit folds into the
+    scanned row instead of a second."""
     from custom_components.phoenix_mcp.consumer_identity import ConsumerIdentityIndex
 
     hass.states.async_set("light.porch", "off")
@@ -141,7 +142,6 @@ async def test_an_idless_automation_with_legacy_service_steps_is_one_consumer(ha
     assert await async_setup_component(hass, "automation", {"automation": [dict(legacy)]})
     await hass.async_block_till_done()
     loaded = next(iter(hass.data["automation"].entities))
-    assert "service" not in json.dumps(loaded.raw_config)  # the premise: HA keeps the new key
     object_id = loaded.entity_id.partition(".")[2]
     assert ConsumerIdentityIndex(hass).config_identity("automation", legacy) == object_id
 

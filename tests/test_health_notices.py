@@ -29,7 +29,7 @@ import pytest
 from custom_components.phoenix_mcp.access_key_store import AccessKeyRecord, PermissionTree
 from custom_components.phoenix_mcp.health import notices, outside, sections
 from custom_components.phoenix_mcp.health.context import Coverage
-from custom_components.phoenix_mcp.health.store import SECURITY_SECTIONS, HealthSettings
+from custom_components.phoenix_mcp.health.store import SECURITY_SECTIONS, HealthSettings, HealthStore
 
 
 def _key() -> AccessKeyRecord:
@@ -41,7 +41,7 @@ def _ctx(hass: HomeAssistant, settings: HealthSettings | None = None,
          excluded: frozenset[str] = frozenset()) -> SimpleNamespace:
     covers: dict[str, Coverage] = {}
     skipped: list[str] = []
-    return SimpleNamespace(hass=hass, now=utcnow(), key=_key(), shared={}, settings=settings or HealthSettings(), covers=covers,
+    return SimpleNamespace(hass=hass, now=utcnow(), key=_key(), data=SimpleNamespace(health_store=HealthStore()), shared={}, settings=settings or HealthSettings(), covers=covers,
                            cover=lambda name: covers.setdefault(name, Coverage()),
                            excluded_integration=lambda domain: domain in excluded, skip_excluded=skipped.append,
                            hidden_integration=lambda _domain: False, hidden_entry=lambda _entry: False,

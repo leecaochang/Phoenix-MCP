@@ -4882,7 +4882,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML-Dateien",
       "usedByUnknown": "Nicht feststellbar: Eine Quelle konnte nicht gelesen werden",
-      "usedByNothing": "Nichts in Home Assistant"
+      "usedByNothing": "Nichts in Home Assistant",
+      "problemHostRebootWaiting": "Der Host wartet seit {duration} auf einen Neustart",
+      "whyHostRebootWaiting": "Der Supervisor hat einen Neustart angefordert. Die Änderung, auf die er wartet, wird erst wirksam, wenn der Host neu startet.",
+      "manualRebootHost": "Starte den Host neu: Wähle unter Einstellungen > System die Ein/Aus-Schaltfläche, dann Erweiterte Optionen > System neu starten."
     },
     "rules": {
       "levelArea": "Bereich",

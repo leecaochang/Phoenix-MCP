@@ -964,3 +964,32 @@ def with_health_reads(ctx: SimpleNamespace) -> SimpleNamespace:
     ctx.could_not_check = lambda section, count=1: ScanContext.could_not_check(ctx, section, count)
     ctx.read_everything = lambda section: ScanContext.read_everything(ctx, section)
     return ctx
+
+
+def trace_buckets(runs: list | None = None, not_triggered: list | None = None) -> Any:
+    """A real TraceBuckets in the shape the installed Home Assistant stores: one ``runs`` and one
+    ``not_triggered`` bucket up to 2026.12, a bucket per way a run ended from 2027.1 (an errored run
+    under ``error``, the rest under ``finished``)."""
+    from homeassistant.components.trace import models
+    from homeassistant.util.limited_size_dict import LimitedSizeDict
+
+    def bucket(traces: list) -> LimitedSizeDict:
+        held: LimitedSizeDict = LimitedSizeDict(size_limit=10)
+        held.update({trace.run_id: trace for trace in traces})
+        return held
+
+    runs, not_triggered = list(runs or []), list(not_triggered or [])
+    if "runs" in models.TraceBuckets.__dataclass_fields__:
+        return models.TraceBuckets(runs=bucket(runs), not_triggered=bucket(not_triggered))  # type: ignore[call-arg]
+    failed = [trace for trace in runs if "error" in trace.as_short_dict()]
+    sorted_by = {"error": failed, "finished": [trace for trace in runs if trace not in failed],
+                 "not_triggered": not_triggered}
+    return models.TraceBuckets(buckets={key: bucket(sorted_by.get(key, []))  # type: ignore[call-arg]
+                                        for key in models.TRACE_BUCKET_KEYS})
+
+
+def run_buckets(buckets: Any) -> list:
+    """The dicts of a TraceBuckets that hold runs, in either shape, to replace a trace in place."""
+    if hasattr(buckets, "buckets"):
+        return [held for key, held in buckets.buckets.items() if key != "not_triggered"]
+    return [buckets.runs]

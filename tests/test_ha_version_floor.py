@@ -118,7 +118,6 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "LightEntityFeature": "0.0.0",
         "color_supported": "0.0.0",
         # Both exports verified in the 2025.2.0 light/__init__.py source.
-        "ATTR_SUPPORTED_COLOR_MODES": "0.0.0",
         "brightness_supported": "0.0.0",
     },
     "homeassistant.components.cover": {
@@ -252,6 +251,9 @@ KNOWN_IMPORTS: dict[str, dict[str, str]] = {
         "DeviceEntryType": "2026.7.0",
     },
     "homeassistant.helpers": {
+        # Core's pending restart and reboot state, which Health reads the host's waiting reboot from;
+        # verified present in 2026.11.0.
+        "system_state": "2026.11.0",
         "area_registry": "0.0.0",
         # Verified absent in 2024.3.3, present in 2024.4.0.
         "category_registry": "2024.4.0",

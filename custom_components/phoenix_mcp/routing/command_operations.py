@@ -12,7 +12,7 @@ from homeassistant.components.climate import ClimateEntityFeature
 from homeassistant.components.fan import FanEntityFeature
 from homeassistant.components.valve import ValveEntityFeature
 from homeassistant.components.water_heater import WaterHeaterEntityFeature
-from homeassistant.components.light import ATTR_SUPPORTED_COLOR_MODES, brightness_supported
+from homeassistant.components.light import brightness_supported
 from homeassistant.components.media_player import MediaPlayerEntityFeature
 from homeassistant.core import State
 
@@ -24,6 +24,10 @@ from .routing_tables import (
 )
 from ..entity_commands import finite_number, entity_arguments, supports_entity_command
 from .temporal_values import temporal_arguments, temporal_supports
+
+# A light's state attribute listing its color modes. Core 2027.1 deprecates the constant that named it
+# (removed in 2028.2) for an enum the oldest supported release lacks, so the name is written out.
+_SUPPORTED_COLOR_MODES = "supported_color_modes"
 
 
 @dataclass(frozen=True)
@@ -78,7 +82,7 @@ def supports_command(state: State, intent: str) -> bool:
     if operation is None:
         return True
     if operation.domain == "light":
-        modes = state.attributes.get(ATTR_SUPPORTED_COLOR_MODES)
+        modes = state.attributes.get(_SUPPORTED_COLOR_MODES)
         if not (isinstance(modes, (list, tuple, set, frozenset)) and all(isinstance(mode, str) for mode in modes)):
             return False
         return ("color_temp" in modes and numeric_limits(state, intent) is not None

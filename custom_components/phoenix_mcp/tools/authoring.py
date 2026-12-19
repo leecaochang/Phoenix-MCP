@@ -1860,6 +1860,11 @@ def _trace_overview(access_key: AccessKeyRecord, hass: HomeAssistant) -> tuple[d
             row["last"] = _trace_run(*runs[0])
         if errors := [_trace_run(short, error) for short, error in runs if error is not None]:
             row["errors"] = errors
+        # The newest run that finished without an error: an error before it is one the item got over. From
+        # 2027.1 Home Assistant keeps the last runs of each ending apart, so old errors outlive good runs.
+        if (ok := next((short for short, error in runs if error is None and short.get("script_execution") == "finished"),
+                       None)) is not None:
+            row["last_ok"] = (ok.get("timestamp") or {}).get("start")
         if skipped:
             row["not_triggered"] = skipped
         rows.append(_scope_trace(row, access_key, hass))

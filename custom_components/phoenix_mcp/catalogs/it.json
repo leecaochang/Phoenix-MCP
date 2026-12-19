@@ -4882,7 +4882,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "File YAML",
       "usedByUnknown": "Impossibile dirlo: non è stato possibile leggere una fonte",
-      "usedByNothing": "Niente in Home Assistant"
+      "usedByNothing": "Niente in Home Assistant",
+      "problemHostRebootWaiting": "L'host attende un riavvio da {duration}",
+      "whyHostRebootWaiting": "Il Supervisor ha chiesto un riavvio. La modifica che attende non ha effetto finché l'host non si riavvia.",
+      "manualRebootHost": "Riavvia l'host: in Impostazioni > Sistema, seleziona il pulsante di accensione, poi Opzioni avanzate > Riavvia il sistema."
     },
     "rules": {
       "levelArea": "Area",

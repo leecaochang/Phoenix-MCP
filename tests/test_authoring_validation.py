@@ -198,9 +198,11 @@ async def core_keys(hass):
      'config.triggers[0].trigger "battery.low"', ["battery.became_low", "battery.no_longer_low"]),
     ("automation", {"triggers": [{"trigger": "schedule.turned_on"}], "actions": []},
      'config.triggers[0].trigger "schedule.turned_on"', ["schedule.block_started", "schedule.block_ended"]),
-    # Core renames the legacy root key in the caller's dict before it fails.
+    # Core up to 2026.12 renames the legacy root key in the caller's dict before it fails; 2027.1 leaves
+    # the config as written, and the path follows it.
     ("automation", {"trigger": {"platform": "schedule.turned_on"}, "action": []},
-     'config.triggers[0].platform "schedule.turned_on"', ["schedule.block_started", "schedule.block_ended"]),
+     ('config.triggers[0].platform "schedule.turned_on"', 'config.trigger[0].platform "schedule.turned_on"'),
+     ["schedule.block_started", "schedule.block_ended"]),
     ("automation", {"triggers": [], "conditions": [{"condition": "or", "conditions": [{"condition": "battery.is_lo"}]}], "actions": []},
      'config.conditions[0].conditions[0].condition "battery.is_lo"', ["battery.is_low"]),
     ("script", {"sequence": [{"if": [{"condition": "battery.low"}], "then": []}]},
@@ -210,8 +212,9 @@ async def core_keys(hass):
 ])
 async def test_unknown_key_ranks_same_domain_matches_first(core_keys, domain, config, site, expected):
     text, _ = await _core_rejection(core_keys, domain, config)
-    kind = "condition" if site.endswith('condition "battery.is_lo"') or ".if[" in site else "trigger"
-    assert f"{site} is not a {kind} key this Home Assistant has registered." in text
+    sites = site if isinstance(site, tuple) else (site,)
+    kind = "condition" if sites[0].endswith('condition "battery.is_lo"') or ".if[" in sites[0] else "trigger"
+    assert any(f"{one} is not a {kind} key this Home Assistant has registered." in text for one in sites)
     matches = json.loads(text.split("closest_matches: ", 1)[1].split("].", 1)[0] + "]")
     assert matches[:len(expected)] == expected
     # Lookalikes from other domains, such as light.turned_on, never outrank the domain's own keys.

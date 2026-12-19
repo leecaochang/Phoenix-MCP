@@ -38,6 +38,7 @@ from custom_components.phoenix_mcp.access_key_store import (
     PermissionTree,
 )
 from custom_components.phoenix_mcp.const import (
+    AI_TASK_ATTACHMENT_FIELD,
     AI_TASK_GENERATED_IMAGES_KEPT,
     DOMAIN,
     MEDIA_SOURCE_ENTITY_DOMAINS,
@@ -495,10 +496,13 @@ async def test_a_recording_source_name_only_mentioned_in_text_passes(hass, recor
 
 def test_core_still_names_the_attachment_field_and_its_scheme():
     """Phoenix reads Core's field and scheme by name; a rename must fail here, not pass silently."""
-    from homeassistant.components.ai_task.const import ATTR_ATTACHMENTS
+    from homeassistant.components.ai_task import const as ai_task_const
     from homeassistant.components.media_source import URI_SCHEME
 
-    assert ATTR_ATTACHMENTS == "attachments" and URI_SCHEME == "media-source://"
+    # 2027.1 moves the field name from ATTR_ATTACHMENTS to AITaskServiceArgument.ATTACHMENTS.
+    arguments = getattr(ai_task_const, "AITaskServiceArgument", None)
+    field = arguments.ATTACHMENTS if arguments is not None else ai_task_const.ATTR_ATTACHMENTS
+    assert field == AI_TASK_ATTACHMENT_FIELD == "attachments" and URI_SCHEME == "media-source://"
     assert core_ai_task.DOMAIN == "ai_task"
     assert json.dumps(sorted(AITaskEntityFeature.__members__))
 
@@ -591,6 +595,9 @@ async def test_a_refused_generation_remembers_nothing(hass, other_vendor):
 
 SENDER = "mail_bot.family"
 _LIBRARY_IDS = {
+    # An image collection helper's pictures and Seafile libraries, both new in 2027.1.
+    "collection_image": "media-source://collection_image/entry/holiday.jpg",
+    "seafile": "media-source://seafile/account/library/photos/tax.pdf",
     "google_photos": "media-source://google_photos/entry/p/abc",
     "icloud": "media-source://icloud/entry/album/123",
     "image_upload": "media-source://image_upload/0f3c/original",
@@ -622,7 +629,8 @@ def test_every_private_core_source_has_a_sample_id():
     """Every core source not judged open, a picture or a recording one is private, ai_task aside."""
     core = {path.parent.name for path in (Path(homeassistant.__file__).parent / "components").glob("*/media_source.py")}
     private = core - MEDIA_SOURCE_OPEN_DOMAINS - MEDIA_SOURCE_ENTITY_DOMAINS - MEDIA_SOURCE_RECORDING_DOMAINS
-    # A sample for a source an older Core lacks (shelly, indi_allsky before 2026.12) is kept.
+    # A sample for a source an older Core lacks (shelly, indi_allsky before 2026.12, collection_image and
+    # seafile before 2027.1) is kept.
     assert set(_LIBRARY_IDS) & core == private - {"ai_task"}
 
 

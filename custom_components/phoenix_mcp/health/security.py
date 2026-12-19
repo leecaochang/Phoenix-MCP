@@ -747,9 +747,11 @@ async def _no_monitor(ctx: ScanContext) -> Finding | None:
 
 
 # A /local/ link that a template fills in when it runs: Jinja, a JavaScript template, or a quoted
-# start that a template joins the rest onto, as in '/local/icons/' ~ kind. Read up to the first
+# start (in single, double or back quotes) that a template joins the rest onto, as in
+# '/local/icons/' ~ kind. A query or fragment joined onto a whole link, as in
+# '/local/door.png' ~ '?v=' ~ version, builds nothing: that link names its file. Read up to the first
 # space, quote, ? or #, so a template elsewhere in the same text is not taken for part of the link.
-_BUILT_LINK = re.compile(r"""/local/([^\s'"?#]*?)(?:\{\{|\{%|\$\{|['"]\s*[~+])""")
+_BUILT_LINK = re.compile(r"""/local/([^\s'"`?#]*?)(?:\{\{|\{%|\$\{|['"`]\s*[~+](?!\s*['"`][?#]))""")
 # Only automations and scripts keep the configuration they were made from.
 _CONFIGURED_DOMAINS = ("automation", "script")
 

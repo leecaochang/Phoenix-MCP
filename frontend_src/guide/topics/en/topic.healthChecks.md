@@ -27,7 +27,7 @@ The same lookups check custom integrations you installed by hand against the HAC
 
 Phoenix lists the repairs that Home Assistant shows in **Settings**, with the same wording. It leaves out repairs that other health-check integrations raise, and checks for those problems itself. If another finding already covers a repair, such as a failed automatic backup, Phoenix doesn't list the repair again.
 
-A repair that asks you to restart Home Assistant or reboot the host ranks {{label:health.severityLow}}. After a day it ranks {{label:health.severityMedium}}.
+A repair that asks you to restart Home Assistant starts as {{label:health.severityLow}}, and so does a host that's waiting for a reboot. After a day, both become {{label:health.severityMedium}}. If you put off the host's reboot in Home Assistant, Phoenix doesn't report it.
 
 In [Phoenix MCP Pro](guide:topic.pro), three of them get a fix that waits for your approval:
 
@@ -228,6 +228,8 @@ If a trigger sensor is unavailable, that trigger can't fire, and the finding nam
 If an automation has never run, Phoenix reports it once it's more than 30 days old, whatever its triggers are. Setting **{{label:health.setAutomationIdle}}** to 0 doesn't stop that.
 
 If Home Assistant doesn't know when an automation was created, Phoenix still reports it, but the finding leaves out how old it is.
+
+Phoenix reports an automation or script that ended in an error in the past week. Phoenix counts an error only if no later run finished without one. An automation or script that has recovered isn't reported.
 
 If an automation fails because a script it runs failed, the finding names that script and links to the script's own finding. Fix the script, not the automation. If you select **{{label:health.toolAsk}}** on either finding, the Health agent can propose a fix for the script.
 

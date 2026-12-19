@@ -4888,7 +4888,10 @@
       "usedByAssist": "Assist",
       "usedByYaml": "YAML-filer",
       "usedByUnknown": "Går inte att avgöra: en källa kunde inte läsas",
-      "usedByNothing": "Inget i Home Assistant"
+      "usedByNothing": "Inget i Home Assistant",
+      "problemHostRebootWaiting": "Värden har väntat {duration} på en omstart",
+      "whyHostRebootWaiting": "Supervisor har bett om en omstart. Ändringen den väntar på börjar gälla först när värden startar om.",
+      "manualRebootHost": "Starta om värden: välj strömknappen under Inställningar > System, och sedan Avancerade alternativ > Starta om systemet."
     },
     "rules": {
       "levelArea": "Område",
