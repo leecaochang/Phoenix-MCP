@@ -20,7 +20,7 @@
 #   # to bump: edit the pins below, using the matching HA component manifests
 #   venv/bin/python -m pytest
 
-pytest-homeassistant[bluetooth,radio-frequency]==2026.12.2
+pytest-homeassistant[bluetooth,radio-frequency]==2026.12.4
 
 # Dependencies of HA's `conversation` component, needed by the Phoenix MCP voice-agent
 # tests (voice_agent.py imports homeassistant.components.conversation). The test
