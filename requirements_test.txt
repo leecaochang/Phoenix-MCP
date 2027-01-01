@@ -67,7 +67,7 @@ pyflakes==4.1.0
 
 # Standalone type checker, same rationale as pyflakes above (not pulled in by
 # the test package). Config lives in pyproject.toml.
-mypy==2.4.1
+mypy==2.5.0
 
 # Home Assistant's Thread integration (dataset store and border router discovery) for the
 # Health radio tests; matches the pinned HA thread manifest.
